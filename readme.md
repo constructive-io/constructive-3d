@@ -40,7 +40,7 @@ terrain and buildings for a city scene.
 With Node.js 24 or newer, install the CLI globally:
 
 ```sh
-npm install -g @constructive-3d/cli
+npm install -g constructive-3d
 ```
 
 Clone the repository for the example scenes:

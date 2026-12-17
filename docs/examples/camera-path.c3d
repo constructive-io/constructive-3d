@@ -1,4 +1,4 @@
-# From the repository root, with the executable from @constructive-3d/cli:
+# From the repository root, with the executable from constructive-3d:
 # constructive-3d render docs/examples/camera-path.c3d --t 0.05,0.55 --out shots
 view bgcolor 0.16 0.24 0.34
 

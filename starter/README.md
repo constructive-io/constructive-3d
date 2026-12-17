@@ -19,7 +19,7 @@ packages of digital assets, from a kind, a few numbers and a seed.
 With Node.js 24 or newer, install the CLI globally and clone the example scenes:
 
 ```sh
-npm install -g @constructive-3d/cli
+npm install -g constructive-3d
 git clone https://github.com/constructive-io/constructive-3d.git
 cd constructive-3d/starter
 constructive-3d check scenes/street.c3d
@@ -33,7 +33,7 @@ To test a change to Constructive3D itself, build and run the local CLI from the 
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter "@constructive-3d/cli..." -r build
+pnpm --filter "constructive-3d..." -r build
 node packages/cli/dist/cli.js check starter/scenes/street.c3d
 ```
 

@@ -5,7 +5,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## [0.20.3](https://github.com/constructive-io/constructive-3d/compare/fb38f9dd1d429693c92c13bc45d257a223296db3...5035c73e65667d3c9851849227b9896114f2dc60) (2026-12-17)
 
-**Note:** Version bump only for package @constructive-3d/cli
+**Note:** Version bump only for package constructive-3d
 
 
 
@@ -13,7 +13,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## [0.20.2](https://github.com/constructive-io/constructive-3d/compare/fb38f9dd1d429693c92c13bc45d257a223296db3...cea6479f4e995427078046f172334fbfbc623065) (2026-12-17)
 
-**Note:** Version bump only for package @constructive-3d/cli
+**Note:** Version bump only for package constructive-3d
 
 
 
@@ -21,7 +21,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## [0.20.1](https://github.com/constructive-io/constructive-3d/compare/eb58afab12aeaadd26f0a78840216b6f5d20c2bc...fb38f9dd1d429693c92c13bc45d257a223296db3) (2026-12-17)
 
-**Note:** Version bump only for package @constructive-3d/cli
+**Note:** Version bump only for package constructive-3d
 
 
 
@@ -117,7 +117,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 # [0.13.0] (2026-12-06)
 
-**Note:** Minor bump for package @constructive-3d/cli: it now depends on @constructive-3d/core 0.15, whose `geo:copy` drops the `graph` and `seed` props.
+**Note:** Minor bump for package constructive-3d: it now depends on @constructive-3d/core 0.15, whose `geo:copy` drops the `graph` and `seed` props.
 
 
 
@@ -186,7 +186,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## [0.7.1] (2026-12-06)
 
-**Note:** Version bump only for package @constructive-3d/cli
+**Note:** Version bump only for package constructive-3d
 
 
 

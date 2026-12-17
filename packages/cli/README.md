@@ -1,4 +1,4 @@
-# @constructive-3d/cli
+# constructive-3d
 
 ## Photo-to-scene prototype
 
@@ -104,17 +104,17 @@ it does not load 3D Tiles or implement interactive refinement.
 
 ## Scene commands
 
-Use `constructive-3d` from the npm package `@constructive-3d/cli` to check, evaluate, render
+Use `constructive-3d` to check, evaluate, render
 and view Constructive3D scenes:
 
 ```sh
-npx --package @constructive-3d/cli constructive-3d check path/to/scene.c3d
-npx --package @constructive-3d/cli constructive-3d eval path/to/scene.c3d --frame 12
-npx --package @constructive-3d/cli constructive-3d eval path/to/scene.c3d --frames 0:12 -o frames.json
-npx --package @constructive-3d/cli constructive-3d render path/to/scene.c3d --t 0,0.25,0.5,1 --out shots
-npx --package @constructive-3d/cli constructive-3d render path/to/scene.c3d --frames 0-240 --out frames
-npx --package @constructive-3d/cli constructive-3d view path/to/scene.c3d
-npx --package @constructive-3d/cli constructive-3d view path/to/scene.c3d --blocks --tex caption.tex
+npx constructive-3d check path/to/scene.c3d
+npx constructive-3d eval path/to/scene.c3d --frame 12
+npx constructive-3d eval path/to/scene.c3d --frames 0:12 -o frames.json
+npx constructive-3d render path/to/scene.c3d --t 0,0.25,0.5,1 --out shots
+npx constructive-3d render path/to/scene.c3d --frames 0-240 --out frames
+npx constructive-3d view path/to/scene.c3d
+npx constructive-3d view path/to/scene.c3d --blocks --tex caption.tex
 ```
 
 `check` compiles the scene without evaluating frames and is silent on success.

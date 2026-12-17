@@ -925,10 +925,10 @@ writing the same component in overlapping ranges is a compile error.
   the tangent. This is a setup constraint for the whole timeline and
   cannot be combined with `path` or an object `lookat` on the same camera.
   To render PNGs from the [camera-path example](examples/camera-path.c3d),
-  run from the repository root with [`@constructive-3d/cli`](../packages/cli/README.md):
+  run from the repository root with [`constructive-3d`](../packages/cli/README.md):
 
   ```sh
-  npx --package @constructive-3d/cli constructive-3d render docs/examples/camera-path.c3d --t 0.05,0.55 --out shots
+  npx constructive-3d render docs/examples/camera-path.c3d --t 0.05,0.55 --out shots
   ```
 
   To evaluate the authored progress and the rest of the scene at each frame,
