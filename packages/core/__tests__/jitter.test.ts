@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 type Sample = { position: number[]; scale?: number | number[]; tangent?: number[]; side?: number[]; floors?: number };
-const compile = (...lines: string[]) => value(compileScene({ path: 'jitter.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'jitter.c3d', text: lines.join('\n') }));
 const outputs = (...lines: string[]) => value(evaluateFrame(compile('node /geo/j geo:jitter', ...lines), 0))
   .contexts.geo.find(node => node.path === '/geo/j').outputs as { points: unknown; geometry: { vertices: number[][] } };
 const points = (items: unknown) => 'set points ' + JSON.stringify(items);
@@ -18,7 +18,7 @@ const diagnostics = (...lines: string[]) => evaluateFrame(compile('node /geo/j g
 const row = Array.from({ length: 50 }, (_, i) => [i * 10, 0, 0]);
 
 test('requires a safe integer seed', () => {
-  expect(compileScene({ path: 'j.vim3d', text: 'node /geo/j geo:jitter\n' + points([[0, 0, 0]]) })).toMatchObject({
+  expect(compileScene({ path: 'j.c3d', text: 'node /geo/j geo:jitter\n' + points([[0, 0, 0]]) })).toMatchObject({
     diagnostics: [expect.objectContaining({ message: expect.stringContaining('seed') })],
   });
   expect(diagnostics('set seed 0.5', points([[0, 0, 0]]))).toMatchObject({
@@ -111,8 +111,8 @@ test.each([
 });
 
 test('the docs example feeds jittered samples into geo:copy', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/jitter.vim3d'), 'utf8');
-  const frame = value(evaluateFrame(value(compileScene({ path: 'jitter.vim3d', text })), 0));
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/jitter.c3d'), 'utf8');
+  const frame = value(evaluateFrame(value(compileScene({ path: 'jitter.c3d', text })), 0));
   const posts = frame.objects.find(object => object.path === '/obj/posts').proceduralGeometry as {
     geometries: { translate: number[]; scale: number[] }[];
   };

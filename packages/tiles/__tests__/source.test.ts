@@ -1,4 +1,4 @@
-import { geodeticToScene } from '@vim3d/core';
+import { geodeticToScene } from '@constructive-3d/core';
 
 import { openQueryTiles, type QueryTileSourceConfig, type TileSourceReader, type TileView } from '../dist/index.js';
 import { withId } from '../dist/source.js';

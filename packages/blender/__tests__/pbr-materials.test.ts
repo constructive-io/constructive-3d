@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
 import { renderWithBlender, toRenderScene } from '../dist/index.js';
 
@@ -152,14 +152,14 @@ describe('Blender PBR export and texture bindings', () => {
 
   it('renders PBR glass, metal, builtin and external textures in Blender Cycles when blender is installed', async () => {
     if (!process.env.BLENDER) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-pbr-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-pbr-'));
     try {
       writeFileSync(join(dir, 'albedo.png'), makePng([210, 180, 140, 255]));
       writeFileSync(join(dir, 'normal.png'), makePng([128, 128, 255, 255]));
       writeFileSync(join(dir, 'rough.png'), makePng([180, 180, 180, 255]));
 
       const compiled = value(compileScene({
-        path: join(dir, 'scene.vim3d'),
+        path: join(dir, 'scene.c3d'),
         text: [
           'add cam',
           'position 0 2 6',

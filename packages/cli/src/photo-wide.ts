@@ -1,4 +1,4 @@
-import type { Vec3 } from '@vim3d/core';
+import type { Vec3 } from '@constructive-3d/core';
 
 export function wideBeamRetreat(distance: number, points: readonly { position: Vec3; radius: number }[]): number {
   return points.reduce((retreat, { position, radius }) =>

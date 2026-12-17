@@ -1,13 +1,13 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, freeze } from '@vim3d/core';
-import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@vim3d/kit';
-import { personParts } from '@vim3d/people';
-import { vehicleParts } from '@vim3d/vehicles';
+import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, freeze } from '@constructive-3d/core';
+import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
+import { personParts } from '@constructive-3d/people';
+import { vehicleParts } from '@constructive-3d/vehicles';
 
 import { gridChoices, gridDefaults, gridOf, junctionChoices, junctionDefaults, junctionOf } from './junction.js';
 import { streetParts } from './parts.js';
 import { type StreetKinds, streetKinds, streetOf } from './street.js';
 
-export const name = '@vim3d/streets';
+export const name = '@constructive-3d/streets';
 export { type CatalogPart, type StreetCatalog, streetCatalog, streetCatalogMarkdown, type StreetPicture, type StreetWeight } from './catalog.js';
 export { type PartKind, type PartKinds, signKinds } from './furniture.js';
 export { curbPaints, type PavingKind, pavingKinds, pavingMost } from './ground.js';

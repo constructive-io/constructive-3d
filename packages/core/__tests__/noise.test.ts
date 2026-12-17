@@ -71,7 +71,7 @@ test('displacement samples original XZ, preserves mesh attributes and drops stal
 });
 
 const settings = Object.entries(options).map(([name, setting]) => `set ${name} ${setting}`);
-const graph = (lines: string[]) => value(evaluateFrame(value(compileScene({ path: 'noise.vim3d', text: lines.join('\n') })), 3));
+const graph = (lines: string[]) => value(evaluateFrame(value(compileScene({ path: 'noise.c3d', text: lines.join('\n') })), 3));
 
 test('a standalone geo:noise samples driven coordinates and can drive another geometry node', () => {
   const snapshot = graph([
@@ -124,7 +124,7 @@ test('geo:noise reports invalid settings and non-mesh geometry at evaluation', (
     ['node /geo/box geo:box\nconnect /geo/box/geometry /geo/noise/geometry', 'invalid-geometry'],
   ]) {
     const text = `node /geo/noise geo:noise\n${commands}`;
-    const frame = evaluateFrame(value(compileScene({ path: 'noise.vim3d', text })), 0);
+    const frame = evaluateFrame(value(compileScene({ path: 'noise.c3d', text })), 0);
     expect({ commands, frame }).toMatchObject({ commands, frame: { diagnostics: [{ code }] } });
   }
 });

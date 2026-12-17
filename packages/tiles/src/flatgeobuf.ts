@@ -1,4 +1,4 @@
-import type { Feature } from '@vim3d/geojson';
+import type { Feature } from '@constructive-3d/geojson';
 import { ByteBuffer } from 'flatbuffers';
 import type { CrsMeta } from 'flatgeobuf/lib/mjs/crs-meta.js';
 

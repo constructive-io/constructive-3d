@@ -8,7 +8,7 @@ import schema from './fbp-graph.schema.json';
 const fixtures = resolve(__dirname, '../../../conformance/v2');
 const cases = join(fixtures, 'cases');
 const expected = join(fixtures, 'expected');
-const caseNames = readdirSync(cases).filter(file => file.endsWith('.vim3d')).map(file => file.slice(0, -6));
+const caseNames = readdirSync(cases).filter(file => file.endsWith('.c3d')).map(file => file.slice(0, -'.c3d'.length));
 const validateStorage = new Ajv().addKeyword('x-spec-rules').compile(schema);
 
 function success<T>(result: Result<T>): T {
@@ -35,7 +35,7 @@ test('every fixture has one case and one expected result', () => {
 });
 
 test.each(caseNames)('%s', async name => {
-  const path = name + '.vim3d';
+  const path = name + '.c3d';
   const fixture = JSON.parse(readFileSync(join(expected, name + '.json'), 'utf8')) as {
     options?: Omit<CompileOptions, 'readFile'>;
     diagnostics?: Diagnostic[];

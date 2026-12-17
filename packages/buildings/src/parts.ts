@@ -1,4 +1,4 @@
-import { fail } from '@vim3d/core';
+import { fail } from '@constructive-3d/core';
 
 /**
  * The parts a building is finished with: a window, a door, a roof. Each is a function of a few numbers.

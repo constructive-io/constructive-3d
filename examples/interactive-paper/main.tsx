@@ -1,4 +1,4 @@
-import { blockRegistry as sceneRegistry } from '@vim3d/react';
+import { blockRegistry as sceneRegistry } from '@constructive-3d/react';
 import { composeRegistry, DocumentRenderer, type BlockProps } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
 import { blockRegistry as texRegistry } from 'latex2react';
@@ -25,7 +25,7 @@ function Layout({ props, children }: BlockProps) {
         <p>The parabola's vertex moves to the computed position.</p>
       </section>
       <section>
-        <h2>Vim3D scene</h2>
+        <h2>Constructive3D scene</h2>
         <code>scene:orbit</code>
         <div className="viewport">{scene}</div>
       </section>
@@ -50,7 +50,7 @@ function Demo() {
   return (
     <main>
       <header>
-        <p className="eyebrow">Vim3D · Local integration demo</p>
+        <p className="eyebrow">Constructive3D · Local integration demo</p>
         <h1>One value, three views</h1>
         <p>Drag the slider to update the equation, shift the 2D curve, and move the cube.</p>
       </header>

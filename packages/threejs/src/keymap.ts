@@ -1,10 +1,10 @@
 /** What the keyboard means right now; Escape returns to `normal` from every mode. */
-export type Vim3DMode = 'normal' | 'command' | 'fly' | 'select' | 'move' | 'rotate' | 'insert';
-/** `vi` is the original Vim3D keyboard; `game` keeps WASD flying in normal mode. */
-export type Vim3DKeymapPreset = 'vi' | 'game';
+export type Constructive3DMode = 'normal' | 'command' | 'fly' | 'select' | 'move' | 'rotate' | 'insert';
+/** `vi` is the original Constructive3D keyboard; `game` keeps WASD flying in normal mode. */
+export type Constructive3DKeymapPreset = 'vi' | 'game';
 
 /** One hotkey: `keys` are `KeyboardEvent.key` values, `command` is the palette line it equals. */
-export interface Vim3DKeyBinding {
+export interface Constructive3DKeyBinding {
   readonly id: string;
   readonly keys: readonly string[];
   readonly label: string;
@@ -13,7 +13,7 @@ export interface Vim3DKeyBinding {
   readonly editing?: boolean;
 }
 
-const COMMON: readonly Vim3DKeyBinding[] = [
+const COMMON: readonly Constructive3DKeyBinding[] = [
   { id: 'palette.open', keys: [':'], label: 'command palette' },
   { id: 'mode.normal', keys: ['Escape'], label: 'leave any mode' },
   { id: 'keys.show', keys: ['?'], label: 'this key sheet', command: 'keys' },
@@ -25,7 +25,7 @@ const COMMON: readonly Vim3DKeyBinding[] = [
   { id: 'screenshot', keys: ['9'], label: 'screenshot', command: 'screenshot' },
 ];
 
-export const VI_KEYMAP: readonly Vim3DKeyBinding[] = [
+export const VI_KEYMAP: readonly Constructive3DKeyBinding[] = [
   ...COMMON,
   { id: 'select.previous', keys: ['j'], label: 'previous object' },
   { id: 'select.next', keys: ['k'], label: 'next object' },
@@ -54,14 +54,14 @@ export const VI_KEYMAP: readonly Vim3DKeyBinding[] = [
   { id: 'edit.redo', keys: ['v'], label: 'redo', editing: true },
 ];
 
-export const GAME_KEYMAP: readonly Vim3DKeyBinding[] = [
+export const GAME_KEYMAP: readonly Constructive3DKeyBinding[] = [
   ...COMMON,
   { id: 'view.frame', keys: ['f', 'F'], label: 'frame selection or scene', command: 'frame' },
   { id: 'camera.reset', keys: ['r', 'R'], label: 'reset camera', command: 'reset' },
 ];
 
 /** `keymap` with each id in `keys` rebound (`[]` unbinds it). */
-export function rebindKeymap(keymap: readonly Vim3DKeyBinding[],
-  keys: Readonly<Record<string, readonly string[]>> = {}): readonly Vim3DKeyBinding[] {
+export function rebindKeymap(keymap: readonly Constructive3DKeyBinding[],
+  keys: Readonly<Record<string, readonly string[]>> = {}): readonly Constructive3DKeyBinding[] {
   return keymap.map(binding => binding.id in keys ? { ...binding, keys: keys[binding.id] } : binding);
 }

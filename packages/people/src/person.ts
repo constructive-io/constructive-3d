@@ -1,4 +1,4 @@
-import { chance, type Made, made, Mesh, type PartKinds, type Props, type Rgb, type Vec3 } from '@vim3d/kit';
+import { chance, type Made, made, Mesh, type PartKinds, type Props, type Rgb, type Vec3 } from '@constructive-3d/kit';
 
 import { type Figure, figureSolids, joints, type Pose } from './figure.js';
 import { poses } from './poses.js';

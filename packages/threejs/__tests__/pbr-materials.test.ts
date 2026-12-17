@@ -1,7 +1,7 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { DataTexture, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoColorSpace, SRGBColorSpace } from 'three';
 
-import { Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -31,7 +31,7 @@ describe('PBR materials and texture maps in Three.js', () => {
         'metalness 1',
       ].join('\n'),
     }));
-    const adapter = new Vim3DThreeScene();
+    const adapter = new Constructive3DThreeScene();
     adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
 
     const legacy = adapter.getObject('/obj/legacy') as Mesh;
@@ -57,7 +57,7 @@ describe('PBR materials and texture maps in Three.js', () => {
 
   it('binds base-color, normal and roughness textures with linear color space for data maps', () => {
     const loaded: string[] = [];
-    const adapter = new Vim3DThreeScene({
+    const adapter = new Constructive3DThreeScene({
       loadTexture: asset => {
         loaded.push(asset);
         const tex = new DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
@@ -102,7 +102,7 @@ describe('PBR materials and texture maps in Three.js', () => {
         'at 1 roughness 0.2',
       ].join('\n'),
     }));
-    const adapter = new Vim3DThreeScene();
+    const adapter = new Constructive3DThreeScene();
     adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
     const box = adapter.getObject('/obj/box') as Mesh;
     expect(box.material).toBeInstanceOf(MeshPhongMaterial);

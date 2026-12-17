@@ -1,4 +1,4 @@
-import { compileScene, type ContextValues, evaluateFrame, measureGeometry, type Result } from '@vim3d/core';
+import { compileScene, type ContextValues, evaluateFrame, measureGeometry, type Result } from '@constructive-3d/core';
 
 import { buildingNodeTypes, buildings, evaluateRow, rowDefaults, rowKinds, rowMost, rowNotes } from '../dist/index.js';
 
@@ -12,7 +12,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 const refused = (text: string): string => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts: buildings() });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts: buildings() });
   if ('diagnostics' in compiled) return compiled.diagnostics[0].message;
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
@@ -89,7 +89,7 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
 
 test('in a scene, and what is wrong is said', () => {
   const scene = value(evaluateFrame(value(compileScene({
-    path: '/s/s.vim3d',
+    path: '/s/s.c3d',
     text: 'node /geo/row geo:row\nset points [[0,0,0],{"position":[20,0,0],"side":[1,0,0]}]\nset kinds ["victorian","queenanne"]\nadd geo\nname row\nconnect /geo/row/geometry /obj/row/geometry\nadd geo\nname glass\nconnect /geo/row/glass /obj/glass/geometry',
   }, { contexts: buildings() })), 0));
   expect(scene.objects.map(object => object.path)).toEqual(expect.arrayContaining(['/obj/row', '/obj/glass']));

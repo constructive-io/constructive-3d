@@ -1,4 +1,4 @@
-import type { Feature } from '@vim3d/geojson';
+import type { Feature } from '@constructive-3d/geojson';
 import { bytesToHeader, EtagMismatch, PMTiles, type Source, TileType } from 'pmtiles';
 
 import {

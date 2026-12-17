@@ -1,9 +1,9 @@
 {
-  "name": "@vim3d/streets",
+  "name": "@constructive-3d/streets",
   "version": "0.21.4",
-  "description": "The ground between buildings for Vim3D scenes: roads, curbs and sidewalks, benches, lamps and the rest of a street's furniture, and whole streets by kind.",
+  "description": "The ground between buildings for Constructive3D scenes: roads, curbs and sidewalks, benches, lamps and the rest of a street's furniture, and whole streets by kind.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/streets",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/streets",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
@@ -15,10 +15,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -30,15 +30,15 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/buildings": "workspace:^",
-    "@vim3d/core": "workspace:^",
-    "@vim3d/kit": "workspace:^",
-    "@vim3d/people": "workspace:^",
-    "@vim3d/vehicles": "workspace:^"
+    "@constructive-3d/buildings": "workspace:^",
+    "@constructive-3d/core": "workspace:^",
+    "@constructive-3d/kit": "workspace:^",
+    "@constructive-3d/people": "workspace:^",
+    "@constructive-3d/vehicles": "workspace:^"
   },
   "devDependencies": {
-    "@vim3d/patterns": "workspace:^",
-    "@vim3d/plants": "workspace:^",
+    "@constructive-3d/patterns": "workspace:^",
+    "@constructive-3d/plants": "workspace:^",
     "makage": "^0.8.0"
   }
 }

@@ -2,10 +2,10 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { assets } from '@vim3d/assets';
+import { assets } from '@constructive-3d/assets';
 import { aimForClearance, compileScene, type Diagnostic, evaluateFrame, geodeticToScene, inspectBeam,
-  type InspectBeamResult, sceneToGeodetic, type Vec3 } from '@vim3d/core';
-import { flatGeobuf, pmTiles } from '@vim3d/tiles';
+  type InspectBeamResult, sceneToGeodetic, type Vec3 } from '@constructive-3d/core';
+import { flatGeobuf, pmTiles } from '@constructive-3d/tiles';
 
 import { buildPhotoScene, photoBeamQuery, photoCamera, photoView } from './photo.js';
 import { readPhotoPose } from './photo-exif.js';
@@ -53,7 +53,7 @@ export async function runPhoto(args: string[], usage: string, report: (diagnosti
   const numeric = (input: string | undefined) => input === undefined ? undefined : input.trim() ? Number(input) : NaN;
   const tileBudget = 16;
   const output = resolve(values.out);
-  const path = join(output, 'photo.vim3d');
+  const path = join(output, 'photo.c3d');
   if (existsSync(path)) throw new Error('Output scene already exists: ' + path);
   const image = resolve(positionals[0]);
   const pose = await readPhotoPose(image);

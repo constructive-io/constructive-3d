@@ -1,13 +1,13 @@
-# @vim3d/blender
+# @constructive-3d/blender
 
-Render Vim3D scenes headless with Blender Cycles. Vim3D compiles and evaluates the
-scene; this package tessellates it exactly as `@vim3d/threejs` does, resolves the
+Render Constructive3D scenes headless with Blender Cycles. Constructive3D compiles and evaluates the
+scene; this package tessellates it exactly as `@constructive-3d/threejs` does, resolves the
 [specification lighting fields](../../docs/SPEC.md#lighting) (light kinds and units, shadows and softness, sky and sun,
 environment fill, ambient occlusion) and hands Blender a small JSON scene that
-`python/vim3d_cycles.py` builds and renders.
+`python/constructive3d_cycles.py` builds and renders.
 
 ```sh
-vim3d-blender scene.vim3d -o frame.png --frame 0 --samples 128
+constructive-3d-blender scene.c3d -o frame.png --frame 0 --samples 128
 ```
 
 Options: `--width`, `--height`, `--samples`, `--no-denoise`, `--gpu`, `--blender PATH`
@@ -18,8 +18,8 @@ JSON, and for beams `--beam-power N` (spot W/sr per unit `beam intensity`, defau
 `--bloom 0..1` (fog-glow around bright pixels). Blender 4.2 LTS or newer.
 
 ```ts
-import { compileScene, evaluateFrame } from '@vim3d/core';
-import { renderWithBlender, toRenderScene } from '@vim3d/blender';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { renderWithBlender, toRenderScene } from '@constructive-3d/blender';
 
 await renderWithBlender(toRenderScene(scene, snapshot), 'frame.png', { samples: 64 });
 ```
@@ -38,5 +38,5 @@ fixture head) starts where it leaves it, and its lens there glows in the beam co
 
 Curves and line geometry render as beveled polylines with unlit color and
 opacity, matching the viewer, and a fixed world-space diameter of 0.1 m
-(Vim3D lines have no authored width).
+(Constructive3D lines have no authored width).
 Textures are not rendered yet.

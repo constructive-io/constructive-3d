@@ -1,7 +1,7 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, PointLight } from 'three';
 
-import { Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 test('updates actual point lights and vertex colors on subsequent frames', () => {
-  const scene = value(compileScene({ path: 'points.vim3d', text: [
+  const scene = value(compileScene({ path: 'points.c3d', text: [
     'add light', 'name emitters', 'light point',
     'node /geo/path geo:resample', 'set loop true', 'set count 1',
     'set curve {"primitive":"curve","vertices":[[0,0,0],[2,0,0]]}', 'expr /geo/path/phase "$F / 4"',
@@ -20,7 +20,7 @@ test('updates actual point lights and vertex colors on subsequent frames', () =>
     'connect /geo/mesh/geometry /geo/tint/geometry', 'connect /geo/cloud/points /geo/tint/points',
     'connect /geo/tint/geometry /obj/surface/geometry',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const group = adapter.getObject('/obj/emitters');
   const lights = group.children as PointLight[];

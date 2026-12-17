@@ -1,10 +1,10 @@
 # Streets
 
-Everything here is made by `@vim3d/streets`: the ground between buildings. A whole street is one node; so is each
+Everything here is made by `@constructive-3d/streets`: the ground between buildings. A whole street is one node; so is each
 thing that stands in it. Nothing is a stored model: each is built from a few numbers when the scene is read, and a
 street makes each of its parts once and draws it at every place it stands.
 
-This page is written by `packages/streets/scripts/catalog.mjs` from the package's own data. Lengths are in
+This page is written by `packages/streets/scripts/catalog.mts` from the package's own data. Lengths are in
 scene units, which are metres.
 
 - [A street in three lines](#a-street-in-three-lines): [`residential`](#residential), [`main`](#main), [`avenue`](#avenue), [`bikeway`](#bikeway), [`transit`](#transit), [`cable`](#cable), [`streetcar`](#streetcar), [`alley`](#alley), [`path`](#path)
@@ -43,7 +43,7 @@ for a tree in every pit; and `lamps`, where every light is.
 
 ### `residential`
 
-![residential](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-residential.jpg)
+![residential](../gallery/catalog/streets/street-residential.jpg)
 
 A street of houses: two lanes with cars parked each side, a sidewalk with a tree every few houses, an old lamp now and then, and poles along one side with their wires overhead.
 
@@ -61,7 +61,7 @@ At 90 long it stands 40 things. It is made as 27,794 triangles, which draw as 48
 
 ### `main`
 
-![main](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-main.jpg)
+![main](../gallery/catalog/streets/street-main.jpg)
 
 A shopping street: wide sidewalks with a tree in a grate every few steps, lamps, benches, bins, meters and racks for bicycles, and a crossing at each end.
 
@@ -85,7 +85,7 @@ At 90 long it stands 123 things. It is made as 37,624 triangles, which draw as 9
 
 ### `avenue`
 
-![avenue](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-avenue.jpg)
+![avenue](../gallery/catalog/streets/street-avenue.jpg)
 
 An avenue: two lanes each way and parking, with a planted island down the middle and tall lights reaching over the road.
 
@@ -104,7 +104,7 @@ At 90 long it stands 67 things. It is made as 36,548 triangles, which draw as 69
 
 ### `bikeway`
 
-![bikeway](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-bikeway.jpg)
+![bikeway](../gallery/catalog/streets/street-bikeway.jpg)
 
 A street made over for bicycles: a green lane along each curb, kept from the traffic by a low curb and a row of parked cars, with racks to lock up at and a crossing at each end.
 
@@ -123,7 +123,7 @@ At 90 long it stands 84 things. It is made as 35,298 triangles, which draw as 67
 
 ### `transit`
 
-![transit](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-transit.jpg)
+![transit](../gallery/catalog/streets/street-transit.jpg)
 
 A street that buses run down: a red lane for them each way beside the traffic, dark paving, tall lights, and a shelter and a sign at each stop.
 
@@ -143,7 +143,7 @@ At 90 long it stands 78 things. It is made as 35,580 triangles, which draw as 65
 
 ### `cable`
 
-![cable](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-cable.jpg)
+![cable](../gallery/catalog/streets/street-cable.jpg)
 
 A street a cable car climbs: its rails and slot in the two lanes, cars parked each side, old lamps, and a stop marked by a sign.
 
@@ -160,7 +160,7 @@ At 90 long it stands 49 things. It is made as 33,680 triangles, which draw as 58
 
 ### `streetcar`
 
-![streetcar](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-streetcar.jpg)
+![streetcar](../gallery/catalog/streets/street-streetcar.jpg)
 
 A wide street with streetcar tracks down its middle lanes, a lane of traffic and parked cars outside them, and a shelter at each stop.
 
@@ -178,7 +178,7 @@ At 90 long it stands 76 things. It is made as 36,062 triangles, which draw as 73
 
 ### `alley`
 
-![alley](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-alley.jpg)
+![alley](../gallery/catalog/streets/street-alley.jpg)
 
 An alley behind the houses: one narrow lane with no sidewalk, a bollard each side of its mouth, bins along one wall, and poles that carry cables and a light.
 
@@ -194,7 +194,7 @@ At 90 long it stands 13 things. It is made as 3,268 triangles, which draw as 5,8
 
 ### `path`
 
-![path](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-path.jpg)
+![path](../gallery/catalog/streets/street-path.jpg)
 
 A path through a park: gravel, with a bench every so often on one side and the other, round lamps and a bin.
 
@@ -263,7 +263,7 @@ lantern is in `lanterns`:
     emission 5 4.2 2.6 1
     connect /geo/street/lanterns /obj/lanterns/geometry
 
-![main, after dark](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/street-main-at-night.jpg)
+![main, after dark](../gallery/catalog/streets/street-main-at-night.jpg)
 
 `lamps` are the places of the lights themselves, each with the colour of its lantern. One light of the scene,
 given them as its `points`, shines at every one:
@@ -281,7 +281,7 @@ given them as its `points`, shines at every one:
 
 ## Trees
 
-`trees` is a place for a tree in every pit. With `@vim3d/plants`, one tree drawn at each:
+`trees` is a place for a tree in every pit. With `@constructive-3d/plants`, one tree drawn at each:
 
     node /geo/street geo:street
     set kind residential
@@ -301,11 +301,11 @@ given them as its `points`, shines at every one:
 
 ### `geo:junction`
 
-![a main street crossed by a residential one, with signals](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/junction.jpg)
+![a main street crossed by a residential one, with signals](../gallery/catalog/streets/junction.jpg)
 
-![a streetcar street crossed by a cable car line: the rails of each run on across](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/junction-rails.jpg)
+![a streetcar street crossed by a cable car line: the rails of each run on across](../gallery/catalog/streets/junction-rails.jpg)
 
-![cross, tee, bend](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/junction-kinds.jpg)
+![cross, tee, bend](../gallery/catalog/streets/junction-kinds.jpg)
 
 Where streets meet, about the origin: the asphalt where the roads cross, a sidewalk corner with a rounded curb between each two ways in, a crossing over each, and a pad of studs where a crossing meets a corner. With `length`, a street stands on each way in: `street` along x, `cross` along z.
 
@@ -354,9 +354,9 @@ The one pictured first stands 113 things. It is made as 47,272 triangles, which 
 
 ### `geo:grid`
 
-![three blocks by two, with a row of houses on its lots](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/grid.jpg)
+![three blocks by two, with a row of houses on its lots](../gallery/catalog/streets/grid.jpg)
 
-![the same grid from one of its streets](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/grid-street.jpg)
+![the same grid from one of its streets](../gallery/catalog/streets/grid-street.jpg)
 
 Blocks of streets, about the origin: streets of one kind along x and of another along z, a junction wherever two meet, and the ground of each block between. Every street along x is one street drawn at all its places, and so is every junction of one shape, so a large grid is made as little as a small one.
 
@@ -420,7 +420,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `ground` | `paved` | Whether the ground of each block is drawn, level with the sidewalks. One of `paved`, `none`. |
 | `fronts` | `all` | Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x. One of `all`, `along`. |
 
-Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `geo:row` of `@vim3d/buildings` stands a different house on each, its front to its street; `geo:copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour.
+Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `geo:row` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `geo:copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour.
 
 The one pictured first stands 603 things. It is made as 56,200 triangles, which draw as 587,200.
 
@@ -428,11 +428,11 @@ The one pictured first stands 603 things. It is made as 56,200 triangles, which 
 
 ### `geo:road`
 
-![two-way, one-way, four-lane, turn-lane, country](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/road.jpg)
+![two-way, one-way, four-lane, turn-lane, country](../gallery/catalog/streets/road.jpg)
 
-![bike-lanes, green-lanes, protected, transit, boulevard](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/road-2.jpg)
+![bike-lanes, green-lanes, protected, transit, boulevard](../gallery/catalog/streets/road-2.jpg)
 
-![cable, streetcar](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/road-3.jpg)
+![cable, streetcar](../gallery/catalog/streets/road-3.jpg)
 
 A road along x: asphalt from curb to curb about z = 0, with its paint. It is a `kind`, or a `section` of your own: its lanes from the left curb to the right.
 
@@ -492,9 +492,9 @@ Colours: `color` #3b3d40, `lineColor` #e4e2d8, `centreColor` #d6ad36, `crossingC
 
 ### `geo:curb`
 
-![curb](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/curb.jpg)
+![curb](../gallery/catalog/streets/curb.jpg)
 
-![none, red, yellow, white, green, blue](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/curb-paint.jpg)
+![none, red, yellow, white, green, blue](../gallery/catalog/streets/curb-paint.jpg)
 
 A curb along x, its face to the road at z = 0, with a gutter at its foot.
 
@@ -510,11 +510,11 @@ Colours: `color` #b3b0a8, `gutterColor` #9a9892.
 
 ### `geo:sidewalk`
 
-![sidewalk](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/sidewalk.jpg)
+![sidewalk](../gallery/catalog/streets/sidewalk.jpg)
 
-![slabs, scored, plain, tinted, brick](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/sidewalk-paving.jpg)
+![slabs, scored, plain, tinted, brick](../gallery/catalog/streets/sidewalk-paving.jpg)
 
-![herringbone, basket, flags, setts, checker](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/sidewalk-paving-2.jpg)
+![herringbone, basket, flags, setts, checker](../gallery/catalog/streets/sidewalk-paving-2.jpg)
 
 A sidewalk along x: a curb with its face at z = 0 and paving behind it, with a planted strip, tree pits, driveways and painted curbs as asked.
 
@@ -572,7 +572,7 @@ A paint is one of `white`, `yellow`, `green`, `red`, `blue`, `black`, or any col
 
 ### `geo:line`
 
-![solid, dashed, dotted, double, solid-dashed, dashed-solid, double-dashed, wide](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/line.jpg)
+![solid, dashed, dotted, double, solid-dashed, dashed-solid, double-dashed, wide](../gallery/catalog/streets/line.jpg)
 
 A painted line along x, or along a `path` of places, in any paint.
 
@@ -595,9 +595,9 @@ Colours: `color` white.
 
 ### `geo:marking`
 
-![arrow, left, right, left-straight, straight-right, bike, bike-lane, sharrow, diamond](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/marking.jpg)
+![arrow, left, right, left-straight, straight-right, bike, bike-lane, sharrow, diamond](../gallery/catalog/streets/marking.jpg)
 
-![stop-bar, yield, zebra, ladder, lines, hatch, word](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/marking-2.jpg)
+![stop-bar, yield, zebra, ladder, lines, hatch, word](../gallery/catalog/streets/marking-2.jpg)
 
 A sign painted on a road, its middle at the origin, drawn to be read by traffic that travels along +x.
 
@@ -628,7 +628,7 @@ Colours: `color` white.
 
 ### `geo:cover`
 
-![manhole, drain, utility, valve, vault](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/cover.jpg)
+![manhole, drain, utility, valve, vault](../gallery/catalog/streets/cover.jpg)
 
 An iron cover lying in a road or a sidewalk, its length along x.
 
@@ -646,7 +646,7 @@ Colours: `color` #4d4a46, `frameColor` #3a3836, `holeColor` #0e0e10.
 
 ### `geo:patch`
 
-![patch, trench, crack, pothole, stain](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/patch.jpg)
+![patch, trench, crack, pothole, stain](../gallery/catalog/streets/patch.jpg)
 
 Wear on a road, lying at the origin with its length along x.
 
@@ -675,7 +675,7 @@ Each stands at the origin on the ground at y = 0. A kind is the numbers it comes
 
 ### `geo:bench`
 
-![park, backless, modern, slab](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/bench.jpg)
+![park, backless, modern, slab](../gallery/catalog/streets/bench.jpg)
 
 A bench along x, its front toward +z.
 
@@ -692,7 +692,7 @@ Colours: `color` #7b5433, `frameColor` #23272b, `stoneColor` #b5b2aa.
 
 ### `geo:lamp`
 
-![acorn, lantern, globe, twin, triple, crook, cobra, modern, path](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/lamp.jpg)
+![acorn, lantern, globe, twin, triple, crook, cobra, modern, path](../gallery/catalog/streets/lamp.jpg)
 
 A street lamp. An arm, where it has one, reaches toward +z; `arms` sets more of them round the post.
 
@@ -716,7 +716,7 @@ Besides `geometry` it gives `lantern`: The part of it that is lit, as a mesh of 
 
 ### `geo:signal`
 
-![post, mast, walk](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/signal.jpg)
+![post, mast, walk](../gallery/catalog/streets/signal.jpg)
 
 A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over the road.
 
@@ -736,7 +736,7 @@ Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its ow
 
 ### `geo:bollard`
 
-![post, dome, bell, stone](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/bollard.jpg)
+![post, dome, bell, stone](../gallery/catalog/streets/bollard.jpg)
 
 A bollard: a post that keeps wheels off a pavement.
 
@@ -753,7 +753,7 @@ Colours: `color` #2a2e32, `bandColor` #d9d7cc. `stone` comes with `color` #a9a69
 
 ### `geo:bin`
 
-![drum, slatted, box](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/bin.jpg)
+![drum, slatted, box](../gallery/catalog/streets/bin.jpg)
 
 A litter bin for a sidewalk or a park.
 
@@ -769,7 +769,7 @@ Colours: `color` #2f4a3a, `slatColor` #7b5433, `topColor` #1d2023.
 
 ### `geo:hydrant`
 
-![pillar](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/hydrant.jpg)
+![pillar](../gallery/catalog/streets/hydrant.jpg)
 
 A fire hydrant. Its large outlet faces +z.
 
@@ -783,7 +783,7 @@ Colours: `color` #c63a2e, `capColor` #d8d6cf.
 
 ### `geo:bike-rack`
 
-![hoop, wave, ring](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/bike-rack.jpg)
+![hoop, wave, ring](../gallery/catalog/streets/bike-rack.jpg)
 
 A bike rack across x, to lock a frame to.
 
@@ -799,7 +799,7 @@ Colours: `color` #8e9499.
 
 ### `geo:planter`
 
-![box, trough, round, timber](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/planter.jpg)
+![box, trough, round, timber](../gallery/catalog/streets/planter.jpg)
 
 A planter with soil in it, and places for what grows there.
 
@@ -818,7 +818,7 @@ Besides `geometry` it gives `points`: Places on its soil for plants.
 
 ### `geo:meter`
 
-![single, double](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/meter.jpg)
+![single, double](../gallery/catalog/streets/meter.jpg)
 
 A parking meter. Its face is toward +z.
 
@@ -833,9 +833,9 @@ Colours: `color` #70757a, `headColor` #3d4347.
 
 ### `geo:sign`
 
-![stop, yield, round, panel, name](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/sign.jpg)
+![stop, yield, round, panel, name](../gallery/catalog/streets/sign.jpg)
 
-![speed, oneway, warning, bus](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/sign-2.jpg)
+![speed, oneway, warning, bus](../gallery/catalog/streets/sign-2.jpg)
 
 A sign on a post, facing +z, with what it says written on it.
 
@@ -859,7 +859,7 @@ Colours: `color` #b3261e, `borderColor` #f2f0ea, `poleColor` #8a8f94, `textColor
 
 ### `geo:mailbox`
 
-![box](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/mailbox.jpg)
+![box](../gallery/catalog/streets/mailbox.jpg)
 
 A post box. Its flap is toward +z.
 
@@ -873,7 +873,7 @@ Colours: `color` #1e4f8f.
 
 ### `geo:tree-grate`
 
-![square](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/tree-grate.jpg)
+![square](../gallery/catalog/streets/tree-grate.jpg)
 
 A grate that lies round the foot of a street tree.
 
@@ -887,7 +887,7 @@ Colours: `color` #35373a.
 
 ### `geo:shelter`
 
-![glass, canopy, classic](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/shelter.jpg)
+![glass, canopy, classic](../gallery/catalog/streets/shelter.jpg)
 
 A bus shelter. Its back wall is along x at z = 0 and it is open toward +z.
 
@@ -903,7 +903,7 @@ Colours: `color` #3a3f44, `roofColor` #c9ced2, `glassColor` #8fa6b0, `seatColor`
 
 ### `geo:pole`
 
-![wood, double, service](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/pole.jpg)
+![wood, double, service](../gallery/catalog/streets/pole.jpg)
 
 A utility pole. Its wires run along x, half a `span` each way, so that poles a `span` apart are joined by them.
 
@@ -921,7 +921,7 @@ Besides `geometry` it gives `lantern`: The lit part of its street light, where i
 
 ### `geo:cone`
 
-![cone, tall, drum, post](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/cone.jpg)
+![cone, tall, drum, post](../gallery/catalog/streets/cone.jpg)
 
 A cone, a barrel or a post stood in a road to keep traffic off part of it.
 
@@ -938,7 +938,7 @@ Colours: `color` #e8641b, `bandColor` #f2f0ea, `footColor` #1d1e20. `post` comes
 
 ### `geo:barrier`
 
-![sawhorse, jersey, water, rail, fence](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/barrier.jpg)
+![sawhorse, jersey, water, rail, fence](../gallery/catalog/streets/barrier.jpg)
 
 A barrier, its length along x.
 
@@ -956,7 +956,7 @@ Colours: `color` #f2f0ea, `stripeColor` #e8641b, `footColor` #4a4d50. `jersey` c
 
 ### `geo:newsbox`
 
-![box, rack, cabinet](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets/newsbox.jpg)
+![box, rack, cabinet](../gallery/catalog/streets/newsbox.jpg)
 
 Newspaper boxes, their doors toward +z.
 
@@ -983,8 +983,8 @@ A program that reads scenes gives such definitions names, and they are then kind
 
 ## Cars, motorcycles and trams
 
-A street parks cars and motorcycles along its curbs and drives cars in its lanes: `cars` and `traffic`, each from 0, none, to 1, every space full. In a lane with `tracks` or a `cable` it runs trams. The vehicles are nodes of their own, `geo:car`, `geo:motorcycle` and `geo:tram`, from `@vim3d/vehicles`: every kind of each is on [the vehicles page](../vehicles/README.md).
+A street parks cars and motorcycles along its curbs and drives cars in its lanes: `cars` and `traffic`, each from 0, none, to 1, every space full. In a lane with `tracks` or a `cable` it runs trams. The vehicles are nodes of their own, `geo:car`, `geo:motorcycle` and `geo:tram`, from `@constructive-3d/vehicles`: every kind of each is on [the vehicles page](../vehicles/README.md).
 
 ## People
 
-A street has people on its sidewalks: `people`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a `geo:person` from `@vim3d/people`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).
+A street has people on its sidewalks: `people`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a `geo:person` from `@constructive-3d/people`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).

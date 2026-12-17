@@ -39,7 +39,7 @@ const out: ExtensionContextDefinition = {
 };
 
 const compile = (text: string, options: CompileOptions = { contexts: [rig, out] }) =>
-  compileScene({ path: 'scene.vim3d', text }, options);
+  compileScene({ path: 'scene.c3d', text }, options);
 
 test('the registry includes built-ins and plugins by name, without modifying the built-ins', () => {
   expect(BUILTIN_CONTEXTS.map(context => context.name)).toEqual(['audio', 'ch', 'geo', 'img', 'obj', 'sim']);
@@ -275,7 +275,7 @@ test.each([
   ['node /geo/n geo:box\nnode /geo/m geo:transform\nexpr /geo/m/tx "ch(\'/obj/Cam0/tx\')"', 'extension-stage'],
   ['node /audio/n audio:envelope\nconnect /obj/Cam0/tx /audio/n/value', 'extension-stage'],
 ])('validates scene definitions: %s', (text, code) => {
-  expect(diagnostic(compile(text), code).source.file).toBe('scene.vim3d');
+  expect(diagnostic(compile(text), code).source.file).toBe('scene.c3d');
 });
 
 test('reports a cycle in canonical dependency order', () => {
@@ -304,7 +304,7 @@ test('a non-finite plugin output is diagnosed at its node before sinks run', () 
     { ...rig, nodeTypes: [{ ...lamp, evaluate: () => ({ value: Infinity }) }] },
     { ...out, nodeTypes: [{ ...out.nodeTypes[0], evaluate: sink }] },
   ] }));
-  expect(diagnostic(evaluateFrame(scene, 0), 'non-finite').source).toEqual({ file: 'scene.vim3d', line: 1 });
+  expect(diagnostic(evaluateFrame(scene, 0), 'non-finite').source).toEqual({ file: 'scene.c3d', line: 1 });
   expect(sink).not.toHaveBeenCalled();
 });
 
@@ -344,7 +344,7 @@ test('a thrown plugin exception becomes a diagnostic at its node', () => {
     { ...rig, nodeTypes: [{ ...lamp, evaluate: () => { throw new Error('boom'); } }] },
   ] }));
   expect(diagnostic(evaluateFrame(scene, 0), 'plugin-error')).toMatchObject({
-    message: '/rig/lamp: boom', source: { file: 'scene.vim3d', line: 1 },
+    message: '/rig/lamp: boom', source: { file: 'scene.c3d', line: 1 },
   });
 });
 

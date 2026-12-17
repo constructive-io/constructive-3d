@@ -1,6 +1,6 @@
-import type { ExtensionContextDefinition } from '@vim3d/core';
-import * as core from '@vim3d/core';
-import * as kit from '@vim3d/kit';
+import type { ExtensionContextDefinition } from '@constructive-3d/core';
+import * as core from '@constructive-3d/core';
+import * as kit from '@constructive-3d/kit';
 
 /**
  * What a project's package is given to build with: the core and the kit, so that its module needs no imports of its

@@ -1,11 +1,11 @@
 import { drapeFeature, geodeticToScene, ribbonMesh, type DrapeOptions, type GeometrySnapshot, type GeoOrigin,
-  type Heightfield, type RibbonSection, type Vec3 } from '@vim3d/core';
+  type Heightfield, type RibbonSection, type Vec3 } from '@constructive-3d/core';
 import earcut from 'earcut';
 
 import type { GeoJSON, Geometry, Position, Properties } from './types.js';
 
 export interface SceneCurve {
-  /** A curve geometry @vim3d/threejs draws as a line. */
+  /** A curve geometry @constructive-3d/threejs draws as a line. */
   readonly geometry: GeometrySnapshot;
   readonly properties: Properties;
   readonly id?: string | number;
@@ -87,7 +87,7 @@ function lines(geometry: Geometry | null, emit: (line: Position[], closed: boole
 
 /**
  * Turns every line and polygon ring into a scene-space curve around `origin`,
- * using the same local frame as Vim3D `world` (x east, y up, -z north).
+ * using the same local frame as Constructive3D `world` (x east, y up, -z north).
  * Positions without a finite longitude and latitude are skipped.
  */
 export function toSceneCurves(input: GeoJSON, origin: GeoOrigin, options: SceneCurveOptions = {}): SceneCurve[] {

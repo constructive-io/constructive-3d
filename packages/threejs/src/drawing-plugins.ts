@@ -1,4 +1,4 @@
-import type { Vec3 } from '@vim3d/core';
+import type { Vec3 } from '@constructive-3d/core';
 import {
   Color, type ColorRepresentation, DirectionalLight, DoubleSide, Group, HemisphereLight, type IUniform,
   Line, type Material, Mesh, MeshBasicMaterial, NearestFilter, type Object3D, OrthographicCamera, type Plane,
@@ -8,7 +8,7 @@ import {
 
 import { isDisplayHelper } from './display.js';
 import { patchMaterialShader, syncMaterialShaderPatches } from './material-shader.js';
-import type { Vim3DRenderPlugin } from './plugins.js';
+import type { Constructive3DRenderPlugin } from './plugins.js';
 
 function check(name: string, value: number, min: number, max = Infinity): number {
   if (!Number.isFinite(value) || value < min || value > max) {
@@ -27,16 +27,16 @@ function resolveColor(input: ColorRepresentation | Vec3, target = new Color()): 
   return target.set(input as ColorRepresentation);
 }
 
-/** True for viewer helpers (`Vim3DDisplay`) and `@world` sky/sun/ambient furniture. */
+/** True for viewer helpers (`Constructive3DDisplay`) and `@world` sky/sun/ambient furniture. */
 function isSceneFurniture(object: Object3D): boolean {
   if (isDisplayHelper(object)) return true;
   for (let node: Object3D | null = object; node; node = node.parent) {
-    if (node.userData.vim3dWorld) return true;
+    if (node.userData.constructive3dWorld) return true;
   }
   return false;
 }
 
-/** Finds the canonical Vim3D object path (e.g. `'/obj/walls'`) for a mesh or its parent group. */
+/** Finds the canonical Constructive3D object path (e.g. `'/obj/walls'`) for a mesh or its parent group. */
 function objectPath(object: Object3D): string | undefined {
   for (let node: Object3D | null = object; node; node = node.parent) {
     if (node.name.startsWith('/')) return node.name;
@@ -91,7 +91,7 @@ export interface SectionDashOptions {
 export interface SectionCutContext {
   readonly mesh: Mesh;
   readonly material: Material;
-  /** Canonical Vim3D path (e.g. `'/obj/walls'`) when available. */
+  /** Canonical Constructive3D path (e.g. `'/obj/walls'`) when available. */
   readonly path?: string;
 }
 
@@ -124,7 +124,7 @@ export interface SectionCutPluginOptions {
   readonly enabled?: boolean;
 }
 
-export interface SectionCutPlugin extends Vim3DRenderPlugin {
+export interface SectionCutPlugin extends Constructive3DRenderPlugin {
   getPlanes(): readonly Plane[];
   setPlanes(planes: readonly Plane[]): void;
   isEnabled(): boolean;
@@ -149,31 +149,31 @@ function installSectionPatch(
   capUniform: { value: Vector4 },
   dashUniform: { value: Vector2 },
 ): () => void {
-  return patchMaterialShader(material, 'vim3d-section-cut', shader => {
-    shader.uniforms.vim3dSectionCap = capUniform;
-    shader.uniforms.vim3dSectionDash = dashUniform;
+  return patchMaterialShader(material, 'constructive-3d-section-cut', shader => {
+    shader.uniforms.constructive3dSectionCap = capUniform;
+    shader.uniforms.constructive3dSectionDash = dashUniform;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vim3dSectionWorldPos;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 constructive3dSectionWorldPos;')
       .replace('#include <project_vertex>', `#include <project_vertex>
-        vec4 vim3dSectionWp = vec4( transformed, 1.0 );
+        vec4 constructive3dSectionWp = vec4( transformed, 1.0 );
         #ifdef USE_BATCHING
-          vim3dSectionWp = batchingMatrix * vim3dSectionWp;
+          constructive3dSectionWp = batchingMatrix * constructive3dSectionWp;
         #endif
         #ifdef USE_INSTANCING
-          vim3dSectionWp = instanceMatrix * vim3dSectionWp;
+          constructive3dSectionWp = instanceMatrix * constructive3dSectionWp;
         #endif
-        vim3dSectionWorldPos = ( modelMatrix * vim3dSectionWp ).xyz;
+        constructive3dSectionWorldPos = ( modelMatrix * constructive3dSectionWp ).xyz;
       `);
     let frag = shader.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec4 vim3dSectionCap;
-      uniform vec2 vim3dSectionDash;
-      varying vec3 vim3dSectionWorldPos;
+      uniform vec4 constructive3dSectionCap;
+      uniform vec2 constructive3dSectionDash;
+      varying vec3 constructive3dSectionWorldPos;
     `);
     const dashCode = `
-      if (vim3dSectionDash.x > 0.0 && fract((vim3dSectionWorldPos.x + vim3dSectionWorldPos.y + vim3dSectionWorldPos.z) * vim3dSectionDash.x) > vim3dSectionDash.y) discard;
+      if (constructive3dSectionDash.x > 0.0 && fract((constructive3dSectionWorldPos.x + constructive3dSectionWorldPos.y + constructive3dSectionWorldPos.z) * constructive3dSectionDash.x) > constructive3dSectionDash.y) discard;
     `;
     const capCode = `
-      if (vim3dSectionCap.a > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(vim3dSectionCap.rgb, 1.0);
+      if (constructive3dSectionCap.a > 0.5 && !gl_FrontFacing) gl_FragColor = vec4(constructive3dSectionCap.rgb, 1.0);
     `;
     if (frag.includes('#include <clipping_planes_fragment>')) {
       frag = frag.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${dashCode}`);
@@ -256,7 +256,7 @@ export function createSectionCutPlugin(options: SectionCutPluginOptions = {}): S
   };
 
   return {
-    name: 'vim3d-section-cut',
+    name: 'constructive-3d-section-cut',
     getPlanes() {
       return defaultPlanes;
     },
@@ -330,7 +330,7 @@ export function createSectionCutPlugin(options: SectionCutPluginOptions = {}): S
             } else {
               syncCloneFromOriginal(rec.clone, baseMaterial);
             }
-            syncMaterialShaderPatches(baseMaterial, rec.clone, 'vim3d-section-cut');
+            syncMaterialShaderPatches(baseMaterial, rec.clone, 'constructive-3d-section-cut');
             material = rec.clone;
 
             if (Array.isArray(object.material)) {
@@ -429,7 +429,7 @@ export function createSectionCutPlugin(options: SectionCutPluginOptions = {}): S
 
 export interface OutlineMeshContext {
   readonly mesh: Mesh;
-  /** Canonical Vim3D path (e.g. `'/obj/walls'`) when available. */
+  /** Canonical Constructive3D path (e.g. `'/obj/walls'`) when available. */
   readonly path?: string;
 }
 
@@ -459,7 +459,7 @@ export interface OutlinePluginOptions {
   readonly enabled?: boolean;
 }
 
-export interface OutlinePlugin extends Vim3DRenderPlugin {
+export interface OutlinePlugin extends Constructive3DRenderPlugin {
   isEnabled(): boolean;
   setEnabled(enabled: boolean): void;
   setColor(color: ColorRepresentation | Vec3): void;
@@ -569,7 +569,7 @@ export function createOutlinePlugin(options: OutlinePluginOptions = {}): Outline
   };
 
   return {
-    name: 'vim3d-outline',
+    name: 'constructive-3d-outline',
     needsHdr: true,
     isEnabled() {
       return enabled;
@@ -589,7 +589,7 @@ export function createOutlinePlugin(options: OutlinePluginOptions = {}): Outline
       lineWidth = next;
     },
     passes: [{
-      name: 'vim3d-outline',
+      name: 'constructive-3d-outline',
       stage: 'hdr',
       writesHdr: true,
       render({ renderer, scene, camera, hdrIn, hdrOut, width, height }) {
@@ -738,7 +738,7 @@ export interface StudioLightingPluginOptions {
   readonly overrideSceneLighting?: boolean;
 }
 
-export interface StudioLightingPlugin extends Vim3DRenderPlugin {
+export interface StudioLightingPlugin extends Constructive3DRenderPlugin {
   setBackground(color: ColorRepresentation | Vec3 | null): void;
 }
 
@@ -758,8 +758,8 @@ export function createStudioLightingPlugin(options: StudioLightingPluginOptions 
     options.background === null ? null : resolveColor(options.background ?? [0.97, 0.96, 0.94]);
 
   const rig = new Group();
-  rig.name = '@vim3d/studio-lighting';
-  rig.userData.vim3dHelper = true;
+  rig.name = '@constructive-3d/studio-lighting';
+  rig.userData.constructive3dHelper = true;
 
   const hemi = new HemisphereLight(
     resolveColor(options.skyColor ?? [0.96, 0.97, 1.0]),
@@ -784,7 +784,7 @@ export function createStudioLightingPlugin(options: StudioLightingPluginOptions 
   const overrideScene = options.overrideSceneLighting ?? true;
 
   return {
-    name: 'vim3d-studio-lighting',
+    name: 'constructive-3d-studio-lighting',
     ...(overrideScene && {
       overrides: { sky: true, lights: true, authoredLights: true, haze: true },
     }),

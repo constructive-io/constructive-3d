@@ -1,0 +1,4 @@
+include parts/lights.c3d
+repeat 2
+end
+add cube

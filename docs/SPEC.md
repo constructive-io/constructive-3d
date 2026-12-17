@@ -1,11 +1,11 @@
-# Vim3D Specification
+# Constructive3D Specification
 
 This specification defines frame evaluation, contexts, expressions, and the
-node graph for `@vim3d/core` and `@vim3d/threejs`.
+node graph for `@constructive-3d/core` and `@constructive-3d/threejs`.
 
 ## Coordinate system and units
 
-Vim3D uses a **right-handed, Y-up** coordinate system, with **1 scene unit = 1 meter**.
+Constructive3D uses a **right-handed, Y-up** coordinate system, with **1 scene unit = 1 meter**.
 In the local geographic frame defined by [`world origin`](#world),
 **+X is east, +Y is up, and −Z is north** (so +Z is south).
 Rotations and camera field of view are specified in degrees;
@@ -15,11 +15,11 @@ appears on the left.
 
 ## Scene files
 
-A scene is a UTF-8 text file, conventionally named with the `.vim3d`
+A scene is a UTF-8 text file, conventionally named with the `.c3d`
 extension. Write one command per line, with its operands separated by spaces
 or tabs. LF and CRLF line endings are accepted. Blank lines are ignored, and
 a leading colon is optional. A double-quoted word can contain spaces, for
-example `include "shared lights.vim3d"`. A `#` at the start of a word begins
+example `include "shared lights.c3d"`. A `#` at the start of a word begins
 a comment to the end of the line; a `#` within a word or quoted operand is literal.
 
 ### Text expansion
@@ -58,7 +58,7 @@ end
 ```
 
 Expanded commands retain their source file and line for diagnostics.
-`vim3d-cli check scene.vim3d` compiles a scene without rendering it and
+`constructive-3d check scene.c3d` compiles a scene without rendering it and
 reports source locations and diagnostic codes on failure. Frame evaluation
 can report additional errors for values only known at runtime.
 
@@ -128,10 +128,10 @@ including when that statement comes from an included file or a macro body.
 Unlike textual `include`, an import doesn't share selections, macros, or
 local names with the calling scene.
 
-```vim3d
-import "buildings/city hall.vim3d" as east
+```constructive-3d
+import "buildings/city hall.c3d" as east
 m 12 0 0
-import "buildings/city hall.vim3d" as west
+import "buildings/city hall.c3d" as west
 m -12 0 0
 rotate 180 0 1 0
 ```
@@ -231,7 +231,7 @@ excluded, but haze boundaries can still occlude surfaces within range.
 An explicit environment replaces both sky fill and gradient lighting
 regardless of `world sky lighting`. `world sky off` hides its camera
 background without disabling light or reflections. HDRI assets may be local
-paths (relative to the scene for the Blender and Vim3D CLIs) or HTTP(S) URLs. Browsers
+paths (relative to the scene for the Blender and Constructive3D CLIs) or HTTP(S) URLs. Browsers
 resolve paths relative to the viewer page unless the host supplies an asset
 loader; cross-origin URLs need CORS. Three.js loads HDRIs asynchronously
 and prefilters them for reflections. It uses an analytic sky gradient
@@ -266,13 +266,13 @@ Sun position follows the NOAA solar calculator (within 0.02° of NREL SPA
 for 1900–2100). `daylight` is `smoothstep` of elevation from −6° to +6°
 (0 at night, 1 in daylight, smooth through civil twilight), and 1 when
 there is no sun. `sky`, `sunLight`, `skyLightIntensity` and `sunIntensity` echo the settings (intensities default to 1); without a geographic or Nishita sun the sky is drawn in daylight with no sun light.
-[`docs/examples/world-city.vim3d`](examples/world-city.vim3d) is a textured city block whose afternoon runs into night (`world timescale 600`).
-`@vim3d/threejs` draws a sky dome (day gradient, twilight glow, sun disc,
+[`docs/examples/world-city.c3d`](examples/world-city.c3d) is a textured city block whose afternoon runs into night (`world timescale 600`).
+`@constructive-3d/threejs` draws a sky dome (day gradient, twilight glow, sun disc,
 stars at night), a directional sun (moonlight at night) and hemisphere
 ambient light from `world`. The sun casts soft shadows from every mesh onto
 every mesh, its shadow camera fitted to the scene each frame (the player's
 `shadows: false` option turns them off). Hosts read `geodeticToScene` and
-`sceneToGeodetic` from `@vim3d/core` to place generated geometry.
+`sceneToGeodetic` from `@constructive-3d/core` to place generated geometry.
 
 ### Path tracing
 
@@ -402,10 +402,10 @@ Tags say what a surface *is* (`water`, `road`, `glass`, `foliage`), not how
 it is drawn: core gives them no meaning. Renderers and render plugins match
 on tags instead of object names or material values, so a host can restyle
 every tagged surface without knowing how the scene names its objects. The
-tag `water` is the convention the built-in `@vim3d/threejs` water plugin
+tag `water` is the convention the built-in `@constructive-3d/threejs` water plugin
 looks for.
 
-```vim3d
+```constructive-3d
 add plane
 name bay
 diffuse 0.05 0.2 0.3 1
@@ -453,7 +453,7 @@ carries `texture`, `normalMap` and `roughnessMap` as `{ asset, repeat }`;
 the diffuse colour still multiplies `texture`. `builtin:NAME` names a procedural
 tile every renderer must provide: `asphalt`, `brick`, `concrete`, `grass`,
 `stone`, `water`, `windows` and `wood`. Other assets are host-resolved URLs
-or paths (`@vim3d/threejs` takes a `loadTexture` option; `@vim3d/blender`
+or paths (`@constructive-3d/threejs` takes a `loadTexture` option; `@constructive-3d/blender`
 resolves file paths relative to the scene directory); core never reads
 them. An unknown `builtin:` name renders untextured. Renderers also give each
 builtin a matching tangent-space normal map (brick mortar, paving joints,
@@ -487,7 +487,7 @@ length, width, spread, color, intensity, haze, enabled, light }` in world space.
 renderer draws it additively (emissive, no depth writes) as a cone of radius
 `width / 2` at the origin and `width / 2 + length × tan(spread)` at the end,
 brighter at its core and fading by `1 − haze × t` along its length.
-`@vim3d/threejs` (and so `vim3d-cli view`, `--blocks` and `vim3d:Scene`) draws
+`@constructive-3d/threejs` (and so `constructive-3d view`, `--blocks` and `constructive-3d:Scene`) draws
 beams this way and leaves them out of shadow bounds. In a scene with `world
 haze` a renderer that simulates the medium may instead show the beam as
 light scattered by the haze, and then ignores the per-beam `haze` fade, which
@@ -498,7 +498,7 @@ is a brightness multiplier and not a photometric unit.
 
 ## 2. Storing the graph
 
-A Vim3D scene is stored as a graph in the
+A Constructive3D scene is stored as a graph in the
 [`@fbp/spec` storage schema](https://github.com/constructive-io/fbp/tree/main/packages/spec#storage-schema).
 `CompiledScene.graph` remains the typed execution graph for existing callers.
 To save and load a compiled scene:
@@ -525,7 +525,7 @@ so `/obj/hero` and `/ch/music` identify nodes by their existing scene paths. The
 `name`, `type`, `props`, `nodes`, and `edges`. Ports and property types
 are declared by the inline definitions: for example, `scene:channel-2`
 resolves to a definition with category `scene` and name `channel-2` in the
-graph's `vim3d` context. Generated type names identify declaration shapes
+graph's `constructive-3d` context. Generated type names identify declaration shapes
 within the saved graph, not scene paths or stable plugin identifiers.
 
 A scope stores only edges whose endpoints are immediate children of that
@@ -641,7 +641,7 @@ no host-language coercion is allowed.
 | `pow(x,y)`, `sqrt(x)`, `exp(x)`, `log(x)` | Real power, nonnegative square root, base-e exponent and natural log (positive argument). |
 | `noise(x[,seed])` | Deterministic one-dimensional value noise, defined below. |
 
-`@vim3d/core` defines the functions below in `pattern-noise.ts`. They generate
+`@constructive-3d/core` defines the functions below in `pattern-noise.ts`. They generate
 values over a plane for patterns such as textures, clouds and water. Each
 is a pure function based on an integer hash, so a pattern is the same on
 every machine. A `seed` is a whole number (0 where left out). A
@@ -924,11 +924,11 @@ writing the same component in overlapping ranges is a compile error.
   and the same parent/scale rules as look-at. The offset does not change
   the tangent. This is a setup constraint for the whole timeline and
   cannot be combined with `path` or an object `lookat` on the same camera.
-  To render PNGs from the [camera-path example](examples/camera-path.vim3d),
-  run from the repository root with [`@vim3d/cli`](../packages/cli/README.md):
+  To render PNGs from the [camera-path example](examples/camera-path.c3d),
+  run from the repository root with [`@constructive-3d/cli`](../packages/cli/README.md):
 
   ```sh
-  npx --package @vim3d/cli vim3d-cli render docs/examples/camera-path.vim3d --t 0.05,0.55 --out shots
+  npx --package @constructive-3d/cli constructive-3d render docs/examples/camera-path.c3d --t 0.05,0.55 --out shots
   ```
 
   To evaluate the authored progress and the rest of the scene at each frame,
@@ -977,14 +977,14 @@ Produce an immutable, renderer-independent snapshot. It contains frame
 and time, visible scene data, authored/evaluated scalar outputs, and final
 local and world transforms. Run extension nodes at this point if contexts
 are registered (§7). Camera and light pose must reflect final
-constraints. An exporter or `@vim3d/threejs` must consume these results,
+constraints. An exporter or `@constructive-3d/threejs` must consume these results,
 not run a second animation or constraint pass.
 
 ## 5. Audio and spectral channels
 
 | Tier | Source and contract |
 | --- | --- |
-| **1 — deterministic tables** | `@vim3d/core` accepts `.chan` files and JSON multi-channel tracks. Example: `{"sampleRate":30,"boundary":"clamp","interpolation":"linear","channels":{"bass":[0,1],"onset":[0,0]}}`. Rate is finite and positive, channels are nonempty equal-length finite arrays, and omitted sampling options use phase-2 defaults. Authors can supply `loudness`, `bass`, `mid`, `treble`, `onset`, `travel`, or any valid port names. |
+| **1 — deterministic tables** | `@constructive-3d/core` accepts `.chan` files and JSON multi-channel tracks. Example: `{"sampleRate":30,"boundary":"clamp","interpolation":"linear","channels":{"bass":[0,1],"onset":[0,0]}}`. Rate is finite and positive, channels are nonempty equal-length finite arrays, and omitted sampling options use phase-2 defaults. Authors can supply `loudness`, `bass`, `mid`, `treble`, `onset`, `travel`, or any valid port names. |
 | **2 — host-analyzed audio** | The `/audio` nodes in §7 (`audio:file`, `audio:mic`, `audio:fft`, `audio:envelope`) publish features the host supplies per frame in `EvaluateFrameOptions.audio`. Core does not decode or analyze audio, so results are portable only when the host supplies recorded features. |
 | **3 — live channels** | Declare ports in `CompileOptions.liveChannels`, e.g. `{ music: ['bass', 'mid'] }`, to create `/ch/music` with those ports. Supply each frame's numbers in `EvaluateFrameOptions.liveChannels`, keyed by channel name or path, as `{ bass: 0.4, mid: 0.1 }` or `{ timestamp, values }`; a missing value is an error. Off-time reads of a live channel (`chf`, `cht`, a `register` with non-default frequency or shift) are errors, and `evaluateFrame(..., { deterministic: true })` rejects a scene with live channels. Imported scenes do not receive the host's live channels. |
 
@@ -1084,7 +1084,7 @@ visibility, camera, light, beam, and material data. A frame number must be a
 nonnegative safe integer and, if length is supplied, less than that length.
 
 Store fixtures under `conformance/v2/`. Use
-`cases/<case>.vim3d` and adjacent input assets; put expected snapshots or
+`cases/<case>.c3d` and adjacent input assets; put expected snapshots or
 diagnostics in `expected/<case>.json`. A fixture specifies its FPS and
 requested frames or relies on defaults documented with the case.
 Core Jest tests should read these fixtures and compare identifiers and
@@ -1258,7 +1258,7 @@ support). Its preview does not cast
 projector shadows. Blender Cycles renders a textured spot with real shadows;
 video decoding uses `ffmpeg` and `ffprobe` on PATH.
 
-`inspectProjector` in `@vim3d/core` casts a grid through raster cell centers.
+`inspectProjector` in `@constructive-3d/core` casts a grid through raster cell centers.
 Pass target IDs and world-space triangle meshes and/or the footprints
 and terrain used by `inspectBeam`. The nearest hit per ray is reported:
 target hits are on-target, non-target object hits beyond the nearest
@@ -1267,12 +1267,12 @@ A rear surface in shadow is not counted. With no sampled target depth,
 non-target hits are obstructions. Increase the grid resolution or reduce
 the footprint/terrain sampling interval for small details.
 
-To try [the projector scene](examples/projector.vim3d), copy it into a
+To try [the projector scene](examples/projector.c3d), copy it into a
 working directory and generate a test clip alongside it:
 
 ```sh
 ffmpeg -f lavfi -i testsrc2=size=320x180:rate=24 -t 2 -pix_fmt yuv420p pattern.mp4
-vim3d-blender projector.vim3d --frame 12 -o projection.png
+constructive-3d-blender projector.c3d --frame 12 -o projection.png
 ```
 
 ### Geometry nodes
@@ -1385,18 +1385,18 @@ for `add` and at evaluation for `/geo` nodes.
 | `geo:fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
 | `geo:stamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
 | `geo:plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
-| `geo:lawn`, `geo:hedge`, `geo:bed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@vim3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `geo:bed` also `points` |
-| `geo:pattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`). Installed by `@vim3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
-| `geo:clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (14), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@vim3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
-| `geo:water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@vim3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
+| `geo:lawn`, `geo:hedge`, `geo:bed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `geo:bed` also `points` |
+| `geo:pattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
+| `geo:clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (14), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
+| `geo:water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
 | `geo:junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `geo:grid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
-| `geo:street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@vim3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
-| `geo:road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@vim3d/streets`; see below. | | `geometry` (object) |
-| `geo:curb`, `geo:sidewalk` | Lengths and colours, each with a value of its own; `geo:curb` has `paint` (string), `geo:sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@vim3d/streets`; see below. | | `geometry` (object); `geo:sidewalk` also `trees` |
-| `geo:line`, `geo:marking`, `geo:cover`, `geo:patch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `geo:cover` and `geo:patch` take a `definition` (object); `geo:line` has `path` (object), `geo:marking` has `text` (string). From `@vim3d/streets`; see below. | | `geometry` (object) |
-| `geo:bench`, `geo:lamp`, `geo:signal`, `geo:bollard`, `geo:bin`, `geo:hydrant`, `geo:bike-rack`, `geo:planter`, `geo:meter`, `geo:sign`, `geo:mailbox`, `geo:tree-grate`, `geo:shelter`, `geo:pole`, `geo:cone`, `geo:barrier`, `geo:newsbox` | `kind` (string: the part's first kind) or `definition` (object), the part's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:signal` has `lit` (`green`); `geo:sign` has `text` and `cross`, and `geo:newsbox` `text` (strings). From `@vim3d/streets`; see below. | | `geometry` (object); `geo:lamp` and `geo:signal` also `lantern` and `points`; `geo:planter` also `points` |
-| `geo:car`, `geo:motorcycle`, `geo:tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:car` and `geo:motorcycle` have their choices (strings: the kind's own); `geo:tram` has `text` (string). From `@vim3d/vehicles`; see below. | | `geometry` (object); `geo:car` also `glass` |
+| `geo:street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
+| `geo:road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
+| `geo:curb`, `geo:sidewalk` | Lengths and colours, each with a value of its own; `geo:curb` has `paint` (string), `geo:sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `geo:sidewalk` also `trees` |
+| `geo:line`, `geo:marking`, `geo:cover`, `geo:patch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `geo:cover` and `geo:patch` take a `definition` (object); `geo:line` has `path` (object), `geo:marking` has `text` (string). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
+| `geo:bench`, `geo:lamp`, `geo:signal`, `geo:bollard`, `geo:bin`, `geo:hydrant`, `geo:bike-rack`, `geo:planter`, `geo:meter`, `geo:sign`, `geo:mailbox`, `geo:tree-grate`, `geo:shelter`, `geo:pole`, `geo:cone`, `geo:barrier`, `geo:newsbox` | `kind` (string: the part's first kind) or `definition` (object), the part's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:signal` has `lit` (`green`); `geo:sign` has `text` and `cross`, and `geo:newsbox` `text` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object); `geo:lamp` and `geo:signal` also `lantern` and `points`; `geo:planter` also `points` |
+| `geo:car`, `geo:motorcycle`, `geo:tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:car` and `geo:motorcycle` have their choices (strings: the kind's own); `geo:tram` has `text` (string). From `@constructive-3d/vehicles`; see below. | | `geometry` (object); `geo:car` also `glass` |
 | `geo:bridge` | `kind` (`suspension`; `grand`, `footbridge`) or `definition` (object), `span`, `side`, `width`, `height`, `tower`, `clear`, `lanes`, `lane`, `walk`, `depth`, `leg`, `tiers`, `crossbars`, `cable`, `hanger`, `hangers`, `far` (numbers: the kind's own), `deck` (`girder`; `truss`), `ends` (`blocks`; `open`), `railing` (`bars`; `none`), `color`, `slab`, `road`, `line`, `center`, `paving`, `pier` (colours) | `geometry`, `lamps` (places) |
 | `geo:viaduct` | `kind` (`road`; `rail`, `arches`) or `definition` (object), `length`, `width`, `height`, `piers`, `pier`, `depth`, `lanes`, `lane`, `tracks`, `far` (numbers: the kind's own), `form` (`beams`; `arches`), `parapet` (`wall`; `bars`, `none`), `color`, `road`, `line`, `center`, `paving`, `ballast`, `rail`, `sleeper` (colours) | `geometry` |
 | `geo:playground` | `kind` (`neighbourhood`; `pocket`, `adventure`) or `definition` (object), `width`, `depth`, `swings`, `slides`, `climbers`, `pods`, `fence`, `gate`, `seed` (numbers: the kind's own), `surface` (`rubber`; `sand`, `bark`), `floor`, `track`, `podColor`, `color`, `fenceColor` (colours) | `geometry` |
@@ -1407,13 +1407,13 @@ for `add` and at evaluation for `/geo` nodes.
 | `geo:monument` | `kind` (`statue`; `column`, `obelisk`) or `definition` (object), `height`, `base`, `width`, `steps`, `figure` (numbers: the kind's own), `form` (`block`; `column`, `obelisk`), `pose` (`idle`; `wave`, `look-up`, `stroll`), `color`, `bronze` (colours) | `geometry` |
 | `geo:steps` | `kind` (`flight`; `terrace`, `ramp`) or `definition` (object), `width`, `rise`, `steps`, `tread` (numbers: the kind's own), `sides` (`walls`; `open`, `rails`), `color`, `rail` (colours) | `geometry` |
 | `geo:plaza` | `kind` (`square`; `court`, `terrace`) or `definition` (object), `width`, `depth`, `panel`, `band`, `border`, `raised`, `seed` (numbers: the kind's own), `paving` (`panels`; `checker`, `plain`), `color`, `bandColor`, `borderColor` (colours) | `geometry` |
-| `geo:person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@vim3d/people`; see below. | | `geometry` (object) |
+| `geo:person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
 | `geo:row` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `geo:blocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
 | `geo:lit` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
-| `geo:building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@vim3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
-| `geo:grammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@vim3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
-| `geo:window`, `geo:door`, `geo:roof`, `geo:siding`, `geo:cornice`, `geo:panel`, `geo:stairs`, `geo:deck`, `geo:fence`, `geo:portico`, `geo:chimney`, `geo:bracket`, `geo:frieze`, `geo:balustrade`, `geo:column`, `geo:shingles`, `geo:pediment`, `geo:turret`, `geo:storefront` | The parts of a building, from `@vim3d/buildings`; see "Buildings" below. | — (`geo:roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
+| `geo:building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `geo:grammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `geo:window`, `geo:door`, `geo:roof`, `geo:siding`, `geo:cornice`, `geo:panel`, `geo:stairs`, `geo:deck`, `geo:fence`, `geo:portico`, `geo:chimney`, `geo:bracket`, `geo:frieze`, `geo:balustrade`, `geo:column`, `geo:shingles`, `geo:pediment`, `geo:turret`, `geo:storefront` | The parts of a building, from `@constructive-3d/buildings`; see "Buildings" below. | — (`geo:roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
 | `geo:mesh` | `positions` (object, required), `indices`, `uvs`, `normals`, `colors` (objects), `smooth` (boolean) | — | `geometry` (object) |
 | `geo:terraform` | `grid` (object), `edits` (array, defaults to `[]`) | `grid`, `edits` (override props) | `grid` (object) |
 | `geo:heightfield` | `grid` (object) | `grid` (object, overrides prop) | `heightfield`, `geometry` (objects) |
@@ -1467,7 +1467,7 @@ the level for the distance from the camera to the middle of its places.
 A long street of one house so drawn is whole where the camera is and
 plain boxes at its far end, and each level's mesh is stored once.
 
-`@vim3d/threejs` draws both, changing the level as the camera moves.
+`@constructive-3d/threejs` draws both, changing the level as the camera moves.
 The Blender exporter sends each thing at the one level the frame's
 camera is at the distance for, and a mesh drawn by several groups once.
 Other renderers and exporters do not, so a node gives them only when
@@ -1483,7 +1483,7 @@ rendered. The snapshot contains `{ kind: 'difference', base, cutters }`;
 the Three.js renderer evaluates the mesh and uses the receiving object's
 material for all faces, including new cut faces. Boolean operands must not
 be open surfaces, have zero thickness, or self-intersect.
-See [the window cutout scene](examples/window-cutouts.vim3d).
+See [the window cutout scene](examples/window-cutouts.c3d).
 
 #### Facade openings
 
@@ -1526,7 +1526,7 @@ the layout props (omitting `depth` if unset). Missing `base` and
 out-of-range layout values fail evaluation with `invalid-geometry`.
 Lengths must be positive, except `sill`, `margin` and
 `min_facet_width` can be zero. See the
-[three-storey bay example](examples/facade-openings.vim3d).
+[three-storey bay example](examples/facade-openings.c3d).
 
 #### Footprints, extruded and explicit meshes
 
@@ -1545,7 +1545,7 @@ without a duplicated endpoint. Connect it directly to the `footprint`
 input of `geo:extrude` or `geo:stack`. As with a polygon from `geo:lsystem`,
 the outline is a curve with its first vertex repeated at the end; it is
 available on `geometry` as `{ primitive: 'curve', vertices }` at Y=0.
-See the [footprint example](examples/footprint.vim3d).
+See the [footprint example](examples/footprint.c3d).
 
 `geo:extrude` requires a footprint from either its prop or input. It turns at least three `[x, z]` points (scene
 metres in the horizontal plane, so `z` is −north) into
@@ -1608,7 +1608,7 @@ UV conventions as `geo:extrude`.
 
 The immutable output is `{ primitive: 'stack', storeys, roof? }`. Each output
 storey carries `{ footprint, height, base, material? }` with its resolved
-ring and elevation. See [the stack example](examples/stack.vim3d).
+ring and elevation. See [the stack example](examples/stack.c3d).
 
 #### Copy to points
 
@@ -1670,7 +1670,7 @@ connect /geo/post/geometry /geo/posts/geometry
 connect /geo/posts/geometry /obj/posts/geometry
 ```
 
-See [copy-to-points.vim3d](examples/copy-to-points.vim3d) for copies
+See [copy-to-points.c3d](examples/copy-to-points.c3d) for copies
 along a curve with per-point scale.
 
 #### Placing geometry at a point
@@ -1774,16 +1774,16 @@ first argument if it has one (and `values`, all of them, when it has
 more than one), and the radius there. This is what `geo:copy`
 and `geo:stamp` take as points, so a mark is somewhere to put a leaf.
 
-See [the L-system example](examples/lsystem.vim3d) for a Koch curve and
+See [the L-system example](examples/lsystem.c3d) for a Koch curve and
 a three-facet bay footprint wired into an extrusion.
 
 #### Plants
 
 The nodes of this section (`geo:tube`, `geo:leaf`, `geo:flower`,
 `geo:fruit`, `geo:stamp` and `geo:plant`) are not built into
-`@vim3d/core`. They come from the package `@vim3d/plants`, which a host
+`@constructive-3d/core`. They come from the package `@constructive-3d/plants`, which a host
 installs through the context registry (§7):
-`compileScene(source, { contexts: plants() })`. The Vim3D command line
+`compileScene(source, { contexts: plants() })`. The Constructive3D command line
 and the Blender exporter install them for every scene. A scene that uses
 one where they are not installed is rejected as naming an unknown node
 type. `geo:lsystem`, with its marks, radii and `points` output, is built
@@ -1798,10 +1798,10 @@ scenes that show it. A host that adds kinds of its own gets them in its
 catalogue: `plantsCatalog({ kinds })`. A definition may say what the
 plant is in `about`, which nothing reads but the catalogue.
 
-The scenes of a catalogue are written by `showcase()` of `@vim3d/core`:
+The scenes of a catalogue are written by `showcase()` of `@constructive-3d/core`:
 given the things to show, it stands them in a row on the ground and
 sets a camera back so that the row just fills the picture, and gives the
-size to render the picture at (`vim3d-cli render --size`). It can turn the
+size to render the picture at (`constructive-3d render --size`). It can turn the
 things, rest them on the ground, and be taken from another side.
 `measureGeometry()` gives the box round any geometry value and its
 triangles, as drawn and as stored.
@@ -2042,13 +2042,13 @@ The outputs are `geometry` (stems and leaves merged), `stems` and
 drawn with), and the
 fitted skeleton's `points` and `polylines`.
 
-See [the leaves example](examples/leaves.vim3d) for seven leaves drawn
-from images, and [the plants example](examples/plants.vim3d): the built-in kinds, a
+See [the leaves example](examples/leaves.c3d) for seven leaves drawn
+from images, and [the plants example](examples/plants.c3d): the built-in kinds, a
 fern defined in the scene whose fronds are plants, the same pieces
 wired by hand, and a row with bark, hanging withes, blossom and fruit.
 
 **Planting that covers ground.** `geo:lawn`, `geo:hedge` and `geo:bed`,
-also from `@vim3d/plants`, are each one node. What repeats in them is
+also from `@constructive-3d/plants`, are each one node. What repeats in them is
 made a few times and is an `instances` value, drawn at every place it
 stands. Each kind is pictured, with what it sets, in
 [the catalogue](plants/README.md#planting-that-covers-ground).
@@ -2103,8 +2103,8 @@ names the node and the setting.
 
 #### Patterns
 
-The pattern node (`geo:pattern`) is not built into `@vim3d/core`: the
-`@vim3d/patterns` package installs it, and `vim3d-cli` commands install it
+The pattern node (`geo:pattern`) is not built into `@constructive-3d/core`: the
+`@constructive-3d/patterns` package installs it, and `constructive-3d` commands install it
 for every scene. Every kind it knows is pictured, with its numbers,
 colours and definition, in [the catalogue](patterns/README.md).
 
@@ -2151,7 +2151,7 @@ a corner and a brick is the same size on every wall. Corners are no
 longer shared between triangles. The mesh keeps its colours, which tint
 the image, or is white. It carries `image` and, where the pattern has
 them, `normalImage` and `roughnessImage`, which a renderer lays by the
-same `uvs`. `@vim3d/threejs` draws the relief on any object, and the
+same `uvs`. `@constructive-3d/threejs` draws the relief on any object, and the
 roughness on one drawn with its physical material: an object that sets
 `roughness`, `metalness`, `transmission` or `ior`, or any geometry under
 sky lighting or an environment. The roughness image is then the
@@ -2191,7 +2191,7 @@ makes the images with no scene.
 
 #### Clouds
 
-`geo:clouds`, also from `@vim3d/patterns`, is a layer of cloud. A kind
+`geo:clouds`, also from `@constructive-3d/patterns`, is a layer of cloud. A kind
 of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
@@ -2262,9 +2262,9 @@ an object for each layer of cloud. A scene includes it:
 
     world origin 37.7749 -122.4194 10
     world datetime 2026-06-18T16:30:00-07:00
-    include skies/broken.vim3d
+    include skies/broken.c3d
 
-`@vim3d/patterns` has eight, as data (`skyKinds`): `clear`, `fair`,
+`@constructive-3d/patterns` has eight, as data (`skyKinds`): `clear`, `fair`,
 `hazy`, `mackerel`, `broken`, `overcast`, `mist` and `storm`. Each is
 pictured, with its file, in [the catalogue](patterns/README.md#skies).
 The time of day is not part of a sky: it is the scene's `world datetime`.
@@ -2281,14 +2281,14 @@ Every file also writes `world sky on`, `world sky lighting on` and
 
 No file need be there. `withSkies(read)` wraps the function a host reads
 a scene's files with: a file the host does not have whose path ends in
-`skies/NAME.vim3d`, for a sky of that name, is that sky's text. A file
+`skies/NAME.c3d`, for a sky of that name, is that sky's text. A file
 that is there comes first, so a scene may keep and change its own copy.
-The `vim3d-cli` and `vim3d-blender` commands read through it. Since `world`
+The `constructive-3d` and `constructive-3d-blender` commands read through it. Since `world`
 settings are last-one-wins, lines after the include change a sky.
 
 #### Water
 
-`geo:water`, also from `@vim3d/patterns`, is a surface of water. Every
+`geo:water`, also from `@constructive-3d/patterns`, is a surface of water. Every
 kind is pictured in [the catalogue](patterns/README.md#water).
 
     node /geo/bay geo:water
@@ -2404,9 +2404,9 @@ patterns the same way.
 
 #### Streets
 
-`@vim3d/streets` makes the ground between buildings: a whole street as
+`@constructive-3d/streets` makes the ground between buildings: a whole street as
 one node, and each thing that stands in one as a node of its own. None
-is a stored model; each is built from its numbers. `vim3d-cli` commands
+is a stored model; each is built from its numbers. `constructive-3d` commands
 install the package. Every part and every kind is pictured, with its
 numbers, in [the catalogue](streets/README.md).
 
@@ -2443,7 +2443,7 @@ island down the middle of a road longer than 20; `grates`, `true` for a
 `geo:tree-grate` in every pit; `cars`, `traffic` and `people`, as the
 settings of those names; `furniture`; and `about`.
 
-**Cars.** The vehicles are nodes of `@vim3d/vehicles`, which a street
+**Cars.** The vehicles are nodes of `@constructive-3d/vehicles`, which a street
 parks and drives; a setting of one that is wrong is an `invalid-vehicle`
 error that names the node and the setting. `geo:car` is a vehicle standing on the ground about the
 origin, its front toward +x: a hull lofted from tail to nose, a cabin of
@@ -2484,7 +2484,7 @@ the windows are the `glass` output, a mesh of their own in
 with hands on the wheel (a car with `sensors` has no driver: all are
 passengers). An open car, a van, a cargo van and a car with a `bed`
 seat 2; more than there are seats for fills the seats. `seed` (0) says
-who they are. Each is a `geo:person` of `@vim3d/people` in the pose
+who they are. Each is a `geo:person` of `@constructive-3d/people` in the pose
 `sit`, made a little shorter where the roof is low, and part of
 `geometry`. They are made only where they show: in an open car, or
 with `glass clear`.
@@ -2507,7 +2507,7 @@ every stretch of street has cars of its own.
 0, none, to 1, crowded, or as its kind has them. A street with no
 sidewalk and no cars, a path or a quiet alley, has them on the road
 itself. Each is a `geo:person`
-from `@vim3d/people`, standing on the sidewalk clear of its curb; those
+from `@constructive-3d/people`, standing on the sidewalk clear of its curb; those
 who walk face one way or the other along the street, and those who
 stand face any way. Sixteen different people are made at most, and each
 is drawn at every place one of it stands. In a junction or a grid every
@@ -2780,10 +2780,10 @@ colour, a kind there is none of, or a part there is none of, is an
 
 #### People
 
-`@vim3d/people` makes people. `geo:person` is a person standing on the
+`@constructive-3d/people` makes people. `geo:person` is a person standing on the
 ground about the origin, facing +z with the left hand toward +x: a
 low-poly figure of closed solids, about 1,500 triangles, with a face.
-None is a stored model. `vim3d-cli` commands install the package. Every
+None is a stored model. `constructive-3d` commands install the package. Every
 kind and every choice is pictured in
 [the people catalogue](people/README.md).
 
@@ -2839,7 +2839,7 @@ of, is an `invalid-person` error that names the node and the setting.
 
 #### Structures
 
-`@vim3d/structures` makes bridges and viaducts. Each lies along x,
+`@constructive-3d/structures` makes bridges and viaducts. Each lies along x,
 centred on the origin, with the water or the ground at y = 0 and the
 top of its deck at `height`, flat from end to end. Every kind, with its
 numbers and a picture, is in
@@ -2874,7 +2874,7 @@ that names the node. Both take a `definition`
 
 #### Parks
 
-`@vim3d/parks` makes what stands in a park and a square. Everything
+`@constructive-3d/parks` makes what stands in a park and a square. Everything
 stands on the ground at y = 0, about the origin. Every kind, with its
 numbers and a picture, is in [the parks catalogue](parks/README.md).
 
@@ -2900,7 +2900,7 @@ a stem and `jets` jets that rise `spray`. It gives `stone` and `water`
 apart as well as `geometry`, which is both. **`geo:monument`** is
 `steps` steps round a base `base` high and `width` wide, carrying
 (`form`) a figure, a `column` with a figure on top, or an `obelisk`,
-`height` in all. The figure is a person of `@vim3d/people`, `figure`
+`height` in all. The figure is a person of `@constructive-3d/people`, `figure`
 tall, in `pose`, every part the colour `bronze`. **`geo:steps`** climb
 `rise` toward −z in `steps` treads each `tread` deep, `width` wide,
 with `sides` `walls`, `open` or `rails`; one tread is a ramp.
@@ -2916,9 +2916,9 @@ All of them take a `definition`
 #### Buildings
 
 `geo:building`, `geo:grammar` and the part nodes (`geo:window`,
-`geo:door`, `geo:roof` and the rest) are not built into `@vim3d/core`. They come from the package
-`@vim3d/buildings`, installed through the context registry (§7):
-`compileScene(source, { contexts: buildings() })`. The Vim3D command
+`geo:door`, `geo:roof` and the rest) are not built into `@constructive-3d/core`. They come from the package
+`@constructive-3d/buildings`, installed through the context registry (§7):
+`compileScene(source, { contexts: buildings() })`. The Constructive3D command
 line and the Blender exporter install them for every scene.
 
 Every kind, paint and part is shown, with its numbers and choices, in
@@ -3007,7 +3007,7 @@ three sizes, its name, and its `x` size as `value`. These are what
 `geo:stamp` takes, so a final piece is somewhere to put a window. At
 most 100,000 pieces are made and rules nest at most 64 deep.
 
-```vim3d
+```constructive-3d
 node /geo/house geo:grammar
 set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
 set width 9
@@ -3059,11 +3059,11 @@ sizes (which replace its `width` and `height`, or a roof's `width` and
 wall it is in and a roof on a `top` face stands upright. `geo:stamp`
 can place any other geometry at the grammar's `points`.
 
-```vim3d
+```constructive-3d
 set parts {"Window": {"type": "geo:window", "hood": 0.18}, "Door": {"type": "geo:door", "transom": 0.2}, "Roof": {"type": "geo:roof", "kind": "mansard"}}
 ```
 
-See [the buildings example](examples/buildings.vim3d).
+See [the buildings example](examples/buildings.c3d).
 
 **`geo:building`** is one building of a kind: a set of rules with the
 numbers, parts and colours that finish them, run through `geo:grammar`
@@ -3116,13 +3116,13 @@ begins "From 0.5" marks a number as an option that is on or off. A colour in a p
 numbers with `$`, as in `"pairs": "$pairs"`. The rules can name
 `floors` and every entry of `params`.
 
-```vim3d
+```constructive-3d
 node /geo/house geo:building
 set kind victorian
 set seed 7
 ```
 
-See [the street example](examples/street.vim3d).
+See [the street example](examples/street.c3d).
 
 **Paint and ornament.** Every kind's palettes have names. `paint`
 names one, and `colors` changes any one colour of it. The four San
@@ -3155,7 +3155,7 @@ is a number, on above 0.5; left out, the seed decides.
 
 Everything else is a part, and `parts` changes any of its props:
 
-```vim3d
+```constructive-3d
 node /geo/house geo:building
 set kind queenanne
 set seed 4
@@ -3164,7 +3164,7 @@ set params {"turret": 1, "truss": 1}
 set parts {"Gable": {"pattern": "diamond", "finial": 1.4}, "Portico": {"arch": 0, "spindles": 0.3}}
 ```
 
-See [the painted houses example](examples/painted-houses.vim3d).
+See [the painted houses example](examples/painted-houses.c3d).
 
 **Detail.** `geo:grammar` and `geo:building` take `detail`, for a
 building seen from far away:
@@ -3190,7 +3190,7 @@ script, a city importer) sets each one's distance.
 between as the camera moves: `geometry` is a `lod` value with `full`
 from 0, `panels` from `near` and `mass` from `far`, and `glass` is one
 with nothing beyond `far`. It is three times the work to make and is
-only drawn by `@vim3d/threejs`.
+only drawn by `@constructive-3d/threejs`.
 
 **Blocks.** `geo:blocks` stands a building on every outline in `lots`,
 a setting or an input: a list of at most 4000, each a footprint as
@@ -3310,7 +3310,7 @@ joints. `geometry` is then a merge: the building's mesh, and one more
 mesh for each image, with `uvs` and an `image`
 (`{ width, height, pixels, repeat }`, as the plant nodes make). The
 pieces and `points` are the same. A brick house is a third of the
-triangles. `@vim3d/threejs` draws the images; a renderer that does not
+triangles. `@constructive-3d/threejs` draws the images; a renderer that does not
 shows those walls white, which is why `mesh` is the default.
 
 A solid pushed out of a wall by `extrude` leaves out the face against
@@ -3328,9 +3328,9 @@ others: `[[[0,0],[20,0],[20,20],[0,20]], [[6,6],[14,6],[14,14],[6,14]]]`.
 A courtyard's walls face into it. In a rule's `comp` each is a `court`,
 or with no entry for that a `side`. The top of the mass and every roof
 leave the courtyard open, and `inset` widens it as it narrows the lot.
-See [the courtyards example](examples/courtyards.vim3d).
+See [the courtyards example](examples/courtyards.c3d).
 
-```vim3d
+```constructive-3d
 node /geo/lot geo:footprint
 set plan L
 set width 30
@@ -3392,7 +3392,7 @@ Two courtyards whose roofs meet each other and the outer roof at the
 very same moment are not dependable: give one a slightly different
 size.
 
-See [the lots example](examples/lots.vim3d).
+See [the lots example](examples/lots.c3d).
 
 **A kind on a lot it was not written for** still builds. A shape
 squeezed to nothing, or given a size below zero by a rule's arithmetic,
@@ -3491,11 +3491,11 @@ point's index. Terrain outside the grid window or inside NoData holes
 does not contribute to the minimum. `offset` is added after sampling.
 `spacing` is only used for curves and ribbons.
 
-In `@vim3d/core`, `new Heightfield(grid)` exposes `mesh()` and
+In `@constructive-3d/core`, `new Heightfield(grid)` exposes `mesh()` and
 `sampleHeight(x, z)` (returns `null` on a miss). The host helper
 `drapeFeature(field, feature, { spacing, offset, onMissing })` shares the
 same sampling; `onMissing: 'omit'` returns `null` for the affected feature
-instead of throwing. See [terrain.vim3d](examples/terrain.vim3d) for the
+instead of throwing. See [terrain.c3d](examples/terrain.c3d) for the
 scene wiring.
 
 #### Projection maps
@@ -3542,7 +3542,7 @@ toward the ray origin (+Y for heightfields). Both `offset` and `spacing`
 are in scene units. The XYZ `feature` preserves metadata and `geometry`
 can drive an `add geo` object. The node projects line and ribbon edges,
 not filled polygon interiors. See
-[projection-map.vim3d](examples/projection-map.vim3d) for shared terrain
+[projection-map.c3d](examples/projection-map.c3d) for shared terrain
 and mesh target wiring.
 
 #### Facade projection
@@ -3562,7 +3562,7 @@ bridging a hole. Optional `spacing` subdivides the line in the drawing
 plane; a positive `offset` displaces it toward the ray origin so it can
 be drawn over the surface. Both are in scene units. The resulting XYZ
 `feature` preserves drawing metadata and `geometry` is a `curve`
-descriptor. See [facade-projection.vim3d](examples/facade-projection.vim3d)
+descriptor. See [facade-projection.c3d](examples/facade-projection.c3d)
 for a line wrapping a bay.
 
 #### Profile sweep
@@ -3575,7 +3575,7 @@ as JSON props or connect them as inputs. The path may be an array of
 forms are available from `geo:drape`). The profile is an array of `[u, v]`
 points. Both use scene metres. For example:
 
-```vim3d
+```constructive-3d
 add geo
 name rail
 node /geo/rail geo:sweep
@@ -3607,7 +3607,7 @@ uncapped and does not resolve intersections at tight corners.
 The output is an indexed `mesh` descriptor with shared smooth normals.
 UVs follow distance along the profile and the path respectively, at one
 tile per 4 metres, with matching normals on both sides of each UV seam.
-See [sweep.vim3d](examples/sweep.vim3d).
+See [sweep.c3d](examples/sweep.c3d).
 
 #### Terraforming
 
@@ -3615,7 +3615,7 @@ See [sweep.vim3d](examples/sweep.vim3d).
 outputs a new `grid` without changing the source. Wire that output to
 `geo:heightfield.grid` for rendering and wire the resulting `heightfield`
 output to `geo:height-sample` or `geo:drape`. The same grid can also feed
-another `geo:terraform` node. See [terraform.vim3d](examples/terraform.vim3d)
+another `geo:terraform` node. See [terraform.c3d](examples/terraform.c3d)
 for a terrain with a draped trail.
 
 Each edit has `op`, `x`, `z`, and `radius` (the brush center and radius
@@ -3643,7 +3643,7 @@ brush or marked NoData never change. Nonpositive radii and footprints with
 no valid samples are no-ops. Edits can affect halo samples; the window,
 placement, and masks are preserved.
 
-In `@vim3d/core`, `applyTerrainEdit` and `applyTerrainEdits` return the
+In `@constructive-3d/core`, `applyTerrainEdit` and `applyTerrainEdits` return the
 transformed grid. Their `WithBounds` variants also return the inclusive grid
 indices changed by any edit, or `null` if none changed. The host helpers
 leave non-finite source elevations untouched; use finite masked samples in
@@ -3675,7 +3675,7 @@ remove loops in a large inset.
 
 The immutable `curve` output retains feature metadata and can drive
 `geo:drape.feature` or another `geo:offset.curve`. The `geometry` output
-is a renderable curve descriptor. See [curve-offset.vim3d](examples/curve-offset.vim3d).
+is a renderable curve descriptor. See [curve-offset.c3d](examples/curve-offset.c3d).
 
 #### Curve resampling
 
@@ -3719,7 +3719,7 @@ up, and side form a right-handed frame for local +X, +Y, and +Z.
 `index` is the zero-based sample index. This array can be wired directly
 to `geo:copy.points`. Use `geometry` to render the sampled points:
 
-```vim3d
+```constructive-3d
 node /geo/sample geo:resample
 set curve {"kind":"curve","vertices":[[0,0,0],[2,0,0],[2,0,6]]}
 set count 4
@@ -3769,7 +3769,7 @@ and the scale factor is `1 + r(6)·scale`. The `geometry` output is
 `{ primitive: 'points', vertices }` of the jittered positions, so the
 result can be rendered directly. Invalid points or amounts fail with
 `invalid-jitter`, naming the point index where one applies. See
-[jitter.vim3d](examples/jitter.vim3d).
+[jitter.c3d](examples/jitter.c3d).
 
 #### Point attributes
 
@@ -3824,7 +3824,7 @@ evaluated from their props and inputs alone. Reading a missing or
 non-numeric attribute fails. `@` references are a syntax
 error in other expressions.
 
-```vim3d
+```constructive-3d
 node /geo/sample geo:resample
 set curve {"kind":"curve","vertices":[[0,0,0],[40,0,0]]}
 set count 8

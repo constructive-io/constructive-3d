@@ -1,4 +1,4 @@
-export const name = '@vim3d/geojson';
+export const name = '@constructive-3d/geojson';
 export type { LoadGeoJSONOptions } from './fetch.js';
 export { loadGeoJSON } from './fetch.js';
 export type { ResampleOptions } from './resample.js';

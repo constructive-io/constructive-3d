@@ -1,15 +1,15 @@
 {
-  "name": "@vim3d/blender",
+  "name": "@constructive-3d/blender",
   "version": "0.9.3",
-  "description": "Render Vim3D scenes headless with Blender Cycles.",
+  "description": "Render Constructive3D scenes headless with Blender Cycles.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/blender",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/blender",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
   "types": "index.d.ts",
   "bin": {
-    "vim3d-blender": "cli.js"
+    "constructive-3d-blender": "cli.js"
   },
   "sideEffects": false,
   "publishConfig": {
@@ -18,10 +18,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -34,15 +34,15 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/assets": "workspace:^",
-    "@vim3d/core": "workspace:^",
-    "@vim3d/threejs": "workspace:^",
+    "@constructive-3d/assets": "workspace:^",
+    "@constructive-3d/core": "workspace:^",
+    "@constructive-3d/threejs": "workspace:^",
     "three": "^0.185.1"
   },
   "devDependencies": {
     "@types/three": "^0.185.4",
-    "@vim3d/patterns": "workspace:^",
-    "@vim3d/streets": "workspace:^",
+    "@constructive-3d/patterns": "workspace:^",
+    "@constructive-3d/streets": "workspace:^",
     "makage": "^0.8.0"
   }
 }

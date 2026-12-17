@@ -1,12 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/plants';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/plants')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/plants';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/plants')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 import {
@@ -23,7 +21,7 @@ const catalog = plantsCatalog();
 const pictures = [...catalog.kinds, ...catalog.parts, ...catalog.plantings].flatMap(entry => entry.pictures);
 
 test('the catalogue page is what the package writes', () => {
-  // Out of step? `node scripts/catalog.mjs` writes it again.
+  // Out of step? `node scripts/catalog.mts` writes it again.
   expect(readFileSync(resolve(docs, 'README.md'), 'utf8')).toBe(plantCatalogMarkdown(catalog));
 });
 
@@ -70,7 +68,7 @@ test('every part is in the catalogue with the numbers, choices and colours its n
 test('every picture is a scene that builds, with one thing for each label', () => {
   expect(new Set(pictures.map(picture => picture.name)).size).toBe(pictures.length);
   for (const picture of pictures) {
-    const frame = value(evaluateFrame(value(compileScene({ path: picture.name + '.vim3d', text: picture.scene }, { contexts })), 0));
+    const frame = value(evaluateFrame(value(compileScene({ path: picture.name + '.c3d', text: picture.scene }, { contexts })), 0));
     const shown = frame.contexts.geo.filter(entry => entry.type !== 'geo:box');
     expect(shown).toHaveLength(picture.shown.length);
     for (const entry of shown) expect(entry.outputs.geometry).toBeTruthy();
@@ -111,11 +109,11 @@ test('lawns, hedges and beds are in the catalogue: every kind, every number expl
       expect([kind.name, kind.weight.stored * (planting.type === 'geo:bed' ? 1 : 10) <= kind.weight.drawn]).toEqual([kind.name, true]);
     }
   }
-  const frame = value(evaluateFrame(value(compileScene({ path: 'garden.vim3d', text: catalog.garden.scene }, { contexts })), 0));
+  const frame = value(evaluateFrame(value(compileScene({ path: 'garden.c3d', text: catalog.garden.scene }, { contexts })), 0));
   expect(frame.contexts.geo.map(entry => entry.type).sort()).toEqual(['geo:bed', 'geo:bed', 'geo:box', 'geo:hedge', 'geo:lawn', 'geo:plant']);
   // The scenes written out on the page build.
   const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
   const scenes = [...page.matchAll(/(?:^ {4}\S.*\n|^\n(?= {4}))+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.includes('geo:lawn'));
   expect(scenes).toHaveLength(1);
-  expect(value(evaluateFrame(value(compileScene({ path: 'page.vim3d', text: scenes[0] }, { contexts })), 0)).contexts.geo.map(entry => entry.type).sort()).toEqual(['geo:bed', 'geo:hedge', 'geo:lawn']);
+  expect(value(evaluateFrame(value(compileScene({ path: 'page.c3d', text: scenes[0] }, { contexts })), 0)).contexts.geo.map(entry => entry.type).sort()).toEqual(['geo:bed', 'geo:hedge', 'geo:lawn']);
 });

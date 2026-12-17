@@ -1,6 +1,6 @@
 import {
   type ContextValue, type ContextValues, fail, type Formula, formula, freeze, isRecord, seededRandom,
-} from '@vim3d/core';
+} from '@constructive-3d/core';
 
 import { type BuildingKind, buildingKinds } from './kinds.js';
 import { partMakers } from './makers.js';

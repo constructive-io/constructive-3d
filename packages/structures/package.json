@@ -1,9 +1,9 @@
 {
-  "name": "@vim3d/structures",
+  "name": "@constructive-3d/structures",
   "version": "0.21.2",
-  "description": "Structures for Vim3D scenes: suspension bridges and viaducts by kind, with every span, height and colour a setting.",
+  "description": "Structures for Constructive3D scenes: suspension bridges and viaducts by kind, with every span, height and colour a setting.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/structures",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/structures",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
@@ -15,10 +15,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -30,12 +30,12 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/core": "workspace:^",
-    "@vim3d/kit": "workspace:^"
+    "@constructive-3d/core": "workspace:^",
+    "@constructive-3d/kit": "workspace:^"
   },
   "devDependencies": {
-    "@vim3d/patterns": "workspace:^",
-    "@vim3d/vehicles": "workspace:^",
+    "@constructive-3d/patterns": "workspace:^",
+    "@constructive-3d/vehicles": "workspace:^",
     "makage": "^0.8.0"
   }
 }

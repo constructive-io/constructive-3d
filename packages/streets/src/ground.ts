@@ -1,4 +1,4 @@
-import { fail } from '@vim3d/core';
+import { fail } from '@constructive-3d/core';
 
 import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, reader, type Rgb, shade, type Vec3 } from './kit.js';
 import { paintOf } from './paint.js';

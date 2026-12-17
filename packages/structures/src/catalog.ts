@@ -1,4 +1,4 @@
-import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, sceneHeader } from '@vim3d/kit';
+import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, sceneHeader } from '@constructive-3d/kit';
 
 import { structureNotes, structureParts } from './parts.js';
 
@@ -44,14 +44,14 @@ export function structureCatalog(parts: readonly Part[] = structureParts): Struc
   return { parts: parts.map(part => catalogPart(part, structureNotes, pictures(part))) };
 }
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function structureCatalogMarkdown(catalog: StructuresCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function structureCatalogMarkdown(catalog: StructuresCatalog, images = '../gallery/catalog/structures'): string {
   return `# Structures
 
-Everything here is made by \`@vim3d/structures\`: a bridge or a viaduct is one node. Nothing is a stored model: each is
+Everything here is made by \`@constructive-3d/structures\`: a bridge or a viaduct is one node. Nothing is a stored model: each is
 built from a kind and a few numbers when the scene is read, and any number, choice or colour can be set.
 
-This page is written by \`packages/structures/scripts/catalog.mjs\` from the package's own data. Lengths are in scene
+This page is written by \`packages/structures/scripts/catalog.mts\` from the package's own data. Lengths are in scene
 units, which are metres. A structure lies along x, centred on the origin, with the water or the ground at y = 0.
 
 - [A bridge in three lines](#a-bridge-in-three-lines)

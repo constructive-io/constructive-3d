@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { assets, withSkies } from '@vim3d/assets';
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { assets, withSkies } from '@constructive-3d/assets';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { toRenderScene } from './export.js';
 import { renderWithBlender } from './render.js';
 
-const usage = `Usage: vim3d-blender <scene.vim3d> -o <out.png> [options]
+const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png> [options]
   --frame N        frame to render (default 0)
   --width N        image width (default 1280)
   --height N       image height (default 720)

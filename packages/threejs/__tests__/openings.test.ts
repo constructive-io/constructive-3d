@@ -1,7 +1,7 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, Raycaster, Vector3 } from 'three';
 
-import { createExtrudeGeometry, Vim3DThreeScene } from '../dist/index.js';
+import { createExtrudeGeometry, Constructive3DThreeScene } from '../dist/index.js';
 import { type OpeningLayout, planOpenings } from '../dist/openings.js';
 
 const layout: OpeningLayout = {
@@ -52,7 +52,7 @@ test.each(['cut', 'inset'])('renders automatic and explicit openings together in
     'add geo', 'name building', 'connect /geo/windows/geometry /obj/building/geometry',
   ].join('\n');
   const scene = value(compileScene({ path: 'memory', text }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const building = adapter.getObject('/obj/building');
   expect(building.children).toHaveLength(1);
@@ -76,7 +76,7 @@ test('cuts both storeys of a setback stack and keeps its bottom and intact walls
     'add geo', 'name building', 'connect /geo/windows/geometry /obj/building/geometry',
   ].join('\n');
   const scene = value(compileScene({ path: 'memory', text }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const building = adapter.getObject('/obj/building');
   expect(building.children).toHaveLength(1);

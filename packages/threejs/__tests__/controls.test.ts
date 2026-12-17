@@ -1,14 +1,14 @@
 /** @jest-environment jsdom */
 import { TextDecoder, TextEncoder } from 'node:util';
 
-import type { CompiledScene } from '@vim3d/core';
+import type { CompiledScene } from '@constructive-3d/core';
 import { type Camera, PerspectiveCamera, type Scene, Vector3 } from 'three';
 
 import type { FrameScheduler, ViewControlsOptions } from '../dist/index.js';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
-const { compileScene } = require('@vim3d/core') as typeof import('@vim3d/core');
-const { Vim3DPlayer, Vim3DViewControls } = require('../dist/index.js') as typeof import('../dist/index.js');
+const { compileScene } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');
+const { Constructive3DPlayer, Constructive3DViewControls } = require('../dist/index.js') as typeof import('../dist/index.js');
 
 function compiled(text: string): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 10, frameCount: 4 });
@@ -32,11 +32,11 @@ function setup(options: Omit<ViewControlsOptions, 'scheduler'> = {}) {
     request: callback => { pending.set(++handle, callback); return handle; },
     cancel: id => { pending.delete(id); },
   };
-  const player = new Vim3DPlayer(scene, { renderer, camera: scene.view?.camera });
+  const player = new Constructive3DPlayer(scene, { renderer, camera: scene.view?.camera });
   const canvas = document.createElement('canvas');
   Object.defineProperty(canvas, 'clientHeight', { value: 400 });
   document.body.append(canvas);
-  const controls = new Vim3DViewControls(player, canvas, { scheduler, preset: 'game', ...options });
+  const controls = new Constructive3DViewControls(player, canvas, { scheduler, preset: 'game', ...options });
   player.renderFrame(0);
   const sceneCamera = player.adapter.getCamera('/obj/shot');
   const view = () => {
@@ -210,11 +210,11 @@ test('F frames every visible object', () => {
 test('orbiting a camera aimed down with lookat keeps the horizon level', () => {
   const lines = compiled('add cube\nadd camera\nname shot\nposition 60 580 330\ncamera lookat 10 0 10\nview camera shot\n');
   const renderer = { render: jest.fn(), getSize: (size: { set(x: number, y: number): unknown }) => size.set(800, 400) };
-  const player = new Vim3DPlayer(lines, { renderer, camera: '/obj/shot' });
+  const player = new Constructive3DPlayer(lines, { renderer, camera: '/obj/shot' });
   const canvas = document.createElement('canvas');
   Object.defineProperty(canvas, 'clientHeight', { value: 400 });
   document.body.append(canvas);
-  const controls = new Vim3DViewControls(player, canvas);
+  const controls = new Constructive3DViewControls(player, canvas);
   player.renderFrame(0);
   for (const [type, x] of [['pointerdown', 100], ['pointermove', 300], ['pointerup', 300]] as const) {
     canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 100 }));
@@ -230,8 +230,8 @@ test('a rolled scene camera is levelled on takeover, so a restored view matches 
   const canvas = document.createElement('canvas');
   Object.defineProperty(canvas, 'clientHeight', { value: 400 });
   document.body.append(canvas);
-  const player = new Vim3DPlayer(lines, { renderer, camera: '/obj/shot' });
-  const controls = new Vim3DViewControls(player, canvas);
+  const player = new Constructive3DPlayer(lines, { renderer, camera: '/obj/shot' });
+  const controls = new Constructive3DViewControls(player, canvas);
   player.renderFrame(0);
   canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
   controls.camera.updateMatrixWorld();
@@ -239,8 +239,8 @@ test('a rolled scene camera is levelled on takeover, so a restored view matches 
   const view = controls.getView()!;
   const live = controls.camera.quaternion.clone();
   controls.dispose();
-  const next = new Vim3DPlayer(lines, { renderer, camera: '/obj/shot' });
-  const restored = new Vim3DViewControls(next, canvas);
+  const next = new Constructive3DPlayer(lines, { renderer, camera: '/obj/shot' });
+  const restored = new Constructive3DViewControls(next, canvas);
   next.renderFrame(0);
   restored.setView(view);
   expect(restored.camera.quaternion.angleTo(live)).toBeCloseTo(0);
@@ -271,8 +271,8 @@ test('a disabled group never takes a key from an enabled one', () => {
 test('F ignores the sky dome when framing a model far from the origin', () => {
   const lines = compiled('world sky on\nadd cube\nname far\nposition 500 0 0\nadd camera\nname shot\nexpr /obj/shot/tz "20"\nview camera shot\n');
   const renderer = { render: jest.fn(), getSize: (size: { set(x: number, y: number): unknown }) => size.set(800, 400) };
-  const player = new Vim3DPlayer(lines, { renderer, camera: '/obj/shot' });
-  const controls = new Vim3DViewControls(player, document.createElement('canvas'));
+  const player = new Constructive3DPlayer(lines, { renderer, camera: '/obj/shot' });
+  const controls = new Constructive3DViewControls(player, document.createElement('canvas'));
   player.renderFrame(0);
   controls.frameScene();
   expect(controls.getTarget().x).toBeGreaterThan(490);
@@ -282,9 +282,9 @@ test('F ignores the sky dome when framing a model far from the origin', () => {
 test('F frames line-only scenes, moves the near plane in for small ones, and getView keeps the planes', () => {
   const lines = compiled('add circle\nname ring\nadd camera\nname far\nexpr /obj/far/tz "50"\nview camera far\n');
   const renderer = { render: jest.fn(), getSize: (size: { set(x: number, y: number): unknown }) => size.set(800, 400) };
-  const player = new Vim3DPlayer(lines, { renderer, camera: '/obj/far' });
+  const player = new Constructive3DPlayer(lines, { renderer, camera: '/obj/far' });
   const canvas = document.createElement('canvas');
-  const controls = new Vim3DViewControls(player, canvas);
+  const controls = new Constructive3DViewControls(player, canvas);
   player.renderFrame(0);
   player.adapter.getCamera('/obj/far').near = 45;
   controls.frameScene();
@@ -292,9 +292,9 @@ test('F frames line-only scenes, moves the near plane in for small ones, and get
   expect(distance).toBeLessThan(45);
   expect(controls.camera.near).toBeLessThan(distance / 2);
   const saved = controls.getView()!;
-  const replacement = new Vim3DPlayer(lines, { renderer, camera: '/obj/far' });
+  const replacement = new Constructive3DPlayer(lines, { renderer, camera: '/obj/far' });
   replacement.renderFrame(0);
-  const next = new Vim3DViewControls(replacement, canvas);
+  const next = new Constructive3DViewControls(replacement, canvas);
   next.setView(saved);
   expect([next.camera.near, next.camera.far]).toEqual([saved.near, saved.far]);
 });

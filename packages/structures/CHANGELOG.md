@@ -5,7 +5,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## 0.21.2 (2026-12-17)
 
-**Note:** Version bump only for package @vim3d/structures
+**Note:** Version bump only for package @constructive-3d/structures
 
 
 
@@ -13,4 +13,4 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ## 0.21.1 (2026-12-17)
 
-**Note:** Version bump only for package @vim3d/structures
+**Note:** Version bump only for package @constructive-3d/structures

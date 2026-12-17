@@ -3,10 +3,10 @@ import {
   type Material, Mesh, type Object3D, PointLight, PointLightHelper, Points, PointsMaterial, SpotLight, SpotLightHelper,
 } from 'three';
 
-import type { Vim3DPlayer } from './player.js';
+import type { Constructive3DPlayer } from './player.js';
 
 /** Viewer-only drawing switches; none of them write to the scene. */
-export interface Vim3DDisplayState {
+export interface Constructive3DDisplayState {
   readonly wireframe: boolean;
   readonly points: boolean;
   readonly smooth: boolean;
@@ -19,15 +19,15 @@ export interface Vim3DDisplayState {
   readonly hidden: readonly string[];
 }
 
-export type Vim3DDisplayToggle = Exclude<keyof Vim3DDisplayState, 'hidden'>;
+export type Constructive3DDisplayToggle = Exclude<keyof Constructive3DDisplayState, 'hidden'>;
 
-export const DEFAULT_DISPLAY: Vim3DDisplayState = {
+export const DEFAULT_DISPLAY: Constructive3DDisplayState = {
   wireframe: false, points: false, smooth: true, lights: true, lightGizmos: false, textures: true,
   axis: false, grid: false, hidden: [],
 };
 
 type Shaded = Material & { wireframe?: boolean; flatShading?: boolean; map?: unknown };
-const HELPER = 'vim3dHelper';
+const HELPER = 'constructive3dHelper';
 
 /** Marks `object` as viewer furniture: skipped by framing, picking and bounds. */
 export function isDisplayHelper(object: Object3D): boolean {
@@ -36,11 +36,11 @@ export function isDisplayHelper(object: Object3D): boolean {
 }
 
 /**
- * Applies a {@link Vim3DDisplayState} to a player's scene before every render, so it survives each
+ * Applies a {@link Constructive3DDisplayState} to a player's scene before every render, so it survives each
  * frame's snapshot, and outlines the selected object.
  */
-export class Vim3DDisplay {
-  private current: Vim3DDisplayState = DEFAULT_DISPLAY;
+export class Constructive3DDisplay {
+  private current: Constructive3DDisplayState = DEFAULT_DISPLAY;
   private selection?: string;
   private readonly helpers = new Map<string, Object3D>();
   private readonly points = new WeakMap<Mesh, Points>();
@@ -50,19 +50,19 @@ export class Vim3DDisplay {
   private readonly lightHelpers = new Map<Light, Object3D>();
   private readonly removeHook: () => void;
 
-  constructor(private readonly player: Vim3DPlayer) {
+  constructor(private readonly player: Constructive3DPlayer) {
     this.removeHook = player.addRenderHook({ beforeRender: () => this.apply() });
   }
 
-  get state(): Vim3DDisplayState {
+  get state(): Constructive3DDisplayState {
     return this.current;
   }
 
-  set(state: Partial<Vim3DDisplayState>): void {
+  set(state: Partial<Constructive3DDisplayState>): void {
     this.current = { ...this.current, ...state };
   }
 
-  toggle(key: Vim3DDisplayToggle): boolean {
+  toggle(key: Constructive3DDisplayToggle): boolean {
     this.set({ [key]: !this.current[key] });
     return this.current[key];
   }

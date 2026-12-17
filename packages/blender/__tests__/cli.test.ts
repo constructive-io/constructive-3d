@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 test('reports a missing imported scene at its import statement', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-blender-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
   try {
-    const scene = join(directory, 'main.vim3d');
-    writeFileSync(scene, '# scene\nimport absent.vim3d as hall');
+    const scene = join(directory, 'main.c3d');
+    writeFileSync(scene, '# scene\nimport absent.c3d as hall');
     const cli = resolve(__dirname, '../dist/cli.js');
     const result = spawnSync(process.execPath, [cli, scene, '-o', join(directory, 'out.png')], { encoding: 'utf8' });
     expect(result).toMatchObject({ status: 1, stdout: '' });

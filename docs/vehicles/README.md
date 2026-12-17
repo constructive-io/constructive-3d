@@ -1,10 +1,10 @@
 # Vehicles
 
-Everything here is made by `@vim3d/vehicles`: what drives, parks and runs on rails. Each is one node. Nothing is a
+Everything here is made by `@constructive-3d/vehicles`: what drives, parks and runs on rails. Each is one node. Nothing is a
 stored model: a vehicle is built from its kind and a few numbers when the scene is read, and any number, choice or
 colour of it can be set.
 
-This page is written by `packages/vehicles/scripts/catalog.mjs` from the package's own data. Lengths are in
+This page is written by `packages/vehicles/scripts/catalog.mts` from the package's own data. Lengths are in
 scene units, which are metres. A vehicle stands on the ground about the origin with its front toward +x.
 
 - [A car in three lines](#a-car-in-three-lines)
@@ -56,21 +56,21 @@ The pictures of the kinds below are made this way.
 
 ### `geo:car`
 
-![sedan, taxi, hatchback](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car.jpg)
+![sedan, taxi, hatchback](../gallery/catalog/vehicles/car.jpg)
 
-![suv, crossover, robotaxi](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-2.jpg)
+![suv, crossover, robotaxi](../gallery/catalog/vehicles/car-2.jpg)
 
-![shuttle, convertible, lowrider](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-3.jpg)
+![shuttle, convertible, lowrider](../gallery/catalog/vehicles/car-3.jpg)
 
-![muscle, pickup, van](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-4.jpg)
+![muscle, pickup, van](../gallery/catalog/vehicles/car-4.jpg)
 
-![cargo-van, bus](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-5.jpg)
+![cargo-van, bus](../gallery/catalog/vehicles/car-5.jpg)
 
-![none, stripes, pinstripe, two-tone, checker, band](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-livery.jpg)
+![none, stripes, pinstripe, two-tone, checker, band](../gallery/catalog/vehicles/car-livery.jpg)
 
-![convertible, sedan, taxi, pickup](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-people.jpg)
+![convertible, sedan, taxi, pickup](../gallery/catalog/vehicles/car-people.jpg)
 
-![sedan, crossover, cargo-van, shuttle](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/car-tinted.jpg)
+![sedan, crossover, cargo-van, shuttle](../gallery/catalog/vehicles/car-tinted.jpg)
 
 A vehicle, standing on the road with its front toward +x: a car, a van or a bus. A street parks them along its curbs and drives them in its lanes.
 
@@ -103,7 +103,7 @@ Besides `geometry` it gives `glass`: With `glass clear`: its windows, as a mesh 
 
 ### `geo:motorcycle`
 
-![cruiser, chopper, standard](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/motorcycle.jpg)
+![cruiser, chopper, standard](../gallery/catalog/vehicles/motorcycle.jpg)
 
 A motorcycle, standing on its wheels with its front toward +x. A street parks one in a space now and then.
 
@@ -125,11 +125,11 @@ Colours: `color` #1f4f8a, `bandColor` #d2a03a, `trimColor` #232428, `chromeColor
 
 ### `geo:tram`
 
-![cablecar](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/tram.jpg)
+![cablecar](../gallery/catalog/vehicles/tram.jpg)
 
-![streetcar](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/tram-2.jpg)
+![streetcar](../gallery/catalog/vehicles/tram-2.jpg)
 
-![tram](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles/tram-3.jpg)
+![tram](../gallery/catalog/vehicles/tram-3.jpg)
 
 A car that runs on rails in the street, its front toward +x. A street runs them in its lanes that have `tracks` or a `cable`.
 
@@ -147,7 +147,7 @@ Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor`
 
 ## People aboard
 
-`people` on `geo:car` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. `seed` says who they are. They are `geo:person`s from `@vim3d/people`, part of the car's own mesh, and they are made only where they show: in an open car, or with `glass clear`.
+`people` on `geo:car` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. `seed` says who they are. They are `geo:person`s from `@constructive-3d/people`, part of the car's own mesh, and they are made only where they show: in an open car, or with `glass clear`.
 
     node /geo/cab geo:car
     set kind taxi
@@ -166,6 +166,6 @@ A program that reads scenes gives such definitions names, and they are then kind
 
 ## In a street
 
-A street from `@vim3d/streets` parks these along its curbs and drives them in its lanes, and runs trams in the
+A street from `@constructive-3d/streets` parks these along its curbs and drives them in its lanes, and runs trams in the
 lanes that have `tracks` or a `cable`. It makes each kind once and draws it at every place one stands. See
 [the streets page](../streets/README.md).

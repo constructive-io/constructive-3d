@@ -1,4 +1,4 @@
-import type { Vec3 } from '@vim3d/core';
+import type { Vec3 } from '@constructive-3d/core';
 import {
   BackSide, Color, type IUniform, type Material, Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial,
   OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, type Texture,
@@ -7,7 +7,7 @@ import {
 
 import { hazeOpticalDepth } from './haze.js';
 import { patchMaterialShader } from './material-shader.js';
-import type { RenderPassContext, Vim3DRenderPlugin } from './plugins.js';
+import type { RenderPassContext, Constructive3DRenderPlugin } from './plugins.js';
 
 function check(name: string, value: number, min: number, max = Infinity): number {
   if (!Number.isFinite(value) || value < min || value > max) {
@@ -76,29 +76,29 @@ export interface WaterPluginOptions {
 }
 
 const waterNormal = /* glsl */ `
-uniform float vim3dWaterTime;
-uniform vec3 vim3dWaterWave;
-uniform vec4 vim3dWaterReflection;
-varying vec3 vim3dWaterPosition;
-vec2 vim3dWaterSlope(vec2 p, float t) {
+uniform float constructive3dWaterTime;
+uniform vec3 constructive3dWaterWave;
+uniform vec4 constructive3dWaterReflection;
+varying vec3 constructive3dWaterPosition;
+vec2 constructive3dWaterSlope(vec2 p, float t) {
   vec2 slope = vec2(0.0);
-  float k = 6.2831853 / vim3dWaterWave.x, amp = 1.0;
+  float k = 6.2831853 / constructive3dWaterWave.x, amp = 1.0;
   vec2 dir = vec2(0.8, 0.6);
   for (int i = 0; i < 5; i++) {
-    float phase = dot(p, dir) * k + t * vim3dWaterWave.z * k * (1.0 + 0.23 * float(i));
+    float phase = dot(p, dir) * k + t * constructive3dWaterWave.z * k * (1.0 + 0.23 * float(i));
     slope += dir * cos(phase) * amp;
     dir = mat2(0.5403, -0.8415, 0.8415, 0.5403) * dir;
     k *= 1.87;
     amp *= 0.62;
   }
-  return slope * vim3dWaterWave.y;
+  return slope * constructive3dWaterWave.y;
 }`;
 
 /**
  * Animated water for every surface tagged `water`: travelling ripple normals, a glossy surface and a
  * grazing-angle sky reflection, composed onto the scene's own Phong or physical material.
  */
-export function createWaterPlugin(options: WaterPluginOptions = {}): Vim3DRenderPlugin {
+export function createWaterPlugin(options: WaterPluginOptions = {}): Constructive3DRenderPlugin {
   const {
     tag = 'water', color, reflection = [0.55, 0.7, 0.9], reflectivity = 0.35, waveLength = 12, waveStrength = 0.06,
     waveSpeed = 1.5, roughness = 0.08, time,
@@ -114,7 +114,7 @@ export function createWaterPlugin(options: WaterPluginOptions = {}): Vim3DRender
   const restores = new Map<Material, () => void>();
 
   return {
-    name: 'vim3d-water',
+    name: 'constructive-3d-water',
     onMaterial(material, { tags }) {
       if (!(material instanceof MeshPhysicalMaterial || material instanceof MeshPhongMaterial)) return;
       if (!tags.includes(tag)) {
@@ -131,30 +131,30 @@ export function createWaterPlugin(options: WaterPluginOptions = {}): Vim3DRender
         material.shininess = Math.max(material.shininess, 2 / Math.max(roughness * roughness, 1e-3));
       }
       if (restores.has(material)) return;
-      restores.set(material, patchMaterialShader(material, 'vim3d-water', shader => {
-        Object.assign(shader.uniforms, { vim3dWaterTime: clock, vim3dWaterWave: wave, vim3dWaterReflection: mirror });
+      restores.set(material, patchMaterialShader(material, 'constructive-3d-water', shader => {
+        Object.assign(shader.uniforms, { constructive3dWaterTime: clock, constructive3dWaterWave: wave, constructive3dWaterReflection: mirror });
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vim3dWaterPosition;')
+          .replace('#include <common>', '#include <common>\nvarying vec3 constructive3dWaterPosition;')
           .replace('#include <project_vertex>', `#include <project_vertex>
-            vec4 vim3dWaterWorld = vec4(transformed, 1.0);
+            vec4 constructive3dWaterWorld = vec4(transformed, 1.0);
             #ifdef USE_INSTANCING
-              vim3dWaterWorld = instanceMatrix * vim3dWaterWorld;
+              constructive3dWaterWorld = instanceMatrix * constructive3dWaterWorld;
             #endif
-            vim3dWaterPosition = (modelMatrix * vim3dWaterWorld).xyz;`);
+            constructive3dWaterPosition = (modelMatrix * constructive3dWaterWorld).xyz;`);
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', '#include <common>\n' + waterNormal)
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-            vec3 vim3dWaterUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-            float vim3dWaterFlat = smoothstep(0.6, 0.95, abs(dot(normal, vim3dWaterUp)));
+            vec3 constructive3dWaterUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+            float constructive3dWaterFlat = smoothstep(0.6, 0.95, abs(dot(normal, constructive3dWaterUp)));
             // Fade ripples out where they shrink below a pixel, so the distance does not shimmer.
-            float vim3dWaterPixel = length(fwidth(vim3dWaterPosition.xz));
-            vim3dWaterFlat *= 1.0 - smoothstep(0.1, 0.6, vim3dWaterPixel / vim3dWaterWave.x);
-            vec2 vim3dWaterTilt = vim3dWaterSlope(vim3dWaterPosition.xz, vim3dWaterTime) * vim3dWaterFlat;
-            normal = normalize(normal - (viewMatrix * vec4(vim3dWaterTilt.x, 0.0, vim3dWaterTilt.y, 0.0)).xyz * sign(dot(normal, vim3dWaterUp)));`)
+            float constructive3dWaterPixel = length(fwidth(constructive3dWaterPosition.xz));
+            constructive3dWaterFlat *= 1.0 - smoothstep(0.1, 0.6, constructive3dWaterPixel / constructive3dWaterWave.x);
+            vec2 constructive3dWaterTilt = constructive3dWaterSlope(constructive3dWaterPosition.xz, constructive3dWaterTime) * constructive3dWaterFlat;
+            normal = normalize(normal - (viewMatrix * vec4(constructive3dWaterTilt.x, 0.0, constructive3dWaterTilt.y, 0.0)).xyz * sign(dot(normal, constructive3dWaterUp)));`)
           .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-            vec3 vim3dWaterView = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
-            float vim3dWaterFresnel = pow(1.0 - clamp(dot(normal, vim3dWaterView), 0.0, 1.0), 5.0);
-            totalEmissiveRadiance += vim3dWaterReflection.rgb * vim3dWaterReflection.a * mix(0.02, 1.0, vim3dWaterFresnel);`);
+            vec3 constructive3dWaterView = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+            float constructive3dWaterFresnel = pow(1.0 - clamp(dot(normal, constructive3dWaterView), 0.0, 1.0), 5.0);
+            totalEmissiveRadiance += constructive3dWaterReflection.rgb * constructive3dWaterReflection.a * mix(0.02, 1.0, constructive3dWaterFresnel);`);
       }));
     },
     beforeScene({ snapshot, world }) {
@@ -195,7 +195,7 @@ export interface PhysicalSkyPluginOptions {
   readonly environmentIntensity?: number;
 }
 
-export interface PhysicalSkyPlugin extends Vim3DRenderPlugin {
+export interface PhysicalSkyPlugin extends Constructive3DRenderPlugin {
   /** The sky dome, added to the scene while the plugin is active. */
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
 }
@@ -301,7 +301,7 @@ export function createPhysicalSkyPlugin(options: PhysicalSkyPluginOptions = {}):
   };
 
   return {
-    name: 'vim3d-physical-sky',
+    name: 'constructive-3d-physical-sky',
     overrides: { sky: true },
     sky,
     beforeScene({ renderer, scene, world }) {
@@ -397,7 +397,7 @@ void main() {
  * Screen-space distance and height fog computed from the shared depth buffer in one pass. It replaces the
  * per-material `world haze` shader, so it also fogs materials that plugins or hosts supply themselves.
  */
-export function createDepthFogPlugin(options: DepthFogPluginOptions = {}): Vim3DRenderPlugin {
+export function createDepthFogPlugin(options: DepthFogPluginOptions = {}): Constructive3DRenderPlugin {
   if (options.density !== undefined) check('Fog density', options.density, 0);
   if (options.height !== undefined) check('Fog height', options.height, 0);
   const skyAmount = check('Fog sky', options.sky ?? 0, 0, 1);
@@ -411,11 +411,11 @@ export function createDepthFogPlugin(options: DepthFogPluginOptions = {}): Vim3D
   const material = quad.material(fogFragment, uniforms);
 
   return {
-    name: 'vim3d-depth-fog',
+    name: 'constructive-3d-depth-fog',
     overrides: { haze: true },
     needsDepth: true,
     passes: [{
-      name: 'vim3d-depth-fog',
+      name: 'constructive-3d-depth-fog',
       stage: 'hdr',
       writesHdr: true,
       render({ renderer, camera, world, hdrIn, hdrOut, depth, reversedDepth }) {
@@ -497,7 +497,7 @@ void main() {
 }`;
 
 /** HDR bloom: bright pixels are thresholded, blurred down a mip chain and added back before tone mapping. */
-export function createBloomPlugin(options: BloomPluginOptions = {}): Vim3DRenderPlugin {
+export function createBloomPlugin(options: BloomPluginOptions = {}): Constructive3DRenderPlugin {
   const { threshold = 1, knee = 0.5, intensity = 0.6, radius = 0.65, levels = 5 } = options;
   check('Bloom threshold', threshold, 0);
   check('Bloom knee', knee, 0, 1);
@@ -537,10 +537,10 @@ export function createBloomPlugin(options: BloomPluginOptions = {}): Vim3DRender
   };
 
   return {
-    name: 'vim3d-bloom',
+    name: 'constructive-3d-bloom',
     needsHdr: true,
     passes: [{
-      name: 'vim3d-bloom',
+      name: 'constructive-3d-bloom',
       stage: 'hdr',
       writesHdr: true,
       render(context) {

@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionNodeType, fail, freeze } from '@vim3d/core';
+import { type ContextValues, type ExtensionNodeType, fail, freeze } from '@constructive-3d/core';
 
 import { type Baked, bakePattern } from './pattern.js';
 import { type WaterDefinition, type WaterKinds, waterKinds, type Wave } from './water-kinds.js';

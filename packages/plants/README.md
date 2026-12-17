@@ -1,6 +1,6 @@
-# @vim3d/plants
+# @constructive-3d/plants
 
-Plants for [Vim3D](https://github.com/vim3d/vim3d) scenes: trees, leaves, bark, flowers and fruit, grown from a few numbers.
+Plants for [Constructive3D](https://github.com/constructive-io/constructive-3d) scenes: trees, leaves, bark, flowers and fruit, grown from a few numbers.
 
 The package installs nine geometry nodes:
 
@@ -14,7 +14,7 @@ The package installs nine geometry nodes:
 | `geo:hedge` | A hedge along a path: `box`, `low`, `round`, `tall`, `loose`. |
 | `geo:bed` | A planted bed with soil and an edging: `border`, `roses`, `shade`, `dry`, `flowers`, or your own list of plants. |
 
-Every kind and part is pictured, with its numbers and choices, in [the catalogue](https://github.com/vim3d/vim3d/blob/master/docs/plants/README.md).
+Every kind and part is pictured, with its numbers and choices, in [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/plants/README.md).
 `plantsCatalog()` gives the same as data, for a host that lists them.
 
 ```
@@ -32,14 +32,14 @@ connect /geo/tree/geometry /obj/tree/geometry
 Pass `plants()` as the `contexts` of whatever compiles the scene:
 
 ```ts
-import { compileScene } from '@vim3d/core';
-import { plants } from '@vim3d/plants';
+import { compileScene } from '@constructive-3d/core';
+import { plants } from '@constructive-3d/plants';
 
-const scene = compileScene({ path: 'garden.vim3d', text }, { contexts: plants() });
+const scene = compileScene({ path: 'garden.c3d', text }, { contexts: plants() });
 ```
 
 A host with extension contexts of its own passes them in, and gets them back with the plant nodes added to the
-geometry context: `plants(otherContexts)`. The Vim3D command line installs the plant nodes for every scene.
+geometry context: `plants(otherContexts)`. The Constructive3D command line installs the plant nodes for every scene.
 
 A host can add plants of its own by name:
 
@@ -47,10 +47,10 @@ A host can add plants of its own by name:
 plants([], { kinds: { reed: { params: { ... }, skeleton: { ... }, stems: { ... }, leaves: { ... } } } })
 ```
 
-A definition is described under "Plants" in the [specification](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md).
+A definition is described under "Plants" in the [specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md).
 
 ## What the nodes need from a renderer
 
-The nodes make ordinary meshes with a colour at every corner, which every Vim3D renderer draws. With `detail image`
+The nodes make ordinary meshes with a colour at every corner, which every Constructive3D renderer draws. With `detail image`
 a mesh also carries `image: { width, height, pixels, repeat? }`: RGBA bytes in sRGB, to be multiplied by the mesh's
-colours and cut out where the alpha is 0. `@vim3d/threejs` draws these; a renderer that does not shows the plain mesh.
+colours and cut out where the alpha is 0. `@constructive-3d/threejs` draws these; a renderer that does not shows the plain mesh.

@@ -1,4 +1,4 @@
-import type { Feature, FeatureCollection } from '@vim3d/geojson';
+import type { Feature, FeatureCollection } from '@constructive-3d/geojson';
 
 import { manifestFeatureKey } from './geojson.js';
 import { parseTilesetManifest, type TileNode, type TileOrigin, type TilesetManifest } from './manifest.js';

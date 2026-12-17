@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TextDecoder, TextEncoder } from 'node:util';
 
-import type { HeightGrid, Result, TerrainEdit } from '@vim3d/core';
+import type { HeightGrid, Result, TerrainEdit } from '@constructive-3d/core';
 import { type BufferAttribute, OrthographicCamera, Raycaster, Vector3 } from 'three';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
-const { applyTerrainEdits, compileScene, evaluateFrame, Heightfield } = require('@vim3d/core') as typeof import('@vim3d/core');
+const { applyTerrainEdits, compileScene, evaluateFrame, Heightfield } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');
 const { createIsometricCamera, updateIsometricCameraAspect, TerraformBrushController, TerraformHeightfieldSurface,
-  Vim3DPlayer, Vim3DViewControls } = require('../dist/index.js') as typeof import('../dist/index.js');
+  Constructive3DPlayer, Constructive3DViewControls } = require('../dist/index.js') as typeof import('../dist/index.js');
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -130,11 +130,11 @@ test('isometric camera has equal directional components and keeps orthographic p
   expect(camera.position.distanceTo(focus)).toBeCloseTo(30);
   updateIsometricCameraAspect(camera, 2, 12);
   expect([camera.left, camera.right, camera.top, camera.bottom]).toEqual([-12, 12, 6, -6]);
-  const player = new Vim3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
+  const player = new Constructive3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
     camera, renderer: { render: jest.fn(), getSize: size => size.set(400, 400) },
   });
   const element = canvas();
-  const controls = new Vim3DViewControls(player, element);
+  const controls = new Constructive3DViewControls(player, element);
   player.renderFrame(0);
   expect(camera.right).toBe(6);
   element.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
@@ -173,12 +173,12 @@ test('isometric camera has equal directional components and keeps orthographic p
 test('orthographic framing fits the scene after the player synchronizes a portrait aspect', () => {
   const camera = createIsometricCamera();
   let width = 400;
-  const player = new Vim3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
+  const player = new Constructive3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
     camera, renderer: { render: jest.fn(), getSize: size => size.set(width, 400) },
   });
   const element = canvas();
   Object.defineProperty(element, 'clientWidth', { get: () => width });
-  const controls = new Vim3DViewControls(player, element);
+  const controls = new Constructive3DViewControls(player, element);
   player.renderFrame(0);
   width = 100;
   controls.frameScene();
@@ -198,12 +198,12 @@ test('the first Frame fits the renderer even when the controls element stays squ
   const camera = createIsometricCamera();
   let rendererWidth = 400;
   const render = jest.fn();
-  const player = new Vim3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
+  const player = new Constructive3DPlayer(value(compileScene({ path: 'camera', text: 'add cube' })), {
     camera, renderer: { render, getSize: size => size.set(rendererWidth, 400) },
   });
   const element = canvas();
   Object.defineProperty(element, 'clientWidth', { value: 400 });
-  const controls = new Vim3DViewControls(player, element);
+  const controls = new Constructive3DViewControls(player, element);
   player.renderFrame(0);
   rendererWidth = 100;
   controls.frameScene();
@@ -350,7 +350,7 @@ test('replaying a multi-stamp stroke matches live elevations exactly', () => {
 });
 
 test('the Spec 2 example evaluates to edited terrain with a draped trail', () => {
-  const path = resolve(__dirname, '../../../docs/examples/terraform.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/terraform.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const snapshot = value(evaluateFrame(scene, 0));
   const outputs = Object.fromEntries(snapshot.contexts.geo.map(node => [node.path, node.outputs]));

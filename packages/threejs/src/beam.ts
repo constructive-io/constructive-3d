@@ -1,4 +1,4 @@
-import type { BeamSnapshot, WorldSnapshot } from '@vim3d/core';
+import type { BeamSnapshot, WorldSnapshot } from '@constructive-3d/core';
 import {
   AdditiveBlending, Box3, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, ShaderMaterial,
   Sphere, SpotLight, Vector3,

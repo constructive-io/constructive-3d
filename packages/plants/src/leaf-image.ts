@@ -1,4 +1,4 @@
-import { freeze, seededRandom } from '@vim3d/core';
+import { freeze, seededRandom } from '@constructive-3d/core';
 
 // Held here because an image is drawn a pixel at a time, and looking `Math` up as a global each time is slow where
 // globals are wrapped, as they are under a test runner.

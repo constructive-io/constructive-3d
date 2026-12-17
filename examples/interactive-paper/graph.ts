@@ -3,13 +3,13 @@ import {
   findDefinition, GRAPH_INPUT, GRAPH_OUTPUT, hoistDefinitions, isRef, resolveRef, SUBNET,
   type Edge, type Graph, type Node,
 } from '@fbp/spec';
-import { compileScene, toStorageGraph } from '@vim3d/core';
-import { blockDefinitions as sceneDefinitions } from '@vim3d/react';
+import { compileScene, toStorageGraph } from '@constructive-3d/core';
+import { blockDefinitions as sceneDefinitions } from '@constructive-3d/react';
 import { createDocument, type UINode } from 'blocks-schema';
 import { blockDefinitions as texDefinitions } from 'latex2react';
 
 const compiled = compileScene({
-  path: 'orbit.vim3d',
+  path: 'orbit.c3d',
   text: [
     'position 3 4 11',
     'camera lookat 0 0 0',

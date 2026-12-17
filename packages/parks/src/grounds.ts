@@ -1,5 +1,5 @@
-import { chance, colorOf, Mesh, type PartKinds, type PartMesh, type Props, setUp, tube, type Vec3 } from '@vim3d/kit';
-import { personColors, personMesh } from '@vim3d/people';
+import { chance, colorOf, Mesh, type PartKinds, type PartMesh, type Props, setUp, tube, type Vec3 } from '@constructive-3d/kit';
+import { personColors, personMesh } from '@constructive-3d/people';
 
 import { climber, fence, slide, swings } from './play.js';
 

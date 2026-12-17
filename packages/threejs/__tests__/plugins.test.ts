@@ -1,4 +1,4 @@
-import { type CompiledScene,compileScene } from '@vim3d/core';
+import { type CompiledScene,compileScene } from '@constructive-3d/core';
 import {
   AgXToneMapping, Color, DepthTexture, FloatType, Group, HalfFloatType, Line, LineBasicMaterial, Mesh,
   MeshStandardMaterial, NoToneMapping, PerspectiveCamera, Points, PointsMaterial, Texture, UnsignedByteType,
@@ -7,7 +7,7 @@ import {
 
 import {
   mergePluginOverrides, pluginsNeedPipeline, pluginsNeedReversedDepth, pluginsSampleCount,
-  type RenderPassContext, Vim3DPlayer, Vim3DPresentation, type Vim3DRenderPlugin, Vim3DThreeScene,
+  type RenderPassContext, Constructive3DPlayer, Constructive3DPresentation, type Constructive3DRenderPlugin, Constructive3DThreeScene,
 } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -44,8 +44,8 @@ function mockRenderer(width = 800, height = 600, reversedDepthBuffer = false) {
 }
 
 test('plugin helpers merge overrides, detect pipeline/reversedDepth, and validate samples', () => {
-  const a: Vim3DRenderPlugin = { overrides: { sky: true }, samples: 2 };
-  const b: Vim3DRenderPlugin = { overrides: { lights: true, haze: true }, reversedDepth: true, samples: 4, needsDepth: true };
+  const a: Constructive3DRenderPlugin = { overrides: { sky: true }, samples: 2 };
+  const b: Constructive3DRenderPlugin = { overrides: { lights: true, haze: true }, reversedDepth: true, samples: 4, needsDepth: true };
   expect(mergePluginOverrides([a, b])).toEqual({ sky: true, lights: true, authoredLights: false, haze: true, toneMapping: false });
   expect(pluginsNeedPipeline([a])).toBe(false);
   expect(pluginsNeedPipeline([a, b])).toBe(true);
@@ -59,7 +59,7 @@ test('plugin helpers merge overrides, detect pipeline/reversedDepth, and validat
 
 test('plugin overrides suppress default @world sky, lights, haze, and tone mapping without clobbering plugin environment', () => {
   const scene = compiled([
-    'vim3d 2',
+    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T18:00:00-07:00',
     'world sky on',
@@ -70,14 +70,14 @@ test('plugin overrides suppress default @world sky, lights, haze, and tone mappi
   ].join('\n'));
   const output = mockRenderer();
   const pluginEnv = new Texture();
-  const plugin: Vim3DRenderPlugin = {
+  const plugin: Constructive3DRenderPlugin = {
     name: 'override-all',
     overrides: { sky: true, lights: true, haze: true, toneMapping: true },
     beforeScene: ({ scene: threeScene }) => {
       threeScene.environment = pluginEnv;
     },
   };
-  const player = new Vim3DPlayer(scene, { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(scene, { renderer: output, plugins: [plugin] });
   player.seek(0);
 
   expect(player.adapter.world.group.parent).toBeNull();
@@ -101,7 +101,7 @@ test('plugin overrides suppress default @world sky, lights, haze, and tone mappi
 
 test('partial sky override keeps @world sun and ambient lights while suppressing default sky and environment', () => {
   const scene = compiled([
-    'vim3d 2',
+    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sky on',
@@ -112,7 +112,7 @@ test('partial sky override keeps @world sun and ambient lights while suppressing
   const output = mockRenderer();
   const seenToneMapping: number[] = [];
   output.render.mockImplementation(() => seenToneMapping.push(output.toneMapping));
-  const player = new Vim3DPlayer(scene, { renderer: output, plugins: [{ overrides: { sky: true } }] });
+  const player = new Constructive3DPlayer(scene, { renderer: output, plugins: [{ overrides: { sky: true } }] });
   player.seek(0);
 
   expect(player.adapter.world.group.parent).toBe(player.adapter.scene);
@@ -130,7 +130,7 @@ test('onMaterial hook replaces materials without disposing plugin-owned shared m
   seabed.addEventListener('dispose', seabedDisposed);
   const visited: string[] = [];
 
-  const plugin: Vim3DRenderPlugin = {
+  const plugin: Constructive3DRenderPlugin = {
     name: 'water-swap',
     onMaterial: (material, { path }) => {
       visited.push(path ?? '');
@@ -138,7 +138,7 @@ test('onMaterial hook replaces materials without disposing plugin-owned shared m
       material.userData.decorated = true;
     },
   };
-  const player = new Vim3DPlayer(scene, { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(scene, { renderer: output, plugins: [plugin] });
   player.seek(0);
 
   const water = player.adapter.getObject('/obj/water') as Mesh;
@@ -154,7 +154,7 @@ test('onMaterial hook replaces materials without disposing plugin-owned shared m
 
 test('shared HDR + float depth pipeline runs passes in stage order with ping-pong HDR buffers and Fly-for-Fog flow', () => {
   const scene = compiled([
-    'vim3d 2',
+    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T19:55:00-07:00',
     'add cube',
@@ -173,7 +173,7 @@ test('shared HDR + float depth pipeline runs passes in stage order with ping-pon
     if (renderedScene === player.adapter.scene) trace.push('scene');
   });
 
-  const flyForFog: Vim3DRenderPlugin = {
+  const flyForFog: Constructive3DRenderPlugin = {
     name: 'fly-for-fog',
     overrides: { sky: true, lights: true, haze: true, toneMapping: true },
     reversedDepth: true,
@@ -253,7 +253,7 @@ test('shared HDR + float depth pipeline runs passes in stage order with ping-pon
     ],
   };
 
-  const player = new Vim3DPlayer(scene, { renderer: output, plugins: [flyForFog] });
+  const player = new Constructive3DPlayer(scene, { renderer: output, plugins: [flyForFog] });
   player.seek(0);
 
   expect(trace).toEqual([
@@ -281,19 +281,19 @@ test('shared HDR + float depth pipeline runs passes in stage order with ping-pon
 });
 
 test('multi-pass hdr ping-pong swaps hdrA and hdrB without clobbering sceneTarget, and blits automatically when no tone-map pass is registered', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = mockRenderer(640, 480);
   const camera = new PerspectiveCamera();
   const seen: { pass: string; hdrIn: WebGLRenderTarget; hdrOut: WebGLRenderTarget; sceneTarget: WebGLRenderTarget }[] = [];
 
-  const pluginA: Vim3DRenderPlugin = {
+  const pluginA: Constructive3DRenderPlugin = {
     passes: [{
       stage: 'hdr',
       writesHdr: true,
       render: ({ hdrIn, hdrOut, sceneTarget }) => seen.push({ pass: 'A', hdrIn, hdrOut, sceneTarget }),
     }],
   };
-  const pluginB: Vim3DRenderPlugin = {
+  const pluginB: Constructive3DRenderPlugin = {
     passes: [{
       stage: 'hdr',
       writesHdr: true,
@@ -301,7 +301,7 @@ test('multi-pass hdr ping-pong swaps hdrA and hdrB without clobbering sceneTarge
     }],
   };
 
-  const presenter = new Vim3DPresentation(adapter, output, { plugins: [pluginA, pluginB] });
+  const presenter = new Constructive3DPresentation(adapter, output, { plugins: [pluginA, pluginB] });
   presenter.render(camera);
 
   expect(seen).toHaveLength(2);
@@ -318,21 +318,21 @@ test('multi-pass hdr ping-pong swaps hdrA and hdrB without clobbering sceneTarge
 });
 
 test('resize notifies plugins and recreates shared targets, and dispose cleans up targets and plugins', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = mockRenderer(400, 300);
   const camera = new PerspectiveCamera();
   const resizes: [number, number][] = [];
   const disposed = jest.fn();
   const targets: WebGLRenderTarget[] = [];
 
-  const plugin: Vim3DRenderPlugin = {
+  const plugin: Constructive3DRenderPlugin = {
     needsDepth: true,
     resize: (w, h) => resizes.push([w, h]),
     dispose: disposed,
     passes: [{ stage: 'pre-composite', render: ({ sceneTarget }) => { targets.push(sceneTarget); } }],
   };
 
-  const presenter = new Vim3DPresentation(adapter, output, { plugins: [plugin] });
+  const presenter = new Constructive3DPresentation(adapter, output, { plugins: [plugin] });
   presenter.render(camera);
   expect(resizes).toEqual([[400, 300]]);
   expect([targets[0].width, targets[0].height]).toEqual([400, 300]);
@@ -357,7 +357,7 @@ test('resize notifies plugins and recreates shared targets, and dispose cleans u
 test('addPlugin registers dynamically, receives current viewport size, and unsubscribes cleanly', () => {
   const scene = compiled('add cube');
   const output = mockRenderer(500, 250);
-  const player = new Vim3DPlayer(scene, { renderer: output });
+  const player = new Constructive3DPlayer(scene, { renderer: output });
   player.seek(0);
 
   const resizes: [number, number][] = [];
@@ -378,7 +378,7 @@ test('addPlugin registers dynamically, receives current viewport size, and unsub
 });
 
 test('falls back to UnsignedByteType render targets when half-float color buffers are unsupported', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = Object.assign(mockRenderer(640, 480), {
     extensions: { has: () => false },
   });
@@ -386,7 +386,7 @@ test('falls back to UnsignedByteType render targets when half-float color buffer
   let seenSceneTarget: WebGLRenderTarget | undefined;
   let seenHdrOut: WebGLRenderTarget | undefined;
 
-  const presenter = new Vim3DPresentation(adapter, output, {
+  const presenter = new Constructive3DPresentation(adapter, output, {
     plugins: [{
       passes: [{
         stage: 'hdr',
@@ -408,7 +408,7 @@ test('falls back to UnsignedByteType render targets when half-float color buffer
 
 test('custom non-WebGL FrameRenderer does not suppress default @world sky/lights via plugin overrides', () => {
   const scene = compiled([
-    'vim3d 2',
+    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sky on',
@@ -416,7 +416,7 @@ test('custom non-WebGL FrameRenderer does not suppress default @world sky/lights
     'add cube',
   ].join('\n'));
   const customRenderer = { render: jest.fn() };
-  const player = new Vim3DPlayer(scene, {
+  const player = new Constructive3DPlayer(scene, {
     renderer: customRenderer,
     plugins: [{ overrides: { sky: true, lights: true, haze: true, toneMapping: true } }],
   });
@@ -433,14 +433,14 @@ test('custom non-WebGL FrameRenderer does not suppress default @world sky/lights
 
 test('unsubscribing a lights override restores both @world sun and hemisphere ambient fill', () => {
   const scene = compiled([
-    'vim3d 2',
+    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sun on',
     'add cube',
   ].join('\n'));
   const output = mockRenderer();
-  const player = new Vim3DPlayer(scene, { renderer: output });
+  const player = new Constructive3DPlayer(scene, { renderer: output });
   const unsubscribe = player.addPlugin({ overrides: { lights: true } });
   player.seek(0);
   expect(player.adapter.world.sun.visible).toBe(false);
@@ -470,7 +470,7 @@ test('onMaterial rebinds cached procedural meshes and runs on procedural roof, l
     'add geo', 'name pts', 'connect /geo/marker/geometry /obj/pts/geometry',
   ].join('\n'));
   const output = mockRenderer();
-  const player = new Vim3DPlayer(scene, { renderer: output });
+  const player = new Constructive3DPlayer(scene, { renderer: output });
   player.seek(0);
 
   const boxGroup = player.adapter.getObject('/obj/box') as Group;

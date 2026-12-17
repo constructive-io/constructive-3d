@@ -2,7 +2,7 @@ import {
   bias, billow, brick, brickid, cell, checker, compileExpression, fbm, gain, noise2, parseExpression, ridged, worley, worley2,
 } from '../dist/index.js';
 
-const source = { file: 'pattern.vim3d', line: 1 };
+const source = { file: 'pattern.c3d', line: 1 };
 const compile = (text: string, names: string[] = ['@x', '@y'], seed = 0) => compileExpression(parseExpression(text, source, { attributes: true }), names, { seed, source });
 /** A spread of places that are not whole numbers. */
 const places = Array.from({ length: 400 }, (_, i) => [(i % 20) * 0.37 - 3.1, Math.floor(i / 20) * 0.41 - 2.7] as const);

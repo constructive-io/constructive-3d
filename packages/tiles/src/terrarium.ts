@@ -1,4 +1,4 @@
-import { geodeticToScene, type GeoOrigin, Heightfield, type HeightGrid, sceneToGeodetic } from '@vim3d/core';
+import { geodeticToScene, type GeoOrigin, Heightfield, type HeightGrid, sceneToGeodetic } from '@constructive-3d/core';
 import { Buffer } from 'buffer';
 import png from 'pngjs/browser.js';
 

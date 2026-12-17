@@ -1,4 +1,4 @@
-import type { CompiledScene, ContextValue, ExtensionContextDefinition, ExtensionNodeType } from '@vim3d/core';
+import type { CompiledScene, ContextValue, ExtensionContextDefinition, ExtensionNodeType } from '@constructive-3d/core';
 
 import type { SourceReadOptions } from './source.js';
 import { readTerrarium, type TerrariumConfig, type TerrariumElevation } from './terrarium.js';

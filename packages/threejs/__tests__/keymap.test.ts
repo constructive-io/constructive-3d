@@ -1,14 +1,14 @@
 /** @jest-environment jsdom */
 import { TextDecoder, TextEncoder } from 'node:util';
 
-import type { CompiledScene } from '@vim3d/core';
+import type { CompiledScene } from '@constructive-3d/core';
 import type { Camera, PerspectiveCamera, Scene } from 'three';
 
-import type { FrameScheduler, ViewControlsOptions, Vim3DEditRequest } from '../dist/index.js';
+import type { FrameScheduler, ViewControlsOptions, Constructive3DEditRequest } from '../dist/index.js';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
-const { compileScene } = require('@vim3d/core') as typeof import('@vim3d/core');
-const { mountVim3DOverlay, Vim3DCommandPalette, Vim3DPlayer, Vim3DViewControls, VI_KEYMAP, VIM3D_COMMANDS } =
+const { compileScene } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');
+const { mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, VI_KEYMAP, CONSTRUCTIVE3D_COMMANDS } =
   require('../dist/index.js') as typeof import('../dist/index.js');
 
 function compiled(text: string): CompiledScene {
@@ -33,13 +33,13 @@ function setup(options: Omit<ViewControlsOptions, 'scheduler'> = {}) {
     request: callback => { pending.set(++handle, callback); return handle; },
     cancel: id => { pending.delete(id); },
   };
-  const player = new Vim3DPlayer(scene, { renderer, camera: scene.view?.camera });
+  const player = new Constructive3DPlayer(scene, { renderer, camera: scene.view?.camera });
   const canvas = document.createElement('canvas');
   Object.defineProperty(canvas, 'clientHeight', { value: 400 });
   Object.defineProperty(canvas, 'clientWidth', { value: 800 });
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 400 } as DOMRect);
   document.body.append(canvas);
-  const controls = new Vim3DViewControls(player, canvas, { scheduler, ...options });
+  const controls = new Constructive3DViewControls(player, canvas, { scheduler, ...options });
   player.renderFrame(0);
   const camera = () => cameras.at(-1) as PerspectiveCamera;
   const key = (key: string, code = '', init: KeyboardEventInit = {}, type = 'keydown') => {
@@ -60,7 +60,7 @@ function setup(options: Omit<ViewControlsOptions, 'scheduler'> = {}) {
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); });
 
 test('the native command table is exported, and vi is the default keymap', () => {
-  expect(VIM3D_COMMANDS.find(row => row.name === 'm')).toMatchObject({ aliases: ['translate', 'mv'], edits: true });
+  expect(CONSTRUCTIVE3D_COMMANDS.find(row => row.name === 'm')).toMatchObject({ aliases: ['translate', 'mv'], edits: true });
   const { controls } = setup();
   expect(controls.preset).toBe('vi');
   expect(controls.keymap).toEqual(VI_KEYMAP);
@@ -104,7 +104,7 @@ test('disabled controls, Ctrl chords and editing keys without a host are left al
 });
 
 test('j/k select objects, m enters move mode and arrows ask the host to nudge', async () => {
-  const edits: Vim3DEditRequest[] = [];
+  const edits: Constructive3DEditRequest[] = [];
   const { controls, key } = setup({ onEdit: request => { edits.push(request); return { ok: request.action !== 'undo', error: 'nothing to undo' }; } });
   const selections: (string | undefined)[] = [];
   controls.on('selection', ({ path }) => selections.push(path));
@@ -160,7 +160,7 @@ test('viewer state round-trips through get/set', () => {
 
 test('the palette filters, completes, runs viewer commands and keeps history', async () => {
   const { controls } = setup();
-  const palette = new Vim3DCommandPalette({ controls });
+  const palette = new Constructive3DCommandPalette({ controls });
   expect(palette.filter('disp')[0].name).toBe('display');
   expect(palette.complete('disp')).toBe('display ');
   expect(palette.complete('display wire')).toBe('display wireframe ');
@@ -173,13 +173,13 @@ test('the palette filters, completes, runs viewer commands and keeps history', a
   expect((await palette.run('pinfo')).output?.[0]).toBe('name      /obj/geo2');
   expect(await palette.run('add cube')).toMatchObject({ ok: false });
   expect(palette.recall(1)).toBe('add cube');
-  expect(new Vim3DCommandPalette({ controls }).history).toEqual(['display wireframe', 's geo2', 'pinfo', 'add cube']);
+  expect(new Constructive3DCommandPalette({ controls }).history).toEqual(['display wireframe', 's geo2', 'pinfo', 'add cube']);
 });
 
 test('modeling commands go to the edit hook with the selection', async () => {
   const { controls } = setup();
   const edit = jest.fn(() => ({ ok: false, error: 'no such parent' }));
-  const palette = new Vim3DCommandPalette({ controls, edit, history: null });
+  const palette = new Constructive3DCommandPalette({ controls, edit, history: null });
   controls.select('/obj/geo1');
   expect(await palette.run(':m 1 2 3')).toEqual({ ok: false, error: 'no such parent' });
   expect(edit).toHaveBeenCalledWith('m 1 2 3', '/obj/geo1');
@@ -187,20 +187,20 @@ test('modeling commands go to the edit hook with the selection', async () => {
 
 test('the overlay opens the palette on :, runs Enter, and disposes cleanly', async () => {
   const { controls, key, canvas } = setup();
-  const palette = new Vim3DCommandPalette({ controls, history: null });
+  const palette = new Constructive3DCommandPalette({ controls, history: null });
   const host = canvas.parentElement!;
-  const overlay = mountVim3DOverlay(host, controls, palette);
+  const overlay = mountConstructive3DOverlay(host, controls, palette);
   key(':', 'Semicolon', { shiftKey: true });
-  const input = host.querySelector('.vim3d-palette input') as HTMLInputElement;
+  const input = host.querySelector('.constructive-3d-palette input') as HTMLInputElement;
   expect(controls.mode).toBe('command');
-  expect(input.closest('.vim3d-palette')?.hasAttribute('hidden')).toBe(false);
+  expect(input.closest('.constructive-3d-palette')?.hasAttribute('hidden')).toBe(false);
   input.value = 'display axis';
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   await Promise.resolve();
   expect(controls.display.state.axis).toBe(true);
   expect(controls.mode).toBe('normal');
   key('?', 'Slash', { shiftKey: true });
-  expect(host.querySelector('.vim3d-panel')?.textContent).toContain('command palette');
+  expect(host.querySelector('.constructive-3d-panel')?.textContent).toContain('command palette');
   overlay.dispose();
-  expect(host.querySelector('.vim3d-overlay')).toBeNull();
+  expect(host.querySelector('.constructive-3d-overlay')).toBeNull();
 });

@@ -1,6 +1,6 @@
-# @vim3d/kit
+# @constructive-3d/kit
 
-What a package of Vim3D assets is made with. `@vim3d/buildings`, `@vim3d/streets` and the packages after them
+What a package of Constructive3D assets is made with. `@constructive-3d/buildings`, `@constructive-3d/streets` and the packages after them
 build their parts with these, so that a part is written the same way whichever package it is in.
 
 | | |
@@ -21,7 +21,7 @@ build their parts with these, so that a part is written the same way whichever p
 written out. A part is a function from a scene's settings to a mesh:
 
 ```ts
-import { type Made, made, type PartKinds, type Props, setUp } from '@vim3d/kit';
+import { type Made, made, type PartKinds, type Props, setUp } from '@constructive-3d/kit';
 
 const crateKinds: PartKinds = {
   small: { about: 'A small crate.', numbers: { size: 0.4 } },

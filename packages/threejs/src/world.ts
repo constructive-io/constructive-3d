@@ -1,4 +1,4 @@
-import type { Vec3, WorldSnapshot } from '@vim3d/core';
+import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
   BackSide, Box3, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
@@ -112,7 +112,7 @@ function skyEnvironment(daylight: number, groundColor?: Vec3): DataTexture {
 }
 
 /** Sky dome, sun and ambient light driven by a frame's `world` snapshot. */
-export class Vim3DWorld {
+export class Constructive3DWorld {
   readonly group = new Group();
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
   readonly sun = new DirectionalLight();
@@ -132,7 +132,7 @@ export class Vim3DWorld {
   constructor(private readonly loadImage: EnvironmentLoader | undefined = typeof document === 'undefined' ? undefined : loadEnvironment,
     private readonly onEnvironmentChange?: () => void) {
     this.group.name = '@world';
-    this.group.userData.vim3dWorld = true;
+    this.group.userData.constructive3dWorld = true;
     this.sky = new Mesh(new SphereGeometry(1, 32, 16), new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },

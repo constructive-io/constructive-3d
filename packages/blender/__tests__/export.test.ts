@@ -1,25 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
-import { patterns } from '@vim3d/patterns';
-import { streets } from '@vim3d/streets';
+import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
+import { patterns } from '@constructive-3d/patterns';
+import { streets } from '@constructive-3d/streets';
 
 import { toRenderScene } from '../src/export';
 
 function render(source: string, frame = 0) {
-  const compiled = compileScene({ path: 'scene.vim3d', text: source });
+  const compiled = compileScene({ path: 'scene.c3d', text: source });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const snapshot = evaluateFrame(compiled.value, frame);
   if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
   return toRenderScene(compiled.value, snapshot.value);
 }
 
-const camera = 'vim3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 0 0\nview camera eye\n';
+const camera = 'c3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 0 0\nview camera eye\n';
 
 describe('toRenderScene', () => {
   it('defaults to a host camera after round-tripping a graph with imported cameras', () => {
-    const compiled = compileScene({ path: 'main.vim3d', text: 'position 1 2 3\nimport room.vim3d as Building' }, {
+    const compiled = compileScene({ path: 'main.c3d', text: 'position 1 2 3\nimport room.c3d as Building' }, {
       readFile: () => 'position 9 8 7',
     });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
@@ -32,15 +32,15 @@ describe('toRenderScene', () => {
 
   it('exports animated nested instances and uses the camera at the qualified path', () => {
     const files = new Map([
-      ['/project/parts/wing.vim3d', 'import ../shared/room.vim3d as room'],
-      ['/project/shared/room.vim3d', [
+      ['/project/parts/wing.c3d', 'import ../shared/room.c3d as room'],
+      ['/project/shared/room.c3d', [
         'add camera', 'name eye', 'position 0 2 8', 'add cube', 'name roof', 'texture roof.png',
         'at 2 s roof', 'at 2 m 3 0 0',
       ].join('\n')],
     ]);
-    const compiled = compileScene({ path: '/project/main.vim3d', text: [
-      'import parts/wing.vim3d as left', 'm 10 0 0',
-      'import parts/wing.vim3d as right', 'm -5 0 0', 'view camera /obj/right/room/eye',
+    const compiled = compileScene({ path: '/project/main.c3d', text: [
+      'import parts/wing.c3d as left', 'm 10 0 0',
+      'import parts/wing.c3d as right', 'm -5 0 0', 'view camera /obj/right/room/eye',
     ].join('\n') }, { readFile: path => files.get(path) ?? null });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const at = (frame: number) => {
@@ -58,7 +58,7 @@ describe('toRenderScene', () => {
   });
 
   it('resolves HDRI assets and exports path tracing independently of sky visibility', () => {
-    const compiled = compileScene({ path: 'scene.vim3d', text: camera + [
+    const compiled = compileScene({ path: 'scene.c3d', text: camera + [
       'world environment hdr skies/studio.hdr', 'world environment intensity 0', 'world sky off',
       'pathtrace bounces diffuse 3', 'pathtrace clamp indirect 2',
     ].join('\n') });
@@ -74,7 +74,7 @@ describe('toRenderScene', () => {
     expect(nishita.lights.some(light => light.name === '@world/sun')).toBe(false);
   });
   it('moves the Point Cloud Christmas lights and mesh colors together', () => {
-    const path = join(__dirname, '../../../docs/examples/point-cloud-christmas.vim3d');
+    const path = join(__dirname, '../../../docs/examples/point-cloud-christmas.c3d');
     const compiled = compileScene({ path, text: readFileSync(path, 'utf8') },
       { readFile: file => readFileSync(resolve(dirname(path), file)) });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
@@ -104,7 +104,7 @@ describe('toRenderScene', () => {
       'connect /geo/c/geometry /obj/leaf/geometry',
       'add cube', 'name plain', 'texture builtin:brick',
     ].join('\n');
-    const compiled = compileScene({ path: 'scene.vim3d', text }, { contexts: patterns() });
+    const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: patterns() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const snapshot = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
@@ -125,7 +125,7 @@ describe('toRenderScene', () => {
     expect([floor.roughness, leaf.roughness, leaf.roughnessMap]).toEqual([1, 0.3, undefined]);
     expect(wall.uvs).toHaveLength(8);
     // Water says how sharply it mirrors, whatever the object says.
-    const wet = compileScene({ path: 'scene.vim3d', text: camera + 'node /geo/w geo:water\nset kind lake\nset resolution 8\nset cuts 4\nadd geo\nname lake\nroughness 0.9\nconnect /geo/w/geometry /obj/lake/geometry' }, { contexts: patterns() });
+    const wet = compileScene({ path: 'scene.c3d', text: camera + 'node /geo/w geo:water\nset kind lake\nset resolution 8\nset cuts 4\nadd geo\nname lake\nroughness 0.9\nconnect /geo/w/geometry /obj/lake/geometry' }, { contexts: patterns() });
     if ('diagnostics' in wet) throw new Error(JSON.stringify(wet.diagnostics));
     const wetFrame = evaluateFrame(wet.value, 0);
     if ('diagnostics' in wetFrame) throw new Error(JSON.stringify(wetFrame.diagnostics));
@@ -139,9 +139,9 @@ describe('toRenderScene', () => {
   });
 
   it('sends cloud as a mesh for the sky, brought inside the reach of the camera along each line of sight', () => {
-    const text = 'vim3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 20 -50\nzfar 500\nview camera eye\n'
+    const text = 'c3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 20 -50\nzfar 500\nview camera eye\n'
       + 'node /geo/sky geo:clouds\nset kind cumulus\nset resolution 8\nset opacity 0.8\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry\nadd cube\nname box';
-    const compiled = compileScene({ path: 'scene.vim3d', text }, { contexts: patterns() });
+    const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: patterns() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const snapshot = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
@@ -164,7 +164,7 @@ describe('toRenderScene', () => {
     for (let i = 0; i < cloud.positions.length; i += 3) nearest = Math.min(nearest, Math.hypot(cloud.positions[i] - want[0], cloud.positions[i + 1] - 2 - want[1], cloud.positions[i + 2] - 8 - want[2]));
     expect(nearest).toBeLessThan(1e-3);
     // A sheet of cloud says what it is at the horizon, and that is sent with it; scattered cloud says nothing.
-    const grey = compileScene({ path: 'scene.vim3d', text: text.replace('set kind cumulus', 'set kind overcast') }, { contexts: patterns() });
+    const grey = compileScene({ path: 'scene.c3d', text: text.replace('set kind cumulus', 'set kind overcast') }, { contexts: patterns() });
     if ('diagnostics' in grey) throw new Error(JSON.stringify(grey.diagnostics));
     const greyFrame = evaluateFrame(grey.value, 0);
     if ('diagnostics' in greyFrame) throw new Error(JSON.stringify(greyFrame.diagnostics));
@@ -193,7 +193,7 @@ describe('toRenderScene', () => {
   });
 
   it('exports the studio example with world-space meshes, lights, fill and AO', () => {
-    const scene = render(readFileSync(join(__dirname, '../../../docs/examples/lighting-studio.vim3d'), 'utf8'));
+    const scene = render(readFileSync(join(__dirname, '../../../docs/examples/lighting-studio.c3d'), 'utf8'));
     expect(scene.version).toBe(1);
     expect(scene.meshes.map(mesh => mesh.name)).toEqual(expect.arrayContaining(['/obj/floor', '/obj/block', '/obj/ball', '/obj/ember']));
     const block = scene.meshes.find(mesh => mesh.name === '/obj/block')!;
@@ -321,7 +321,7 @@ test('a mesh drawn at many places is sent once, with where each stands', () => {
     'set furniture [{"type": "geo:lamp", "props": {"kind": "globe"}, "every": 10, "start": 2, "sides": "right", "back": 1}]',
     'add geo', 'name street', 'position 100 0 0', 'connect /geo/s/geometry /obj/street/geometry',
     'add geo', 'name lit', 'position 100 0 0', 'emission 4 3 2 1', 'connect /geo/s/lanterns /obj/lit/geometry'].join('\n');
-  const compiled = compileScene({ path: 'scene.vim3d', text }, { contexts: streets() });
+  const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: streets() });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const snapshot = evaluateFrame(compiled.value, 0);
   if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
@@ -345,7 +345,7 @@ test('a mesh drawn at many places is sent once, with where each stands', () => {
 
 test('instances with levels of their own: each group of places sends the level for its distance, and one mesh is sent once', () => {
   const sent = (far: number) => {
-    const compiled = compileScene({ path: 'scene.vim3d', text: camera + 'add cube\nname box' });
+    const compiled = compileScene({ path: 'scene.c3d', text: camera + 'add cube\nname box' });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const snapshot = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
@@ -373,11 +373,11 @@ test('instances with levels of their own: each group of places sends the level f
 
 test('of a thing with levels of detail, the level for the camera\'s distance is sent, and only that one', () => {
   const sent = (eye: string) => {
-    const text = ['vim3d 2', 'add camera', 'name eye', `position ${eye}`, 'camera lookat 0 0 0', 'view camera eye',
+    const text = ['c3d 2', 'add camera', 'name eye', `position ${eye}`, 'camera lookat 0 0 0', 'view camera eye',
       'node /geo/s geo:street', 'set length 24', 'set trees 0', 'set cars 0', 'set people 0', 'set far 50',
       'set furniture [{"type": "geo:bench", "every": 10, "start": 2, "sides": "right", "back": 1}, {"type": "geo:lamp", "every": 10, "start": 4, "sides": "right"}]',
       'add geo', 'name street', 'connect /geo/s/geometry /obj/street/geometry'].join('\n');
-    const compiled = compileScene({ path: 'scene.vim3d', text }, { contexts: streets() });
+    const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: streets() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const snapshot = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));

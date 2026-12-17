@@ -1,4 +1,4 @@
-import { frameProjectors, type FrameSnapshot, type MediaSample, projectorRay, type ProjectorSnapshot } from '@vim3d/core';
+import { frameProjectors, type FrameSnapshot, type MediaSample, projectorRay, type ProjectorSnapshot } from '@constructive-3d/core';
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, DefaultLoadingManager, DoubleSide, Group, LineBasicMaterial,
   LineSegments, Mesh, type Object3D, type Scene, ShaderMaterial, SRGBColorSpace, type Texture, TextureLoader,

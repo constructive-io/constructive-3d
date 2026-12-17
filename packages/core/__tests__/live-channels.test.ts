@@ -9,7 +9,7 @@ const audioPorts = ['loudness', 'bass', 'mid', 'treble', 'onset', 'travel'] as c
 
 test('evaluates live multi-port channels through /ch expressions, register, and derived channels', () => {
   const scene = value(compileScene({
-    path: 'audio-live.vim3d',
+    path: 'audio-live.c3d',
     text: [
       'add channel',
       'name pulse',
@@ -65,7 +65,7 @@ test('evaluates live multi-port channels through /ch expressions, register, and 
 
 test('supports single-port live channel shorthand', () => {
   const scene = value(compileScene({
-    path: 'mic.vim3d',
+    path: 'mic.c3d',
     text: 'add sphere 2\nname orb\nexpr /obj/orb/sy "1 + ch(\'/ch/mic\')"',
   }, {
     liveChannels: { mic: ['value'] },
@@ -87,7 +87,7 @@ test.each([
   ['register with non-zero shift', 'add cube\nregister geo1 tx /ch/music/bass 1 1 0 3'],
   ['register driving rotation', 'add cube\nregister geo1 rx /ch/music/bass'],
 ])('rejects off-time reads of live channels (%s)', (_label, text) => {
-  expect(compileScene({ path: 'offtime.vim3d', text }, {
+  expect(compileScene({ path: 'offtime.c3d', text }, {
     liveChannels: { music: ['bass'] },
   })).toEqual({
     diagnostics: [expect.objectContaining({ code: 'off-time-live-channel' })],
@@ -96,7 +96,7 @@ test.each([
 
 test('rejects overriding a live channel port with expr', () => {
   expect(compileScene({
-    path: 'override.vim3d',
+    path: 'override.c3d',
     text: 'expr /ch/music/bass "1"',
   }, {
     liveChannels: { music: ['bass'] },
@@ -111,14 +111,14 @@ test.each([
   ['bad port name', { music: ['..'] }],
   ['duplicate ports', { music: ['bass', 'bass'] }],
 ])('rejects invalid live channel declaration (%s)', (_label, liveChannels) => {
-  expect(compileScene({ path: 'invalid.vim3d', text: '' }, { liveChannels })).toEqual({
+  expect(compileScene({ path: 'invalid.c3d', text: '' }, { liveChannels })).toEqual({
     diagnostics: [expect.objectContaining({ code: 'invalid-live-channel' })],
   });
 });
 
 test('reports diagnostics for missing, non-finite, or deterministic evaluation of live channels', () => {
   const scene = value(compileScene({
-    path: 'live.vim3d',
+    path: 'live.c3d',
     text: 'add cube\nexpr /obj/geo1/ty "ch(\'/ch/music/bass\')"',
   }, {
     liveChannels: { music: ['bass', 'mid'] },
@@ -146,14 +146,14 @@ test('reports diagnostics for missing, non-finite, or deterministic evaluation o
   });
 
   // Deterministic scenes still succeed with deterministic: true
-  const detScene = value(compileScene({ path: 'det.vim3d', text: 'add cube\nexpr /obj/geo1/tx "$F"' }));
+  const detScene = value(compileScene({ path: 'det.c3d', text: 'add cube\nexpr /obj/geo1/tx "$F"' }));
   expect(detScene.liveChannels).toEqual([]);
   expect(value(evaluateFrame(detScene, 3, { deterministic: true })).objects.find(o => o.path === '/obj/geo1').parameters.tx).toBe(3);
 });
 
 test('rejects off-time live channel reads from extension node expressions', () => {
   expect(compileScene({
-    path: 'live-ext-chf.vim3d',
+    path: 'live-ext-chf.c3d',
     text: [
       'node /geo/box geo:box',
       'node /geo/transform geo:transform',

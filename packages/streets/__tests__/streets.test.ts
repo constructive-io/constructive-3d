@@ -1,16 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { buildings } from '@vim3d/buildings';
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
-import { patterns, withSkies } from '@vim3d/patterns';
-import { plants } from '@vim3d/plants';
-import { vehicles } from '@vim3d/vehicles';
+import { buildings } from '@constructive-3d/buildings';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { patterns, withSkies } from '@constructive-3d/patterns';
+import { plants } from '@constructive-3d/plants';
+import { vehicles } from '@constructive-3d/vehicles';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/streets';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/streets')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/streets';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/streets')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 import {
@@ -25,9 +23,9 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text }, { contexts, readFile: withSkies() })), 0));
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text }, { contexts, readFile: withSkies() })), 0));
 const refused = (text: string): string => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
   if ('diagnostics' in compiled) return compiled.diagnostics[0].message;
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
@@ -307,7 +305,7 @@ test('through time: those who walk go along the street in step and traffic drive
   // As a node, time is an input an expression drives; a junction and a grid have it too.
   const nodes = streetNodeTypes();
   for (const type of ['geo:street', 'geo:junction', 'geo:grid']) expect([type, nodes.find(node => node.type === type)!.inputs]).toEqual([type, [{ name: 'time', type: 'number' }]]);
-  const scene = value(compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\nnode /geo/g geo:grid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/g geo:grid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
   const grid = (frame: number) => JSON.stringify((value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as { geometries: Instances[] }).geometries.map(one => one.matrices ?? []));
   expect(grid(0)).not.toBe(grid(30));
   expect(grid(30)).toBe(grid(30));
@@ -938,7 +936,7 @@ connect /geo/town/lamps /obj/lights/points`);
 });
 
 test('a tube is round, as thick as it says, and closed', () => {
-  const { Mesh } = jest.requireActual('@vim3d/buildings') as typeof import('@vim3d/buildings');
+  const { Mesh } = jest.requireActual('@constructive-3d/buildings') as typeof import('@constructive-3d/buildings');
   const mesh = new Mesh(), path = arc([0, 1, 0], [1, 0, 0], [0, 1, 0], 0.5, 180, 0, 12);
   tube(mesh, path, 0.03, [1, 1, 1], 8);
   expect(mesh.positions).toHaveLength((13 * 8 + 2 * 8) * 3);
@@ -957,7 +955,7 @@ describe('the catalogue', () => {
   const pictures = [...catalog.streets.map(street => street.picture), catalog.night, ...catalog.networks.flatMap(one => one.pictures), ...catalog.parts.flatMap(one => one.pictures)];
 
   test('the page is what the package writes, and every picture it shows is there', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
     expect(page).toBe(streetCatalogMarkdown(catalog));
     const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));

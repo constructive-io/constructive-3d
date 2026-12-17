@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const cli = resolve(__dirname, '../dist/cli.js');
-const example = resolve(__dirname, '../../../docs/examples/camera-path.vim3d');
+const example = resolve(__dirname, '../../../docs/examples/camera-path.c3d');
 
 test.each([
   [['--frames', '1:2'], 'Expected --frames <start-end[:step]>'],
@@ -39,7 +39,7 @@ test('rejects invalid progress and a camera with no follow constraint before lau
 });
 
 test.each(['shot-0042.png', 'shot-2.png'])('refuses to render over %s before launching Chrome', name => {
-  const out = mkdtempSync(join(tmpdir(), 'vim3d-render-test-'));
+  const out = mkdtempSync(join(tmpdir(), 'constructive-3d-render-test-'));
   try {
     const file = join(out, name);
     writeFileSync(file, 'existing file');
@@ -59,11 +59,11 @@ test.each(['shot-0042.png', 'shot-2.png'])('refuses to render over %s before lau
 
 const browserTest = process.platform === 'win32' ? test.skip : test;
 browserTest('sends the selected camera poses to Chrome and writes PNGs in progress order', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vim3d-render-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-render-test-'));
   const browser = join(dir, 'browser');
   const out = join(dir, 'shots');
   const sceneDir = join(dir, 'scene');
-  const scene = join(sceneDir, 'camera.vim3d');
+  const scene = join(sceneDir, 'camera.c3d');
   const png = '89504e470d0a1a0a';
   try {
     mkdirSync(sceneDir);
@@ -132,10 +132,10 @@ const route = path => new URL(path, url);
 });
 
 browserTest('captures authored camera motion and beam animation at each selected frame', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vim3d-render-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-render-test-'));
   const browser = join(dir, 'browser');
   const out = join(dir, 'shots');
-  const scene = join(dir, 'camera.vim3d');
+  const scene = join(dir, 'camera.c3d');
   const png = '89504e470d0a1a0a';
   try {
     mkdirSync(out);

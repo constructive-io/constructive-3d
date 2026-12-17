@@ -1,4 +1,4 @@
-import { type Part, type Props } from '@vim3d/kit';
+import { type Part, type Props } from '@constructive-3d/kit';
 
 import { bridgeBuilt, bridgeChoices, bridgeColors, bridgeKinds } from './bridge.js';
 import { viaductBuilt, viaductChoices, viaductColors, viaductKinds } from './viaduct.js';

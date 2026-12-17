@@ -1,14 +1,14 @@
-import type { Vim3DViewControls } from './controls.js';
-import type { Vim3DCommandPalette, Vim3DPaletteEntry } from './palette.js';
+import type { Constructive3DViewControls } from './controls.js';
+import type { Constructive3DCommandPalette, Constructive3DPaletteEntry } from './palette.js';
 
-export interface Vim3DOverlayOptions {
+export interface Constructive3DOverlayOptions {
   /** Shows the mode line; default true. */
   readonly modeLine?: boolean;
   /** Most palette rows listed; default 8. */
   readonly rows?: number;
 }
 
-export interface Vim3DOverlay {
+export interface Constructive3DOverlay {
   /** Opens the palette with `text` already typed. */
   openPalette(text?: string): void;
   /** Closes the palette, menu, key sheet and info panel. */
@@ -18,19 +18,19 @@ export interface Vim3DOverlay {
 }
 
 const STYLE = `
-.vim3d-overlay{position:absolute;inset:0;pointer-events:none;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e8e8}
-.vim3d-overlay>*{pointer-events:auto}
-.vim3d-mode{position:absolute;left:8px;bottom:6px;padding:2px 6px;background:#000a;border-radius:3px;pointer-events:none}
-.vim3d-mode .vim3d-error{color:#ff8080}
-.vim3d-palette,.vim3d-panel{position:absolute;left:8px;right:8px;bottom:30px;max-width:640px;background:#111e;border:1px solid #444;border-radius:4px}
-.vim3d-palette input{box-sizing:border-box;width:100%;padding:6px 8px;background:transparent;border:0;border-bottom:1px solid #444;color:inherit;font:inherit;outline:none}
-.vim3d-row{display:flex;gap:8px;padding:2px 8px;cursor:pointer;white-space:nowrap;overflow:hidden}
-.vim3d-row.vim3d-active{background:#2f4f7f}
-.vim3d-row.vim3d-disabled{opacity:.45}
-.vim3d-row .vim3d-args,.vim3d-row .vim3d-desc{opacity:.7;overflow:hidden;text-overflow:ellipsis}
-.vim3d-row .vim3d-key{margin-left:auto;opacity:.8}
-.vim3d-panel{padding:6px 8px;max-height:60%;overflow:auto;white-space:pre}
-.vim3d-menu{position:absolute;min-width:160px;background:#111e;border:1px solid #444;border-radius:4px;padding:2px 0}
+.constructive-3d-overlay{position:absolute;inset:0;pointer-events:none;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e8e8}
+.constructive-3d-overlay>*{pointer-events:auto}
+.constructive-3d-mode{position:absolute;left:8px;bottom:6px;padding:2px 6px;background:#000a;border-radius:3px;pointer-events:none}
+.constructive-3d-mode .constructive-3d-error{color:#ff8080}
+.constructive-3d-palette,.constructive-3d-panel{position:absolute;left:8px;right:8px;bottom:30px;max-width:640px;background:#111e;border:1px solid #444;border-radius:4px}
+.constructive-3d-palette input{box-sizing:border-box;width:100%;padding:6px 8px;background:transparent;border:0;border-bottom:1px solid #444;color:inherit;font:inherit;outline:none}
+.constructive-3d-row{display:flex;gap:8px;padding:2px 8px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.constructive-3d-row.constructive-3d-active{background:#2f4f7f}
+.constructive-3d-row.constructive-3d-disabled{opacity:.45}
+.constructive-3d-row .constructive-3d-args,.constructive-3d-row .constructive-3d-desc{opacity:.7;overflow:hidden;text-overflow:ellipsis}
+.constructive-3d-row .constructive-3d-key{margin-left:auto;opacity:.8}
+.constructive-3d-panel{padding:6px 8px;max-height:60%;overflow:auto;white-space:pre}
+.constructive-3d-menu{position:absolute;min-width:160px;background:#111e;border:1px solid #444;border-radius:4px;padding:2px 0}
 `;
 
 const MOUSE = [
@@ -51,43 +51,43 @@ function keyName(key: string | undefined): string {
 
 /**
  * Draws the mode line, `:` palette, right-click menu, `?` key sheet and info panel over `host`
- * (which should be positioned, e.g. `position: relative`). Used by `vim3d-cli view` and `@vim3d/react`.
+ * (which should be positioned, e.g. `position: relative`). Used by `constructive-3d view` and `@constructive-3d/react`.
  */
-export function mountVim3DOverlay(host: HTMLElement, controls: Vim3DViewControls, palette: Vim3DCommandPalette,
-  options: Vim3DOverlayOptions = {}): Vim3DOverlay {
-  const root = element('div', 'vim3d-overlay');
+export function mountConstructive3DOverlay(host: HTMLElement, controls: Constructive3DViewControls, palette: Constructive3DCommandPalette,
+  options: Constructive3DOverlayOptions = {}): Constructive3DOverlay {
+  const root = element('div', 'constructive-3d-overlay');
   const style = element('style', '', STYLE);
-  const mode = element('div', 'vim3d-mode');
-  const box = element('div', 'vim3d-palette');
+  const mode = element('div', 'constructive-3d-mode');
+  const box = element('div', 'constructive-3d-palette');
   const input = element('input', '');
   const list = element('div', '');
-  const panel = element('div', 'vim3d-panel');
-  const menu = element('div', 'vim3d-menu');
+  const panel = element('div', 'constructive-3d-panel');
+  const menu = element('div', 'constructive-3d-menu');
   input.spellcheck = false;
-  input.setAttribute('aria-label', 'Vim3D command');
+  input.setAttribute('aria-label', 'Constructive3D command');
   box.append(input, list);
   root.append(style, mode, box, panel, menu);
   if (options.modeLine === false) mode.hidden = true;
   box.hidden = panel.hidden = menu.hidden = true;
   host.append(root);
   const rows = options.rows ?? 8;
-  let active = 0, recall = 0, message: { text: string; error?: boolean } | undefined, shown: Vim3DPaletteEntry[] = [];
+  let active = 0, recall = 0, message: { text: string; error?: boolean } | undefined, shown: Constructive3DPaletteEntry[] = [];
 
   const drawMode = () => {
     mode.textContent = '';
     const name = `-- ${controls.mode.toUpperCase()} -- `;
     mode.append(`${name}${controls.getSelection() ?? ''}`);
-    if (message) mode.append(element('span', message.error ? 'vim3d-error' : '', ` ${message.text}`));
+    if (message) mode.append(element('span', message.error ? 'constructive-3d-error' : '', ` ${message.text}`));
     mode.hidden = options.modeLine === false || !mode.textContent;
   };
   const drawList = () => {
     shown = palette.filter(input.value).slice(0, rows);
     active = Math.min(active, Math.max(shown.length - 1, 0));
     list.replaceChildren(...shown.map((entry, i) => {
-      const row = element('div', `vim3d-row${i === active ? ' vim3d-active' : ''}${entry.enabled ? '' : ' vim3d-disabled'}`);
+      const row = element('div', `constructive-3d-row${i === active ? ' constructive-3d-active' : ''}${entry.enabled ? '' : ' constructive-3d-disabled'}`);
       row.title = entry.reason ?? entry.description;
-      row.append(element('span', '', entry.name), element('span', 'vim3d-args', entry.args),
-        element('span', 'vim3d-desc', entry.description), element('span', 'vim3d-key', keyName(entry.key)));
+      row.append(element('span', '', entry.name), element('span', 'constructive-3d-args', entry.args),
+        element('span', 'constructive-3d-desc', entry.description), element('span', 'constructive-3d-key', keyName(entry.key)));
       row.addEventListener('mousedown', event => {
         event.preventDefault();
         input.value = entry.args ? `${entry.name} ` : entry.name;
@@ -174,7 +174,7 @@ export function mountVim3DOverlay(host: HTMLElement, controls: Vim3DViewControls
     controls.on('menu', ({ path, clientX, clientY }) => {
       const rect = host.getBoundingClientRect();
       menu.replaceChildren(...controls.menuItems(path).map(item => {
-        const row = element('div', `vim3d-row${item.enabled ? '' : ' vim3d-disabled'}`, item.label);
+        const row = element('div', `constructive-3d-row${item.enabled ? '' : ' constructive-3d-disabled'}`, item.label);
         row.addEventListener('click', () => {
           closeMenu();
           if (!item.enabled) return;

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileScene, evaluateFrame, type FrameSnapshot, fromStorageGraph, type Result, toStorageGraph } from '@vim3d/core';
+import { compileScene, evaluateFrame, type FrameSnapshot, fromStorageGraph, type Result, toStorageGraph } from '@constructive-3d/core';
 import {
   AmbientLight, BoxGeometry, DirectionalLight, Group, HemisphereLight, Line, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight,
   SpotLight, Texture, Vector3,
 } from 'three';
-import { Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene } from '../dist/index.js';
 
 const fixtures = join(__dirname, '../../../conformance/v2');
 
@@ -14,7 +14,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-function verifySnapshot(adapter: Vim3DThreeScene, snapshot: FrameSnapshot): void {
+function verifySnapshot(adapter: Constructive3DThreeScene, snapshot: FrameSnapshot): void {
   adapter.scene.updateMatrixWorld(true);
   for (const sample of snapshot.objects) {
     const object = adapter.getObject(sample.path);
@@ -50,19 +50,19 @@ function verifySnapshot(adapter: Vim3DThreeScene, snapshot: FrameSnapshot): void
 
 test('draws nested imported instances with independent animation and scene-relative textures', () => {
   const files = new Map([
-    ['project/parts/wing.vim3d', 'import ../shared/room.vim3d as room'],
-    ['project/shared/room.vim3d', [
+    ['project/parts/wing.c3d', 'import ../shared/room.c3d as room'],
+    ['project/shared/room.c3d', [
       'add cube', 'name roof', 'texture "images/roof tile.png"', 'texture normal images/roof-normal.png',
       'texture roughness https://example.test/roof.png', 'at 2 s roof', 'at 2 m 3 0 0',
       'at 2 texture images/night.png', 'add cube', 'name wall', 'texture builtin:brick',
     ].join('\n')],
   ]);
   const scene = value(compileScene({
-    path: 'project/main.vim3d',
-    text: 'import parts/wing.vim3d as left\nm 10 0 0\nscale 2 2 2\nimport parts/wing.vim3d as right\nm -5 0 0',
+    path: 'project/main.c3d',
+    text: 'import parts/wing.c3d as left\nm 10 0 0\nscale 2 2 2\nimport parts/wing.c3d as right\nm -5 0 0',
   }, { readFile: path => files.get(path) ?? null }));
   const loadTexture = jest.fn<Texture, [string]>(() => new Texture());
-  const adapter = new Vim3DThreeScene({ loadTexture });
+  const adapter = new Constructive3DThreeScene({ loadTexture });
   try {
     const roof = (side: string) => adapter.getObject('/obj/' + side + '/room/roof') as Mesh;
     adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
@@ -81,11 +81,11 @@ test('draws nested imported instances with independent animation and scene-relat
 });
 
 test('defaults to a host camera rather than a lexically earlier imported camera after loading', () => {
-  const scene = value(compileScene({ path: 'main.vim3d', text: 'import room.vim3d as Building' }, {
+  const scene = value(compileScene({ path: 'main.c3d', text: 'import room.c3d as Building' }, {
     readFile: () => 'add camera\nname eye',
   }));
   const restored = value(fromStorageGraph(toStorageGraph(scene)));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   try {
     adapter.applyFrameSnapshot(value(evaluateFrame(restored, 0)));
     expect(adapter.getCamera()).toBe(adapter.getCamera('/obj/Cam0'));
@@ -96,13 +96,13 @@ test('defaults to a host camera rather than a lexically earlier imported camera 
 });
 
 test.each(['channels', 'audio', 'events', 'constraints'])('draws every frame in the %s fixture', name => {
-  const path = name + '.vim3d';
+  const path = name + '.c3d';
   const expected = JSON.parse(readFileSync(join(fixtures, 'expected', name + '.json'), 'utf8'));
   const scene = value(compileScene({ path, text: readFileSync(join(fixtures, 'cases', path), 'utf8') }, {
     ...expected.options,
     readFile: file => readFileSync(join(fixtures, 'cases', file), 'utf8'),
   }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const identities = new Map();
   for (const { frame } of expected.frames) {
     const snapshot = value(evaluateFrame(scene, frame));
@@ -128,7 +128,7 @@ test.each([['sheared', '3 1 2'], ['uniformly scaled', '2 2 2']])('centers the ta
     'add null', 'position 7 3 0', 'lookat cam1 null2',
   ].join('\n') }));
   const snapshot = value(evaluateFrame(scene, 0));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(snapshot);
 
   const camera = adapter.getCamera('/obj/cam1');
@@ -169,7 +169,7 @@ test('maps optional light poses, color, and visibility without using authored pa
     'add light', 'light dir',
     'add null', 'position 7 0 -2', 'at 1 s light1', 'at 1 light off',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const snapshot = value(evaluateFrame(scene, 0));
   adapter.applyFrameSnapshot(snapshot);
   const point = adapter.getObject('/obj/light1') as PointLight;
@@ -198,7 +198,7 @@ test('maps primitive geometry and updates material opacity without rebuilding a 
     'add grid 2 3 4 5 6', 'add sphere 2 3 12', 'add ellipse', 'add ellipseFace',
     'add circle', 'add circleFace', 'add ring 3 2 12',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const snapshot = value(evaluateFrame(scene, 0));
   adapter.applyFrameSnapshot(snapshot);
   const cube = adapter.getObject('/obj/geo1') as Mesh<never, MeshPhongMaterial>;
@@ -222,7 +222,7 @@ test('maps primitive geometry and updates material opacity without rebuilding a 
 
 test('external bounds refit authored directional shadows without changing their direction', () => {
   const scene = value(compileScene({ path: 'memory', text: 'add cube\nadd light\nlight dir\nlight shadow on' }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const light = adapter.getObject('/obj/light1') as DirectionalLight;
   const direction = () => light.target.position.clone().sub(new Vector3().setFromMatrixPosition(light.matrixWorld)).normalize();
@@ -256,7 +256,7 @@ test('maps shared light kinds, emitter controls, shadows and material emission',
     'add light', 'light area 2 4', 'light intensity 8', 'light shadow on',
   ].join('\n') }));
   const snapshot = value(evaluateFrame(scene, 0));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.configureAuthoredShadows(true, 512);
   adapter.applyFrameSnapshot(snapshot);
   const light = (index: number) => adapter.getObject('/obj/light' + index);
@@ -304,7 +304,7 @@ test.each([
     'add light', 'light spot', 'light cone ' + cone, 'light range ' + range,
     'light softness ' + softness, 'light shadow on',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.configureAuthoredShadows(true, mapSize);
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const { shadow } = adapter.getObject('/obj/light1') as SpotLight;
@@ -328,7 +328,7 @@ test.each([
     'add light', 'light spot -4 -1 0', 'position 4 1 0', 'light cone ' + cone, 'light range ' + range,
     'light softness 0.12', 'light shadow on',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.configureAuthoredShadows(true, mapSize);
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const light = adapter.getObject('/obj/light1') as SpotLight;
@@ -355,7 +355,7 @@ test.each([0.02, 0.12])('spot softness %f keeps the same world-space blur at 512
     'add light', 'light spot', 'light cone 30', 'light range 12',
     'light softness ' + softness, 'light shadow on',
   ].join('\n') }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const frame = value(evaluateFrame(scene, 0));
   const radii = [512, 2048].map(mapSize => {
     adapter.configureAuthoredShadows(true, mapSize);
@@ -373,7 +373,7 @@ test.each([0.02, 0.12])('spot softness %f keeps the same world-space blur at 512
 
 test('uses the single circleFace argument as the radius with default detail', () => {
   const scene = value(compileScene({ path: 'memory', text: 'add circleFace 5' }));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
 
   const circle = adapter.getObject('/obj/geo1') as Mesh;
@@ -385,7 +385,7 @@ test('uses the single circleFace argument as the radius with default detail', ()
 });
 
 test('removes absent objects and disposes their resources exactly once', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const scene = value(compileScene({ path: 'memory', text: 'add cube\nadd light\nlight spot' }));
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const cube = adapter.getObject('/obj/geo1') as Mesh;

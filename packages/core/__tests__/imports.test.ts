@@ -11,7 +11,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (text: string, files: Record<string, string>) =>
-  compileScene({ path: 'project/main.vim3d', text }, { readFile: path => files[path] ?? null });
+  compileScene({ path: 'project/main.c3d', text }, { readFile: path => files[path] ?? null });
 
 const leaf = [
   'add channel', 'name anim', 'expr /ch/anim "$F + 2"',
@@ -23,13 +23,13 @@ const leaf = [
 
 test('evaluates independent transforms and scoped animation with duplicate aliases, nested and diamond imports', () => {
   const scene = value(compile([
-    'import parts/branch.vim3d as left', 'm 10 0 0', 'scale 2 2 2',
-    'import ./parts/branch.vim3d as right', 'm 0 0 10', 'rotate 90 0 1 0',
-    'import parts/peer.vim3d as district',
+    'import parts/branch.c3d as left', 'm 10 0 0', 'scale 2 2 2',
+    'import ./parts/branch.c3d as right', 'm 0 0 10', 'rotate 90 0 1 0',
+    'import parts/peer.c3d as district',
   ].join('\n'), {
-    'project/parts/branch.vim3d': 'import ../shared/leaf.vim3d as building',
-    'project/parts/peer.vim3d': 'import ../shared/leaf.vim3d as building',
-    'project/shared/leaf.vim3d': leaf,
+    'project/parts/branch.c3d': 'import ../shared/leaf.c3d as building',
+    'project/parts/peer.c3d': 'import ../shared/leaf.c3d as building',
+    'project/shared/leaf.c3d': leaf,
   }));
   const frame = value(evaluateFrame(scene, 3));
   const object = (path: string) => frame.objects.find(object => object.path === '/obj/' + path);
@@ -46,8 +46,8 @@ test('keeps includes textual within each scene and resolves macro imports from t
   const scene = value(compile([
     'define place X', 'm $X 0 0', 'end', 'include commands/mounts', 'place 4',
   ].join('\n'), {
-    'project/commands/mounts': 'define mount PATH\nimport $PATH as building\nend\nmount "../parts/./east wing.vim3d"',
-    'project/parts/east wing.vim3d': 'include init\nbuild\nplace 2',
+    'project/commands/mounts': 'define mount PATH\nimport $PATH as building\nend\nmount "../parts/./east wing.c3d"',
+    'project/parts/east wing.c3d': 'include init\nbuild\nplace 2',
     'project/parts/init': 'define place X\nm 0 $X 0\nend\ndefine build\nadd cube\nname roof\nend',
   }));
   expect(value(evaluateFrame(scene, 0)).objects).toContainEqual(expect.objectContaining({
@@ -57,7 +57,7 @@ test('keeps includes textual within each scene and resolves macro imports from t
 
 test('resolves nested channels, operators, extensions, and mount-root outputs through typed FBP subnets', () => {
   const scene = value(compile([
-    'import parts/district.vim3d as district', 'm 10 0 0',
+    'import parts/district.c3d as district', 'm 10 0 0',
     'expr /obj/district/ty "ch(\'/obj/district/building/roof/tx\')"',
     'range /ch/district/building/ease/input/value 0 4', 'set /geo/district/building/shape/height 6',
     'node /geo/arrangement geo:copy', 'set points [[1,0,0], [2,0,0]]',
@@ -65,8 +65,8 @@ test('resolves nested channels, operators, extensions, and mount-root outputs th
     'add geo', 'name extras', 'connect /geo/arrangement/geometry /obj/extras/geometry',
     'expr /obj/extras/tx "ch(\'/ch/district/building/anim\')"',
   ].join('\n'), {
-    'project/parts/district.vim3d': 'import ../shared/leaf.vim3d as building',
-    'project/shared/leaf.vim3d': leaf,
+    'project/parts/district.c3d': 'import ../shared/leaf.c3d as building',
+    'project/shared/leaf.c3d': leaf,
   }));
   const graph = toStorageGraph(scene);
   const validate = new Ajv({ allErrors: true }).addKeyword('x-spec-rules').compile(publishedSchema);
@@ -119,7 +119,7 @@ test('validates host lookat against imported light changes in playback order', (
   const scene = value(compile(host, { 'project/lights': lights }));
   expect(value(evaluateFrame(scene, 2)).objects.find(object => object.path === '/obj/hall/lamp')?.light?.kind).toBe('spot');
   expect(compile(host, { 'project/lights': lights.replace('light point\nat', 'light spot\nat') + '\nat 3 light point' }))
-    .toMatchObject({ diagnostics: [{ code: 'invalid-lookat-subject', source: { file: 'project/main.vim3d', line: 4 } }] });
+    .toMatchObject({ diagnostics: [{ code: 'invalid-lookat-subject', source: { file: 'project/main.c3d', line: 4 } }] });
 });
 
 test('loads channels from the imported scene entry directory even inside includes', () => {
@@ -138,17 +138,17 @@ test('loads channels from the imported scene entry directory even inside include
 });
 
 test.each([
-  ['import ./parts/../main.vim3d as self', {}, 'import-cycle', 'project/main.vim3d', 1,
-    ['project/main.vim3d', 'project/main.vim3d']],
-  ['import parts/child as branch', { 'project/parts/child': '# comment\nimport ../main.vim3d as back' },
-    'import-cycle', 'project/parts/child', 2, ['project/main.vim3d', 'project/parts/child', 'project/main.vim3d']],
-  ['include commands/load', { 'project/commands/load': 'import ../missing.vim3d as branch' },
+  ['import ./parts/../main.c3d as self', {}, 'import-cycle', 'project/main.c3d', 1,
+    ['project/main.c3d', 'project/main.c3d']],
+  ['import parts/child as branch', { 'project/parts/child': '# comment\nimport ../main.c3d as back' },
+    'import-cycle', 'project/parts/child', 2, ['project/main.c3d', 'project/parts/child', 'project/main.c3d']],
+  ['include commands/load', { 'project/commands/load': 'import ../missing.c3d as branch' },
     'missing-import', 'project/commands/load', 1, undefined],
   ['import leaf as branch\nimport leaf as branch', { 'project/leaf': '' },
-    'duplicate-name', 'project/main.vim3d', 2, undefined],
+    'duplicate-name', 'project/main.c3d', 2, undefined],
   ['add channel\nname branch\nimport leaf as branch', { 'project/leaf': '' },
-    'duplicate-name', 'project/main.vim3d', 3, undefined],
-  ['at 2 import leaf as branch', {}, 'expansion', 'project/main.vim3d', 1, undefined],
+    'duplicate-name', 'project/main.c3d', 3, undefined],
+  ['at 2 import leaf as branch', {}, 'expansion', 'project/main.c3d', 1, undefined],
 ] as const)('reports located import diagnostics for %s', (text, files, code, file, line, dependencyPath) => {
   expect(compile(text, files)).toMatchObject({
     diagnostics: [{ code, source: { file, line }, ...(dependencyPath && { dependencyPath }) }],

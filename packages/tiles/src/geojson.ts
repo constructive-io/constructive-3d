@@ -1,4 +1,4 @@
-import { type Feature, type FeatureCollection, type Geometry, resampleGeoJSON, type ResampleOptions } from '@vim3d/geojson';
+import { type Feature, type FeatureCollection, type Geometry, resampleGeoJSON, type ResampleOptions } from '@constructive-3d/geojson';
 
 import type { TileDecoder } from './loader.js';
 import { featureKey } from './source.js';

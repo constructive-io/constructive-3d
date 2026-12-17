@@ -41,34 +41,34 @@ importers:
 
   packages/assets:
     dependencies:
-      '@vim3d/buildings':
+      '@constructive-3d/buildings':
         specifier: workspace:^
         version: link:../buildings/dist
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
-      '@vim3d/parks':
+      '@constructive-3d/parks':
         specifier: workspace:^
         version: link:../parks/dist
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
-      '@vim3d/people':
+      '@constructive-3d/people':
         specifier: workspace:^
         version: link:../people/dist
-      '@vim3d/plants':
+      '@constructive-3d/plants':
         specifier: workspace:^
         version: link:../plants/dist
-      '@vim3d/streets':
+      '@constructive-3d/streets':
         specifier: workspace:^
         version: link:../streets/dist
-      '@vim3d/structures':
+      '@constructive-3d/structures':
         specifier: workspace:^
         version: link:../structures/dist
-      '@vim3d/vehicles':
+      '@constructive-3d/vehicles':
         specifier: workspace:^
         version: link:../vehicles/dist
     devDependencies:
@@ -79,13 +79,13 @@ importers:
 
   packages/blender:
     dependencies:
-      '@vim3d/assets':
+      '@constructive-3d/assets':
         specifier: workspace:^
         version: link:../assets/dist
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/threejs':
+      '@constructive-3d/threejs':
         specifier: workspace:^
         version: link:../threejs/dist
       three:
@@ -95,10 +95,10 @@ importers:
       '@types/three':
         specifier: ^0.185.4
         version: 0.185.4
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
-      '@vim3d/streets':
+      '@constructive-3d/streets':
         specifier: workspace:^
         version: link:../streets/dist
       makage:
@@ -108,10 +108,10 @@ importers:
 
   packages/buildings:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
     devDependencies:
@@ -122,19 +122,19 @@ importers:
 
   packages/cli:
     dependencies:
-      '@vim3d/assets':
+      '@constructive-3d/assets':
         specifier: workspace:^
         version: link:../assets/dist
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/geojson':
+      '@constructive-3d/geojson':
         specifier: workspace:^
         version: link:../geojson/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
-      '@vim3d/tiles':
+      '@constructive-3d/tiles':
         specifier: workspace:^
         version: link:../tiles/dist
       blocks-schema:
@@ -159,10 +159,10 @@ importers:
       '@types/three':
         specifier: ^0.185.4
         version: 0.185.4
-      '@vim3d/react':
+      '@constructive-3d/react':
         specifier: workspace:^
         version: link:../react/dist
-      '@vim3d/threejs':
+      '@constructive-3d/threejs':
         specifier: workspace:^
         version: link:../threejs/dist
       blocks-renderer:
@@ -193,9 +193,9 @@ importers:
 
   packages/core:
     dependencies:
-      '@vim3d/parser':
+      '@constructive-3d/parser':
         specifier: workspace:^
-        version: link:../vim3d-parser/dist
+        version: link:../parser/dist
       earcut:
         specifier: ^2.2.4
         version: 2.2.4
@@ -222,7 +222,7 @@ importers:
       '@constructive-io/fetch':
         specifier: ^1.2.2
         version: 1.2.2
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
       earcut:
@@ -239,7 +239,7 @@ importers:
 
   packages/kit:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
     devDependencies:
@@ -250,17 +250,17 @@ importers:
 
   packages/parks:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
-      '@vim3d/people':
+      '@constructive-3d/people':
         specifier: workspace:^
         version: link:../people/dist
     devDependencies:
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
       makage:
@@ -270,7 +270,7 @@ importers:
 
   packages/patterns:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
     devDependencies:
@@ -281,14 +281,14 @@ importers:
 
   packages/people:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
     devDependencies:
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
       makage:
@@ -298,7 +298,7 @@ importers:
 
   packages/plants:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
     devDependencies:
@@ -309,10 +309,10 @@ importers:
 
   packages/react:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/threejs':
+      '@constructive-3d/threejs':
         specifier: workspace:^
         version: link:../threejs/dist
     devDependencies:
@@ -344,26 +344,26 @@ importers:
 
   packages/streets:
     dependencies:
-      '@vim3d/buildings':
+      '@constructive-3d/buildings':
         specifier: workspace:^
         version: link:../buildings/dist
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
-      '@vim3d/people':
+      '@constructive-3d/people':
         specifier: workspace:^
         version: link:../people/dist
-      '@vim3d/vehicles':
+      '@constructive-3d/vehicles':
         specifier: workspace:^
         version: link:../vehicles/dist
     devDependencies:
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
-      '@vim3d/plants':
+      '@constructive-3d/plants':
         specifier: workspace:^
         version: link:../plants/dist
       makage:
@@ -373,17 +373,17 @@ importers:
 
   packages/structures:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
     devDependencies:
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
-      '@vim3d/vehicles':
+      '@constructive-3d/vehicles':
         specifier: workspace:^
         version: link:../vehicles/dist
       makage:
@@ -393,7 +393,7 @@ importers:
 
   packages/threejs:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
       three-bvh-csg:
@@ -428,10 +428,10 @@ importers:
       '@mapbox/vector-tile':
         specifier: ^2.0.4
         version: 2.0.5
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/geojson':
+      '@constructive-3d/geojson':
         specifier: workspace:^
         version: link:../geojson/dist
       buffer:
@@ -469,17 +469,17 @@ importers:
 
   packages/vehicles:
     dependencies:
-      '@vim3d/core':
+      '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
-      '@vim3d/kit':
+      '@constructive-3d/kit':
         specifier: workspace:^
         version: link:../kit/dist
-      '@vim3d/people':
+      '@constructive-3d/people':
         specifier: workspace:^
         version: link:../people/dist
     devDependencies:
-      '@vim3d/patterns':
+      '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
       makage:
@@ -487,21 +487,7 @@ importers:
         version: 0.8.2
     publishDirectory: dist
 
-  packages/vim3d:
-    dependencies:
-      '@vim3d/cli':
-        specifier: workspace:^
-        version: link:../cli/dist
-      vim3d.js:
-        specifier: workspace:^
-        version: link:../vim3d.js/dist
-    devDependencies:
-      makage:
-        specifier: ^0.8.0
-        version: 0.8.2
-    publishDirectory: dist
-
-  packages/vim3d-parser:
+  packages/parser:
     devDependencies:
       makage:
         specifier: ^0.8.0
@@ -509,13 +495,6 @@ importers:
       peggy:
         specifier: ^5.1.1
         version: 5.1.1
-    publishDirectory: dist
-
-  packages/vim3d.js:
-    devDependencies:
-      makage:
-        specifier: ^0.8.0
-        version: 0.8.2
     publishDirectory: dist
 
 packages:

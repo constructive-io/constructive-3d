@@ -1,4 +1,4 @@
-import { seededRandom } from '@vim3d/core';
+import { seededRandom } from '@constructive-3d/core';
 
 // Held here because looking `Math` up as a global in every inner loop is slow where globals are wrapped, as they are
 // under a test runner.

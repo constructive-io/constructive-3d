@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { ExtensionContextDefinition } from '@vim3d/core';
+import type { ExtensionContextDefinition } from '@constructive-3d/core';
 
 import { withUsed } from './used.js';
 

@@ -1,11 +1,11 @@
-import { assets } from '@vim3d/assets';
-import { fromStorageGraph, type StorageGraph } from '@vim3d/core';
+import { assets } from '@constructive-3d/assets';
+import { fromStorageGraph, type StorageGraph } from '@constructive-3d/core';
 import {
-  mountVim3DOverlay, Vim3DCommandPalette, Vim3DPlayer, Vim3DViewControls, type Vim3DViewerState,
-} from '@vim3d/threejs';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/builders.js';
-import { attachTileBuilders } from '@vim3d/tiles/three.js';
+  mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, type Constructive3DViewerState,
+} from '@constructive-3d/threejs';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/builders.js';
+import { attachTileBuilders } from '@constructive-3d/tiles/three.js';
 import { Color, WebGLRenderer } from 'three';
 
 import { withUsed } from '../src/used';
@@ -17,13 +17,13 @@ type Payload = { name: string; fps: number; frameCount?: number; view?: View; co
 
 addStyle(`
   canvas { display: block; width: 100%; height: 100%; }
-  .vim3d-diagnostics.overlay { position: fixed; top: 0; left: 0; right: 0; background: rgba(11, 13, 18, .85); }
+  .constructive-3d-diagnostics.overlay { position: fixed; top: 0; left: 0; right: 0; background: rgba(11, 13, 18, .85); }
   .hud { position: fixed; right: 12px; bottom: 10px; max-width: 60%; text-align: right; font: 12px ui-monospace, monospace; opacity: .75; }
 `);
 
 const root = document.getElementById('root')!;
 let dispose: (() => void) | undefined;
-let savedState: Vim3DViewerState | undefined;
+let savedState: Constructive3DViewerState | undefined;
 let loading: AbortController | undefined;
 
 async function load(): Promise<void> {
@@ -57,14 +57,14 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
   hud.className = 'hud';
   const overlay = document.createElement('pre');
   overlay.setAttribute('role', 'alert');
-  overlay.className = 'vim3d-diagnostics overlay';
+  overlay.className = 'constructive-3d-diagnostics overlay';
   overlay.hidden = true;
   root.replaceChildren(canvas, hud, overlay);
   root.style.position = 'relative';
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const help = (payload.controls === false ? [] : ['drag orbits', 'shift-drag pans', 'scroll zooms', 'right-drag + WASD flies', ': commands', '? keys'])
     .concat('space plays/pauses', '←/→ steps').join(' · ');
-  const player = new Vim3DPlayer(result.value, {
+  const player = new Constructive3DPlayer(result.value, {
     renderer, loop: true, camera: payload.view?.camera,
     onFrame: ({ frame }) => {
       overlay.hidden = true;
@@ -75,8 +75,8 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
       overlay.hidden = false;
     },
   });
-  const controls = payload.controls === false ? undefined : new Vim3DViewControls(player, canvas, { keyTarget: window });
-  const ui = controls && mountVim3DOverlay(root, controls, new Vim3DCommandPalette({ controls }));
+  const controls = payload.controls === false ? undefined : new Constructive3DViewControls(player, canvas, { keyTarget: window });
+  const ui = controls && mountConstructive3DOverlay(root, controls, new Constructive3DCommandPalette({ controls }));
   const background = payload.view?.backgroundColor;
   if (background) player.adapter.scene.background = new Color(...background);
   let playing = true;

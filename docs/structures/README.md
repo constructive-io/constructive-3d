@@ -1,9 +1,9 @@
 # Structures
 
-Everything here is made by `@vim3d/structures`: a bridge or a viaduct is one node. Nothing is a stored model: each is
+Everything here is made by `@constructive-3d/structures`: a bridge or a viaduct is one node. Nothing is a stored model: each is
 built from a kind and a few numbers when the scene is read, and any number, choice or colour can be set.
 
-This page is written by `packages/structures/scripts/catalog.mjs` from the package's own data. Lengths are in scene
+This page is written by `packages/structures/scripts/catalog.mts` from the package's own data. Lengths are in scene
 units, which are metres. A structure lies along x, centred on the origin, with the water or the ground at y = 0.
 
 - [A bridge in three lines](#a-bridge-in-three-lines)
@@ -24,13 +24,13 @@ with as many more hangers as it needs.
 
 ## `geo:bridge`
 
-![suspension](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/bridge-suspension.jpg)
+![suspension](../gallery/catalog/structures/bridge-suspension.jpg)
 
-![grand](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/bridge-grand.jpg)
+![grand](../gallery/catalog/structures/bridge-grand.jpg)
 
-![footbridge](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/bridge-footbridge.jpg)
+![footbridge](../gallery/catalog/structures/bridge-footbridge.jpg)
 
-![a deck of truss, from beside a tower](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/bridge-deck.jpg)
+![a deck of truss, from beside a tower](../gallery/catalog/structures/bridge-deck.jpg)
 
 A suspension bridge along x, the middle of its main span at the origin, the water at y = 0 and the top of its deck at `height`.
 
@@ -52,13 +52,13 @@ Besides `geometry` it gives `lamps`: A place at the top of each leg of each towe
 
 ## `geo:viaduct`
 
-![road](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/viaduct-road.jpg)
+![road](../gallery/catalog/structures/viaduct-road.jpg)
 
-![rail](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/viaduct-rail.jpg)
+![rail](../gallery/catalog/structures/viaduct-rail.jpg)
 
-![arches](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/viaduct-arches.jpg)
+![arches](../gallery/catalog/structures/viaduct-arches.jpg)
 
-![the tracks of a rail viaduct](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures/viaduct-top.jpg)
+![the tracks of a rail viaduct](../gallery/catalog/structures/viaduct-top.jpg)
 
 A viaduct along x, centred on the origin, the ground at y = 0 and the top of its deck at `height`.
 

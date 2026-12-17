@@ -56,7 +56,7 @@ interface StorageSubgraph {
 }
 
 export interface StorageGraph extends StorageSubgraph {
-  readonly context: 'vim3d';
+  readonly context: 'constructive-3d';
   readonly definitions: readonly StorageDefinition[];
 }
 
@@ -307,7 +307,7 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
       const name = category + '-' + definitions.length;
       found = 'scene:' + name;
       types.set(signature, found);
-      definitions.push({ context: 'vim3d', category: 'scene', name, inputs, outputs, props });
+      definitions.push({ context: 'constructive-3d', category: 'scene', name, inputs, outputs, props });
     }
     return found;
   }
@@ -325,7 +325,7 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
     scopeNodes.push(...(boundaries.get(scope)?.values() ?? []));
     children(ownerOf(scope)).push({ name: memberOf(scope), type: SUBNET, nodes: scopeNodes, edges: edges.get(scope) ?? [] });
   }
-  return JSON.parse(serializeStorageGraph({ context: 'vim3d', nodes, edges: edges.get('') ?? [], definitions }));
+  return JSON.parse(serializeStorageGraph({ context: 'constructive-3d', nodes, edges: edges.get('') ?? [], definitions }));
 }
 
 function invalid(message: string): never {
@@ -349,12 +349,12 @@ export function fromStorageGraph(
     return { value: load(JSON.parse(serializeStorageGraph(graph)), options) };
   } catch (error) {
     if (error instanceof EvaluationError) return { diagnostics: [error.diagnostic] };
-    return { diagnostics: [{ code: 'invalid-storage-graph', message: 'Invalid Vim3D scene data' }] };
+    return { diagnostics: [{ code: 'invalid-storage-graph', message: 'Invalid Constructive3D scene data' }] };
   }
 }
 
 function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts'>): CompiledScene {
-  if (graph.context !== 'vim3d') invalid('Expected a Vim3D graph');
+  if (graph.context !== 'constructive-3d') invalid('Expected a Constructive3D graph');
   const settings = graph.nodes.find(node => node.name === '@scene');
   if (!settings) invalid('Missing @scene settings');
   const metadata = propsOf(settings).get(dataProp)?.value as SceneData;
@@ -411,7 +411,7 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts'>): C
         continue;
       }
       const def = declarations.get(nodeType);
-      if (!def || def.context !== 'vim3d') invalid('Missing node definition for ' + path);
+      if (!def || def.context !== 'constructive-3d') invalid('Missing node definition for ' + path);
       const data = props.get(dataProp)?.value as ObjectData | undefined;
       const mount = scopeOf(path) === 'obj' && data?.importRoot;
       if (mount && (mount !== true || data.kind !== 'null' || scope === '/obj')) invalid('Invalid import root ' + path);

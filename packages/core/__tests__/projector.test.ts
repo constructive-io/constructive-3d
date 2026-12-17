@@ -6,7 +6,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const scene = (text: string) => compileScene({ path: 'scene.vim3d', text }, { fps: 24 });
+const scene = (text: string) => compileScene({ path: 'scene.c3d', text }, { fps: 24 });
 
 test('samples media and retains editable projector properties and source wires through storage', () => {
   const compiled = value(scene([
@@ -36,11 +36,11 @@ test('samples media and retains editable projector properties and source wires t
 });
 
 test('rebases media declared in nested textual includes to the root scene', () => {
-  const compiled = value(compileScene({ path: 'project/root.vim3d', text: [
-    'include parts/scene.vim3d', 'node /obj/projector obj:projector', 'connect /img/frames/media /obj/projector/source',
+  const compiled = value(compileScene({ path: 'project/root.c3d', text: [
+    'include parts/scene.c3d', 'node /obj/projector obj:projector', 'connect /img/frames/media /obj/projector/source',
   ].join('\n') }, { readFile: path => ({
-    'project/parts/scene.vim3d': 'include media/setup.vim3d',
-    'project/parts/media/setup.vim3d': [
+    'project/parts/scene.c3d': 'include media/setup.c3d',
+    'project/parts/media/setup.c3d': [
       'node /img/frames img:sequence', 'set asset "../slides/frame-##.png"', 'set first 5',
       'node /img/video img:video', 'set asset clip.mp4',
       'node /img/still img:image', 'set asset https://example.org/still.png',

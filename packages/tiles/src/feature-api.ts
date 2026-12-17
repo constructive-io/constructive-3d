@@ -1,4 +1,4 @@
-import type { FeatureCollection } from '@vim3d/geojson';
+import type { FeatureCollection } from '@constructive-3d/geojson';
 
 import {
   defaultFetch, type FeaturePageOptions, positiveInteger, type SourceBBox,

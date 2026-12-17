@@ -1,4 +1,4 @@
-import type { LiveChannelSample } from '@vim3d/core';
+import type { LiveChannelSample } from '@constructive-3d/core';
 
 export const DEFAULT_AUDIO_BANDS: Readonly<Record<'bass' | 'mid' | 'treble', readonly [number, number]>> = Object.freeze({
   bass: Object.freeze([20, 250] as const),

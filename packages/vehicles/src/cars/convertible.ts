@@ -1,5 +1,5 @@
-// First written for vim3d-sf-starter (packages/sf-scenes/src/vehicles/convertible.mjs).
-import { box, chamferedRectRing, loftPoints, type P, quadSlab, strut } from '@vim3d/kit';
+// First written for the San Francisco starter (packages/sf-scenes/src/vehicles/convertible.mjs).
+import { box, chamferedRectRing, loftPoints, type P, quadSlab, strut } from '@constructive-3d/kit';
 
 import { type Add, type Frame, type Spec } from './build.js';
 

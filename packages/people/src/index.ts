@@ -1,9 +1,9 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@vim3d/core';
-import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@vim3d/kit';
+import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { personParts } from './parts.js';
 
-export const name = '@vim3d/people';
+export const name = '@constructive-3d/people';
 export { type CatalogPerson, type PeopleCatalog, peopleCatalog, peopleCatalogMarkdown, type PersonPicture } from './catalog.js';
 export { type Figure, figureSolids, hipHeight, joints, type Pose } from './figure.js';
 export { personNotes, personParts } from './parts.js';

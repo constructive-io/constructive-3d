@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { compileScene, evaluateFrame, sampleNoise2D, type ContextValue, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, sampleNoise2D, type ContextValue, type Result } from '@constructive-3d/core';
 import { BoxGeometry, BufferGeometry, Group, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
-import { Vim3DPlayer, Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DPlayer, Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -26,7 +26,7 @@ const procedural = [
 
 test('plays a compiled merge of a box and an animated, scaled sphere', () => {
   const renderer = { render: jest.fn() };
-  const player = new Vim3DPlayer(compiled(procedural), { renderer });
+  const player = new Constructive3DPlayer(compiled(procedural), { renderer });
   const snapshot = value(player.seek(0));
   const root = player.adapter.getObject(path) as Group;
   expect(root).toBeInstanceOf(Group);
@@ -65,7 +65,7 @@ test('renders framed copies and clears rotation when an unframed copy reuses the
     'set orient ' + orient, 'set points ' + JSON.stringify([point, [7, 8, 9]]),
     'connect /geo/block/geometry /geo/copies/geometry', 'connect /geo/copies/geometry /obj/geo1/geometry',
   ].join('\n')), 0));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const firstFrame = frame(sample);
   expect(firstFrame.objects.find(object => object.path === path).proceduralGeometry).toMatchObject({
     kind: 'merge', geometries: [expect.objectContaining({ kind: 'transform' }), expect.objectContaining({ kind: 'transform' })],
@@ -93,7 +93,7 @@ test('renders framed copies and clears rotation when an unframed copy reuses the
 });
 
 test('prefers procedural geometry and releases replaced meshes and shared material exactly once', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const apply = (proceduralGeometry: ContextValue) => adapter.applyFrameSnapshot({
     ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry } : object),
@@ -131,7 +131,7 @@ test('prefers procedural geometry and releases replaced meshes and shared materi
 });
 
 test('ignores malformed and empty branches without discarding valid siblings', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const snapshot = value(evaluateFrame(compiled('add geo'), 0));
   const proceduralGeometry = { kind: 'merge', geometries: [
     null, { primitive: 'no-such-shape' }, { primitive: 'sphere', args: [1, 1, Infinity] },
@@ -149,9 +149,9 @@ test('ignores malformed and empty branches without discarding valid siblings', (
 });
 
 test('cuts two oriented window openings into an extruded wall and reuses the static result', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/window-cutouts.vim3d'), 'utf8');
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/window-cutouts.c3d'), 'utf8');
   const scene = compiled(text);
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const facade = adapter.getObject('/obj/facade');
   expect(facade.children).toHaveLength(1);
@@ -192,7 +192,7 @@ test.each([false, true])('preserves the wall above overlapping floor-aligned doo
     'node /geo/cut geo:difference', 'connect /geo/wall/geometry /geo/cut/base', 'connect /geo/doors/geometry /geo/cut/cutters',
     'add geo', 'name wall', 'connect /geo/cut/geometry /obj/wall/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const wall = adapter.getObject('/obj/wall');
   const hits = (y: number) => new Raycaster(new Vector3(0.35, y, 5), new Vector3(0, 0, -1)).intersectObject(wall, true);
@@ -215,7 +215,7 @@ test('renders indexed terrain with normals, a draped line and a draped marker', 
     'add geo', 'name trail', 'diffuse 1 0.5 0.25 1', 'connect /geo/trail/geometry /obj/trail/geometry',
     'add geo', 'name marker', 'connect /geo/marker/geometry /obj/marker/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const [hill] = adapter.getObject('/obj/hill').children as Mesh[];
   expect(hill.geometry.index.count).toBe(24);
@@ -241,7 +241,7 @@ test('renders the sampled positions from geo:resample as points', () => {
     'set count 4',
     'add geo', 'name markers', 'connect /geo/sample/geometry /obj/markers/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const [markers] = adapter.getObject('/obj/markers').children as Points[];
   expect(markers).toBeInstanceOf(Points);
@@ -257,7 +257,7 @@ test('adds authored emission to unlit curves and procedural points without chang
     'add geo', 'name markers', 'diffuse 0.25 0.5 0.75 0.5', 'emission 0.5 0.25 0.5 1',
     'connect /geo/sample/geometry /obj/markers/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const curve = adapter.getObject('/obj/geo1') as Line<BufferGeometry, LineBasicMaterial>;
   const [points] = adapter.getObject('/obj/markers').children as Points<BufferGeometry, PointsMaterial>[];
@@ -276,7 +276,7 @@ test('terrain bounds ignore NoData sentinel heights and other unreferenced verti
       + '"noData":[false,false,false,true,false,true]}',
     'add geo', 'name hill', 'connect /geo/hill/geometry /obj/hill/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const box = adapter.bounds();
   expect(box.min.toArray()).toEqual([0, 0, 0]);
@@ -292,7 +292,7 @@ test('renders a geo:sweep as one indexed mesh with normals and UVs', () => {
     'set profile [[-0.2,-0.1],[0.2,-0.1],[0.2,0.1],[-0.2,0.1]]',
     'connect /geo/rail/geometry /obj/rail/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const object = adapter.getObject('/obj/rail');
   expect(object.children).toHaveLength(1);
@@ -319,7 +319,7 @@ test('rebasing a projected survey preserves sub-metre terrain and drape coordina
     'connect /geo/hill/heightfield /geo/trail/heightfield',
     'add geo', 'name trail', 'connect /geo/trail/geometry /obj/trail/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const [hill] = adapter.getObject('/obj/hill').children as Mesh[];
   const positions = hill.geometry.getAttribute('position');
@@ -338,7 +338,7 @@ test('renders a noise-displaced mesh with normals recomputed from the displaced 
     'node /geo/noise geo:noise', ...Object.entries(options).map(([name, setting]) => `set ${name} ${setting}`),
     'connect /geo/mesh/geometry /geo/noise/geometry', 'connect /geo/noise/geometry /obj/geo1/geometry',
   ].join('\n'));
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const { geometry } = adapter.getObject(path).children[0] as Mesh;
   expect(geometry).toBeInstanceOf(BufferGeometry);
@@ -362,7 +362,7 @@ test('renders a noise-displaced mesh with normals recomputed from the displaced 
 
 test('a mesh that carries images is drawn with them: its colours, its relief and its roughness', () => {
   const { DataTexture, DoubleSide, NoColorSpace, RepeatWrapping, SRGBColorSpace } = jest.requireActual('three') as typeof import('three');
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube\nroughness 0.4'), 0));
   const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
     ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: proceduralGeometry as ContextValue } : object),
@@ -400,7 +400,7 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
 
 test('a mesh marked for the sky is drawn there: by its image, behind everything, casting no shadow', () => {
   const { Color, DataTexture, PerspectiveCamera, Scene, ShaderMaterial } = jest.requireActual('three') as typeof import('three');
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
     ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: proceduralGeometry as ContextValue } : object),
@@ -420,11 +420,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   const draw = cloud.onBeforeRender as unknown as (renderer: unknown, scene: unknown, camera: unknown) => void;
   draw(null, scene, camera);
   expect([(material.uniforms.light.value as InstanceType<typeof Color>).getHex(), material.uniforms.opacity.value, material.uniforms.transformSky.value]).toEqual([0xffffff, 0.5, false]);
-  scene.userData.vim3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
+  scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
   draw(null, scene, camera);
   expect([(material.uniforms.light.value as InstanceType<typeof Color>).toArray(), material.uniforms.transformSky.value]).toEqual([[1, 0.5, 0.25], true]);
   // The scene itself keeps that light: white by day here, since the scene has no world.
-  expect((adapter.scene.userData.vim3dSky as { light: InstanceType<typeof Color> }).light.getHex()).toBe(0xffffff);
+  expect((adapter.scene.userData.constructive3dSky as { light: InstanceType<typeof Color> }).light.getHex()).toBe(0xffffff);
   // Toward the horizon it thins to nothing, unless it says what it is there.
   expect((material.uniforms.horizon.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
   apply({ ...sheet, horizon: [0.6, 0.62, 0.65, 0.9] });
@@ -457,7 +457,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
 
 test('draws one mesh at many places, and changes level of detail with distance', () => {
   const { InstancedMesh, LOD, Matrix4, PerspectiveCamera } = jest.requireActual('three') as typeof import('three');
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const apply = (proceduralGeometry: ContextValue) => adapter.applyFrameSnapshot({
     ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry } : object),

@@ -5,7 +5,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (...lines: string[]) => value(compileScene({ path: 'points.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'points.c3d', text: lines.join('\n') }));
 
 test('instances a point light in object space with point overrides and round-trips the wire', () => {
   const scene = compile('add null', 'name rig', 'position 1 2 3',

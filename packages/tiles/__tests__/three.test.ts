@@ -1,5 +1,5 @@
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@vim3d/core';
-import type { FeatureCollection } from '@vim3d/geojson';
+import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
+import type { FeatureCollection } from '@constructive-3d/geojson';
 import {
   BatchedMesh, BoxGeometry, type Camera, Group, InstancedMesh, Mesh, MeshBasicMaterial,
   OrthographicCamera, PerspectiveCamera, Scene, ShaderMaterial, Sprite, SpriteMaterial, Texture, Vector2,
@@ -102,7 +102,7 @@ test('builds a shared query feature once and transfers it to the remaining visib
   };
   const build = jest.fn<ReturnType<TileBuilder>, Parameters<TileBuilder>>(async ({ features }) => featureGroup(features));
   const builders = new TileBuilders([{ type: 'geo:buildings', build }]);
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
     'node /geo/buildings geo:buildings', 'connect /geo/source/source /geo/buildings/source',
   ].join('\n') }, { contexts: builders.contexts() });
@@ -142,7 +142,7 @@ test('shares one detail budget across the tiles and camera moves of a binding', 
   };
   const builders = new TileBuilders([{ type: 'geo:buildings', build, props: [{ name: 'detailLimit', type: 'number' }],
     detailBudget: props => ({ limit: props.detailLimit as number }) }]);
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
     'node /geo/buildings geo:buildings', 'set detailLimit 2',
     'connect /geo/source/source /geo/buildings/source',
@@ -276,7 +276,7 @@ test('round-trips streamed builders and mounts fixture features without changing
       evaluate: ({ props }) => ({ count: props.dataset ? 1 : 0 }),
     }],
   }]);
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
     'node /geo/streamed geo:buildings', 'set height 12', 'set detail 3',
     'node /geo/static geo:buildings', 'set dataset {"features":[]}',
@@ -321,7 +321,7 @@ test('round-trips named builder sources and passes their cell features to one bu
     origin: manifest.origin, minZoom: 7, maxZoom: 8,
   };
   const streets = { ...config, url: 'https://example.com/acme/streets' };
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/footprints source:tiles', 'set config ' + JSON.stringify(config),
     'node /geo/streets source:tiles', 'set config ' + JSON.stringify(streets),
     'node /geo/buildings geo:difference',
@@ -359,7 +359,7 @@ test('round-trips named builder sources and passes their cell features to one bu
 test.each(['geo:extrude', 'geo:stack'])('streams %s with a footprint tile source and default base', type => {
   const builders = new TileBuilders([{ type, sourcePorts: ['footprint'], build: () => new Group() }]);
   const contexts = builders.contexts();
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/primary source:tiles', 'set config {}',
     'node /geo/footprints source:tiles', 'set config {}',
     'node /geo/buildings ' + type,
@@ -386,7 +386,7 @@ test('evaluates ordinary object inputs wired to tile descriptors when not declar
       evaluate: ({ inputs }) => ({ metadata: inputs.metadata }),
     }],
   }]);
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/primary source:tiles', 'set config {}',
     'node /geo/metadata source:tiles', 'set config {"kind":"acme"}',
     'node /geo/buildings geo:buildings',
@@ -410,7 +410,7 @@ test('replaces a custom builder’s legacy non-object source port', () => {
       outputs: [], props: [], evaluate: () => ({}),
     }],
   }]);
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/primary source:tiles', 'set config {}',
     'node /geo/buildings geo:buildings', 'connect /geo/primary/source /geo/buildings/source',
   ].join('\n') }, { contexts });
@@ -463,7 +463,7 @@ test('augments a built-in geo type for streaming without replacing its static ge
   const builders = new TileBuilders();
   builders.register('geo:box', build, [{ name: 'detail', type: 'number', default: 3 }]);
   const contexts = builders.contexts();
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/tiles source:tiles', 'set config {}',
     'node /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
     'node /geo/static geo:box', 'set width 2',
@@ -496,7 +496,7 @@ test('requires tile-only props on wired custom builders but not on their static 
     'connect /geo/tiles/source /geo/streamed/source',
   ].join('\n');
   const compile = (text: string) => {
-    const scene = compileScene({ path: 'acme.vim3d', text }, { contexts });
+    const scene = compileScene({ path: 'acme.c3d', text }, { contexts });
     if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
     return scene.value;
   };
@@ -511,7 +511,7 @@ test('keeps a streamed node’s static geometry when another node consumes it', 
   const builders = new TileBuilders();
   builders.register('geo:box', jest.fn());
   const contexts = builders.contexts();
-  const scene = compileScene({ path: 'acme.vim3d', text: [
+  const scene = compileScene({ path: 'acme.c3d', text: [
     'node /geo/tiles source:tiles', 'set config {}',
     'node /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
     'node /geo/cutter geo:box', 'set width 2',

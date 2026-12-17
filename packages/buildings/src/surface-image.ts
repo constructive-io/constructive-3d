@@ -1,4 +1,4 @@
-import type { SurfaceImage } from '@vim3d/kit';
+import type { SurfaceImage } from '@constructive-3d/kit';
 
 export type { SurfaceImage };
 

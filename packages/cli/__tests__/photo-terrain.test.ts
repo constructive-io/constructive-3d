@@ -1,5 +1,5 @@
-import { Heightfield } from '@vim3d/core';
-import { terrariumHeight } from '@vim3d/tiles';
+import { Heightfield } from '@constructive-3d/core';
+import { terrariumHeight } from '@constructive-3d/tiles';
 import { PNG } from 'pngjs';
 
 import { beamPhotoFar } from '../dist/photo-fit.js';

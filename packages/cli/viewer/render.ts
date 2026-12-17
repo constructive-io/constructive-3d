@@ -1,5 +1,5 @@
-import type { FrameSnapshot } from '@vim3d/core';
-import { Vim3DPresentation, Vim3DThreeScene } from '@vim3d/threejs';
+import type { FrameSnapshot } from '@constructive-3d/core';
+import { Constructive3DPresentation, Constructive3DThreeScene } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import type { RenderData } from '../src/render-data.js';
@@ -19,8 +19,8 @@ export async function capturePngs(): Promise<void> {
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
-    const adapter = new Vim3DThreeScene();
-    const presentation = new Vim3DPresentation(adapter, renderer, quality);
+    const adapter = new Constructive3DThreeScene();
+    const presentation = new Constructive3DPresentation(adapter, renderer, quality);
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);
     try {

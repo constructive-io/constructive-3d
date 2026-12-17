@@ -3,7 +3,7 @@ import {
   type Object3D, type Scene, type Texture, Vector2, Vector3,
 } from 'three';
 
-import type { CompiledScene } from '@vim3d/core';
+import type { CompiledScene } from '@constructive-3d/core';
 
 import type { TileBuilders } from './builders.js';
 import { type LoadedTile, TileLoader, type TileLoaderOptions } from './loader.js';
@@ -156,7 +156,7 @@ class TileResources {
   }
 }
 
-/** Streams tiles into a Vim3DPlayer without adding Three.js to the main tiles entry. */
+/** Streams tiles into a Constructive3DPlayer without adding Three.js to the main tiles entry. */
 export async function attachThreeTiles<T>(
   player: ThreeTilePlayer, manifestUrl: string | URL, options: ThreeTilesOptions<T>,
 ): Promise<ThreeTilesAttachment<T>> {

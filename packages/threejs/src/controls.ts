@@ -3,10 +3,10 @@ import {
   Vector2, Vector3,
 } from 'three';
 
-import { DEFAULT_DISPLAY, isDisplayHelper, Vim3DDisplay, type Vim3DDisplayState, type Vim3DDisplayToggle } from './display.js';
+import { DEFAULT_DISPLAY, isDisplayHelper, Constructive3DDisplay, type Constructive3DDisplayState, type Constructive3DDisplayToggle } from './display.js';
 import { isometricTarget } from './isometric.js';
-import { GAME_KEYMAP, rebindKeymap, VI_KEYMAP, type Vim3DKeyBinding, type Vim3DKeymapPreset, type Vim3DMode } from './keymap.js';
-import type { FrameScheduler, Vim3DPlayer } from './player.js';
+import { GAME_KEYMAP, rebindKeymap, VI_KEYMAP, type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode } from './keymap.js';
+import type { FrameScheduler, Constructive3DPlayer } from './player.js';
 
 export type ViewAction = 'forward' | 'back' | 'left' | 'right' | 'down' | 'up' | 'frame' | 'reset';
 export type DragMode = 'orbit' | 'pan' | 'zoom';
@@ -46,14 +46,14 @@ export interface ViewControlsOptions {
   /** Where keys are heard; defaults to `element` (focusable), so only the focused viewer gets keys. */
   readonly keyTarget?: EventTarget;
   readonly scheduler?: FrameScheduler;
-  /** `vi` (default): the original Vim3D keys, WASD flies only with the right mouse held or in fly mode (`g`). */
-  readonly preset?: Vim3DKeymapPreset;
+  /** `vi` (default): the original Constructive3D keys, WASD flies only with the right mouse held or in fly mode (`g`). */
+  readonly preset?: Constructive3DKeymapPreset;
   /** Rebinds hotkeys by id (see {@link VI_KEYMAP}); `[]` unbinds. */
   readonly keymap?: Readonly<Record<string, readonly string[]>>;
-  /** False ignores every key until {@link Vim3DViewControls.setEnabled}, e.g. while another pane is selected. */
+  /** False ignores every key until {@link Constructive3DViewControls.setEnabled}, e.g. while another pane is selected. */
   readonly enabled?: boolean;
   /** Receives m/r/i, undo/redo and nudges; without it editing keys are disabled (the player). */
-  readonly onEdit?: Vim3DEditHandler;
+  readonly onEdit?: Constructive3DEditHandler;
 }
 
 export interface ViewState {
@@ -78,56 +78,56 @@ export const DEFAULT_VIEW_BINDINGS: { readonly keys: Readonly<Record<ViewAction,
   };
 
 /** An edit the viewer asks its host to make; the host changes the scene and re-renders. */
-export type Vim3DEditRequest =
+export type Constructive3DEditRequest =
   | { readonly action: 'move' | 'rotate' | 'insert' | 'undo' | 'redo' | 'reseed'; readonly path?: string }
   | { readonly action: 'nudge'; readonly mode: 'move' | 'rotate'; readonly path: string; readonly delta: readonly [number, number, number] };
 
 /** What the host reports back for an edit, e.g. a Workspace dispatch's `{ ok, error }`. */
-export interface Vim3DEditResult {
+export interface Constructive3DEditResult {
   readonly ok: boolean;
   readonly error?: string;
 }
 
 /** Makes an edit; return (or resolve) `{ ok: false, error }` to show the error on the mode line. */
-export type Vim3DEditHandler = (request: Vim3DEditRequest) => Vim3DEditResult | void | Promise<Vim3DEditResult | void>;
+export type Constructive3DEditHandler = (request: Constructive3DEditRequest) => Constructive3DEditResult | void | Promise<Constructive3DEditResult | void>;
 
 /** A right-click on the canvas: the object under the pointer, if any, and where to open a menu. */
-export interface Vim3DMenuRequest {
+export interface Constructive3DMenuRequest {
   readonly path?: string;
   readonly clientX: number;
   readonly clientY: number;
 }
 
 /** Everything a host needs to restore the viewer, e.g. across Workspace commands. */
-export interface Vim3DViewerState {
+export interface Constructive3DViewerState {
   readonly view?: ViewState;
-  readonly display: Vim3DDisplayState;
+  readonly display: Constructive3DDisplayState;
   readonly selection?: string;
   readonly locked?: boolean;
 }
 
-export interface Vim3DControlsEvents {
-  mode: { readonly mode: Vim3DMode; readonly previous: Vim3DMode };
+export interface Constructive3DControlsEvents {
+  mode: { readonly mode: Constructive3DMode; readonly previous: Constructive3DMode };
   selection: { readonly path?: string };
   action: { readonly id: string; readonly path?: string };
   palette: { readonly open: boolean; readonly text: string };
   keys: { readonly open: boolean };
-  menu: Vim3DMenuRequest;
+  menu: Constructive3DMenuRequest;
   view: { readonly view?: ViewState };
-  display: { readonly display: Vim3DDisplayState };
-  edit: Vim3DEditRequest;
+  display: { readonly display: Constructive3DDisplayState };
+  edit: Constructive3DEditRequest;
   'open-graph': { readonly path?: string };
   message: { readonly text: string; readonly error?: boolean };
 }
 
 /** A row of the right-click menu. */
-export interface Vim3DMenuItem {
+export interface Constructive3DMenuItem {
   readonly id: string;
   readonly label: string;
   readonly enabled: boolean;
 }
 
-const DISPLAY_ACTIONS: Record<string, Vim3DDisplayToggle> = {
+const DISPLAY_ACTIONS: Record<string, Constructive3DDisplayToggle> = {
   'display.wireframe': 'wireframe', 'display.smooth': 'smooth', 'display.points': 'points', 'display.lights': 'lights',
   'display.lightGizmos': 'lightGizmos', 'display.textures': 'textures', 'display.axis': 'axis', 'display.grid': 'grid',
 };
@@ -156,7 +156,7 @@ function editable(target: EventTarget | null): boolean {
 }
 
 /**
- * Orbit, pan, zoom, fly and frame navigation for a {@link Vim3DPlayer}.
+ * Orbit, pan, zoom, fly and frame navigation for a {@link Constructive3DPlayer}.
  *
  * The first interaction copies the scene camera into {@link camera} and renders
  * through it, so playback keeps animating the scene without moving the view.
@@ -167,7 +167,7 @@ const REPEATABLE = new Set([
   'timeline.next', 'timeline.previous', 'edit.undo', 'edit.redo',
 ]);
 
-export class Vim3DViewControls {
+export class Constructive3DViewControls {
   private viewCamera: PerspectiveCamera | OrthographicCamera = new PerspectiveCamera();
   get camera(): PerspectiveCamera | OrthographicCamera { return this.viewCamera; }
   private readonly target = new Vector3();
@@ -185,22 +185,22 @@ export class Vim3DViewControls {
   private active = false;
   private disposed = false;
   private enabledKeys: boolean;
-  private currentMode: Vim3DMode = 'normal';
+  private currentMode: Constructive3DMode = 'normal';
   private selected?: string;
   private locked = false;
   private leftDrag?: DragMode;
   private flySpeed = 1;
   private right?: { id: number; x: number; y: number; moved: boolean; flew: boolean };
   private readonly listeners = new Map<string, Set<(event: never) => void>>();
-  private readonly onEdit?: Vim3DEditHandler;
-  readonly preset: Vim3DKeymapPreset;
+  private readonly onEdit?: Constructive3DEditHandler;
+  readonly preset: Constructive3DKeymapPreset;
   /** The hotkeys in force, for key sheets and the palette. */
-  readonly keymap: readonly Vim3DKeyBinding[];
-  private readonly keyActions = new Map<string, Vim3DKeyBinding>();
+  readonly keymap: readonly Constructive3DKeyBinding[];
+  private readonly keyActions = new Map<string, Constructive3DKeyBinding>();
   /** Viewer-only drawing state (wireframe, lights, hidden objects, …). */
-  readonly display: Vim3DDisplay;
+  readonly display: Constructive3DDisplay;
 
-  constructor(readonly player: Vim3DPlayer, private readonly element: HTMLElement, options: ViewControlsOptions = {}) {
+  constructor(readonly player: Constructive3DPlayer, private readonly element: HTMLElement, options: ViewControlsOptions = {}) {
     const { orbit = true, pan = true, zoom = true, fly = true, frame = true, reset = true } = options;
     this.settings = { orbit, pan, zoom, fly, frame, reset };
     const custom = options.bindings ?? {};
@@ -221,7 +221,7 @@ export class Vim3DViewControls {
     this.keymap = rebindKeymap(this.preset === 'vi' ? VI_KEYMAP : GAME_KEYMAP, options.keymap);
     for (const binding of this.keymap) for (const key of binding.keys) this.keyActions.set(key, binding);
     if (this.preset === 'vi' && !custom.drag) this.drags = this.drags.filter(([, binding]) => binding.button !== 2);
-    this.display = new Vim3DDisplay(player);
+    this.display = new Constructive3DDisplay(player);
     this.scheduler = options.scheduler ?? browserScheduler;
     this.keyTarget = options.keyTarget ?? element;
     if (!options.keyTarget && !element.hasAttribute('tabindex')) element.tabIndex = 0;
@@ -237,7 +237,7 @@ export class Vim3DViewControls {
     this.listen(this.keyTarget, 'blur', this.stopFlying);
   }
 
-  get mode(): Vim3DMode {
+  get mode(): Constructive3DMode {
     return this.currentMode;
   }
 
@@ -257,19 +257,19 @@ export class Vim3DViewControls {
   }
 
   /** Subscribes to a controls event; returns the unsubscribe function. */
-  on<K extends keyof Vim3DControlsEvents>(type: K, listener: (event: Vim3DControlsEvents[K]) => void): () => void {
+  on<K extends keyof Constructive3DControlsEvents>(type: K, listener: (event: Constructive3DControlsEvents[K]) => void): () => void {
     let set = this.listeners.get(type);
     if (!set) this.listeners.set(type, set = new Set());
     set.add(listener as (event: never) => void);
     return () => { set.delete(listener as (event: never) => void); };
   }
 
-  emit<K extends keyof Vim3DControlsEvents>(type: K, event: Vim3DControlsEvents[K]): void {
-    for (const listener of [...this.listeners.get(type) ?? []]) (listener as (event: Vim3DControlsEvents[K]) => void)(event);
+  emit<K extends keyof Constructive3DControlsEvents>(type: K, event: Constructive3DControlsEvents[K]): void {
+    for (const listener of [...this.listeners.get(type) ?? []]) (listener as (event: Constructive3DControlsEvents[K]) => void)(event);
   }
 
   /** Enters `mode`; editing modes need `onEdit`, and Escape (normal) always works. */
-  setMode(mode: Vim3DMode): boolean {
+  setMode(mode: Constructive3DMode): boolean {
     if ((mode === 'move' || mode === 'rotate' || mode === 'insert') && !this.onEdit) return false;
     const previous = this.currentMode;
     if (previous === mode) return true;
@@ -330,7 +330,7 @@ export class Vim3DViewControls {
   }
 
   /** The right-click menu rows for `path` (the selection by default). */
-  menuItems(path = this.selected): Vim3DMenuItem[] {
+  menuItems(path = this.selected): Constructive3DMenuItem[] {
     const object = path ? this.player.adapter.getObject(path) : undefined;
     const hidden = !!path && this.display.state.hidden.includes(path);
     const has = !!path, edit = has && !!this.onEdit;
@@ -368,7 +368,7 @@ export class Vim3DViewControls {
   }
 
   /** Sets viewer-only display switches and redraws. */
-  setDisplay(state: Partial<Vim3DDisplayState>): void {
+  setDisplay(state: Partial<Constructive3DDisplayState>): void {
     this.display.set(state);
     this.displayChanged();
   }
@@ -415,11 +415,11 @@ export class Vim3DViewControls {
     try { return canvas?.toDataURL('image/png'); } catch { return undefined; }
   }
 
-  getViewerState(): Vim3DViewerState {
+  getViewerState(): Constructive3DViewerState {
     return { view: this.getView(), display: this.display.state, selection: this.selected, locked: this.locked };
   }
 
-  setViewerState(state: Vim3DViewerState): void {
+  setViewerState(state: Constructive3DViewerState): void {
     this.display.set({ ...DEFAULT_DISPLAY, ...state.display });
     this.locked = !!state.locked;
     this.select(state.selection);
@@ -600,17 +600,17 @@ export class Vim3DViewControls {
     this.redraw();
   }
 
-  private edit(request: Vim3DEditRequest): boolean {
+  private edit(request: Constructive3DEditRequest): boolean {
     if (!this.onEdit) return false;
     this.emit('edit', request);
-    const report = (result: Vim3DEditResult | void) => {
+    const report = (result: Constructive3DEditResult | void) => {
       if (result && !result.ok) this.emit('message', { text: result.error ?? `${request.action} failed`, error: true });
     };
     const fail = (error: unknown) => report({ ok: false, error: error instanceof Error ? error.message : String(error) });
     try {
       const result = this.onEdit(request);
       if (result instanceof Promise) result.then(report, fail);
-      else report(result as Vim3DEditResult | void);
+      else report(result as Constructive3DEditResult | void);
     } catch (error) {
       fail(error);
     }
@@ -667,7 +667,7 @@ export class Vim3DViewControls {
     case 'screenshot': {
       const url = this.screenshot();
       if (!url) return false;
-      const link = Object.assign(document.createElement('a'), { href: url, download: `vim3d-${this.player.getFrame()}.png` });
+      const link = Object.assign(document.createElement('a'), { href: url, download: `constructive-3d-${this.player.getFrame()}.png` });
       link.click();
       return true;
     }

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { Diagnostic, FrameSnapshot, Result } from '@vim3d/core';
+import type { Diagnostic, FrameSnapshot, Result } from '@constructive-3d/core';
 
 import { assetIn, environmentTypes, imageTypes, sendVideo, videoTypes } from './assets.js';
 import type { PhotoFit } from './photo-fit.js';
@@ -46,7 +46,7 @@ export async function renderPngs(
   const photoType = photo && imageTypes.get(extname(photo.path).toLowerCase());
   if (photo && !photoType) throw new Error('Photo must be an image supported by Chrome (for example JPEG or PNG)');
   const photoImage = photo && readFileSync(photo.path);
-  const profile = mkdtempSync(join(tmpdir(), 'vim3d-render-'));
+  const profile = mkdtempSync(join(tmpdir(), 'constructive-3d-render-'));
   const prefix = '/' + randomBytes(32).toString('hex');
   const shotName = (index: number) => 'shot-' + String(index + 1).padStart(digits, '0') + '.png';
   let captured = 0;
@@ -65,7 +65,7 @@ export async function renderPngs(
     if (!request.url?.startsWith(prefix + '/')) return send(404);
     const path = request.url.slice(prefix.length);
     if (request.method === 'GET') {
-      if (path === '/render') return send(200, 'text/html', '<!doctype html><title>Vim3D render</title><script defer src="./threejs.js"></script>');
+      if (path === '/render') return send(200, 'text/html', '<!doctype html><title>Constructive3D render</title><script defer src="./threejs.js"></script>');
       if (path === '/threejs.js') return send(200, 'text/javascript', bundle);
       if (path === '/render.json') return send(200, 'application/json', payload);
       if (path === '/photo' && photoImage) return send(200, photoType, photoImage);

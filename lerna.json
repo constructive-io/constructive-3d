@@ -8,7 +8,7 @@
       "syncWorkspaceLock": true
     },
     "publish": {
-      "allowBranch": "master",
+      "allowBranch": "main",
       "message": "chore(release): publish",
       "conventionalCommits": true
     }

@@ -1,9 +1,9 @@
 # People
 
-Everything here is made by `@vim3d/people`: a person is one node. Nothing is a stored model: a person is built from
+Everything here is made by `@constructive-3d/people`: a person is one node. Nothing is a stored model: a person is built from
 a kind and a few numbers when the scene is read, and any number, choice or colour can be set.
 
-This page is written by `packages/people/scripts/catalog.mjs` from the package's own data. Lengths are in scene
+This page is written by `packages/people/scripts/catalog.mts` from the package's own data. Lengths are in scene
 units, which are metres. A person stands on the ground about the origin and faces +z, with the left hand toward +x.
 
 - [A person in three lines](#a-person-in-three-lines)
@@ -34,9 +34,9 @@ A kind is a whole person: a build, clothes, a pose and colours. Anything about i
 
 ### `geo:person`
 
-![commuter, skater, professional, tourist](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person.jpg)
+![commuter, skater, professional, tourist](../gallery/catalog/people/person.jpg)
 
-![shopper, courier, jogger, child](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-2.jpg)
+![shopper, courier, jogger, child](../gallery/catalog/people/person-2.jpg)
 
 A person, standing on the ground about the origin and facing +z, with the left hand toward +x.
 
@@ -63,45 +63,45 @@ Colours: `skinColor` #d49d79, `hairColor` #221b18, `hatColor` #9e3e2c, `color` #
 
 ## `pose`
 
-![idle, sit-ground, jog, walk, swagger, wave](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-pose.jpg)
+![idle, sit-ground, jog, walk, swagger, wave](../gallery/catalog/people/person-pose.jpg)
 
-![stroll, carry-board, ride-board, sit, look-up](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-pose-2.jpg)
+![stroll, carry-board, ride-board, sit, look-up](../gallery/catalog/people/person-pose-2.jpg)
 
 How the person stands, walks or sits. Pictured without what the kind carries. One of `idle`, `sit-ground`, `jog`, `walk`, `swagger`, `wave`, `stroll`, `carry-board`, `ride-board`, `sit`, `look-up`.
 
 ## `outerwear`
 
-![hoodie, jacket, puffer, coat, tee](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-outerwear.jpg)
+![hoodie, jacket, puffer, coat, tee](../gallery/catalog/people/person-outerwear.jpg)
 
 What is worn on top. A `tee` has short sleeves and bare arms; a `coat` falls to the knee; a `puffer` is quilted. One of `hoodie`, `jacket`, `puffer`, `coat`, `tee`.
 
 ## `hair`
 
-![short, long, ponytail, afro, buzz, bob](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-hair.jpg)
+![short, long, ponytail, afro, buzz, bob](../gallery/catalog/people/person-hair.jpg)
 
 The hair, pictured without a hat. Under a hat it is tucked in. One of `short`, `long`, `ponytail`, `afro`, `buzz`, `bob`.
 
 ## `hat`
 
-![none, beanie, cap, cap-backwards, bucket, helmet](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-hat.jpg)
+![none, beanie, cap, cap-backwards, bucket, helmet](../gallery/catalog/people/person-hat.jpg)
 
 What is worn on the head. One of `none`, `beanie`, `cap`, `cap-backwards`, `bucket`, `helmet`.
 
 ## `bag`
 
-![none, daypack, courier, messenger](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-bag.jpg)
+![none, daypack, courier, messenger](../gallery/catalog/people/person-bag.jpg)
 
 What is carried on the back or across the body, pictured from behind. One of `none`, `daypack`, `courier`, `messenger`.
 
 ## `carries`
 
-![none, cup, tote, board, riding](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-carries.jpg)
+![none, cup, tote, board, riding](../gallery/catalog/people/person-carries.jpg)
 
 What is in the hands, or under the feet. `board` is a skateboard under the arm, made for the pose `carry-board`; `riding` is one under the feet, made for `ride-board`. One of `none`, `cup`, `tote`, `board`, `riding`.
 
 ## `glasses`
 
-![none, sunglasses](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-glasses.jpg)
+![none, sunglasses](../gallery/catalog/people/person-glasses.jpg)
 
 With `sunglasses` the eyes are covered. One of `none`, `sunglasses`.
 
@@ -120,7 +120,7 @@ forward; about y turns it to the person's left.
 
 ## Walking
 
-![step-1, step-2, step-3, step-4, step-5, step-6](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people/person-walking.jpg)
+![step-1, step-2, step-3, step-4, step-5, step-6](../gallery/catalog/people/person-walking.jpg)
 
 `travel` is how far a person has walked. It turns the legs and arms through their stride, one stride every `stride` units, and sets the lower foot on the ground, so the body rises and falls as it goes. The poses that walk are `walk`, `stroll`, `swagger`, `jog`, `carry-board`; in any other pose a person is moved and does not step.
 
@@ -135,7 +135,7 @@ With a `path`, a list of `[x, z]` points, `travel` also takes the person along i
     name walker
     connect /geo/walker/geometry /obj/walker/geometry
 
-![People walking](https://raw.githubusercontent.com/vim3d/gallery/main/starter/walkers.gif)
+![People walking](../gallery/starter/walkers.gif)
 
 That is the starter's `walkers` scene. With no path, `wander` is how far from where it stands a person wanders: to five places within that reach and back, chosen by `seed`.
 

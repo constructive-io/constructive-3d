@@ -5,7 +5,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (...lines: string[]) => value(compileScene({ path: 'attributes.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'attributes.c3d', text: lines.join('\n') }));
 const geo = (lines: string[], path: string, frame = 0) =>
   value(evaluateFrame(compile(...lines), frame)).contexts.geo.find(node => node.path === path)!.outputs;
 const json = (data: unknown) => JSON.stringify(data);
@@ -130,6 +130,6 @@ test.each([
 });
 
 test('point attributes are rejected in scene expressions', () => {
-  const result = compileScene({ path: 'attributes.vim3d', text: 'add sphere 1\nname s\nexpr /obj/s/tx "@index"' });
+  const result = compileScene({ path: 'attributes.c3d', text: 'add sphere 1\nname s\nexpr /obj/s/tx "@index"' });
   expect('diagnostics' in result && result.diagnostics[0]).toMatchObject({ code: 'expression-syntax' });
 });

@@ -1,6 +1,6 @@
-import { type BeamFootprint, geodeticToScene, type GeoOrigin, type HeightGrid, sceneToGeodetic, type Vec3 } from '@vim3d/core';
-import { type Feature, type MeshGeometry, type MultiPolygon, type Position, type Properties, toSceneFills } from '@vim3d/geojson';
-import { PMTilesTileBudgetError, type SourceBBox, type SourceQuery, type SourceReadOptions, type TileSourceReader } from '@vim3d/tiles';
+import { type BeamFootprint, geodeticToScene, type GeoOrigin, type HeightGrid, sceneToGeodetic, type Vec3 } from '@constructive-3d/core';
+import { type Feature, type MeshGeometry, type MultiPolygon, type Position, type Properties, toSceneFills } from '@constructive-3d/geojson';
+import { PMTilesTileBudgetError, type SourceBBox, type SourceQuery, type SourceReadOptions, type TileSourceReader } from '@constructive-3d/tiles';
 import polygonClipping, { type MultiPolygon as ClipMultiPolygon } from 'polygon-clipping';
 
 import type { PhotoPose } from './photo-exif.js';

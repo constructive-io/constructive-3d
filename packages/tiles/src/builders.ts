@@ -1,5 +1,5 @@
-import { BUILTIN_CONTEXTS, type CompiledScene, type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, type GraphPort } from '@vim3d/core';
-import type { Feature } from '@vim3d/geojson';
+import { BUILTIN_CONTEXTS, type CompiledScene, type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, type GraphPort } from '@constructive-3d/core';
+import type { Feature } from '@constructive-3d/geojson';
 import type { Object3D } from 'three';
 
 import { DetailBudget, type DetailBudgetOptions } from './detail-budget.js';

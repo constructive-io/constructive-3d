@@ -2,8 +2,8 @@
 
 ## Web viewer
 
-`vim3d-cli view` and the `@vim3d/react` viewer use the same keys, from
-`@vim3d/threejs`, as a player: editing keys stay off unless the host passes an
+`constructive-3d view` and the `@constructive-3d/react` viewer use the same keys, from
+`@constructive-3d/threejs`, as a player: editing keys stay off unless the host passes an
 `onEdit` handler.
 
 | Input | Action |

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { type CompiledScene, compileScene } from '@vim3d/core';
+import { type CompiledScene, compileScene } from '@constructive-3d/core';
 import {
   Color, type Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, type ShaderMaterial, type Vector3, Vector4,
   type WebGLProgramParametersWithUniforms, WebGLRenderer, type WebGLRenderTarget,
@@ -9,7 +9,7 @@ import {
 
 import {
   createBloomPlugin, createDepthFogPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
-  type RenderMaterialContext, Vim3DPlayer, type Vim3DRenderPlugin,
+  type RenderMaterialContext, Constructive3DPlayer, type Constructive3DRenderPlugin,
 } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -57,7 +57,7 @@ function litShader(): WebGLProgramParametersWithUniforms {
 }
 
 const waterfront = [
-  'vim3d 2',
+  'c3d 2',
   'world origin 37.7749 -122.4194 0',
   'world datetime 2026-06-21T19:35:00-07:00',
   'world sky on',
@@ -73,13 +73,13 @@ const waterfront = [
 
 test('onMaterial receives authored tags so plugins match on meaning instead of names', () => {
   const seen = new Map<string, readonly string[]>();
-  const plugin: Vim3DRenderPlugin = {
+  const plugin: Constructive3DRenderPlugin = {
     onMaterial: (_material, { path, tags, snapshot }: RenderMaterialContext) => {
       seen.set(path!, tags);
       expect(snapshot?.tags ?? []).toEqual(tags);
     },
   };
-  const player = new Vim3DPlayer(compiled(waterfront), { renderer: mockRenderer(), plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled(waterfront), { renderer: mockRenderer(), plugins: [plugin] });
   player.seek(0);
   expect(Object.fromEntries(seen)).toEqual({ '/obj/bay': ['water'], '/obj/pond': ['pond', 'water'], '/obj/water': [] });
   player.dispose();
@@ -112,11 +112,11 @@ test('patchMaterialShader composes patches, is idempotent per key and restores c
 
 test('water plugin restyles only water-tagged surfaces, on physical and Phong materials, and composes with other patches', () => {
   const output = mockRenderer();
-  const other: Vim3DRenderPlugin = {
+  const other: Constructive3DRenderPlugin = {
     onMaterial: material => { patchMaterialShader(material, 'tint', shader => { shader.uniforms.tint = { value: 1 }; }); },
   };
   const water = createWaterPlugin({ waveLength: 8, waveStrength: 0.2, waveSpeed: 2, roughness: 0.05, reflectivity: 0.5 });
-  const player = new Vim3DPlayer(compiled(waterfront), { renderer: output, plugins: [other, water] });
+  const player = new Constructive3DPlayer(compiled(waterfront), { renderer: output, plugins: [other, water] });
   player.seek(0);
   player.seek(2);
 
@@ -128,21 +128,21 @@ test('water plugin restyles only water-tagged surfaces, on physical and Phong ma
   expect(pond.shininess).toBeGreaterThan(700);
   // An object merely named "water" is left alone.
   expect(named.roughness).toBeCloseTo(0.9);
-  expect(named.customProgramCacheKey()).not.toContain('vim3d-water');
+  expect(named.customProgramCacheKey()).not.toContain('constructive-3d-water');
 
   for (const tagged of [bay, pond]) {
-    expect(tagged.customProgramCacheKey()).toContain(':tint:vim3d-water');
+    expect(tagged.customProgramCacheKey()).toContain(':tint:constructive-3d-water');
     const shader = litShader();
     tagged.onBeforeCompile(shader, output);
-    expect(Object.keys(shader.uniforms)).toEqual(expect.arrayContaining(['tint', 'vim3dWaterTime', 'vim3dWaterWave', 'vim3dWaterReflection']));
-    expect(shader.vertexShader).toContain('vim3dWaterPosition = ');
-    expect(shader.fragmentShader).toContain('vim3dWaterSlope(vim3dWaterPosition.xz, vim3dWaterTime)');
-    expect(shader.fragmentShader).toContain('totalEmissiveRadiance += vim3dWaterReflection.rgb');
-    expect(shader.uniforms.vim3dWaterTime.value).toBeCloseTo(2 / 24);
-    expect((shader.uniforms.vim3dWaterWave.value as Vector3).toArray()).toEqual([8, 0.2, 2]);
+    expect(Object.keys(shader.uniforms)).toEqual(expect.arrayContaining(['tint', 'constructive3dWaterTime', 'constructive3dWaterWave', 'constructive3dWaterReflection']));
+    expect(shader.vertexShader).toContain('constructive3dWaterPosition = ');
+    expect(shader.fragmentShader).toContain('constructive3dWaterSlope(constructive3dWaterPosition.xz, constructive3dWaterTime)');
+    expect(shader.fragmentShader).toContain('totalEmissiveRadiance += constructive3dWaterReflection.rgb');
+    expect(shader.uniforms.constructive3dWaterTime.value).toBeCloseTo(2 / 24);
+    expect((shader.uniforms.constructive3dWaterWave.value as Vector3).toArray()).toEqual([8, 0.2, 2]);
     // Reflection strength follows the world's daylight.
-    expect(shader.uniforms.vim3dWaterReflection.value[3]).toBeGreaterThan(0);
-    expect(shader.uniforms.vim3dWaterReflection.value[3]).toBeLessThanOrEqual(0.5);
+    expect(shader.uniforms.constructive3dWaterReflection.value[3]).toBeGreaterThan(0);
+    expect(shader.uniforms.constructive3dWaterReflection.value[3]).toBeLessThanOrEqual(0.5);
   }
 
   const key = bay.customProgramCacheKey();
@@ -151,10 +151,10 @@ test('water plugin restyles only water-tagged surfaces, on physical and Phong ma
   expect(bay.customProgramCacheKey()).toBe(key);
 
   water.dispose!();
-  expect(bay.customProgramCacheKey()).not.toContain('vim3d-water');
+  expect(bay.customProgramCacheKey()).not.toContain('constructive-3d-water');
   const shader = litShader();
   bay.onBeforeCompile(shader, output);
-  expect(shader.uniforms.vim3dWaterTime).toBeUndefined();
+  expect(shader.uniforms.constructive3dWaterTime).toBeUndefined();
   expect(shader.uniforms.tint).toBeDefined();
   player.dispose();
 });
@@ -163,15 +163,15 @@ test('water plugin drops its patch when a timed edit removes the tag, and honour
   const scene = compiled(['add cube', 'name pool', 'roughness 0.5', 'tag lagoon', 'at 2 tag none'].join('\n'));
   const plugin = createWaterPlugin({ tag: 'lagoon', color: [0, 0.5, 1], time: () => 42 });
   const output = mockRenderer();
-  const player = new Vim3DPlayer(scene, { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(scene, { renderer: output, plugins: [plugin] });
   player.seek(0);
   const pool = (player.adapter.getObject('/obj/pool') as Mesh).material as MeshPhysicalMaterial;
   expect(pool.color.toArray()).toEqual([0, 0.5, 1]);
   const shader = litShader();
   pool.onBeforeCompile(shader, output);
-  expect(shader.uniforms.vim3dWaterTime.value).toBe(42);
+  expect(shader.uniforms.constructive3dWaterTime.value).toBe(42);
   player.seek(2);
-  expect(pool.customProgramCacheKey()).not.toContain('vim3d-water');
+  expect(pool.customProgramCacheKey()).not.toContain('constructive-3d-water');
   expect(pool.roughness).toBeCloseTo(0.5);
   player.dispose();
 });
@@ -180,7 +180,7 @@ test('physical sky replaces the default dome, follows the world sun and cleans u
   const plugin = createPhysicalSkyPlugin({ environment: false, turbidity: 4 });
   expect(plugin.overrides).toEqual({ sky: true });
   const output = mockRenderer();
-  const player = new Vim3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
   player.seek(0);
 
   const { scene, world } = player.adapter;
@@ -206,7 +206,7 @@ test('physical sky replaces the default dome, follows the world sun and cleans u
 
 test('physical sky falls back to its own sun direction without a world', () => {
   const plugin = createPhysicalSkyPlugin({ environment: false, sunDirection: [0, 3, 4] });
-  const player = new Vim3DPlayer(compiled('add cube'), { renderer: mockRenderer(), plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: mockRenderer(), plugins: [plugin] });
   player.seek(0);
   const sun = plugin.sky.material.uniforms.sunDirection.value as Vector3;
   expect(sun.x).toBe(0);
@@ -220,7 +220,7 @@ test('depth fog replaces material haze with one depth pass driven by the world h
   expect(plugin.overrides).toEqual({ haze: true });
   expect(plugin.needsDepth).toBe(true);
   const output = mockRenderer(800, 600, true);
-  const player = new Vim3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
   player.seek(0);
 
   expect(player.adapter.scene.fog).toBeNull();
@@ -248,14 +248,14 @@ test('depth fog replaces material haze with one depth pass driven by the world h
 test('depth fog options override the world haze and stay clear without any haze', () => {
   const output = mockRenderer();
   const plugin = createDepthFogPlugin({ color: [1, 0, 0], density: 0.02, height: 10 });
-  const player = new Vim3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled(waterfront), { renderer: output, plugins: [plugin] });
   player.seek(0);
   expect(output.materials[1].uniforms).toMatchObject({ fogDensity: { value: 0.02 }, fogHeight: { value: 10 }, fogSky: { value: 0 } });
   expect((output.materials[1].uniforms.fogColor.value as Color).toArray()).toEqual([1, 0, 0]);
   player.dispose();
 
   const clear = mockRenderer();
-  const clearPlayer = new Vim3DPlayer(compiled('add cube'), { renderer: clear, plugins: [createDepthFogPlugin({ sky: 1 })] });
+  const clearPlayer = new Constructive3DPlayer(compiled('add cube'), { renderer: clear, plugins: [createDepthFogPlugin({ sky: 1 })] });
   clearPlayer.seek(0);
   expect(clear.materials[1].uniforms).toMatchObject({ fogDensity: { value: 0 }, fogSky: { value: 0 } });
   clearPlayer.dispose();
@@ -265,7 +265,7 @@ test('bloom blurs down and back up a mip chain and writes the composite to the H
   const output = mockRenderer(800, 600);
   const plugin = createBloomPlugin({ threshold: 1.5, knee: 0.5, intensity: 0.8, radius: 0.5, levels: 3 });
   expect(plugin.needsHdr).toBe(true);
-  const player = new Vim3DPlayer(compiled('add cube\nemission 8 4 1 1'), { renderer: output, plugins: [plugin] });
+  const player = new Constructive3DPlayer(compiled('add cube\nemission 8 4 1 1'), { renderer: output, plugins: [plugin] });
   player.seek(0);
 
   // Scene, 3 downsamples, 2 upsamples, composite, blit.
@@ -298,11 +298,11 @@ test('fog then bloom chain through the HDR ping-pong in plugin order alongside w
   const plugins = [
     createWaterPlugin(), createPhysicalSkyPlugin({ environment: false }), createDepthFogPlugin(), createBloomPlugin({ levels: 2 }),
   ];
-  const example = readFileSync(join(__dirname, '../../../docs/examples/tagged-water.vim3d'), 'utf8');
-  const player = new Vim3DPlayer(compiled(example), { renderer: output, plugins });
+  const example = readFileSync(join(__dirname, '../../../docs/examples/tagged-water.c3d'), 'utf8');
+  const player = new Constructive3DPlayer(compiled(example), { renderer: output, plugins });
   player.seek(0);
   const bay = (player.adapter.getObject('/obj/bay') as Mesh).material as MeshPhysicalMaterial;
-  expect(bay.customProgramCacheKey()).toContain('vim3d-water');
+  expect(bay.customProgramCacheKey()).toContain('constructive-3d-water');
   // Scene, fog, 2 downsamples, 1 upsample, composite, blit.
   expect(output.render).toHaveBeenCalledTimes(7);
   const fogged = output.targets[1]!;

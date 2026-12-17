@@ -1,8 +1,8 @@
-import { compileExpression, type ContextValues, fail, parseExpression, type SourceLocation } from '@vim3d/core';
+import { compileExpression, type ContextValues, fail, parseExpression, type SourceLocation } from '@constructive-3d/core';
 
 /**
  * A pattern: a few expressions over a place on a surface that give its colour there, and if wanted its height, its
- * roughness and how solid it is. The expressions are Vim3D's own, with the functions for noise, cells and bricks.
+ * roughness and how solid it is. The expressions are Constructive3D's own, with the functions for noise, cells and bricks.
  *
  * A place is `@u`, `@v` (0 to 1 across one tile) and `@x`, `@y` (the same in scene units: a tile is `@size`
  * across). `@t` is the time and `@seed` the seed, which is also added to the seed of every noise. Each of

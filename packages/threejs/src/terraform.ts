@@ -1,8 +1,8 @@
-import { applyTerrainEditInPlace, Heightfield, type HeightGrid, type TerrainDirtyBounds, type TerrainEdit } from '@vim3d/core';
+import { applyTerrainEditInPlace, Heightfield, type HeightGrid, type TerrainDirtyBounds, type TerrainEdit } from '@constructive-3d/core';
 import { BufferGeometry, type Camera, DynamicDrawUsage, Float32BufferAttribute, LineBasicMaterial, LineSegments,
   Mesh, MeshPhongMaterial, type Material, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 
-import type { Vim3DViewControls } from './controls.js';
+import type { Constructive3DViewControls } from './controls.js';
 
 const EPSILON = 8 * Number.EPSILON;
 
@@ -215,7 +215,7 @@ export interface TerraformBrushOptions {
   readonly domElement: HTMLElement;
   readonly camera: Camera;
   readonly surface: TerraformHeightfieldSurface;
-  readonly controls?: Vim3DViewControls;
+  readonly controls?: Constructive3DViewControls;
   readonly brush?: TerraformBrush;
   readonly spacing?: number;
   readonly enabled?: boolean;

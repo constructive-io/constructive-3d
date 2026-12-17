@@ -1,9 +1,9 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@vim3d/core';
-import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@vim3d/kit';
+import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { vehicleParts } from './parts.js';
 
-export const name = '@vim3d/vehicles';
+export const name = '@constructive-3d/vehicles';
 export { carChoices, carKinds, carPaints, carParts, motorcycleChoices, motorcycleKinds, motorcycleMesh } from './cars.js';
 export { type CatalogVehicle, vehicleCatalog, vehicleCatalogMarkdown, type VehiclePicture } from './catalog.js';
 export { vehicleNotes, vehicleParts } from './parts.js';

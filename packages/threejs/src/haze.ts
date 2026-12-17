@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from '@vim3d/core';
+import type { WorldSnapshot } from '@constructive-3d/core';
 import { FogExp2, type Material, type Scene } from 'three';
 
 export const hazeOpticalDepth = /* glsl */ `
@@ -13,7 +13,7 @@ float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
 }
 `;
 
-export class Vim3DHaze {
+export class Constructive3DHaze {
   private readonly fog = new FogExp2(0xffffff, 0);
   private readonly density = { value: 0 };
   private readonly height = { value: 0 };
@@ -35,29 +35,29 @@ export class Vim3DHaze {
     const compile = material.onBeforeCompile;
     material.onBeforeCompile = (shader, renderer) => {
       compile.call(material, shader, renderer);
-      shader.uniforms.vim3dHazeDensity = this.density;
-      shader.uniforms.vim3dHazeHeight = this.height;
+      shader.uniforms.constructive3dHazeDensity = this.density;
+      shader.uniforms.constructive3dHazeHeight = this.height;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
-            varying vec3 vim3dWorldPosition;
+            varying vec3 constructive3dWorldPosition;
           #endif`)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
           #ifdef USE_FOG
-            vim3dWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+            constructive3dWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
           #endif`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>
           #ifdef USE_FOG
-            varying vec3 vim3dWorldPosition;
-            uniform float vim3dHazeDensity;
-            uniform float vim3dHazeHeight;
+            varying vec3 constructive3dWorldPosition;
+            uniform float constructive3dHazeDensity;
+            uniform float constructive3dHazeHeight;
             ${hazeOpticalDepth}
           #endif`)
         .replace('#include <fog_fragment>', `
           #ifdef USE_FOG
-            if (vim3dHazeDensity > 0.0) {
-              float tau = hazeOpticalDepth(cameraPosition, vim3dWorldPosition, vim3dHazeDensity, vim3dHazeHeight);
+            if (constructive3dHazeDensity > 0.0) {
+              float tau = hazeOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dHazeDensity, constructive3dHazeHeight);
               gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-tau));
             } else {
               #include <fog_fragment>

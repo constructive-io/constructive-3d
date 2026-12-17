@@ -1,4 +1,4 @@
-import { beamHeight } from '@vim3d/core';
+import { beamHeight } from '@constructive-3d/core';
 import { DoubleSide, Mesh, MeshDepthMaterial, type Object3D, type PerspectiveCamera, Plane, type Scene, ShaderMaterial, Vector2, Vector3, type WebGLRenderer } from 'three';
 
 import { beamPhotoFar } from '../src/photo-fit.js';

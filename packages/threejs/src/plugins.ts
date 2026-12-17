@@ -1,4 +1,4 @@
-import type { FrameSnapshot, MaterialSnapshot, WorldSnapshot } from '@vim3d/core';
+import type { FrameSnapshot, MaterialSnapshot, WorldSnapshot } from '@constructive-3d/core';
 import {
   type Camera, Color, type DepthTexture, DoubleSide, type Material, Mesh, MeshPhongMaterial, MeshPhysicalMaterial,
   Object3D, OrthographicCamera, PerspectiveCamera, type Scene, type Texture, Vector4, type WebGLRenderer,
@@ -10,13 +10,13 @@ import { GTAOPass } from './gtao.js';
 import { patchMaterialShader } from './material-shader.js';
 
 export interface RenderPluginOverrides {
-  /** Skip Vim3D's default `@world` sky dome and environment lighting. */
+  /** Skip Constructive3D's default `@world` sky dome and environment lighting. */
   readonly sky?: boolean;
-  /** Skip Vim3D's default `@world` sun and hemisphere fill lights. */
+  /** Skip Constructive3D's default `@world` sun and hemisphere fill lights. */
   readonly lights?: boolean;
   /** Skip authored scene lights (`/obj/...` point, spot, directional, ambient, hemisphere, area, and light-instances). */
   readonly authoredLights?: boolean;
-  /** Skip Vim3D's default `Vim3DHaze` fog and shader injection. */
+  /** Skip Constructive3D's default `Constructive3DHaze` fog and shader injection. */
   readonly haze?: boolean;
   /** Skip applying `adapter.toneMapping` on the renderer (plugin grades/tone-maps its own output). */
   readonly toneMapping?: boolean;
@@ -51,7 +51,7 @@ export interface RenderPassContext extends RenderSceneContext {
   readonly hdrIn: WebGLRenderTarget;
   /** Alternate HDR buffer for ping-pong `hdr` passes. */
   readonly hdrOut: WebGLRenderTarget;
-  /** Target that was bound before `Vim3DPresentation.render()` (typically `null` for the canvas). */
+  /** Target that was bound before `Constructive3DPresentation.render()` (typically `null` for the canvas). */
   readonly outputTarget: WebGLRenderTarget | null;
 }
 
@@ -63,18 +63,18 @@ export interface RenderPluginPass {
   readonly render: (context: RenderPassContext) => void;
 }
 
-export interface Vim3DRenderPlugin {
+export interface Constructive3DRenderPlugin {
   readonly name?: string;
   readonly overrides?: RenderPluginOverrides;
   /** Request the shared offscreen HDR + float depth scene target even without custom passes. */
   readonly needsDepth?: boolean;
   /** Request the shared offscreen HDR scene target. */
   readonly needsHdr?: boolean;
-  /** Hint to `Vim3DPlayer` to enable `reversedDepthBuffer: true` when creating its own `WebGLRenderer`. */
+  /** Hint to `Constructive3DPlayer` to enable `reversedDepthBuffer: true` when creating its own `WebGLRenderer`. */
   readonly reversedDepth?: boolean;
   /** MSAA sample count for the shared offscreen scene target (default 4 when pipeline is active). */
   readonly samples?: number;
-  /** Called when `Vim3DThreeScene` creates or updates a material; return a Material to replace it. */
+  /** Called when `Constructive3DThreeScene` creates or updates a material; return a Material to replace it. */
   readonly onMaterial?: (material: Material, context: RenderMaterialContext) => Material | void;
   /** Runs after camera setup and before the scene beauty render. */
   readonly beforeScene?: (context: RenderSceneContext) => void;
@@ -100,7 +100,7 @@ export type AmbientOcclusionOptions = boolean | {
   readonly resolutionScale?: number;
 };
 
-export function mergePluginOverrides(plugins: readonly Vim3DRenderPlugin[]): RenderPluginOverrides {
+export function mergePluginOverrides(plugins: readonly Constructive3DRenderPlugin[]): RenderPluginOverrides {
   let sky = false, lights = false, authoredLights = false, haze = false, toneMapping = false;
   for (const plugin of plugins) {
     if (plugin.overrides?.sky) sky = true;
@@ -113,13 +113,13 @@ export function mergePluginOverrides(plugins: readonly Vim3DRenderPlugin[]): Ren
 }
 
 /**
- * Composes multiple render plugins into one reusable `Vim3DRenderPlugin` (e.g. a named visual style).
+ * Composes multiple render plugins into one reusable `Constructive3DRenderPlugin` (e.g. a named visual style).
  * Falsy entries are ignored. `afterScene` and `dispose` run in reverse order so state restores LIFO.
  */
 export function composeRenderPlugins(
-  ...plugins: readonly (Vim3DRenderPlugin | false | null | undefined)[]
-): Vim3DRenderPlugin {
-  const active = plugins.filter((plugin): plugin is Vim3DRenderPlugin => Boolean(plugin));
+  ...plugins: readonly (Constructive3DRenderPlugin | false | null | undefined)[]
+): Constructive3DRenderPlugin {
+  const active = plugins.filter((plugin): plugin is Constructive3DRenderPlugin => Boolean(plugin));
   const overrides = mergePluginOverrides(active);
   const hasMaterial = active.some(plugin => plugin.onMaterial);
   const hasBefore = active.some(plugin => plugin.beforeScene);
@@ -180,15 +180,15 @@ export function composeRenderPlugins(
   };
 }
 
-export function pluginsNeedPipeline(plugins: readonly Vim3DRenderPlugin[]): boolean {
+export function pluginsNeedPipeline(plugins: readonly Constructive3DRenderPlugin[]): boolean {
   return plugins.some(plugin => Boolean(plugin.needsDepth || plugin.needsHdr || plugin.passes?.length));
 }
 
-export function pluginsNeedReversedDepth(plugins: readonly Vim3DRenderPlugin[]): boolean {
+export function pluginsNeedReversedDepth(plugins: readonly Constructive3DRenderPlugin[]): boolean {
   return plugins.some(plugin => Boolean(plugin.reversedDepth));
 }
 
-export function pluginsSampleCount(plugins: readonly Vim3DRenderPlugin[]): number {
+export function pluginsSampleCount(plugins: readonly Constructive3DRenderPlugin[]): number {
   let samples: number | undefined;
   for (const plugin of plugins) {
     if (plugin.samples !== undefined) {
@@ -214,7 +214,7 @@ export function resolveAmbientOcclusion(host?: AmbientOcclusionOptions, scene?: 
   return { radius, strength, samples, resolutionScale };
 }
 
-export interface GtaoPlugin extends Vim3DRenderPlugin {
+export interface GtaoPlugin extends Constructive3DRenderPlugin {
   /** Updates the scene-authored AO settings for the next frame. */
   setSceneAO(sceneAO?: SceneAmbientOcclusion): void;
 }
@@ -247,24 +247,24 @@ export function createGtaoPlugin(hostOptions?: AmbientOcclusionOptions): GtaoPlu
 
   const applyAO = (material: SurfaceMaterial) => {
     if (materials.has(material)) return;
-    const remove = patchMaterialShader(material, 'vim3d-gtao', shader => {
+    const remove = patchMaterialShader(material, 'constructive-3d-gtao', shader => {
       Object.assign(shader.uniforms, {
-        vim3dAOMap: map, vim3dAOViewport: viewport, vim3dAOStrength: strength,
+        constructive3dAOMap: map, constructive3dAOViewport: viewport, constructive3dAOStrength: strength,
       });
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D vim3dAOMap;
-        uniform vec4 vim3dAOViewport;
-        uniform float vim3dAOStrength;
+        uniform sampler2D constructive3dAOMap;
+        uniform vec4 constructive3dAOViewport;
+        uniform float constructive3dAOStrength;
       `).replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        vec2 vim3dAOUv = (gl_FragCoord.xy - vim3dAOViewport.xy) / vim3dAOViewport.zw;
-        reflectedLight.indirectDiffuse *= mix(1.0, texture2D(vim3dAOMap, vim3dAOUv).r, vim3dAOStrength);
+        vec2 constructive3dAOUv = (gl_FragCoord.xy - constructive3dAOViewport.xy) / constructive3dAOViewport.zw;
+        reflectedLight.indirectDiffuse *= mix(1.0, texture2D(constructive3dAOMap, constructive3dAOUv).r, constructive3dAOStrength);
       `);
     });
     materials.set(material, remove);
   };
 
   return {
-    name: 'vim3d-gtao',
+    name: 'constructive-3d-gtao',
     setSceneAO(next) {
       sceneAO = next;
     },

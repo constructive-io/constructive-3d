@@ -1,4 +1,4 @@
-import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, MaterialSnapshot, ObjectSnapshot } from '@vim3d/core';
+import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, MaterialSnapshot, ObjectSnapshot } from '@constructive-3d/core';
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
   type Material, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, PointsMaterial,
@@ -7,12 +7,12 @@ import {
 
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { createGeometry, disposeProceduralGeometry, isLine, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
-import { Vim3DHaze } from './haze.js';
+import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
-import type { RenderPluginOverrides, Vim3DRenderPlugin } from './plugins.js';
+import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
-import { type EnvironmentLoader, Vim3DWorld } from './world.js';
+import { type EnvironmentLoader, Constructive3DWorld } from './world.js';
 
 type Surface = Mesh<BufferGeometry, SurfaceMaterial> | Line<BufferGeometry, LineBasicMaterial>;
 type RenderObject = Surface | AuthoredLight | Group | PerspectiveCamera | BeamMesh;
@@ -123,7 +123,7 @@ function applyMaterial(material: SurfaceMaterial | LineBasicMaterial | PointsMat
       material.roughnessMap = roughnessMap;
       material.needsUpdate = true;
     }
-    material.userData.vim3dTexture = texture;
+    material.userData.constructive3dTexture = texture;
   } else if (material instanceof MeshPhongMaterial) {
     const [ar, ag, ab] = sample?.ambient ?? [0, 0, 0];
     const [sr, sg, sb] = sample?.specular ?? [0, 0, 0];
@@ -140,7 +140,7 @@ function applyMaterial(material: SurfaceMaterial | LineBasicMaterial | PointsMat
       material.normalMap = normalMap;
       material.needsUpdate = true;
     }
-    material.userData.vim3dTexture = texture;
+    material.userData.constructive3dTexture = texture;
   } else {
     material.color.setRGB(red + er, green + eg, blue + eb);
   }
@@ -173,13 +173,13 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
   }
 }
 
-export class Vim3DThreeScene {
+export class Constructive3DThreeScene {
   readonly scene: Scene = new Scene();
-  readonly world: Vim3DWorld;
+  readonly world: Constructive3DWorld;
   readonly textures = new TextureCache();
   private transform?: ToneMapping;
   get toneMapping(): ToneMapping | undefined { return this.transform; }
-  private readonly haze = new Vim3DHaze();
+  private readonly haze = new Constructive3DHaze();
   private readonly entries = new Map<string, Entry>();
   private cameraPaths: string[] = [];
   private readonly boundsObjects = new Set<Object3D>();
@@ -190,11 +190,11 @@ export class Vim3DThreeScene {
   private shadowMapSize?: number;
   private readonly projectors?: ProjectorPreviews;
   private pluginOverrides: RenderPluginOverrides = {};
-  private materialHooks: readonly Vim3DRenderPlugin[] = [];
+  private materialHooks: readonly Constructive3DRenderPlugin[] = [];
 
   constructor(options: { readonly loadTexture?: TextureLoaderFunction; readonly loadEnvironment?: EnvironmentLoader;
     readonly onEnvironmentChange?: () => void; readonly onMediaChange?: () => void; readonly previewProjectors?: boolean } = {}) {
-    this.world = new Vim3DWorld(options.loadEnvironment, options.onEnvironmentChange);
+    this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
   }
@@ -265,7 +265,7 @@ export class Vim3DThreeScene {
   }
 
   /** Registers render plugins whose `onMaterial` hooks run when scene materials are created or updated. */
-  setMaterialHooks(plugins: readonly Vim3DRenderPlugin[]): void {
+  setMaterialHooks(plugins: readonly Constructive3DRenderPlugin[]): void {
     this.materialHooks = plugins.filter(plugin => plugin.onMaterial);
   }
 
@@ -303,7 +303,7 @@ export class Vim3DThreeScene {
       : snapshot.displayTransform === 'standard' ? NoToneMapping : undefined;
     this.world.sky.material.uniforms.transformSky.value = this.transform === AgXToneMapping;
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
-    this.scene.userData.vim3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping };
+    this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world);
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];

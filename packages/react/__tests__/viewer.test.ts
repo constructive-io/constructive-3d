@@ -3,22 +3,22 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TextDecoder, TextEncoder } from 'node:util';
 
-import type { ExtensionContextDefinition, FrameSnapshot } from '@vim3d/core';
+import type { ExtensionContextDefinition, FrameSnapshot } from '@constructive-3d/core';
 import { act, createElement, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Color, PerspectiveCamera, type Scene, type Vector2 } from 'three';
 
-import type { Vim3DViewerHandle, Vim3DViewerProps } from '../dist/index.js';
+import type { Constructive3DViewerHandle, Constructive3DViewerProps } from '../dist/index.js';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
-const { Vim3DPlayer } = require('@vim3d/threejs') as typeof import('@vim3d/threejs');
-const { compileScene, toStorageGraph } = require('@vim3d/core') as typeof import('@vim3d/core');
-const { Vim3DViewer, blockDefinitions, blockRegistry, createBlockRegistry } = require('../dist/index.js') as typeof import('../dist/index.js');
+const { Constructive3DPlayer } = require('@constructive-3d/threejs') as typeof import('@constructive-3d/threejs');
+const { compileScene, toStorageGraph } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');
+const { Constructive3DViewer, blockDefinitions, blockRegistry, createBlockRegistry } = require('../dist/index.js') as typeof import('../dist/index.js');
 
 const fixtures = join(__dirname, '../../../conformance/v2');
 const source = (name: string) => ({
-  path: name + '.vim3d',
-  text: readFileSync(join(fixtures, 'cases', name + '.vim3d'), 'utf8'),
+  path: name + '.c3d',
+  text: readFileSync(join(fixtures, 'cases', name + '.c3d'), 'utf8'),
 });
 const readFile = (file: string) => readFileSync(join(fixtures, 'cases', file), 'utf8');
 let root: Root;
@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 function harness() {
-  const rootRef = createRef<Vim3DViewerHandle>();
+  const rootRef = createRef<Constructive3DViewerHandle>();
   let width = 0, height = 0;
   const renderer = {
     render: jest.fn((_scene: Scene, _camera: PerspectiveCamera) => {}),
@@ -48,8 +48,8 @@ function harness() {
     dispose: jest.fn(),
   };
   const createRenderer = jest.fn(() => renderer);
-  const render = (props: Vim3DViewerProps) => {
-    act(() => root.render(createElement(Vim3DViewer, { ref: rootRef, createRenderer, ...props })));
+  const render = (props: Constructive3DViewerProps) => {
+    act(() => root.render(createElement(Constructive3DViewer, { ref: rootRef, createRenderer, ...props })));
   };
   return { rootRef, renderer, createRenderer, render };
 }
@@ -72,19 +72,19 @@ function clock() {
   };
 }
 
-test.each(['vim3d:Scene', 'scene:*'] as const)('draws a stored scene and seeks on a frame prop change via %s', type => {
+test.each(['constructive-3d:Scene', 'scene:*'] as const)('draws a stored scene and seeks on a frame prop change via %s', type => {
   const compiled = compileScene({
-    path: 'slider.vim3d', text: 'add cube\nname slider\nexpr /obj/slider/tx "$F"',
+    path: 'slider.c3d', text: 'add cube\nname slider\nexpr /obj/slider/tx "$F"',
   }, { frameCount: 4 });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const graph = toStorageGraph(compiled.value);
-  const data = type === 'vim3d:Scene' ? { scene: graph } : { definition: { graph } };
+  const data = type === 'constructive-3d:Scene' ? { scene: graph } : { definition: { graph } };
   const draw = jest.fn((scene: Scene) => scene.getObjectByName('/obj/slider')?.matrixWorld.elements[12]);
   const renderer = { render: draw, setSize: jest.fn(), dispose: jest.fn() };
   const createRenderer = jest.spyOn(require('three'), 'WebGLRenderer').mockImplementation(() => renderer);
   const SceneBlock = blockRegistry[type];
 
-  expect(blockDefinitions[0]).toMatchObject({ context: 'web', category: 'vim3d', name: 'Scene' });
+  expect(blockDefinitions[0]).toMatchObject({ context: 'web', category: 'constructive-3d', name: 'Scene' });
   act(() => root.render(createElement(SceneBlock, { props: { ...data, playing: false, frame: 1, width: '100%' } })));
   expect(draw.mock.results.at(-1)?.value).toBe(1);
   expect(host.querySelector('canvas').parentElement.style.width).toBe('100%');
@@ -100,7 +100,7 @@ test('renders an authored scene with extension contexts supplied by the host', (
     nodeTypes: [{ type: 'fixture:driver', props: [], inputs: [], outputs: [{ name: 'value', type: 'number' }], evaluate }],
   }];
   const compiled = compileScene({
-    path: 'rig.vim3d', text: 'add cube\nnode /rig/driver fixture:driver',
+    path: 'rig.c3d', text: 'add cube\nnode /rig/driver fixture:driver',
   }, { contexts });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const props = { definition: { graph: toStorageGraph(compiled.value) }, playing: false };
@@ -119,7 +119,7 @@ test('renders an authored scene with extension contexts supplied by the host', (
 
 test('renders a Scene block through its authored camera and background', () => {
   const compiled = compileScene({
-    path: 'view.vim3d', text: 'add cube\nadd camera\nname closeup\nposition 0 0 9\nview camera closeup\nview bgcolor 0.1 0.2 0.3',
+    path: 'view.c3d', text: 'add cube\nadd camera\nname closeup\nposition 0 0 9\nview camera closeup\nview bgcolor 0.1 0.2 0.3',
   });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const draw = jest.fn((_scene: Scene, _camera: PerspectiveCamera) => {});
@@ -127,7 +127,7 @@ test('renders a Scene block through its authored camera and background', () => {
     render: draw, setSize: jest.fn(), dispose: jest.fn(),
   }));
   const { camera, backgroundColor } = compiled.value.view!;
-  act(() => root.render(createElement(blockRegistry['vim3d:Scene'], {
+  act(() => root.render(createElement(blockRegistry['constructive-3d:Scene'], {
     props: { scene: toStorageGraph(compiled.value), playing: false, camera, backgroundColor },
   })));
 
@@ -138,8 +138,8 @@ test('renders a Scene block through its authored camera and background', () => {
 });
 
 test('reports malformed scene storage instead of mounting a canvas', () => {
-  act(() => root.render(createElement(blockRegistry['vim3d:Scene'], {
-    props: { scene: { context: 'vim3d', nodes: [], edges: [], definitions: [] } },
+  act(() => root.render(createElement(blockRegistry['constructive-3d:Scene'], {
+    props: { scene: { context: 'constructive-3d', nodes: [], edges: [], definitions: [] } },
   })));
   expect(host.querySelector('[role="alert"]')?.textContent).toContain('Missing @scene settings');
   expect(host.querySelector('canvas')).toBeNull();
@@ -157,10 +157,10 @@ test('shows first-frame plugin diagnostics and recovers when the frame changes',
     }],
   }];
   const compiled = compileScene({
-    path: 'rig.vim3d', text: 'add cube\nnode /rig/driver fixture:driver',
+    path: 'rig.c3d', text: 'add cube\nnode /rig/driver fixture:driver',
   }, { contexts });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
-  const Scene = createBlockRegistry({ contexts })['vim3d:Scene'];
+  const Scene = createBlockRegistry({ contexts })['constructive-3d:Scene'];
   const props = { scene: toStorageGraph(compiled.value), playing: false };
   const draw = jest.fn();
   jest.spyOn(require('three'), 'WebGLRenderer').mockImplementation(() => ({
@@ -176,7 +176,7 @@ test('shows first-frame plugin diagnostics and recovers when the frame changes',
 });
 
 test('reports unsupported geometry from stored scene data without crashing the block', () => {
-  const compiled = compileScene({ path: 'cube.vim3d', text: 'add cube' });
+  const compiled = compileScene({ path: 'cube.c3d', text: 'add cube' });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const graph = toStorageGraph(compiled.value);
   const malformed = {
@@ -195,10 +195,10 @@ test('reports unsupported geometry from stored scene data without crashing the b
   jest.spyOn(require('three'), 'WebGLRenderer').mockImplementation(() => ({
     render: jest.fn(), setSize: jest.fn(), dispose,
   }));
-  const Scene = blockRegistry['vim3d:Scene'];
+  const Scene = blockRegistry['constructive-3d:Scene'];
 
   act(() => root.render(createElement(Scene, { props: { scene: malformed, playing: false } })));
-  expect(host.querySelector('[role="alert"]')?.textContent).toContain('Unsupported Vim3D geometry: unsupported');
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain('Unsupported Constructive3D geometry: unsupported');
   expect(host.querySelector('canvas')).toBeNull();
   expect(dispose).toHaveBeenCalledTimes(1);
 
@@ -220,7 +220,7 @@ test.each([
   expect(createRenderer).toHaveBeenCalledWith(host.querySelector('.preview canvas'));
   expect(onCompile).toHaveBeenCalledWith({ value: expect.anything() });
   const player = rootRef.current.getPlayer();
-  expect(player).toBeInstanceOf(Vim3DPlayer);
+  expect(player).toBeInstanceOf(Constructive3DPlayer);
   expect(onReady).toHaveBeenCalledWith(player);
   expect(onFrame).toHaveBeenCalledTimes(1);
   const [snapshot] = onFrame.mock.calls[0];
@@ -433,9 +433,9 @@ test('keeps the navigated view when an edited scene replaces the player', () => 
 test('mounts the shared overlay when controls ask for it and removes it on unmount', () => {
   const { render } = harness();
   render({ source: 'add cube', playing: false, controls: { overlay: true } });
-  expect(host.querySelector('.vim3d-overlay')).not.toBeNull();
+  expect(host.querySelector('.constructive-3d-overlay')).not.toBeNull();
   render({ source: 'add cube', playing: false, controls: {} });
-  expect(host.querySelector('.vim3d-overlay')).toBeNull();
+  expect(host.querySelector('.constructive-3d-overlay')).toBeNull();
 });
 
 test('a camera switch or a reset view is not overridden by an earlier navigated view', () => {
@@ -472,12 +472,12 @@ test('a camera switch or a reset view is not overridden by an earlier navigated 
 });
 
 test('a Scene block passes its controls prop to the viewer', () => {
-  const compiled = compileScene({ path: 'view.vim3d', text: 'add cube' });
+  const compiled = compileScene({ path: 'view.c3d', text: 'add cube' });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const draw = jest.fn((_scene: Scene, _camera: PerspectiveCamera) => {});
   jest.spyOn(require('three'), 'WebGLRenderer').mockImplementation(() => ({ render: draw, setSize: jest.fn(), dispose: jest.fn() }));
   const wheel = (controls: unknown) => {
-    act(() => root.render(createElement(blockRegistry['vim3d:Scene'], {
+    act(() => root.render(createElement(blockRegistry['constructive-3d:Scene'], {
       props: { scene: toStorageGraph(compiled.value), playing: false, controls },
     })));
     const event = new WheelEvent('wheel', { deltaY: -100, cancelable: true });

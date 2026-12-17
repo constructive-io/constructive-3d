@@ -1,6 +1,6 @@
-# @vim3d/vehicles
+# @constructive-3d/vehicles
 
-Vehicles for Vim3D scenes: cars, vans, a bus, motorcycles and trams. Each is a node with kinds, numbers, choices and
+Vehicles for Constructive3D scenes: cars, vans, a bus, motorcycles and trams. Each is a node with kinds, numbers, choices and
 colours, and nothing is a stored model.
 
     node /geo/cab geo:car
@@ -20,22 +20,22 @@ Every kind, with pictures and every setting, is in [the catalogue](../../docs/ve
 ## In a program
 
 ```ts
-import { compileScene } from '@vim3d/core';
-import { vehicles } from '@vim3d/vehicles';
+import { compileScene } from '@constructive-3d/core';
+import { vehicles } from '@constructive-3d/vehicles';
 
 const scene = compileScene(source, { contexts: vehicles() });
 ```
 
 `vehicles(base)` adds the nodes to contexts another package made, so packages are stacked:
-`streets(vehicles())`. The Vim3D command-line tool has them built in. A setting a vehicle cannot take is an
+`streets(vehicles())`. The Constructive3D command-line tool has them built in. A setting a vehicle cannot take is an
 `invalid-vehicle` error that names the node.
 
 `vehicleParts` is the same vehicles as data (kinds, numbers, choices, colours, and the function that makes each), and
-`vehicleCatalog()` is that with a scene that pictures each. `@vim3d/streets` uses `vehicleParts` to park and drive
+`vehicleCatalog()` is that with a scene that pictures each. `@constructive-3d/streets` uses `vehicleParts` to park and drive
 them.
 
 ## Where they came from
 
 The cars and the motorcycle were first written for
-[vim3d-sf-starter](https://github.com/san-francisco-data/vim3d-sf-starter) and carried over here as nodes by their
-author. Like the rest of Vim3D they are BSD-3-Clause.
+[the San Francisco starter](../../readme.md#credits) and carried over here as nodes by their
+author. Like the rest of Constructive3D they are BSD-3-Clause.

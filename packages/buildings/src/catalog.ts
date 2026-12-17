@@ -1,4 +1,4 @@
-import { type ContextValues, measureGeometry, sceneValue, showcase } from '@vim3d/core';
+import { type ContextValues, measureGeometry, sceneValue, showcase } from '@constructive-3d/core';
 
 import { blockDefaults, blockHouses, blockKinds, blockNotes, blockTowers } from './blocks.js';
 import { gableDefaults, gableFields, turretDefaults } from './crown.js';
@@ -396,15 +396,15 @@ function shownAs(picture: Picture, images: string): string {
 const list = (names: readonly string[]): string => names.map(name => '`' + name + '`').join(', ');
 const count = (n: number): string => Math.round(n).toLocaleString('en-US');
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function catalogMarkdown(catalog: Catalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function catalogMarkdown(catalog: Catalog, images = '../gallery/catalog/buildings'): string {
   let page = `# Buildings: the catalogue
 
-Everything \`@vim3d/buildings\` makes: ${catalog.kinds.length} kinds of building, their paints, and the ${catalog.parts.length} parts they are built
+Everything \`@constructive-3d/buildings\` makes: ${catalog.kinds.length} kinds of building, their paints, and the ${catalog.parts.length} parts they are built
 from. Each is a node in a scene, and everything about it is an option.
 
 This page is written by the package from its own data (\`buildingCatalog()\`), so it lists what the code holds:
-\`node packages/buildings/scripts/catalog.mjs\` writes it again, and \`--render\` makes the pictures. What each
+\`node packages/buildings/scripts/catalog.mts\` writes it again, and \`--render\` makes the pictures. What each
 number means, and the rules themselves, are in the specification under [Buildings](../SPEC.md#buildings).
 
 - [Kinds](#kinds): ${catalog.kinds.map(kind => `[\`${kind.name}\`](#${kind.name})`).join(', ')}

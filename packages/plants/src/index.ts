@@ -1,6 +1,6 @@
 import {
   BUILTIN_CONTEXTS, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, type ExtensionPropDefinition, freeze,
-} from '@vim3d/core';
+} from '@constructive-3d/core';
 
 import { type BarkPattern } from './bark-image.js';
 import { type PlantCatalog, plantCatalog } from './catalog.js';
@@ -14,7 +14,7 @@ import {
 } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
 
-export const name = '@vim3d/plants';
+export const name = '@constructive-3d/plants';
 export { barkImage, type BarkLook, type BarkPattern, barkPatterns } from './bark-image.js';
 export { type CatalogPlant, type CatalogPlanting, type CatalogPlantPart, type PlantCatalog, plantCatalogMarkdown, type PlantPicture, type PlantShown } from './catalog.js';
 export { type CrownOptions, type CrownShape, crownShapes, growCrown } from './crown.js';
@@ -42,7 +42,7 @@ export interface PlantsOptions {
 /**
  * The plant nodes: `geo:tube`, `geo:leaf`, `geo:flower`, `geo:fruit`, `geo:stamp` and `geo:plant`, and the planting
  * that covers ground: `geo:lawn`, `geo:hedge` and `geo:bed`.
- * `others` are the node types a stamp or a plant may also make copies of, besides these and Vim3D's own.
+ * `others` are the node types a stamp or a plant may also make copies of, besides these and Constructive3D's own.
  */
 export function plantNodeTypes(options: PlantsOptions = {}, others: readonly ExtensionNodeType[] = []): ExtensionNodeType[] {
   const kinds: PlantKinds = options.kinds ? { ...plantKinds, ...options.kinds } : plantKinds;

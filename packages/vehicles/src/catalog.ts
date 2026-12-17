@@ -1,4 +1,4 @@
-import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, pictureRows, type View } from '@vim3d/kit';
+import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, pictureRows, type View } from '@constructive-3d/kit';
 
 import { vehicleNotes, vehicleParts } from './parts.js';
 
@@ -40,17 +40,17 @@ export function vehicleCatalog(parts: readonly Part[] = vehicleParts): VehicleCa
   return { parts: parts.map(part => catalogPart(part, vehicleNotes, pictures(part))) };
 }
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function vehicleCatalogMarkdown(catalog: VehicleCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function vehicleCatalogMarkdown(catalog: VehicleCatalog, images = '../gallery/catalog/vehicles'): string {
   const link = (part: CatalogVehicle): string => `[\`${part.type}\`](#${part.type.replace(':', '')})`;
   const road = catalog.parts.filter(part => part.group === 'road'), rails = catalog.parts.filter(part => part.group === 'rails');
   return `# Vehicles
 
-Everything here is made by \`@vim3d/vehicles\`: what drives, parks and runs on rails. Each is one node. Nothing is a
+Everything here is made by \`@constructive-3d/vehicles\`: what drives, parks and runs on rails. Each is one node. Nothing is a
 stored model: a vehicle is built from its kind and a few numbers when the scene is read, and any number, choice or
 colour of it can be set.
 
-This page is written by \`packages/vehicles/scripts/catalog.mjs\` from the package's own data. Lengths are in
+This page is written by \`packages/vehicles/scripts/catalog.mts\` from the package's own data. Lengths are in
 scene units, which are metres. A vehicle stands on the ground about the origin with its front toward +x.
 
 - [A car in three lines](#a-car-in-three-lines)
@@ -104,7 +104,7 @@ ${road.map(part => partMarkdown(part, images)).join('')}## On rails
 
 ${rails.map(part => partMarkdown(part, images)).join('')}## People aboard
 
-\`people\` on \`geo:car\` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. \`seed\` says who they are. They are \`geo:person\`s from \`@vim3d/people\`, part of the car's own mesh, and they are made only where they show: in an open car, or with \`glass clear\`.
+\`people\` on \`geo:car\` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. \`seed\` says who they are. They are \`geo:person\`s from \`@constructive-3d/people\`, part of the car's own mesh, and they are made only where they show: in an open car, or with \`glass clear\`.
 
     node /geo/cab geo:car
     set kind taxi
@@ -123,7 +123,7 @@ A program that reads scenes gives such definitions names, and they are then kind
 
 ## In a street
 
-A street from \`@vim3d/streets\` parks these along its curbs and drives them in its lanes, and runs trams in the
+A street from \`@constructive-3d/streets\` parks these along its curbs and drives them in its lanes, and runs trams in the
 lanes that have \`tracks\` or a \`cable\`. It makes each kind once and draws it at every place one stands. See
 [the streets page](../streets/README.md).
 `.trimEnd() + '\n';

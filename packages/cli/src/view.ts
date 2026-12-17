@@ -4,10 +4,10 @@ import { createServer, type ServerResponse } from 'node:http';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { assets } from '@vim3d/assets';
-import { type CompiledScene, compileScene, type Diagnostic, type SceneMediaAsset, sceneMediaAssets, sceneTextureAssets, type StorageGraph, toStorageGraph } from '@vim3d/core';
-import { ElevationSources } from '@vim3d/tiles';
-import { TileBuilders } from '@vim3d/tiles/builders.js';
+import { assets } from '@constructive-3d/assets';
+import { type CompiledScene, compileScene, type Diagnostic, type SceneMediaAsset, sceneMediaAssets, sceneTextureAssets, type StorageGraph, toStorageGraph } from '@constructive-3d/core';
+import { ElevationSources } from '@constructive-3d/tiles';
+import { TileBuilders } from '@constructive-3d/tiles/builders.js';
 import { createDocument, type UIDocument } from 'blocks-schema';
 
 import { assetIn, environmentTypes, imageTypes, resolveLocalAsset, sendVideo, videoTypes } from './assets.js';
@@ -83,16 +83,16 @@ export function sceneDocument(
   scene: Extract<ViewedScene, { graph: StorageGraph }>, caption = defaultCaption(scene), { controls = true } = {},
 ): UIDocument {
   return createDocument({
-    key: 'page', type: 'vim3d-cli:Page', props: { title: scene.name }, children: [
+    key: 'page', type: 'constructive-3d:Page', props: { title: scene.name }, children: [
       { key: 'caption', type: 'latex2js:Tex', props: { content: caption }, children: [] },
-      { key: 'scene', type: 'vim3d:Scene', children: [], props: {
+      { key: 'scene', type: 'constructive-3d:Scene', children: [], props: {
         scene: scene.graph, width: '100%', height: '100%', loop: true,
         ...(scene.view?.camera && { camera: scene.view.camera }),
         ...(scene.view?.backgroundColor && { backgroundColor: scene.view.backgroundColor }),
         ...(!controls && { controls: false }),
       } },
     ],
-  }, { id: 'vim3d-cli-view', meta: { title: scene.name } });
+  }, { id: 'constructive-3d-view', meta: { title: scene.name } });
 }
 
 function page(title: string, script: string): string {

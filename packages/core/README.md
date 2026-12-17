@@ -1,4 +1,4 @@
-# @vim3d/core
+# @constructive-3d/core
 
 Compile a scene once, then evaluate any frame without a renderer. Frames are
 zero-based. Evaluating a frame out of order gives the same result as replaying
@@ -48,10 +48,10 @@ sampling is at most 10 m apart; narrower features and unsupplied geometry can
 be missed. These queries provide scene evidence, not safety certification.
 
 ```ts
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 const scene = compileScene({
-  path: 'demo.vim3d',
+  path: 'demo.c3d',
   text: 'add sphere 4\nname hero\nexpr /obj/hero/ty "sin($T)"',
 });
 

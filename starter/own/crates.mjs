@@ -1,8 +1,8 @@
 // A package of this project's own: one node, geo:crate, with two kinds.
-// Use it with: vim3d view own/crates.vim3d --use own/crates.mjs
+// Use it with: constructive-3d view own/crates.c3d --use own/crates.mjs
 //
-// The module imports nothing. It is given Vim3D's kit, which is what every asset package is written with, so the
-// same file runs in the tool and in the browser. Save it while `vim3d view` is open and the picture changes.
+// The module imports nothing. It is given Constructive3D's kit, which is what every asset package is written with, so the
+// same file runs in the tool and in the browser. Save it while `constructive-3d view` is open and the picture changes.
 export default function crates(base, { kit }) {
   const { made, partNodeTypes, setUp, withNodes } = kit;
 

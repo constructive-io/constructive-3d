@@ -1,6 +1,6 @@
-import { type Part, partColors, partNumbers } from '@vim3d/kit';
-import { personParts } from '@vim3d/people';
-import { vehicleParts } from '@vim3d/vehicles';
+import { type Part, partColors, partNumbers } from '@constructive-3d/kit';
+import { personParts } from '@constructive-3d/people';
+import { vehicleParts } from '@constructive-3d/vehicles';
 
 import {
   benchColors, benchKinds, benchMesh, bikeRackColors, bikeRackKinds, bikeRackMesh, binColors, binKinds, binMesh, bollardColors, bollardKinds, bollardMesh,

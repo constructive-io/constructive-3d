@@ -8,7 +8,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (text: string) => compileScene({ path: 'lsystem.vim3d', text });
+const compile = (text: string) => compileScene({ path: 'lsystem.c3d', text });
 const scene = (...props: string[]) => ['node /geo/trace geo:lsystem', ...props].join('\n');
 const evaluate = (text: string) => evaluateFrame(value(compile(text)), 0);
 const outputs = (...props: string[]) => value(evaluate(scene(...props))).contexts.geo[0].outputs;
@@ -44,7 +44,7 @@ test('reuses immutable geometry across frames and equivalent resolved props', ()
 });
 
 test('the three-facet bay example emits a closed outline and drives an extrusion', () => {
-  const path = resolve(__dirname, '../../../docs/examples/lsystem.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/lsystem.c3d');
   const compiled = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(compiled, 0));
   const plan = frame.contexts.geo.find(node => node.path === '/geo/plan')?.outputs;

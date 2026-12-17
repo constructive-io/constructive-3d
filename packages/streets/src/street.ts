@@ -1,6 +1,6 @@
-import { fail } from '@vim3d/core';
-import { personKinds } from '@vim3d/people';
-import { carPaints } from '@vim3d/vehicles';
+import { fail } from '@constructive-3d/core';
+import { personKinds } from '@constructive-3d/people';
+import { carPaints } from '@constructive-3d/vehicles';
 
 import { chance, type Invalid, type Made, made, Mesh, type Places, type Props, type Vec3 } from './kit.js';
 import { standingParts, type StreetPart } from './parts.js';

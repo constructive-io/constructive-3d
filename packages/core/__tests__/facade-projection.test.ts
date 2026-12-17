@@ -8,7 +8,7 @@ function value<T>(result: Result<T>): T {
 }
 
 test('projects the example trim around both angled bay facets and preserves it through storage', () => {
-  const path = resolve(__dirname, '../../../docs/examples/facade-projection.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/facade-projection.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(scene, 0));
   expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0))).toEqual(frame);

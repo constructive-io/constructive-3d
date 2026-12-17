@@ -1,11 +1,11 @@
-# @vim3d/tiles
+# @constructive-3d/tiles
 
 An opt-in loader for streaming spatial data. It walks a [v1 tileset](TILESET.md)
 and requests only tiles needed for the current view, plus available coarser
 levels as fallbacks. It does not depend on a renderer.
 
 ```ts
-import { geoJSONDecoder, TileLoader, type TileView } from '@vim3d/tiles';
+import { geoJSONDecoder, TileLoader, type TileView } from '@constructive-3d/tiles';
 
 const loader = await TileLoader.open('https://example.com/acme/map/v1/tileset.json', {
   decode: geoJSONDecoder(),
@@ -13,7 +13,7 @@ const loader = await TileLoader.open('https://example.com/acme/map/v1/tileset.js
   cacheSize: 64,
   onChange: tiles => {
     // Replace the rendered tile set. Use tile.data and loader.manifest.origin
-    // with @vim3d/geojson's toScenePoints, toSceneCurves or toSceneFills.
+    // with @constructive-3d/geojson's toScenePoints, toSceneCurves or toSceneFills.
   },
   onError: (error, tile) => console.error(tile.id, error),
 });
@@ -35,7 +35,7 @@ function renderView(view: TileView) {
   manifest JSON, use `new TileLoader(json, manifestUrl, options)`.
   Pass `fetch` to override the transport, or `decode(response, context)` to
   interpret other payload formats. The default GeoJSON decoder uses
-  `@vim3d/geojson`; pass resampling options to `geoJSONDecoder(options)`.
+  `@constructive-3d/geojson`; pass resampling options to `geoJSONDecoder(options)`.
 - `loader.visible` and `onChange` give the complete renderable set, not a
   partial update. A parent stays visible until its visible child branches have
   coverage. For GeoJSON manifest tiles, the first visible copy of a feature
@@ -54,7 +54,7 @@ function renderView(view: TileView) {
 ## Standard sources without a tileset manifest
 
 ```ts
-import { socrataGeoJSON, TileLoader } from '@vim3d/tiles';
+import { socrataGeoJSON, TileLoader } from '@constructive-3d/tiles';
 
 const reader = socrataGeoJSON('https://example.com/resource/abcd-1234.geojson', {
   geomField: 'the_geom',
@@ -117,7 +117,7 @@ on cross-origin hosts); they never fall back to downloading the full file.
 tiles needed by a bounded elevation grid:
 
 ```ts
-import { readTerrarium } from '@vim3d/tiles';
+import { readTerrarium } from '@constructive-3d/tiles';
 
 const dem = await readTerrarium({
   url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
@@ -134,7 +134,7 @@ For an existing metric view, supply `sceneBounds` instead. Returned `bounds`
 and input `sceneBounds` use `[minX, minZ, maxX, maxZ]` in metres (+X east,
 −Z north). Grid spacing defaults to at most 40 m, and adjacent pixels are
 bilinearly sampled across tile seams. `height(x, z)` samples the same
-triangles as the returned Vim3D `grid`. It returns `null` outside coverage;
+triangles as the returned Constructive3D `grid`. It returns `null` outside coverage;
 tile request or decoding failures reject the read rather than inventing heights.
 
 The returned `datum` is the source DEM height sampled at the scene origin.
@@ -153,7 +153,7 @@ valid chunk framing before decoding.
 
 Declare a `source:tiles` and wire its `source` port as with other tile sources:
 
-```vim3d
+```constructive-3d
 node /geo/dem source:tiles
 set config {"kind":"terrarium","url":"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png","bbox":[-122.43,37.77,-122.39,37.80],"zoom":12,"origin":{"lat":37.79,"lon":-122.41,"elevation":0}}
 node /geo/elevation geo:terrarium
@@ -191,7 +191,7 @@ the loader tries coarser cells within the configured zoom range.
 ## Three.js player
 
 For a scene with `source:tiles`, register tile builders with
-`new TileBuilders()` from `@vim3d/tiles/builders.js` and call
+`new TileBuilders()` from `@constructive-3d/tiles/builders.js` and call
 `builders.register('geo:buildings', build, props)`. Pass
 `{ contexts: builders.contexts(existingContexts) }` to both `compileScene`
 and `fromStorageGraph`. Built-in geo registration supplies `source:tiles`;
@@ -214,11 +214,11 @@ or the optional `signal` aborts.
 
 To use more than one dataset in a builder, declare named secondary object
 inputs with `builders.register('geo:buildings', build, props, ['streets'])`.
-For `vim3d-cli view --builders`, the equivalent registration is
+For `constructive-3d view --builders`, the equivalent registration is
 `{ type: 'geo:buildings', build, props, sourcePorts: ['streets'] }`. Use
-ordinary Vim3D connections (and ordinary storage-graph connect edges):
+ordinary Constructive3D connections (and ordinary storage-graph connect edges):
 
-```vim3d
+```constructive-3d
 connect /geo/footprints/source /geo/buildings/source
 connect /geo/streets/source /geo/buildings/streets
 ```
@@ -288,8 +288,8 @@ gets detail:
   order cells load. Choose detailed features with `share` and `rank`, which
   never depend on load order, and use `limit` only as a ceiling.
 
-Import `attachThreeTiles` from `@vim3d/tiles/three` (native ESM:
-`@vim3d/tiles/esm/three.js`). This optional entry uses the player's render
+Import `attachThreeTiles` from `@constructive-3d/tiles/three` (native ESM:
+`@constructive-3d/tiles/esm/three.js`). This optional entry uses the player's render
 camera and viewport, including camera-only redraws. Install `three` when
 using this entry; the main entry does not import it.
 

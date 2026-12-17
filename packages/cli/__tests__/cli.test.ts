@@ -7,7 +7,7 @@ const fixtures = resolve(__dirname, '../../../conformance/v2');
 const cli = resolve(__dirname, '../dist/cli.js');
 
 function run(command: string, scene: string, ...args: string[]) {
-  return spawnSync(process.execPath, [cli, command, join(fixtures, 'cases', scene + '.vim3d'), ...args], {
+  return spawnSync(process.execPath, [cli, command, join(fixtures, 'cases', scene + '.c3d'), ...args], {
     cwd: __dirname, encoding: 'utf8',
   });
 }
@@ -21,14 +21,14 @@ test('checks a scene with an include', () => {
 });
 
 test('loads nested imports relative to their declaring files and reports missing imports', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
-    const scene = join(directory, 'main.vim3d');
-    const wing = join(directory, 'parts', 'wing.vim3d');
-    const leaf = join(directory, 'roof.vim3d');
+    const scene = join(directory, 'main.c3d');
+    const wing = join(directory, 'parts', 'wing.c3d');
+    const leaf = join(directory, 'roof.c3d');
     mkdirSync(join(directory, 'parts'));
-    writeFileSync(scene, 'import parts/wing.vim3d as west\nm 5 0 0');
-    writeFileSync(wing, 'import ../roof.vim3d as hall');
+    writeFileSync(scene, 'import parts/wing.c3d as west\nm 5 0 0');
+    writeFileSync(wing, 'import ../roof.c3d as hall');
     writeFileSync(leaf, 'add cube\nname roof\nat 2 s roof\nat 2 m 4 0 0');
     const evaluate = spawnSync(process.execPath, [cli, 'eval', scene, '--frame', '2'], { encoding: 'utf8', cwd: __dirname });
     expect(evaluate).toMatchObject({ status: 0, stderr: '' });
@@ -44,7 +44,7 @@ test('loads nested imports relative to their declaring files and reports missing
 });
 
 test('--use adds a project\'s own asset package to check, eval and render', () => {
-  const own = resolve(__dirname, '../../../starter/own'), scene = join(own, 'crates.vim3d'), module = join(own, 'crates.mjs');
+  const own = resolve(__dirname, '../../../starter/own'), scene = join(own, 'crates.c3d'), module = join(own, 'crates.mjs');
   const check = (...args: string[]) => spawnSync(process.execPath, [cli, 'check', scene, ...args], { encoding: 'utf8' });
   // Without it the node is not known; with it the scene compiles, and a setting out of range is the package's own error.
   expect(check()).toMatchObject({ status: 1 });
@@ -53,10 +53,10 @@ test('--use adds a project\'s own asset package to check, eval and render', () =
   const evaluated = spawnSync(process.execPath, [cli, 'eval', scene, '--use', module, '--frame', '0'], { encoding: 'utf8', maxBuffer: 1 << 28 });
   expect(evaluated.status).toBe(0);
   expect(evaluated.stdout).toContain('"positions"');
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-use-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-use-'));
   try {
-    const bad = join(directory, 'bad.mjs'), far = join(directory, 'far.vim3d'), none = join(directory, 'none.mjs');
-    writeFileSync(far, 'vim3d 2\nnode /geo/c geo:crate\nset size 9\n');
+    const bad = join(directory, 'bad.mjs'), far = join(directory, 'far.c3d'), none = join(directory, 'none.mjs');
+    writeFileSync(far, 'c3d 2\nnode /geo/c geo:crate\nset size 9\n');
     expect(spawnSync(process.execPath, [cli, 'eval', far, '--use', module, '--frame', '0'], { encoding: 'utf8' }).stderr).toContain('[invalid-crate] /geo/c: size must be');
     // Two packages are laid one over the other, in the order given.
     writeFileSync(bad, 'export default (base, { kit }) => kit.withNodes(base, [{ type: "geo:crate", inputs: [], outputs: [], evaluate: () => ({}) }]);');
@@ -69,9 +69,9 @@ test('--use adds a project\'s own asset package to check, eval and render', () =
 });
 
 test('checks a root scene that starts with a UTF-8 BOM', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
-    const path = join(directory, 'bom.vim3d');
+    const path = join(directory, 'bom.c3d');
     writeFileSync(path, '\uFEFFadd null\n');
     expect(spawnSync(process.execPath, [cli, 'check', path], { encoding: 'utf8' }))
       .toMatchObject({ status: 0, stdout: '', stderr: '' });
@@ -108,10 +108,10 @@ test('writes a frame range to stdout as one JSON array', () => {
 });
 
 test('preserves Unicode separators in names when indenting a frame range', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
     const name = 'line\u2028separator\u2029paragraph';
-    const scene = join(directory, 'unicode.vim3d');
+    const scene = join(directory, 'unicode.c3d');
     writeFileSync(scene, `add null\nname "${name}"\n`);
 
     const single = spawnSync(process.execPath, [cli, 'eval', scene, '--frame', '0'], { encoding: 'utf8' });
@@ -128,7 +128,7 @@ test('preserves Unicode separators in names when indenting a frame range', () =>
 
 test('evaluates an inclusive frame range with channel assets and writes JSON to a file', () => {
   const { options, frames } = expected('channels');
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
     const file = join(directory, 'frames.json');
     writeFileSync(file, 'previous output');
@@ -150,9 +150,9 @@ test('evaluates an inclusive frame range with channel assets and writes JSON to 
 });
 
 test('keeps an existing output file when a later frame fails to evaluate', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
-    const scene = join(directory, 'failure.vim3d');
+    const scene = join(directory, 'failure.c3d');
     const file = join(directory, 'frames.json');
     writeFileSync(scene, 'add null\nexpr /obj/null1/tx "1/($F-1)"\n');
     writeFileSync(file, 'previous output');
@@ -161,7 +161,7 @@ test('keeps an existing output file when a later frame fails to evaluate', () =>
     expect(result).toMatchObject({ status: 1, stdout: '' });
     expect(result.stderr).toContain('Expression value');
     expect(readFileSync(file, 'utf8')).toBe('previous output');
-    expect(readdirSync(directory).sort()).toEqual(['failure.vim3d', 'frames.json']);
+    expect(readdirSync(directory).sort()).toEqual(['failure.c3d', 'frames.json']);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -169,7 +169,7 @@ test('keeps an existing output file when a later frame fails to evaluate', () =>
 
 const posixTest = process.platform === 'win32' ? test.skip : test;
 posixTest('writes range output through a symlink without changing the target mode', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'vim3d-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-'));
   try {
     const target = join(directory, 'frames.json');
     const link = join(directory, 'output.json');

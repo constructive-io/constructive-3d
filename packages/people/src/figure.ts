@@ -1,7 +1,7 @@
 import {
   applyMat4, chamferedRectRing, facetedBox, facetedDome, facetedPrism, loftRings, type M4, mat4FromTRS, mat4Identity, mat4Multiply, mat4RotateY, mat4Translate,
   type P, regularRing, type Solid,
-} from '@vim3d/kit';
+} from '@constructive-3d/kit';
 
 /**
  * A person as low-poly solids: a skeleton of thirteen joints turned by a pose, and each part of the body, the
@@ -477,7 +477,7 @@ function buildTote(addPart: Add, handM: M4, H: number): void {
 }
 
 /**
- * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Vim3D mesh descriptors.
+ * Generates a complete, articulated PS2-era (early-2000s) low-poly character as Constructive3D mesh descriptors.
  * Feet (or skateboard wheels) are automatically grounded cleanly at `baseY`.
 
 /** The solids of a figure, each with its slot, standing with its lowest point at y = 0 (on its board, if it rides one). */

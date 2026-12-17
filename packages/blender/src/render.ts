@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import type { DisplayTransform } from '@vim3d/core';
+import type { DisplayTransform } from '@constructive-3d/core';
 
 import { cyclesSource } from './cycles-source.js';
 import type { RenderScene } from './export.js';
@@ -30,18 +30,18 @@ export interface BlenderRenderOptions {
   readonly viewTransform?: DisplayTransform;
   /** Keep the exported scene JSON here instead of a temp file. */
   readonly sceneFile?: string;
-  /** Path to a Cycles scene builder to run instead of the bundled `vim3d_cycles.py`. */
+  /** Path to a Cycles scene builder to run instead of the bundled `constructive3d_cycles.py`. */
   readonly script?: string;
 }
 
 
 /** Renders `scene` to a PNG at `output` with Blender in background mode. */
 export async function renderWithBlender(scene: RenderScene, output: string, options: BlenderRenderOptions = {}): Promise<void> {
-  const temp = mkdtempSync(join(tmpdir(), 'vim3d-blender-'));
+  const temp = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
   const file = options.sceneFile ?? join(temp, 'scene.json');
   writeFileSync(file, JSON.stringify(scene));
   let script = options.script;
-  if (!script) writeFileSync(script = join(temp, 'vim3d_cycles.py'), cyclesSource);
+  if (!script) writeFileSync(script = join(temp, 'constructive3d_cycles.py'), cyclesSource);
   const out = resolve(output);
   const settings = JSON.stringify({
     width: options.width ?? 1280, height: options.height ?? 720, samples: options.samples ?? 128, denoise: options.denoise ?? true,

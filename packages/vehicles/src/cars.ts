@@ -1,5 +1,5 @@
-import { chance, type Made, made, Mesh, type PartKinds, type Props, type Rgb, shade, type Solid, type Vec3 } from '@vim3d/kit';
-import { hipHeight, personKinds, personMesh } from '@vim3d/people';
+import { chance, type Made, made, Mesh, type PartKinds, type Props, type Rgb, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
+import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
 import { type Body, buildBike, buildCar, type Spec } from './cars/build.js';
 import { setUp } from './set-up.js';

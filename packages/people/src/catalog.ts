@@ -1,4 +1,4 @@
-import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, pictureRows, type View } from '@vim3d/kit';
+import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, pictureRows, type View } from '@constructive-3d/kit';
 
 import { joints } from './figure.js';
 import { personNotes, personParts } from './parts.js';
@@ -50,8 +50,8 @@ export function peopleCatalog(parts: readonly Part[] = personParts): PeopleCatal
   return { parts: parts.map(part => catalogPart(part, personNotes, pictures(part))) };
 }
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function peopleCatalogMarkdown(catalog: PeopleCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function peopleCatalogMarkdown(catalog: PeopleCatalog, images = '../gallery/catalog/people'): string {
   const person = catalog.parts[0], picture = (choice: string): string =>
     person.pictures.filter(one => one.name === `person-${choice}` || one.name.startsWith(`person-${choice}-`)).map(one => `![${one.labels.join(', ')}](${images}/${one.name}.jpg)\n\n`).join('');
   const choices = Object.keys(personChoices);
@@ -69,10 +69,10 @@ export function peopleCatalogMarkdown(catalog: PeopleCatalog, images = 'https://
   };
   return `# People
 
-Everything here is made by \`@vim3d/people\`: a person is one node. Nothing is a stored model: a person is built from
+Everything here is made by \`@constructive-3d/people\`: a person is one node. Nothing is a stored model: a person is built from
 a kind and a few numbers when the scene is read, and any number, choice or colour can be set.
 
-This page is written by \`packages/people/scripts/catalog.mjs\` from the package's own data. Lengths are in scene
+This page is written by \`packages/people/scripts/catalog.mts\` from the package's own data. Lengths are in scene
 units, which are metres. A person stands on the ground about the origin and faces +z, with the left hand toward +x.
 
 - [A person in three lines](#a-person-in-three-lines)
@@ -131,7 +131,7 @@ With a \`path\`, a list of \`[x, z]\` points, \`travel\` also takes the person a
     name walker
     connect /geo/walker/geometry /obj/walker/geometry
 
-![People walking](https://raw.githubusercontent.com/vim3d/gallery/main/starter/walkers.gif)
+![People walking](../gallery/starter/walkers.gif)
 
 That is the starter's \`walkers\` scene. With no path, \`wander\` is how far from where it stands a person wanders: to five places within that reach and back, chosen by \`seed\`.
 

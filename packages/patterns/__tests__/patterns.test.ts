@@ -1,14 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
 import { bakePattern, patternCatalogMarkdown, type PatternImage, patternKinds, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/patterns';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/patterns')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/patterns';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/patterns')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 const contexts = patterns();
@@ -17,9 +15,9 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 type Mesh = { positions: number[]; indices: number[]; normals: number[]; colors: number[]; uvs: number[]; image: PatternImage; normalImage?: PatternImage; roughnessImage?: PatternImage };
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: 'p.vim3d', text }, { contexts })), 0)).contexts.geo;
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: 'p.c3d', text }, { contexts })), 0)).contexts.geo;
 const refused = (text: string): string => {
-  const made = evaluateFrame(value(compileScene({ path: 'p.vim3d', text }, { contexts })), 0);
+  const made = evaluateFrame(value(compileScene({ path: 'p.c3d', text }, { contexts })), 0);
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
 };
 const names = Object.keys(patternKinds);
@@ -229,7 +227,7 @@ describe('the catalogue', () => {
   const skies = [...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
 
   test('the page is what the package writes', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     expect(readFileSync(resolve(docs, 'README.md'), 'utf8')).toBe(patternCatalogMarkdown(catalog));
   });
 

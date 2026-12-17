@@ -6,13 +6,13 @@ an authored `scene:orbit` block uses the same value as its frame. Try **2** and
 **8**: the equation changes, and the parabola's vertex and cube move from left
 to right.
 
-This is a standalone, local-only Vite app. Installing or building Vim3D's
+This is a standalone, local-only Vite app. Installing or building Constructive3D's
 root workspace does not install or build this example.
 
 ## Run locally
 
 Use Node.js 24+ and the pnpm version declared in each workspace. From the
-directory containing your Vim3D checkout with this example, clone the other
+directory containing your Constructive3D checkout with this example, clone the other
 workspaces if needed. Blocks must include its
 [wildcard registry support](https://github.com/constructive-io/blocks/pull/81),
 and LaTeX2JS must include its
@@ -29,8 +29,8 @@ packs="$(mktemp -d)"
   for package in utils latex2js react; do
     (cd "packages/$package" && pnpm --config.ignore-scripts=true pack --pack-destination "$packs") || exit
   done)
-(cd vim3d && pnpm install --frozen-lockfile && pnpm --filter @vim3d/react... build &&
-  for package in vim3d-parser core threejs react; do
+(cd constructive-3d && pnpm install --frozen-lockfile && pnpm --filter @constructive-3d/react... build &&
+  for package in parser core threejs react; do
     (cd "packages/$package" && pnpm --config.ignore-scripts=true pack --pack-destination "$packs") || exit
   done)
 ```
@@ -38,7 +38,7 @@ packs="$(mktemp -d)"
 Install the tarballs and the published FBP dependencies, then start the local server:
 
 ```sh
-cd vim3d/examples/interactive-paper
+cd constructive-3d/examples/interactive-paper
 npm install --no-save --no-package-lock "$packs"/*.tgz
 npm run dev
 ```

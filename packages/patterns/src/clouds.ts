@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionNodeType, fail, freeze } from '@vim3d/core';
+import { type ContextValues, type ExtensionNodeType, fail, freeze } from '@constructive-3d/core';
 
 import { cloudKinds } from './cloud-kinds.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternKinds } from './pattern.js';

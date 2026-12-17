@@ -1,14 +1,14 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { DefaultLoadingManager, LineSegments, Mesh, ShaderMaterial, Texture, VideoTexture } from 'three';
 
-import { Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
 
-const scene = (kind: string, asset: string) => value(compileScene({ path: 'scene.vim3d', text: [
+const scene = (kind: string, asset: string) => value(compileScene({ path: 'scene.c3d', text: [
   'add cube', 'name wall', 'position 0 0 -10',
   'node /img/media img:' + kind, 'set asset ' + asset,
   'node /obj/projector obj:projector', 'set range 18', 'set keystoneY 0.25',
@@ -19,7 +19,7 @@ test('updates the frustum and projection without replacing receiver mesh geometr
   const compiled = scene('image', 'test.png');
   const texture = new Texture();
   const loadTexture = jest.fn(() => texture);
-  const adapter = new Vim3DThreeScene({ loadTexture });
+  const adapter = new Constructive3DThreeScene({ loadTexture });
   adapter.applyFrameSnapshot(value(evaluateFrame(compiled, 0)));
   const projector = adapter.getObject('/obj/projector');
   const frustum = projector.children[0] as LineSegments;
@@ -44,7 +44,7 @@ test('seeks a VideoTexture in both directions by evaluated scene time', () => {
   };
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: jest.fn(() => video) } });
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   try {
     const compiled = scene('video', 'test.mp4');
     adapter.applyFrameSnapshot(value(evaluateFrame(compiled, 36)));
@@ -70,7 +70,7 @@ test('waits for the requested video frame, not just initial decoding, before cap
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => video } });
   DefaultLoadingManager.setURLModifier(asset => './assets/' + asset);
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   try {
     const compiled = scene('video', 'test.mp4');
     adapter.applyFrameSnapshot(value(evaluateFrame(compiled, 12)));

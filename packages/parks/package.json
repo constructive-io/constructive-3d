@@ -1,9 +1,9 @@
 {
-  "name": "@vim3d/parks",
+  "name": "@constructive-3d/parks",
   "version": "0.21.2",
-  "description": "Parks for Vim3D scenes: playgrounds and what is in them, fountains, monuments, steps and paved squares, each a node with kinds.",
+  "description": "Parks for Constructive3D scenes: playgrounds and what is in them, fountains, monuments, steps and paved squares, each a node with kinds.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/parks",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/parks",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
@@ -15,10 +15,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -30,12 +30,12 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/core": "workspace:^",
-    "@vim3d/kit": "workspace:^",
-    "@vim3d/people": "workspace:^"
+    "@constructive-3d/core": "workspace:^",
+    "@constructive-3d/kit": "workspace:^",
+    "@constructive-3d/people": "workspace:^"
   },
   "devDependencies": {
-    "@vim3d/patterns": "workspace:^",
+    "@constructive-3d/patterns": "workspace:^",
     "makage": "^0.8.0"
   }
 }
