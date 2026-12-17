@@ -1,6 +1,6 @@
 {
   "name": "constructive-3d",
-  "version": "0.20.3",
+  "version": "0.21.0",
   "description": "Command-line tools for Constructive3D: check, evaluate and view scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/cli",
@@ -42,12 +42,12 @@
     "polygon-clipping": "^0.15.7"
   },
   "devDependencies": {
+    "@constructive-3d/react": "workspace:^",
+    "@constructive-3d/threejs": "workspace:^",
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.185.4",
-    "@constructive-3d/react": "workspace:^",
-    "@constructive-3d/threejs": "workspace:^",
     "blocks-renderer": "^0.5.0",
     "esbuild": "^0.25.0",
     "latex2react": "^4.5.0",

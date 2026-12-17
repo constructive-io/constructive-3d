@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/parser",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "description": "A Peggy-based parser for Constructive3D scenes",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/parser",

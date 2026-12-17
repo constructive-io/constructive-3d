@@ -92,15 +92,15 @@ importers:
         specifier: ^0.185.1
         version: 0.185.1
     devDependencies:
-      '@types/three':
-        specifier: ^0.185.4
-        version: 0.185.4
       '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
       '@constructive-3d/streets':
         specifier: workspace:^
         version: link:../streets/dist
+      '@types/three':
+        specifier: ^0.185.4
+        version: 0.185.4
       makage:
         specifier: ^0.8.0
         version: 0.8.2
@@ -147,6 +147,12 @@ importers:
         specifier: ^0.15.7
         version: 0.15.7
     devDependencies:
+      '@constructive-3d/react':
+        specifier: workspace:^
+        version: link:../react/dist
+      '@constructive-3d/threejs':
+        specifier: workspace:^
+        version: link:../threejs/dist
       '@types/pngjs':
         specifier: ^6.0.5
         version: 6.0.5
@@ -159,12 +165,6 @@ importers:
       '@types/three':
         specifier: ^0.185.4
         version: 0.185.4
-      '@constructive-3d/react':
-        specifier: workspace:^
-        version: link:../react/dist
-      '@constructive-3d/threejs':
-        specifier: workspace:^
-        version: link:../threejs/dist
       blocks-renderer:
         specifier: ^0.5.0
         version: 0.5.0(react@19.3.1)
@@ -219,12 +219,12 @@ importers:
 
   packages/geojson:
     dependencies:
-      '@constructive-io/fetch':
-        specifier: ^1.2.2
-        version: 1.2.2
       '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
+      '@constructive-io/fetch':
+        specifier: ^1.2.2
+        version: 1.2.2
       earcut:
         specifier: ^2.2.4
         version: 2.2.4
@@ -266,6 +266,16 @@ importers:
       makage:
         specifier: ^0.8.0
         version: 0.8.2
+    publishDirectory: dist
+
+  packages/parser:
+    devDependencies:
+      makage:
+        specifier: ^0.8.0
+        version: 0.8.2
+      peggy:
+        specifier: ^5.1.1
+        version: 5.1.1
     publishDirectory: dist
 
   packages/patterns:
@@ -422,18 +432,18 @@ importers:
 
   packages/tiles:
     dependencies:
-      '@constructive-io/fetch':
-        specifier: ^1.2.2
-        version: 1.2.2
-      '@mapbox/vector-tile':
-        specifier: ^2.0.4
-        version: 2.0.5
       '@constructive-3d/core':
         specifier: workspace:^
         version: link:../core/dist
       '@constructive-3d/geojson':
         specifier: workspace:^
         version: link:../geojson/dist
+      '@constructive-io/fetch':
+        specifier: ^1.2.2
+        version: 1.2.2
+      '@mapbox/vector-tile':
+        specifier: ^2.0.4
+        version: 2.0.5
       buffer:
         specifier: ^5.7.1
         version: 5.7.1
@@ -485,16 +495,6 @@ importers:
       makage:
         specifier: ^0.8.0
         version: 0.8.2
-    publishDirectory: dist
-
-  packages/parser:
-    devDependencies:
-      makage:
-        specifier: ^0.8.0
-        version: 0.8.2
-      peggy:
-        specifier: ^5.1.1
-        version: 5.1.1
     publishDirectory: dist
 
 packages:

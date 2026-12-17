@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# 0.24.0 (2026-12-17)
+
+**Note:** Version bump only for package @constructive-3d/core
+
+
+
+
+
 ## [0.23.3](https://github.com/constructive-io/constructive-3d/compare/fb38f9dd1d429693c92c13bc45d257a223296db3...5035c73e65667d3c9851849227b9896114f2dc60) (2026-12-17)
 
 **Note:** Version bump only for package @constructive-3d/core

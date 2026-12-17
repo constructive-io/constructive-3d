@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/blender",
-  "version": "0.9.3",
+  "version": "0.10.0",
   "description": "Render Constructive3D scenes headless with Blender Cycles.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/blender",
@@ -40,9 +40,9 @@
     "three": "^0.185.1"
   },
   "devDependencies": {
-    "@types/three": "^0.185.4",
     "@constructive-3d/patterns": "workspace:^",
     "@constructive-3d/streets": "workspace:^",
+    "@types/three": "^0.185.4",
     "makage": "^0.8.0"
   }
 }

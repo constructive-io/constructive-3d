@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/plants",
-  "version": "0.21.4",
+  "version": "0.22.0",
   "description": "Plants for Constructive3D scenes: trees, leaves, bark and flowers grown from a few numbers.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/plants",
