@@ -1,17 +1,17 @@
-# @vim3d/buildings
+# @constructive-3d/buildings
 
-Buildings for [Vim3D](https://github.com/vim3d/vim3d) scenes, made by rules that cut a shape into parts.
+Buildings for [Constructive3D](https://github.com/constructive-io/constructive-3d) scenes, made by rules that cut a shape into parts.
 
 Install the nodes by passing `buildings()` as the `contexts` of whatever compiles the scene:
 
 ```ts
-import { compileScene } from '@vim3d/core';
-import { buildings } from '@vim3d/buildings';
+import { compileScene } from '@constructive-3d/core';
+import { buildings } from '@constructive-3d/buildings';
 
-const scene = compileScene({ path: 'street.vim3d', text }, { contexts: buildings() });
+const scene = compileScene({ path: 'street.c3d', text }, { contexts: buildings() });
 ```
 
-```vim3d
+```constructive-3d
 node /geo/house geo:building
 set kind victorian
 set seed 7
@@ -28,10 +28,10 @@ set seed 7
 
 Pass kinds of your own with `buildings([], { kinds })`.
 
-[The catalogue](https://github.com/vim3d/vim3d/blob/master/docs/buildings/README.md) shows every kind, paint and part with its
+[The catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/buildings/README.md) shows every kind, paint and part with its
 numbers and choices. It is written from `buildingCatalog()`, which describes them as data: use it to list a kind's
-options in a form, or a paint's colours as swatches. `node scripts/catalog.mjs` writes the page again, and with
+options in a form, or a paint's colours as swatches. `node scripts/catalog.mts` writes the page again, and with
 `--render` its pictures.
 
-The Vim3D command line installs them for every scene. The nodes and the rule language are described under
-"Buildings" in the [specification](https://github.com/vim3d/vim3d/blob/master/docs/SPEC.md).
+The Constructive3D command line installs them for every scene. The nodes and the rule language are described under
+"Buildings" in the [specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md).

@@ -1,9 +1,9 @@
-import { compileScene, evaluateFrame, type FrameSnapshot } from '@vim3d/core';
+import { compileScene, evaluateFrame, type FrameSnapshot } from '@constructive-3d/core';
 
 import {
   type AnalyserLike,
   DEFAULT_AUDIO_FEATURE_PORTS,
-  Vim3DPlayer,
+  Constructive3DPlayer,
   WebAudioChannelSource,
 } from '../dist/index.js';
 
@@ -122,12 +122,12 @@ test('supports byte time-domain loudness, custom bands, smoothing, and Tier-1 JS
   expect(s1.values.low).toBeGreaterThan(0);
   expect(s1.values.high).toBe(0);
 
-  // Export recorded table and replay deterministically in @vim3d/core
+  // Export recorded table and replay deterministically in @constructive-3d/core
   const table = source.toChannelTable(30);
   expect(table.sampleRate).toBe(30);
   expect(table.channels.low).toHaveLength(2);
   const compiled = compileScene({
-    path: 'recorded.vim3d',
+    path: 'recorded.c3d',
     text: 'load channel recorded.json\nname music\nadd cube\nexpr /obj/geo1/ty "10 * ch(\'/ch/music/low\')"',
   }, {
     fps: 30,
@@ -235,11 +235,11 @@ test('connects Web Audio file, buffer, media element, and microphone sources wit
   }
 });
 
-test('drives Vim3DPlayer frames reactively from WebAudioChannelSource', () => {
+test('drives Constructive3DPlayer frames reactively from WebAudioChannelSource', () => {
   const mock = createMockAnalyser({ sampleRate: 48000, fftSize: 256 });
   const audio = new WebAudioChannelSource(mock.analyser);
   const compiled = compileScene({
-    path: 'live-viz.vim3d',
+    path: 'live-viz.c3d',
     text: [
       'add cube',
       'name bassBar',
@@ -256,7 +256,7 @@ test('drives Vim3DPlayer frames reactively from WebAudioChannelSource', () => {
 
   const frames: FrameSnapshot[] = [];
   const renderer = { render: jest.fn() };
-  const player = new Vim3DPlayer(compiled.value, {
+  const player = new Constructive3DPlayer(compiled.value, {
     renderer,
     liveChannels: { music: audio },
     onFrame: snapshot => frames.push(snapshot),
@@ -307,14 +307,14 @@ test('aligns recorded audio rows to scene frames, skips out-of-range seeks, and 
   expect(table.channels.bass[1]).toBe(0);
   expect(table.channels.bass[2]).toBeCloseTo(f2.values.bass, 6);
 
-  // Out-of-range seek in Vim3DPlayer must not sample the live provider
+  // Out-of-range seek in Constructive3DPlayer must not sample the live provider
   const compiled = compileScene({
-    path: 'bounded.vim3d',
+    path: 'bounded.c3d',
     text: 'add cube\nexpr /obj/geo1/ty "ch(\'/ch/music/bass\')"',
   }, { fps: 30, frameCount: 3, liveChannels: { music: audio.ports } });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const spySample = jest.spyOn(audio, 'sample');
-  const player = new Vim3DPlayer(compiled.value, { renderer: { render: jest.fn() }, liveChannels: { music: audio } });
+  const player = new Constructive3DPlayer(compiled.value, { renderer: { render: jest.fn() }, liveChannels: { music: audio } });
   expect(player.seek(10)).toEqual({ diagnostics: [expect.objectContaining({ code: 'invalid-frame' })] });
   expect(player.seek(-1)).toEqual({ diagnostics: [expect.objectContaining({ code: 'invalid-frame' })] });
   expect(spySample).not.toHaveBeenCalled();

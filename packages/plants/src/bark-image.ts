@@ -1,4 +1,4 @@
-import { freeze } from '@vim3d/core';
+import { freeze } from '@constructive-3d/core';
 
 import { type LeafImage } from './leaf-image.js';
 

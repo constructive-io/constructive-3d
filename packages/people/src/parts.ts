@@ -1,4 +1,4 @@
-import { type Part, type Props } from '@vim3d/kit';
+import { type Part, type Props } from '@constructive-3d/kit';
 
 import { joints } from './figure.js';
 import { personChoices, personColors, personKinds, personMesh } from './person.js';

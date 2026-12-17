@@ -1,5 +1,5 @@
-// First written for vim3d-sf-starter (packages/sf-scenes/src/vehicles/sensors.mjs).
-import { facetedBox, facetedPrism, type Solid, transformMesh } from '@vim3d/kit';
+// First written for the San Francisco starter (packages/sf-scenes/src/vehicles/sensors.mjs).
+import { facetedBox, facetedPrism, type Solid, transformMesh } from '@constructive-3d/kit';
 
 import { type Add, type Frame } from './build.js';
 

@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...props: string[]) => value(compileScene({
-  path: 'footprint.vim3d', text: ['node /geo/plan geo:footprint', ...props].join('\n'),
+  path: 'footprint.c3d', text: ['node /geo/plan geo:footprint', ...props].join('\n'),
 }));
 
 test.each([
@@ -39,7 +39,7 @@ test.each([
 });
 
 test('the footprint example wires rectangle and L rings into extrude and stack', () => {
-  const path = join(__dirname, '../../../docs/examples/footprint.vim3d');
+  const path = join(__dirname, '../../../docs/examples/footprint.c3d');
   const frame = value(evaluateFrame(value(compileScene({ path, text: readFileSync(path, 'utf8') })), 0));
   const geometry = (name: string) => frame.objects.find(object => object.path === '/obj/' + name)?.proceduralGeometry;
   expect(geometry('annex')).toMatchObject({

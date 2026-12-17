@@ -1,7 +1,7 @@
 import { Color, DoubleSide, Mesh, MeshPhongMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { GTAOPass } from '../dist/gtao.js';
-import { Vim3DPresentation, Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DPresentation, Constructive3DThreeScene } from '../dist/index.js';
 
 function renderer() {
   const viewport = new Vector4(0, 0, 900, 540);
@@ -23,7 +23,7 @@ function renderer() {
 afterEach(() => jest.restoreAllMocks());
 
 test('includes a visible backface of a double-sided plane in the GTAO normal pass', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = Object.assign(renderer(), { clear: jest.fn(), setClearAlpha: jest.fn() });
   const camera = new PerspectiveCamera();
   camera.position.z = -2;
@@ -34,7 +34,7 @@ test('includes a visible backface of a double-sided plane in the GTAO normal pas
   output.render.mockImplementation(scene => {
     if (scene === adapter.scene && scene.overrideMaterial) normalPassSides.push(scene.overrideMaterial.side);
   });
-  const presenter = new Vim3DPresentation(adapter, output, { ambientOcclusion: true });
+  const presenter = new Constructive3DPresentation(adapter, output, { ambientOcclusion: true });
   presenter.render(camera);
   expect(normalPassSides).toEqual([DoubleSide]);
   presenter.dispose();
@@ -43,13 +43,13 @@ test('includes a visible backface of a double-sided plane in the GTAO normal pas
 
 test('defaults to a direct render and lets a host turn scene AO off', () => {
   const aoRender = jest.spyOn(GTAOPass.prototype, 'render');
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = renderer();
   const camera = new PerspectiveCamera();
-  const direct = new Vim3DPresentation(adapter, output);
+  const direct = new Constructive3DPresentation(adapter, output);
   direct.render(camera);
   direct.dispose();
-  const disabled = new Vim3DPresentation(adapter, output, { ambientOcclusion: false, shadowMapSize: 1024 });
+  const disabled = new Constructive3DPresentation(adapter, output, { ambientOcclusion: false, shadowMapSize: 1024 });
   disabled.render(camera, { enabled: true });
   expect(aoRender).not.toHaveBeenCalled();
   expect(output.render.mock.calls).toEqual([[adapter.scene, camera], [adapter.scene, camera]]);
@@ -60,20 +60,20 @@ test('defaults to a direct render and lets a host turn scene AO off', () => {
 });
 
 test('reuses a matching sun shadow target and releases it when presentation changes size', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = renderer();
   const shadow = adapter.world.sun.shadow;
-  new Vim3DPresentation(adapter, output, { shadowMapSize: 1024 }).dispose();
+  new Constructive3DPresentation(adapter, output, { shadowMapSize: 1024 }).dispose();
   const map = new WebGLRenderTarget(1024, 1024);
   const disposed = jest.fn();
   map.addEventListener('dispose', disposed);
   shadow.map = map;
   shadow.autoUpdate = output.shadowMap.autoUpdate = false;
   shadow.needsUpdate = output.shadowMap.needsUpdate = false;
-  new Vim3DPresentation(adapter, output, { shadowMapSize: 1024 }).dispose();
+  new Constructive3DPresentation(adapter, output, { shadowMapSize: 1024 }).dispose();
   expect(shadow.map).toBe(map);
   expect(disposed).not.toHaveBeenCalled();
-  new Vim3DPresentation(adapter, output, { shadowMapSize: 512 }).dispose();
+  new Constructive3DPresentation(adapter, output, { shadowMapSize: 512 }).dispose();
   expect(shadow.map?.width ?? null).toBeNull();
   expect(shadow.mapSize.toArray()).toEqual([512, 512]);
   expect(disposed).toHaveBeenCalledTimes(1);
@@ -83,7 +83,7 @@ test('reuses a matching sun shadow target and releases it when presentation chan
 });
 
 test('computes AO for opaque surfaces only, resizes for the viewport, and releases replaced passes', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const output = renderer();
   const camera = new PerspectiveCamera();
   const sky = adapter.world.sky;
@@ -110,7 +110,7 @@ test('computes AO for opaque surfaces only, resizes for the viewport, and releas
     expect(sky.visible).toBe(true);
     expect(output.shadowMap.autoUpdate).toBe(true);
   });
-  const presenter = new Vim3DPresentation(adapter, output, {
+  const presenter = new Constructive3DPresentation(adapter, output, {
     ambientOcclusion: { radius: 0.5, samples: 12, resolutionScale: 0.25 },
   });
   presenter.render(camera, { enabled: false, radius: 4, strength: 0.7 });

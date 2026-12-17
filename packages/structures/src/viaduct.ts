@@ -1,4 +1,4 @@
-import { type Made, made, Mesh, type PartKinds, type Props, setUp, type Vec3 } from '@vim3d/kit';
+import { type Made, made, Mesh, type PartKinds, type Props, setUp, type Vec3 } from '@constructive-3d/kit';
 
 /** Kinds of viaduct: a deck carried over the ground on piers or on arches, with a road, rails or a path on it. */
 export const viaductKinds: PartKinds = {

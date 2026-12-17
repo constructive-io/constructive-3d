@@ -62,8 +62,8 @@ test('beam rejects bad settings and non-beam subjects', () => {
 });
 
 test('the beams example compiles and fires five beams from their frames', () => {
-  const text = readFileSync(join(__dirname, '../../../docs/examples/beams.vim3d'), 'utf8');
-  const snapshot = value(evaluateFrame(value(compileScene({ path: 'beams.vim3d', text })), 30));
+  const text = readFileSync(join(__dirname, '../../../docs/examples/beams.c3d'), 'utf8');
+  const snapshot = value(evaluateFrame(value(compileScene({ path: 'beams.c3d', text })), 30));
   const beams = snapshot.objects.filter(o => o.beam);
   expect(beams).toHaveLength(5);
   expect(beams[2].beam.origin).toEqual([0, 12, 0]);

@@ -34,7 +34,7 @@ test('a showcase is a scene with its things in a row and a camera that just take
   }));
   const { scene, size } = showcase('boxes', ['small', 'tall', 'wide'], things, 0.5);
   expect(scene).toContain('# boxes, from left to right: small; tall; wide.');
-  const frame = value(evaluateFrame(value(compileScene({ path: 'boxes.vim3d', text: scene })), 0));
+  const frame = value(evaluateFrame(value(compileScene({ path: 'boxes.c3d', text: scene })), 0));
   // Left to right with the gap between, none overlapping: 1, then 2, then 8 wide.
   const placed = frame.objects.filter(object => /\/a\d$/.test(object.path)).map(object => object.worldMatrix[12]);
   expect(placed).toEqual([0.5, 2.5, 8]);
@@ -63,7 +63,7 @@ test('a showcase can turn its things, rest them on the ground, and be taken from
   // A plank made along x, hanging below the ground: turned a quarter, it takes up its depth along the row.
   const plank = { type: 'geo:box', props: { width: 4, height: 1, depth: 1 }, outputs: { geometry: mesh(0, -3, 0, 4, 1, 1) } as unknown as ContextValues };
   const { scene } = showcase('planks', ['one', 'two'], [plank, plank], 0.5, { turn: -90, rest: true, from: [0, 1, 0.4] });
-  const frame = value(evaluateFrame(value(compileScene({ path: 'planks.vim3d', text: scene })), 0));
+  const frame = value(evaluateFrame(value(compileScene({ path: 'planks.c3d', text: scene })), 0));
   const [one, two] = frame.objects.filter(object => /\/a\d$/.test(object.path)).map(object => object.worldMatrix);
   // Its length now runs toward the camera: the local x axis points along z.
   expect([one[0], one[2]].map(v => +v.toFixed(6))).toEqual([0, 1]);

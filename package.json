@@ -1,5 +1,5 @@
 {
-  "name": "vim3d-js",
+  "name": "constructive-3d-js",
   "private": true,
   "packageManager": "pnpm@10.12.2",
   "scripts": {

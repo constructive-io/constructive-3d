@@ -10,7 +10,7 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const compile = (...lines: string[]) => compileScene({ path: 'world.vim3d', text: lines.join('\n') });
+const compile = (...lines: string[]) => compileScene({ path: 'world.c3d', text: lines.join('\n') });
 const code = (result: Result<unknown>) => 'diagnostics' in result ? result.diagnostics[0].code : undefined;
 const civic = { lat: 37.779488, lon: -122.417547, elevation: 16 };
 const sf = ['world origin 37.779488 -122.417547 16', 'world timezone America/Los_Angeles'];
@@ -219,7 +219,7 @@ test.each([
 });
 
 test('the stack example compiles, evaluates and round-trips through storage', () => {
-  const path = join(__dirname, '../../../docs/examples/stack.vim3d');
+  const path = join(__dirname, '../../../docs/examples/stack.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(scene, 0));
   expect(frame.objects.find(object => object.path === '/obj/tower')?.proceduralGeometry).toMatchObject({ primitive: 'stack' });
@@ -241,14 +241,14 @@ test('geo:extrude needs a footprint prop or connection at compile time', () => {
   expect(compile('node /geo/building geo:extrude')).toMatchObject({
     diagnostics: [{
       code: 'missing-extension-prop', message: 'Missing required prop or input: /geo/building/footprint',
-      source: { file: 'world.vim3d', line: 1 },
+      source: { file: 'world.c3d', line: 1 },
     }],
   });
 });
 
 test('the world example in docs compiles and evaluates', () => {
-  const text = readFileSync(join(__dirname, '../../../docs/examples/world-city.vim3d'), 'utf8');
-  const scene = value(compileScene({ path: 'world-city.vim3d', text }));
+  const text = readFileSync(join(__dirname, '../../../docs/examples/world-city.c3d'), 'utf8');
+  const scene = value(compileScene({ path: 'world-city.c3d', text }));
   const frame = value(evaluateFrame(scene, 0));
   expect(frame.world.sun.elevation).toBeGreaterThan(0);
   expect(frame.objects.map(object => object.path)).toEqual(expect.arrayContaining(['/obj/tower', '/obj/marker']));

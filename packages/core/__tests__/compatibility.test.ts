@@ -33,9 +33,9 @@ test('ref reads its first object and drives its second object', () => {
 });
 
 test('leading legacy headers in root and include do not select expansion semantics', () => {
-  const scene = value(compileScene({ path: 'root.vim3d', text: '# scene\nvim3d 2\ninclude shared.vim3d' }, {
-    readFile: path => path === 'shared.vim3d'
-      ? 'vim3d 1\nrepeat 2\nadd null\nend'
+  const scene = value(compileScene({ path: 'root.c3d', text: '# scene\nc3d 2\ninclude shared.c3d' }, {
+    readFile: path => path === 'shared.c3d'
+      ? 'c3d 1\nrepeat 2\nadd null\nend'
       : null,
   }));
   expect(value(evaluateFrame(scene, 0)).objects.map(object => object.path)).toEqual([
@@ -45,10 +45,10 @@ test('leading legacy headers in root and include do not select expansion semanti
 
 test.each(['text', 'bytes'])('UTF-8 names in includes returned as %s resolve in the root scene', format => {
   const included = 'add null\nname café\nposition 4 0 0';
-  const scene = value(compileScene({ path: 'root.vim3d', text: [
-    'include shared.vim3d', 'add null', 'expr /obj/null2/ty "ch(\'/obj/café/tx\')"',
+  const scene = value(compileScene({ path: 'root.c3d', text: [
+    'include shared.c3d', 'add null', 'expr /obj/null2/ty "ch(\'/obj/café/tx\')"',
   ].join('\n') }, {
-    readFile: path => path !== 'shared.vim3d' ? null : format === 'text' ? included : new TextEncoder().encode(included),
+    readFile: path => path !== 'shared.c3d' ? null : format === 'text' ? included : new TextEncoder().encode(included),
   }));
   const { objects } = value(evaluateFrame(scene, 0));
   expect(objects.find(object => object.path === '/obj/null2').parameters.ty).toBe(4);

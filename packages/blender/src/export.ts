@@ -2,8 +2,8 @@ import { isAbsolute, resolve } from 'node:path';
 
 import { type AmbientOcclusionSettings, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
   frameProjectors,   type FrameSnapshot, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
-  type ProjectorSnapshot, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@vim3d/core';
-import { Vim3DThreeScene } from '@vim3d/threejs';
+  type ProjectorSnapshot, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
+import { Constructive3DThreeScene } from '@constructive-3d/threejs';
 import { Box3, type BufferGeometry, Color, type InstancedMesh, type Line, type LineLoop, type LineSegments, type LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
 
 /** Renderer-neutral frame description a path tracer reads; Y-up scene axes, metres, linear RGB. */
@@ -146,7 +146,7 @@ const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [0, 1, 2].map(i => a[i] + (b[
 const add = (a: Vec3, b: Vec3, s = 1): Vec3 => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 const zero: Vec3 = [0, 0, 0];
 
-/** Sun, sky fill and sky colours `@vim3d/threejs` derives from `world`, so offline renders match the viewer. */
+/** Sun, sky fill and sky colours `@constructive-3d/threejs` derives from `world`, so offline renders match the viewer. */
 export function worldLighting(world: WorldSnapshot): {
   sun?: RenderLight; sky: { readonly color: Vec3; readonly groundColor: Vec3; readonly intensity: number };
   background?: { readonly zenith: Vec3; readonly horizon: Vec3 };
@@ -211,8 +211,8 @@ interface Images { readonly list: RenderImage[]; readonly known: Map<unknown, { 
 
 /** An image a mesh carries, which the viewer draws from memory: named by its place in the scene's list. */
 function carried(texture: unknown, images?: Images): RenderTexture | undefined {
-  const { userData, image } = (texture ?? {}) as { userData?: { vim3dImage?: unknown }; image?: { data?: unknown; width?: number; height?: number } };
-  if (!images || userData?.vim3dImage !== true || !image || !(image.data instanceof Uint8Array)) return undefined;
+  const { userData, image } = (texture ?? {}) as { userData?: { constructive3dImage?: unknown }; image?: { data?: unknown; width?: number; height?: number } };
+  if (!images || userData?.constructive3dImage !== true || !image || !(image.data instanceof Uint8Array)) return undefined;
   const { data, width, height } = image;
   if (typeof width !== 'number' || typeof height !== 'number' || data.length !== width * height * 4) return undefined;
   let found = images.known.get(data);
@@ -228,7 +228,7 @@ function carried(texture: unknown, images?: Images): RenderTexture | undefined {
 
 function materialData(input: Material | Material[], snapshot: ObjectSnapshot, line = false, baseDir?: string, images?: Images): RenderMaterial {
   const material = (Array.isArray(input) ? input[0] : input) as (Material & {
-    color?: Color; map?: unknown; normalMap?: unknown; roughnessMap?: unknown; roughness?: unknown; userData?: { vim3dTexture?: TextureSnapshot; vim3dRoughness?: unknown };
+    color?: Color; map?: unknown; normalMap?: unknown; roughnessMap?: unknown; roughness?: unknown; userData?: { constructive3dTexture?: TextureSnapshot; constructive3dRoughness?: unknown };
   }) | undefined;
   const sample = snapshot.material;
   const color = material?.color && !(line && sample) ? rgb(material.color)
@@ -236,7 +236,7 @@ function materialData(input: Material | Material[], snapshot: ObjectSnapshot, li
   const emission = sample?.emission;
   // A mesh that carries its own images is drawn with those, as the viewer draws it.
   const own = !line ? { texture: carried(material?.map, images), normalMap: carried(material?.normalMap, images), roughnessMap: carried(material?.roughnessMap, images) } : undefined;
-  const texture = !line ? own?.texture ?? resolveTexture(material?.userData?.vim3dTexture ?? sample?.texture, baseDir) : undefined;
+  const texture = !line ? own?.texture ?? resolveTexture(material?.userData?.constructive3dTexture ?? sample?.texture, baseDir) : undefined;
   const normalMap = !line ? own?.normalMap ?? (own?.texture ? undefined : resolveTexture(sample?.normalMap, baseDir)) : undefined;
   const roughnessMap = !line ? own?.roughnessMap ?? (own?.texture ? undefined : resolveTexture(sample?.roughnessMap, baseDir)) : undefined;
   return {
@@ -245,7 +245,7 @@ function materialData(input: Material | Material[], snapshot: ObjectSnapshot, li
     shininess: sample?.shininess ?? 0,
     ...(emission && { emission: [emission[0], emission[1], emission[2]] as Vec3 }),
     // A roughness image a mesh carries is the roughness, not a share of the object's own.
-    ...(own?.roughnessMap ? { roughness: 1 } : material?.userData?.vim3dRoughness === true && typeof material.roughness === 'number' ? { roughness: material.roughness }
+    ...(own?.roughnessMap ? { roughness: 1 } : material?.userData?.constructive3dRoughness === true && typeof material.roughness === 'number' ? { roughness: material.roughness }
       : sample?.roughness !== undefined && { roughness: sample.roughness }),
     ...(sample?.metalness !== undefined && { metalness: sample.metalness }),
     ...(sample?.transmission !== undefined && { transmission: sample.transmission }),
@@ -284,7 +284,7 @@ function meshData(mesh: Mesh, snapshot: ObjectSnapshot, baseDir?: string, images
     for (let i = 0; i + 2 < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
   }
   const baseName = mesh.name || snapshot.path;
-  const inSky = (mesh.material as Material | undefined)?.userData?.vim3dSky === true;
+  const inSky = (mesh.material as Material | undefined)?.userData?.constructive3dSky === true;
   const data = { name: baseName, ...(inSky && { sky: { light: [1, 1, 1] as Vec3, opacity: typeof mesh.userData.skyOpacity === 'number' ? mesh.userData.skyOpacity : 1, ...(Array.isArray(mesh.userData.skyHorizon) && mesh.userData.skyHorizon[3] > 0 && { horizon: mesh.userData.skyHorizon as [number, number, number, number] }) } }), positions, ...(normal && { normals }), ...(uv && { uvs }), ...(color && { colors }), indices };
   if (Array.isArray(mesh.material) && geometry.groups.length > 0) {
     const slotMap = new Map<number, number>();
@@ -362,7 +362,7 @@ function cameraOf(scene: CompiledScene, snapshot: FrameSnapshot): RenderCamera |
 
 /** Evaluated frame to a `RenderScene`: geometry tessellated exactly as the Three.js viewer does, lights resolved per SPEC.md. */
 export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions = {}): RenderScene {
-  const three = new Vim3DThreeScene({ previewProjectors: false });
+  const three = new Constructive3DThreeScene({ previewProjectors: false });
   try {
     three.applyFrameSnapshot(snapshot);
     three.scene.updateMatrixWorld(true);
@@ -474,7 +474,7 @@ export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, opt
     const camera = cameraOf(scene, snapshot);
     // What is drawn in the sky is as far away as can be: each corner is brought along its line of sight to just
     // inside the camera's reach, which leaves it where it was in the picture. With no camera there is no sky.
-    const skyLight = three.scene.userData.vim3dSky as { light?: Color } | undefined;
+    const skyLight = three.scene.userData.constructive3dSky as { light?: Color } | undefined;
     for (let i = meshes.length - 1; i >= 0; i--) {
       const mesh = meshes[i];
       if (!mesh.sky) continue;

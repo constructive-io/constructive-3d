@@ -4,9 +4,9 @@ import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
 
-import { assets } from '@vim3d/assets';
-import { type CompiledScene, compileScene, type Diagnostic, evaluateFrame, type FrameSnapshot } from '@vim3d/core';
-import { ElevationSources } from '@vim3d/tiles';
+import { assets } from '@constructive-3d/assets';
+import { type CompiledScene, compileScene, type Diagnostic, evaluateFrame, type FrameSnapshot } from '@constructive-3d/core';
+import { ElevationSources } from '@constructive-3d/tiles';
 
 import { runPhoto } from './photo-command.js';
 import { sceneReader } from './read-scene.js';
@@ -16,23 +16,23 @@ import { loadUsed } from './use.js';
 import { view } from './view.js';
 
 const usage = `Usage:
-  vim3d-cli tile <input.geojson> --out <new-dir> --origin <lat,lon,elevation>
+  constructive-3d tile <input.geojson> --out <new-dir> --origin <lat,lon,elevation>
       [--max-features <count>] [--max-positions <count>] [--max-depth <n>]
-  vim3d-cli check <scene> [--fps <fps>] [--frame-count <count>]
+  constructive-3d check <scene> [--fps <fps>] [--frame-count <count>]
   Any of check, eval, render and view: [--use <module.mjs>]... adds a project's own asset package
-  vim3d-cli eval <scene> [--frame <n> | --frames <start:end>]
+  constructive-3d eval <scene> [--frame <n> | --frames <start:end>]
       [--fps <fps>] [--frame-count <count>] [-o, --output <file>]
-  vim3d-cli render <scene> --t <progress,...> --out <dir>
+  constructive-3d render <scene> --t <progress,...> --out <dir>
       [--camera <name>] [--frame <n>] [--fps <fps>] [--frame-count <count>] [--browser <executable>]
-  vim3d-cli render <scene> --frames <start-end[:step]> --out <dir>
+  constructive-3d render <scene> --frames <start-end[:step]> --out <dir>
       [--camera <name>] [--fps <fps>] [--frame-count <count>] [--browser <executable>]
   Render quality (either render form):
       [--ao|--no-ao] [--ao-radius <units>] [--ao-strength <0..1>] [--ao-samples <1..64>]
       [--ao-resolution-scale <0..1>] [--shadow-map-size <256..8192>]
       [--size <width>x<height>]
-  vim3d-cli view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
+  constructive-3d view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
       [--builders <module.mjs>] [--no-open] [--no-controls] [--fps <fps>] [--frame-count <count>]
-  vim3d-cli photo <image> --source <buildings.pmtiles|buildings.fgb URL> --out <dir>
+  constructive-3d photo <image> --source <buildings.pmtiles|buildings.fgb URL> --out <dir>
       [--heading <degrees>] [--pitch <degrees>] [--range <metres>] [--zoom <n>]
       [--layers <layer,...>] [--height-field <property>] [--browser <executable>]
       [--terrain <Terrarium XYZ URL>] [--beam-origin <lat,lon,height>] [--beam-target <lat,lon>]

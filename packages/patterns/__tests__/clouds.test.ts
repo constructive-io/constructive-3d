@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
 import { bakePattern, cloudHeights, cloudKinds, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
@@ -8,9 +8,9 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 type Sheet = { positions: number[]; indices: number[]; uvs: number[]; image: PatternImage; sky: boolean; opacity?: number };
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: 'c.vim3d', text }, { contexts })), 0)).contexts.geo;
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: 'c.c3d', text }, { contexts })), 0)).contexts.geo;
 const refused = (text: string): string => {
-  const made = evaluateFrame(value(compileScene({ path: 'c.vim3d', text }, { contexts })), 0);
+  const made = evaluateFrame(value(compileScene({ path: 'c.c3d', text }, { contexts })), 0);
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
 };
 const names = Object.keys(cloudKinds);

@@ -1,10 +1,10 @@
 import { type Camera, Euler, type Mesh, type MeshPhongMaterial, Quaternion, Vector3 } from 'three';
 
-import { VIM3D_COMMANDS } from './command-table.js';
-import type { Vim3DEditResult, Vim3DViewControls } from './controls.js';
+import { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
+import type { Constructive3DEditResult, Constructive3DViewControls } from './controls.js';
 
-/** A row of the native command table (cpp/src/Commands.cpp), as `vim3d --commands-json` prints it. */
-export interface Vim3DCommandRow {
+/** A row of metadata for the scene command palette. */
+export interface Constructive3DCommandRow {
   readonly name: string;
   readonly aliases: readonly string[];
   readonly signature: string;
@@ -17,7 +17,7 @@ export interface Vim3DCommandRow {
 }
 
 /** One palette row: a scene command, a viewer command or a hotkey action. */
-export interface Vim3DPaletteEntry {
+export interface Constructive3DPaletteEntry {
   readonly name: string;
   readonly aliases: readonly string[];
   readonly args: string;
@@ -29,7 +29,7 @@ export interface Vim3DPaletteEntry {
   readonly reason?: string;
 }
 
-export interface Vim3DPaletteResult {
+export interface Constructive3DPaletteResult {
   readonly ok: boolean;
   readonly error?: string;
   /** Text to show, e.g. `ls` or `pinfo`. */
@@ -37,19 +37,19 @@ export interface Vim3DPaletteResult {
 }
 
 /** Runs a modeling command line against the host's scene graph. */
-export type Vim3DPaletteEdit = (line: string, selection?: string) =>
-  Vim3DEditResult | void | Promise<Vim3DEditResult | void>;
+export type Constructive3DPaletteEdit = (line: string, selection?: string) =>
+  Constructive3DEditResult | void | Promise<Constructive3DEditResult | void>;
 
-export interface Vim3DCommandPaletteOptions {
-  readonly controls: Vim3DViewControls;
+export interface Constructive3DCommandPaletteOptions {
+  readonly controls: Constructive3DViewControls;
   /** Enables modeling commands (add, m, rotate, …); without it they are listed but disabled. */
-  readonly edit?: Vim3DPaletteEdit;
+  readonly edit?: Constructive3DPaletteEdit;
   /** Persists the history; `null` keeps it in memory. Defaults to `localStorage` when there is one. */
   readonly history?: Pick<Storage, 'getItem' | 'setItem'> | null;
   readonly historyKey?: string;
 }
 
-const VIEWER: readonly Omit<Vim3DPaletteEntry, 'enabled' | 'kind'>[] = [
+const VIEWER: readonly Omit<Constructive3DPaletteEntry, 'enabled' | 'kind'>[] = [
   { name: 'frame', aliases: [], args: '[NAME]', description: 'frames NAME, the selection or the scene' },
   { name: 'reset', aliases: [], args: '', description: 'back to the scene camera' },
   { name: 'ls', aliases: [], args: '', description: 'lists the objects' },
@@ -68,7 +68,7 @@ function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean);
 }
 
-function score(entry: Vim3DPaletteEntry, query: string): number {
+function score(entry: Constructive3DPaletteEntry, query: string): number {
   if (!query) return 1;
   const q = query.toLowerCase();
   const names = [entry.name, ...entry.aliases].map(name => name.toLowerCase());
@@ -108,19 +108,19 @@ function alternatives(signature: string): string[][] {
 
 /**
  * The `:` command palette over the native command table, viewer commands and hotkeys, with fuzzy
- * filtering, Tab completion and a persisted history. It is headless: {@link mountVim3DOverlay} draws it.
+ * filtering, Tab completion and a persisted history. It is headless: {@link mountConstructive3DOverlay} draws it.
  */
-export class Vim3DCommandPalette {
-  private readonly controls: Vim3DViewControls;
-  private readonly edit?: Vim3DPaletteEdit;
+export class Constructive3DCommandPalette {
+  private readonly controls: Constructive3DViewControls;
+  private readonly edit?: Constructive3DPaletteEdit;
   private readonly storage?: Pick<Storage, 'getItem' | 'setItem'>;
   private readonly historyKey: string;
   private lines: string[];
 
-  constructor(options: Vim3DCommandPaletteOptions) {
+  constructor(options: Constructive3DCommandPaletteOptions) {
     this.controls = options.controls;
     this.edit = options.edit;
-    this.historyKey = options.historyKey ?? 'vim3d.history';
+    this.historyKey = options.historyKey ?? 'constructive-3d.history';
     let storage: Pick<Storage, 'getItem' | 'setItem'> | undefined;
     try { storage = options.history === null ? undefined : options.history ?? globalThis.localStorage; } catch { storage = undefined; }
     this.storage = storage;
@@ -135,26 +135,26 @@ export class Vim3DCommandPalette {
   }
 
   /** Every entry: the command table, viewer commands, then hotkey actions. */
-  entries(): Vim3DPaletteEntry[] {
+  entries(): Constructive3DPaletteEntry[] {
     const keys = new Map(this.controls.keymap.filter(binding => binding.command)
       .map(binding => [binding.command!.split(' ')[0], binding.keys[0]]));
-    const table = VIM3D_COMMANDS.map((row): Vim3DPaletteEntry => {
+    const table = CONSTRUCTIVE3D_COMMANDS.map((row): Constructive3DPaletteEntry => {
       const enabled = RUNS.has(row.name) || (row.edits && !!this.edit) || (row.name === 'quit');
       return { name: row.name, aliases: row.aliases, args: row.signature, description: row.summary, kind: 'command',
         key: keys.get(row.name), enabled,
-        ...(!enabled && { reason: row.edits ? 'edits the scene: open it in the Vim3D editor' : 'native vim3d only' }) };
+        ...(!enabled && { reason: row.edits ? 'edits the scene: open it in the Constructive3D editor' : 'native constructive-3d only' }) };
     });
-    const viewer = VIEWER.map((row): Vim3DPaletteEntry => ({ ...row, kind: 'viewer', key: keys.get(row.name), enabled: true }));
-    const actions = this.controls.keymap.map((binding): Vim3DPaletteEntry => {
+    const viewer = VIEWER.map((row): Constructive3DPaletteEntry => ({ ...row, kind: 'viewer', key: keys.get(row.name), enabled: true }));
+    const actions = this.controls.keymap.map((binding): Constructive3DPaletteEntry => {
       const enabled = this.controls.canRun(binding.id);
       return { name: binding.id, aliases: [], args: '', description: binding.label, key: binding.keys[0],
-        kind: 'action', enabled, ...(!enabled && { reason: 'edits the scene: open it in the Vim3D editor' }) };
+        kind: 'action', enabled, ...(!enabled && { reason: 'edits the scene: open it in the Constructive3D editor' }) };
     });
     return [...table, ...viewer, ...actions];
   }
 
   /** Entries matching the line's first word, best first; once a known command has arguments, just that command. */
-  filter(text: string): Vim3DPaletteEntry[] {
+  filter(text: string): Constructive3DPaletteEntry[] {
     const [first = ''] = words(text);
     const entries = this.entries();
     if (/\s/.test(text.trimStart()) && first) {
@@ -208,7 +208,7 @@ export class Vim3DCommandPalette {
   }
 
   /** Runs a command line or action id and records it in the history. */
-  async run(text: string): Promise<Vim3DPaletteResult> {
+  async run(text: string): Promise<Constructive3DPaletteResult> {
     const line = text.trim().replace(/^:/, '');
     if (!line) return { ok: true };
     this.lines = [...this.lines.filter(entry => entry !== line), line].slice(-MAX_HISTORY);
@@ -246,15 +246,15 @@ export class Vim3DCommandPalette {
     return this.controls.objects().includes(path) ? path : undefined;
   }
 
-  private async execute(line: string): Promise<Vim3DPaletteResult> {
+  private async execute(line: string): Promise<Constructive3DPaletteResult> {
     const [command, ...args] = words(line);
     const controls = this.controls;
     const entry = this.entries().find(row => row.name === command || row.aliases.includes(command));
     if (!entry) return { ok: false, error: `not a command: ${command}` };
     if (!entry.enabled) return { ok: false, error: `${entry.name}: ${entry.reason}` };
-    const ok = (value: boolean, error: string): Vim3DPaletteResult => value ? { ok: true } : { ok: false, error };
+    const ok = (value: boolean, error: string): Constructive3DPaletteResult => value ? { ok: true } : { ok: false, error };
     if (entry.kind === 'action') return ok(controls.runAction(entry.name), `${entry.name} did nothing`);
-    const named = (): Vim3DPaletteResult | string => {
+    const named = (): Constructive3DPaletteResult | string => {
       const path = this.resolve(args[0]);
       return path ?? { ok: false, error: args[0] ? `no object ${args[0]}` : `${entry.name}: nothing selected` };
     };
@@ -315,7 +315,7 @@ export class Vim3DCommandPalette {
         return ok(!!path && controls.lookThrough(path), `no camera ${args[1] ?? ''}`.trim());
       }
       if (args[0] === 'model') return ok(true, '');
-      return { ok: false, error: `view ${args[0] ?? ''}: native vim3d only`.trim() };
+      return { ok: false, error: `view ${args[0] ?? ''}: native constructive-3d only`.trim() };
     }
     case 'display': {
       const toggles: Record<string, string> = { wireframe: 'display.wireframe', axis: 'display.axis',
@@ -325,7 +325,7 @@ export class Vim3DCommandPalette {
         return { ok: true };
       }
       const id = toggles[args[0]];
-      return id ? ok(controls.runAction(id), '') : { ok: false, error: `display ${args[0] ?? ''}: native vim3d only`.trim() };
+      return id ? ok(controls.runAction(id), '') : { ok: false, error: `display ${args[0] ?? ''}: native constructive-3d only`.trim() };
     }
     default: {
       const result = await this.edit!(line, controls.getSelection());

@@ -1,5 +1,5 @@
-// First written for vim3d-sf-starter (packages/sf-scenes/src/vehicles/ev-fastback.mjs).
-import { compactBox as box, loftPoints, type P, quadSlab, type SlabOptions, strut } from '@vim3d/kit';
+// First written for the San Francisco starter (packages/sf-scenes/src/vehicles/ev-fastback.mjs).
+import { compactBox as box, loftPoints, type P, quadSlab, type SlabOptions, strut } from '@constructive-3d/kit';
 
 import { type Add, type Frame } from './build.js';
 

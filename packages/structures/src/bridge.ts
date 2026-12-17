@@ -1,4 +1,4 @@
-import { type Made, made, Mesh, type PartKinds, type Props, setUp, tube, type Vec3 } from '@vim3d/kit';
+import { type Made, made, Mesh, type PartKinds, type Props, setUp, tube, type Vec3 } from '@constructive-3d/kit';
 
 /**
  * Kinds of suspension bridge. Every one is the same bridge with other numbers: two towers, a main span between them

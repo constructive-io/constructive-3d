@@ -1,4 +1,4 @@
-import type { FrameSnapshot } from '@vim3d/core';
+import type { FrameSnapshot } from '@constructive-3d/core';
 import {
   type Camera, DepthTexture, FloatType, HalfFloatType, Mesh, OrthographicCamera, PCFShadowMap, PlaneGeometry,
   Scene, ShaderMaterial, type Texture, type TextureDataType, type ToneMapping, UnsignedByteType, type Vector2,
@@ -9,9 +9,9 @@ import {
   type AmbientOcclusionOptions, createGtaoPlugin, type GtaoPlugin, mergePluginOverrides, pluginsNeedPipeline,
   pluginsSampleCount, type RenderPassContext, type RenderPassStage, type RenderPluginOverrides,
   type RenderPluginPass, type RenderSceneContext, resolveAmbientOcclusion, type SceneAmbientOcclusion,
-  type Vim3DRenderPlugin,
+  type Constructive3DRenderPlugin,
 } from './plugins.js';
-import type { Vim3DThreeScene } from './scene.js';
+import type { Constructive3DThreeScene } from './scene.js';
 
 export type { AmbientOcclusionOptions, SceneAmbientOcclusion } from './plugins.js';
 
@@ -21,23 +21,23 @@ export interface PresentationOptions {
   readonly ambientOcclusion?: AmbientOcclusionOptions;
   readonly shadows?: boolean;
   readonly shadowMapSize?: number;
-  readonly plugins?: readonly Vim3DRenderPlugin[];
+  readonly plugins?: readonly Constructive3DRenderPlugin[];
 }
 
 export interface FrameRendererOptions {
-  readonly plugins?: readonly Vim3DRenderPlugin[];
+  readonly plugins?: readonly Constructive3DRenderPlugin[];
 }
 
 export interface ComposedFrameRenderer extends FrameRenderer {
   readonly renderer: WebGLRenderer;
-  readonly plugins: readonly Vim3DRenderPlugin[];
+  readonly plugins: readonly Constructive3DRenderPlugin[];
   getSize(target: Vector2): Vector2;
   toneMapping: ToneMapping;
-  addPlugin(plugin: Vim3DRenderPlugin): () => void;
+  addPlugin(plugin: Constructive3DRenderPlugin): () => void;
   dispose(): void;
 }
 
-const COMPOSED_FRAME_RENDERER = Symbol('vim3d.composedFrameRenderer');
+const COMPOSED_FRAME_RENDERER = Symbol('constructive-3d.composedFrameRenderer');
 
 interface InternalComposedFrameRenderer extends ComposedFrameRenderer {
   readonly [COMPOSED_FRAME_RENDERER]: true;
@@ -47,7 +47,7 @@ interface InternalComposedFrameRenderer extends ComposedFrameRenderer {
     scene: Scene,
     camera: Camera,
     snapshot?: FrameSnapshot,
-    extraPlugins?: readonly Vim3DRenderPlugin[],
+    extraPlugins?: readonly Constructive3DRenderPlugin[],
     beforeAll?: (context: RenderSceneContext) => void,
   ): void;
   onPluginsChange(listener: () => void): () => void;
@@ -97,7 +97,7 @@ class RenderPipeline {
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
-    plugins: readonly Vim3DRenderPlugin[],
+    plugins: readonly Constructive3DRenderPlugin[],
     snapshot?: FrameSnapshot,
     beforeAll?: (context: RenderSceneContext) => void,
   ): void {
@@ -181,7 +181,7 @@ class RenderPipeline {
     this.disposeBlit();
   }
 
-  private passesFor(plugins: readonly Vim3DRenderPlugin[], stage: RenderPassStage): RenderPluginPass[] {
+  private passesFor(plugins: readonly Constructive3DRenderPlugin[], stage: RenderPassStage): RenderPluginPass[] {
     const result: RenderPluginPass[] = [];
     for (const plugin of plugins) {
       if (!plugin.passes) continue;
@@ -264,10 +264,10 @@ class RenderPipeline {
 }
 
 /**
- * Wraps a `WebGLRenderer` and an ordered list of `Vim3DRenderPlugin`s into a reusable `FrameRenderer`.
- * Works both standalone (`frameRenderer.render(scene, camera)`) and when passed to `Vim3DPlayer` or
- * `Vim3DPresentation` via `{ renderer }`, where its plugins' `overrides` and `onMaterial` hooks
- * integrate automatically with `Vim3DThreeScene`.
+ * Wraps a `WebGLRenderer` and an ordered list of `Constructive3DRenderPlugin`s into a reusable `FrameRenderer`.
+ * Works both standalone (`frameRenderer.render(scene, camera)`) and when passed to `Constructive3DPlayer` or
+ * `Constructive3DPresentation` via `{ renderer }`, where its plugins' `overrides` and `onMaterial` hooks
+ * integrate automatically with `Constructive3DThreeScene`.
  */
 export function createFrameRenderer(
   renderer: WebGLRenderer,
@@ -288,7 +288,7 @@ export function createFrameRenderer(
     get currentHeight(): number {
       return pipeline.currentHeight;
     },
-    get plugins(): readonly Vim3DRenderPlugin[] {
+    get plugins(): readonly Constructive3DRenderPlugin[] {
       return plugins;
     },
     get toneMapping(): ToneMapping {
@@ -307,13 +307,13 @@ export function createFrameRenderer(
       scene: Scene,
       camera: Camera,
       snapshot?: FrameSnapshot,
-      extraPlugins?: readonly Vim3DRenderPlugin[],
+      extraPlugins?: readonly Constructive3DRenderPlugin[],
       beforeAll?: (context: RenderSceneContext) => void,
     ): void {
       const combined = extraPlugins && extraPlugins.length > 0 ? [...plugins, ...extraPlugins] : plugins;
       pipeline.render(renderer, scene, camera, combined, snapshot, beforeAll);
     },
-    addPlugin(plugin: Vim3DRenderPlugin): () => void {
+    addPlugin(plugin: Constructive3DRenderPlugin): () => void {
       pluginsSampleCount([...plugins, plugin]);
       plugins.push(plugin);
       if (pipeline.currentWidth > 0 && pipeline.currentHeight > 0) {
@@ -342,13 +342,13 @@ export function createFrameRenderer(
   return composed;
 }
 
-export class Vim3DPresentation {
+export class Constructive3DPresentation {
   private readonly gtao: GtaoPlugin;
-  private readonly plugins: Vim3DRenderPlugin[];
+  private readonly plugins: Constructive3DRenderPlugin[];
   private readonly pipeline = new RenderPipeline();
   private readonly unbindComposed?: () => void;
 
-  constructor(private readonly adapter: Vim3DThreeScene, private readonly renderer: FrameRenderer,
+  constructor(private readonly adapter: Constructive3DThreeScene, private readonly renderer: FrameRenderer,
     private readonly options: PresentationOptions = {}) {
     const { shadows, shadowMapSize } = options;
     if (shadowMapSize !== undefined && (!Number.isInteger(shadowMapSize) || shadowMapSize < 256 ||
@@ -393,7 +393,7 @@ export class Vim3DPresentation {
   }
 
   /** Registers an additional render plugin. Returns an unsubscribe function. */
-  addPlugin(plugin: Vim3DRenderPlugin): () => void {
+  addPlugin(plugin: Constructive3DRenderPlugin): () => void {
     pluginsSampleCount([...this.allPlugins(), plugin]);
     this.plugins.push(plugin);
     this.syncAdapterPlugins();
@@ -447,7 +447,7 @@ export class Vim3DPresentation {
     this.pipeline.dispose();
   }
 
-  private allPlugins(): readonly Vim3DRenderPlugin[] {
+  private allPlugins(): readonly Constructive3DRenderPlugin[] {
     return isComposedFrameRenderer(this.renderer)
       ? [...this.renderer.plugins, ...this.plugins]
       : this.plugins;

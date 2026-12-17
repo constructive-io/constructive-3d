@@ -1,6 +1,6 @@
-# @vim3d/structures
+# @constructive-3d/structures
 
-Structures for Vim3D scenes. A bridge or a viaduct is one node, built from a kind and a few numbers when the scene is
+Structures for Constructive3D scenes. A bridge or a viaduct is one node, built from a kind and a few numbers when the scene is
 read: nothing is a stored model.
 
     node /geo/bridge geo:bridge
@@ -21,13 +21,13 @@ written in the scene. Every kind and every setting, with pictures, is in
 ## In a program
 
 ```ts
-import { compileScene } from '@vim3d/core';
-import { structures } from '@vim3d/structures';
+import { compileScene } from '@constructive-3d/core';
+import { structures } from '@constructive-3d/structures';
 
 const scene = compileScene(source, { contexts: structures() });
 ```
 
-`structures(base)` adds the nodes to contexts another package made, so packages are stacked. The Vim3D command-line
+`structures(base)` adds the nodes to contexts another package made, so packages are stacked. The Constructive3D command-line
 tool has it built in. A setting a structure cannot take is an `invalid-structure` error that names the node.
 
 `structureParts` is the same as data (kinds, numbers, choices, colours, and the function that makes each), and
@@ -35,7 +35,7 @@ tool has it built in. A setting a structure cannot take is an `invalid-structure
 
 ## Where they came from
 
-The suspension bridge was first written for [vim3d-sf-starter](https://github.com/san-francisco-data/vim3d-sf-starter),
+The suspension bridge was first written for [the San Francisco starter](../../readme.md#credits),
 where two real bridges were two settings of one generator. Here it has kinds of its own and none of the real ones.
 
 ## License

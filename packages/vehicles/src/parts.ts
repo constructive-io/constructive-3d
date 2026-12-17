@@ -1,4 +1,4 @@
-import { type Part, type Props } from '@vim3d/kit';
+import { type Part, type Props } from '@constructive-3d/kit';
 
 import { carChoices, carColors, carKinds, carParts, motorcycleChoices, motorcycleColors, motorcycleKinds, motorcycleMesh } from './cars.js';
 import { tramColors, tramKinds, tramMesh } from './trams.js';

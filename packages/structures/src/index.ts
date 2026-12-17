@@ -1,9 +1,9 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@vim3d/core';
-import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@vim3d/kit';
+import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { structureParts } from './parts.js';
 
-export const name = '@vim3d/structures';
+export const name = '@constructive-3d/structures';
 export { bridgeBuilt, bridgeChoices, bridgeColors, bridgeKinds, type BuiltBridge } from './bridge.js';
 export { type CatalogStructure, structureCatalog, structureCatalogMarkdown, type StructurePicture, type StructuresCatalog } from './catalog.js';
 export { structureNotes, structureParts } from './parts.js';

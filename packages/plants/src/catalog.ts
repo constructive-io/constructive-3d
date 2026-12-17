@@ -1,4 +1,4 @@
-import { type ContextValues, measureGeometry, sceneValue, showcase, type ShowcaseOptions } from '@vim3d/core';
+import { type ContextValues, measureGeometry, sceneValue, showcase, type ShowcaseOptions } from '@constructive-3d/core';
 
 import { barkPatterns } from './bark-image.js';
 import { crownShapes } from './crown.js';
@@ -149,7 +149,7 @@ const plantingSpecs: readonly { type: string; about: string; defaults: Readonly<
     },
   },
 ];
-const gardenScene = `vim3d 2
+const gardenScene = `c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T15:30:00-07:00
@@ -231,7 +231,7 @@ function pictures(name: string, shown: readonly PlantShown[], type: string, eval
 
 /**
  * Everything the package makes, described. `evaluate` builds a node of a type from its props: pass the `evaluate`
- * of the node types the package is installed with, as `scripts/catalog.mjs` does.
+ * of the node types the package is installed with, as `scripts/catalog.mts` does.
  */
 export function plantCatalog(
   evaluate: Evaluate, kinds: PlantKinds = plantKinds, grounds: PlantingKinds = { lawns: lawnKinds, hedges: hedgeKinds, beds: bedKinds },
@@ -298,15 +298,15 @@ function shownAs(picture: PlantPicture, images: string): string {
 }
 const count = (n: number): string => Math.round(n).toLocaleString('en-US');
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function plantCatalogMarkdown(catalog: PlantCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/plants'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function plantCatalogMarkdown(catalog: PlantCatalog, images = '../gallery/catalog/plants'): string {
   let page = `# Plants: the catalogue
 
-Everything \`@vim3d/plants\` grows by name: ${catalog.kinds.length} kinds of plant, and the parts they are made of. Each is a node in a
+Everything \`@constructive-3d/plants\` grows by name: ${catalog.kinds.length} kinds of plant, and the parts they are made of. Each is a node in a
 scene.
 
 This page is written by the package from its own data (\`plantCatalog()\`), so it lists what the code holds:
-\`node packages/plants/scripts/catalog.mjs\` writes it again, and \`--render\` makes the pictures. How a plant
+\`node packages/plants/scripts/catalog.mts\` writes it again, and \`--render\` makes the pictures. How a plant
 is grown, and how to write one of your own, is in the specification under [Plants](../SPEC.md#plants).
 
 - [Kinds](#kinds): ${catalog.kinds.map(kind => `[\`${kind.name}\`](#${kind.name})`).join(', ')}

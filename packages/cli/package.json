@@ -1,27 +1,26 @@
 {
-  "name": "@vim3d/cli",
+  "name": "constructive-3d",
   "version": "0.20.3",
-  "description": "Command-line tools for Vim3D: check, evaluate and view scenes.",
+  "description": "Command-line tools for Constructive3D: check, evaluate and view scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/cli",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/cli",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
   "types": "index.d.ts",
   "bin": {
-    "vim3d-cli": "cli.js"
+    "constructive-3d": "cli.js"
   },
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
     "directory": "dist"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -33,11 +32,11 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/assets": "workspace:^",
-    "@vim3d/core": "workspace:^",
-    "@vim3d/geojson": "workspace:^",
-    "@vim3d/kit": "workspace:^",
-    "@vim3d/tiles": "workspace:^",
+    "@constructive-3d/assets": "workspace:^",
+    "@constructive-3d/core": "workspace:^",
+    "@constructive-3d/geojson": "workspace:^",
+    "@constructive-3d/kit": "workspace:^",
+    "@constructive-3d/tiles": "workspace:^",
     "blocks-schema": "^0.5.7",
     "exifr": "^7.1.3",
     "polygon-clipping": "^0.15.7"
@@ -47,8 +46,8 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.185.4",
-    "@vim3d/react": "workspace:^",
-    "@vim3d/threejs": "workspace:^",
+    "@constructive-3d/react": "workspace:^",
+    "@constructive-3d/threejs": "workspace:^",
     "blocks-renderer": "^0.5.0",
     "esbuild": "^0.25.0",
     "latex2react": "^4.5.0",

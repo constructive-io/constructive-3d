@@ -1,5 +1,5 @@
-import type { Vec3 } from '@vim3d/core';
-import type { PresentationOptions } from '@vim3d/threejs';
+import type { Vec3 } from '@constructive-3d/core';
+import type { PresentationOptions } from '@constructive-3d/threejs';
 
 import type { PhotoSearch } from './photo-fit.js';
 import type { BeamPlan } from './photo-terrain.js';

@@ -1,5 +1,5 @@
-import { geodeticToScene } from '@vim3d/core';
-import type { Feature, FeatureCollection } from '@vim3d/geojson';
+import { geodeticToScene } from '@constructive-3d/core';
+import type { Feature, FeatureCollection } from '@constructive-3d/geojson';
 
 import { sourceMode, TileLoader, type LoaderOptions } from './loader.js';
 import type { TileBounds, TileNode, TileOrigin } from './manifest.js';

@@ -1,9 +1,9 @@
 // The cars themselves: a hull lofted from tail to nose, a cabin of glass, lamps, wheels and what is painted on.
-// First written for vim3d-sf-starter (packages/sf-scenes/src/vehicles/vehicle.mjs and car-wheel-layout.mjs).
+// First written for the San Francisco starter (packages/sf-scenes/src/vehicles/vehicle.mjs and car-wheel-layout.mjs).
 import {
   applyMat4, box, compactBox, facetedBox, facetedPrism, loftPoints, type M4, mat4FromTRS, mat4Multiply, mat4RotateY, mat4Translate, orient, type P,
   quadSlab, type Solid, strut, transformMesh, xDisc,
-} from '@vim3d/kit';
+} from '@constructive-3d/kit';
 
 import { convertibleCabin } from './convertible.js';
 import { buildFastbackArch, buildFastbackGreenhouse, buildFastbackInterior, buildFastbackStripes, buildFastbackTrim } from './fastback.js';

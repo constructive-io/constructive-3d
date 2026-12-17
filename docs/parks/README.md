@@ -1,10 +1,10 @@
 # Parks
 
-Everything here is made by `@vim3d/parks`: a playground and each thing in it, a fountain, a monument, steps and a paved
+Everything here is made by `@constructive-3d/parks`: a playground and each thing in it, a fountain, a monument, steps and a paved
 square, each one node. Nothing is a stored model: each is built from a kind and a few numbers when the scene is read, and
 any number, choice or colour can be set.
 
-This page is written by `packages/parks/scripts/catalog.mjs` from the package's own data. Lengths are in scene units,
+This page is written by `packages/parks/scripts/catalog.mts` from the package's own data. Lengths are in scene units,
 which are metres. Everything stands on the ground, at y = 0.
 
 - [A playground in three lines](#a-playground-in-three-lines)
@@ -27,11 +27,11 @@ playground stands in itself is a node of its own below, to put where you want it
 
 ### `geo:playground`
 
-![neighbourhood](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/playground-neighbourhood.jpg)
+![neighbourhood](../gallery/catalog/parks/playground-neighbourhood.jpg)
 
-![pocket](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/playground-pocket.jpg)
+![pocket](../gallery/catalog/parks/playground-pocket.jpg)
 
-![adventure](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/playground-adventure.jpg)
+![adventure](../gallery/catalog/parks/playground-adventure.jpg)
 
 A playground on the ground about the origin, its gate in the middle of its front, toward +z. What stands in it is each one of the nodes below.
 
@@ -51,7 +51,7 @@ Colours: `floor` #758660, `track` #728f9e, `podColor` #c7b996, `color` #bac2bf, 
 
 ### `geo:swings`
 
-![pair, row, tot](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/swings.jpg)
+![pair, row, tot](../gallery/catalog/parks/swings.jpg)
 
 Swings, the beam along x and the seats swinging toward +z.
 
@@ -71,7 +71,7 @@ Colours: `color` #bac2bf, `seatColor` #2f3a44, `chain` #6d7478.
 
 ### `geo:slide`
 
-![straight, wave, tot](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/slide.jpg)
+![straight, wave, tot](../gallery/catalog/parks/slide.jpg)
 
 A slide: its platform at the origin and its chute down toward +x.
 
@@ -87,7 +87,7 @@ Colours: `color` #bac2bf, `chute` #d8a03a, `deck` #aaa999.
 
 ### `geo:climber`
 
-![dome, net, helix](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/climber.jpg)
+![dome, net, helix](../gallery/catalog/parks/climber.jpg)
 
 Something to climb, standing about the origin.
 
@@ -109,7 +109,7 @@ Colours: `color` #bac2bf, `net` #417185. `net` comes with `net` #c2452f.
 
 ### `geo:fountain`
 
-![basin, tiered, square](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/fountain.jpg)
+![basin, tiered, square](../gallery/catalog/parks/fountain.jpg)
 
 A fountain about the origin.
 
@@ -131,7 +131,7 @@ Besides `geometry` it gives `stone`: Its stone alone. `water`: Its water alone: 
 
 ### `geo:monument`
 
-![statue, column, obelisk](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/monument.jpg)
+![statue, column, obelisk](../gallery/catalog/parks/monument.jpg)
 
 A monument about the origin. Its figure faces +z.
 
@@ -151,7 +151,7 @@ Colours: `color` #aaa39b, `bronze` #343e35.
 
 ### `geo:steps`
 
-![flight, terrace, ramp](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/steps.jpg)
+![flight, terrace, ramp](../gallery/catalog/parks/steps.jpg)
 
 Steps, their foot along x at the origin, climbing toward -z.
 
@@ -171,11 +171,11 @@ Colours: `color` #b0a99c, `rail` #3b4144.
 
 ### `geo:plaza`
 
-![square](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/plaza-square.jpg)
+![square](../gallery/catalog/parks/plaza-square.jpg)
 
-![court](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/plaza-court.jpg)
+![court](../gallery/catalog/parks/plaza-court.jpg)
 
-![terrace](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks/plaza-terrace.jpg)
+![terrace](../gallery/catalog/parks/plaza-terrace.jpg)
 
 A paved place on the ground about the origin.
 

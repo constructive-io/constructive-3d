@@ -1,4 +1,4 @@
-import { type Made, made, type PartKinds, type Props, shade, tube, type Vec3, written } from '@vim3d/kit';
+import { type Made, made, type PartKinds, type Props, shade, tube, type Vec3, written } from '@constructive-3d/kit';
 
 import { setUp } from './set-up.js';
 

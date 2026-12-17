@@ -1,5 +1,5 @@
-import { geodeticToScene, type GeoOrigin, type Vec3 } from '@vim3d/core';
-import { readTerrarium } from '@vim3d/tiles';
+import { geodeticToScene, type GeoOrigin, type Vec3 } from '@constructive-3d/core';
+import { readTerrarium } from '@constructive-3d/tiles';
 
 const rad = Math.PI / 180;
 

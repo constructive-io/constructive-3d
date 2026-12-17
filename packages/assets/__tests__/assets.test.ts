@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { assetPackages, assets, withSkies } from '../dist/index.js';
 
@@ -19,8 +19,8 @@ test('one call installs every package, each of its nodes once', () => {
 });
 
 test('a scene uses a node of every package with nothing to import, and a sky by name', () => {
-  const text = `vim3d 2
-include skies/fair.vim3d
+  const text = `c3d 2
+include skies/fair.c3d
 node /geo/street geo:street
 node /geo/cab geo:car
 node /geo/tree geo:plant
@@ -41,7 +41,7 @@ add geo
 name house
 connect /geo/house/geometry /obj/house/geometry
 `;
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts: assets(), readFile: withSkies() });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts: assets(), readFile: withSkies() });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const frame = evaluateFrame(compiled.value, 0);
   if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
@@ -51,7 +51,7 @@ connect /geo/house/geometry /obj/house/geometry
 test('a host adds kinds of its own to any asset that has kinds, and a scene asks for them by name or writes a definition', () => {
   const contexts = assets([], { kinds: { 'geo:car': { patrol: { from: 'sedan', choices: { top: 'sign' }, colors: { color: '#101820' } } }, 'geo:person': { guard: { from: 'professional', choices: { hat: 'cap' } } }, 'geo:bench': { long: { from: 'park', numbers: { length: 4 } } } } });
   const outputs = (text: string) => {
-    const compiled = compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\n' + text }, { contexts });
+    const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const frame = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
@@ -79,7 +79,7 @@ test('the guide to digital assets: every scene on it builds, and it lists every 
   const scenes = [...guide.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node '));
   expect(scenes.length).toBeGreaterThanOrEqual(4);
   for (const text of scenes) {
-    const compiled = compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\n' + text }, { contexts });
+    const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts });
     if ('diagnostics' in compiled) throw new Error(text + JSON.stringify(compiled.diagnostics));
     const frame = evaluateFrame(compiled.value, 0);
     expect([text, 'diagnostics' in frame ? frame.diagnostics : []]).toEqual([text, []]);
@@ -107,7 +107,7 @@ test('every node of every package is on its package\'s page and in the specifica
     const scenes = [...section.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node ')).slice(0, count);
     expect(scenes).toHaveLength(count);
     for (const text of scenes) {
-      const compiled = compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\n' + text }, { contexts: assets() });
+      const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts: assets() });
       if ('diagnostics' in compiled) throw new Error(text + JSON.stringify(compiled.diagnostics));
       const frame = evaluateFrame(compiled.value, 0);
       expect([text, 'diagnostics' in frame ? frame.diagnostics : []]).toEqual([text, []]);
@@ -122,7 +122,7 @@ test('every node of every package is on its package\'s page and in the specifica
 
 test('every package has a name, a line about it and a page that is there, and the README lists them all', () => {
   const root = resolve(__dirname, '../../..'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
-  expect(assetPackages.map(one => one.name)).toEqual(['@vim3d/patterns', '@vim3d/vehicles', '@vim3d/people', '@vim3d/streets', '@vim3d/structures', '@vim3d/parks', '@vim3d/plants', '@vim3d/buildings']);
+  expect(assetPackages.map(one => one.name)).toEqual(['@constructive-3d/patterns', '@constructive-3d/vehicles', '@constructive-3d/people', '@constructive-3d/streets', '@constructive-3d/structures', '@constructive-3d/parks', '@constructive-3d/plants', '@constructive-3d/buildings']);
   for (const one of assetPackages) {
     expect(one.about.length).toBeGreaterThan(20);
     expect(readFileSync(resolve(root, one.page), 'utf8').length).toBeGreaterThan(500);

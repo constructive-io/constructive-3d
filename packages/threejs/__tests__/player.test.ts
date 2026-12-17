@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileScene, type CompiledScene, type FrameSnapshot } from '@vim3d/core';
+import { compileScene, type CompiledScene, type FrameSnapshot } from '@constructive-3d/core';
 import { Camera, PerspectiveCamera, Vector2, Vector3 } from 'three';
-import { Vim3DPlayer, type FrameScheduler, Vim3DPresentation } from '../dist/index.js';
+import { Constructive3DPlayer, type FrameScheduler, Constructive3DPresentation } from '../dist/index.js';
 
 function compiled(text: string, frameCount = 4): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 10, frameCount });
@@ -11,8 +11,8 @@ function compiled(text: string, frameCount = 4): CompiledScene {
 }
 
 test('the haze beam example selects its framing camera without a host override', () => {
-  const scene = compiled(readFileSync(join(__dirname, '../../../docs/examples/haze-beam.vim3d'), 'utf8'));
-  const player = new Vim3DPlayer(scene, { renderer: { render: jest.fn() } });
+  const scene = compiled(readFileSync(join(__dirname, '../../../docs/examples/haze-beam.c3d'), 'utf8'));
+  const player = new Constructive3DPlayer(scene, { renderer: { render: jest.fn() } });
   player.seek(0);
   expect(scene.view?.camera).toBe('/obj/hazeShot');
   expect(player.getSceneCamera()?.name).toBe('/obj/hazeShot');
@@ -40,8 +40,8 @@ function manualClock() {
 }
 
 test('passes authored AO to presentation and preserves it when redrawing', () => {
-  const present = jest.spyOn(Vim3DPresentation.prototype, 'render');
-  const player = new Vim3DPlayer(compiled('add cube\nao on\nao radius 1.25\nao strength 0.8'),
+  const present = jest.spyOn(Constructive3DPresentation.prototype, 'render');
+  const player = new Constructive3DPlayer(compiled('add cube\nao on\nao radius 1.25\nao strength 0.8'),
     { renderer: { render: jest.fn() } });
   try {
     player.seek(0);
@@ -57,7 +57,7 @@ test('passes authored AO to presentation and preserves it when redrawing', () =>
 test('renders evaluated frames, adjusts viewport aspect, and preserves snapshot time', () => {
   const snapshots: FrameSnapshot[] = [];
   const renderer = { render: jest.fn(), getSize: (target: Vector2) => target.set(800, 400) };
-  const player = new Vim3DPlayer(compiled('add cube\nexpr /obj/geo1/tx "$F + $T"'), {
+  const player = new Constructive3DPlayer(compiled('add cube\nexpr /obj/geo1/tx "$F + $T"'), {
     renderer, onFrame: frame => snapshots.push(frame), fps: 60,
   });
   expect(player.seek(2)).toEqual({ value: snapshots[0] });
@@ -82,7 +82,7 @@ test('renders through an authored path camera or a named host override', () => {
     'camera follow Tour Rail "$F / 2" 0 1 0', 'view camera Tour',
   ].join('\n'));
   const renderer = { render: jest.fn() };
-  const player = new Vim3DPlayer(scene, { renderer });
+  const player = new Constructive3DPlayer(scene, { renderer });
   player.seek(0);
   const camera = player.adapter.getCamera('/obj/Tour')!;
   expect(renderer.render).toHaveBeenLastCalledWith(player.adapter.scene, camera);
@@ -90,7 +90,7 @@ test('renders through an authored path camera or a named host override', () => {
   player.seek(1);
   expect(camera.position.toArray()).toEqual([0, 1, -2]);
   expect(camera.getWorldDirection(new Vector3()).x).toBeCloseTo(1);
-  const override = new Vim3DPlayer(scene, { renderer, camera: 'Cam0' });
+  const override = new Constructive3DPlayer(scene, { renderer, camera: 'Cam0' });
   override.seek(1);
   expect(renderer.render).toHaveBeenLastCalledWith(override.adapter.scene, override.adapter.getCamera('/obj/Cam0'));
   player.dispose();
@@ -100,7 +100,7 @@ test('renders through an authored path camera or a named host override', () => {
 test('render hooks see the final camera projection on both frame draws and camera redraws', () => {
   const calls: string[] = [];
   const renderer = { render: () => calls.push('render'), getSize: (target: Vector2) => target.set(800, 400) };
-  const player = new Vim3DPlayer(compiled('add cube'), { renderer });
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer });
   const cleanup = jest.fn();
   const unsubscribe = player.addRenderHook({
     beforeRender: () => {
@@ -132,7 +132,7 @@ test('presents the first frame for a streamed built-in without its static geomet
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
   const render = jest.fn();
   const beforeRender = jest.fn();
-  const player = new Vim3DPlayer(scene.value, { renderer: { render } });
+  const player = new Constructive3DPlayer(scene.value, { renderer: { render } });
   player.addRenderHook({ beforeRender });
   const frame = player.renderFrame(0);
   if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
@@ -148,7 +148,7 @@ test('play, pause, seek while playing, fps, looping, and reaching the clip end',
   const clock = manualClock();
   const onFrame = jest.fn();
   const render = jest.fn();
-  const player = new Vim3DPlayer(compiled(''), { scheduler: clock.scheduler, renderer: { render }, onFrame });
+  const player = new Constructive3DPlayer(compiled(''), { scheduler: clock.scheduler, renderer: { render }, onFrame });
   player.play();
   player.play();
   expect(clock.pending.size).toBe(1);
@@ -188,7 +188,7 @@ test('reports core failures without drawing and leaves caller-owned objects alon
   const onDiagnostics = jest.fn();
   const renderer = { render, dispose };
   const camera: Camera = new PerspectiveCamera();
-  const player = new Vim3DPlayer(compiled('add cube\nexpr /obj/geo1/tx "1 / (1 - $F)"'), {
+  const player = new Constructive3DPlayer(compiled('add cube\nexpr /obj/geo1/tx "1 / (1 - $F)"'), {
     scheduler: clock.scheduler, renderer, camera, onDiagnostics,
   });
   player.play();

@@ -5,7 +5,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (...lines: string[]) => value(compileScene({ path: 'resample.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'resample.c3d', text: lines.join('\n') }));
 const resample = 'node /geo/sample geo:resample';
 const curve = (vertices: unknown) => 'set curve ' + JSON.stringify({ kind: 'curve', vertices });
 

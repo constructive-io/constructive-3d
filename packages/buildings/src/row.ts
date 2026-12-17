@@ -1,4 +1,4 @@
-import { type ContextValue, type ContextValues, fail, freeze } from '@vim3d/core';
+import { type ContextValue, type ContextValues, fail, freeze } from '@constructive-3d/core';
 
 import { evaluateBuilding } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';

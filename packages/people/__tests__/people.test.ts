@@ -1,16 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
-import { type Made } from '@vim3d/kit';
-import { patterns, withSkies } from '@vim3d/patterns';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { type Made } from '@constructive-3d/kit';
+import { patterns, withSkies } from '@constructive-3d/patterns';
 
 import { figureSolids, joints, people, peopleCatalog, peopleCatalogMarkdown, peopleNodeTypes, personChoices, personColors, personKinds, personParts, poses } from '../dist/index.js';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/people';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/people')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/people';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/people')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 const contexts = people(patterns());
@@ -18,9 +16,9 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text }, { contexts, readFile: withSkies() })), 0));
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text }, { contexts, readFile: withSkies() })), 0));
 const refused = (text: string) => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
   if ('diagnostics' in compiled) return compiled.diagnostics[0];
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0] : undefined;
@@ -134,7 +132,7 @@ test('a figure is closed solids, each with a slot: glasses cover the eyes, and a
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-person error that names the node', () => {
-  const scene = (settings: string) => `vim3d 2\nnode /geo/someone geo:person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nnode /geo/someone geo:person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
   const drawn = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(drawn('')).toBe(1);
   expect(drawn('set kind jogger\nset height 1.9\nset hat cap\nset color "#2f6fb0"\nset turns {"head": [0, 40, 0]}\n')).toBe(1);
@@ -180,8 +178,8 @@ test('walking: travel turns a stride and takes a person along a path and back, a
   expect(() => person({ path: [[1, 1], [1, 1]] })).toThrow('/geo/p: path must go somewhere');
 
   // In a scene `travel` is an input: an expression drives it, and the person is somewhere else at a later frame.
-  const text = 'vim3d 2\nnode /geo/w geo:person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
-  const scene = value(compileScene({ path: '/s/s.vim3d', text }, { contexts }));
+  const text = 'c3d 2\nnode /geo/w geo:person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
+  const scene = value(compileScene({ path: '/s/s.c3d', text }, { contexts }));
   const where = (frame: number) => centre(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as Made)[0];
   expect(where(0)).toBeCloseTo(0, 0);
   // Thirty frames a second: three seconds on, it is 4.5 further along.
@@ -194,7 +192,7 @@ describe('the catalogue', () => {
   const pictures = catalog.parts.flatMap(one => one.pictures);
 
   test('the page is what the package writes, and every picture it shows is there', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
     expect(page).toBe(peopleCatalogMarkdown(catalog));
     const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));

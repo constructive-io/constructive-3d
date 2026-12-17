@@ -8,7 +8,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (text: string) => compileScene({ path: 'architecture.vim3d', text });
+const compile = (text: string) => compileScene({ path: 'architecture.c3d', text });
 
 test.each([
   ['gable', [4, 6, 2, 0], [8, 5, 3, 0.25], 'overhang'],
@@ -39,7 +39,7 @@ test.each([
   ['add baywindow 2 1 2 45', 'invalid-geometry'], ['add baywindow 2 1 2 90', 'invalid-geometry'],
   ['add gable 4 6 2 0 1', 'invalid-operands'],
 ])('reports invalid arguments for %s', (text, code) => {
-  expect(compile(text)).toMatchObject({ diagnostics: [{ code, source: { file: 'architecture.vim3d', line: 1 } }] });
+  expect(compile(text)).toMatchObject({ diagnostics: [{ code, source: { file: 'architecture.c3d', line: 1 } }] });
 });
 
 test('validates dimensions authored as geometry node props', () => {
@@ -50,7 +50,7 @@ test('validates dimensions authored as geometry node props', () => {
 });
 
 test('evaluates the architecture example', () => {
-  const path = resolve(__dirname, '../../../docs/examples/architecture.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/architecture.c3d');
   const frame = value(evaluateFrame(value(compileScene({ path, text: readFileSync(path, 'utf8') })), 0));
   expect(frame.objects.find(object => object.path === '/obj/gabled-roof')?.geometry?.primitive).toBe('gable');
   expect(frame.objects.find(object => object.path === '/obj/hipped-roof')?.geometry?.primitive).toBe('hip');

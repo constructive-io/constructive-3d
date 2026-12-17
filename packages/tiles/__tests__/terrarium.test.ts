@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, fromStorageGraph, geodeticToScene, Heightfield, toStorageGraph } from '@vim3d/core';
+import { compileScene, evaluateFrame, fromStorageGraph, geodeticToScene, Heightfield, toStorageGraph } from '@constructive-3d/core';
 import { PNG } from 'pngjs';
 
 import { TileBuilders } from '../dist/builders.js';
@@ -88,7 +88,7 @@ test.each([
 });
 
 function sceneSource(kind = 'terrarium') {
-  return { path: 'terrain.vim3d', text: [
+  return { path: 'terrain.c3d', text: [
     'node /geo/dem source:tiles', 'set config ' + JSON.stringify({ ...config, kind }),
     'node /geo/elevation geo:terrarium',
     'node /geo/another geo:terrarium',

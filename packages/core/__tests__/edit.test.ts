@@ -7,7 +7,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const stored = (text: string) => toStorageGraph(value(compileScene({ path: 'edit.vim3d', text })));
+const stored = (text: string) => toStorageGraph(value(compileScene({ path: 'edit.c3d', text })));
 const object = (graph: StorageGraph, path: string) =>
   value(evaluateFrame(value(fromStorageGraph(graph)), 0)).objects.find(o => o.path === path);
 const run = (graph: StorageGraph, line: string, selection?: string) => value(applySceneCommand(graph, line, selection));
@@ -97,7 +97,7 @@ test('copies rewrite self-reading path positions; extension readers follow renam
     outputs: [{ name: 'value', type: 'number' }], evaluate: ({ inputs }) => ({ value: Number(inputs.level ?? 0) }) };
   const options = { contexts: [{ name: 'rig', stage: 'evaluate', nodeTypes: [meter] } satisfies ExtensionContextDefinition] };
   const text = ['add null', 'translate 2 0 0', 'node /rig/meter rig:meter', 'connect /obj/null1/tx /rig/meter/level'].join('\n');
-  const graph = toStorageGraph(value(compileScene({ path: 'edit.vim3d', text }, options)));
+  const graph = toStorageGraph(value(compileScene({ path: 'edit.c3d', text }, options)));
   const named = value(applySceneCommand(graph, 'name pivot', '/obj/null1', options));
   expect(named.selection).toBe('/obj/pivot');
   const meterValue = value(evaluateFrame(value(fromStorageGraph(named.graph, options)), 0)).contexts.rig

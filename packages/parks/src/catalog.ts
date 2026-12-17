@@ -1,4 +1,4 @@
-import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, type View } from '@vim3d/kit';
+import { type CatalogPart, catalogPart, type CatalogPicture, type Part, partMarkdown, pictureRow, type View } from '@constructive-3d/kit';
 
 import { parkNotes, parkParts } from './parts.js';
 
@@ -34,16 +34,16 @@ export function parkCatalog(parts: readonly Part[] = parkParts): ParksCatalog {
   return { parts: parts.map(part => catalogPart(part, parkNotes, pictures(part))) };
 }
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function parkCatalogMarkdown(catalog: ParksCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function parkCatalogMarkdown(catalog: ParksCatalog, images = '../gallery/catalog/parks'): string {
   const group = (which: string): string => catalog.parts.filter(part => part.group === which).map(part => partMarkdown(part, images)).join('');
   return `# Parks
 
-Everything here is made by \`@vim3d/parks\`: a playground and each thing in it, a fountain, a monument, steps and a paved
+Everything here is made by \`@constructive-3d/parks\`: a playground and each thing in it, a fountain, a monument, steps and a paved
 square, each one node. Nothing is a stored model: each is built from a kind and a few numbers when the scene is read, and
 any number, choice or colour can be set.
 
-This page is written by \`packages/parks/scripts/catalog.mjs\` from the package's own data. Lengths are in scene units,
+This page is written by \`packages/parks/scripts/catalog.mts\` from the package's own data. Lengths are in scene units,
 which are metres. Everything stands on the ground, at y = 0.
 
 - [A playground in three lines](#a-playground-in-three-lines)

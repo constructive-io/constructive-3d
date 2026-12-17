@@ -1,0 +1,11 @@
+c3d 2
+repeat ""
+add cube
+end
+repeat 9223372036854775807
+end
+repeat 9223372036854775808
+end
+include parts/unterminated.c3d
+make_box
+add sphere

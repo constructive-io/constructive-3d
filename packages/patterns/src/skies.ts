@@ -8,7 +8,7 @@ const number = (value: number): string => String(+value.toFixed(6));
  */
 export function skyScene(name: string, sky: SkyDefinition): string {
   const { sun = 1, light = 1, haze, clouds = [] } = sky;
-  let text = `vim3d 2
+  let text = `c3d 2
 # ${name}: ${sky.about ?? 'a sky.'}
 world sky on
 world sky lighting on
@@ -32,21 +32,21 @@ connect /geo/${node}/geometry /obj/${node}/geometry
   return text;
 }
 
-/** The file a sky is included by: `skies/NAME.vim3d`. */
-export const skyFile = (name: string): string => `skies/${name}.vim3d`;
+/** The file a sky is included by: `skies/NAME.c3d`. */
+export const skyFile = (name: string): string => `skies/${name}.c3d`;
 
 type Read<T> = (file: string) => T | string | null;
 
 /**
  * Lets a scene include a sky by name. Wraps the function a host reads a scene's files with: a file it does not
- * have, named `skies/NAME.vim3d` in any folder, is the sky of that name. A file the host does have comes first, so
+ * have, named `skies/NAME.c3d` in any folder, is the sky of that name. A file the host does have comes first, so
  * a scene can keep its own copy of a sky and change it.
  */
 export function withSkies<T>(read?: (file: string) => T | null, kinds: SkyKinds = skyKinds): Read<T> {
   return file => {
     const found = read?.(file) ?? null;
     if (found !== null) return found;
-    const match = /(?:^|\/)skies\/([^/]+)\.vim3d$/.exec(file);
+    const match = /(?:^|\/)skies\/([^/]+)\.c3d$/.exec(file);
     return match && Object.hasOwn(kinds, match[1]) ? skyScene(match[1], kinds[match[1]]) : null;
   };
 }

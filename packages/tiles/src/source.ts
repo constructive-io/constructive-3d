@@ -1,5 +1,5 @@
 import { createFetch, isLocalhostSubdomain } from '@constructive-io/fetch';
-import type { Feature } from '@vim3d/geojson';
+import type { Feature } from '@constructive-3d/geojson';
 
 /** WGS84 [west, south, east, north]. Split antimeridian-crossing views into two queries. */
 export type SourceBBox = readonly [number, number, number, number];

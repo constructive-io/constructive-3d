@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 function offset(vertices: unknown, distance = 1, miterLimit = 4) {
-  const scene = value(compileScene({ path: 'offset.vim3d', text: [
+  const scene = value(compileScene({ path: 'offset.c3d', text: [
     'node /geo/edge geo:offset',
     'set curve ' + JSON.stringify({ kind: 'curve', id: 'edge', vertices }),
     'set distance ' + distance,
@@ -53,7 +53,7 @@ test('drops consecutive XZ duplicates and bevels a reversal without losing path 
 });
 
 test('passes the offset feature with metadata to drape and freezes both outputs', () => {
-  const scene = value(compileScene({ path: 'offset.vim3d', text: [
+  const scene = value(compileScene({ path: 'offset.c3d', text: [
     'node /geo/ground geo:heightfield',
     'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[4,4],"heights":[7,7,7,7]}',
     'node /geo/edge geo:offset',
@@ -77,7 +77,7 @@ test('passes the offset feature with metadata to drape and freezes both outputs'
 });
 
 test('the example wires both offsets through storage to visible curve descriptors', () => {
-  const path = resolve(__dirname, '../../../docs/examples/curve-offset.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/curve-offset.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0));
   for (const [name, first, count] of [['center', 1, 4], ['left', 0, 4], ['right', 2, 6]] as const) {

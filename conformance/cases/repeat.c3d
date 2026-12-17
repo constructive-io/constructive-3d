@@ -1,0 +1,14 @@
+c3d 2
+include parts/lights.c3d
+repeat 2
+add sphere 6
+name ball$i
+repeat 2
+name inner$i
+end
+end
+repeat 3
+repeat $i
+name n$i
+end
+end

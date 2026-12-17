@@ -1,8 +1,8 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { AgXToneMapping, BoxGeometry, BufferGeometry, DataTexture, DataUtils, EquirectangularReflectionMapping, Group,
   LinearToneMapping, LineSegments, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
 
-import { BUILTIN_TEXTURES, createExtrudeGeometry, createMeshGeometry, Vim3DPlayer, Vim3DPresentation, Vim3DThreeScene } from '../dist/index.js';
+import { BUILTIN_TEXTURES, createExtrudeGeometry, createMeshGeometry, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene } from '../dist/index.js';
 import { isExrEnvironment } from '../dist/world.js';
 
 function value<T>(result: Result<T>): T {
@@ -25,7 +25,7 @@ test('HDRI loads once, applies to lighting and visible background independently,
   const dispose = jest.spyOn(image, 'dispose');
   const loadEnvironment = jest.fn(async () => image);
   const changed = jest.fn();
-  const adapter = new Vim3DThreeScene({ loadEnvironment, onEnvironmentChange: changed });
+  const adapter = new Constructive3DThreeScene({ loadEnvironment, onEnvironmentChange: changed });
   const setup = ['world environment hdr studio.exr', 'world environment intensity 2', 'world environment rotation 90',
     'pathtrace bounces max 2', 'add cube'];
   const scene = compiled(...setup);
@@ -50,7 +50,7 @@ test('HDRI loads once, applies to lighting and visible background independently,
 
 test('HDRI failure keeps its sky fallback and Nishita uses cached gradient lighting', async () => {
   const loadEnvironment = jest.fn(async () => { throw new Error('offline'); });
-  const adapter = new Vim3DThreeScene({ loadEnvironment });
+  const adapter = new Constructive3DThreeScene({ loadEnvironment });
   const missing = compiled('world environment hdr missing.hdr');
   adapter.applyFrameSnapshot(value(evaluateFrame(missing, 0)));
   const fallback = adapter.scene.environment;
@@ -67,7 +67,7 @@ test('HDRI failure keeps its sky fallback and Nishita uses cached gradient light
 });
 
 test('Nishita ground sets the visible sky uniform and is cached in the lighting texture', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const apply = (ground: string, ...settings: string[]) => adapter.applyFrameSnapshot(value(evaluateFrame(
     compiled('world environment nishita', 'world environment ground ' + ground, ...settings), 0)));
   apply('0.5 0.25 0.125');
@@ -94,7 +94,7 @@ test('Nishita ground sets the visible sky uniform and is cached in the lighting 
 });
 
 test('converts authored ground fragments to output color space in Standard and AgX', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const material = adapter.world.sky.material;
   const settings = ['world environment nishita', 'world environment ground 0.5 0.25 0.125'];
   expect(material.fragmentShader).toMatch(/bool useGround = hasGround && h < 0\.0;/);
@@ -109,7 +109,7 @@ test('converts authored ground fragments to output color space in Standard and A
 });
 
 test('sky, sun and ambient follow day and night', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...sf('2026-06-21T13:00:00-07:00')), 0)));
   expect(adapter.world.group.parent).toBe(adapter.scene);
   expect(adapter.world.group.visible).toBe(true);
@@ -143,7 +143,7 @@ test('sky, sun and ambient follow day and night', () => {
 });
 
 test('uses sky radiance instead of hemisphere fill and releases the environment when disabled', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const apply = (...world: string[]) => adapter.applyFrameSnapshot(value(evaluateFrame(compiled(
     'world sky on', 'world sun off', 'add cube', 'name glossy', 'specular 1 1 1 1', 'shininess 100', ...world,
   ), 0)));
@@ -185,10 +185,10 @@ test('uses sky radiance instead of hemisphere fill and releases the environment 
 });
 
 test('applies the scene display transform only during presentation', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const observed: number[] = [];
   const renderer = { toneMapping: LinearToneMapping, render: () => observed.push(renderer.toneMapping) };
-  const presentation = new Vim3DPresentation(adapter, renderer);
+  const presentation = new Constructive3DPresentation(adapter, renderer);
   for (const lines of [['view transform agx'], ['view transform standard'], []]) {
     adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...lines), 0)));
     presentation.render(new PerspectiveCamera());
@@ -201,7 +201,7 @@ test('applies the scene display transform only during presentation', () => {
 });
 
 test('external bounds expand shadow fitting without changing the light direction across refits', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...sf('2026-06-21T13:00:00-07:00'), 'add cube'), 0)));
   const { sun } = adapter.world;
   const direction = sun.position.clone().sub(sun.target.position).normalize();
@@ -227,7 +227,7 @@ test('external bounds expand shadow fitting without changing the light direction
 test('builtin textures map onto materials with repeat, and hosts load other assets', () => {
   const loaded = new Texture();
   const loadTexture = jest.fn(() => loaded);
-  const player = new Vim3DPlayer(compiled('add cube', 'texture builtin:windows', 'texture repeat 2 5',
+  const player = new Constructive3DPlayer(compiled('add cube', 'texture builtin:windows', 'texture repeat 2 5',
     'add cube', 'texture assets/facade.png', 'add cube', 'texture builtin:none'), { renderer: { render: jest.fn() }, loadTexture });
   value(player.seek(0));
   const map = (path: string) => (player.adapter.getObject(path) as Mesh<never, MeshPhongMaterial>).material.map;
@@ -245,7 +245,7 @@ test('builtin textures map onto materials with repeat, and hosts load other asse
 });
 
 test('every builtin texture is a 64x64 RGBA tile', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   for (const name of BUILTIN_TEXTURES) {
     const texture = adapter.textures.get('builtin:' + name, [1, 1]);
     expect(texture.image.width).toBe(64);
@@ -331,7 +331,7 @@ test('meshes default to flat normals and planar metre UVs', () => {
 });
 
 test('procedural extrude and mesh descriptors render and are reused while unchanged', () => {
-  const player = new Vim3DPlayer(compiled('add geo', 'name city', 'texture builtin:brick',
+  const player = new Constructive3DPlayer(compiled('add geo', 'name city', 'texture builtin:brick',
     'node /geo/b geo:extrude', 'set footprint [[0,0],[10,0],[10,-8],[0,-8]]', 'set height 24', 'set roof builtin:concrete',
     'node /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0]',
     'node /geo/all geo:merge', 'connect /geo/b/geometry /geo/all/a', 'connect /geo/m/geometry /geo/all/b',
@@ -344,7 +344,7 @@ test('procedural extrude and mesh descriptors render and are reused while unchan
   expect(triangle.geometry.getAttribute('position').count).toBe(3);
   expect(walls.map.source).toBe(player.adapter.textures.get('builtin:brick', [1, 1]).source);
   expect(roof.map.source).toBe(player.adapter.textures.get('builtin:concrete', [1, 1]).source);
-  const plain = new Vim3DPlayer(compiled('add geo', 'name slab', 'texture builtin:asphalt', 'node /geo/s geo:extrude',
+  const plain = new Constructive3DPlayer(compiled('add geo', 'name slab', 'texture builtin:asphalt', 'node /geo/s geo:extrude',
     'set footprint [[0,0],[10,0],[10,-8]]', 'connect /geo/s/geometry /obj/slab/geometry'), { renderer: { render: jest.fn() } });
   value(plain.seek(0));
   const slab = (plain.adapter.getObject('/obj/slab') as Group).children[0] as Mesh<never, MeshPhongMaterial[]>;
@@ -357,7 +357,7 @@ test('procedural extrude and mesh descriptors render and are reused while unchan
 });
 
 test('geo:stack renders wall materials, slab lines, setback ledges and only one cap', () => {
-  const player = new Vim3DPlayer(compiled('add geo', 'name tower', 'texture builtin:brick',
+  const player = new Constructive3DPlayer(compiled('add geo', 'name tower', 'texture builtin:brick',
     'node /geo/tower geo:stack', 'set footprint [[0,0],[8,0],[8,4],[0,4]]', 'set base 2',
     'set storeys [{"height":3},{"height":4,"inset":1,"material":"builtin:stone"},{"height":2}]',
     'set roof builtin:concrete', 'connect /geo/tower/geometry /obj/tower/geometry'), { renderer: { render: jest.fn() } });
@@ -388,7 +388,7 @@ test('geo:stack renders wall materials, slab lines, setback ledges and only one 
 
 test('the sun casts shadows framed on the scene bounds', () => {
   const shadowMap = { enabled: false, type: 0 };
-  const player = new Vim3DPlayer(compiled('world origin 37.779488 -122.417547 16', 'world datetime 2026-06-21T12:00:00-07:00',
+  const player = new Constructive3DPlayer(compiled('world origin 37.779488 -122.417547 16', 'world datetime 2026-06-21T12:00:00-07:00',
     'add cube', 'scale 2 2 2', 'position 100 0 -50'), { renderer: { render: jest.fn(), shadowMap } as never });
   value(player.seek(0));
   expect(shadowMap.enabled).toBe(true);
@@ -399,7 +399,7 @@ test('the sun casts shadows framed on the scene bounds', () => {
   expect(sun.position.clone().sub(sun.target.position).normalize().y).toBeGreaterThan(0.9);
   const off = { enabled: false, type: 0 };
   const enabled = { enabled: true, type: 0 };
-  const quiet = new Vim3DPlayer(compiled('add cube'), { renderer: { render: jest.fn(), shadowMap: enabled } as never, shadows: false });
+  const quiet = new Constructive3DPlayer(compiled('add cube'), { renderer: { render: jest.fn(), shadowMap: enabled } as never, shadows: false });
   expect(quiet.adapter.world.sun.castShadow).toBe(false);
   quiet.dispose();
   player.dispose();

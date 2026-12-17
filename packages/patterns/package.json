@@ -1,9 +1,9 @@
 {
-  "name": "@vim3d/patterns",
+  "name": "@constructive-3d/patterns",
   "version": "0.21.4",
-  "description": "Textures, clouds, water and skies for Vim3D scenes written as expressions: brick, stone, wood, marble, a sky of cumulus, a harbour, an overcast day, and your own.",
+  "description": "Textures, clouds, water and skies for Constructive3D scenes written as expressions: brick, stone, wood, marble, a sky of cumulus, a harbour, an overcast day, and your own.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/patterns",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/patterns",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
@@ -15,10 +15,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -30,7 +30,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/core": "workspace:^"
+    "@constructive-3d/core": "workspace:^"
   },
   "devDependencies": {
     "makage": "^0.8.0"

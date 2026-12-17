@@ -1,16 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
-import { type Made } from '@vim3d/kit';
-import { patterns, withSkies } from '@vim3d/patterns';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { type Made } from '@constructive-3d/kit';
+import { patterns, withSkies } from '@constructive-3d/patterns';
 
 import { carChoices, carKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles } from '../dist/index.js';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/vehicles';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/vehicles')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/vehicles';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/vehicles')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 const contexts = vehicles(patterns());
@@ -18,9 +16,9 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text }, { contexts, readFile: withSkies() })), 0));
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text }, { contexts, readFile: withSkies() })), 0));
 const refused = (text: string) => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
   if ('diagnostics' in compiled) return compiled.diagnostics[0];
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0] : undefined;
@@ -64,7 +62,7 @@ test('people aboard: a driver first, as many as there are seats for, and only wh
       if (axis !== 1 || kind !== 'convertible') expect([kind, axis, span(full, axis)[1]]).toEqual([kind, axis, span(bare, axis)[1]]);
     }
   }
-  expect(refused('vim3d 2\nnode /geo/c geo:car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
+  expect(refused('c3d 2\nnode /geo/c geo:car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
 });
 
 test('every vehicle is a node, and every kind of it is a sound mesh standing on the ground', () => {
@@ -90,7 +88,7 @@ test('every vehicle is a node, and every kind of it is a sound mesh standing on 
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-vehicle error that names the node', () => {
-  const scene = (settings: string) => `vim3d 2\nnode /geo/cab geo:car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nnode /geo/cab geo:car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
   const cabs = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(cabs('set kind taxi\n')).toBe(1);
   expect(cabs('set kind taxi\nset length 5.2\nset livery stripes\nset color "#2c4a78"\n')).toBe(1);
@@ -227,7 +225,7 @@ describe('the catalogue', () => {
   const pictures = catalog.parts.flatMap(one => one.pictures);
 
   test('the page is what the package writes, and every picture it shows is there', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
     expect(page).toBe(vehicleCatalogMarkdown(catalog));
     const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));

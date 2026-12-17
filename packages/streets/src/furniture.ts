@@ -1,4 +1,4 @@
-import { type PartKind, type PartKinds, setUp as partSetUp } from '@vim3d/kit';
+import { type PartKind, type PartKinds, setUp as partSetUp } from '@constructive-3d/kit';
 
 import { arc, type Made, made, type Places, plate, type Props, shade, tube, type Vec3 } from './kit.js';
 import { written } from './paint.js';

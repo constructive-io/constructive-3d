@@ -1,0 +1,4 @@
+c3d 2
+add light
+name key
+include more.c3d

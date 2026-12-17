@@ -1,4 +1,4 @@
-import { type CompiledScene, compileScene } from '@vim3d/core';
+import { type CompiledScene, compileScene } from '@constructive-3d/core';
 import {
   BoxGeometry, Color, DoubleSide, FrontSide, Line, LineBasicMaterial, type Material, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, NearestFilter, NoToneMapping, PerspectiveCamera,
@@ -8,7 +8,7 @@ import {
 
 import {
   composeRenderPlugins, createFrameRenderer, createOutlinePlugin, createSectionCutPlugin,
-  createStudioLightingPlugin, patchMaterialShader, Vim3DDisplay, Vim3DPlayer, type Vim3DRenderPlugin,
+  createStudioLightingPlugin, patchMaterialShader, Constructive3DDisplay, Constructive3DPlayer, type Constructive3DRenderPlugin,
 } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -84,7 +84,7 @@ function mockRenderer(width = 800, height = 600) {
 }
 
 const architecturalScene = [
-  'vim3d 2',
+  'c3d 2',
   'world origin 37.7749 -122.4194 0',
   'world datetime 2026-06-21T12:00:00-07:00',
   'world sky on',
@@ -110,8 +110,8 @@ test('createSectionCutPlugin applies per-object planes, back-face fill, optional
 
   const output = mockRenderer();
   expect(output.localClippingEnabled).toBe(false);
-  const player = new Vim3DPlayer(compiled(architecturalScene), { renderer: output, plugins: [section] });
-  const display = new Vim3DDisplay(player);
+  const player = new Constructive3DPlayer(compiled(architecturalScene), { renderer: output, plugins: [section] });
+  const display = new Constructive3DDisplay(player);
   display.set({ grid: true });
   player.seek(0);
 
@@ -138,22 +138,22 @@ test('createSectionCutPlugin applies per-object planes, back-face fill, optional
   const wallShader = mockShader();
   wallMat.onBeforeCompile(wallShader, output);
   expect(wallShader.fragmentShader).toContain('!gl_FrontFacing');
-  expect(wallShader.fragmentShader).toContain('vim3dSectionDash');
-  expect((wallShader.uniforms.vim3dSectionCap.value as Vector4).w).toBe(1);
-  expect((wallShader.uniforms.vim3dSectionDash.value as Vector2).x).toBe(0);
+  expect(wallShader.fragmentShader).toContain('constructive3dSectionDash');
+  expect((wallShader.uniforms.constructive3dSectionCap.value as Vector4).w).toBe(1);
+  expect((wallShader.uniforms.constructive3dSectionDash.value as Vector2).x).toBe(0);
 
   const beamShader = mockShader();
   beamMat.onBeforeCompile(beamShader, output);
-  expect((beamShader.uniforms.vim3dSectionDash.value as Vector2).x).toBeCloseTo(2.2);
-  expect((beamShader.uniforms.vim3dSectionDash.value as Vector2).y).toBeCloseTo(0.55);
+  expect((beamShader.uniforms.constructive3dSectionDash.value as Vector2).x).toBeCloseTo(2.2);
+  expect((beamShader.uniforms.constructive3dSectionDash.value as Vector2).y).toBeCloseTo(0.55);
 
   const roomShader = mockShader();
   roomMat.onBeforeCompile(roomShader, output);
-  const roomCap = roomShader.uniforms.vim3dSectionCap.value as Vector4;
+  const roomCap = roomShader.uniforms.constructive3dSectionCap.value as Vector4;
   expect(roomCap.x).toBeCloseTo(0.85);
   expect(roomCap.w).toBe(1);
 
-  // @world sky and Vim3DDisplay grid helper were not clipped.
+  // @world sky and Constructive3DDisplay grid helper were not clipped.
   expect(player.adapter.world.sky.material.clippingPlanes).toBeNull();
 
   // Live setters update planes and disabling restores all materials.
@@ -193,7 +193,7 @@ test('createSectionCutPlugin composes with other patchMaterialShader patches and
   const shader = mockShader();
   mat.onBeforeCompile(shader, output);
   expect(shader.uniforms.uCustom.value).toBe(42);
-  expect(shader.uniforms.vim3dSectionCap).toBeDefined();
+  expect(shader.uniforms.constructive3dSectionCap).toBeDefined();
 
   frameRenderer.dispose();
   expect(mat.side).toBe(FrontSide);
@@ -203,7 +203,7 @@ test('createSectionCutPlugin composes with other patchMaterialShader patches and
   const afterShader = mockShader();
   mat.onBeforeCompile(afterShader, output);
   expect(afterShader.uniforms.uCustom.value).toBe(42);
-  expect(afterShader.uniforms.vim3dSectionCap).toBeUndefined();
+  expect(afterShader.uniforms.constructive3dSectionCap).toBeUndefined();
 
   removeOther();
   mat.dispose();
@@ -221,7 +221,7 @@ test('createOutlinePlugin renders clipped object-ID buffer, respects grouping/fi
   });
 
   const output = mockRenderer(1200, 900);
-  const player = new Vim3DPlayer(compiled(architecturalScene), {
+  const player = new Constructive3DPlayer(compiled(architecturalScene), {
     renderer: output,
     plugins: [section, outline],
   });
@@ -303,7 +303,7 @@ test('createOutlinePlugin validates options and rejects out-of-range values', ()
 test('createStudioLightingPlugin suppresses @world and authored lights, applies fixed rig, and restores scene cleanly', () => {
   const studio = createStudioLightingPlugin({ background: 0xf7f5f0 });
   const output = mockRenderer();
-  const player = new Vim3DPlayer(compiled(architecturalScene), { renderer: output, plugins: [studio] });
+  const player = new Constructive3DPlayer(compiled(architecturalScene), { renderer: output, plugins: [studio] });
   player.seek(0);
 
   const keyLight = player.adapter.getObject('/obj/keyLight')!;
@@ -318,21 +318,21 @@ test('createStudioLightingPlugin suppresses @world and authored lights, applies 
   expect(renderedBg).toBeInstanceOf(Color);
   expect(renderedBg.getHex()).toBe(0xf7f5f0);
   expect(player.adapter.scene.background).toBeNull();
-  expect(player.adapter.scene.getObjectByName('@vim3d/studio-lighting')).toBeUndefined();
+  expect(player.adapter.scene.getObjectByName('@constructive-3d/studio-lighting')).toBeUndefined();
 
   player.dispose();
 });
 
-test('composeRenderPlugins and createFrameRenderer integrate natively with Vim3DPlayer without workarounds', () => {
+test('composeRenderPlugins and createFrameRenderer integrate natively with Constructive3DPlayer without workarounds', () => {
   const lifecycle: string[] = [];
-  const p1: Vim3DRenderPlugin = {
+  const p1: Constructive3DRenderPlugin = {
     name: 'p1',
     overrides: { sky: true, authoredLights: true },
     beforeScene: () => lifecycle.push('before:1'),
     afterScene: () => lifecycle.push('after:1'),
     dispose: () => lifecycle.push('dispose:1'),
   };
-  const p2: Vim3DRenderPlugin = {
+  const p2: Constructive3DRenderPlugin = {
     name: 'p2',
     overrides: { lights: true, haze: true },
     beforeScene: () => lifecycle.push('before:2'),
@@ -348,14 +348,14 @@ test('composeRenderPlugins and createFrameRenderer integrate natively with Vim3D
     createSectionCutPlugin({ planes: [new Plane(new Vector3(0, -1, 0), 1.0)] }),
     createOutlinePlugin({ color: 0x1e2024, lineWidth: 1.2 }),
   );
-  expect(drawingStyle.name).toBe('p1+p2+vim3d-section-cut+vim3d-outline');
+  expect(drawingStyle.name).toBe('p1+p2+constructive-3d-section-cut+constructive-3d-outline');
   expect(drawingStyle.overrides).toEqual({
     sky: true, lights: true, authoredLights: true, haze: true, toneMapping: false,
   });
 
   const webgl = mockRenderer(640, 480);
   const frameRenderer = createFrameRenderer(webgl, { plugins: [drawingStyle] });
-  const player = new Vim3DPlayer(compiled(architecturalScene), {
+  const player = new Constructive3DPlayer(compiled(architecturalScene), {
     renderer: frameRenderer,
     shadows: false,
     ambientOcclusion: false,
@@ -366,7 +366,7 @@ test('composeRenderPlugins and createFrameRenderer integrate natively with Vim3D
 
   // beforeScene ran in order; afterScene ran in reverse (LIFO) order.
   expect(lifecycle).toEqual(['before:1', 'before:2', 'after:2', 'after:1']);
-  // Overrides from the ComposedFrameRenderer synced to Vim3DThreeScene automatically.
+  // Overrides from the ComposedFrameRenderer synced to Constructive3DThreeScene automatically.
   expect(player.adapter.world.group.visible).toBe(false);
   expect(player.adapter.getObject('/obj/keyLight')!.visible).toBe(false);
   // Multi-pass pipeline ran (beauty + ID + composite + blit).
@@ -404,7 +404,7 @@ test('createSectionCutPlugin isolates shared materials per mesh and keeps filter
   let duringA: Material | undefined;
   let duringB: Material | undefined;
   let duringExcluded: Material | undefined;
-  const spy: Vim3DRenderPlugin = {
+  const spy: Constructive3DRenderPlugin = {
     name: 'spy',
     beforeScene() {
       duringA = meshA.material as Material;
@@ -448,7 +448,7 @@ test('composeRenderPlugins unwinds earlier plugins if a later beforeScene throws
   const frameRenderer = createFrameRenderer(mockRenderer(), { plugins: [style] });
   expect(() => frameRenderer.render(scene, camera)).toThrow(RangeError);
   expect(scene.background).toBe(originalBg);
-  expect(scene.children.filter(c => c.name === 'vim3d-studio-lighting')).toHaveLength(0);
+  expect(scene.children.filter(c => c.name === 'constructive-3d-studio-lighting')).toHaveLength(0);
   frameRenderer.dispose();
 });
 
@@ -479,7 +479,7 @@ test('createOutlinePlugin leaves scene materials untouched if resolveId throws m
 });
 
 test('removing authoredLights override keeps light-off objects hidden and refits shadows on paused redraw', () => {
-  const sceneText = `vim3d 2
+  const sceneText = `c3d 2
 add cube
 name block
 
@@ -496,7 +496,7 @@ translate -3 6 -3
 `;
   const studio = createStudioLightingPlugin();
   const webgl = mockRenderer();
-  const player = new Vim3DPlayer(compiled(sceneText), {
+  const player = new Constructive3DPlayer(compiled(sceneText), {
     renderer: webgl,
     shadows: true,
     ambientOcclusion: false,
@@ -522,7 +522,7 @@ translate -3 6 -3
 test('player.addPlugin delivers current viewport dimensions when wrapping a ComposedFrameRenderer', () => {
   const webgl = mockRenderer(800, 600);
   const frameRenderer = createFrameRenderer(webgl);
-  const player = new Vim3DPlayer(compiled(architecturalScene), {
+  const player = new Constructive3DPlayer(compiled(architecturalScene), {
     renderer: frameRenderer,
     shadows: false,
     ambientOcclusion: false,
@@ -552,7 +552,7 @@ test('createSectionCutPlugin keeps cap shader when GTAO detaches on opacity anim
   const camera = new PerspectiveCamera();
 
   // Simulate GTAO attaching via patchMaterialShader first, then section cut attaching second.
-  const removeGtao = patchMaterialShader(mat, 'vim3d-gtao', shader => {
+  const removeGtao = patchMaterialShader(mat, 'constructive-3d-gtao', shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n// gtao');
   });
 
@@ -573,9 +573,9 @@ test('createSectionCutPlugin keeps cap shader when GTAO detaches on opacity anim
   // Section-cut patch must still be active on the transparent frame and subsequent opaque frames.
   const shader = mockShader();
   mat.onBeforeCompile(shader, webgl);
-  expect(shader.fragmentShader).toContain('vim3dSectionCap');
-  expect(mat.customProgramCacheKey()).toContain('vim3d-section-cut');
-  expect(mat.customProgramCacheKey()).not.toContain('vim3d-gtao');
+  expect(shader.fragmentShader).toContain('constructive3dSectionCap');
+  expect(mat.customProgramCacheKey()).toContain('constructive-3d-section-cut');
+  expect(mat.customProgramCacheKey()).not.toContain('constructive-3d-gtao');
 
   frameRenderer.dispose();
 });
@@ -608,7 +608,7 @@ test('createSectionCutPlugin preserves shared arrays, shader hooks, and live edi
   let duringCutMat: MeshStandardMaterial | undefined;
   let duringCutArr: Material[] | undefined;
   let duringExcludedArr: Material[] | undefined;
-  const spy: Vim3DRenderPlugin = {
+  const spy: Constructive3DRenderPlugin = {
     name: 'spy',
     beforeScene() {
       duringCutArr = meshCut.material as Material[];
@@ -630,9 +630,9 @@ test('createSectionCutPlugin preserves shared arrays, shader hooks, and live edi
   const shader = mockShader();
   duringCutMat!.onBeforeCompile(shader, webgl);
   expect(shader.fragmentShader).toContain('// host-haze');
-  expect(shader.fragmentShader).toContain('vim3dSectionCap');
+  expect(shader.fragmentShader).toContain('constructive3dSectionCap');
   expect(duringCutMat!.customProgramCacheKey()).toContain('host-haze');
-  expect(duringCutMat!.customProgramCacheKey()).toContain('vim3d-section-cut');
+  expect(duringCutMat!.customProgramCacheKey()).toContain('constructive-3d-section-cut');
 
   // Host edits to the shared material propagate to the cloned cut material on the next render.
   shared.color.setHex(0x00ff00);
@@ -656,8 +656,8 @@ test('patchMaterialShader preserves distinct default program cache keys for diff
     shader.fragmentShader += '\n// hook-b';
   };
 
-  const removeA = patchMaterialShader(matA, 'vim3d-gtao', () => {});
-  const removeB = patchMaterialShader(matB, 'vim3d-gtao', () => {});
+  const removeA = patchMaterialShader(matA, 'constructive-3d-gtao', () => {});
+  const removeB = patchMaterialShader(matB, 'constructive-3d-gtao', () => {});
 
   expect(matA.customProgramCacheKey()).not.toBe(matB.customProgramCacheKey());
   expect(matA.customProgramCacheKey()).toContain('hook-a');
@@ -680,9 +680,9 @@ test('createSectionCutPlugin deduplicates patchMaterialShader hooks like GTAO on
 
   // Frame 0: GTAO patches shared material first, then section cut clones it.
   const gtaoPatch = (shader: WebGLProgramParametersWithUniforms) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D vim3dAOMap;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D constructive3dAOMap;');
   };
-  const removeGtao = patchMaterialShader(shared, 'vim3d-gtao', gtaoPatch);
+  const removeGtao = patchMaterialShader(shared, 'constructive-3d-gtao', gtaoPatch);
 
   const section = createSectionCutPlugin({
     planes: [new Plane(new Vector3(0, -1, 0), 1.0)],
@@ -691,7 +691,7 @@ test('createSectionCutPlugin deduplicates patchMaterialShader hooks like GTAO on
   });
   const webgl = mockRenderer();
   let cutMat: Material | undefined;
-  const spy: Vim3DRenderPlugin = {
+  const spy: Constructive3DRenderPlugin = {
     name: 'spy',
     beforeScene() {
       cutMat = meshCut.material as Material;
@@ -703,20 +703,20 @@ test('createSectionCutPlugin deduplicates patchMaterialShader hooks like GTAO on
   expect(cutMat).not.toBe(shared);
   expect(meshCut.material).toBe(shared);
 
-  // Frame 1: GTAO sees shared (not clone) and re-sync keeps exactly one vim3dAOMap declaration.
-  patchMaterialShader(cutMat!, 'vim3d-gtao', gtaoPatch);
+  // Frame 1: GTAO sees shared (not clone) and re-sync keeps exactly one constructive3dAOMap declaration.
+  patchMaterialShader(cutMat!, 'constructive-3d-gtao', gtaoPatch);
   const shader1 = mockShader();
   cutMat!.onBeforeCompile(shader1, webgl);
-  expect((shader1.fragmentShader.match(/uniform sampler2D vim3dAOMap;/g) ?? []).length).toBe(1);
-  expect(shader1.fragmentShader).toContain('vim3dSectionCap');
+  expect((shader1.fragmentShader.match(/uniform sampler2D constructive3dAOMap;/g) ?? []).length).toBe(1);
+  expect(shader1.fragmentShader).toContain('constructive3dSectionCap');
 
   // Frame 2: Removing GTAO from shared removes it from the clone too while keeping section cut.
   removeGtao();
   frameRenderer.render(scene, camera);
   const shader2 = mockShader();
   cutMat!.onBeforeCompile(shader2, webgl);
-  expect(shader2.fragmentShader).not.toContain('vim3dAOMap');
-  expect(shader2.fragmentShader).toContain('vim3dSectionCap');
+  expect(shader2.fragmentShader).not.toContain('constructive3dAOMap');
+  expect(shader2.fragmentShader).toContain('constructive3dSectionCap');
 
   frameRenderer.dispose();
 });

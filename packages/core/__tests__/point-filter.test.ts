@@ -8,7 +8,7 @@ function value<T>(result: Result<T>): T {
 const filter = 'node /geo/filter geo:point-filter';
 const points = (input: unknown) => 'set points ' + JSON.stringify(input);
 const obstacle = (input: unknown) => 'set obstacle ' + JSON.stringify(input);
-const compile = (...lines: string[]) => value(compileScene({ path: 'point-filter.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'point-filter.c3d', text: lines.join('\n') }));
 const read = (frame: ReturnType<typeof evaluateFrame>) =>
   value(frame).contexts.geo.find(node => node.path === '/geo/filter').outputs.points;
 

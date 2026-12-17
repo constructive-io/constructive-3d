@@ -1,4 +1,4 @@
-# @vim3d/cli
+# constructive-3d
 
 ## Photo-to-scene prototype
 
@@ -39,7 +39,7 @@ Each authored ray is inspected against the DEM and modeled building footprints
 and the CLI reports sampled hits and gaps. In the beam-on and wide views,
 solid red markers denote sampled hits; outlined markers denote the nearest
 positive sampled gap under 10 m for a ray. Use the renderer-independent
-`aimForClearance` and `inspectBeam` exports of `@vim3d/core` for other scenes.
+`aimForClearance` and `inspectBeam` exports of `@constructive-3d/core` for other scenes.
 
 ### Basic photo reconstruction
 
@@ -48,12 +48,12 @@ building footprints. Supply an HTTP(S) building source that supports byte
 ranges and run with Chrome installed:
 
 ```sh
-vim3d-cli photo input.jpg \
+constructive-3d photo input.jpg \
   --source https://example.com/data/buildings.pmtiles --out preview
 ```
 
-The output directory contains a reusable Vim3D massing scene with the refined
-camera (`photo.vim3d`) and three PNGs:
+The output directory contains a reusable Constructive3D massing scene with the refined
+camera (`photo.c3d`) and three PNGs:
 
 - `shot-1.png`: the photo projected onto the geometry from the refined pose.
 - `shot-2.png`: the same projection viewed from a camera moved sideways and up.
@@ -81,7 +81,7 @@ skyline is obscured or inaccurate. Objects missing from the map do not gain
 The photo and moved-camera frusta across the pose search are enclosed in a
 geographic bounding box (400 m forward depth per view by default, adjustable
 with `--range`). The readers in
-`@vim3d/tiles` use a FlatGeobuf packed R-tree or a PMTiles quadtree/zoom
+`@constructive-3d/tiles` use a FlatGeobuf packed R-tree or a PMTiles quadtree/zoom
 directory and HTTP range requests; they never download the entire archive.
 PMTiles reads only the overlapping tiles at `--zoom` (default 15, reduced when
 needed to fit the tile budget and clamped by the archive), decoding
@@ -104,17 +104,17 @@ it does not load 3D Tiles or implement interactive refinement.
 
 ## Scene commands
 
-Use `vim3d-cli` from the npm package `@vim3d/cli` to check, evaluate, render
-and view Vim3D scenes:
+Use `constructive-3d` to check, evaluate, render
+and view Constructive3D scenes:
 
 ```sh
-npx --package @vim3d/cli vim3d-cli check path/to/scene.vim3d
-npx --package @vim3d/cli vim3d-cli eval path/to/scene.vim3d --frame 12
-npx --package @vim3d/cli vim3d-cli eval path/to/scene.vim3d --frames 0:12 -o frames.json
-npx --package @vim3d/cli vim3d-cli render path/to/scene.vim3d --t 0,0.25,0.5,1 --out shots
-npx --package @vim3d/cli vim3d-cli render path/to/scene.vim3d --frames 0-240 --out frames
-npx --package @vim3d/cli vim3d-cli view path/to/scene.vim3d
-npx --package @vim3d/cli vim3d-cli view path/to/scene.vim3d --blocks --tex caption.tex
+npx constructive-3d check path/to/scene.c3d
+npx constructive-3d eval path/to/scene.c3d --frame 12
+npx constructive-3d eval path/to/scene.c3d --frames 0:12 -o frames.json
+npx constructive-3d render path/to/scene.c3d --t 0,0.25,0.5,1 --out shots
+npx constructive-3d render path/to/scene.c3d --frames 0-240 --out frames
+npx constructive-3d view path/to/scene.c3d
+npx constructive-3d view path/to/scene.c3d --blocks --tex caption.tex
 ```
 
 `check` compiles the scene without evaluating frames and is silent on success.
@@ -132,7 +132,7 @@ stderr and exit with a nonzero status.
 ## tile
 
 ```sh
-vim3d-cli tile input.geojson --out ./tiles --origin 40,-75,0
+constructive-3d tile input.geojson --out ./tiles --origin 40,-75,0
 ```
 
 Convert a local WGS84 GeoJSON FeatureCollection into a v1 tileset. Point
@@ -173,8 +173,8 @@ Relative texture images load from the scene file's directory or its subdirectori
 `view` serves the scene on `http://127.0.0.1:3000/` and opens it in your
 browser. By default it plays in the Three.js viewer (space plays and pauses,
 arrow keys step frames). `--blocks` renders it inside a Blocks page instead:
-a `latex2js:Tex` caption above a `vim3d:Scene` block, with the latex2react and
-@vim3d/react registry layers composed over the Blocks renderer, as in the
+a `latex2js:Tex` caption above a `constructive-3d:Scene` block, with the latex2react and
+@constructive-3d/react registry layers composed over the Blocks renderer, as in the
 interactive-paper example. `--tex FILE` replaces the default caption with the
 file's TeX. The page reloads when the scene, its includes or the TeX file
 change.
@@ -192,9 +192,9 @@ Ctrl+C to stop the server.
 ### A project's own asset packages
 
 ```sh
-vim3d-cli check scene.vim3d --use ./crates.mjs
-vim3d-cli view scene.vim3d --use ./crates.mjs
-vim3d-cli render scene.vim3d --use ./crates.mjs --frames 0-0 --out out
+constructive-3d check scene.c3d --use ./crates.mjs
+constructive-3d view scene.c3d --use ./crates.mjs
+constructive-3d render scene.c3d --use ./crates.mjs --frames 0-0 --out out
 ```
 
 `--use <module.mjs>` adds node types of your own to `check`, `eval`, `render` and `view`, over the asset
@@ -202,7 +202,7 @@ packages the tool has built in. Give it more than once for more than one package
 other in the order given.
 
 The module's default export is a function `(base, tools) => contexts`. `base` is the contexts there are, and
-`tools` is `{ core, kit }`: `@vim3d/core` and [`@vim3d/kit`](../kit/README.md), which every asset package is
+`tools` is `{ core, kit }`: `@constructive-3d/core` and [`@constructive-3d/kit`](../kit/README.md), which every asset package is
 written with. Because the module is given them, it imports nothing, and the same file runs in the tool and
 in the browser:
 
@@ -231,7 +231,7 @@ line. `--use` needs the Three.js viewer (not `--blocks`). [`starter/own`](../../
 ### Streamed geometry in the Three.js viewer
 
 ```sh
-vim3d-cli view scene.vim3d --builders ./builders.mjs
+constructive-3d view scene.c3d --builders ./builders.mjs
 ```
 
 The trusted host module must be a self-contained ES module (bundle any

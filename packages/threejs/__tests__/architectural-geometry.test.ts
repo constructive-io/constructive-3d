@@ -1,14 +1,14 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Group, Mesh, Vector3 } from 'three';
 
-import { Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
 
-const compile = (text: string) => value(compileScene({ path: 'architecture.vim3d', text }));
+const compile = (text: string) => value(compileScene({ path: 'architecture.c3d', text }));
 
 test.each([
   ['gable 4 6 2 0.5', [-2.5, 0, -3.5], [2.5, 2, 3.5], [[0, 2, -3.5], [0, 2, 3.5]], [0, 0.5, 0], 24],
@@ -17,7 +17,7 @@ test.each([
   ['hip 4 4 2 0.5', [-2.5, 0, -2.5], [2.5, 2, 2.5], [[0, 2, 0]], [0, 0.5, 0], 18],
   ['baywindow 4 1 2 45', [-2, 0, 0], [2, 2, 1], [[-1, 2, 1], [1, 2, 1]], [0, 1, 0.5], 36],
 ] as const)('renders %s with the specified bounds and outward triangles', (command, min, max, corners, inside, count) => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(compile('add ' + command), 0)));
   const mesh = adapter.getObject('/obj/geo1') as Mesh;
   expect(mesh).toBeInstanceOf(Mesh);
@@ -49,7 +49,7 @@ test.each([
 test.each(['gable', 'hip', 'baywindow'])('reuses the procedural %s mesh until its arguments change', (primitive) => {
   const scene = compile(`add geo\nnode /geo/shape geo:${primitive}\nconnect /geo/shape/geometry /obj/geo1/geometry`);
   const changed = compile(`add geo\nnode /geo/shape geo:${primitive}\nset width 6\nconnect /geo/shape/geometry /obj/geo1/geometry`);
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const group = adapter.getObject('/obj/geo1') as Group;
   expect(group).toBeInstanceOf(Group);

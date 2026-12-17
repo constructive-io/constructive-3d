@@ -1,6 +1,6 @@
-# @vim3d/streets
+# @constructive-3d/streets
 
-The ground between buildings for [Vim3D](https://github.com/vim3d/vim3d) scenes: roads, curbs and sidewalks, lamp posts, signals, benches and the rest of a street's furniture, whole streets by kind, the junctions where they meet, and grids of blocks.
+The ground between buildings for [Constructive3D](https://github.com/constructive-io/constructive-3d) scenes: roads, curbs and sidewalks, lamp posts, signals, benches and the rest of a street's furniture, whole streets by kind, the junctions where they meet, and grids of blocks.
 
 Nothing here is a stored model. Each thing is a node that builds itself from a few numbers when the scene is read, and a street makes each of its parts once and draws it at every place it stands.
 
@@ -15,7 +15,7 @@ name street
 connect /geo/street/geometry /obj/street/geometry
 ```
 
-The kinds are `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `streetcar`, `alley` and `path`. A street runs along x with the middle of its road at z = 0. `road` and `walk` change its road and its sidewalks, `trees` how far apart its tree pits are, `cars` how many of its parking spaces are taken and `traffic` how busy its lanes are (each from 0 to 1), and `furniture` what stands along it; `definition` is a street written out whole. Each kind is pictured, with what it sets, in [the catalogue](https://github.com/vim3d/vim3d/blob/master/docs/streets/README.md).
+The kinds are `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `streetcar`, `alley` and `path`. A street runs along x with the middle of its road at z = 0. `road` and `walk` change its road and its sidewalks, `trees` how far apart its tree pits are, `cars` how many of its parking spaces are taken and `traffic` how busy its lanes are (each from 0 to 1), and `furniture` what stands along it; `definition` is a street written out whole. Each kind is pictured, with what it sets, in [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/streets/README.md).
 
 Besides `geometry` a street gives `lanterns` (the lit part of every lamp and signal, to make glow), `trees` (a place for a tree in every pit) and `lamps` (where every light is).
 
@@ -67,7 +67,7 @@ roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
 ```
 
-`geo:row` is `@vim3d/buildings`': a different house on every lot, its front to its street. `geo:copy` with `orient horizontal` stands any one thing on each lot instead.
+`geo:row` is `@constructive-3d/buildings`': a different house on every lot, its front to its street. `geo:copy` with `orient horizontal` stands any one thing on each lot instead.
 
 ## A road by its lanes
 
@@ -170,25 +170,25 @@ set furniture [{"type": "geo:pole", "props": {"kind": "wood"}, "every": 30, "sid
 
 A street parks cars along its curbs and drives them in its lanes (`cars` and `traffic`, each from 0 to 1), and runs
 trams in the lanes that have `tracks` or a `cable`. The vehicles themselves are
-[`@vim3d/vehicles`](../vehicles/README.md): `geo:car`, `geo:motorcycle` and `geo:tram`, each a node to stand where
+[`@constructive-3d/vehicles`](../vehicles/README.md): `geo:car`, `geo:motorcycle` and `geo:tram`, each a node to stand where
 you like. A street makes each kind once and draws it at every place one stands.
 
 ## People
 
 A street has people on its sidewalks (`people`, from 0 to 1): some walking one way or the other, some standing. With `time`, which an expression can drive (`expr /geo/street/time "$T"`), those who walk go along it in step and its traffic drives. With
-no sidewalk and no cars, a path, they walk on the road itself. Each is a `geo:person` from [`@vim3d/people`](../people/README.md); a few are made and each is drawn
+no sidewalk and no cars, a path, they walk on the road itself. Each is a `geo:person` from [`@constructive-3d/people`](../people/README.md); a few are made and each is drawn
 wherever one stands.
 
 ## Installing the nodes
 
 ```ts
-import { streets } from '@vim3d/streets';
+import { streets } from '@constructive-3d/streets';
 
 compileScene(source, { contexts: streets() });
 ```
 
 `streets()` adds the street's own nodes. For `geo:car`, `geo:motorcycle` and `geo:tram` as nodes of a scene, add
-`vehicles()` from `@vim3d/vehicles` too: `streets(vehicles())`. A street parks and drives them either way, and has
-people on its sidewalks whether or not `people()` from `@vim3d/people` is added.
+`vehicles()` from `@constructive-3d/vehicles` too: `streets(vehicles())`. A street parks and drives them either way, and has
+people on its sidewalks whether or not `people()` from `@constructive-3d/people` is added.
 
-`streets(base, { kinds })` adds to contexts a host already has, and takes streets of its own by name. The `vim3d-cli` and `vim3d-blender` commands have them installed. `streetParts` is the table the nodes are made from, and `streetCatalog()` describes everything as data.
+`streets(base, { kinds })` adds to contexts a host already has, and takes streets of its own by name. The `constructive-3d` and `constructive-3d-blender` commands have them installed. `streetParts` is the table the nodes are made from, and `streetCatalog()` describes everything as data.

@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze } from '@vim3d/core';
+import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze } from '@constructive-3d/core';
 
 import { type PatternCatalog, patternCatalog } from './catalog.js';
 import { cloudKinds } from './cloud-kinds.js';
@@ -10,7 +10,7 @@ import { waterNodeTypes } from './water.js';
 import { type WaterKinds, waterKinds } from './water-kinds.js';
 import { wear } from './wear.js';
 
-export const name = '@vim3d/patterns';
+export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
 export { cloudDefaults, cloudHeights, cloudHorizons } from './clouds.js';

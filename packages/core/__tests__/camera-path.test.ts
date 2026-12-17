@@ -8,7 +8,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const scene = (text: string) => compileScene({ path: 'camera.vim3d', text });
+const scene = (text: string) => compileScene({ path: 'camera.c3d', text });
 const setup = [
   'begin', '0 0 0', '2 0 0', '2 0 0', '2 3 0', 'end', 'name Rail', 'scale 1.5 1 1',
   'add camera', 'name Tour', 'add null', 'name Rig', 'scale -2 3 4', 'parent Tour Rig',
@@ -59,7 +59,7 @@ test.each([
 });
 
 test('compiles the inline path example', () => {
-  const path = resolve(__dirname, '../../../docs/examples/camera-path.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/camera-path.c3d');
   const compiled = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   expect(compiled.view?.camera).toBe('/obj/Tour');
   expect(value(evaluateFrame(compiled, 240)).cameras[1].camera?.position).toEqual([12, 1.7, 0]);

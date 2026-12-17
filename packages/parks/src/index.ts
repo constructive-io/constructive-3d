@@ -1,9 +1,9 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@vim3d/core';
-import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@vim3d/kit';
+import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { parkParts } from './parts.js';
 
-export const name = '@vim3d/parks';
+export const name = '@constructive-3d/parks';
 export { type CatalogPark, parkCatalog, parkCatalogMarkdown, type ParkPicture, type ParksCatalog } from './catalog.js';
 export {
   fountain, fountainChoices, fountainColors, fountainKinds, monument, monumentChoices, monumentColors, monumentKinds, playground, playgroundChoices, playgroundColors, playgroundKinds,

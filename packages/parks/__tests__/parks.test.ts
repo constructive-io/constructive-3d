@@ -1,16 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
-import { type Made } from '@vim3d/kit';
-import { patterns, withSkies } from '@vim3d/patterns';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { type Made } from '@constructive-3d/kit';
+import { patterns, withSkies } from '@constructive-3d/patterns';
 
 import { parkCatalog, parkCatalogMarkdown, parkNodeTypes, parkParts, parks } from '../dist/index.js';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/parks';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/parks')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/parks';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/parks')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 const contexts = parks(patterns());
@@ -18,9 +16,9 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text }, { contexts, readFile: withSkies() })), 0));
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text }, { contexts, readFile: withSkies() })), 0));
 const refused = (text: string) => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
   if ('diagnostics' in compiled) return compiled.diagnostics[0];
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0] : undefined;
@@ -60,7 +58,7 @@ test('play: swings by the seat and by how far they have swung, slides by their h
   const still = make('geo:swings', { color: '#ff0000' }), swung = make('geo:swings', { color: '#ff0000', swing: 40 });
   expect(span(swung, 2)[1]).toBeGreaterThan(span(still, 2)[1] + 0.3);
   expect(parkNodeTypes().find(node => node.type === 'geo:swings')!.inputs).toEqual([{ name: 'swing', type: 'number' }]);
-  const scene = value(compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\nnode /geo/s geo:swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/s geo:swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
   const at = (frame: number) => JSON.stringify(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry);
   expect(at(0)).not.toBe(at(8));
   expect(triangles(make('geo:swings', { seat: 'bucket' }))).toBeGreaterThan(triangles(make('geo:swings')));
@@ -136,14 +134,14 @@ test('squares: a fountain gives its stone and water apart, a monument carries a 
 });
 
 test('in a scene: a kind by name, a definition, a host\'s kind, and what is wrong as an invalid-park error', () => {
-  const made = build('vim3d 2\nnode /geo/a geo:fountain\nset kind tiered\nnode /geo/b geo:monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
+  const made = build('c3d 2\nnode /geo/a geo:fountain\nset kind tiered\nnode /geo/b geo:monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
   const [fountain, monument] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made; water?: Made });
   expect(triangles(fountain.water!)).toBeGreaterThan(40);
   // A figure that waves reaches a little above its own height.
   expect(Math.abs(span(monument.geometry, 1)[1] - 40)).toBeLessThan(1);
-  expect(refused('vim3d 2\nnode /geo/s geo:slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
+  expect(refused('c3d 2\nnode /geo/s geo:slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
   const mine = parks([], { kinds: { 'geo:fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } });
-  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\nnode /geo/p geo:fountain\nset kind pond\n' }, { contexts: mine })), 0));
+  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/p geo:fountain\nset kind pond\n' }, { contexts: mine })), 0));
   expect(span(pond.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-8, 8].map(x => expect.closeTo(x, 6)));
 });
 
@@ -152,7 +150,7 @@ describe('the catalogue', () => {
   const pictures = catalog.parts.flatMap(one => one.pictures);
 
   test('the page is what the package writes, and every picture it shows is there', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
     expect(page).toBe(parkCatalogMarkdown(catalog));
     const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));

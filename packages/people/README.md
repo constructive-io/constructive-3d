@@ -1,6 +1,6 @@
-# @vim3d/people
+# @constructive-3d/people
 
-People for Vim3D scenes. A person is one node, `geo:person`, built from a kind and a few numbers when the scene is
+People for Constructive3D scenes. A person is one node, `geo:person`, built from a kind and a few numbers when the scene is
 read: nothing is a stored model.
 
     node /geo/someone geo:person
@@ -23,13 +23,13 @@ Every kind and every choice, with pictures, is in [the catalogue](../../docs/peo
 ## In a program
 
 ```ts
-import { compileScene } from '@vim3d/core';
-import { people } from '@vim3d/people';
+import { compileScene } from '@constructive-3d/core';
+import { people } from '@constructive-3d/people';
 
 const scene = compileScene(source, { contexts: people() });
 ```
 
-`people(base)` adds the node to contexts another package made, so packages are stacked. The Vim3D command-line tool
+`people(base)` adds the node to contexts another package made, so packages are stacked. The Constructive3D command-line tool
 has it built in. A setting a person cannot take is an `invalid-person` error that names the node.
 
 `personParts` is the same as data (kinds, numbers, choices, colours, and the function that makes it), `poses` is the
@@ -38,5 +38,5 @@ wants to draw or move the parts itself.
 
 ## Where they came from
 
-The figure was first written for [vim3d-sf-starter](https://github.com/san-francisco-data/vim3d-sf-starter) and
-carried over here as a node by its author. Like the rest of Vim3D it is BSD-3-Clause.
+The figure was first written for [the San Francisco starter](../../readme.md#credits) and
+carried over here as a node by its author. Like the rest of Constructive3D it is BSD-3-Clause.

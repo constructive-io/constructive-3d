@@ -1,23 +1,23 @@
 import {
   type CompiledScene, type CompileOptions,   compileScene, type Diagnostic, type FrameSnapshot,
   type Result, type SceneSource,
-} from '@vim3d/core';
+} from '@constructive-3d/core';
 import {
-  type FrameRenderer, mountVim3DOverlay, type ViewControlsOptions, type ViewState, Vim3DCommandPalette, type Vim3DOverlay,
-  Vim3DPlayer, Vim3DViewControls,
-} from '@vim3d/threejs';
+  type FrameRenderer, mountConstructive3DOverlay, type ViewControlsOptions, type ViewState, Constructive3DCommandPalette, type Constructive3DOverlay,
+  Constructive3DPlayer, Constructive3DViewControls,
+} from '@constructive-3d/threejs';
 import {
   createElement, type CSSProperties,
   forwardRef, useEffect, useImperativeHandle, useRef, } from 'react';
 import { Color, type ColorRepresentation, type Scene,WebGLRenderer } from 'three';
 
-export interface Vim3DRenderTarget extends FrameRenderer {
+export interface Constructive3DRenderTarget extends FrameRenderer {
   setSize(width: number, height: number, updateStyle?: boolean): void;
   setPixelRatio?(ratio: number): void;
   dispose(): void;
 }
 
-export type Vim3DViewerControls = Pick<ViewControlsOptions,
+export type Constructive3DViewerControls = Pick<ViewControlsOptions,
   'orbit' | 'pan' | 'zoom' | 'fly' | 'frame' | 'reset' | 'bindings' | 'preset' | 'keymap'> & {
   /** Draws the mode line, `:` palette, right-click menu and `?` key sheet over the viewer. */
   readonly overlay?: boolean;
@@ -34,41 +34,41 @@ interface ViewerPresentationProps {
   pixelRatio?: number;
   camera?: string;
   backgroundColor?: ColorRepresentation;
-  controls?: boolean | Vim3DViewerControls;
+  controls?: boolean | Constructive3DViewerControls;
   className?: string;
   style?: CSSProperties;
-  createRenderer?: (canvas: HTMLCanvasElement) => Vim3DRenderTarget;
+  createRenderer?: (canvas: HTMLCanvasElement) => Constructive3DRenderTarget;
   onCompile?: (result: Result<CompiledScene>) => void;
   onDiagnostics?: (diagnostics: readonly Diagnostic[]) => void;
   onError?: (error: Error) => void;
   onFrame?: (snapshot: FrameSnapshot) => void;
-  onReady?: (player: Vim3DPlayer) => void;
+  onReady?: (player: Constructive3DPlayer) => void;
 }
 
-export interface Vim3DViewerProps extends ViewerPresentationProps {
+export interface Constructive3DViewerProps extends ViewerPresentationProps {
   source: string | SceneSource;
   compileOptions?: CompileOptions;
   compiledScene?: never;
 }
 
-export interface Vim3DCompiledViewerProps extends ViewerPresentationProps {
+export interface Constructive3DCompiledViewerProps extends ViewerPresentationProps {
   source?: never;
   compileOptions?: never;
   compiledScene: CompiledScene;
 }
 
-type ViewerProps = Vim3DViewerProps | Vim3DCompiledViewerProps;
+type ViewerProps = Constructive3DViewerProps | Constructive3DCompiledViewerProps;
 
-export interface Vim3DViewerHandle {
+export interface Constructive3DViewerHandle {
   play(): void;
   pause(): void;
   stop(): Result<FrameSnapshot> | undefined;
   seek(frame: number): Result<FrameSnapshot> | undefined;
   step(delta?: number): Result<FrameSnapshot> | undefined;
   getFrame(): number | undefined;
-  getPlayer(): Vim3DPlayer | undefined;
+  getPlayer(): Constructive3DPlayer | undefined;
   getScene(): Scene | undefined;
-  getControls(): Vim3DViewControls | undefined;
+  getControls(): Constructive3DViewControls | undefined;
 }
 
 function playback(props: ViewerProps, scene: CompiledScene) {
@@ -84,7 +84,7 @@ function playback(props: ViewerProps, scene: CompiledScene) {
 function controlsKey(controls: ViewerProps['controls']): string {
   if (controls === false) return '';
   const { orbit, pan, zoom, fly, frame, reset, bindings, preset, keymap, overlay } =
-    typeof controls === 'object' ? controls : {} as Vim3DViewerControls;
+    typeof controls === 'object' ? controls : {} as Constructive3DViewerControls;
   return JSON.stringify({ orbit, pan, zoom, fly, frame, reset, bindings, preset, keymap, overlay });
 }
 
@@ -97,16 +97,16 @@ function attempt<T>(run: () => T, props: ViewerProps): T | undefined {
   }
 }
 
-export const Vim3DViewer = forwardRef<Vim3DViewerHandle, ViewerProps>(function Vim3DViewer(props, ref) {
+export const Constructive3DViewer = forwardRef<Constructive3DViewerHandle, ViewerProps>(function Constructive3DViewer(props, ref) {
   const container = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const current = useRef(props);
   const savedView = useRef<{ camera: string | undefined; view: ViewState }>(undefined);
-  const controller = useRef<{ player: Vim3DPlayer; controls?: Vim3DViewControls; sync(): void }>(null);
+  const controller = useRef<{ player: Constructive3DPlayer; controls?: Constructive3DViewControls; sync(): void }>(null);
   const { source, compileOptions, compiledScene, createRenderer, camera, width = 640, height = 360, className, style } = props;
 
   useImperativeHandle(ref, () => {
-    const call = <T>(run: (player: Vim3DPlayer) => T) => {
+    const call = <T>(run: (player: Constructive3DPlayer) => T) => {
       const player = controller.current?.player;
       return player && attempt(() => run(player), current.current);
     };
@@ -128,7 +128,7 @@ export const Vim3DViewer = forwardRef<Vim3DViewerHandle, ViewerProps>(function V
     const output = canvas.current;
     output.style.visibility = 'hidden';
     const result = compiledScene ? { value: compiledScene } : attempt(() => compileScene(
-      typeof source === 'string' ? { path: 'scene.vim3d', text: source } : source, compileOptions,
+      typeof source === 'string' ? { path: 'scene.c3d', text: source } : source, compileOptions,
     ), current.current);
     if (!result) return;
     if (!compiledScene) current.current.onCompile?.(result);
@@ -139,16 +139,16 @@ export const Vim3DViewer = forwardRef<Vim3DViewerHandle, ViewerProps>(function V
 
     const host = container.current;
     const scene = result.value;
-    let renderer: Vim3DRenderTarget | undefined;
-    let player: Vim3DPlayer | undefined;
+    let renderer: Constructive3DRenderTarget | undefined;
+    let player: Constructive3DPlayer | undefined;
     let resizeObserver: ResizeObserver | undefined;
     let listenToWindow = false;
     let rendered = false;
     let lastWidth = -1, lastHeight = -1, lastRatio = -1;
     let settings = playback(current.current, scene);
-    let navigation: Vim3DViewControls | undefined;
+    let navigation: Constructive3DViewControls | undefined;
     let navigationKey: string | undefined;
-    let ui: Vim3DOverlay | undefined;
+    let ui: Constructive3DOverlay | undefined;
 
     function navigate(): void {
       const key = controlsKey(current.current.controls);
@@ -159,9 +159,9 @@ export const Vim3DViewer = forwardRef<Vim3DViewerHandle, ViewerProps>(function V
       navigation?.reset();
       ui?.dispose();
       navigation?.dispose();
-      const { overlay, ...options } = key ? JSON.parse(key) as Vim3DViewerControls : {};
-      navigation = key ? new Vim3DViewControls(player, output, options) : undefined;
-      ui = navigation && overlay ? mountVim3DOverlay(host, navigation, new Vim3DCommandPalette({ controls: navigation })) : undefined;
+      const { overlay, ...options } = key ? JSON.parse(key) as Constructive3DViewerControls : {};
+      navigation = key ? new Constructive3DViewControls(player, output, options) : undefined;
+      ui = navigation && overlay ? mountConstructive3DOverlay(host, navigation, new Constructive3DCommandPalette({ controls: navigation })) : undefined;
       if (navigation && saved) navigation.setView(saved);
       navigationKey = key;
       if (controller.current?.player === player) controller.current.controls = navigation;
@@ -209,7 +209,7 @@ export const Vim3DViewer = forwardRef<Vim3DViewerHandle, ViewerProps>(function V
 
     try {
       renderer = createRenderer ? createRenderer(output) : new WebGLRenderer({ canvas: output, antialias: true });
-      player = new Vim3DPlayer(scene, {
+      player = new Constructive3DPlayer(scene, {
         renderer: renderer.getSize ? renderer : {
           render: renderer.render.bind(renderer),
           getSize: size => size.set(lastWidth, lastHeight),

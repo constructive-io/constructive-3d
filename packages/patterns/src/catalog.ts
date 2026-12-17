@@ -1,4 +1,4 @@
-import { type ContextValues, sceneValue, showcase } from '@vim3d/core';
+import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core';
 
 import { cloudKinds } from './cloud-kinds.js';
 import { cloudHeights } from './clouds.js';
@@ -83,7 +83,7 @@ const functions: PatternCatalog['functions'] = [
 /** A sky seen from the ground: someone standing in a field, looking up and ahead. */
 function skyPicture(name: string, shown: PatternShown, when = '15:30'): PatternPicture {
   const settings = Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('');
-  const scene = `vim3d 2
+  const scene = `c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
@@ -122,7 +122,7 @@ connect /geo/sky/geometry /obj/clouds/geometry
 function waterPicture(name: string, shown: PatternShown, across: number): PatternPicture {
   const settings = Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('');
   const eye = Math.max(1.5, across * 0.018);
-  const scene = `vim3d 2
+  const scene = `c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T16:30:00-07:00
@@ -171,7 +171,7 @@ name ${id}
 position ${at[0]} ${size[1] / 2} ${at[1]}
 connect /geo/${id}-wall/geometry /obj/${id}/geometry
 `;
-  const scene = `vim3d 2
+  const scene = `c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
@@ -248,16 +248,16 @@ function shownAs(one: PatternPicture, images: string): string {
 /** A definition without what the page says of it in words. */
 const definitionOf = (kind: CatalogPattern) => Object.fromEntries(Object.entries(kind.definition as PatternDefinition & Values).filter(([key]) => key !== 'about' && key !== 'notes'));
 
-/** The catalogue as a page of Markdown, with its pictures in the gallery (github.com/vim3d/gallery), or in `images`. */
-export function patternCatalogMarkdown(catalog: PatternCatalog, images = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/patterns'): string {
+/** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
+export function patternCatalogMarkdown(catalog: PatternCatalog, images = '../gallery/catalog/patterns'): string {
   let page = `# Patterns: the catalogue
 
-Every texture \`@vim3d/patterns\` knows by name: ${catalog.kinds.length} kinds. Each is a few expressions over a place on a
+Every texture \`@constructive-3d/patterns\` knows by name: ${catalog.kinds.length} kinds. Each is a few expressions over a place on a
 surface, baked to images, and \`geo:pattern\` puts one on a mesh. A scene can change a kind's numbers and colours,
 or write a pattern of its own in the same words.
 
 This page is written by the package from its own data (\`patternsCatalog()\`), so it lists what the code holds:
-\`node packages/patterns/scripts/catalog.mjs\` writes it again, and \`--render\` makes the pictures. What a
+\`node packages/patterns/scripts/catalog.mts\` writes it again, and \`--render\` makes the pictures. What a
 definition can hold is in the specification under [Patterns](../SPEC.md#patterns).
 
 - [Kinds](#kinds): ${catalog.kinds.map(kind => `[\`${kind.name}\`](#${kind.name})`).join(', ')}
@@ -395,15 +395,15 @@ A sky by name is the weather in one line: how strong the sun is, how thick the a
 
     world origin 37.7749 -122.4194 10
     world datetime 2026-06-18T16:30:00-07:00
-    include skies/broken.vim3d
+    include skies/broken.c3d
 
 The time of day stays the scene's own, from \`world datetime\`, so every sky has its dawn, noon, dusk and night.
 
 Each sky is a small scene file, listed with it below: \`world\` lines for the sun, the light of the sky and the
-haze, then a \`geo:clouds\` node and an object for each layer of cloud. \`vim3d-cli\` and \`vim3d-blender\` know them by
+haze, then a \`geo:clouds\` node and an object for each layer of cloud. \`constructive-3d\` and \`constructive-3d-blender\` know them by
 name, so the file need not be there. To change a sky, write \`world\` lines after the include (the last one of a
 kind wins), set its clouds (they are \`/geo/sky-NAME\`, or \`/geo/sky-NAME-1\` and \`-2\` where there are two layers),
-or copy its file beside your scene as \`skies/NAME.vim3d\` and edit it: a file that is there is used first.
+or copy its file beside your scene as \`skies/NAME.c3d\` and edit it: a file that is there is used first.
 
 | Sky | Sun | Light of the sky | Haze | Cloud |
 | --- | ---: | ---: | --- | --- |
@@ -413,7 +413,7 @@ its coverage.
 
 `;
   for (const sky of catalog.skies) {
-    const lines = sky.text.replace(/^vim3d 2\n/, '').trimEnd().split('\n');
+    const lines = sky.text.replace(/^c3d 2\n/, '').trimEnd().split('\n');
     page += `### Sky: \`${sky.name}\`\n\n![${sky.name}](${images}/${sky.picture.name}.jpg)\n\n${sky.about} [\`${sky.file}\`](${sky.file}):\n\n${lines.map(line => '    ' + line).join('\n')}\n\n`;
   }
   page += `### At other times of day\n\n${catalog.skiesByDay.map(one => `![${one.shown[0].label}](${images}/${one.name}.jpg)\n`).join('\n')}`;

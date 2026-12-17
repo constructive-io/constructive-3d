@@ -1,17 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
-import { type Made } from '@vim3d/kit';
-import { patterns, withSkies } from '@vim3d/patterns';
-import { vehicles } from '@vim3d/vehicles';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { type Made } from '@constructive-3d/kit';
+import { patterns, withSkies } from '@constructive-3d/patterns';
+import { vehicles } from '@constructive-3d/vehicles';
 
 import { bridgeBuilt, bridgeChoices, bridgeKinds, structureCatalog, structureCatalogMarkdown, structureNodeTypes, structureParts, structures, viaductBuilt, viaductChoices, viaductKinds } from '../dist/index.js';
 
-// Pictures are in the gallery (github.com/vim3d/gallery). Where a checkout of it is at hand ($VIM3D_GALLERY, or a
-// folder named gallery beside this repository) each picture the page shows is looked for in it; CI has one.
-const pictureBase = 'https://raw.githubusercontent.com/vim3d/gallery/main/catalog/structures';
-const gallery = [process.env.VIM3D_GALLERY, resolve(__dirname, '../../../../gallery')].map(dir => dir && resolve(dir, 'catalog/structures')).find(dir => dir && existsSync(dir));
+const pictureBase = '../gallery/catalog/structures';
+const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/structures')).find(dir => dir && existsSync(dir));
 const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown.filter(link => !existsSync(resolve(gallery, link.slice(pictureBase.length + 1)))) : []);
 
 const contexts = structures(vehicles(patterns()));
@@ -19,9 +17,9 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text }, { contexts, readFile: withSkies() })), 0));
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text }, { contexts, readFile: withSkies() })), 0));
 const refused = (text: string) => {
-  const compiled = compileScene({ path: '/s/s.vim3d', text }, { contexts });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
   if ('diagnostics' in compiled) return compiled.diagnostics[0];
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0] : undefined;
@@ -103,17 +101,17 @@ test('a viaduct: on piers or arches, with a road, tracks or a path, as long and 
 });
 
 test('in a scene: a kind by name, a definition, far as levels of detail, and what is wrong as an invalid-structure error', () => {
-  const made = build('vim3d 2\nnode /geo/b geo:bridge\nset kind footbridge\nset span 40\nnode /geo/v geo:viaduct\nset far 300\nnode /geo/d geo:bridge\nset definition {"from": "suspension", "numbers": {"span": 240, "tower": 40}, "choices": {"deck": "truss"}}\n');
+  const made = build('c3d 2\nnode /geo/b geo:bridge\nset kind footbridge\nset span 40\nnode /geo/v geo:viaduct\nset far 300\nnode /geo/d geo:bridge\nset definition {"from": "suspension", "numbers": {"span": 240, "tower": 40}, "choices": {"deck": "truss"}}\n');
   const [bridge, defined, viaduct] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made & { kind?: string; levels?: { distance: number; geometry: Made }[] }; lamps?: { points: unknown[] } });
   expect(span(bridge.geometry, 0)).toEqual([-36, 36]);
   expect(bridge.lamps!.points).toHaveLength(4);
   expect(viaduct.geometry.kind).toBe('lod');
   expect(viaduct.geometry.levels!.map(level => level.distance)).toEqual([0, 300]);
   expect(span(defined.geometry, 0)).toEqual([-250, 250]);
-  expect(refused('vim3d 2\nnode /geo/b geo:bridge\nset tower 1\n')).toMatchObject({ code: 'invalid-structure', message: expect.stringContaining('/geo/b: tower must be') });
+  expect(refused('c3d 2\nnode /geo/b geo:bridge\nset tower 1\n')).toMatchObject({ code: 'invalid-structure', message: expect.stringContaining('/geo/b: tower must be') });
   // A host's own kinds are kinds like the rest.
   const mine = structures([], { kinds: { 'geo:bridge': { creek: { from: 'footbridge', numbers: { span: 30 } } } } });
-  const creek = value(evaluateFrame(value(compileScene({ path: '/s/s.vim3d', text: 'vim3d 2\nnode /geo/b geo:bridge\nset kind creek\n' }, { contexts: mine })), 0));
+  const creek = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/b geo:bridge\nset kind creek\n' }, { contexts: mine })), 0));
   expect(span(creek.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-31, 31]);
 });
 
@@ -122,7 +120,7 @@ describe('the catalogue', () => {
   const pictures = catalog.parts.flatMap(one => one.pictures);
 
   test('the page is what the package writes, and every picture it shows is there', () => {
-    // Out of step? `node scripts/catalog.mjs` writes it again.
+    // Out of step? `node scripts/catalog.mts` writes it again.
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
     expect(page).toBe(structureCatalogMarkdown(catalog));
     const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));

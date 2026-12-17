@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { buildings, litDefaults, litGlass, litNotes } from '../dist/index.js';
 
@@ -8,7 +8,7 @@ const triangles = (mesh: Mesh): number => mesh.indices.length / 3;
 
 /** The outputs of the nodes of a scene, by path, or the first thing wrong with it. */
 function built(text: string): Record<string, Record<string, unknown>> | string {
-  const compiled = compileScene({ path: '/s/s.vim3d', text: `vim3d 2\n${text}` }, { contexts: buildings() });
+  const compiled = compileScene({ path: '/s/s.c3d', text: `c3d 2\n${text}` }, { contexts: buildings() });
   if ('diagnostics' in compiled) return compiled.diagnostics[0].message;
   const made = evaluateFrame(compiled.value, 0);
   if ('diagnostics' in made) return made.diagnostics[0].message;

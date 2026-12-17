@@ -1,4 +1,4 @@
-import { geodeticToScene } from '@vim3d/core';
+import { geodeticToScene } from '@constructive-3d/core';
 
 import type { FeatureCollection, MeshGeometry, Position } from '../dist/index.js';
 import { toSceneFills, toScenePoints, toSceneRibbons } from '../dist/index.js';

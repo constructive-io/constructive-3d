@@ -1,4 +1,4 @@
-export const name = '@vim3d/core';
+export const name = '@constructive-3d/core';
 export { architecturalPositions } from './architectural-geometry.js';
 export { arithmetic, type Formula, formula } from './arithmetic.js';
 export { aimForClearance, type AimForClearanceOptions, type AimForClearanceResult, type BeamFootprint, beamHeight,

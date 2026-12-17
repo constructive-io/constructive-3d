@@ -1,4 +1,4 @@
-import { expand, type ExpandedLine } from '@vim3d/parser';
+import { expand, type ExpandedLine } from '@constructive-3d/parser';
 
 import { architecturalDefaults, architecturalGeometry, isArchitecturalPrimitive } from './architectural-geometry.js';
 import { boundaryMode, cyclic, loadTable, validSegment } from './channels.js';

@@ -6,7 +6,7 @@ import {
   Float32BufferAttribute, RingGeometry, ShapeUtils, SphereGeometry, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4,
 } from 'three';
 
-import { architecturalPositions, type GeometrySnapshot } from '@vim3d/core';
+import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -69,7 +69,7 @@ export function createGeometry({ primitive, args, vertices }: GeometrySnapshot):
       }
       return geometry;
     }
-    default: throw new Error('Unsupported Vim3D geometry: ' + primitive);
+    default: throw new Error('Unsupported Constructive3D geometry: ' + primitive);
   }
 }
 
@@ -103,7 +103,7 @@ function imageTexture(image: { width: number; height: number; pixels: number[]; 
     texture.magFilter = LinearFilter;
     if (image.repeat === true) texture.wrapS = texture.wrapT = RepeatWrapping;
     // Marked, so that an exporter can tell an image the scene made from a texture loaded by name.
-    texture.userData.vim3dImage = true;
+    texture.userData.constructive3dImage = true;
     texture.needsUpdate = true;
     imageTextures.set(image, texture);
   }
@@ -133,7 +133,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     } else if (typeof roughness === 'number' && 'roughness' in own) {
       // Or one roughness for the whole of it, in place of the object's: water says how sharply it mirrors.
       (own as unknown as { roughness: number }).roughness = Math.min(1, Math.max(0, roughness));
-      own.userData.vim3dRoughness = true;
+      own.userData.constructive3dRoughness = true;
     }
     own.alphaTest = 0.5;
     own.side = DoubleSide;
@@ -203,14 +203,14 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     map.minFilter = LinearMipmapLinearFilter;
     map.magFilter = LinearFilter;
     if (image.repeat === true) map.wrapS = map.wrapT = RepeatWrapping;
-    map.userData.vim3dImage = true;
+    map.userData.constructive3dImage = true;
     map.needsUpdate = true;
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
-    material.userData.vim3dSky = true;
+    material.userData.constructive3dSky = true;
     skyMaterials.set(image, material);
   }
   const mesh = new Mesh(geometry, material);
@@ -218,7 +218,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   mesh.frustumCulled = false;
   mesh.renderOrder = -1e9;
   mesh.onBeforeRender = (_renderer, scene) => {
-    const sky = scene.userData.vim3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
+    const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
     uniforms.transformSky.value = sky?.transform === true;

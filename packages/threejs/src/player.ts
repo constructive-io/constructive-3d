@@ -1,11 +1,11 @@
 import { type CompiledScene, type Diagnostic, evaluateFrame, type FrameSnapshot,
-  type LiveChannelInput, type Result } from '@vim3d/core';
+  type LiveChannelInput, type Result } from '@constructive-3d/core';
 import { type Camera, OrthographicCamera, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
 
 import { isometricTarget } from './isometric.js';
-import { pluginsNeedPipeline, pluginsNeedReversedDepth, type Vim3DRenderPlugin } from './plugins.js';
-import { type FrameRenderer, type PresentationOptions, Vim3DPresentation } from './presentation.js';
-import { Vim3DThreeScene } from './scene.js';
+import { pluginsNeedPipeline, pluginsNeedReversedDepth, type Constructive3DRenderPlugin } from './plugins.js';
+import { type FrameRenderer, type PresentationOptions, Constructive3DPresentation } from './presentation.js';
+import { Constructive3DThreeScene } from './scene.js';
 import type { TextureLoaderFunction } from './textures.js';
 import type { EnvironmentLoader } from './world.js';
 
@@ -52,10 +52,10 @@ function assertFps(fps: number): void {
   if (!Number.isFinite(fps) || fps <= 0) throw new RangeError('Playback FPS must be finite and positive');
 }
 
-export class Vim3DPlayer {
-  readonly adapter: Vim3DThreeScene;
+export class Constructive3DPlayer {
+  readonly adapter: Constructive3DThreeScene;
   readonly renderer: FrameRenderer;
-  private readonly presentation: Vim3DPresentation;
+  private readonly presentation: Constructive3DPresentation;
   private readonly ownedRenderer?: WebGLRenderer;
   private readonly scheduler: FrameScheduler;
   private readonly rendererSize = new Vector2();
@@ -79,7 +79,7 @@ export class Vim3DPlayer {
     assertFps(this.fps);
     this.loop = options.loop ?? false;
     const redraw = () => { if (!this.disposed) this.redraw(); };
-    this.adapter = new Vim3DThreeScene({ loadTexture: options.loadTexture, loadEnvironment: options.loadEnvironment,
+    this.adapter = new Constructive3DThreeScene({ loadTexture: options.loadTexture, loadEnvironment: options.loadEnvironment,
       onEnvironmentChange: redraw, onMediaChange: redraw });
     this.scheduler = options.scheduler ?? browserScheduler;
     if (!options.renderer) {
@@ -94,7 +94,7 @@ export class Vim3DPlayer {
       });
     }
     this.renderer = options.renderer ?? this.ownedRenderer;
-    this.presentation = new Vim3DPresentation(this.adapter, this.renderer, options);
+    this.presentation = new Constructive3DPresentation(this.adapter, this.renderer, options);
     for (const [name, provider] of Object.entries(options.liveChannels ?? {})) {
       this.liveChannels.set(name, provider);
     }
@@ -184,7 +184,7 @@ export class Vim3DPlayer {
   }
 
   /** Registers a render plugin on this player's presentation pipeline. Returns an unsubscribe function. */
-  addPlugin(plugin: Vim3DRenderPlugin): () => void {
+  addPlugin(plugin: Constructive3DRenderPlugin): () => void {
     this.assertActive();
     return this.presentation.addPlugin(plugin);
   }
@@ -251,7 +251,7 @@ export class Vim3DPlayer {
   }
 
   private assertActive(): void {
-    if (this.disposed) throw new Error('Vim3D player has been disposed');
+    if (this.disposed) throw new Error('Constructive3D player has been disposed');
   }
 
   private boundFrame(frame: number): number {

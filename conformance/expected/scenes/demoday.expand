@@ -24,8 +24,8 @@ scenes/demoday:26	position	-16.000000	10.000000	-16.000000
 scenes/demoday:27	camera	lookat	0.000000	1.000000	0.000000
 scenes/demoday:28	up	0.000000	1.000000	0.000000
 scenes/demoday:29	matrix	1.000000	0.000000	0.000000	0.000000	0.000000	1.000000	0.000000	0.000000	0.000000	0.000000	1.000000	0.000000	0.000000	0.000000	0.000000	1.000000
-scenes/demoday:33	file	objects/vim3d.obj
-scenes/demoday:34	name	vim3d
+scenes/demoday:33	file	objects/constructive-3d.obj
+scenes/demoday:34	name	constructive-3d
 scenes/demoday:35	rotate	270	0	1	0
 scenes/demoday:37	file	objects/track.obj
 scenes/demoday:38	name	shape
@@ -70,7 +70,7 @@ scenes/demoday:84	path	l0	path
 scenes/demoday:85	ref	l0	tx	l0	diffr	10	0.00392156863	0
 scenes/demoday:86	ref	l0	ty	l0	diffg	10	0.00392156863	0
 scenes/demoday:87	ref	l0	tz	l0	diffb	10	0.00392156863	0
-scenes/demoday:89	register	vim3d	ambr	music	1	0.005
+scenes/demoday:89	register	constructive-3d	ambr	music	1	0.005
 scenes/demoday:91	display	none
 scenes/demoday:93	view	camera	camera3
 scenes/demoday:94	Vexplore

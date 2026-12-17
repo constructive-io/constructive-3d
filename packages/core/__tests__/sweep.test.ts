@@ -6,7 +6,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const evaluate = (...lines: string[]) => evaluateFrame(value(compileScene({
-  path: 'sweep.vim3d',
+  path: 'sweep.c3d',
   text: ['node /geo/sweep geo:sweep', ...lines].join('\n'),
 })), 0);
 const square = 'set profile [[-1,-1],[1,-1],[1,1],[-1,1]]';

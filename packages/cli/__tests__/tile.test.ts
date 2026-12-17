@@ -11,7 +11,7 @@ const run = (input: string, out: string) => spawnSync(process.execPath, [
 test.each([['--origin', '-33.86,151.21,0'], ['--origin=-33.86,151.21,0']])(
   'accepts a negative origin with %s',
   (...origin) => {
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-tiles-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-tiles-'));
     try {
       const input = join(dir, 'input.geojson');
       const out = join(dir, 'out');
@@ -30,7 +30,7 @@ test.each([['--origin', '-33.86,151.21,0'], ['--origin=-33.86,151.21,0']])(
 );
 
 test('tiles a local collection, sampling the overview and preserving whole features in bounded leaves', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vim3d-tiles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-tiles-'));
   try {
     const input = join(dir, 'input.geojson');
     const out = join(dir, 'out');
@@ -63,7 +63,7 @@ test('tiles a local collection, sampling the overview and preserving whole featu
 });
 
 test('rejects an unsplittable tile before creating the output directory', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vim3d-tiles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-tiles-'));
   try {
     const input = join(dir, 'input.geojson');
     const out = join(dir, 'out');
@@ -77,7 +77,7 @@ test('rejects an unsplittable tile before creating the output directory', () => 
 });
 
 test('skips null geometries and reports their count on stderr', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'vim3d-tiles-'));
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-tiles-'));
   try {
     const input = join(dir, 'input.geojson');
     const out = join(dir, 'out');

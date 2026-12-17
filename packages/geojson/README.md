@@ -1,4 +1,4 @@
-# @vim3d/geojson
+# @constructive-3d/geojson
 
 Fetch GeoJSON when a scene loads and resample it so heavy city and
 neighborhood boundaries stay light enough to render. The data is never bundled
@@ -6,7 +6,7 @@ or committed: the host fetches it at load time and decides whether to keep it.
 
 ```ts
 import * as THREE from 'three';
-import { loadGeoJSON, toSceneCurves } from '@vim3d/geojson';
+import { loadGeoJSON, toSceneCurves } from '@constructive-3d/geojson';
 
 const neighborhoods = await loadGeoJSON('https://example.com/neighborhoods.geojson', {
   maxPositions: 5000,
@@ -46,7 +46,7 @@ comes out of `maxPositions: 5000` with all 41 polygons kept.
   shared borders draw once:
   `toSceneCurves(borders(neighborhoods), origin)`.
 - `toSceneCurves(input, origin, { elevation })`: lines and polygon rings as
-  `curve` geometries in the Vim3D `world` frame around `origin` (x east, y up,
+  `curve` geometries in the Constructive3D `world` frame around `origin` (x east, y up,
   -z north), with each feature's `properties` and `id`.
 - `toScenePoints(input, origin, { elevation })`: every `Point` and
   `MultiPoint` position in the same frame, with its feature's `properties`
@@ -68,7 +68,7 @@ comes out of `maxPositions: 5000` with all 41 polygons kept.
 
 Pass `{ drape: { heightfield, spacing, offset, onMissing } }` to
 `toScenePoints`, `toSceneCurves`, or `toSceneRibbons`. Build
-`heightfield` with `new Heightfield(grid)` from `@vim3d/core`; the grid
+`heightfield` with `new Heightfield(grid)` from `@constructive-3d/core`; the grid
 must already be in the projected scene frame used by the GeoJSON
 conversion. Draping replaces projected Y (including input altitudes)
 with the sampled Y plus `offset` (default 0). `spacing` is the maximum

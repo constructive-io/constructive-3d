@@ -1,7 +1,7 @@
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { AdditiveBlending, Box3, FogExp2, Mesh, ShaderMaterial, SpotLight, Vector3, WebGLRenderTarget } from 'three';
 
-import { Vim3DPresentation, Vim3DThreeScene } from '../dist/index.js';
+import { Constructive3DPresentation, Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -11,7 +11,7 @@ const snapshot = (...lines: string[]) =>
   value(evaluateFrame(value(compileScene({ path: 'memory', text: lines.join('\n') })), 0));
 
 test('a beam draws as an additive cone from its origin along its aim', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(snapshot('add cube', 'add beam', 'name laser', 'position 0 5 0', 'beam aim 1 0 0',
     'diffuse 1 0 0 1', 'beam length 50', 'beam width 0.2', 'beam spread 1', 'beam intensity 3', 'beam haze 0.25'));
   const beam = adapter.getObject('/obj/laser') as Mesh<never, ShaderMaterial>;
@@ -34,7 +34,7 @@ test('a beam draws as an additive cone from its origin along its aim', () => {
   expect(box.min.y).toBeLessThan(5);
   expect(box.max.y).toBeGreaterThan(5);
   const withBeam = adapter.bounds().max.x;
-  const plain = new Vim3DThreeScene();
+  const plain = new Constructive3DThreeScene();
   plain.applyFrameSnapshot(snapshot('add cube'));
   expect(withBeam).toBe(plain.bounds().max.x);
   plain.dispose();
@@ -48,7 +48,7 @@ test('a beam draws as an additive cone from its origin along its aim', () => {
 });
 
 test('world haze supplies beam scattering and resets to the legacy fade in clear air', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const beam = ['add beam', 'beam haze 0.25'];
   adapter.applyFrameSnapshot(snapshot('world haze density 0.012', 'world haze color 0.25 0.5 1',
     'world haze anisotropy 0.4', 'world haze height 10', ...beam));
@@ -65,7 +65,7 @@ test('world haze supplies beam scattering and resets to the legacy fade in clear
 });
 
 test('a beam light follows the beam and obeys shadow policy and lifetime', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const beam = ['add beam', 'position 0 5 0', 'beam aim 1 0 0', 'beam length 30', 'beam spread 2',
     'diffuse 0.5 1 0 1', 'beam intensity 12'];
   adapter.configureBeamShadows(true, 1024);
@@ -91,7 +91,7 @@ test('a beam light follows the beam and obeys shadow policy and lifetime', () =>
 });
 
 test('a beam keeps the shadow map Three.js clamped to the GPU limit', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const frame = snapshot('add beam', 'beam light on');
   adapter.configureBeamShadows(true, 8192);
   adapter.applyFrameSnapshot(frame);
@@ -111,29 +111,29 @@ test('a beam keeps the shadow map Three.js clamped to the GPU limit', () => {
 });
 
 test('a replacement presentation updates an already-applied beam light without another frame', () => {
-  const adapter = new Vim3DThreeScene();
+  const adapter = new Constructive3DThreeScene();
   const renderer = { render: jest.fn() };
-  const first = new Vim3DPresentation(adapter, renderer, { shadowMapSize: 1024 });
+  const first = new Constructive3DPresentation(adapter, renderer, { shadowMapSize: 1024 });
   adapter.applyFrameSnapshot(snapshot('add beam', 'beam light on'));
   const spot = adapter.getObject('/obj/beam1')!.children.find((child): child is SpotLight => child instanceof SpotLight)!;
   const map = spot.shadow.map = new WebGLRenderTarget(1024, 1024);
   const dispose = jest.spyOn(map, 'dispose');
   first.dispose();
-  const second = new Vim3DPresentation(adapter, renderer, { shadows: false, shadowMapSize: 512 });
+  const second = new Constructive3DPresentation(adapter, renderer, { shadows: false, shadowMapSize: 512 });
   expect(spot.castShadow).toBe(false);
   expect(spot.shadow.mapSize.toArray()).toEqual([512, 512]);
   expect(spot.shadow.map).toBeNull();
   expect(dispose).toHaveBeenCalledTimes(1);
   second.dispose();
-  const third = new Vim3DPresentation(adapter, renderer, { shadowMapSize: 512 });
+  const third = new Constructive3DPresentation(adapter, renderer, { shadowMapSize: 512 });
   expect(spot.castShadow).toBe(true);
   third.dispose();
   adapter.dispose();
 });
 
 test('a presentation applies the same host shadow settings to authored spots and beam lights in haze', () => {
-  const adapter = new Vim3DThreeScene();
-  const presentation = new Vim3DPresentation(adapter, { render: jest.fn() }, { shadowMapSize: 1024 });
+  const adapter = new Constructive3DThreeScene();
+  const presentation = new Constructive3DPresentation(adapter, { render: jest.fn() }, { shadowMapSize: 1024 });
   adapter.applyFrameSnapshot(snapshot('world haze density 0.02', 'add cube',
     'add light', 'light spot', 'light shadow on', 'add beam', 'beam light on'));
   const spot = adapter.getObject('/obj/light1') as SpotLight;

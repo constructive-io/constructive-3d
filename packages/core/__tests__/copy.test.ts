@@ -11,7 +11,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (...lines: string[]) => compileScene({ path: 'copy.vim3d', text: lines.join('\n') });
+const compile = (...lines: string[]) => compileScene({ path: 'copy.c3d', text: lines.join('\n') });
 const node = 'node /geo/copy geo:copy';
 const box = 'node /geo/box geo:box';
 const wire = 'connect /geo/box/geometry /geo/copy/geometry';
@@ -185,7 +185,7 @@ test('normalization shares plugin output branches but still rejects cycles', () 
   const leaf = { array: [1, 2, 3] };
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
-  const scene = value(compileScene({ path: 'dag.vim3d', text: 'node /test/value test:value' }, { contexts: [{
+  const scene = value(compileScene({ path: 'dag.c3d', text: 'node /test/value test:value' }, { contexts: [{
     name: 'test', stage: 'evaluate', nodeTypes: [{
       type: 'test:value', inputs: [], props: [], outputs: [{ name: 'value', type: 'object' }],
       evaluate: ({ frame }) => ({ value: frame ? cyclic as ContextValue : { a: leaf, b: leaf } }),

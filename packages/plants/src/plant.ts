@@ -1,7 +1,7 @@
 import {
   arithmetic, type ContextValue, type ContextValues, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze, isOrient,
   isRecord, lsystem, type Orient, placement, seededRandom, type Vec3, vector,
-} from '@vim3d/core';
+} from '@constructive-3d/core';
 
 import { barkImage, type BarkPattern, barkPatterns } from './bark-image.js';
 import { type CrownShape, crownShapes, growCrown } from './crown.js';
@@ -830,7 +830,7 @@ export function evaluatePlant(
     if (stems.exponent === undefined) return invalid('a crown needs stems.exponent, for its widths');
     ({ lines: polylines, marks: points } = growCrown(options, typeof crown.leaf === 'string' ? crown.leaf : marks[0] ?? 'L'));
   } else {
-    // The skeleton: Vim3D's own L-system, marking where each kind of leaf goes.
+    // The skeleton: Constructive3D's own L-system, marking where each kind of leaf goes.
     const { axiom, rules = [] } = skeleton;
     if (typeof axiom !== 'string') return invalid('skeleton.axiom must be a string');
     if (!Array.isArray(rules) || !rules.every(rule => typeof rule === 'string')) return invalid('skeleton.rules must be strings');

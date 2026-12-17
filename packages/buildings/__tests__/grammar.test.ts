@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@vim3d/core';
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
 import { buildingKinds, buildings, skeleton, tidy, triangulate } from '../dist/index.js';
 
@@ -13,7 +13,7 @@ function value<T>(result: Result<T>): T {
 type Point = { position: number[]; tangent: number[]; up: number[]; normal: number[]; size: number[]; symbol: string; index: number; count: number };
 type Mesh = { positions: number[]; indices: number[]; normals: number[]; colors: number[] };
 const scene = (rules: string[], ...props: string[]) => ['node /geo/g geo:grammar', 'set rules ' + JSON.stringify(rules), ...props].join('\n');
-const evaluate = (text: string) => evaluateFrame(value(compileScene({ path: 'g.vim3d', text }, { contexts })), 0);
+const evaluate = (text: string) => evaluateFrame(value(compileScene({ path: 'g.c3d', text }, { contexts })), 0);
 const grow = (rules: string[], ...props: string[]) => {
   const outputs = value(evaluate(scene(rules, ...props))).contexts.geo[0].outputs;
   return { points: outputs.points as unknown as Point[], mesh: outputs.geometry as unknown as Mesh };
@@ -132,10 +132,10 @@ test.each([
 });
 
 test('the node is installed beside a host\'s own, and the example evaluates', () => {
-  expect(compileScene({ path: 'g.vim3d', text: scene(['A = B']) })).toHaveProperty('diagnostics');
+  expect(compileScene({ path: 'g.c3d', text: scene(['A = B']) })).toHaveProperty('diagnostics');
   expect(() => buildings(contexts)).toThrow('Duplicate node type: geo:building');
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/buildings.vim3d'), 'utf8');
-  const geo = value(evaluateFrame(value(compileScene({ path: 'buildings.vim3d', text }, { contexts })), 0)).contexts.geo;
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/buildings.c3d'), 'utf8');
+  const geo = value(evaluateFrame(value(compileScene({ path: 'buildings.c3d', text }, { contexts })), 0)).contexts.geo;
   const made = geo.filter(entry => entry.type === 'geo:grammar');
   expect(made).toHaveLength(3);
   // More floors and a wider lot give more windows from the same rules.
@@ -292,8 +292,8 @@ test('a building takes its size, floors, numbers and colours from the node when 
 });
 
 test('the painted houses example evaluates', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/painted-houses.vim3d'), 'utf8');
-  const geo = value(evaluateFrame(value(compileScene({ path: 'painted-houses.vim3d', text }, { contexts })), 0)).contexts.geo;
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/painted-houses.c3d'), 'utf8');
+  const geo = value(evaluateFrame(value(compileScene({ path: 'painted-houses.c3d', text }, { contexts })), 0)).contexts.geo;
   const houses = geo.filter(entry => entry.type === 'geo:building');
   expect(houses).toHaveLength(13);
   // Every house has glass, and the row is not more than a browser draws without thought.
@@ -302,8 +302,8 @@ test('the painted houses example evaluates', () => {
 });
 
 test('the lots example evaluates', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/lots.vim3d'), 'utf8');
-  const geo = value(evaluateFrame(value(compileScene({ path: 'lots.vim3d', text }, { contexts })), 0)).contexts.geo;
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/lots.c3d'), 'utf8');
+  const geo = value(evaluateFrame(value(compileScene({ path: 'lots.c3d', text }, { contexts })), 0)).contexts.geo;
   // Four kinds on lots that are not rectangles, and the five roofs over two outlines.
   expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(4);
   const roofed = geo.filter(entry => entry.type === 'geo:grammar');
@@ -312,8 +312,8 @@ test('the lots example evaluates', () => {
 });
 
 test('the street example evaluates', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/street.vim3d'), 'utf8');
-  const geo = value(evaluateFrame(value(compileScene({ path: 'street.vim3d', text }, { contexts })), 0)).contexts.geo;
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/street.c3d'), 'utf8');
+  const geo = value(evaluateFrame(value(compileScene({ path: 'street.c3d', text }, { contexts })), 0)).contexts.geo;
   expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(11);
 });
 
@@ -1483,8 +1483,8 @@ test('a roof leaves a courtyard open, and a building of any kind stands round on
 });
 
 test('the courtyards example evaluates', () => {
-  const text = readFileSync(resolve(__dirname, '../../../docs/examples/courtyards.vim3d'), 'utf8');
-  const geo = value(evaluateFrame(value(compileScene({ path: 'courtyards.vim3d', text }, { contexts })), 0)).contexts.geo;
+  const text = readFileSync(resolve(__dirname, '../../../docs/examples/courtyards.c3d'), 'utf8');
+  const geo = value(evaluateFrame(value(compileScene({ path: 'courtyards.c3d', text }, { contexts })), 0)).contexts.geo;
   // Two kinds round courtyards, and one set of rules under four roofs.
   expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(2);
   const roofed = geo.filter(entry => entry.type === 'geo:grammar');

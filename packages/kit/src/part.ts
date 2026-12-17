@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, fail, freeze } from '@vim3d/core';
+import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, fail, freeze } from '@constructive-3d/core';
 
 import { colorOf, type Invalid, Mesh, oneOf, type Props, reader, type Rgb } from './mesh.js';
 

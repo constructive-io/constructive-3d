@@ -1,10 +1,10 @@
 # Buildings: the catalogue
 
-Everything `@vim3d/buildings` makes: 9 kinds of building, their paints, and the 19 parts they are built
+Everything `@constructive-3d/buildings` makes: 9 kinds of building, their paints, and the 19 parts they are built
 from. Each is a node in a scene, and everything about it is an option.
 
 This page is written by the package from its own data (`buildingCatalog()`), so it lists what the code holds:
-`node packages/buildings/scripts/catalog.mjs` writes it again, and `--render` makes the pictures. What each
+`node packages/buildings/scripts/catalog.mts` writes it again, and `--render` makes the pictures. What each
 number means, and the rules themselves, are in the specification under [Buildings](../SPEC.md#buildings).
 
 - [Kinds](#kinds): [`italianate`](#italianate), [`victorian`](#victorian), [`queenanne`](#queenanne), [`edwardian`](#edwardian), [`georgian`](#georgian), [`modern`](#modern), [`contemporary`](#contemporary), [`warehouse`](#warehouse), [`tower`](#tower)
@@ -27,7 +27,7 @@ alternatives, and a paint. Anything the seed picks can be set instead.
 
 ### `italianate`
 
-![seed 1, seed 2, seed 3, blocks up the corners and brackets in pairs, a board up the corners and single brackets](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-italianate.jpg)
+![seed 1, seed 2, seed 3, blocks up the corners and brackets in pairs, a board up the corners and single brackets](../gallery/catalog/buildings/kind-italianate.jpg)
 
 Left to right:
 
@@ -63,7 +63,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 ### `victorian`
 
-![seed 1, seed 2, seed 3, a small gable over the bay, none](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-victorian.jpg)
+![seed 1, seed 2, seed 3, a small gable over the bay, none](../gallery/catalog/buildings/kind-victorian.jpg)
 
 Left to right:
 
@@ -96,7 +96,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 ### `queenanne`
 
-![seed 1, seed 2, seed 3, a turret, a truss in the gable and a dormer](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-queenanne.jpg)
+![seed 1, seed 2, seed 3, a turret, a truss in the gable and a dormer](../gallery/catalog/buildings/kind-queenanne.jpg)
 
 Left to right:
 
@@ -134,7 +134,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 ### `edwardian`
 
-![seed 1, seed 2, seed 3, garlands in the cornice, a shop with an awning](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-edwardian.jpg)
+![seed 1, seed 2, seed 3, garlands in the cornice, a shop with an awning](../gallery/catalog/buildings/kind-edwardian.jpg)
 
 Left to right:
 
@@ -169,7 +169,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 
 ### `georgian`
 
-![seed 1, seed 2, seed 3, no dormers](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-georgian.jpg)
+![seed 1, seed 2, seed 3, no dormers](../gallery/catalog/buildings/kind-georgian.jpg)
 
 Left to right:
 
@@ -198,7 +198,7 @@ Its lot is 11.5 to 13.5 wide and 9 to 11 deep, with 1 to 2 floors above the grou
 
 ### `modern`
 
-![seed 1, seed 2, seed 3](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-modern.jpg)
+![seed 1, seed 2, seed 3](../gallery/catalog/buildings/kind-modern.jpg)
 
 Left to right:
 
@@ -225,7 +225,7 @@ Its lot is 9.5 to 12 wide and 11 to 15 deep, with 1 to 2 floors above the ground
 
 ### `contemporary`
 
-![seed 1, seed 2, the fins level](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-contemporary.jpg)
+![seed 1, seed 2, the fins level](../gallery/catalog/buildings/kind-contemporary.jpg)
 
 Left to right:
 
@@ -259,7 +259,7 @@ Its lot is 19 to 23 wide and 18 to 24 deep, with 2 to 3 floors above the ground 
 
 ### `warehouse`
 
-![seed 1, seed 2, seed 3](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-warehouse.jpg)
+![seed 1, seed 2, seed 3](../gallery/catalog/buildings/kind-warehouse.jpg)
 
 Left to right:
 
@@ -286,7 +286,7 @@ Its lot is 15 to 21 wide and 16 to 24 deep, with 1 to 3 floors above the ground 
 
 ### `tower`
 
-![seed 1, seed 2, seed 3](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/kind-tower.jpg)
+![seed 1, seed 2, seed 3](../gallery/catalog/buildings/kind-tower.jpg)
 
 Left to right:
 
@@ -318,9 +318,9 @@ colour of it. A part's colour names one of them with `@`, as in `"@Trim"`.
 
 ### `italianate`, `victorian`, `queenanne`
 
-![The paints of italianate, victorian, queenanne](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-painted.svg)
+![The paints of italianate, victorian, queenanne](../gallery/catalog/buildings/paints-painted.svg)
 
-![teal, sage, terracotta, cream, dove, lavender](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-painted-1.jpg)
+![teal, sage, terracotta, cream, dove, lavender](../gallery/catalog/buildings/paints-painted-1.jpg)
 
 Left to right:
 
@@ -331,7 +331,7 @@ Left to right:
 5. dove: `seed 2`, `paint "dove"`
 6. lavender: `seed 2`, `paint "lavender"`
 
-![olive, butter, sky, plum, midnight, rose](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-painted-2.jpg)
+![olive, butter, sky, plum, midnight, rose](../gallery/catalog/buildings/paints-painted-2.jpg)
 
 Left to right:
 
@@ -344,9 +344,9 @@ Left to right:
 
 ### `edwardian`
 
-![The paints of edwardian](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-edwardian.svg)
+![The paints of edwardian](../gallery/catalog/buildings/paints-edwardian.svg)
 
-![ivory, fog, sand, slate, mint, brick, white](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-edwardian.jpg)
+![ivory, fog, sand, slate, mint, brick, white](../gallery/catalog/buildings/paints-edwardian.jpg)
 
 Left to right:
 
@@ -360,9 +360,9 @@ Left to right:
 
 ### `georgian`
 
-![The paints of georgian](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-georgian.svg)
+![The paints of georgian](../gallery/catalog/buildings/paints-georgian.svg)
 
-![bottle, navy, oxblood, buff](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-georgian.jpg)
+![bottle, navy, oxblood, buff](../gallery/catalog/buildings/paints-georgian.jpg)
 
 Left to right:
 
@@ -373,9 +373,9 @@ Left to right:
 
 ### `modern`
 
-![The paints of modern](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-modern.svg)
+![The paints of modern](../gallery/catalog/buildings/paints-modern.svg)
 
-![white, charcoal, putty, ink](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-modern.jpg)
+![white, charcoal, putty, ink](../gallery/catalog/buildings/paints-modern.jpg)
 
 Left to right:
 
@@ -386,9 +386,9 @@ Left to right:
 
 ### `contemporary`
 
-![The paints of contemporary](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-contemporary.svg)
+![The paints of contemporary](../gallery/catalog/buildings/paints-contemporary.svg)
 
-![graphite, sand, steel](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-contemporary.jpg)
+![graphite, sand, steel](../gallery/catalog/buildings/paints-contemporary.jpg)
 
 Left to right:
 
@@ -398,9 +398,9 @@ Left to right:
 
 ### `warehouse`
 
-![The paints of warehouse](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-warehouse.svg)
+![The paints of warehouse](../gallery/catalog/buildings/paints-warehouse.svg)
 
-![red, tan, buff, dark](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-warehouse.jpg)
+![red, tan, buff, dark](../gallery/catalog/buildings/paints-warehouse.jpg)
 
 Left to right:
 
@@ -411,9 +411,9 @@ Left to right:
 
 ### `tower`
 
-![The paints of tower](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-tower.svg)
+![The paints of tower](../gallery/catalog/buildings/paints-tower.svg)
 
-![limestone, sandstone, verdigris, granite](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/paints-tower.jpg)
+![limestone, sandstone, verdigris, granite](../gallery/catalog/buildings/paints-tower.jpg)
 
 Left to right:
 
@@ -439,27 +439,27 @@ street of two hundred houses stores eight.
     roughness 0.08
     connect /geo/row/glass /obj/glass/geometry
 
-![as it comes: the painted houses of San Francisco](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row.jpg)
+![as it comes: the painted houses of San Francisco](../gallery/catalog/buildings/row.jpg)
 
 As it comes: the painted houses of San Francisco: `count 7`, `seed 4`.
 
-![one kind, eight different houses of it](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row-edwardian.jpg)
+![one kind, eight different houses of it](../gallery/catalog/buildings/row-edwardian.jpg)
 
 One kind, eight different houses of it: `kinds ["edwardian"]`, `count 7`, `seed 2`.
 
-![a street of shops: a shop front and an awning under every bay, the flats over it](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row-shops.jpg)
+![a street of shops: a shop front and an awning under every bay, the flats over it](../gallery/catalog/buildings/row-shops.jpg)
 
 A street of shops: a shop front and an awning under every bay, the flats over it: `kinds ["edwardian"]`, `count 7`, `seed 5`, `params {"shop":1,"awning":1.1}`.
 
-![a terrace: wider lots, shallow houses](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row-georgian.jpg)
+![a terrace: wider lots, shallow houses](../gallery/catalog/buildings/row-georgian.jpg)
 
 A terrace: wider lots, shallow houses: `kinds ["georgian"]`, `count 5`, `lot 12.5`, `depth 10`, `variety 5`.
 
-![wide lots and two kinds by turns](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row-modern.jpg)
+![wide lots and two kinds by turns](../gallery/catalog/buildings/row-modern.jpg)
 
 Wide lots and two kinds by turns: `kinds ["modern","edwardian"]`, `count 6`, `lot 10.5`, `depth 13`.
 
-![a street of warehouses](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/row-warehouse.jpg)
+![a street of warehouses](../gallery/catalog/buildings/row-warehouse.jpg)
 
 A street of warehouses: `kinds ["warehouse"]`, `count 4`, `lot 18`, `depth 20`, `variety 4`.
 
@@ -493,7 +493,7 @@ with a `footprint` and what is known of the building: its `height` or its `floor
 ground is. Every wall of every outline
 is dressed as a wall of its kind, and a courtyard is left open.
 
-![A town from outlines at dusk: houses, blocks and towers, some windows lit](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/blocks.jpg)
+![A town from outlines at dusk: houses, blocks and towers, some windows lit](../gallery/catalog/buildings/blocks.jpg)
 
     node /geo/town geo:blocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, {"footprint": [[30, 0], [37, 0], [37, 14], [30, 14]], "floors": 3}, [[44, 0], [70, 2], [66, 24], [44, 22]]]
@@ -534,7 +534,7 @@ or taken away. Its glass goes to `geo:lit` like any other.
 windows that are dark. The lit ones come as `warm` and `cool` (and both together as `lit`), to draw with an
 `emission` each; `dark` is the rest, as it was.
 
-![A row of houses after dark, some windows lit warm and a few cool](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/lit.jpg)
+![A row of houses after dark, some windows lit warm and a few cool](../gallery/catalog/buildings/lit.jpg)
 
     node /geo/row geo:row
     node /geo/lit geo:lit
@@ -573,7 +573,7 @@ kind's part. Sizes are in metres.
 
 ### `geo:window`
 
-![as it comes, an arch, a hood and a keystone, a gabled hood on scrolled brackets, slim columns each side, many small panes](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-window.jpg)
+![as it comes, an arch, a hood and a keystone, a gabled hood on scrolled brackets, slim columns each side, many small panes](../gallery/catalog/buildings/part-window.jpg)
 
 Left to right:
 
@@ -593,7 +593,7 @@ An opening set back into the wall: glass, a frame with glazing bars, and a surro
 
 ### `geo:door`
 
-![as it comes, glazed, with a light over it, an arch and a hood, a garage door](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-door.jpg)
+![as it comes, glazed, with a light over it, an arch and a hood, a garage door](../gallery/catalog/buildings/part-door.jpg)
 
 Left to right:
 
@@ -612,7 +612,7 @@ An opening with a leaf of raised panels, glass in its upper rows, a light over i
 
 ### `geo:roof`
 
-![flat, hip, gable, shed, mansard, a hip with dormers](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-roof.jpg)
+![flat, hip, gable, shed, mansard, a hip with dormers](../gallery/catalog/buildings/part-roof.jpg)
 
 Left to right:
 
@@ -635,7 +635,7 @@ A roof over a rectangle, or over any outline given as `footprint`: flat with a p
 
 ### `geo:siding`
 
-![boards, narrow boards, brick, as an image](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-siding.jpg)
+![boards, narrow boards, brick, as an image](../gallery/catalog/buildings/part-siding.jpg)
 
 Left to right:
 
@@ -654,7 +654,7 @@ A flat piece of wall in boards, or with `bond` in brick. As a mesh every board i
 
 ### `geo:cornice`
 
-![as it comes, brackets in pairs, garlands between, plain blocks, discs between, no brackets](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-cornice.jpg)
+![as it comes, brackets in pairs, garlands between, plain blocks, discs between, no brackets](../gallery/catalog/buildings/part-cornice.jpg)
 
 Left to right:
 
@@ -674,7 +674,7 @@ The top of a wall: a frieze, brackets with a motif between each two, a row of sm
 
 ### `geo:frieze`
 
-![plain, panels, discs, swags, dentils, scallops, diamonds](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-frieze.jpg)
+![plain, panels, discs, swags, dentils, scallops, diamonds](../gallery/catalog/buildings/part-frieze.jpg)
 
 Left to right:
 
@@ -697,7 +697,7 @@ A band across a wall with a moulding above and below and a motif repeated along 
 
 ### `geo:bracket`
 
-![scrolled, plain blocks](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-bracket.jpg)
+![scrolled, plain blocks](../gallery/catalog/buildings/part-bracket.jpg)
 
 Left to right:
 
@@ -714,7 +714,7 @@ One bracket: deep at the head, sweeping in, with a curl at the foot.
 
 ### `geo:panel`
 
-![plain, diamond, sunburst, disc, cross](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-panel.jpg)
+![plain, diamond, sunburst, disc, cross](../gallery/catalog/buildings/part-panel.jpg)
 
 Left to right:
 
@@ -735,7 +735,7 @@ A raised panel in a moulded frame, as under a window, with a figure on its field
 
 ### `geo:fence`
 
-![pickets, with a gate, boards, taller, rails](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-fence-1.jpg)
+![pickets, with a gate, boards, taller, rails](../gallery/catalog/buildings/part-fence-1.jpg)
 
 Left to right:
 
@@ -743,7 +743,7 @@ Left to right:
 2. boards, taller: `kind "board"`, `height 1.8`, `color "#9a7a58"`
 3. rails: `kind "rail"`, `height 1.2`, `bay 2`, `color "#8a6f52"`
 
-![iron, with a gate, pickets far apart, on dark posts, boards with a gate in another colour](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-fence-2.jpg)
+![iron, with a gate, pickets far apart, on dark posts, boards with a gate in another colour](../gallery/catalog/buildings/part-fence-2.jpg)
 
 Left to right:
 
@@ -762,7 +762,7 @@ A fence along its piece: posts, and between them pickets with pointed tops, boar
 
 ### `geo:deck`
 
-![as it comes, steps from the front, low, wide, with steps from the side](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-deck-1.jpg)
+![as it comes, steps from the front, low, wide, with steps from the side](../gallery/catalog/buildings/part-deck-1.jpg)
 
 Left to right:
 
@@ -770,7 +770,7 @@ Left to right:
 2. steps from the front: `stairs "front"`, `railColor "#f3ecd2"`, `postColor "#f3ecd2"`
 3. low, wide, with steps from the side: `width 6`, `height 0.9`, `stairs "right"`, `railColor "#f3ecd2"`, `postColor "#f3ecd2"`
 
-![a skirt, turned balusters, steps from the left, low and narrow, on spindles, no rail: a platform with steps](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-deck-2.jpg)
+![a skirt, turned balusters, steps from the left, low and narrow, on spindles, no rail: a platform with steps](../gallery/catalog/buildings/part-deck-2.jpg)
 
 Left to right:
 
@@ -790,7 +790,7 @@ A deck against a wall: a floor of boards on a frame and posts, a railing round i
 
 ### `geo:stairs`
 
-![walls each side, turned balusters, square balusters](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-stairs.jpg)
+![walls each side, turned balusters, square balusters](../gallery/catalog/buildings/part-stairs.jpg)
 
 Left to right:
 
@@ -809,7 +809,7 @@ Steps down from a door, out from the wall, between two walls that slope with the
 
 ### `geo:balustrade`
 
-![turned, square, spindle](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-balustrade.jpg)
+![turned, square, spindle](../gallery/catalog/buildings/part-balustrade.jpg)
 
 Left to right:
 
@@ -828,7 +828,7 @@ Balusters between two rails, with a post at each end.
 
 ### `geo:portico`
 
-![as it comes, round fluted columns, small blocks under a flat top, an arch and a balustrade, a row of spindles and a balustrade](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-portico.jpg)
+![as it comes, round fluted columns, small blocks under a flat top, an arch and a balustrade, a row of spindles and a balustrade](../gallery/catalog/buildings/part-portico.jpg)
 
 Left to right:
 
@@ -848,7 +848,7 @@ A porch over a door: two columns and two flat ones against the wall, a beam, and
 
 ### `geo:column`
 
-![plain, doric, ionic, corinthian, corinthian, fluted, its head in gold](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-column.jpg)
+![plain, doric, ionic, corinthian, corinthian, fluted, its head in gold](../gallery/catalog/buildings/part-column.jpg)
 
 Left to right:
 
@@ -869,7 +869,7 @@ A round column with a base and a head, plain or fluted.
 
 ### `geo:shingles`
 
-![fishscale, diamond, square, sawtooth, hexagon](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-shingles.jpg)
+![fishscale, diamond, square, sawtooth, hexagon](../gallery/catalog/buildings/part-shingles.jpg)
 
 Left to right:
 
@@ -890,7 +890,7 @@ A wall of shaped shingles in rows, each row half a shingle along from the one be
 
 ### `geo:pediment`
 
-![shingles under a sunburst, boards, with a truss, plain, the sunburst over most of it](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-pediment.jpg)
+![shingles under a sunburst, boards, with a truss, plain, the sunburst over most of it](../gallery/catalog/buildings/part-pediment.jpg)
 
 Left to right:
 
@@ -910,7 +910,7 @@ The triangle of wall under a roof's two slopes: shingles, boards or plain, with 
 
 ### `geo:turret`
 
-![as it comes, taller, with three floors of windows](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-turret.jpg)
+![as it comes, taller, with three floors of windows](../gallery/catalog/buildings/part-turret.jpg)
 
 Left to right:
 
@@ -927,7 +927,7 @@ A round turret against a wall, with rings round it, windows facing out, a pointe
 
 ### `geo:chimney`
 
-![as it comes, wide](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-chimney.jpg)
+![as it comes, wide](../gallery/catalog/buildings/part-chimney.jpg)
 
 Left to right:
 
@@ -944,7 +944,7 @@ A shaft, a band and two pots, standing up from a rectangle.
 
 ### `geo:storefront`
 
-![as it comes, three panes a window, a striped awning, the door at one end](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/part-storefront.jpg)
+![as it comes, three panes a window, a striped awning, the door at one end](../gallery/catalog/buildings/part-storefront.jpg)
 
 Left to right:
 
@@ -987,7 +987,7 @@ Every kind above is a short list of rules, run by `geo:grammar`. A rule replaces
 | `footprint`, `fronts` | A lot of any shape, and which of its walls are fronts. |
 | `definition` | A kind written in the scene, or changes to a named one. |
 
-![full, panels, mass](https://raw.githubusercontent.com/vim3d/gallery/main/catalog/buildings/detail.jpg)
+![full, panels, mass](../gallery/catalog/buildings/detail.jpg)
 
 Left to right:
 

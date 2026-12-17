@@ -1,0 +1,13 @@
+c3d 2
+define loop
+loop
+end
+loop
+define m
+end
+define 9-x
+end
+repeat x
+end
+include nothing-here.c3d
+c3d 2

@@ -1,4 +1,4 @@
-import { type ContextValues, measureGeometry } from '@vim3d/core';
+import { type ContextValues, measureGeometry } from '@constructive-3d/core';
 
 import { blockChoices, blockDefaults, blockHouses, blockKinds, blockNotes, blockTowers, buildingKinds, buildingNodeTypes, evaluateBlocks, litGlass } from '../dist/index.js';
 

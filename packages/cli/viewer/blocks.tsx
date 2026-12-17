@@ -1,5 +1,5 @@
-import { assets } from '@vim3d/assets';
-import { createBlockRegistry } from '@vim3d/react';
+import { assets } from '@constructive-3d/assets';
+import { createBlockRegistry } from '@constructive-3d/react';
 import { type BlockProps, composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
 import { blockRegistry as texRegistry } from 'latex2react';
@@ -26,7 +26,7 @@ function Page({ props, children }: BlockProps) {
       <header>
         <div>
           <h1>{String(props.title ?? '')}</h1>
-          <code>latex2js:Tex · vim3d:Scene</code>
+          <code>latex2js:Tex · constructive-3d:Scene</code>
         </div>
         <div className="caption">{caption}</div>
       </header>
@@ -35,7 +35,7 @@ function Page({ props, children }: BlockProps) {
   );
 }
 
-const registry = composeRegistry({ 'vim3d-cli:Page': Page }, texRegistry, createBlockRegistry({ contexts: assets() }));
+const registry = composeRegistry({ 'constructive-3d:Page': Page }, texRegistry, createBlockRegistry({ contexts: assets() }));
 
 function View() {
   const [payload, setPayload] = useState<Payload>();
@@ -49,7 +49,7 @@ function View() {
   if (!payload) return null;
   if ('diagnostics' in payload) {
     return (
-      <pre role="alert" className="vim3d-diagnostics">
+      <pre role="alert" className="constructive-3d-diagnostics">
         {payload.diagnostics.map(({ source, message }) => (source ? `${source.file}:${source.line}: ` : '') + message).join('\n')}
       </pre>
     );

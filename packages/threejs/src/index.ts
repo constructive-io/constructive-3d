@@ -1,4 +1,4 @@
-export const name = '@vim3d/threejs';
+export const name = '@constructive-3d/threejs';
 export type {
   AnalyserLike, RecordedChannelTable, WebAudioConnectOptions, WebAudioMicrophoneOptions, WebAudioSourceOptions,
 } from './audio.js';
@@ -11,13 +11,13 @@ export type {
   BloomPluginOptions, DepthFogPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
 export { createBloomPlugin, createDepthFogPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
-export { VIM3D_COMMANDS } from './command-table.js';
+export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
 export type {
-  DragBinding, DragMode, ViewAction, ViewBindings, ViewControlsOptions, ViewState, Vim3DControlsEvents, Vim3DEditHandler,
-  Vim3DEditRequest, Vim3DEditResult, Vim3DMenuItem, Vim3DMenuRequest, Vim3DViewerState,
+  DragBinding, DragMode, ViewAction, ViewBindings, ViewControlsOptions, ViewState, Constructive3DControlsEvents, Constructive3DEditHandler,
+  Constructive3DEditRequest, Constructive3DEditResult, Constructive3DMenuItem, Constructive3DMenuRequest, Constructive3DViewerState,
 } from './controls.js';
-export { DEFAULT_VIEW_BINDINGS, Vim3DViewControls } from './controls.js';
-export { DEFAULT_DISPLAY, Vim3DDisplay, type Vim3DDisplayState, type Vim3DDisplayToggle } from './display.js';
+export { DEFAULT_VIEW_BINDINGS, Constructive3DViewControls } from './controls.js';
+export { DEFAULT_DISPLAY, Constructive3DDisplay, type Constructive3DDisplayState, type Constructive3DDisplayToggle } from './display.js';
 export type {
   OutlineMeshContext, OutlinePlugin, OutlinePluginOptions, SectionCutContext, SectionCutPlugin,
   SectionCutPluginOptions, SectionDashOptions, StudioLightingPlugin, StudioLightingPluginOptions, StudioLightSpec,
@@ -27,18 +27,18 @@ export {
 } from './drawing-plugins.js';
 export { createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE } from './geometry.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
-export { GAME_KEYMAP, rebindKeymap, VI_KEYMAP, type Vim3DKeyBinding, type Vim3DKeymapPreset, type Vim3DMode } from './keymap.js';
+export { GAME_KEYMAP, rebindKeymap, VI_KEYMAP, type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode } from './keymap.js';
 export { type MaterialShaderPatch, patchMaterialShader } from './material-shader.js';
-export { mountVim3DOverlay, type Vim3DOverlay, type Vim3DOverlayOptions } from './overlay.js';
+export { mountConstructive3DOverlay, type Constructive3DOverlay, type Constructive3DOverlayOptions } from './overlay.js';
 export {
-  Vim3DCommandPalette,   type Vim3DCommandPaletteOptions, type Vim3DCommandRow, type Vim3DPaletteEdit, type Vim3DPaletteEntry,
-  type Vim3DPaletteResult,
+  Constructive3DCommandPalette,   type Constructive3DCommandPaletteOptions, type Constructive3DCommandRow, type Constructive3DPaletteEdit, type Constructive3DPaletteEntry,
+  type Constructive3DPaletteResult,
 } from './palette.js';
 export type { FrameRenderer, FrameScheduler, LiveChannelProvider, PlayerOptions, PlayerRenderHook } from './player.js';
-export { Vim3DPlayer } from './player.js';
+export { Constructive3DPlayer } from './player.js';
 export type {
   GtaoPlugin, RenderMaterialContext, RenderPassContext, RenderPassStage, RenderPluginOverrides,
-  RenderPluginPass, RenderSceneContext, Vim3DRenderPlugin,
+  RenderPluginPass, RenderSceneContext, Constructive3DRenderPlugin,
 } from './plugins.js';
 export {
   composeRenderPlugins, createGtaoPlugin, mergePluginOverrides, pluginsNeedPipeline, pluginsNeedReversedDepth,
@@ -46,10 +46,10 @@ export {
 } from './plugins.js';
 export {
   type AmbientOcclusionOptions, type ComposedFrameRenderer, createFrameRenderer, type FrameRendererOptions,
-  type PresentationOptions, type SceneAmbientOcclusion, Vim3DPresentation,
+  type PresentationOptions, type SceneAmbientOcclusion, Constructive3DPresentation,
 } from './presentation.js';
-export { Vim3DThreeScene } from './scene.js';
+export { Constructive3DThreeScene } from './scene.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
-export { type EnvironmentLoader, Vim3DWorld } from './world.js';
+export { type EnvironmentLoader, Constructive3DWorld } from './world.js';

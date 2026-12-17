@@ -1,4 +1,4 @@
-import { type Mesh, type Part, type PartMesh, type Props } from '@vim3d/kit';
+import { type Mesh, type Part, type PartMesh, type Props } from '@constructive-3d/kit';
 
 import {
   fountain, fountainChoices, fountainColors, fountainKinds, monument, monumentChoices, monumentColors, monumentKinds, playground, playgroundChoices, playgroundColors, playgroundKinds,

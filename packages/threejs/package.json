@@ -1,9 +1,9 @@
 {
-  "name": "@vim3d/threejs",
+  "name": "@constructive-3d/threejs",
   "version": "0.27.3",
-  "description": "A Three.js renderer for Vim3D scenes.",
+  "description": "A Three.js renderer for Constructive3D scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
-  "homepage": "https://github.com/vim3d/vim3d/tree/master/packages/threejs",
+  "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/threejs",
   "license": "BSD-3-Clause",
   "main": "index.js",
   "module": "esm/index.js",
@@ -15,10 +15,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/vim3d/vim3d"
+    "url": "https://github.com/constructive-io/constructive-3d"
   },
   "bugs": {
-    "url": "https://github.com/vim3d/vim3d/issues"
+    "url": "https://github.com/constructive-io/constructive-3d/issues"
   },
   "scripts": {
     "clean": "makage clean",
@@ -30,7 +30,7 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@vim3d/core": "workspace:^",
+    "@constructive-3d/core": "workspace:^",
     "three-bvh-csg": "0.0.17",
     "three-mesh-bvh": "~0.8.3"
   },

@@ -27,11 +27,11 @@ export interface CatalogPart {
 }
 
 /** The start of a scene that pictures something: the day, the sky, the camera and the ground it stands on. */
-export const sceneHeader = (when: string, eye: readonly number[], look: readonly number[], fovy: number, ground: string, note: string): string => `vim3d 2
+export const sceneHeader = (when: string, eye: readonly number[], look: readonly number[], fovy: number, ground: string, note: string): string => `c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
-include skies/fair.vim3d
+include skies/fair.c3d
 view transform agx
 display none
 

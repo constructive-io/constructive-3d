@@ -1,4 +1,4 @@
 --- stderr
-copy-display.vim3d:17: display: '2.5' is not a whole number
-copy-display.vim3d: 1 problem
+copy-display.c3d:17: display: '2.5' is not a whole number
+copy-display.c3d: 1 problem
 --- exit 2

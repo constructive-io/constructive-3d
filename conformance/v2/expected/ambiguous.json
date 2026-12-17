@@ -1,1 +1,1 @@
-{"diagnostics":[{"code":"ambiguous-name","message":"Ambiguous name: same","source":{"file":"ambiguous.vim3d","line":5}}]}
+{"diagnostics":[{"code":"ambiguous-name","message":"Ambiguous name: same","source":{"file":"ambiguous.c3d","line":5}}]}

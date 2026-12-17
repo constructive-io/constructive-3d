@@ -118,7 +118,7 @@ test.each([
 });
 
 test('scene and storage graph wire a shared tile seam, trail and sampled scalar building base', () => {
-  const path = resolve(__dirname, '../../../docs/examples/terrain.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/terrain.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(scene, 0));
   expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0))).toEqual(frame);
@@ -216,7 +216,7 @@ test.each([
 });
 
 test('projects a closed 2D scene drawing and preserves it through storage', () => {
-  const path = resolve(__dirname, '../../../docs/examples/projection-map.vim3d');
+  const path = resolve(__dirname, '../../../docs/examples/projection-map.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const frame = value(evaluateFrame(scene, 0));
   expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0))).toEqual(frame);

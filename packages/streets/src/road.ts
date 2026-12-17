@@ -1,4 +1,4 @@
-import { fail } from '@vim3d/core';
+import { fail } from '@constructive-3d/core';
 
 import type { PartKind } from './furniture.js';
 import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Props, reader, type Rgb, shade, tube } from './kit.js';

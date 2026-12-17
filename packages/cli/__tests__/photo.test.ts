@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, sceneToGeodetic } from '@vim3d/core';
-import type { Feature, Polygon, Position } from '@vim3d/geojson';
-import { PMTilesTileBudgetError, type SourceQuery } from '@vim3d/tiles';
+import { compileScene, evaluateFrame, sceneToGeodetic } from '@constructive-3d/core';
+import type { Feature, Polygon, Position } from '@constructive-3d/geojson';
+import { PMTilesTileBudgetError, type SourceQuery } from '@constructive-3d/tiles';
 
 import { buildPhotoScene, photoBeamQuery, photoTileZoom, photoView } from '../dist/photo.js';
 import { readPhotoPose } from '../dist/photo-exif.js';
@@ -130,7 +130,7 @@ test('queries only the camera bbox at the requested zoom and drops off-frustum b
   expect(east).toBeGreaterThan(pose.lon);
   expect(north).toBeGreaterThan(pose.lat);
   expect(result.buildings).toBe(1);
-  const scene = compileScene({ path: 'photo.vim3d', text: result.text });
+  const scene = compileScene({ path: 'photo.c3d', text: result.text });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
   const frame = evaluateFrame(scene.value, 0);
   if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));

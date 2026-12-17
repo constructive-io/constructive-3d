@@ -1,4 +1,4 @@
-import { fail } from '@vim3d/core';
+import { fail } from '@constructive-3d/core';
 
 import { colorOf, type Invalid, type Props } from './mesh.js';
 

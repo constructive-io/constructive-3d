@@ -13,7 +13,7 @@ function value<T>(result: Result<T>): T {
 }
 
 test.each(['', '\nview transform agx'])('round-trips the authored view camera with view suffix %j', suffix => {
-  const scene = value(compileScene({ path: 'camera.vim3d', text: 'add camera\nname hero\nview camera hero' + suffix }));
+  const scene = value(compileScene({ path: 'camera.c3d', text: 'add camera\nname hero\nview camera hero' + suffix }));
   const storage = toStorageGraph(scene);
   expect(storage.nodes.find(node => node.name === '@scene')?.props).toContainEqual({
     name: '/data', value: expect.objectContaining({ viewCamera: '/obj/hero' }),
@@ -30,7 +30,7 @@ test('round-trips a tile source config and typed edge without fetching', () => {
     nodeTypes: [{ type: 'acme:builder', inputs: [{ name: 'source', type: 'object' as const }],
       outputs: [], props: [], evaluate: () => ({}) }],
   }];
-  const scene = value(compileScene({ path: 'tiles.vim3d', text: [
+  const scene = value(compileScene({ path: 'tiles.c3d', text: [
     'node /geo/parcels source:tiles', 'set config ' + JSON.stringify(config),
     'node /geo/buildings acme:builder', 'connect /geo/parcels/source /geo/buildings/source',
   ].join('\n') }, { contexts }));
@@ -44,7 +44,7 @@ test('round-trips a tile source config and typed edge without fetching', () => {
 });
 
 test('stores named scenes, routes typed subnet dataflow, and keeps timed bindings distinct', async () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add channel', 'name ramp', 'expr /ch/ramp "2"',
     'add null', 'name hero', 'expr /obj/hero/ty "ch(\'/ch/ramp/value\')"',
     'register hero tx ramp 1 1 0 0 0 1',
@@ -98,7 +98,7 @@ test('stores named scenes, routes typed subnet dataflow, and keeps timed binding
 });
 
 test('loads legacy subnet and boundary types and re-saves them as qualified types', () => {
-  const scene = value(compileScene({ path: 'legacy.vim3d', text: [
+  const scene = value(compileScene({ path: 'legacy.c3d', text: [
     'add channel', 'name ramp', 'expr /ch/ramp "2"',
     'add null', 'name hero', 'expr /obj/hero/ty "ch(\'/ch/ramp/value\')"',
   ].join('\n') }));
@@ -123,7 +123,7 @@ test('loads legacy subnet and boundary types and re-saves them as qualified type
 });
 
 test('round-trips integer and expression path bindings including channel and audio reads', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'begin draw', '0 0 0', '8 0 0', 'end', 'name rail',
     'add camera', 'name tour', 'add channel', 'name travel', 'expr /ch/travel "$F / 4"',
     'node /audio/mic audio:mic',
@@ -141,7 +141,7 @@ test('round-trips integer and expression path bindings including channel and aud
 });
 
 test('rewiring a root edge changes the sampled output and disconnecting it is rejected', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add channel', 'name ramp', 'expr /ch/ramp "2"',
     'add channel', 'name other', 'expr /ch/other "3"',
     'add null', 'name hero', 'expr /obj/hero/ty "ch(\'/ch/ramp/value\')"',
@@ -159,7 +159,7 @@ test('rewiring a root edge changes the sampled output and disconnecting it is re
 });
 
 test('rejects chramp reads rewired to an ordinary channel', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'node /ch/shape ch:ramp', 'set stops [{"pos":0,"value":0},{"pos":1,"value":4}]',
     'add channel', 'name plain', 'expr /ch/plain "9"',
     'add null', 'expr /obj/null1/tx "chramp(\'/ch/shape\', 0.5)"', 'expr /obj/null1/ty "ch(\'/ch/plain\')"',
@@ -179,7 +179,7 @@ test('rejects chramp reads rewired to an ordinary channel', () => {
 });
 
 test('canonical bytes and hash ignore graph ordering and omit transient view settings', async () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add channel', 'name ramp', 'expr /ch/ramp "2"',
     'add channel', 'name other', 'expr /ch/other "3"',
     'add null', 'name hero', 'expr /obj/hero/ty "ch(\'/ch/ramp/value\') + ch(\'/ch/other/value\')"',
@@ -203,7 +203,7 @@ test('canonical bytes and hash ignore graph ordering and omit transient view set
 });
 
 test('canonicalizes definition graphs recursively without sorting property values', async () => {
-  const sceneGraph = toStorageGraph(value(compileScene({ path: 'storage.vim3d', text: '' })));
+  const sceneGraph = toStorageGraph(value(compileScene({ path: 'storage.c3d', text: '' })));
   function graph(reverse: boolean): StorageGraph {
     const order = <T>(items: T[]) => reverse ? items.reverse() : items;
     const leaf = {
@@ -224,14 +224,14 @@ test('canonicalizes definition graphs recursively without sorting property value
     return {
       ...sceneGraph,
       definitions: [...sceneGraph.definitions, {
-        context: 'vim3d', category: 'scene', name: 'outer',
+        context: 'constructive-3d', category: 'scene', name: 'outer',
         graph: {
           nodes: [{ name: 'inline', type: 'core:subnet', ...leaf }],
           edges: [],
           definitions: order([
-            { context: 'vim3d', category: 'scene', name: 'inner', graph: leaf },
+            { context: 'constructive-3d', category: 'scene', name: 'inner', graph: leaf },
             {
-              context: 'vim3d', category: 'scene', name: 'constant',
+              context: 'constructive-3d', category: 'scene', name: 'constant',
               props: order([{ name: 'samples' }, { name: 'label' }]),
               inputs: order([{ name: 'samples' }, { name: 'reset' }]),
               outputs: order([{ name: 'samples' }, { name: 'label' }]),
@@ -254,13 +254,13 @@ test('canonicalizes definition graphs recursively without sorting property value
 
 test.each(['root', 'nested'])('canonicalizes %s definitions with an omitted category', async scope => {
   const definitions = [
-    { context: 'vim3d', category: 'scene', name: 'categorized' },
-    { context: 'vim3d', name: 'uncategorized' },
+    { context: 'constructive-3d', category: 'scene', name: 'categorized' },
+    { context: 'constructive-3d', name: 'uncategorized' },
   ];
   const graph = (definitions: readonly object[]) => JSON.parse(JSON.stringify({
-    context: 'vim3d', nodes: [], edges: [],
+    context: 'constructive-3d', nodes: [], edges: [],
     definitions: scope === 'root' ? definitions : [{
-      context: 'vim3d', category: 'scene', name: 'outer', graph: { nodes: [], edges: [], definitions },
+      context: 'constructive-3d', category: 'scene', name: 'outer', graph: { nodes: [], edges: [], definitions },
     }],
   }));
   const original = graph(definitions);
@@ -269,24 +269,24 @@ test.each(['root', 'nested'])('canonicalizes %s definitions with an omitted cate
   expect(validate(original)).toBe(true);
   const serialized = serializeStorageGraph(original);
   expect(serializeStorageGraph(reordered)).toBe(serialized);
-  expect(serialized).toContain('"context":"vim3d","name":"uncategorized"');
+  expect(serialized).toContain('"context":"constructive-3d","name":"uncategorized"');
   expect(await hashStorageGraph(reordered)).toBe(await hashStorageGraph(original));
 });
 
 test('keeps omitted and explicitly empty definition categories distinct when sorting', async () => {
   const definitions = [
-    { context: 'vim3d', name: 'asset' },
-    { context: 'vim3d', category: '', name: 'asset' },
+    { context: 'constructive-3d', name: 'asset' },
+    { context: 'constructive-3d', category: '', name: 'asset' },
   ];
   const graph = (definitions: readonly object[]) => JSON.parse(JSON.stringify({
-    context: 'vim3d', nodes: [], edges: [],
-    definitions: [{ context: 'vim3d', category: 'scene', name: 'outer', graph: { nodes: [], edges: [], definitions } }],
+    context: 'constructive-3d', nodes: [], edges: [],
+    definitions: [{ context: 'constructive-3d', category: 'scene', name: 'outer', graph: { nodes: [], edges: [], definitions } }],
   }));
   const original = graph(definitions);
   const reversed = graph([...definitions].reverse());
   const serialized = serializeStorageGraph(original);
   expect(serializeStorageGraph(reversed)).toBe(serialized);
-  expect(serialized).toContain('"definitions":[{"context":"vim3d","name":"asset"},{"category":"","context":"vim3d","name":"asset"}]');
+  expect(serialized).toContain('"definitions":[{"context":"constructive-3d","name":"asset"},{"category":"","context":"constructive-3d","name":"asset"}]');
   expect(await hashStorageGraph(reversed)).toBe(await hashStorageGraph(original));
 });
 
@@ -294,7 +294,7 @@ test('breaks equal sort keys using the full canonical entry, including nested gr
   function fixture(reverse: boolean): StorageGraph {
     const order = <T>(items: T[]) => reverse ? items.reverse() : items;
     const definition = (value: number) => ({
-      context: 'vim3d', category: 'scene', name: 'asset',
+      context: 'constructive-3d', category: 'scene', name: 'asset',
       graph: {
         nodes: order([
           { name: 'same', type: 'constant', props: order([{ name: 'value', value }, { name: 'value', value: 0 }]) },
@@ -303,7 +303,7 @@ test('breaks equal sort keys using the full canonical entry, including nested gr
         edges: [],
       },
     });
-    return { context: 'vim3d', nodes: [], edges: [], definitions: order([definition(1), definition(2)]) };
+    return { context: 'constructive-3d', nodes: [], edges: [], definitions: order([definition(1), definition(2)]) };
   }
   const original = fixture(false);
   const reversed = fixture(true);
@@ -312,7 +312,7 @@ test('breaks equal sort keys using the full canonical entry, including nested gr
 });
 
 test('rejects an expression whose stored dependencies disagree with its reads', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add channel', 'name first', 'expr /ch/first "2"',
     'add channel', 'name second', 'expr /ch/second "ch(\'/ch/first/value\')"',
     'add channel', 'name third', 'expr /ch/third "ch(\'/ch/second/value\')"',
@@ -343,7 +343,7 @@ test('rejects an expression whose stored dependencies disagree with its reads', 
 });
 
 test('round-trips connected object geometry and rejects a missing local connection', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add geo', 'node /geo/box geo:box', 'connect /geo/box/geometry /obj/geo1/geometry',
   ].join('\n') }));
   const stored = toStorageGraph(scene);
@@ -361,7 +361,7 @@ test('round-trips connected object geometry and rejects a missing local connecti
 });
 
 test('rejects object-typed audio rewired to an object geometry input', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'add geo', 'node /geo/box geo:box', 'node /audio/mic audio:mic',
     'node /geo/merge geo:merge', 'connect /audio/mic/signal /geo/merge/a',
     'connect /geo/box/geometry /obj/geo1/geometry',
@@ -378,7 +378,7 @@ test('rejects object-typed audio rewired to an object geometry input', () => {
 });
 
 test('rejects numeric audio rewired to an off-time expression or timed register', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: [
+  const scene = value(compileScene({ path: 'storage.c3d', text: [
     'node /audio/mic audio:mic', 'add channel', 'name sample', 'expr /ch/sample "7"',
     'node /geo/motion geo:transform', 'expr /geo/motion/tx "chf(\'/ch/sample\', 0)"',
     'expr /geo/motion/ty "ch(\'/audio/mic/rms\')"', 'add null', 'register null1 tx sample',
@@ -404,7 +404,7 @@ test('rejects numeric audio rewired to an off-time expression or timed register'
 });
 
 test('loads subnets without optional child or edge arrays', () => {
-  const scene = value(compileScene({ path: 'storage.vim3d', text: '' }));
+  const scene = value(compileScene({ path: 'storage.c3d', text: '' }));
   const stored = toStorageGraph(scene);
   const compact = {
     ...stored, nodes: stored.nodes.map(node => node.name === 'ch' ? { name: node.name, type: node.type }

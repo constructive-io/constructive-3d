@@ -1,1 +1,1 @@
-export const name = '@vim3d/cli';
+export const name = 'constructive-3d';

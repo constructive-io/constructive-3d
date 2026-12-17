@@ -1,4 +1,4 @@
-import { geodeticToScene, Heightfield } from '@vim3d/core';
+import { geodeticToScene, Heightfield } from '@constructive-3d/core';
 
 import { toSceneCurves, toScenePoints, toSceneRibbons, type Feature } from '../dist/index.js';
 

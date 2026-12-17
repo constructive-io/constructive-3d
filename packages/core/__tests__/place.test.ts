@@ -5,7 +5,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const compile = (...lines: string[]) => value(compileScene({ path: 'place.vim3d', text: lines.join('\n') }));
+const compile = (...lines: string[]) => value(compileScene({ path: 'place.c3d', text: lines.join('\n') }));
 const box = 'node /geo/box geo:box';
 const place = 'node /geo/place geo:place';
 const wire = 'connect /geo/box/geometry /geo/place/geometry';

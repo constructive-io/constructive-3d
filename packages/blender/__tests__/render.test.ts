@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { compileScene, evaluateFrame } from '@vim3d/core';
+import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { cyclesSource } from '../src/cycles-source';
 import { toRenderScene, type RenderScene } from '../src/export';
@@ -42,7 +42,7 @@ function pngImageData(path: string): Buffer {
 
 describe('renderWithBlender', () => {
   it('runs Blender in background with the scene, output and Cycles settings', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-blender-test-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
     await renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir), samples: 8, width: 64, height: 32, denoise: false, script: 'cycles.py' });
     const { args, scene: written } = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
     expect(args.slice(0, 7)).toEqual(['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'cycles.py', '--']);
@@ -53,7 +53,7 @@ describe('renderWithBlender', () => {
   });
 
   it('sends a display transform override separately from the authored scene', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-blender-test-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
     await renderWithBlender({ ...scene, displayTransform: 'agx' }, join(dir, 'out.png'), {
       blender: fakeBlender(dir), viewTransform: 'standard',
     });
@@ -63,25 +63,25 @@ describe('renderWithBlender', () => {
   });
 
   it('keeps the scene file when asked and reports Blender failures with its log', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-blender-test-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
     const sceneFile = join(dir, 'scene.json');
     await expect(renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir, 3), sceneFile })).rejects.toThrow(/boom/);
     expect(JSON.parse(readFileSync(sceneFile, 'utf8'))).toEqual(scene);
   });
 
   it('rejects a zero exit that wrote no image and runs the bundled script by default', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-blender-test-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
     await expect(renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir, 0, false) })).rejects.toThrow(/no image/);
     const { args } = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
-    expect(args[5]).toMatch(/vim3d_cycles\.py$/);
+    expect(args[5]).toMatch(/constructive3d_cycles\.py$/);
   });
 
-  it('bundles the current python/vim3d_cycles.py', () => {
-    expect(cyclesSource).toBe(readFileSync(join(__dirname, '../python/vim3d_cycles.py'), 'utf8'));
+  it('bundles the current python/constructive3d_cycles.py', () => {
+    expect(cyclesSource).toBe(readFileSync(join(__dirname, '../python/constructive3d_cycles.py'), 'utf8'));
   });
 
   it('exports the evaluated media sample and projector optics separately from meshes and beams', () => {
-    const compiled = compileScene({ path: 'scene.vim3d', text: [
+    const compiled = compileScene({ path: 'scene.c3d', text: [
       'add cube',
       'node /img/media img:sequence', 'set asset "frames/slide-###.png"', 'set count 48',
       'node /obj/projector obj:projector', 'set ty 4', 'set fovY 35', 'set keystoneY 0.2',
@@ -103,12 +103,12 @@ describe('renderWithBlender', () => {
   it('lights a surface in Cycles with an image, only within the projector throw', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-projector-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-projector-'));
     try {
       writeFileSync(join(dir, 'pattern.png'), Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4r6Cg8F+BAUgAAQAmbga7NW0sEQAAAABJRU5ErkJggg==', 'base64',
       ));
-      const result = compileScene({ path: join(dir, 'scene.vim3d'), text: [
+      const result = compileScene({ path: join(dir, 'scene.c3d'), text: [
         's Cam0', 'position 0 3 5', 'camera lookat 0 3 -10',
         'add cube', 'scale 1.2 0.6 0.1', 'position -6 0 -11',
         'node /img/media img:image', 'set asset pattern.png',
@@ -140,14 +140,14 @@ describe('renderWithBlender', () => {
   ])('projects the frame at and just past its presentation timestamp (%s fps)', async (rate, fps, timescale, index) => {
     const blender = process.env.BLENDER;
     if (!blender || ['ffmpeg', 'ffprobe'].some(name => spawnSync(name, ['-version']).status !== 0)) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-video-projector-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-video-projector-'));
     try {
       const clip = join(dir, 'frames.mp4'), still = join(dir, 'expected.png');
       const encode = ['-v', 'error', '-nostdin'];
       execFileSync('ffmpeg', [...encode, '-f', 'lavfi', '-i', 'testsrc2=size=64x64:rate=' + rate,
         '-frames:v', String(index + 2), '-c:v', 'mpeg4', '-g', '1', '-threads', '1', '-video_track_timescale', String(timescale), clip]);
       execFileSync('ffmpeg', [...encode, '-i', clip, '-vf', `select=eq(n\\,${index})`, '-frames:v', '1', '-threads', '1', still]);
-      const compiled = compileScene({ path: join(dir, 'scene.vim3d'), text: [
+      const compiled = compileScene({ path: join(dir, 'scene.c3d'), text: [
         's Cam0', 'position 0 3 5', 'camera lookat 0 3 -10',
         'add cube', 'scale 1.2 0.6 0.1', 'position -6 0 -11',
         'node /img/media img:video', 'set asset frames.mp4',
@@ -178,14 +178,14 @@ describe('renderWithBlender', () => {
   it('lights surfaces with HDRI and Nishita and changes indirect light with bounce limits', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-gi-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-gi-'));
     try {
       const rgb = Buffer.from([220, 55, 25, 130, 30, 85, 200, 129]);
       writeFileSync(join(dir, 'studio.hdr'), Buffer.concat([
         Buffer.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 4\n'), rgb, rgb, rgb, rgb,
       ]));
       const render = async (name: string, setup: string[]) => {
-        const result = compileScene({ path: join(dir, name + '.vim3d'), text: [
+        const result = compileScene({ path: join(dir, name + '.c3d'), text: [
           ...setup, 'world sky off', 'view transform agx',
           'add camera', 'name eye', 'position 5 4 7', 'camera lookat 0 0.7 0', 'view camera eye',
           'add grid 11 11 1 -5 -5', 'diffuse 0.45 0.45 0.45 1',
@@ -215,9 +215,9 @@ describe('renderWithBlender', () => {
   it('adds authored contact shading under a physical sky when Blender is installed', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-sky-ao-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-sky-ao-'));
     try {
-      const compiled = compileScene({ path: 'scene.vim3d', text: [
+      const compiled = compileScene({ path: 'scene.c3d', text: [
         'world sky on', 'world sun off', 'world sky lighting on', 'view transform agx',
         'ao on', 'ao radius 2', 'ao strength 1',
         'add camera', 'name eye', 'position 5 4.1 6.6',
@@ -254,10 +254,10 @@ describe('renderWithBlender', () => {
   it('shows the authored Nishita ground only below the horizon, independently of lighting strength', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-nishita-ground-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-nishita-ground-'));
     try {
       const render = async (name: string, y: number, ...settings: string[]) => {
-        const compiled = compileScene({ path: 'ground.vim3d', text: [
+        const compiled = compileScene({ path: 'ground.c3d', text: [
           'world environment nishita', 'world sun off', 'world environment intensity 0', ...settings,
           'add camera', 'name eye', 'position 0 0 6', 'camera lookat 0 ' + y + ' 0', 'fovy 20', 'view camera eye',
         ].join('\n') });
@@ -279,9 +279,9 @@ describe('renderWithBlender', () => {
   it('shows the zero-intensity environment through refractive glass when visible', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
-    const dir = mkdtempSync(join(tmpdir(), 'vim3d-gi-glass-'));
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-gi-glass-'));
     try {
-      const compiled = compileScene({ path: 'glass.vim3d', text: [
+      const compiled = compileScene({ path: 'glass.c3d', text: [
         'world environment nishita', 'world environment intensity 0', 'world sun off',
         'add camera', 'name eye', 'position 0 0 6', 'camera lookat 0 0 0', 'fovy 20', 'view camera eye',
         'add cube', 'scale 1 1 0.1', 'position -5 -5 0', 'diffuse 1 1 1 1',

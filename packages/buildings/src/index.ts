@@ -1,4 +1,4 @@
-import { type ContextValue, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, freeze } from '@vim3d/core';
+import { type ContextValue, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, freeze } from '@constructive-3d/core';
 
 import { blockChoices, blockDefaults, evaluateBlocks } from './blocks.js';
 import { gableDefaults, gableMesh, turretDefaults, turretMesh } from './crown.js';
@@ -16,7 +16,7 @@ import {
 } from './parts.js';
 import { evaluateRow, rowChoices, rowDefaults } from './row.js';
 
-export const name = '@vim3d/buildings';
+export const name = '@constructive-3d/buildings';
 export { blockChoices, blockDefaults, blockHouses, blockKinds, blockMost, blockNotes, blockTowers, evaluateBlocks } from './blocks.js';
 export { buildingCatalog, type Catalog, type CatalogKind, catalogMarkdown, type CatalogPaints, type CatalogPart, type Picture, type Shown, type Weight } from './catalog.js';
 export { gableFields, gableMesh, turretMesh } from './crown.js';
