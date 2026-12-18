@@ -38,7 +38,7 @@ function steps(image: PatternImage): { inside: number; edge: number } {
 }
 
 test('every kind bakes to images that are the same every time and repeat with no seam', () => {
-  expect(names).toEqual(['brick', 'stone', 'concrete', 'plaster', 'wood', 'marble', 'tiles', 'shingles', 'asphalt', 'sand', 'grass', 'rust', 'fabric', 'rock', 'bark', 'gravel', 'cobbles', 'siding', 'earth', 'checker']);
+  expect(names).toEqual(['brick', 'stone', 'concrete', 'plaster', 'wood', 'marble', 'tiles', 'shingles', 'asphalt', 'sand', 'grass', 'rust', 'fabric', 'rock', 'bark', 'gravel', 'cobbles', 'siding', 'earth', 'litter', 'checker']);
   for (const name of names) {
     const baked = bakePattern(patternKinds[name], { resolution: 64 }, name);
     expect(baked.image.pixels).toHaveLength(64 * 64 * 4);
@@ -291,8 +291,8 @@ test('every scene written out in the catalogue page and the README is one that b
   const fenced = [...readme.matchAll(/^```\n([\s\S]*?)^```/gm)].map(match => match[1]);
   const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
   // A wall of brick, a pattern written out, a sky of cloud and a bay of water, in both; and on the page the nine
-  // layers of cloud in the skies, each as its sky's file writes it.
-  expect(scenes).toHaveLength(23);
+  // layers of cloud in the skies, each as its sky's file writes it; and on the page a ground with a path across it.
+  expect(scenes).toHaveLength(25);
   for (const text of scenes) expect([text, build(text).length > 0]).toEqual([text, true]);
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);
@@ -302,7 +302,7 @@ test('every scene written out in the catalogue page and the README is one that b
 
 describe('the catalogue', () => {
   const docs = resolve(__dirname, '../../../docs/patterns'), catalog = patternsCatalog(), pictures = [...catalog.pictures, catalog.changed];
-  const skies = [...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.waterWinds.map(one => one.picture), ...(catalog.shore ? [catalog.shore] : []), ...(catalog.rain ? [catalog.rain] : []), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
+  const skies = [catalog.ground, ...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.waterWinds.map(one => one.picture), ...(catalog.shore ? [catalog.shore] : []), ...(catalog.rain ? [catalog.rain] : []), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
 
   test('the page is what the package writes', () => {
     // Out of step? `node scripts/catalog.mts` writes it again.

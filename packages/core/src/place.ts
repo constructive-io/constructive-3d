@@ -1,4 +1,5 @@
 import { isRecord, matches } from './contexts.js';
+import { groundMarks, placeMarks } from './marks.js';
 import { cross, length, worldUp } from './math.js';
 import { type ContextValue, type ExtensionNodeEvalContext, fail, type Vec3 } from './types.js';
 
@@ -74,7 +75,7 @@ export function placement(point: unknown, orient: Orient, invalid: Invalid): Pla
 }
 
 /** A placement as a matrix, sixteen numbers a column at a time: scaled, turned about x, then y, then z, then moved. */
-function matrix({ translate, scale, rotate = [0, 0, 0] }: Placement): number[] {
+export function placementMatrix({ translate, scale, rotate = [0, 0, 0] }: Placement): number[] {
   const [x, y, z] = rotate.map(angle => angle / degrees);
   const a = Math.cos(x), b = Math.sin(x), c = Math.cos(y), d = Math.sin(y), e = Math.cos(z), f = Math.sin(z);
   const columns = [[c * e, a * f + b * e * d, b * f - a * e * d], [-c * f, a * e - b * f * d, b * e + a * f * d], [d, -b * c, a * c]];
@@ -105,12 +106,15 @@ export function evaluateCopy({ path, props, inputs }: ExtensionNodeEvalContext):
   if (props.instances !== undefined && props.instances !== 'off' && props.instances !== 'on') return invalid('instances must be off or on');
   if (props.instances !== 'on') return { kind: 'merge', geometries: placed.map(place => ({ kind: 'transform', geometry, ...place })) };
   // Each mesh once, and where it stands: the places are the same for every mesh of the geometry.
-  const matrices = placed.flatMap(matrix), meshes: ContextValue[] = [];
+  const matrices = placed.flatMap(placementMatrix), meshes: ContextValue[] = [];
   const gather = (value: unknown): void => {
     if (isRecord(value) && value.kind === 'merge' && Array.isArray(value.geometries)) value.geometries.forEach(gather);
     else if (isRecord(value) && value.kind === undefined) meshes.push(value as ContextValue);
     else invalid('with instances on, geometry must be a mesh or a merge of meshes');
   };
   gather(geometry);
-  return { kind: 'merge', geometries: matrices.length ? meshes.map(mesh => ({ kind: 'instances', geometry: mesh, matrices })) : [] };
+  // What the thing does to the ground about it goes where each copy goes: once it is taken apart into meshes
+  // there is nothing left to say so.
+  const marks = groundMarks(geometry), all = marks.length ? placed.flatMap(place => placeMarks(marks, placementMatrix(place))) : [];
+  return { kind: 'merge', geometries: matrices.length ? meshes.map(mesh => ({ kind: 'instances', geometry: mesh, matrices })) : [], ...(all.length && { marks: all as unknown as ContextValue }) };
 }

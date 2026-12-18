@@ -1,0 +1,46 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T15:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# ground: a lawn that answers to a path, a worn corner and a drift of leaves.
+
+s Cam0
+position -1.5 1.7 19
+camera lookat 0 0 4
+fovy 46
+zfar 6000
+
+add /geo/walk path
+set points [[-3, 0, 30], [2, 0, -40]]
+set width 2.4
+add /geo/corner groundMark
+set points [[-6.5, 0, 9]]
+set radius 2.4
+set soft 0.9
+add /geo/fall groundMark
+set field litter
+set points [[5, 0, 8], [8, 0, 3]]
+set radius 4.5
+set strength 0.72
+set soft 1
+add /geo/land ground
+set width 60
+set depth 90
+connect /geo/walk/geometry /geo/land/paths
+connect /geo/corner/geometry /geo/land/marks
+connect /geo/fall/geometry /geo/land/on
+add geo
+name land
+connect /geo/land/geometry /obj/land/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry

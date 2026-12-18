@@ -3,6 +3,7 @@ import { type ContextValues, type ExtensionContextDefinition, type ExtensionNode
 import { type PatternCatalog, patternCatalog } from './catalog.js';
 import { cloudKinds } from './cloud-kinds.js';
 import { cloudNodeTypes } from './clouds.js';
+import { groundNodeTypes } from './ground.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
 import { type SkyKinds, skyKinds } from './sky-kinds.js';
@@ -17,6 +18,7 @@ export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
 export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
+export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes } from './ground.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
@@ -187,7 +189,8 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
       { name: 'ragged', type: 'number', default: 0 },
     ],
     evaluate: ({ path, props, inputs }) => evaluatePattern(path, props, kinds, inputs.geometry),
-  }, ...cloudNodeTypes(options.clouds ? { ...cloudKinds, ...options.clouds } : cloudKinds), ...waterNodeTypes(options.waters ? { ...waterKinds, ...options.waters } : waterKinds)];
+  }, ...cloudNodeTypes(options.clouds ? { ...cloudKinds, ...options.clouds } : cloudKinds), ...waterNodeTypes(options.waters ? { ...waterKinds, ...options.waters } : waterKinds),
+  ...groundNodeTypes(kinds, (path, props) => evaluatePattern(path, props as ContextValues, kinds))];
 }
 
 /**

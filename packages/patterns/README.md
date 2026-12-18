@@ -91,6 +91,25 @@ The kinds are `pond`, `pool`, `lake`, `river`, `harbour` and `sea`. `calm` scale
 input. The water mirrors the sky; Cycles mirrors everything else in it too. Each kind is pictured in
 [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/patterns/README.md#water).
 
+## Ground that answers
+
+`ground` is land that reads what is on it. A `path` across it is trodden to earth along its sides, yellows the grass
+beside it and leaves its stones in it; a `groundMark` is a worn corner or a drift of leaves; a tree of
+`@constructive-3d/plants` connected to it has shade, fallen leaves and bare earth at its roots. Each thing says what it
+does as marks carried with its geometry, and the ground works out what it is at every place.
+
+```
+add /geo/walk path
+set points [[0, 0, 30], [0, 0, -30]]
+set width 2.4
+add /geo/land ground
+set width 60
+set depth 80
+connect /geo/walk/geometry /geo/land/paths
+```
+
+The [catalogue](../../docs/patterns/README.md#ground-that-answers) has every setting and every field.
+
 ## Skies
 
 A sky by name is the weather in one line: the strength of the sun, the haze, and the cloud overhead.
@@ -137,6 +156,10 @@ images with no scene at all.
 `roughnessImage`: each `{ width, height, pixels }`, RGBA bytes row by row from the bottom, repeating). `@constructive-3d/threejs`
 draws all three; the roughness shows on an object drawn with the physical material (one that sets `roughness`, or
 any geometry under sky lighting). `@constructive-3d/blender` sends the same images to Cycles, so both draw the same pixels.
+
+`ground` makes its cover's mesh with a member `blend`: an image of weights over the whole ground and up to three
+other repeating images to lay over the cover by it. `@constructive-3d/threejs` draws it; a renderer that does not
+know `blend` draws the cover alone.
 
 `clouds` makes a mesh marked `sky: true`, which `@constructive-3d/threejs` and `@constructive-3d/blender` draw in the sky. A renderer
 that does not know the mark draws it as a mesh with an image, high overhead.

@@ -27,6 +27,10 @@ name tree
 connect /geo/tree/geometry /obj/tree/geometry
 ```
 
+A tree says what it does to the ground under it: its geometry carries marks for its shade, its fallen leaves and the
+bare earth among its roots. Connect trees to a `ground` of `@constructive-3d/patterns` and the lawn answers to each.
+Low plants leave none.
+
 ## Installing the nodes
 
 Pass `plants()` as the `contexts` of whatever compiles the scene:

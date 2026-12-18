@@ -632,6 +632,27 @@ export function evaluateStamp(
 type Line = { primitive: 'curve'; vertices: Vec3[]; radii?: number[] };
 type Mark = { position: Vec3; tangent: Vec3; up: Vec3; symbol: string; value?: number; radius: number };
 
+/**
+ * What a plant does to the ground about it, for a ground to answer (`GroundMark` in the core). A tree shades the
+ * ground under its crown, drops its leaves there, and leaves the earth bare among its roots. Read off where its
+ * leaves are: the crown reaches as far as nearly all of them do. Anything lower than a tree leaves no mark.
+ */
+function groundMarksOf(leaves: readonly { position: Vec3 }[]): unknown[] {
+  if (leaves.length < 8) return [];
+  let x = 0, z = 0, top = 0;
+  for (const { position } of leaves) { x += position[0] / leaves.length; z += position[2] / leaves.length; top = math.max(top, position[1]); }
+  const reach = leaves.map(({ position }) => math.hypot(position[0] - x, position[2] - z)).sort((a, b) => a - b);
+  const crown = reach[math.floor(reach.length * 0.9)];
+  if (!(top > 2.5) || !(crown > 0.8)) return [];
+  const round = (value: number): number => +value.toFixed(3);
+  return [
+    { field: 'shade', at: [round(x), round(z)], radius: round(crown * 1.1), strength: 0.85, soft: 0.45 },
+    // (Leaves fall a little wider than the crown: the wind has them on the way down.)
+    { field: 'litter', at: [round(x), round(z)], radius: round(crown * 1.3), strength: 0.9, soft: 0.7 },
+    { field: 'roots', at: [0, 0], radius: round(0.45 + top * 0.07), strength: 1, soft: 0.7 },
+  ];
+}
+
 const place = (p: Vec3) => p.map(c => math.round(c * 1e6)).join(',');
 
 /** Which line each line grows from: the earlier one that ends where it starts. -1 for a line from the ground. */
@@ -1002,8 +1023,9 @@ export function evaluatePlant(
     }
   }
   const leafMeshes = gathered.meshes;
+  const left = groundMarksOf(points);
   const result = freeze({
-    geometry: { kind: 'merge', geometries: [stemMesh, ...leafMeshes] as unknown as ContextValue[] },
+    geometry: { kind: 'merge', geometries: [stemMesh, ...leafMeshes] as unknown as ContextValue[], ...(left.length && { marks: left as unknown as ContextValue }) },
     // One mesh, or one for each image the leaves are drawn with.
     stems: stemMesh as unknown as ContextValue,
     leaves: (leafMeshes.length === 1 ? leafMeshes[0] : { kind: 'merge', geometries: leafMeshes }) as unknown as ContextValue,

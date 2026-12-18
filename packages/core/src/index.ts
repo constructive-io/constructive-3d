@@ -18,6 +18,7 @@ export { displaceMeshWithNoise, perlin2D, sampleNoise2D, simplex2D } from './noi
 export { CORE_LIBRARY, CORE_NAMESPACE, fromLibrary, installLibraries, libraryManifest, normalizeNodeType, type OperatorBindings, type OperatorDefinition, operatorId, OperatorIndex, operatorLibrary, operatorNamed, operatorShortName, readUses, releaseSatisfies, type SceneUses } from './operators.js';
 export { bias, billow, brick, brickid, cell, checker, fbm, gain, noise2, ridged, worley, worley2 } from './pattern-noise.js';
 export { isOrient, type Orient, placement } from './place.js';
+export { type GroundMark, groundMarks, isGroundMark, placeMarks } from './marks.js';
 export { frameProjectors, inspectProjector, type InspectProjectorOptions, type MediaSample,
   type ProjectorMesh, projectorRay, type ProjectorRayHit, type ProjectorSnapshot } from './projector.js';
 export type { ContextDefinition, ContextRegistry, ContextStage } from './registry.js';

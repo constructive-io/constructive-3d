@@ -1636,6 +1636,9 @@ for `add` and at evaluation for `/geo` nodes.
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `ragged` (0), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (−1: the kind's own), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
+| `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`gravel`), `response` (1). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks` (objects, optional) | `geometry`, `mask` (objects) |
+| `path` | `points` (object), `width` (1.6), `kind` (`gravel`), `edge` (0.5), `verge` (1). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
+| `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2479,6 +2482,76 @@ bricks and courses a tile holds the same way.
 A host adds patterns of its own by name with
 `patterns(contexts, { kinds })`, and `bakePattern(definition, options)`
 makes the images with no scene.
+
+#### Ground that answers
+
+A thing can say what it does to the ground it stands on. A geometry value
+may carry `marks`, a list of ground marks:
+
+| Member | Meaning |
+| --- | --- |
+| `field` | What the mark is of, by name. `ground` knows `shade`, `litter`, `roots`, `wear`, `surface` and `spill`; a mark of any other field is carried and not read. |
+| `at` or `line` | Where: one place `[x, z]`, or a line of two or more. One of the two. |
+| `radius` | How far from the place or the line it reaches, in metres: above 0. |
+| `strength` (1) | How much of it there is at its middle, from 0 to 1. |
+| `soft` (0.5) | How much of the radius it fades over, from 0 (a hard edge) to 1 (fading from the middle). |
+| `kind` | For `surface`: the pattern the path is made of. |
+
+Marks are in the space of the geometry that carries them, and go with it:
+`groundMarks(value)` of `@constructive-3d/core` reads them through `merge`,
+`transform`, `instances` and the first level of `lod`, each moved, turned
+about the upright and scaled as its geometry is (`placeMarks`). `copy`
+gives every copy the marks of what it copies, also with `instances on`.
+A value that is not a mark in a `marks` list is passed over. A renderer
+ignores `marks`.
+
+`ground`, from `@constructive-3d/patterns`, is a piece of land `width` by
+`depth` about the origin, lying flat, of a pattern `kind` with that
+pattern's `params`, `colors`, `seed` and `resolution`. It reads the marks
+of whatever is connected to `on`, `paths` and `marks` (the three are read
+alike) and works out what it is at every place:
+
+| Field | What the ground makes of it |
+| --- | --- |
+| `shade` | The cover grows deeper green; in the deepest shade it gives out to bare earth, in patches. |
+| `litter` | Fallen leaves: thick in drifts, and a leaf here and there beyond them. |
+| `roots` | Bare earth. |
+| `wear` | The cover thin and yellowed, and worn through to earth toward the middle. |
+| `surface` | A path's surface, of the mark's `kind` (the first such mark's; with none, the ground's `path`). Its side wanders within the strip where the mark fades. |
+| `spill` | Beside a path: earth trodden in lengths, the cover yellowed, and the path's stones out in the grass. |
+
+Where two marks of a field overlap there is more of it, as `1 − (1 − a)(1 − b)`.
+Every threshold is moved by noise at the size of a stride and of a hand,
+from `seed`, so no edge is even and the same scene is the same ground.
+`response` scales every effect but a path's surface; at 0, and with no
+marks, the ground is its cover and no more.
+
+`path` leaves a `surface` mark along `points` (each `[x, z]` or
+`[x, y, z]`), `width` wide with its side somewhere in a strip `edge` wide,
+and a `spill` mark `verge` wider on each side. `groundMark` leaves one
+mark of `field` at one point, or along several. Neither has a mesh: the
+ground draws them.
+
+The ground's `geometry` is its cover's mesh with a member `blend`:
+
+| Member | Meaning |
+| --- | --- |
+| `mask` | An image `{ width, height, pixels }` over the whole ground, row by row from −z. Red is how much of a place is the first layer, green the second, blue the third: a half is where a layer takes over from the cover. Alpha is how well the cover grows: a half as it is, less thin and yellow, more deep green. |
+| `rect` | `[x, z, width, depth]`: the part of the mesh's own space the mask covers. |
+| `layers` | One to three of `{ image, normalImage?, size, roughness? }`: a repeating image, the metres one tile of it covers, and its roughness (0.9). For `ground`: bare earth (`bare`), the path's surface, fallen leaves (`litter`). |
+
+`@constructive-3d/threejs` draws the layers over the mesh's own image,
+choosing at each pixel: a layer shows where its weight, raised by how far
+its own image stands above its average there and by a fine grain, passes
+a half. So gravel gives way to grass stone by stone, and earth in
+crumbs, and no boundary is a line. The mask is read a little aside by
+noise so that its pixels do not show in an edge. A layer brings its
+relief and its roughness, and where a layer shows, the cover's own detail
+(grass drawn as a sward) is not drawn. A renderer that does not know
+`blend` draws the cover alone; the Blender exporter does so.
+
+`mask` is also an output of the node, for a scene or a host that wants to
+read what the ground decided.
 
 #### Clouds
 

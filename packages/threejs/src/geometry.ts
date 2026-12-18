@@ -9,6 +9,7 @@ import {
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
+import { groundBlend } from './ground-blend.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
 import { waterMirror } from './water-mirror.js';
@@ -92,6 +93,32 @@ export const EXTRUDE_TILE = 4;
 const imageTextures = new WeakMap<object, DataTexture>();
 const imageMaterials = new WeakMap<object, WeakMap<Material, Material>>();
 
+type SceneImage = { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown };
+type BlendValue = { mask: SceneImage; rect: [number, number, number, number]; layers: { image: SceneImage; normalImage?: unknown; size: number; roughness?: unknown }[] };
+/** Whether a mesh's `blend` is one that can be drawn: an image of weights, what it covers, and one to three kinds. */
+function isBlend(value: unknown): value is BlendValue {
+  if (value === null || typeof value !== 'object') return false;
+  const { mask, rect, layers } = value as Record<string, unknown>;
+  return isImage(mask) && Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite) && rect[2] > 0 && rect[3] > 0
+    && Array.isArray(layers) && layers.length >= 1 && layers.length <= 3
+    && layers.every(layer => layer !== null && typeof layer === 'object' && isImage((layer as { image?: unknown }).image) && typeof (layer as { size?: unknown }).size === 'number' && (layer as { size: number }).size > 0);
+}
+const lights = new WeakMap<object, number>();
+/** How light an image is on the whole, 0 to 1, as the eye takes it (its bytes are in the display's own scale). */
+function meanLight(image: SceneImage): number {
+  let mean = lights.get(image);
+  if (mean === undefined) {
+    let sum = 0;
+    const step = Math.max(1, Math.floor(image.width * image.height / 4096));
+    let count = 0;
+    for (let i = 0; i < image.width * image.height; i += step, count++) {
+      for (let c = 0; c < 3; c++) sum += Math.pow(image.pixels[i * 4 + c] / 255, 2.2) / 3;
+    }
+    lights.set(image, mean = sum / Math.max(count, 1));
+  }
+  return mean;
+}
+
 const isImage = (image: unknown): image is { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown } => {
   if (image === null || typeof image !== 'object') return false;
   const { width, height, pixels } = image as Record<string, unknown>;
@@ -173,11 +200,14 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain, blend } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
   if (!isImage(image)) return detailed(material, part);
-  let made = imageMaterials.get(image);
-  if (!made) imageMaterials.set(image, made = new WeakMap());
+  // Ground of several kinds (`blend`): the other kinds, each with how far its image reaches, and the image of
+  // weights that says where each lies. Such a surface is one of a kind, and its material is kept by its weights.
+  const mixed = isBlend(blend) ? blend : undefined;
+  let made = imageMaterials.get(mixed ? mixed.mask : image);
+  if (!made) imageMaterials.set(mixed ? mixed.mask : image, made = new WeakMap());
   let own = made.get(material);
   if (!own) {
     own = copied(material);
@@ -195,6 +225,15 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     }
     own.alphaTest = 0.5;
     own.side = DoubleSide;
+    if (mixed) {
+      const mask = imageTexture(mixed.mask, true);
+      mask.generateMipmaps = false;
+      mask.minFilter = LinearFilter;
+      groundBlend(own, { mask, rect: mixed.rect, layers: mixed.layers.map(layer => ({
+        map: imageTexture(layer.image), ...(isImage(layer.normalImage) && { normalMap: imageTexture(layer.normalImage, true) }),
+        size: layer.size, roughness: typeof layer.roughness === 'number' ? Math.min(1, Math.max(0, layer.roughness)) : 0.9, mean: meanLight(layer.image),
+      })) });
+    }
     // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
     if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
       ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }), ...(typeof toward === 'number' && { toward }), ...(typeof spread === 'number' && { spread }),

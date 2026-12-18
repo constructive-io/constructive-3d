@@ -2,6 +2,7 @@ import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core'
 
 import { cloudKinds } from './cloud-kinds.js';
 import { cloudDepths, cloudHeaps, cloudHeights } from './clouds.js';
+import { groundFields } from './ground.js';
 import type { PatternDefinition, PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
 import { skyFile, skyScene } from './skies.js';
@@ -52,6 +53,8 @@ export interface PatternCatalog {
   readonly waterWinds: readonly { readonly name: string; readonly speed: number; readonly sea: SeaState; readonly picture: PatternPicture }[];
   /** The sea coming in to a beach. */
   readonly shore?: PatternPicture;
+  /** Ground that answers to what is on it: a lawn with a path, a worn corner and fallen leaves. */
+  readonly ground: PatternPicture;
   /** A pond in the rain. */
   readonly rain?: PatternPicture;
   /** Every sky by name: what it is, what it sets, the file a scene includes it by, and a picture. */
@@ -123,6 +126,61 @@ name clouds
 connect /geo/sky/geometry /obj/clouds/geometry
 `;
   return { name, shown: [shown], scene, size: [1200, 460] };
+}
+
+/** The nodes of a ground that answers: a path across a lawn, a corner cut by feet, and a drift of leaves. */
+const groundNodes = `add /geo/walk path
+set points [[-3, 0, 30], [2, 0, -40]]
+set width 2.4
+add /geo/corner groundMark
+set points [[-6.5, 0, 9]]
+set radius 2.4
+set soft 0.9
+add /geo/fall groundMark
+set field litter
+set points [[5, 0, 8], [8, 0, 3]]
+set radius 4.5
+set strength 0.72
+set soft 1
+add /geo/land ground
+set width 60
+set depth 90
+connect /geo/walk/geometry /geo/land/paths
+connect /geo/corner/geometry /geo/land/marks
+connect /geo/fall/geometry /geo/land/on
+`;
+
+/** A lawn with a path across it, seen from a man's height on the path. */
+function groundPicture(): PatternPicture {
+  const scene = `world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T15:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# ground: a lawn that answers to a path, a worn corner and a drift of leaves.
+
+s Cam0
+position -1.5 1.7 19
+camera lookat 0 0 4
+fovy 46
+zfar 6000
+
+${groundNodes}add geo
+name land
+connect /geo/land/geometry /obj/land/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
+`;
+  return { name: 'ground', shown: [{ label: 'a lawn with a path, a worn corner and fallen leaves', props: {} }], scene, size: [1200, 460] };
 }
 
 /** A pond in the rain, seen from its edge, close enough to see the rings. */
@@ -331,7 +389,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     { label: 'other colours', props: { kind: 'brick', colors: { dark: '#7d745f', brick: '#a39a80', light: '#c2b99c', mortar: '#5a564c' }, ...panel } },
     { label: 'all alike', props: { kind: 'brick', params: { vary: 0 }, colors: { mortar: '#e9e5da' }, ...panel } },
   ], evaluate);
-  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, ...(Object.hasOwn(waters, 'sea') && { shore: shorePicture() }), ...(Object.hasOwn(waters, 'pond') && { rain: rainPicture() }), skies: named, skiesByDay, functions };
+  return { kinds: entries, pictures, changed, ground: groundPicture(), clouds, cloudsByDay, waters: water, waterWinds, ...(Object.hasOwn(waters, 'sea') && { shore: shorePicture() }), ...(Object.hasOwn(waters, 'pond') && { rain: rainPicture() }), skies: named, skiesByDay, functions };
 }
 
 /** A picture and, under it, what each thing in it is and the settings that make it. */
@@ -437,6 +495,44 @@ ${catalog.functions.map(one => `| \`${one.name}\` | ${one.gives} |\n`).join('')}
 Each noise also takes a seed and a period. For a tile that repeats with no seam, give the period: the number of
 units the tile holds, as in \`fbm(@u * 8, @v * 8, 5, 0.5, 0, 8)\`. The whole list, with every argument, is in the
 specification under [Expressions](../SPEC.md#3-expressions).
+
+## Ground that answers
+
+![A lawn with a path, a worn corner and fallen leaves](${images}/${catalog.ground.name}.jpg)
+
+A lawn with a strip of gravel laid on it is two pictures side by side. On real ground each thing leaves its trace:
+a path is trodden to earth along its sides, in lengths; the grass beside it is yellowed and has the path's stones
+in it; where feet cut a corner the grass is worn through with no edge at all; under a tree there is shade, bare
+earth among the roots, and the tree's own leaves.
+
+\`ground\` is land that reads what is on it. Things say what they do to the ground as **marks**, carried with
+their geometry, and the ground works out from them what it is at every place: its cover, bare earth, a path's
+surface or fallen leaves, and how well the cover grows. Where two kinds meet they are chosen grain by grain, the
+higher grain of each showing first, so that no edge is a line.
+
+${groundNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
+
+| Node | What it is | Settings |
+| --- | --- | --- |
+| \`ground\` | The land. Inputs \`on\`, \`paths\` and \`marks\` are all read for marks; the three names are for the scene's reader. | \`kind\` (grass), \`width\`, \`depth\`, \`seed\`, \`params\`, \`colors\` as on \`surfacePattern\`; \`bare\` (earth), \`litter\` (litter), \`path\` (gravel): the kinds laid over the cover; \`response\` (1): how much notice the ground takes, 0 for none. |
+| \`path\` | A path along \`points\`. It has no mesh: the ground it crosses draws it. | \`width\` (1.6), \`kind\` (gravel), \`edge\` (0.5): the strip its side wanders in; \`verge\` (1): how far beside it the ground is trodden and stones lie. |
+| \`groundMark\` | Any effect at a place, or along a line of places. | \`field\`: one of ${groundFields.map(name => '\`' + name + '\`').join(', ')}; \`points\`, \`radius\` (1), \`strength\` (1), \`soft\` (0.6): how much of the radius it fades over. |
+
+| Field | Left by | What the ground makes of it |
+| --- | --- | --- |
+| \`shade\` | a tree, as far as its crown | Deeper green; in the deepest of it the grass gives out, in patches. |
+| \`litter\` | a tree, a little wider than its crown | Fallen leaves, thick in drifts and one here and there beyond them. |
+| \`roots\` | a tree, close about its trunk | Bare earth. |
+| \`wear\` | \`groundMark\` | Thin yellowed grass, worn through to earth toward the middle. |
+| \`surface\` | \`path\` | The path's surface, its side wandering. |
+| \`spill\` | \`path\`, a verge wider than its surface | Earth trodden in lengths, yellowed grass, stones out in the grass. |
+
+A tree of \`@constructive-3d/plants\` leaves its marks by itself, and they go with it through \`copy\`,
+\`merge\` and \`transform\`: connect the trees to the ground's \`on\` and each has its shade, its leaves and its
+bare roots where it stands. The ground and what stands on it are placed together: marks are in the ground's own
+space. Any node can leave marks: a geometry with \`marks\`, a list of \`{ field, at: [x, z] | line: [[x, z], …],
+radius, strength, soft }\`. The \`mask\` output is the image the ground worked out (red: earth, green: path, blue:
+leaves, alpha: how well the cover grows, a half being as it is).
 
 ## Clouds
 

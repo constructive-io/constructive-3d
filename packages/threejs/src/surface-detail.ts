@@ -221,6 +221,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // dry in another, a stride or a few apart; it stands in tufts a hand across; and close to, it is blades,
           // each a streak a finger long lying its own way. Each is left out before it is a pixel across.
           float sward = ${lawn ? '1.0' : 'leaf'} * smoothstep(0.8, 0.97, c3dDetailFacing.y);
+          // (Ground of several kinds is a sward only where it is grass.)
+          #ifdef C3D_GROUND_BLEND
+            sward *= 1.0 - c3dBlendCover;
+          #endif
           if (sward > 0.0) {
             vec2 g = c3dDetailAt.xz;
             float thick = c3dDetailNoise(g * 0.9 + 21.0), dry = smoothstep(0.6, 0.9, c3dDetailNoise(g * 0.27 + 55.0) * 0.7 + c3dDetailNoise(g * 1.3 + 8.0) * 0.3);

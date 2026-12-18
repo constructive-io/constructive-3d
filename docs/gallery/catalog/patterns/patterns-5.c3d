@@ -1,0 +1,37 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T13:00:00-07:00
+world sky on
+world sky lighting on
+world sky intensity 0.7
+world sun on
+view transform agx
+display none
+
+# patterns-5, from left to right: checker.
+
+s Cam0
+position 1.2 3.761 2.027
+camera lookat 1.2 -0.05 0.121
+fovy 30
+
+add /geo/ground box
+set width 26
+set height 0.1
+set depth 26
+add geo
+name ground
+position 1.2 -0.05 0
+diffuse 0.62 0.6 0.55 1
+connect /geo/ground/geometry /obj/ground/geometry
+
+add /geo/a0 c3d::surfacePattern
+set kind "checker"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a0
+position 1.2 0.01 0
+roughness 0.85
+connect /geo/a0/geometry /obj/a0/geometry

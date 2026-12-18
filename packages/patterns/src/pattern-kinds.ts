@@ -274,6 +274,31 @@ export const patternKinds: PatternKinds = {
     color: { mix: [{ ramp: '0.5 + @s * 0.6', stops: [[0, '@soil'], [1, '@loam']] }, { ramp: '@tone * 0.8 + @ragged * 0.3 - 0.05', stops: [[0, '@loam'], [0.3, '@brown'], [0.7, '@leaf'], [1, '@ochre']] }], by: '@lying * (0.55 + 0.45 * @tone)' },
     height: '@lying * 0.004 + @s * 0.004', roughness: '0.95',
   },
+  litter: {
+    about: 'Fallen leaves lying thick, this year\'s over last year\'s: ochre and brown, curled and half rotted, with dark earth in the gaps.',
+    size: 1.6,
+    params: { cover: { default: 0.85, min: 0, max: 1 } },
+    notes: { cover: 'How much of the ground has a leaf on it.' },
+    colors: { soil: '#3a2e22', old: '#5d4526', brown: '#7d5a2e', leaf: '#a87c3e', ochre: '#c9a45c' },
+    let: {
+      s: 'fbm(@u * 6, @v * 6, 4, 0.55, 1, 6)', ragged: 'fbm(@u * 36, @v * 36, 3, 0.55, 13, 36)',
+      // Two falls of leaves, one lying on the other: no leaf round, none of a size, the lower ones darker.
+      d1: 'worley(@u * 13, @v * 13, 4, 13)', id1: 'cell(@u * 13, @v * 13, 4, 13)',
+      d2: 'worley(@u * 19, @v * 19, 9, 19)', id2: 'cell(@u * 19, @v * 19, 9, 19)',
+      r1: '0.3 + 0.2 * rand(@id1 * 13 + 2)', r2: '0.26 + 0.2 * rand(@id2 * 7 + 5)',
+      under: '(1 - smoothstep(@r1 - 0.05, @r1 + 0.05, @d1 + (@ragged - 0.5) * 0.3)) * step(1 - @cover, rand(@id1 * 3 + 1))',
+      over: '(1 - smoothstep(@r2 - 0.05, @r2 + 0.05, @d2 + (@ragged - 0.5) * 0.3)) * step(1 - @cover * 0.8, rand(@id2 * 5 + 4))',
+      t1: 'rand(@id1 * 57 + 1)', t2: 'rand(@id2 * 31 + 8)',
+    },
+    color: {
+      mix: [
+        { mix: [{ ramp: '0.5 + @s * 0.6', stops: [[0, '@soil'], [1, '@old']] }, { ramp: '@t1 * 0.7 + @ragged * 0.25', stops: [[0, '@old'], [0.5, '@brown'], [1, '@leaf']] }], by: '@under' },
+        { ramp: '@t2 * 0.8 + @ragged * 0.3', stops: [[0, '@brown'], [0.5, '@leaf'], [1, '@ochre']] },
+      ],
+      by: '@over',
+    },
+    height: '@under * 0.004 + @over * 0.007 + @s * 0.003', roughness: '0.93',
+  },
   checker: {
     about: 'Squares of two colours: the plainest pattern there is, and the one to start a new pattern from.',
     size: 1,

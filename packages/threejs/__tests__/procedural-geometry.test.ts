@@ -943,3 +943,33 @@ test('the glass of a car is seen through: a tint that mirrors more the more it i
   off();
   expect([own.transparent, own.depthWrite, own.roughness, own.metalness]).toEqual([false, true, 0.5, 0.3]);
 });
+
+test('ground of several kinds: a mesh with `blend` is drawn with the other kinds laid over its own by an image of weights', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const image = (shade: number) => ({ width: 2, height: 2, pixels: Array.from({ length: 16 }, (_, i) => (i % 4 === 3 ? 255 : shade)), repeat: true });
+  const layers = [{ image: image(90), normalImage: image(128), size: 2 }, { image: image(160), size: 1 }, { image: image(120), normalImage: image(128), size: 1.6, roughness: 0.8 }];
+  const ground = (blend: unknown) => ({ primitive: 'mesh', positions: [-5, 0, 5, 5, 0, 5, 5, 0, -5, -5, 0, -5], indices: [0, 1, 2, 0, 2, 3], colors: Array.from({ length: 12 }, () => 1),
+    uvs: [0, 0, 5, 0, 5, 5, 0, 5], image: image(100), normalImage: image(128), blend });
+  const shown = (blend: unknown) => {
+    adapter.applyFrameSnapshot({ ...regular, world: { ...regular.world, skyLighting: true } as never, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: ground(blend) as unknown as ContextValue } : object) });
+    return (adapter.getObject(path).children[0] as InstanceType<typeof Mesh>).material as InstanceType<typeof MeshPhysicalMaterial>;
+  };
+  const material = shown({ mask: image(0), rect: [-5, -5, 10, 10], layers });
+  expect(material.userData.constructive3dGround).toBe(3);
+  const program = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>',
+    fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+  material.onBeforeCompile(program as never, undefined as never);
+  expect(program.uniforms.c3dBlendRect.value).toEqual([-5, -5, 10, 10]);
+  expect(program.uniforms.c3dBlendLayer1.value).toEqual([1, 0.9, expect.any(Number)]);
+  expect((program.uniforms.c3dBlendLayer2.value as number[])[1]).toBe(0.8);
+  // Each kind is weighed by its own part of the mask, and a kind with relief brings its relief.
+  for (const part of ['#define C3D_GROUND_BLEND', 'c3dBlendIs.r + stands', 'c3dBlendIs.g + stands', 'c3dBlendIs.b + stands', 'uniform sampler2D c3dBlendNormal0;', 'uniform sampler2D c3dBlendNormal2;',
+    'roughnessFactor = mix(roughnessFactor, c3dBlendLayer0.y, c3dBlendWeight.x);', 'texture2D(c3dBlendNormal2']) expect(program.fragmentShader).toContain(part);
+  expect(program.fragmentShader).not.toContain('uniform sampler2D c3dBlendNormal1;');
+  expect(program.vertexShader).toContain('c3dBlendAt = transformed;');
+  // What is not a blend is not drawn as one: the mesh is its own cover.
+  expect(shown({ mask: image(0), rect: [-5, -5, 0, 10], layers }).userData.constructive3dGround).toBeUndefined();
+  expect(shown({ mask: image(0), rect: [-5, -5, 10, 10], layers: [] }).userData.constructive3dGround).toBeUndefined();
+  adapter.dispose();
+});
