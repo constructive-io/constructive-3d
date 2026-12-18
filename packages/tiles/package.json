@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/tiles",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Stream spatial tiles for Constructive3D scenes on demand.",
   "license": "BSD-3-Clause",
   "repository": {

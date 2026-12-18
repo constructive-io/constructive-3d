@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/buildings",
-  "version": "0.22.0",
+  "version": "0.22.1",
   "description": "Buildings for Constructive3D scenes: masses, facades and roofs made by rules that cut a shape into parts.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/buildings",
