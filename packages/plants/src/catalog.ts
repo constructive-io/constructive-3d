@@ -551,6 +551,12 @@ heights. \`sward\` plants by that. Blades stand in sods a third of a metre squar
 the cover is whole, thin through bare earth and under leaves and along the side of a path, none on the path; pale
 and short where the cover grows poorly, deep and long where it grows well, in patches with no edge to them.
 
+No two stretches of it are alike, and each is like the stretch beside it. Every sod is tinted where it stands: by
+how the ground says its cover grows there (so grass and ground are one lawn), by which of two sorts of grass it
+is, a bluer and a yellower, in stands a stride or two across, and a little by chance. It is longer in one place
+than another, and lies over the way the grass round it lies. Within a sod the blades stand in tufts, fine blades
+and broad ones together.
+
 ${swardNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
 
 How many blades it takes depends on how the grass is seen. A line of sight that meets a lawn at a low angle runs a

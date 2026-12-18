@@ -17,14 +17,14 @@ type Ground = { primitive: string; image: Image; blend?: { mask: Image; rect: nu
 const output = (text: string, path: string, name: string) => build(text).find(node => node.path === path)!.outputs[name] as unknown;
 
 test('land with nothing on it is its cover; with something on it, it answers', () => {
-  const bare = output('add /geo/land ground\nset resolution 16', '/geo/land', 'geometry') as Ground;
+  const bare = output('add /geo/land ground\nset resolution 16\nset uneven 0', '/geo/land', 'geometry') as Ground;
   expect(bare.primitive).toBe('mesh');
   expect(bare.blend).toBeUndefined();
 
   const scene = [
     'add /geo/walk path', 'set points [[0, 0, 30], [0, 0, -30]]', 'set width 3',
     'add /geo/corner groundMark', 'set points [[-10, 0, 10]]', 'set radius 2',
-    'add /geo/land ground', 'set resolution 16', 'set width 40', 'set depth 40',
+    'add /geo/land ground', 'set resolution 16', 'set width 40', 'set depth 40', 'set uneven 0',
     'connect /geo/walk/geometry /geo/land/paths', 'connect /geo/corner/geometry /geo/land/marks',
   ].join('\n');
   const land = output(scene, '/geo/land', 'geometry') as Ground;
@@ -95,10 +95,54 @@ test('the fields are the marks drawn on the ground, and a tree\'s marks give sha
   expect(vigour / under).toBeGreaterThan(pixel(out)[3] + 20);
 });
 
+test('grass grows unevenly of itself: in patches of several sizes, each place like its neighbours', () => {
+  // Land with nothing on it, sixty metres square. Its cover is grass, so how well it grows is not one number.
+  const grown = (more = '') => (output('add /geo/land ground\nset resolution 16\nset width 60\nset depth 60' + more, '/geo/land', 'geometry') as Ground).blend;
+  const mask = grown()!.mask, n = mask.width, vigour = (i: number, j: number): number => mask.pixels[(j * n + i) * 4 + 3];
+  expect(n).toBe(750);
+  // Nothing else is on it: no earth, no path, no leaves.
+  for (let k = 0; k < mask.pixels.length; k += 4) expect(mask.pixels[k] + mask.pixels[k + 1] + mask.pixels[k + 2]).toBe(0);
+  // The mean of squares so many metres across, over the land.
+  const means = (metres: number): number[] => {
+    const side = Math.round(metres / 60 * n), out: number[] = [];
+    for (let j = 0; j + side <= n; j += side) for (let i = 0; i + side <= n; i += side) {
+      let sum = 0;
+      for (let y = j; y < j + side; y += 3) for (let x = i; x < i + side; x += 3) sum += vigour(x, y);
+      out.push(sum / Math.ceil(side / 3) ** 2);
+    }
+    return out;
+  };
+  const spread = (list: number[]): number => { const mean = list.reduce((a, b) => a + b, 0) / list.length; return Math.sqrt(list.reduce((a, b) => a + (b - mean) ** 2, 0) / list.length); };
+  const all = means(0.24);
+  // About a half, as a cover that is as it is; and well spread about it.
+  expect(Math.abs(all.reduce((a, b) => a + b, 0) / all.length - 128)).toBeLessThan(12);
+  expect(spread(all)).toBeGreaterThan(9);
+  expect(Math.max(...all) - Math.min(...all)).toBeGreaterThan(60);
+  // It differs from one stretch of fifteen metres to the next, and from one of three metres to the next: chance
+  // that was fresh at every place would be the same in both, to within one part in a hundred.
+  expect(spread(means(15))).toBeGreaterThan(3);
+  expect(spread(means(3))).toBeGreaterThan(6);
+  // And a place is like the place beside it: far more than it is like one taken anywhere.
+  let beside = 0, anywhere = 0, count = 0;
+  for (let j = 0; j < n; j += 7) for (let i = 0; i + 1 < n; i += 7) { beside += Math.abs(vigour(i, j) - vigour(i + 1, j)); anywhere += Math.abs(vigour(i, j) - vigour((i * 31 + 377) % n, (j * 17 + 211) % n)); count++; }
+  expect(beside / count).toBeLessThan(anywhere / count * 0.15);
+  // `uneven` is how much: none and the land is its cover and no more; and the more, the wider the spread.
+  expect(grown('\nset uneven 0')).toBeUndefined();
+  const less = grown('\nset uneven 0.3')!.mask.pixels.filter((_, k) => k % 4 === 3), more = grown('\nset uneven 1')!.mask.pixels.filter((_, k) => k % 4 === 3);
+  expect(spread(less)).toBeLessThan(spread(more) * 0.4);
+  // Only what lives grows unevenly: a ground of brick or gravel is even unless it is told otherwise.
+  expect(grown('\nset kind brick')).toBeUndefined();
+  expect(grown('\nset kind gravel\nset uneven 0.5')).toBeDefined();
+  // The same ground twice is the same; another seed, other patches.
+  expect(grown()!.mask.pixels).toEqual(mask.pixels);
+  expect(grown('\nset seed 9')!.mask.pixels).not.toEqual(mask.pixels);
+});
+
 test('what a ground, a path and a mark refuse', () => {
   expect(refused('add /geo/land ground\nset kind lawn')).toContain('kind must be one of brick');
   expect(refused('add /geo/land ground\nset width 0')).toContain('width and depth must be numbers above 0');
   expect(refused('add /geo/land ground\nset response 2')).toContain('response must be a number from 0 to 1');
+  expect(refused('add /geo/land ground\nset uneven 2')).toContain('uneven must be a number from 0 to 1');
   expect(refused('add /geo/walk path')).toContain('points must be a list of places');
   expect(refused('add /geo/walk path\nset points [[0, 0, 0]]')).toContain('a path needs two points or more');
   expect(refused('add /geo/walk path\nset points [[0, 0], [1, 1]]\nset kind pebbles')).toContain('kind must be one of');

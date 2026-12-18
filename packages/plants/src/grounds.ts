@@ -355,23 +355,40 @@ function landRead(land: LandRead, x: number, z: number): { earth: number; path: 
 /**
  * A sod: `count` blades standing evenly over a square `across` wide, so that sods laid edge to edge make one even
  * cover with no seam and no gap. A blade is two quads and a tip, a little bent, widest a third of the way up,
- * deeper green at the root than at the tip; one in thirty is dead straw. `wide` is a blade's greatest width.
+ * deeper green at the root than at the tip; one in thirty is dead straw. `wide` is a blade's greatest width, taken
+ * one with another: grass is of fine blades and broad ones together.
+ *
+ * Grass grows in tufts, a hand or so across, and a sod is so many of them: each blade stands a little toward the
+ * middle of its tuft and leans out from it, and a tuft's blades are long or short, light or dark, together.
+ * `calm` is how much of the difference between one blade and the next is kept: all of it near, and less the
+ * further off the sod is drawn from, where a blade is finer than a pixel and its difference would only glitter.
  */
-function sod(count: number, height: number, across: number, wide: number, color: Rgb, tip: Rgb, straw: Rgb, seed: number, plain = false): GroundMesh & { castShadow: false } {
+function sod(count: number, height: number, across: number, wide: number, color: Rgb, tip: Rgb, straw: Rgb, seed: number, plain = false, calm = 1): GroundMesh & { castShadow: false } {
   // The two sheets of a blade are a tenth of its width apart: as much as the eye's depth can tell apart where that blade is drawn.
   const build = new Build(), gap = wide * 0.1;
   for (let b = 0; b < count; b++) {
     // One blade in each square of a grid over the sod, anywhere in its square: even, and no two rows alike.
-    const side0 = Math.ceil(Math.sqrt(count)), gx = b % side0, gz = Math.floor(b / side0);
-    const foot: Vec3 = [((gx + chance(b, 1, seed)) / side0 - 0.5) * across, 0, ((gz + chance(b, 2, seed)) / Math.ceil(count / side0) - 0.5) * across];
-    const facing = chance(b, 4, seed) * Math.PI * 2, out: Vec3 = [Math.cos(facing), 0, Math.sin(facing)], side: Vec3 = [-out[2], 0, out[0]];
-    const lean = 0.06 + 0.42 * chance(b, 5, seed) ** 1.6, tall = height * (0.55 + 0.65 * chance(b, 6, seed));
+    const side0 = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / side0), gx = b % side0, gz = Math.floor(b / side0);
+    const even: [number, number] = [((gx + chance(b, 1, seed)) / side0 - 0.5) * across, ((gz + chance(b, 2, seed)) / rows - 0.5) * across];
+    // Its tuft: one to every three blades or so each way, its middle anywhere in the middle half of its square.
+    const tufts = Math.max(1, Math.round(side0 / 3.2)), tx = Math.min(tufts - 1, Math.floor(gx / side0 * tufts)), tz = Math.min(tufts - 1, Math.floor(gz / rows * tufts)), tuft = tz * tufts + tx;
+    const heart: [number, number] = [((tx + 0.25 + 0.5 * chance(tuft, 21, seed)) / tufts - 0.5) * across, ((tz + 0.25 + 0.5 * chance(tuft, 22, seed)) / tufts - 0.5) * across];
+    const drawn = plain ? 0 : 0.34 * chance(tuft, 23, seed) + 0.12, foot: Vec3 = [even[0] + (heart[0] - even[0]) * drawn, 0, even[1] + (heart[1] - even[1]) * drawn];
+    // It leans out from the heart of its tuft, more or less: the further from it the more surely.
+    const from = Math.atan2(foot[2] - heart[1], foot[0] - heart[0]), far = Math.min(1, Math.hypot(foot[0] - heart[0], foot[2] - heart[1]) / (across / tufts * 0.5));
+    const facing = plain ? chance(b, 4, seed) * Math.PI * 2 : from + (chance(b, 4, seed) - 0.5) * Math.PI * 2 * (1 - 0.6 * far);
+    const out: Vec3 = [Math.cos(facing), 0, Math.sin(facing)], side: Vec3 = [-out[2], 0, out[0]];
+    const grown = 0.8 + 0.42 * chance(tuft, 24, seed), lean = 0.06 + 0.42 * chance(b, 5, seed) ** 1.6 + (plain ? 0 : 0.16 * far);
+    const tall = height * (0.55 + 0.65 * chance(b, 6, seed)) * (1 + (grown - 1) * calm) / 1.01;
+    // Fine blades and broad: from a half of the width to nearly twice it, and most of them fine.
+    const broad = wide * (plain ? 1 : 0.55 + 1.25 * chance(b, 9, seed) ** 2.2);
     const rise = (along: number, bend: number): Vec3 => [foot[0] + out[0] * Math.sin(bend) * along, Math.cos(bend) * along, foot[2] + out[2] * Math.sin(bend) * along];
     const mid = rise(tall * 0.55, lean), end: Vec3 = [mid[0] + out[0] * Math.sin(lean * 2.1) * tall * 0.45, mid[1] + Math.cos(lean * 2.1) * tall * 0.45, mid[2] + out[2] * Math.sin(lean * 2.1) * tall * 0.45];
     // Lit as the ground it stands on is, leaning a little the way the blade leans: a blade's own two faces, one
     // toward the sun and one away, would make a lawn half lit and half black.
     const normal: Vec3 = [out[0] * 0.2194, 0.9756, out[2] * 0.2194];
-    const dead = chance(b, 7, seed) < 0.022, tone = 0.72 + 0.5 * chance(b, 8, seed) ** 1.3, low = dead ? shade(straw, 0.8) : color, high = dead ? straw : tip;
+    const dead = chance(b, 7, seed) < 0.022, lit = (0.72 + 0.5 * chance(b, 8, seed) ** 1.3) * (0.9 + 0.2 * chance(tuft, 25, seed)), tone = 1 + (lit - 0.96) * calm;
+    const low = dead ? mix(color, shade(straw, 0.8), calm) : color, high = dead ? mix(tip, straw, calm) : tip;
     // A blade is two sheets a hair apart, one facing each way, and each lit as ground facing the sky is. Whichever
     // side it is seen from, the sheet seen is the near one, and it is in the sun when the lawn is: one sheet seen
     // from both sides would be sunlit from one and dark from the other, and a lawn of them half black.
@@ -382,8 +399,8 @@ function sod(count: number, height: number, across: number, wide: number, color:
       const tri = (a: number, b: number, c: number): void => (face < 0 ? build.tri(a, b, c) : build.tri(a, c, b));
       const top = build.point([end[0] + off[0], end[1], end[2] + off[2]], normal, shade(high, tone));
       // From far off a blade is one piece, foot to tip, and of its middle colour at the foot: its root is not seen.
-      if (plain) { const [a0, a1] = edge(foot, wide / 2, shade(mix(low, high, 0.35), tone)); tri(a0, a1, top); continue; }
-      const [a0, a1] = edge(foot, wide * 0.35, shade(low, 0.62 * tone)), [b0, b1] = edge(rise(tall * 0.36, lean * 0.6), wide / 2, shade(mix(low, high, 0.45), tone));
+      if (plain) { const [a0, a1] = edge(foot, broad / 2, shade(mix(low, high, 0.35), tone)); tri(a0, a1, top); continue; }
+      const [a0, a1] = edge(foot, broad * 0.35, shade(low, 0.62 * tone)), [b0, b1] = edge(rise(tall * 0.36, lean * 0.6), broad / 2, shade(mix(low, high, 0.45), tone));
       tri(a0, a1, b1); tri(a0, b1, b0); tri(b0, b1, top);
     }
   }
@@ -416,11 +433,11 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
   const sorts = growths.flatMap((growth, g) => [1, 0.3].flatMap((share, thin) => Array.from({ length: shapes }, (_, shape) => {
     const count = Math.max(2, Math.round(each * share)), own = seed + g * 97 + thin * 389 + shape * 31, wide = Math.min(0.014, Math.max(0.006, height * 0.11));
     return {
-      places: [] as number[],
+      places: [] as number[], tints: [] as number[],
       close: sod(count, height * growth.tall, size, wide, growth.color, growth.tip, tone.straw, own),
       // From further off: a third of the blades, each twice as wide; and further, a ninth, wider again and a little taller.
-      mid: sod(Math.max(2, Math.round(count / 3)), height * growth.tall * 1.05, size, wide * 2, growth.color, growth.tip, tone.straw, own + 7, true),
-      off: sod(Math.max(2, Math.round(count / 9)), height * growth.tall * 1.12, size, wide * 3.4, growth.color, growth.tip, tone.straw, own + 13, true),
+      mid: sod(Math.max(2, Math.round(count / 3)), height * growth.tall * 1.05, size, wide * 2, growth.color, growth.tip, tone.straw, own + 7, true, 0.5),
+      off: sod(Math.max(2, Math.round(count / 9)), height * growth.tall * 1.12, size, wide * 3.4, growth.color, growth.tip, tone.straw, own + 13, true, 0.2),
     };
   })));
   const columns = Math.ceil(width / size), rows = Math.ceil(depth / size);
@@ -431,7 +448,8 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
     // None on a path; through earth and under leaves one sod in three, and that one thin. A sod that lies across
     // the side of a path, or the edge of bare earth, is thin as well: grass gives out along an edge, it does not stop.
     const corners = [[-0.36, -0.36], [0.36, -0.36], [-0.36, 0.36], [0.36, 0.36]].map(([dx, dz]) => landRead(land, x + dx * size, z + dz * size));
-    const paved = corners.filter(corner => corner.path > 0.5).length + (here.path > 0.5 ? 2 : 0);
+    // (A path's edge is not a line: grass stands a little way into it, thin.)
+    const paved = corners.filter(corner => corner.path > 0.66).length + (here.path > 0.66 ? 2 : 0);
     if (paved >= 4 || (paved > 0 && chance(i, j, seed + 19) < paved / 5)) continue;
     const covered = Math.max(here.earth, here.leaves * 0.85), edged = corners.some(corner => Math.max(corner.earth, corner.leaves * 0.85) > 0.5);
     // No lawn grows evenly: it is better in patches some strides across, whatever is on it. And no patch has an
@@ -442,10 +460,23 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
     const pick = chance(i, j, seed + 20), growth = pick > (grows - 0.27) / 0.2 ? 0 : pick < (grows - 0.56) / 0.2 ? 2 : 1;
     const sort = sorts[(growth * 2 + (thin ? 1 : 0)) * shapes + Math.floor(chance(i, j, seed + 15) * shapes)];
     // Edge to edge, each turned a quarter, a half or three quarters about: a few sods, and no two neighbours alike.
-    sort.places.push(...stood(x, here.height, z, Math.floor(chance(i, j, seed + 16) * 4) * Math.PI / 2, 1.04, 0.8 + 0.4 * chance(i, j, seed + 18)));
+    // How long it has grown is by the turf it is of, a stride or less across, and a little by chance.
+    const turf = noise(x / 0.85, z / 0.85, 3.5, seed + 23), long = (0.8 + 0.42 * turf) * (0.93 + 0.14 * chance(i, j, seed + 18));
+    const place = stood(x, here.height, z, Math.floor(chance(i, j, seed + 16) * 4) * Math.PI / 2, 1.04, long);
+    // Grass lies one way over some strides, with the wind and the feet that cross it, and more in one place than in another.
+    const way = noise(x / 9, z / 9, 5.5, seed + 24) * Math.PI * 4, lain = long * (0.05 + 0.3 * noise(x / 2.6, z / 2.6, 6.5, seed + 25) ** 1.5);
+    place[4] = Math.cos(way) * lain; place[6] = Math.sin(way) * lain;
+    sort.places.push(...place);
+    // Its colour is by how it grows there, as the ground under it is coloured: yellowed where it does poorly, deep
+    // where it does well. And grass is of more than one sort, in stands a stride or two across: one bluer and one
+    // yellower than the other. Last, every sod is a little lighter or darker than the next.
+    const vigour = Math.min(1, Math.max(-1, grows * 2 - 1)), sort2 = noise(x / 1.9 + 31.7, z / 1.9 + 11.3, 8.5, seed + 26), light = 0.93 + 0.14 * chance(i, j, seed + 27);
+    const grown: Rgb = vigour < 0 ? mix([1, 1, 1], [1.3, 1, 0.84], Math.min(1, -vigour * 1.4)) : mix([1, 1, 1], [0.6, 0.78, 0.62], vigour * 0.7);
+    const stand: Rgb = mix([1.09, 1.02, 0.84], [0.9, 0.99, 1.1], Math.min(1, Math.max(0, (sort2 - 0.3) / 0.4)));
+    sort.tints.push(...[0, 1, 2].map(k => +(grown[k] * stand[k] * light).toFixed(3)));
   }
   const geometries = sorts.filter(sort => sort.places.length).map(sort => ({
-    kind: 'instances', matrices: sort.places, cell: 8,
+    kind: 'instances', matrices: sort.places, tints: sort.tints, cell: 8,
     levels: [{ distance: 0, geometry: sort.close }, ...(middle > near ? [{ distance: near, geometry: sort.mid }] : []), ...(far > middle ? [{ distance: middle, geometry: sort.off }] : []), { distance: far, geometry: null }]
       .filter((level, i, all) => i === all.length - 1 || all[i + 1].distance > level.distance),
   }));

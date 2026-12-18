@@ -220,7 +220,7 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
   }
   const land = { rect: [-10, -10, 20, 20], mask: { width: n, height: n, pixels }, grid: { extent: [-10, -10, 10, 10], columns: 2, rows: 2, heights: [-0.5, 0.5, -0.5, 0.5] } };
   type Blades = Mesh & { castShadow?: boolean };
-  type Sort = { kind: string; matrices: number[]; cell: number; levels: { distance: number; geometry: Blades | null }[] };
+  type Sort = { kind: string; matrices: number[]; tints: number[]; cell: number; levels: { distance: number; geometry: Blades | null }[] };
   const sward = (props: Record<string, unknown> = {}, on: unknown = land) => (swardOf(props, on, '/geo/s').geometry as unknown as { kind: string; geometries: Sort[] }).geometries;
   const sorts = sward(), at = (one: Sort) => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16 + 12, i * 16 + 15));
   const all = sorts.flatMap(at);
@@ -249,8 +249,8 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
     expect(Math.abs(blades(close!) / 6 / (blades(mid!) / 2) - 3)).toBeLessThan(0.2);
     expect(Math.abs(blades(close!) / 6 / (blades(off!) / 2) - 9)).toBeLessThan(0.7);
     // Its blades stand all over its square and no further.
-    expect(span(close!, 0)[0]).toBeGreaterThan(-0.21);
-    expect(span(close!, 0)[1]).toBeLessThan(0.21);
+    expect(span(close!, 0)[0]).toBeGreaterThan(-0.24);
+    expect(span(close!, 0)[1]).toBeLessThan(0.24);
     expect(span(close!, 0)[1] - span(close!, 0)[0]).toBeGreaterThan(0.3);
   }
   // The two sheets of a blade face opposite ways: the faces of a sod, summed, face nowhere.
@@ -280,6 +280,71 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
   expect(poor.thin).toBeGreaterThan(0.6);
   expect(lush.thin).toBe(0);
   expect(plain.thin).toBeLessThan(0.1);
+  // A sod is tinted where it stands, three numbers to each: toward straw where the land grows poorly (more red and
+  // less green than it had), deep where it grows well (less of everything, and of red most).
+  for (const sort of sorts) expect(sort.tints).toHaveLength(sort.matrices.length / 16 * 3);
+  const tinted = (inside: (x: number, z: number) => boolean) => {
+    const sum = [0, 0, 0]; let sods = 0;
+    for (const sort of sorts) at(sort).forEach(([x, , z], i) => { if (inside(x, z)) { sods++; for (let k = 0; k < 3; k++) sum[k] += sort.tints[i * 3 + k]; } });
+    return sum.map(part => part / sods);
+  };
+  const dry = tinted(x => x < -6.4), deep = tinted((x, z) => x > 6.4 && z < -6.4), fair = tinted((x, z) => x > 1.6 && x < 5 && z < 4);
+  expect(dry[0] / dry[1]).toBeGreaterThan(fair[0] / fair[1] * 1.15);
+  expect(deep[0] / deep[1]).toBeLessThan(fair[0] / fair[1] * 0.92);
+  expect(deep[1]).toBeLessThan(fair[1] * 0.95);
+  // Grass is of more than one sort, in stands: over lawn that grows the same everywhere, some sods are bluer and
+  // some yellower, and a sod is more like the sod beside it than like one taken anywhere.
+  const even = (() => {
+    const flat = { rect: [-10, -10, 20, 20], mask: { width: 1, height: 1, pixels: [0, 0, 0, 128] } };
+    const byPlace = new Map<string, { hue: number; lean: [number, number]; long: number }>();
+    for (const sort of sward({}, flat)) for (let i = 0; i < sort.matrices.length / 16; i++) {
+      const m = sort.matrices.slice(i * 16, i * 16 + 16);
+      byPlace.set(Math.round((m[12] + 10) / 0.34 - 0.5) + ' ' + Math.round((m[14] + 10) / 0.34 - 0.5), { hue: sort.tints[i * 3] / sort.tints[i * 3 + 2], lean: [m[4] / m[5], m[6] / m[5]], long: m[5] });
+    }
+    return byPlace;
+  })();
+  const hues = [...even.values()].map(one => one.hue);
+  expect(Math.max(...hues)).toBeGreaterThan(1.2);
+  expect(Math.min(...hues)).toBeLessThan(0.9);
+  let near = 0, apart = 0, pairs = 0, leanNear = 0, leanApart = 0;
+  for (const [key, one] of even) {
+    const [i, j] = key.split(' ').map(Number), next = even.get((i + 1) + ' ' + j), other = even.get(((i * 7 + 13) % 58) + ' ' + ((j * 11 + 29) % 58));
+    if (!next || !other) continue;
+    near += Math.abs(one.hue - next.hue); apart += Math.abs(one.hue - other.hue); pairs++;
+    leanNear += Math.hypot(one.lean[0] - next.lean[0], one.lean[1] - next.lean[1]); leanApart += Math.hypot(one.lean[0] - other.lean[0], one.lean[1] - other.lean[1]);
+  }
+  expect(pairs).toBeGreaterThan(2000);
+  expect(near).toBeLessThan(apart * 0.6);
+  // It lies over, the same way as the grass beside it, and nowhere flat: its upright leans by a third at most.
+  expect(leanNear).toBeLessThan(leanApart * 0.45);
+  const leans = [...even.values()].map(one => Math.hypot(...one.lean));
+  expect(Math.max(...leans)).toBeLessThan(0.36);
+  expect(Math.max(...leans)).toBeGreaterThan(0.15);
+  expect(Math.min(...leans)).toBeGreaterThan(0.04);
+  // And it is longer in one place than in another.
+  const longs = [...even.values()].map(one => one.long);
+  expect(Math.max(...longs) / Math.min(...longs)).toBeGreaterThan(1.3);
+  // In a sod, blades are fine and broad together, and stand in tufts: nearer to one another than blades stood evenly.
+  // (The blades of a sod drawn from further off stand evenly, and are all of one width.)
+  const standsIn = (mesh: Mesh, each: number, blades: number) => {
+    const feet: number[][] = [], widths: number[] = [];
+    for (let b = 0; b < blades; b++) {
+      // (A blade's tip is its first corner, and the two corners of its foot the next.)
+      const p = mesh.positions.slice((b * each + 1) * 3, (b * each + 1) * 3 + 6);
+      feet.push([(p[0] + p[3]) / 2, (p[2] + p[5]) / 2]); widths.push(Math.hypot(p[3] - p[0], p[5] - p[2]));
+    }
+    const nearest = feet.map((a, i) => Math.min(...feet.filter((_, k) => k !== i).map(b => Math.hypot(a[0] - b[0], a[1] - b[1])))).sort((a, b) => a - b);
+    // How near a blade's nearest neighbour is, for the middle blade, as a share of the way between blades stood in rows.
+    return { widths: Math.max(...widths) / Math.min(...widths), gathered: nearest[Math.floor(nearest.length / 2)] / (0.34 / Math.sqrt(blades)) };
+  };
+  const whole = sorts.find(sort => count(sort) === 173)!, tufted = standsIn(whole.levels[0].geometry!, 10, 173), spread = standsIn(whole.levels[1].geometry!, 6, 58);
+  expect(tufted.widths).toBeGreaterThan(2.2);
+  expect(spread.widths).toBeCloseTo(1, 6);
+  expect(tufted.gathered).toBeLessThan(spread.gathered * 0.9);
+  // From further off a sod's blades are more alike: what one blade differs from the next by would only glitter there.
+  const varied = (mesh: Mesh): number => { const g = Array.from({ length: mesh.colors.length / 3 }, (_, k) => mesh.colors[k * 3 + 1]), mean = g.reduce((a, b) => a + b, 0) / g.length; return Math.sqrt(g.reduce((a, b) => a + (b - mean) ** 2, 0) / g.length) / mean; };
+  const drawn = sorts.find(sort => count(sort) === 173)!.levels.map(level => level.geometry);
+  expect(varied(drawn[2]!)).toBeLessThan(varied(drawn[1]!) * 0.85);
   // Its settings: longer grass, fewer blades, only about a place, never more sods than `most`; the same again the same.
   expect(Math.max(...sward({ kind: 'meadow' }).map(tall))).toBeGreaterThan(0.4);
   expect(Math.max(...sward({ blades: 100 }).map(count))).toBe(12);

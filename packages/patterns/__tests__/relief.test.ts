@@ -174,7 +174,7 @@ test('a ground lies on its relief, a path on it is trodden level and low, and it
   const flat = output(scene.replace('connect /geo/hills/grid /geo/land/relief', ''), '/geo/land', 'land') as Land;
   expect(flat.grid).toBeUndefined();
   expect(landAt(flat, 0, 3).path).toBe(1);
-  const bare = 'add /geo/hills relief\nadd /geo/land ground\nconnect /geo/hills/grid /geo/land/relief';
+  const bare = 'add /geo/hills relief\nadd /geo/land ground\nset uneven 0\nconnect /geo/hills/grid /geo/land/relief';
   expect((output(bare, '/geo/land', 'geometry') as Mesh).blend).toBeUndefined();
   expect((output(bare, '/geo/land', 'geometry') as Mesh).positions).toHaveLength(81 * 81 * 3);
   expect(landAt(output(bare, '/geo/land', 'land') as Land, 3, 3).grows).toBeCloseTo(0.5, 2);

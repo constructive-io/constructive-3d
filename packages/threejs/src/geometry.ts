@@ -892,6 +892,10 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     if (kind === 'instances') {
       // One mesh drawn at many places: `matrices` holds sixteen numbers for each place, a column at a time.
       if (!Array.isArray(matrices) || !matrices.length || matrices.length % 16 || !matrices.every(Number.isFinite)) return;
+      // And it may be tinted at each: `tints` holds three numbers for each place, which its colour there is multiplied by.
+      const given = (value as { tints?: unknown }).tints;
+      const tints = Array.isArray(given) && given.length === matrices.length / 16 * 3 && given.every(part => typeof part === 'number' && part >= 0) ? given as number[] : undefined;
+      const tint = new Color();
       if (Array.isArray(levels)) {
         // With levels of its own: the places are grouped by squares of ground, and each group shows the level for
         // its distance from the camera. Each level's mesh is one geometry, however many groups draw it.
@@ -900,7 +904,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         if (!steps.length) return;
         const size = (value as { cell?: unknown }).cell, cell = typeof size === 'number' && size > 0 ? size : 64;
         if (previous instanceof Group && previous.userData.primitive === 'instances-lod' && previous.userData.cell === cell
-          && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.distances, steps.map(step => step.distance))
+          && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.distances, steps.map(step => step.distance))
           && steps.every((step, i) => previous.userData.levelsOf[i] === step.geometry)) return previous;
         ancestors.add(value);
         const meshes = steps.map(step => {
@@ -933,6 +937,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
               matrix.elements[13] -= middle[1];
               matrix.elements[14] -= middle[2];
               mesh.setMatrixAt(n, matrix);
+              if (tints) mesh.setColorAt(n, tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
             });
             mesh.instanceMatrix.needsUpdate = true;
             mesh.computeBoundingSphere();
@@ -941,10 +946,10 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           });
           all.add(lod);
         }
-        all.userData = { primitive: 'instances-lod', key: matrices, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
+        all.userData = { primitive: 'instances-lod', key: matrices, tints, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
         return all;
       }
-      if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices)) {
+      if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? [])) {
         // The same part at the same places: only its material is brought up to date, as a mesh's is.
         const part = geometry as { primitive?: unknown; colors?: unknown; image?: unknown } | null;
         previous.material = part?.primitive === 'mesh' && Array.isArray(part.colors) ? withImage(materials.color(), part) : material;
@@ -960,10 +965,13 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, one.material as Material, matrices.length / 16));
       mesh.castShadow = one.castShadow;
       const matrix = new Matrix4();
-      for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, matrix.fromArray(matrices as number[], i * 16));
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.setMatrixAt(i, matrix.fromArray(matrices as number[], i * 16));
+        if (tints) mesh.setColorAt(i, tint.setRGB(tints[i * 3], tints[i * 3 + 1], tints[i * 3 + 2]));
+      }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
-      mesh.userData = { primitive: 'instances', instancesOf: geometry, key: matrices };
+      mesh.userData = { primitive: 'instances', instancesOf: geometry, key: matrices, tints };
       return mesh;
     }
     if (kind === 'lod') {

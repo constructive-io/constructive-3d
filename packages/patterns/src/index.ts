@@ -20,7 +20,7 @@ export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
 export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
-export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
+export { groundAnswer, groundDefaults, groundFields, groundUneven, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
 export { type StrewKind, strewDefaults, strewKinds, strewNodeTypes, strewOf } from './strew.js';
 export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
