@@ -86,6 +86,8 @@ varying float c3dWaterLift;
 varying vec2 c3dWaterShelf;
 // At a shore: how much of the place is foam, how much is sand the water has just left, and how shallow it is (1 at the waterline).
 float c3dWaterWhite = 0.0, c3dWaterSand = 0.0, c3dWaterShoal = 0.0;
+// How far under the horizon a face would have mirrored, 0 to 1.
+float c3dWaterUnder = 0.0;
 float c3dWaterHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c3dWaterNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
@@ -141,6 +143,9 @@ float c3dWaterFootprint() {
  * which is seen at once in the sun's road, so every crest is also pushed along its way by up to half its length,
  * differently from place to place and for each packet. What pushes it drifts downwind with the group.
  */
+// Which way along the water the eye looks at this place, and how much narrower a pixel is there than it is long.
+vec2 c3dWaterLook = vec2(1.0, 0.0);
+float c3dWaterNarrow = 1.0;
 vec2 c3dWaterPackets(vec2 p, float t, float size, float pixel, float band) {
   vec2 slope = vec2(0.0), wind = c3dWaterWind.xy;
   float k = 6.2831853 / size, amp = 1.0;
@@ -162,8 +167,13 @@ vec2 c3dWaterPackets(vec2 p, float t, float size, float pixel, float band) {
     float phase = along * k - turns * t + bend * (9.0 + 4.0 * band) + crook * 5.0 + fi * 2.4;
     // Sharpened: crests are narrower than troughs.
     float s = sin(phase), c = cos(phase);
-    // A ripple smaller than a few pixels is not drawn: it would only shimmer.
-    slope += dir * c * (1.0 + 0.6 * s) * amp * strength * (1.0 - smoothstep(0.08, 0.3, pixel * k / 6.2831853));
+    // A ripple smaller than a few pixels is not drawn: it would only shimmer. But a pixel on water seen along is
+    // many times longer than it is wide, and a ripple is small in it only by how far the pixel reaches the way the
+    // ripple runs. One that runs across the line of sight is still drawn where one running along it is long gone:
+    // those are the streaks the eye sees water by from low down. (The footprint of a pixel is an ellipse, and each
+    // wave is filtered by the ellipse's width its own way: Heckbert, Fundamentals of Texture Mapping, 1989.)
+    float runs = dot(dir, c3dWaterLook), span = pixel * sqrt(runs * runs + (1.0 - runs * runs) * c3dWaterNarrow * c3dWaterNarrow);
+    slope += dir * c * (1.0 + 0.6 * s) * amp * strength * (1.0 - smoothstep(0.08, 0.3, span * k / 6.2831853));
     k *= 1.27 + 0.09 * fract(fi * 0.754877 + band * 0.3);
     amp *= 0.85;
   }
@@ -275,6 +285,13 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         nonPerturbedNormal = normalize(mix(nonPerturbedNormal, c3dWaterUp * sign(dot(nonPerturbedNormal, c3dWaterUp)), c3dWaterLevel));
         // A ripple smaller than a pixel is not drawn: it would only shimmer. What it would have done is kept as roughness.
         float c3dWaterPixel = c3dWaterFootprint(), c3dWaterChop = c3dWaterKind.x;
+        if (!isOrthographic) {
+          vec3 c3dWaterToward = normalize(vViewPosition);
+          vec2 c3dWaterFrom = c3dWaterAt.xz - cameraPosition.xz;
+          c3dWaterLook = c3dWaterFrom / max(length(c3dWaterFrom), 1e-4);
+          // Across the line of sight a pixel is as wide as its angle times how far off it is.
+          c3dWaterNarrow = clamp(max(length(dFdx(c3dWaterToward)), length(dFdy(c3dWaterToward))) * length(vViewPosition) / max(c3dWaterPixel, 1e-6), 0.04, 1.0);
+        }
         vec2 c3dWaterTilt = c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 7.0, c3dWaterPixel, 0.0) * 0.035
           + c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 1.9, c3dWaterPixel, 1.0) * 0.05
           + c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 0.45, c3dWaterPixel, 2.0) * 0.045;
@@ -296,10 +313,14 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         if (c3dWaterFace > 0.0 && !isOrthographic) {
           vec3 c3dWaterEye = normalize(vViewPosition);
           float c3dWaterNeed = (0.03 + max(dot(c3dWaterEye, c3dWaterUp), 0.0)) * 0.5 - dot(normal, c3dWaterEye);
-          if (c3dWaterNeed > 0.0) normal = normalize(normal + c3dWaterEye * c3dWaterNeed);
+          if (c3dWaterNeed > 0.0) { normal = normalize(normal + c3dWaterEye * c3dWaterNeed); c3dWaterUnder = smoothstep(0.0, 0.16, c3dWaterNeed); }
         }`)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         #if defined( RE_IndirectSpecular )
+        // The back of a wave that would have mirrored under the horizon mirrors the sea beyond it: the face of the
+        // next wave, which leans toward it and is dark, as any water looked down into is. The steeper the back, the
+        // less of what it shows is sky. Without this every back is the one flat grey of the horizon.
+        radiance *= 1.0 - 0.5 * c3dWaterUnder;
         if (c3dWaterMirrorHow.x > 0.5 && c3dWaterMirrorAt.w > 0.0) {
           // What stands on or over the water is mirrored in it. A level place mirrors what the picture has at its own
           // place; a slope swings that: up or down by twice its lean toward the eye, and across by twice its lean

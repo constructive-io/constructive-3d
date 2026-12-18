@@ -293,8 +293,19 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   if (turned > 0.0) blurred = mix(blurred, textureLod(soft, mat2(0.832, 0.555, -0.555, 0.832) * at + vec2(0.37, 0.11), lod).rgb, turned);
   float within = mix(blurred.b, blurred.r, 0.6) * more;
   // A heap is as tall as it is broad, more or less: a small puff is low and only a broad cloud reaches the top of the layer.
-  // It comes up steeply from its edge and is level-topped across its middle, not a cone.
-  float tall = mix(1.0, 0.22 + 0.78 * smoothstep(0.06, 0.48, blurred.g * more), volume.y);
+  // It comes up steeply from its edge and goes on rising to its middle: a dome, not a table. And its top is not one
+  // dome but several, of different heights: each is the head of a thermal of its own, some hundreds of metres
+  // across, and they do not all rise as far. A field of heaps all cut off level at the top of their layer is a
+  // stack of plates.
+  vec2 over = vec2(at.x / perMetre.x, at.y / perMetre.y) + vec2(volume.w * 0.6, 0.0);
+  // (A tower, in a layer deeper than two kilometres, has bigger heads and they nearly all reach the top.)
+  float tower = clamp((volume.x - 2000.0) / 800.0, 0.0, 1.0);
+  over /= 1.0 + 1.4 * tower;
+  float heads = cloudNoise(over / 520.0 + 7.7) * 0.62 + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * over / 210.0 + 2.9) * 0.38;
+  // (Round: it rises faster from the edge than over the middle.)
+  float inward = 1.0 - clamp((blurred.g * more - 0.05) / (0.9 - 0.4 * tower), 0.0, 1.0);
+  float tall = mix(1.0, (0.16 + 0.84 * (1.0 - pow(inward, 1.5))) * (0.5 + 0.28 * tower + (0.62 - 0.2 * tower) * heads), volume.y);
+  tall = min(tall, 1.0);
   // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
   // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
   // as plates laid on glass.

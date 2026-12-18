@@ -452,6 +452,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(per[0]).toBeCloseTo(1 / 18, 9);
   expect(per[1]).toBeCloseTo(-1 / 18, 9);
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)', 'exp(-od * 0.22)']) expect(volume.fragmentShader).toContain(part);
+  // A heap's top is several heads of different heights, not one level.
+  for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'tall = min(tall, 1.0);']) expect(volume.fragmentShader).toContain(part);
   // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.
   for (const part of ['float deep = clamp(depth / 1100.0, 1.0, 2.4);', 'if (s >= path || i >= most) break;', 'cloudGrain = (far + s) * spans;']) expect(volume.fragmentShader).toContain(part);
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
@@ -596,6 +598,8 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(shader.fragmentShader).toContain('c3dWaterBuilt.z * c3dWaterBuilt.z');
   // Crests are crooked, so that crossing trains weave no lattice.
   expect(shader.fragmentShader).toContain('crook * 5.0');
+  // A ripple is left out by how far a pixel reaches the way it runs, and a pixel on water is long and narrow.
+  for (const part of ['float runs = dot(dir, c3dWaterLook), span = pixel * sqrt(runs * runs + (1.0 - runs * runs) * c3dWaterNarrow * c3dWaterNarrow);', 'c3dWaterUnder = smoothstep(0.0, 0.16, c3dWaterNeed);']) expect(shader.fragmentShader).toContain(part);
   for (const size of ['7.0', '1.9', '0.45']) expect(shader.fragmentShader).toContain(`c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, ${size}, c3dWaterPixel`);
   // A group of ripples travels at half the ripples' own speed.
   expect(shader.fragmentShader).toMatch(/along - 0\.5 \* turns \/ k \* t/);
@@ -632,6 +636,8 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(mirrored.onBeforeRender).not.toBe(Object3D.prototype.onBeforeRender);
   (mirrored.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(reads as never, undefined as never);
   expect(reads.uniforms.c3dWaterMirror.value).toBeNull();
+  // The back of a wave that would mirror under the horizon mirrors the dark face of the next wave, not flat sky.
+  expect(reads.fragmentShader).toContain('radiance *= 1.0 - 0.5 * c3dWaterUnder;');
   expect((reads.uniforms.c3dWaterMirrorHow.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
   expect(reads.vertexShader).toMatch(/c3dWaterMirrorAt = c3dWaterMirrorMatrix \* vec4\(c3dWaterAt\.x, c3dWaterMirrorHow\.y, c3dWaterAt\.z, 1\.0\)/);
   expect(reads.fragmentShader).toMatch(/radiance = mix\(radiance, seen\.rgb \+ radiance \* \(1\.0 - seen\.a\), kept\)/);
