@@ -35,6 +35,7 @@ or try the [San Francisco starter](https://github.com/san-francisco-data/sf-3d).
 - 🔄 **Live Three.js preview** — Open a scene in the browser and see your changes as you save.
 - 🎬 **Blender Cycles rendering** — Render frames with [`@constructive-3d/blender`](packages/blender/README.md).
 - 🏙️ **Procedural assets** — Generate buildings, streets, bridges, parks, people, vehicles, and plants from the [asset library](docs/assets.md).
+- 🌤️ **Sky, weather and finish** — Give a scene a sky worked out from the air, lit clouds, water, haze and fog with one line ([skies](docs/patterns/README.md#skies)), then `set realism fine` on any asset and `view look film` for [the detail of real surfaces](docs/assets.md#how-real-it-looks-realism).
 - 🗺️ **Live public map data** — Stream terrain and city data into a scene with the [tiles package](packages/tiles/README.md).
 - 🤖 **Agent skills** — Give your coding agent [guides for authoring scenes and sourcing public data](.agents/skills/README.md).
 
