@@ -1634,7 +1634,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
 | `lawn`, `hedge`, `plantBed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `plantBed` also `points` |
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
-| `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
+| `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (−1: the kind's own), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
@@ -2504,10 +2504,10 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
 | `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, towering 2800, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
 | `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
-| `density` (1) | From 0.05 to 10: multiplies how much light a metre of the cloud stops. |
+| `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, and 0.22 for `cirrus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
 | `opacity` (1) | From 0 to 1: multiplies how solid the cloud is. |
 | `horizon` | From 0 to 1: how much of the layer holds to the horizon. Left out (or −1), the kind's own: 1 for stratus, overcast and nimbus, 0 for the rest and for a definition. |
-| `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`. A kind's colours are `lit` and `base`. |
+| `seed` (0), `resolution` (−1), `params`, `colors` | As for `surfacePattern`. `resolution` at −1 is the kind's own: 256, and 512 for `cirrus`. A kind's colours are `lit` and `base`. |
 
 Its outputs are `image` and `geometry`. The geometry is a mesh of 24 by
 24 squares at `height`, finer toward the middle, with `uvs` that lay one
@@ -2686,7 +2686,8 @@ each geometry the node gives carries `detail: "fine"`, on every part of it:
 the parts of a merge, what is repeated, each level of detail. A part can also
 say what it is made of with `surface`: `glass` (the windows of a building),
 `clear` (the glass of a vehicle: seen through, a tint that mirrors more
-the more it is seen aslant, casting no shadow), `paint` (vehicles) or `soft` (people: left
+the more it is seen aslant, casting no shadow), `paint` (vehicles), `grass` (a lawn, whatever colour it has
+dried to: `surfacePattern` says so of its kind `grass`) or `soft` (people: left
 as they are). An output named `glass` says so at either level of realism,
 and a node that has one and is not a vehicle takes `lights`, a number from
 0 to 1 (left out, or −1, the renderer's own, 0.62): how many of its windows

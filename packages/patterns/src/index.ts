@@ -16,7 +16,7 @@ export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
-export { cloudDefaults, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons } from './clouds.js';
+export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
@@ -100,7 +100,9 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
   // Given a mesh, that mesh wearing it.
   if (worn !== undefined && worn !== null) {
     const dressed = wear(worn, baked, what => invalid(`a pattern goes on a mesh or a box, and the geometry given is ${what}`));
-    return freeze({ geometry: dressed, ...images }) as unknown as ContextValues;
+    // Grass says that it is grass: a renderer draws its sward whatever colour it has dried to.
+    const lawn = kind === 'grass' && (dressed as { primitive?: unknown; surface?: unknown }).primitive === 'mesh' && (dressed as { surface?: unknown }).surface === undefined;
+    return freeze({ geometry: lawn ? { ...(dressed as Record<string, unknown>), surface: 'grass' } : dressed, ...images }) as unknown as ContextValues;
   }
   // Or a piece of surface to see it on: lying on the ground, or standing as a wall, the image repeating over it.
   const w = width / 2, across = width / baked.size, up = depth / baked.size;
@@ -109,7 +111,7 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
   const geometry = {
     primitive: 'mesh', positions, indices: [0, 1, 2, 0, 2, 3], normals: [...normal, ...normal, ...normal, ...normal],
     colors: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], uvs: [0, 0, across, 0, across, up, 0, up], image: baked.image,
-    ...(baked.normal && { normalImage: baked.normal }), ...(baked.roughness && { roughnessImage: baked.roughness }),
+    ...(baked.normal && { normalImage: baked.normal }), ...(baked.roughness && { roughnessImage: baked.roughness }), ...(kind === 'grass' && { surface: 'grass' }),
   };
   const result = freeze({ geometry, ...images }) as unknown as ContextValues;
   if (before.size >= 32) before.delete(before.keys().next().value!);

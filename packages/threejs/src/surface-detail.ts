@@ -18,8 +18,11 @@ import { patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
 
 export interface SurfaceDetail {
-  /** `glass`: window glass, dark, a mirror, each pane a little out of true. `paint`: the paint of a car, smooth under a clear coat. */
-  readonly surface?: 'glass' | 'paint';
+  /**
+   * `glass`: window glass, dark, a mirror, each pane a little out of true. `paint`: the paint of a car, smooth under a
+   * clear coat. `grass`: a sward whatever its colour (grass is otherwise known by its green, and a parched lawn is straw).
+   */
+  readonly surface?: 'glass' | 'paint' | 'grass';
 }
 
 const declarations = /* glsl */`
@@ -113,7 +116,7 @@ float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0;`,
 
 /** Gives `material` the detail of a real surface, in place. Returns what takes it off again; doing it twice is harmless. */
 export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): () => void {
-  const glass = detail.surface === 'glass', paint = detail.surface === 'paint';
+  const glass = detail.surface === 'glass', paint = detail.surface === 'paint', lawn = detail.surface === 'grass';
   if (glass && material instanceof MeshPhysicalMaterial) {
     material.roughness = Math.min(material.roughness, 0.06);
     material.metalness = 0;
@@ -217,7 +220,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // Grass lying flat is a sward and not a leaf. It grows thicker and deeper green in one place and thin and
           // dry in another, a stride or a few apart; it stands in tufts a hand across; and close to, it is blades,
           // each a streak a finger long lying its own way. Each is left out before it is a pixel across.
-          float sward = leaf * smoothstep(0.8, 0.97, c3dDetailFacing.y);
+          float sward = ${lawn ? '1.0' : 'leaf'} * smoothstep(0.8, 0.97, c3dDetailFacing.y);
           if (sward > 0.0) {
             vec2 g = c3dDetailAt.xz;
             float thick = c3dDetailNoise(g * 0.9 + 21.0), dry = smoothstep(0.6, 0.9, c3dDetailNoise(g * 0.27 + 55.0) * 0.7 + c3dDetailNoise(g * 1.3 + 8.0) * 0.3);

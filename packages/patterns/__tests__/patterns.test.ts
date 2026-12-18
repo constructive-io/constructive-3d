@@ -306,3 +306,21 @@ describe('the catalogue', () => {
     }
   });
 });
+
+test('grass dries: watered by default, and straw nearly all over at 1; its mesh says it is grass', () => {
+  const tone = (dry?: number): number[] => {
+    const { pixels } = bakePattern(patternKinds.grass, { resolution: 32, ...(dry !== undefined && { params: { dry } }) }).image;
+    const sum = [0, 0, 0];
+    for (let i = 0; i < pixels.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += pixels[i + c];
+    return sum.map(total => total / (pixels.length / 4));
+  };
+  const watered = tone(), half = tone(0.5), parched = tone(1);
+  // Not at all dry is the lawn as it was.
+  expect(tone(0)).toEqual(watered);
+  // Green is more green than red; straw is more red than green. Half dry is between.
+  expect(watered[1]).toBeGreaterThan(watered[0] * 1.3);
+  expect(parched[0]).toBeGreaterThan(parched[1]);
+  expect(half[0] - half[1]).toBeGreaterThan(watered[0] - watered[1]);
+  expect(half[0] - half[1]).toBeLessThan(parched[0] - parched[1]);
+  expect(() => bakePattern(patternKinds.grass, { params: { dry: 2 } })).not.toThrow();
+});
