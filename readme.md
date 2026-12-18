@@ -79,6 +79,7 @@ To render again, choose a new output directory or remove the previous PNG.
 ## What to try next
 
 - Pick another starter scene in the [starter guide](starter/README.md).
+- Browse rendered examples and scene files in the [Constructive 3D Gallery](https://github.com/constructive-io/constructive-3d-gallery).
 - Change what a node builds using the [asset catalogs](docs/assets.md).
 - Learn the [scene language](docs/SPEC.md), or give your editor's coding agent
   the [Constructive3D skills](.agents/skills/README.md).
