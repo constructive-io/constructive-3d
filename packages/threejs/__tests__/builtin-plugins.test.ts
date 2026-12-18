@@ -8,7 +8,7 @@ import {
 } from 'three';
 
 import {
-  createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
+  createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
   type RenderMaterialContext, Constructive3DPlayer, type Constructive3DRenderPlugin,
 } from '../dist/index.js';
 
@@ -290,6 +290,45 @@ test('bloom blurs down and back up a mip chain and writes the composite to the H
   expect(disposed).not.toHaveBeenCalled();
   player.dispose();
   expect(disposed).toHaveBeenCalledTimes(1);
+});
+
+test('light shafts are marched toward the sun at a quarter size and added, and left out with the sun behind the eye', () => {
+  const output = mockRenderer(800, 600);
+  // The default camera looks down -z. A sun ahead of it and up a little; then one behind it.
+  let sun = { x: 0.2, y: 0.3, z: -1 };
+  const plugin = createLightShaftsPlugin({ strength: 0.5, threshold: 2, sun: () => sun, color: () => ({ x: 1.8, y: 1.2, z: 0.6 }) });
+  expect(plugin.needsDepth).toBe(true);
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
+  player.seek(0);
+
+  // Scene, march, add, blit.
+  expect(output.render).toHaveBeenCalledTimes(4);
+  const sceneTarget = output.targets[0]!, rays = output.targets[1]!, added = output.targets[2]!;
+  expect([rays.width, rays.height]).toEqual([200, 150]);
+  const march = output.materials[1].uniforms, add = output.materials[2].uniforms;
+  expect(march.tColor.value).toBe(sceneTarget.texture);
+  expect(march.tDepth.value).toBe(sceneTarget.depthTexture);
+  expect(march.threshold.value).toBe(2);
+  // The sun's colour, without its strength; where it is on the screen; and how much it shows.
+  expect((march.sunColor.value as Vector3).toArray().map(value => +value.toFixed(3))).toEqual([1, 0.667, 0.333]);
+  const at = march.sunAt.value as Vector3;
+  expect(at.x).toBeGreaterThan(0.5);
+  expect(at.y).toBeGreaterThan(0.5);
+  expect(at.z).toBeCloseTo(0.5 * 0.16, 6);
+  expect(add.tColor.value).toBe(sceneTarget.texture);
+  expect(add.tShafts.value).toBe(rays.texture);
+  expect(added).not.toBe(sceneTarget);
+
+  // Behind the eye there is nothing to march: the picture is passed on as it is.
+  sun = { x: 0, y: 0.3, z: 1 };
+  player.seek(1);
+  expect(output.render).toHaveBeenCalledTimes(7);
+  expect(output.materials[5].uniforms.tShafts.value).toBeNull();
+  const disposed = jest.fn();
+  rays.addEventListener('dispose', disposed);
+  player.dispose();
+  expect(disposed).toHaveBeenCalledTimes(1);
+  expect(() => createLightShaftsPlugin({ strength: -1 })).toThrow(RangeError);
 });
 
 test('the film look meters the picture and grades it into the HDR buffer', () => {
