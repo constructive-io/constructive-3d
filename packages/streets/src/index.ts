@@ -48,6 +48,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
       { name: 'kind', type: 'string', default: 'residential' }, { name: 'definition', type: 'object' }, { name: 'length', type: 'number', default: 60 },
       { name: 'trees', type: 'number', default: -1 }, { name: 'seed', type: 'number', default: 0 }, { name: 'far', type: 'number', default: 0 },
       { name: 'road', type: 'object' }, { name: 'walk', type: 'object' }, { name: 'furniture', type: 'object' }, { name: 'cars', type: 'number' }, { name: 'traffic', type: 'number' }, { name: 'people', type: 'number' }, { name: 'time', type: 'number', default: 0 },
+      { name: 'glass', type: 'string', default: 'clear' },
     ],
     evaluate: ({ path, props, inputs }) => freeze(streetOf(timed(props, inputs), path, kinds, parts)) as unknown as ContextValues,
   }, {

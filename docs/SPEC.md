@@ -1636,9 +1636,9 @@ for `add` and at evaluation for `/geo` nodes.
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
-| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
+| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
-| `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
+| `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
 | `curb`, `sidewalk` | Lengths and colours, each with a value of its own; `curb` has `paint` (string), `sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `sidewalk` also `trees` |
 | `roadLine`, `roadMarking`, `utilityCover`, `roadPatch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `utilityCover` and `roadPatch` take a `definition` (object); `roadLine` has `path` (object), `roadMarking` has `text` (string). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
@@ -2640,7 +2640,8 @@ Every asset node takes `realism` (`plain`, the default, or `fine`). At `fine`
 each geometry the node gives carries `detail: "fine"`, on every part of it:
 the parts of a merge, what is repeated, each level of detail. A part can also
 say what it is made of with `surface`: `glass` (the windows of a building),
-`clear` (the glass of a vehicle), `paint` (vehicles) or `soft` (people: left
+`clear` (the glass of a vehicle: seen through, a tint that mirrors more
+the more it is seen aslant, casting no shadow), `paint` (vehicles) or `soft` (people: left
 as they are). An output named `glass` says so at either level of realism,
 and a node that has one and is not a vehicle takes `lights`, a number from
 0 to 1 (left out, or −1, the renderer's own, 0.62): how many of its windows
@@ -2768,7 +2769,12 @@ island down the middle of a road longer than 20; `grates`, `true` for a
 `treeGrate` in every pit; `cars`, `traffic` and `people`, as the
 settings of those names; `furniture`; and `about`.
 
-**Cars.** The vehicles are nodes of `@constructive-3d/vehicles`, which a street
+**Cars.** A street's cars have `glass clear` unless it says `glass
+tinted`: their windows are meshes of their own, marked `surface:
+"clear"` and drawn at the same places within the street's `geometry`,
+which a renderer may draw seen through; their seats are drawn, and what
+drives has a driver, and one in three a passenger (not what drives
+itself, nor trams). The vehicles are nodes of `@constructive-3d/vehicles`, which a street
 parks and drives; a setting of one that is wrong is an `invalid-vehicle`
 error that names the node and the setting. `car` is a vehicle standing on the ground about the
 origin, its front toward +x: a hull lofted from tail to nose, a cabin of

@@ -240,8 +240,11 @@ test('cars: a street parks them in its spaces and drives them in its lanes', () 
   // On a street: none, every space full, and the same for the same seed. A car is one mesh, drawn wherever one stands.
   const cars = (props: Record<string, unknown>) => {
     const all = drawn(streetOf({ kind: 'main', length: 90, people: 0, ...props }, '/geo/s')), bare = drawn(streetOf({ kind: 'main', length: 90, ...props, cars: 0, traffic: 0, people: 0 }, '/geo/s'));
-    return all.slice(bare.length);
+    return all.slice(bare.length).filter(one => clear(one) === only);
   };
+  // A car's windows are a mesh of their own, of clear glass, drawn wherever the car is: counted apart from the cars.
+  let only = false;
+  const clear = (one: Instances): boolean => (one.geometry as { surface?: string }).surface === 'clear';
   const places = (which: Instances[]) => which.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16, i * 16 + 16)));
   expect(cars({ cars: 0, traffic: 0, people: 0 })).toHaveLength(0);
   const full = cars({ cars: 1, traffic: 0 });
@@ -255,6 +258,13 @@ test('cars: a street parks them in its spaces and drives them in its lanes', () 
   const xs = places(full).filter(place => place[14] > 0).map(place => place[12]).sort((a, b) => a - b);
   for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThan(5.4);
   expect(cars({ cars: 1, traffic: 0 })).toEqual(full);
+  only = true;
+  const panes = cars({ cars: 1, traffic: 0 });
+  expect(panes.length).toBeGreaterThan(3);
+  for (const pane of panes) expect(full.some(one => String(one.matrices) === String(pane.matrices))).toBe(true);
+  expect(cars({ cars: 1, traffic: 0, glass: 'tinted' })).toHaveLength(0);
+  only = false;
+  expect(places(cars({ cars: 1, traffic: 0, glass: 'tinted' }))).toHaveLength(2 * 12);
   expect(places(cars({ cars: 0.5, traffic: 0 })).length).toBeLessThan(20);
   expect(places(cars({ cars: 0.5, traffic: 0, seed: 3 }))).not.toEqual(places(cars({ cars: 0.5, traffic: 0 })));
   // Traffic: in the lanes, each going the way of its lane.
@@ -268,7 +278,7 @@ test('cars: a street parks them in its spaces and drives them in its lanes', () 
 
   // A grid: each stretch of street has cars of its own, of the same few meshes.
   const town = (props: Record<string, unknown>) => drawn(gridOf({ people: 0, ...props }, '/geo/g')), empty = town({ cars: 0, traffic: 0, people: 0 }).length;
-  const small = town({}).slice(empty), large = town({ columns: 4, rows: 4 }).slice(empty);
+  const small = town({}).slice(empty).filter(one => !clear(one)), large = town({ columns: 4, rows: 4 }).slice(empty).filter(one => !clear(one));
   expect(small.length).toBeGreaterThan(5);
   expect(large.length).toBeLessThanOrEqual(26);
   expect(places(large).length).toBeGreaterThan(places(small).length * 2);

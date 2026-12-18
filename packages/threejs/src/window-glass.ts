@@ -201,8 +201,8 @@ const declarations = /* glsl */`
   }
   // A lamp: mostly the warm light of a bulb, some whiter, a few the cold white of a tube, and here and there a screen.
   vec3 c3dWinLamp(float h) {
-    if (h < 0.5) return vec3(1.0, 0.63, 0.3);
-    if (h < 0.78) return vec3(1.0, 0.76, 0.48);
+    if (h < 0.5) return vec3(1.0, 0.56, 0.22);
+    if (h < 0.78) return vec3(1.0, 0.7, 0.38);
     if (h < 0.9) return vec3(0.82, 0.9, 1.0);
     return vec3(0.42, 0.58, 1.0);
   }`;
@@ -214,7 +214,7 @@ const flat = /* glsl */`
     float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0);
     float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x) * step(0.001, c3dWinHalf.x);
     float rise = clamp((c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05), -1.0, 1.0);
-    c3dWinGlow = lit * c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * (1.05 + 0.25 * rise);
+    c3dWinGlow = lit * c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * (1.6 + 0.35 * rise);
     diffuseColor.rgb *= 1.0 - 0.8 * lit;
   }`;
 
@@ -229,14 +229,15 @@ const room = /* glsl */`
     vec3 lamp = c3dWinLamp(h3);
     // A screen is dimmer than a lamp, and never still.
     float screen = step(0.9, h3);
-    float power = mix(0.62 + 0.5 * h4, 0.3 + 0.12 * sin(c3dWindowNight.z * 7.0 + h1 * 40.0) * sin(c3dWindowNight.z * 2.3 + h2 * 9.0), screen);
+    // A lit room is brighter than a street under its lamps, but not so bright that its colour is lost.
+    float power = mix(1.3 + 0.9 * h4, 0.6 + 0.2 * sin(c3dWindowNight.z * 7.0 + h1 * 40.0) * sin(c3dWindowNight.z * 2.3 + h2 * 9.0), screen);
     vec3 wall = c3dWinWall(h5);
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.
     float seen = 1.0 - smoothstep(0.1, 0.4, pixel / max(min(c3dWinHalf.x, c3dWinHalf.y), 0.05));
     // What a room comes to, taken all together.
     float opening = 4.0 * c3dWinHalf.x * c3dWinHalf.y;
-    vec3 mean = wall * (lit * lamp * power * 0.4 + c3dWindowSky * opening * 0.02);
+    vec3 mean = wall * (lit * lamp * power * 0.4 + c3dWindowSky * opening * 0.008);
     float through = 0.9;
     vec3 inside = mean;
     float cover = 0.0, sheer = 0.0, pleat = 1.0;
@@ -308,12 +309,14 @@ const room = /* glsl */`
       float shone = lit * power * (direct * 1.15 + 0.17);
       // By day the window is the lamp: a patch of sky of its own size.
       float reach = dot(q, q);
-      float day = opening * (max(dot(facing, -q) * inversesqrt(max(reach, 1e-4)), 0.0) * q.z * inversesqrt(max(reach, 1e-4)) / (reach + opening) * 0.9 + 0.012);
+      // What a patch of sky that size sends to a place: by the angle it leaves at, the angle it arrives at and the
+      // square of the distance, over pi; and a little that has come off the other walls.
+      float day = opening * (max(dot(facing, -q) * inversesqrt(max(reach, 1e-4)), 0.0) * q.z * inversesqrt(max(reach, 1e-4)) / (reach + opening) * 0.32 + 0.005);
       inside = tone * (lamp * shone + c3dWindowSky * day);
       // The lamp itself, where it is in sight: a shade, brightest in its middle.
       float along = dot(lampAt - o, d);
       float miss = length(lampAt - o - d * along);
-      if (along > 0.0 && along < far) inside = mix(inside, lamp * power * mix(2.6, 1.2, screen) * (1.0 - 0.5 * miss / 0.155), lit * (1.0 - smoothstep(0.13, 0.155, miss)) * (1.0 - screen));
+      if (along > 0.0 && along < far) inside = mix(inside, lamp * power * mix(2.0, 1.0, screen) * (1.0 - 0.5 * miss / 0.155), lit * (1.0 - smoothstep(0.13, 0.155, miss)) * (1.0 - screen));
       // A screen is a bright rectangle low on a wall.
       if (far == tz) {
         vec2 off = abs(q.xy - vec2(left + wide * (0.3 + 0.4 * h4), low + 1.0));
@@ -359,7 +362,7 @@ const room = /* glsl */`
     // The cloth is lit from outside as anything in the street is; glass itself has no colour of its own.
     diffuseColor.rgb = cloth * pleat * hides * through;
     // The room, where it shows; and after dark its light coming through the cloth.
-    vec3 shows = lit * lamp * power * cloth * pleat * mix(0.34, 0.8, sheer);
+    vec3 shows = lit * lamp * power * mix(cloth, vec3(1.0), 0.3) * pleat * mix(0.55, 0.9, sheer);
     c3dWinGlow = (inside * (1.0 - hides) + shows * hides) * through;
   }`;
 
@@ -402,3 +405,35 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
     delete material.userData.constructive3dDetail;
   };
 }
+
+/**
+ * Makes `material` glass that is seen through, as a car's is, in place: a tint over what is behind it, thin head on
+ * and a mirror at a glancing angle, where glass passes least (Fresnel, by Schlick's approximation). Returns what
+ * takes it off again.
+ */
+export function clearGlass(material: Material): () => void {
+  const before = { transparent: material.transparent, depthWrite: material.depthWrite, ...(material instanceof MeshStandardMaterial && { roughness: material.roughness, metalness: material.metalness }) };
+  material.transparent = true;
+  material.depthWrite = false;
+  if (material instanceof MeshStandardMaterial) {
+    material.roughness = Math.min(material.roughness, 0.04);
+    material.metalness = 0;
+  }
+  material.userData.constructive3dDetail = 'clear';
+  const remove = patchMaterialShader(material, 'constructive-3d-clear-glass', shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        vec3 c3dClearEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+        float c3dClearAslant = pow(1.0 - abs(dot(normal, c3dClearEye)), 5.0);
+        // The tint is a film of colour; the mirror on it is as strong as glass mirrors at that angle.
+        diffuseColor.rgb *= 0.35;
+        diffuseColor.a = mix(0.5, 0.96, 0.04 + 0.96 * c3dClearAslant);
+      }`);
+  });
+  return () => {
+    remove();
+    Object.assign(material, before);
+    delete material.userData.constructive3dDetail;
+  };
+}
+

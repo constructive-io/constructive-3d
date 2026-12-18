@@ -620,7 +620,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   const meshes: InstanceType<typeof Mesh>[] = [];
   adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
   const kinds = meshes.map(mesh => (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).userData.constructive3dDetail ?? 'plain');
-  expect(kinds).toEqual(['plain', 'fine', 'glass', 'paint', 'plain']);
+  expect(kinds).toEqual(['plain', 'fine', 'clear', 'paint', 'plain']);
   // The plain part and the soft one are drawn with the object's own material; the others each with one made from it.
   expect(meshes[0].material).toBe(meshes[4].material);
   expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(4);
@@ -829,4 +829,30 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect([own.roughness, own.metalness]).toEqual([0.05, 0]);
   off();
   expect([own.roughness, own.metalness, own.userData.constructive3dDetail]).toEqual([0.4, 0.35, undefined]);
+});
+
+test('the glass of a car is seen through: a tint that mirrors more the more it is seen aslant, and casts no shadow', () => {
+  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const { clearGlass } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const pane = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], surface: 'clear' };
+  const places = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1];
+  // At either level of realism, alone or drawn at many places as a street draws its cars.
+  const merged = { kind: 'merge', geometries: [pane, { ...pane, positions: [...pane.positions], detail: 'fine' }, { kind: 'instances', matrices: places, geometry: { ...pane, positions: [...pane.positions] } }] };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
+  const meshes: InstanceType<typeof Mesh>[] = [];
+  adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
+  expect(meshes.length).toBe(3);
+  for (const mesh of meshes) {
+    const material = mesh.material as InstanceType<typeof MeshPhysicalMaterial>;
+    expect([material.userData.constructive3dDetail, material.transparent, material.depthWrite, mesh.castShadow]).toEqual(['clear', true, false, false]);
+  }
+  const own = new MeshPhysicalMaterial({ roughness: 0.5, metalness: 0.3 }), off = clearGlass(own);
+  const program = { uniforms: {}, vertexShader: '', fragmentShader: '#include <normal_fragment_maps>' };
+  own.onBeforeCompile(program as never, undefined as never);
+  expect(program.fragmentShader).toContain('diffuseColor.a = mix(0.5, 0.96, 0.04 + 0.96 * c3dClearAslant);');
+  expect([own.roughness, own.metalness]).toEqual([0.04, 0]);
+  off();
+  expect([own.transparent, own.depthWrite, own.roughness, own.metalness]).toEqual([false, true, 0.5, 0.3]);
 });
