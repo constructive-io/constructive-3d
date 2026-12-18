@@ -5,7 +5,7 @@ import {
 
 import { barkImage, type BarkPattern, barkPatterns } from './bark-image.js';
 import { type CrownShape, crownShapes, growCrown } from './crown.js';
-import { type LeafImage, leafImage, type Venation, venations } from './leaf-image.js';
+import { type LeafImage, leafImage, sprayImage, type Venation, venations } from './leaf-image.js';
 import { plantKinds } from './plant-kinds.js';
 
 // Held here because looking `Math` up as a global in every inner loop is slow where globals are wrapped, as they are
@@ -74,6 +74,8 @@ export const leafDefaults = {
   length: 1, width: 0.25, arch: 30, fold: 0.2, twist: 0, segments: 5, stalk: 0, shade: 1,
   lobes: 0, lobeDepth: 0.5, wave: 0, veins: 0, teeth: 0, toothDepth: 0.15, holes: 0, resolution: 128,
   baseTaper: 0.6, tipTaper: 1,
+  // A spray: this many leaves on a twig, drawn as one image, the twig this many leaf lengths long.
+  spray: 0, sprayLength: 2.2,
 };
 
 /** Corners across the blade: edge, midrib, edge; and half-way points when there is detail to carry. */
@@ -106,7 +108,11 @@ export function leafMesh(props: ContextValues, node: string): PlantMesh {
   const profile = shape === 'taper' ? (t: number) => math.max(0, t) ** baseTaper * math.max(0, 1 - t) ** tipTaper / most
     : typeof shape === 'string' ? shapes[shape] : undefined;
   if (!profile) return invalid('shape must be taper or one of ' + Object.keys(shapes).join(', '));
-  const detail = props.detail ?? 'mesh';
+  const spray = read('spray');
+  if (!Number.isInteger(spray) || spray < 0 || spray > 24 || spray === 1) return invalid('spray must be 0, or a whole number of leaves from 2 to 24');
+  if (!(read('sprayLength') > 0)) return invalid('sprayLength must be positive');
+  // A spray is an image whatever the rest of the plant is.
+  const detail = spray ? 'image' : props.detail ?? 'mesh';
   if (detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
   if (detail === 'image') return imageLeaf(props, profile, { length, width, fold, stalk, shade, arch, twist, segments: read('segments'), lobes, lobeDepth, veins }, read, invalid);
   const colour = (name: string) => props[name] === undefined ? undefined : scaled(rgb(props[name], name, invalid), shade) as Rgb;
@@ -182,7 +188,8 @@ function imageLeaf(
   props: ContextValues, profile: (t: number) => number, size: Record<string, number>,
   read: (name: keyof typeof leafDefaults) => number, invalid: Invalid,
 ): PlantMesh {
-  const { length, width, fold, stalk, shade, arch, twist, lobes, lobeDepth, veins } = size;
+  const { fold, stalk, shade, arch, twist, lobes, lobeDepth, veins } = size;
+  let { length, width } = size;
   const venation = (props.venation ?? 'pinnate') as Venation;
   if (!venations.includes(venation)) return invalid('venation must be one of ' + venations.join(', '));
   const teeth = read('teeth'), toothDepth = read('toothDepth'), holes = read('holes'), resolution = read('resolution');
@@ -203,10 +210,19 @@ function imageLeaf(
     seed, resolution,
   };
   const key = JSON.stringify([props.shape ?? 'lance', read('baseTaper'), read('tipTaper'), look]);
-  const image = leafImage(look, key);
+  let image = leafImage(look, key);
+  const spray = read('spray');
+  if (spray) {
+    // The strip is the whole spray: as long as the twig with its last leaf, and as wide as the leaves reach.
+    const twig = bytes(props.twigColor ?? '#5b5a34', 'twigColor', invalid);
+    const made = sprayImage(image, look.aspect, spray, twig, seed, JSON.stringify([key, spray, twig]));
+    image = made;
+    length *= read('sprayLength');
+    width = length * made.proportion;
+  }
 
   // Few rows are needed: the strip only has to carry the bend.
-  const segments = math.max(1, math.min(size.segments, 8));
+  const segments = math.max(1, math.min(spray ? 2 : size.segments, 8));
   const positions: number[] = [], colors: number[] = [], indices: number[] = [], uvs: number[] = [];
   let at: Vec3 = [stalk, 0, 0], bend = 0;
   for (let k = 0; k <= segments; k++) {
@@ -905,7 +921,11 @@ export function evaluatePlant(
   const gathered = new Gathered();
   for (const [symbol, raw] of Object.entries(leaves)) {
     if (!isRecord(raw)) return invalid(`leaves.${symbol} must be an object`);
-    const { vary = {}, type = 'c3d::leaf', bind, ...rest } = raw;
+    // What a plant is at `realism fine` is written with the leaf, as the values that change: more of them, smaller.
+    const whole = props.realism === 'fine' && isRecord(raw.fine) ? { ...raw, ...raw.fine } : raw;
+    const { vary = {}, type = 'c3d::leaf', bind, fine: _fine, tuft: tufted = 1, ...rest } = whole;
+    const tuft = numberOf(tufted, names, `leaves.${symbol}.tuft`, invalid);
+    if (!Number.isInteger(tuft) || tuft < 1 || tuft > 12) return invalid(`leaves.${symbol}.tuft must be a whole number from 1 to 12`);
     // Leaves and fruit hang toward the ground whichever way their stem has rolled, unless told not to.
     const droop = raw.droop ?? (type === 'c3d::leaf' || type === 'c3d::fruit');
     delete rest.droop;
@@ -972,6 +992,13 @@ export function evaluatePlant(
       const placed = droop && math.abs(tangent[1]) < 0.98 ? { ...point, up: [0, 1, 0] } : point;
       const leaf = leafMesh(own, `${path}/leaves/${symbol}/${index}`);
       addPlaced(gathered.into(leaf), leaf, placed, 'full', message => invalid(`leaf ${index}: ${message}`));
+      // A tuft: more of the same leaf at the mark, each leaning off the first a different way round it.
+      for (let k = 1; k < tuft; k++) {
+        const roll = (k * 137.5 + random() * 60) * (math.PI / 180), lean = (38 + random() * 34) * (math.PI / 180);
+        const up = placed.up as Vec3, side = normalize(cross(math.abs(dot(up, tangent)) > 0.98 ? [1, 0, 0] : up, tangent)), over = cross(tangent, side);
+        const way = (c: number) => tangent[c] * math.cos(lean) + (side[c] * math.cos(roll) + over[c] * math.sin(roll)) * math.sin(lean);
+        addPlaced(gathered.into(leaf), leaf, { ...placed, tangent: [way(0), way(1), way(2)] }, 'full', message => invalid(`leaf ${index}: ${message}`));
+      }
     }
   }
   const leafMeshes = gathered.meshes;

@@ -255,6 +255,81 @@ function thicken(veins: Veins, stalk: number, finest: number): void {
 
 const images = new Map<string, LeafImage>();
 
+export type SprayImage = LeafImage & {
+  /** The spray's width over its length. */
+  readonly proportion: number;
+};
+const sprays = new Map<string, SprayImage>();
+
+/**
+ * A spray as an image: a twig with `count` leaves of one kind, set down its two sides in turn and one at its tip.
+ * A tree in leaf is tens of thousands of leaves, too many to build one by one; a spray carries a handful for the
+ * cost of one, and a crown of sprays reads as leaves rather than as cards.
+ *
+ * Up the image is along the twig, from where it joins its branch to the tip of its last leaf. `aspect` is one
+ * leaf's width over its length, as the leaf image was drawn.
+ */
+export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig: Rgb, seed: number, key: string): SprayImage {
+  const cached = sprays.get(key);
+  if (cached) return cached;
+  const random = seededRandom(seed * 31 + count);
+  // A leaf's length as a share of the spray's: the more leaves, the smaller each has to be to leave gaps between them.
+  const size = math.min(0.5, 1.9 / (count * 0.5 + 2.2));
+  const half = size * 1.05 + 0.02, proportion = half * 2;
+  const height = leaf.height * 2, width = math.max(8, math.round(height * proportion / 2) * 2);
+  // Where each leaf starts, which way it runs, how long it is and how light.
+  const leaves: { x: number; y: number; dx: number; dy: number; length: number; shade: number }[] = [];
+  const sides = count - 1, end = 1 - size * 0.96;
+  for (let i = 0; i < sides; i++) {
+    const side = i % 2 ? 1 : -1, lean = (52 + (random() * 2 - 1) * 12) * (math.PI / 180);
+    leaves.push({
+      x: 0, y: 0.05 + (end - 0.1) * (i + 0.5 + (random() - 0.5) * 0.4) / sides, dx: math.sin(lean) * side, dy: math.cos(lean),
+      length: size * (0.82 + 0.3 * random()), shade: 0.86 + 0.24 * random(),
+    });
+  }
+  const tip = (random() * 2 - 1) * 0.14;
+  leaves.push({ x: 0, y: end, dx: math.sin(tip), dy: math.cos(tip), length: size * 0.96, shade: 1 });
+
+  // What shows between the leaves is not drawn, but its colour still blurs into their edges at a distance: it is
+  // given the leaf's own average colour, so those edges stay green.
+  const mean = [0, 0, 0];
+  let solid = 0;
+  for (let at = 0; at < leaf.width * leaf.height; at++) {
+    if (leaf.pixels[at * 4 + 3] < 128) continue;
+    for (let c = 0; c < 3; c++) mean[c] += leaf.pixels[at * 4 + c];
+    solid++;
+  }
+  const pixels: number[] = new Array(width * height * 4);
+  const stem = 0.011;
+  for (let j = 0; j < height; j++) {
+    const y = (j + 0.5) / height;
+    for (let i = 0; i < width; i++) {
+      const x = ((i + 0.5) / width - 0.5) * proportion, at = (j * width + i) * 4;
+      let found = false;
+      // The last leaf drawn is on top.
+      for (let n = leaves.length - 1; n >= 0 && !found; n--) {
+        const one = leaves[n], ox = x - one.x, oy = y - one.y;
+        const along = (ox * one.dx + oy * one.dy) / one.length, across = (ox * one.dy - oy * one.dx) / (one.length * aspect) + 0.5;
+        if (along < 0 || along >= 1 || across < 0 || across >= 1) continue;
+        const from = (math.floor(along * leaf.height) * leaf.width + math.floor(across * leaf.width)) * 4;
+        if (leaf.pixels[from + 3] < 128) continue;
+        for (let c = 0; c < 3; c++) pixels[at + c] = math.min(255, math.round(leaf.pixels[from + c] * one.shade));
+        pixels[at + 3] = 255;
+        found = true;
+      }
+      if (found) continue;
+      // The twig, thinner toward its tip.
+      const wood = y < end && math.abs(x) < stem * (1 - 0.6 * y / end);
+      for (let c = 0; c < 3; c++) pixels[at + c] = wood ? twig[c] : math.round(mean[c] / (solid || 1));
+      pixels[at + 3] = wood ? 255 : 0;
+    }
+  }
+  const image = freeze({ width, height, pixels, proportion });
+  if (sprays.size >= 48) sprays.delete(sprays.keys().next().value!);
+  sprays.set(key, image);
+  return image;
+}
+
 export function leafImage(look: LeafLook, key: string): LeafImage {
   const cached = images.get(key);
   if (cached) return cached;
