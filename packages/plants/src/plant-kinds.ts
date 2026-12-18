@@ -26,7 +26,8 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     stems: { radius: 1, exponent: 2.3, tip: 'thickness*0.05', sides: 10, color: '#6a5540', barkColor: '#3a2c20', bark: 0.22, ridges: 7, flare: 0.6,
       thinColor: '#4f5a2c', thin: 'thickness*0.09' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.5', arch: 30, fold: 0.25, shape: 'ovate', color: '#2f6b2a',
-      tipColor: '#4f8a34', ribColor: '#7fa04a', veins: 4, vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 } } },
+      tipColor: '#4f8a34', ribColor: '#7fa04a', veins: 4, vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 },
+      fine: { spray: 9, tuft: 3 } } },
   },
   // An oak: a broad crown grown by competing for space, on a short thick trunk.
   oak: {
@@ -40,7 +41,8 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     stems: { radius: 1, exponent: 2.4, tip: 'thickness*0.035', sides: 10, color: '#6a5a48', barkColor: '#2e2620', bark: 0.3,
       ridges: 12, flare: 0.7, thinColor: '#55602c', thin: 'thickness*0.07' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.55', arch: 25, fold: 0.2, shape: 'ovate', segments: 3,
-      color: '#2f6b2a', tipColor: '#4f8a34', veins: 5, vary: { length: 0.3, arch: 0.5, twist: 30, shade: 0.25 } } },
+      color: '#2f6b2a', tipColor: '#4f8a34', veins: 5, vary: { length: 0.3, arch: 0.5, twist: 30, shade: 0.25 },
+      fine: { spray: 9, tuft: 2 } } },
   },
   // A conifer: one straight leader with whorls of drooping boughs, shorter toward the top.
   conifer: {
@@ -185,7 +187,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
       thinColor: '#55692f', thin: 'thickness*0.2' },
     leaves: {
       L: { length: 'leaf', width: 'leaf*0.5', arch: 22, fold: 0.3, shape: 'ovate', color: '#24602a', tipColor: '#3f8a38',
-        ribColor: '#6a9a4a', vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 } },
+        ribColor: '#6a9a4a', vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 }, fine: { spray: 7, tuft: 2 } },
       Q: { type: 'c3d::fruit', size: 'fruit', stalk: 'fruit*0.2', color: '#f08a1c', tipColor: '#e0a030' },
     },
   },

@@ -161,6 +161,19 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
   const corners = (frame: ReturnType<typeof made>) => ((geometry(frame, 'car') as { positions: number[] }).positions.length);
   expect(corners(fine)).toBeGreaterThan(corners(plain));
   // Any other word is an error that names the node; clouds and water do not take it.
+  // A tree at fine is in full leaf: sprays of small leaves, several to a shoot, for fewer triangles than its plain leaves.
+  const tree = (realism: string[]) => {
+    const built = made(['add /geo/tree plant', 'set kind tree', ...realism, 'add geo', 'name tree', 'connect /geo/tree/leaves /obj/tree/geometry']);
+    return built.objects.find(object => object.path === '/obj/tree')!.proceduralGeometry as unknown as { indices: number[]; image?: { proportion?: number }; detail?: string };
+  };
+  const leafy = tree(['set realism fine']), bare = tree([]);
+  expect(bare.image).toBeUndefined();
+  expect(leafy.image!.proportion).toBeGreaterThan(0);
+  expect(leafy.detail).toBe('fine');
+  expect(leafy.indices.length).toBeLessThan(bare.indices.length / 3);
+  // Three sprays of eight triangles at every shoot.
+  expect(leafy.indices.length % (3 * 8 * 3)).toBe(0);
+
   const wrong = compileScene({ path: '/s/s.c3d', text: 'add /geo/car car\nset realism shiny\nadd geo\nconnect /geo/car/geometry /obj/geo1/geometry' }, { contexts: assets() });
   const failed = 'diagnostics' in wrong ? wrong : evaluateFrame(wrong.value, 0);
   expect(JSON.stringify('diagnostics' in failed ? failed.diagnostics : [])).toMatch(/invalid-realism.*\/geo\/car: realism must be one of plain, fine/);

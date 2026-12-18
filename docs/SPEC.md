@@ -1626,7 +1626,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
 | `lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
 | `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
-| `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1) | — | `geometry` (object) |
+| `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1); `spray` (0), `sprayLength` (2.2), `twigColor` | — | `geometry` (object) |
 | `flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
 | `fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
 | `plantStamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
@@ -2159,6 +2159,14 @@ one image.
 - `veinColor` is the veins' colour (default: `ribColor`, or a paler
   shade of `color`).
 
+`spray` (0, or 2 to 24) draws a spray in place of the one leaf: a twig
+with that many leaves, set down its two sides in turn and one at its tip,
+as one image on a strip of two rows. The strip is `sprayLength` leaf
+lengths long (default 2.2) and as wide as the leaves reach; `twigColor`
+is the twig's colour. A spray is an image whatever `detail` says. A tree
+in leaf is tens of thousands of leaves, too many to build one by one: a
+spray carries a handful for the cost of one.
+
 `flower` makes a flower at the end of a stem that runs along +X:
 `petals` petals in each of `layers` rings round a centre of radius
 `center`. `open` is how far the petals lean away from the stem's line
@@ -2238,7 +2246,14 @@ rule can write `L(0.6)` for a smaller leaf. `vary` gives each leaf its
 own share of chance, drawn from the plant's seed: `{"length": 0.25}`
 varies length by up to a quarter either way, and `twist` takes degrees.
 `droop` (true by default) bends leaves toward the ground whichever way
-their stem has rolled.
+their stem has rolled. `tuft` (1 to 12, default 1) puts that many of the
+leaf at each mark, each leaning off the first a different way round it.
+
+`fine` in a leaf entry is what changes at `realism fine`: an object of the
+same values, laid over the entry. The kinds `tree`, `oak` and `citrus`
+use it to come into full leaf, `"fine": {"spray": 9, "tuft": 3}`: sprays
+of small leaves, several to a shoot, for fewer triangles than their plain
+leaves.
 
 A leaf entry with a `type` puts that node at each mark in place of a
 leaf: `flower`, `fruit`, or any geometry node that gives
