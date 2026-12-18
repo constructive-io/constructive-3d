@@ -797,6 +797,23 @@ test('the sun\'s shadow covers what casts one: a sea or a sheet of cloud is not 
   adapter.dispose();
 });
 
+test('the sun\'s shadow is laid where a thing stands, before it has ever been drawn', () => {
+  // A tree is levels of detail, each a group of parts, in an object that stands somewhere in the scene. Its parts
+  // are counted where the object stands, not in the middle of the world where an undrawn group is taken to be.
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const part = { primitive: 'mesh', positions: [-2, 0, -2, 2, 0, -2, 0, 9, 2], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
+  const tree = { kind: 'lod', levels: [{ distance: 0, geometry: { kind: 'merge', geometries: [part] } }, { distance: 200, geometry: part }] };
+  const placed = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 500, 0, -300, 1];
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, worldMatrix: placed, proceduralGeometry: tree as unknown as ContextValue } : object) });
+  const box = adapter.shadowBounds();
+  expect(box.min.x).toBeCloseTo(498, 6);
+  expect(box.max.x).toBeCloseTo(502, 6);
+  expect(box.min.z).toBeCloseTo(-302, 6);
+  expect(box.max.y).toBeCloseTo(9, 6);
+  adapter.dispose();
+});
+
 test('under a computed sky the clouds are in what lights the scene and what it mirrors, and are taken out with the clouds', () => {
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('world sky on\nworld environment nishita\nworld environment elevation 40\nadd cube'), 0));

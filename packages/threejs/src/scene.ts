@@ -491,6 +491,10 @@ export class Constructive3DThreeScene {
     const box = new Box3(), flats: Box3[] = [];
     const grow = (object: Object3D): void => {
       if (!object.visible) return;
+      // Where it stands in the world, worked out now and from the top down. A part inside a group of its own (a
+      // level of detail, a set of copies) is otherwise taken to stand where that group last was drawn, which before
+      // the first frame is the middle of the world: and the shadow map would be laid there, not under the tree.
+      object.updateWorldMatrix(false, false);
       if (object instanceof Mesh) {
         if (!object.castShadow) return;
         const own = new Box3().setFromObject(object);
