@@ -1,7 +1,7 @@
 // The cars themselves: a hull lofted from tail to nose, a cabin of glass, lamps, wheels and what is painted on.
 // First written for the San Francisco starter (packages/sf-scenes/src/vehicles/vehicle.mjs and car-wheel-layout.mjs).
 import {
-  applyMat4, box, compactBox, facetedBox, facetedPrism, loftPoints, type M4, mat4FromTRS, mat4Multiply, mat4RotateY, mat4Translate, orient, type P,
+  applyMat4, box, compactBox, facetedBox, facetedPrism, loftPoints, type M4, roundedLoft, type RoundedLoftOptions, mat4FromTRS, mat4Multiply, mat4RotateY, mat4Translate, orient, type P,
   quadSlab, type Solid, strut, transformMesh, xDisc,
 } from '@constructive-3d/kit';
 
@@ -79,6 +79,9 @@ function buildWheel(add: Add, spec: Spec, { radius, width, side, hubOffset }: { 
 
 /* ---------- four-wheel bodies ---------- */
 
+/** The body of a thing: built of flat faces as it comes, with every edge turned at `realism fine`. */
+export const hull = (spec: Spec, rings: P[][], options?: RoundedLoftOptions) => (spec.round ?? 1) > 1 ? roundedLoft(rings, options) : loftPoints(rings);
+
 function buildStockCarBody(add: Add, { b, halfW, y0, hood, belt, deck, top, zR, zF, sillY,
   z1, zr0, zr1, zf1, zf0, z4, noseTop, bx, tx }: Partial<Frame>, spec: Spec): void {
   // Hull: 8-point cross-sections from tail to nose, with the classic angular shoulder chamfer.
@@ -99,12 +102,13 @@ function buildStockCarBody(add: Add, { b, halfW, y0, hood, belt, deck, top, zR, 
   const fore = [section(z4, halfW * 0.995, y0, noseTop), section(zF, halfW * b.noseTaper, y0 + 0.1, hood - 0.14)];
   const open = b.windows === 'open';
   if (open) {
-    add('paint', loftPoints([...aft, section(zr0, halfW, y0, belt)]));
-    add('paint', loftPoints([section(zf0, halfW, y0, belt), ...fore]));
+    // Open to the cabin at one end: that end stays square, against the cabin's walls.
+    add('paint', hull(spec, [...aft, section(zr0, halfW, y0, belt)], { ends: [true, false] }));
+    add('paint', hull(spec, [section(zf0, halfW, y0, belt), ...fore], { ends: [false, true] }));
     convertibleCabin(add, { halfW, y0, belt, top, zr0, zf0, zf1, bx, tx }, spec);
   } else {
     const floor = fastback ? belt - 0.34 : belt;
-    add('paint', loftPoints([...aft, section(zr0, halfW, y0, fastback ? deck - 0.016 : belt, floor),
+    add('paint', hull(spec, [...aft, section(zr0, halfW, y0, fastback ? deck - 0.016 : belt, floor),
       section(zf0, halfW, y0, belt, floor), ...fore]));
     if (fastback && spec.livery === 'racing-stripes') {
       buildFastbackStripes(add, [[zf0, floor], [z4, noseTop]], 0);
@@ -266,8 +270,10 @@ export function buildCar(add: Add, spec: Spec): void {
         buildFastbackArch(add, s, { halfW, y0, z, radius: r });
       } else if (!cargo) {
         const arch: P[] = [[z + archR, y0 + 0.005]];
-        for (let i = 0; i <= 5; i++) {
-          const a = (Math.PI * i) / 5;
+        // The arch is half a ring: of five sides as it comes, and of more when what is round is built finer.
+        const sides = 5 * (spec.round ?? 1);
+        for (let i = 0; i <= sides; i++) {
+          const a = (Math.PI * i) / sides;
           arch.push([z + archR * Math.cos(a), r + archR * Math.sin(a)]);
         }
         arch.push([z - archR, y0 + 0.005]);
@@ -409,12 +415,12 @@ export function buildBike(add: Add, spec: Spec): void {
   const tankRing = (z: number, w: number, h: number, y: number): P[] => [
     [w, y, z], [w * 0.55, y + h, z], [-w * 0.55, y + h, z], [-w, y, z], [-w * 0.6, y - h * 0.7, z], [w * 0.6, y - h * 0.7, z],
   ];
-  add('paint', loftPoints([
+  add('paint', hull(spec, [
     tankRing(-0.2, 0.08, 0.05, tankY - 0.06),
     tankRing(0.02, 0.17, 0.11, tankY),
     tankRing(0.3, 0.16, 0.11, tankY + 0.04),
     tankRing(0.46, 0.07, 0.06, tankY + 0.06),
-  ]));
+  ], { radius: 0.03, along: 0.05 }));
   if (spec.livery !== 'none') {
     add('accent', quadSlab([[-0.04, tankY + 0.11, 0.02], [0.04, tankY + 0.11, 0.02], [0.04, tankY + 0.15, 0.3], [-0.04, tankY + 0.15, 0.3]],
       [0, 1, 0], { thickness: 0.012 }));
