@@ -11,7 +11,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`checker`](#checker)
 - [Changing a kind](#changing-a-kind)
 - [Writing your own](#writing-your-own)
-- [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast)
+- [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`puffs`](#puffs), [`nimbus`](#nimbus)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
 - [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain)
 
@@ -1027,8 +1027,9 @@ specification under [Expressions](../SPEC.md#3-expressions).
 
 ## Clouds
 
-`clouds` is a layer of cloud: a pattern again, whose `alpha` is where there is cloud. It is drawn in the sky,
-behind everything else, lit by the time of day, and casts no shadow.
+`clouds` is a layer of cloud: a pattern again, whose `alpha` is where there is cloud, seen from below. It is
+drawn in the sky, behind everything else, lit by the time of day, and casts no shadow. A layer has depth: it is
+drawn as a volume, with level bases, heaped tops and sides, and it shades itself.
 
     add /geo/sky clouds
     set kind cumulus
@@ -1039,18 +1040,47 @@ behind everything else, lit by the time of day, and casts no shadow.
 
 | Setting | As it comes | Meaning |
 | --- | --- | --- |
-| `kind` | `cumulus` | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, or `definition` for a pattern of your own with an `alpha`. |
+| `kind` | `cumulus` | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `puffs`, `nimbus`, or `definition` for a pattern of your own with an `alpha`. |
 | `coverage` | the kind's own | How much of the sky it fills, from 0 to 1. |
 | `softness` | the kind's own | How far its edges fade, from 0 to 1. |
 | `height` | the kind's own | How high it floats, in scene units. |
 | `scale` | 1 | Larger makes every cloud larger. |
 | `seed` | 0 | Another sky of the same kind. |
 | `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's `time` input. |
+| `depth` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as `cirrus` is. |
+| `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
+| `density` | 1 | How much light a metre of it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
 | `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
 | `resolution` | 256 | The size of its image. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
+
+### How the clouds are worked out
+
+A cloud is water in drops too small to fall, and light does not stop at its surface: it goes in and is scattered
+from drop to drop. So a cloud is drawn as what it is, a volume. The line of sight is walked through the layer, a
+few dozen steps from its base to its top, and at each step three things are asked.
+
+*How much cloud is here.* The layer's image says where there is cloud, seen from below. Read blurred, it says how
+far inside a cloud a place is, and a heap is that: widest at its level base, where rising air first cools enough to
+make cloud, and narrower the higher. Only the middle of a broad cloud reaches the top of the layer; a small puff is
+low. Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
+of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
+of Horizon Zero Dawn*, 2015).
+
+*How much light reaches it.* The light has come through more cloud on its way from the sun, and is dimmer by Beer's
+law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun.
+Light scattered many times goes much further into a cloud than light scattered once, and the light of the whole sky
+soaks down with it, which is why the base of a thick cloud is grey and not black, and grey and not the sun's colour
+(Wrenninge, Kulla and Lundqvist, *Oz: The Great and Volumetric*, 2013). Drops throw light forward far more than
+back, so the thin edge of a cloud with the sun behind it is silver (Henyey and Greenstein's phase function).
+
+*How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
+would get through, the walk stops.
+
+So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
+all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
 
 ### `cumulus`
 
@@ -1058,7 +1088,7 @@ behind everything else, lit by the time of day, and casts no shadow.
 
 Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them.
 
-It floats at 1500, covers 0.4 of the sky and a tile of it is 6000 across. Colours: `lit` #ffffff, `base` #9aa2b0.
+It floats at 1500, is 750 deep (heaped 1), covers 0.4 of the sky and a tile of it is 6000 across. Colours: `lit` #ffffff, `base` #9aa2b0.
 
 <details><summary>Its definition</summary>
 
@@ -1107,7 +1137,7 @@ It floats at 1500, covers 0.4 of the sky and a tile of it is 6000 across. Colour
 
 Low rolls and patches packed close, grey underneath, with gaps of sky between the rolls.
 
-It floats at 1800, covers 0.7 of the sky and a tile of it is 7000 across. Colours: `lit` #f4f5f7, `base` #8e96a3.
+It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of it is 7000 across. Colours: `lit` #f4f5f7, `base` #8e96a3.
 
 <details><summary>Its definition</summary>
 
@@ -1156,7 +1186,7 @@ It floats at 1800, covers 0.7 of the sky and a tile of it is 7000 across. Colour
 
 A high field of small white puffs in rows: a mackerel sky.
 
-It floats at 4500, covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
+It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
 
 <details><summary>Its definition</summary>
 
@@ -1205,7 +1235,7 @@ It floats at 4500, covers 0.55 of the sky and a tile of it is 9000 across. Colou
 
 High thin streaks of ice, combed out by the wind: white, and sky showing through them.
 
-It floats at 9000, covers 0.5 of the sky and a tile of it is 14000 across. Colours: `lit` #ffffff, `base` #e6eaf0.
+It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of it is 14000 across. Colours: `lit` #ffffff, `base` #e6eaf0.
 
 <details><summary>Its definition</summary>
 
@@ -1253,7 +1283,7 @@ It floats at 9000, covers 0.5 of the sky and a tile of it is 14000 across. Colou
 
 A low even sheet: grey, featureless, thinning here and there to let a paler patch through.
 
-It floats at 700, covers 0.9 of the sky and a tile of it is 12000 across. Colours: `lit` #dfe3e8, `base` #9aa1ac.
+It floats at 700, is 380 deep (heaped 0.1), covers 0.9 of the sky and a tile of it is 12000 across. Colours: `lit` #dfe3e8, `base` #9aa1ac.
 
 <details><summary>Its definition</summary>
 
@@ -1300,7 +1330,7 @@ It floats at 700, covers 0.9 of the sky and a tile of it is 12000 across. Colour
 
 A whole sky of cloud with no breaks: darker and lighter greys in slow swells.
 
-It floats at 1200, covers 1 of the sky and a tile of it is 12000 across. Colours: `lit` #c4c9d1, `base` #7e8591.
+It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of it is 12000 across. Colours: `lit` #c4c9d1, `base` #7e8591.
 
 <details><summary>Its definition</summary>
 
@@ -1335,6 +1365,102 @@ It floats at 1200, covers 1 of the sky and a tile of it is 12000 across. Colours
     "by": "smoothstep(0.25, 0.8, @d * 0.6 + @low * 0.4)"
   },
   "alpha": "mix(smoothstep(0.85 - @coverage * 0.7 - @softness, 0.85 - @coverage * 0.7, @d), 1, step(0.999, @coverage))"
+}
+```
+
+</details>
+
+### `puffs`
+
+![puffs](../gallery/catalog/patterns/clouds-puffs.jpg)
+
+Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.
+
+It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of it is 5000 across. Colours: `lit` #ffffff, `base` #a9b0bc.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 5000,
+  "params": {
+    "coverage": {
+      "default": 0.25,
+      "min": 0,
+      "max": 1
+    },
+    "softness": {
+      "default": 0.06,
+      "min": 0.01,
+      "max": 1
+    }
+  },
+  "colors": {
+    "lit": "#ffffff",
+    "base": "#a9b0bc"
+  },
+  "let": {
+    "big": "0.5 + 0.5 * fbm(@u * 4, @v * 4, 4, 0.5, 2, 4)",
+    "puff": "1 - worley(@u * 11, @v * 11, 5, 11)",
+    "d": "@big * 0.4 + @puff * 0.6 + 0.08 * fbm(@u * 30, @v * 30, 3, 0.5, 7, 30)",
+    "edge": "0.9 - @coverage * 0.6",
+    "thick": "smoothstep(@edge + 0.02, @edge + 0.2, @d)"
+  },
+  "color": {
+    "mix": [
+      "@lit",
+      "@base"
+    ],
+    "by": "@thick * 0.7"
+  },
+  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)"
+}
+```
+
+</details>
+
+### `nimbus`
+
+![nimbus](../gallery/catalog/patterns/clouds-nimbus.jpg)
+
+Rain cloud: a deep, dark layer with a ragged underside, a little lighter where it thins.
+
+It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile of it is 12000 across. Colours: `lit` #8b9099, `base` #3d4149.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 12000,
+  "params": {
+    "coverage": {
+      "default": 0.95,
+      "min": 0,
+      "max": 1
+    },
+    "softness": {
+      "default": 0.3,
+      "min": 0.01,
+      "max": 1
+    }
+  },
+  "colors": {
+    "lit": "#8b9099",
+    "base": "#3d4149"
+  },
+  "let": {
+    "d": "0.5 + 0.5 * fbm(@u * 4, @v * 4, 5, 0.55, 3, 4)",
+    "low": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 12, 2)",
+    "edge": "0.85 - @coverage * 0.75"
+  },
+  "color": {
+    "mix": [
+      "@lit",
+      "@base"
+    ],
+    "by": "smoothstep(0.2, 0.8, @d * 0.6 + @low * 0.4)"
+  },
+  "alpha": "smoothstep(@edge - @softness * 0.5, @edge, @d)"
 }
 ```
 
@@ -1507,7 +1633,7 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | [`overcast`](#sky-overcast) | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | 0 | `overcast` |
 | [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | 0 | `cirrus` 0.3 |
 | [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | 0 | `stratus` 0.9 |
-| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | 0 | `overcast`, `stratocumulus` 0.6 |
+| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | 0 | `nimbus`, `stratocumulus` 0.6 |
 | [`rain`](#sky-rain) | 0.6 | 0.95 | none | 1 | `stratocumulus` 0.62 |
 
 Sun and light multiply the scene's own (`world sun intensity`, `world sky intensity`); wet is `world wet`, how wet
@@ -1752,8 +1878,8 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world wet 0
     
     add /geo/sky-storm-1 clouds
-    set kind overcast
-    set colors {"lit":"#767b84","base":"#3a3e46"}
+    set kind nimbus
+    set height 1100
     add geo
     name sky-storm-1
     connect /geo/sky-storm-1/geometry /obj/sky-storm-1/geometry

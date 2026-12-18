@@ -76,7 +76,7 @@ export const skyKinds: SkyKinds = {
   storm: {
     about: 'Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk.',
     sun: 0.05, light: 0.5, dust: 3, haze: { density: 0.0008, height: 500, color: [0.1, 0.11, 0.13] },
-    clouds: [{ kind: 'overcast', colors: { lit: '#767b84', base: '#3a3e46' } }, { kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } }],
+    clouds: [{ kind: 'nimbus', height: 1100 }, { kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } }],
   },
   rain: {
     about: 'After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them.',

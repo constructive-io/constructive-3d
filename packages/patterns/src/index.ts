@@ -16,7 +16,7 @@ export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
-export { cloudDefaults, cloudHeights, cloudHorizons } from './clouds.js';
+export { cloudDefaults, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons } from './clouds.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
