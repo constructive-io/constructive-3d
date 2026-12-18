@@ -58,14 +58,17 @@ Left to right:
 5. wider: `seed 1`, `spread 13.5`
 6. younger: `seed 1`, `age 4`
 
-An oak: a broad crown on a short thick trunk. The crown is grown by its twigs competing for space, so no two are alike and none is even.
+An oak: a broad crown on a short thick trunk that leans a little and stands on buttressed roots. The crown is grown by its twigs competing for space into a shape that is uneven and open, so no two are alike and none is a ball.
 
 | Number | As it comes | From | To | What it changes |
 | --- | ---: | ---: | ---: | --- |
 | `height` | 8 | 1 | 40 | How tall it stands. |
 | `spread` | 9 | 1 | 40 | How wide it reaches. |
 | `age` | 6 | 2 | 8 | How far it has grown: more steps of growth, and so more boughs, fronds, canes or blades. |
-| `thickness` | 0.38 | 0.02 | 3 | The radius of its trunk or stem at the ground. |
+| `thickness` | 0.3 | 0.02 | 3 | The radius of its trunk or stem at the ground. |
+| `uneven` | 0.7 | 0 | 1 | How far from round its crown is: further out on one side than another, lower on one side, leaning as it rises. 0: the shape itself. |
+| `open` | 0.55 | 0 | 0.8 | How much of its crown is gaps between its boughs. 0: foliage all through. |
+| `bend` | 0.05 | 0 | 0.5 | How far its trunk leans and swings on the way up, as a share of its height. 0: straight. |
 
 ### `conifer`
 
@@ -696,6 +699,30 @@ Stored and drawn are triangles, for the one pictured.
 | `detail` | | `mesh` or `image`, for every plant in it. |
 | `soil`, `edgeColor` | the kind's | Colours, such as `"#3f7a2c"`. |
 
+### `c3d::stand`
+
+![a stand of oaks](../gallery/catalog/plants/planting-stand.jpg)
+
+One kind of tree at many places, and no two alike. A tree copied to several places is seen at once for what it is:
+the same bough at the same angle on each. A stand grows a few trees of the kind, each from its own seed and of its
+own size, and stands one at every point: never the one its neighbour in the list is, turned its own way, and a
+little larger or smaller again. What each tree does to the ground (shade, fallen leaves, bare earth at its roots)
+goes with it, so a `ground` of `@constructive-3d/patterns` answers to every tree of the stand.
+
+    add /geo/trees stand
+    set kind oak
+    set points [[-13, 0, -2], [-3, 0, 3], [8, 0, -1], [19, 0, 4], [-9, 0, -19], [5, 0, -22], [17, 0, -17]]
+
+| Setting | As it comes | Meaning |
+| --- | ---: | --- |
+| `kind` | `oak` | Any kind of plant. |
+| `sorts` | 5 | How many different trees are grown, from 1 to 12. Each is drawn at every place one of it stands. |
+| `vary` | 0.25 | How much the trees differ in size, as a share, from 0 to 0.6: larger or smaller together, and taller or broader by a third as much. |
+| `seed` | 1 | Another stand. |
+| `points` | | Where they stand: a list of `[x, z]` or `[x, y, z]`. As an input, what `drape` or `scatter` gives. |
+| `props` | | Settings for every tree, as on `plant`: `{ "height": 12, "params": { "open": 0.7 } }`. |
+| `detail` | | `mesh` or `image`, for every tree. |
+
 ### `c3d::sward`
 
 ![a sward](../gallery/catalog/plants/planting-sward.jpg)
@@ -753,7 +780,7 @@ drawn on the stem.
 | Kind | `detail "mesh"` | `detail "image"` |
 | --- | ---: | ---: |
 | `tree` | 91,360 | 17,850 |
-| `oak` | 90,237 | 59,839 |
+| `oak` | 87,571 | 62,983 |
 | `conifer` | 25,592 | 16,768 |
 | `palm` | 11,548 | 6,908 |
 | `shrub` | 10,175 | 5,575 |

@@ -12,6 +12,7 @@ import {
   tubeColors, tubeMesh,
 } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
+import { standDefaults, standOf } from './stand.js';
 
 import { libraryRelease } from './library.js';
 
@@ -28,6 +29,7 @@ export {
 export { type LeafImage, leafImage, type LeafLook, type Venation, venations } from './leaf-image.js';
 export { flowerMesh, fruitMesh, leafMesh, leafShapes, type PlantKinds, type PlantMesh, tubeMesh,type TubeOptions } from './plant.js';
 export { plantKinds } from './plant-kinds.js';
+export { standDefaults, standOf } from './stand.js';
 
 const ports = <T extends 'number' | 'object' | 'string'>(type: T, ...names: string[]) => names.map(name => ({ name, type }));
 const numeric = (defaults: Record<string, number>): ExtensionPropDefinition[] => Object.entries(defaults)
@@ -116,6 +118,11 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       props: [{ name: 'kind', type: 'string', default: 'border' }, ...numeric(bedDefaults), { name: 'outline', type: 'object' }, { name: 'plants', type: 'object' },
         { name: 'detail', type: 'string' }, ...ports('string', ...bedColors)],
       evaluate: context => freeze(bedOf(context.props, context.path, own => evaluatePlant({ ...context, props: { seed: 1, ...own }, inputs: {} }, lookup, kinds).geometry, beds)),
+    },
+    {
+      type: 'c3d::stand', inputs: ports('object', 'points'), outputs: ports('object', 'geometry', 'points'),
+      props: [{ name: 'kind', type: 'string', default: 'oak' }, ...numeric(standDefaults), { name: 'points', type: 'object' }, { name: 'props', type: 'object' }, { name: 'detail', type: 'string' }],
+      evaluate: context => freeze(standOf(context.props, context.inputs.points, context.path, kinds, own => evaluatePlant({ ...context, props: own, inputs: {} }, lookup, kinds).geometry)),
     },
   ];
   return nodes;

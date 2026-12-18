@@ -390,6 +390,11 @@ export interface TubeOptions {
   readonly barkColor?: Rgb;
   /** How much wider the first curve is where it starts: a trunk spreading into the ground. */
   readonly flare?: number;
+  /**
+   * Where the flare stands out as buttresses: the way each faces (an angle about the upright, from +x toward +z)
+   * and how far it stands out, from 0 to 1. With none the flare is the same all the way round.
+   */
+  readonly buttresses?: readonly { readonly angle: number; readonly weight: number }[];
 }
 
 /** A fixed number from -1 to 1 for three whole numbers, so bark is the same every time. */
@@ -411,7 +416,9 @@ export function tubeColors(props: Readonly<Record<string, unknown>>, node: strin
 }
 
 export function tubeMesh(paths: unknown, options: TubeOptions, node: string): PlantMesh {
-  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed' } = options;
+  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [] } = options;
+  // A buttress is as wide as there is room for between it and the next.
+  const narrow = math.max(2, buttresses.length * buttresses.length * 0.55);
   // Drawn as an image, bark costs no triangles: the stem stays a plain tube and the image carries the cracks.
   const drawn = detail === 'image' && (options.bark ?? 0) > 0;
   const bark = drawn ? 0 : options.bark ?? 0;
@@ -458,6 +465,8 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       }
     }
     const first = positions.length / 3;
+    // A trunk with buttresses: its shape without its bark, to light it by.
+    const shaped = which === 0 && flare > 0 && buttresses.length > 0, shape: number[] = [];
     let u: Vec3 | undefined, travelled = 0, wound = 0;
     centers.forEach((center, k) => {
       if (k) {
@@ -474,7 +483,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const v = cross(tangent, u);
       const thick = sizes[k] >= thin;
       const tone = color && (thick || !thinColor ? color : thinColor);
-      const size = sizes[k] * (which === 0 && flare ? 1 + flare * math.exp(-travelled / (sizes[0] * 3)) : 1);
+      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : 0;
       for (let j = 0; j <= sides; j++) {
         const a = 2 * math.PI * j / sides, c = math.cos(a), s = math.sin(a);
         const out: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
@@ -484,7 +493,16 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
           rough = scatter(j % sides, k, which);
           furrow = ridges ? 0.5 + 0.5 * math.cos(ridges * a + travelled / sizes[k] * 0.35 + scatter(k >> 1, which, 7) * 0.9) : 0.5 + 0.5 * rough;
         }
-        const r = size * (1 + bark * (0.5 - furrow) + bark * 0.3 * rough);
+        // Where the trunk meets the ground it spreads: evenly, or as buttresses, each running down into a root.
+        let wider = swell;
+        if (swell && buttresses.length) {
+          const about = math.atan2(out[2], out[0]);
+          let most = 0;
+          for (const one of buttresses) most = math.max(most, one.weight * math.max(0, math.cos(about - one.angle)) ** narrow);
+          wider = swell * (0.3 + 1.7 * most);
+        }
+        const r = sizes[k] * (1 + wider) * (1 + bark * (0.5 - furrow) + bark * 0.3 * rough);
+        if (shaped) shape.push(center[0] + out[0] * sizes[k] * (1 + wider), center[1] + out[1] * sizes[k] * (1 + wider), center[2] + out[2] * sizes[k] * (1 + wider));
         positions.push(center[0] + out[0] * r, center[1] + out[1] * r, center[2] + out[2] * r);
         normals.push(out[0], out[1], out[2]);
         uvs.push(j / sides, drawn ? wound : travelled);
@@ -503,6 +521,32 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
     // Close the far end; the near end sits in the soil or inside the stem it branches from.
     const end = first + (centers.length - 1) * stride;
     for (let j = 1; j < sides - 1; j++) indices.push(end, end + j, end + j + 1);
+    if (shaped) {
+      // A trunk with buttresses is not round, so it is lit by its own shape and not as a round thing: each place
+      // by the faces of that shape that meet there, the larger counting for more. (Its bark is left out of this:
+      // furrows are finer than the tube's sides, and lit by them would be lit by chance.)
+      const last = first + centers.length * stride;
+      for (let i = first * 3; i < last * 3; i++) normals[i] = 0;
+      for (let k = 0; k < centers.length - 1; k++) for (let j = 0; j < sides; j++) {
+        const a = first + k * stride + j, corners = [[a, a + 1, a + 1 + stride], [a, a + 1 + stride, a + stride]];
+        for (const [p, q, r] of corners) {
+          const e1 = [0, 1, 2].map(c => shape[(q - first) * 3 + c] - shape[(p - first) * 3 + c]), e2 = [0, 1, 2].map(c => shape[(r - first) * 3 + c] - shape[(p - first) * 3 + c]);
+          const face = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+          for (const corner of [p, q, r]) for (let c = 0; c < 3; c++) normals[corner * 3 + c] += face[c];
+        }
+      }
+      for (let k = 0; k < centers.length; k++) {
+        // The ring's first place and its last are one place.
+        const a = (first + k * stride) * 3, b = (first + k * stride + sides) * 3;
+        for (let c = 0; c < 3; c++) normals[a + c] = normals[b + c] = normals[a + c] + normals[b + c];
+        for (let j = 0; j <= sides; j++) {
+          const at = (first + k * stride + j) * 3, size = math.hypot(normals[at], normals[at + 1], normals[at + 2]);
+          // Faces wind so that they face inward here or outward: outward is away from the ring's middle.
+          const outward = (positions[at] - centers[k][0]) * normals[at] + (positions[at + 1] - centers[k][1]) * normals[at + 1] + (positions[at + 2] - centers[k][2]) * normals[at + 2] < 0 ? -1 : 1;
+          for (let c = 0; c < 3; c++) normals[at + c] = size > 1e-12 ? normals[at + c] / size * outward : 0;
+        }
+      }
+    }
   });
   if (!drawn) return { primitive: 'mesh', positions, indices, normals, uvs, ...(color && { colors }) };
   // The cracks are the bark colour over the stem's own, as a share of it.
@@ -858,10 +902,14 @@ export function evaluatePlant(
     const options = {
       shape, height: names.height, spread: names.spread, trunk: read('trunk', 0.3), points: math.round(read('points', 400)),
       reach: read('reach', step * 6), step, clear: read('clear', step * 2), lift: read('lift', 0), seed: seed as number,
+      uneven: read('uneven', 0), open: read('open', 0), bend: read('bend', 0), smooth: read('smooth', 0),
     };
     if (!(options.step > 0) || !(options.reach > options.step) || !(options.clear > 0) || !(options.trunk >= 0 && options.trunk < 1)
       || !(options.points >= 1 && options.points <= 5000)) {
       return invalid('skeleton.crown: step and clear must be positive, reach more than step, trunk from 0 to under 1, points from 1 to 5000');
+    }
+    if (!(options.uneven >= 0 && options.uneven <= 1) || !(options.open >= 0 && options.open <= 0.8) || !(options.bend >= 0 && options.bend <= 0.5) || !(options.smooth >= 0 && options.smooth <= 1)) {
+      return invalid('skeleton.crown: uneven and smooth are from 0 to 1, open from 0 to 0.8, bend from 0 to 0.5');
     }
     if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return invalid('seed must be a safe integer');
     if (stems.exponent === undefined) return invalid('a crown needs stems.exponent, for its widths');
@@ -921,16 +969,46 @@ export function evaluatePlant(
   const detail = props.detail;
   if (detail !== undefined && detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
 
+  // Roots: where its trunk meets the ground a tree stands on buttresses, and from the larger of them a root runs
+  // out over the ground and goes under. Each is a line like a bough, its own width given.
+  const rootCount = math.round(numberOf(stems.roots ?? 0, names, 'stems.roots', invalid));
+  const rootReach = numberOf(stems.rootReach ?? 6, names, 'stems.rootReach', invalid);
+  if (!(rootCount >= 0 && rootCount <= 12) || !(rootReach >= 0 && rootReach <= 30)) return invalid('stems.roots is a whole number from 0 to 12, and stems.rootReach from 0 to 30');
+  const stemRadius = numberOf(stems.radius ?? 1, names, 'stems.radius', invalid), flare = numberOf(stems.flare ?? 0, names, 'stems.flare', invalid);
+  const buttresses: { angle: number; weight: number }[] = [], roots: Line[] = [];
+  if (rootCount && polylines.length && polylines[0].radii && typeof seed === 'number') {
+    const chance = seededRandom(seed * 31 + 5), trunk = polylines[0], foot = trunk.vertices[0], girth = trunk.radii![0];
+    const first = chance() * 2 * math.PI, least = numberOf(stems.thin ?? 0, names, 'stems.thin', invalid) * 1.15 / math.max(stemRadius, 1e-9);
+    for (let i = 0; i < rootCount; i++) buttresses.push({ angle: first + (i + (chance() - 0.5) * 0.7) * 2 * math.PI / rootCount, weight: 0.4 + 0.6 * chance() });
+    for (const one of buttresses) {
+      // As far as its trunk is thick, and never out beyond the crown's own reach: a small tree has small roots.
+      const length = math.min(girth * rootReach, Object.hasOwn(names, 'spread') ? names.spread * 0.3 : Infinity) * (0.45 + 0.75 * chance()) * one.weight, veer = (chance() - 0.5) * 1.1, wave = chance() * 6, pieces = 10;
+      if (one.weight < 0.55 || !(length > 0)) continue;
+      const vertices: Vec3[] = [], radii: number[] = [];
+      // It starts inside its buttress, and comes out of it where the buttress meets the ground.
+      const within = girth * (1 + flare * (0.3 + 1.7 * one.weight)) * 0.55;
+      for (let k = 0; k <= pieces; k++) {
+        const s = k / pieces, about = one.angle + veer * s * s + 0.2 * math.sin(s * 5 + wave) * s, out = within + length * s;
+        const r = math.max(girth * (0.34 * one.weight * (1 - s) ** 1.2 + 0.035), least);
+        // It leaves the trunk well out of the ground and has gone under it by its end.
+        vertices.push([foot[0] + math.cos(about) * out, foot[1] + r * (0.55 - 1.7 * s ** 1.4), foot[2] + math.sin(about) * out]);
+        radii.push(r);
+      }
+      roots.push({ primitive: 'curve', vertices, radii });
+    }
+  }
+
   // Stems: one tube round every line of the skeleton.
-  const stemMesh = tubeMesh(polylines, {
-    radius: numberOf(stems.radius ?? 1, names, 'stems.radius', invalid),
+  const stemMesh = tubeMesh(roots.length ? [...polylines, ...roots] : polylines, {
+    ...(buttresses.length && { buttresses }),
+    radius: stemRadius,
     sides: math.round(numberOf(stems.sides ?? 6, names, 'stems.sides', invalid)),
     color: rgb(stems.color ?? '#6f5a3c', 'stems.color', invalid),
     thinColor: rgb(stems.thinColor ?? stems.color ?? '#6f5a3c', 'stems.thinColor', invalid),
     thin: numberOf(stems.thin ?? 0, names, 'stems.thin', invalid),
     bark: numberOf(stems.bark ?? 0, names, 'stems.bark', invalid),
     ridges: math.round(numberOf(stems.ridges ?? 0, names, 'stems.ridges', invalid)),
-    flare: numberOf(stems.flare ?? 0, names, 'stems.flare', invalid),
+    flare,
     ...(stems.barkColor !== undefined && { barkColor: rgb(stems.barkColor, 'stems.barkColor', invalid) }),
     detail: (stems.detail ?? detail ?? 'mesh') as string, seed: typeof seed === 'number' ? seed : 0,
     ...(stems.pattern !== undefined && { pattern: stems.pattern as BarkPattern }),
