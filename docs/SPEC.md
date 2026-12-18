@@ -408,7 +408,10 @@ Under a computed sky distance fades into the sky's own colour. A scene with no
 one at fifty, more with more `dust`. A `world haze` is as thick as it says, takes
 its brightness from the sky at the horizon and keeps only its tint. The
 Constructive3D viewer and `render` also let light brighter than the picture can
-hold glow (the sun, its path on water, a lit lamp) for such scenes.
+hold glow (the sun, its path on water, a lit lamp) for such scenes, and add
+shafts of light: with the sun ahead of the camera and something partly in its
+way, the lit air beside the shadow shows as soft rays
+(`createLightShaftsPlugin`).
 
 Cycles uses the Nishita sun disc instead of a second automatic sun light;
 `world sun off` disables the disc and `world sun intensity` scales it.

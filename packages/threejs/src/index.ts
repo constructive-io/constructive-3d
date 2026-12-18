@@ -11,9 +11,9 @@ export {
 export type { BeamMesh } from './beam.js';
 export { applyBeam, createBeam } from './beam.js';
 export type {
-  BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
+  BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, LightShaftsPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
-export { createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
+export { createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
 export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
 export type {
   Constructive3DControlsEvents, Constructive3DEditHandler,
