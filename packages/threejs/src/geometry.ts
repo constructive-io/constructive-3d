@@ -8,6 +8,7 @@ import {
 
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
+import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
 export function isLine(primitive: string): boolean {
@@ -116,7 +117,7 @@ function imageTexture(image: { width: number; height: number; pixels: number[]; 
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell } = (part ?? {}) as Record<string, unknown>;
   if (!isImage(image)) return material;
   let made = imageMaterials.get(image);
   if (!made) imageMaterials.set(image, made = new WeakMap());
@@ -137,6 +138,9 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     }
     own.alphaTest = 0.5;
     own.side = DoubleSide;
+    // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
+    if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
+      ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }) });
     made.set(material, own);
   }
   return own as T;
@@ -693,6 +697,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         const mesh = shadowed(new Mesh(createMeshGeometry(positions, Array.isArray(indices) ? indices : undefined,
           Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors),
         vertexColors ? withImage(materials.color(), value) : material));
+        // Water takes the shadow of what stands over it, and casts none: its own waves would only blotch it.
+        if ((value as Record<string, unknown>).water === true) mesh.castShadow = false;
         mesh.userData = { primitive, key, flags };
         return mesh;
       }
