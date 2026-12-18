@@ -35,6 +35,7 @@ The street runs along x with the middle of its road at z = 0.
 | `furniture` | | A list to stand along it in place of the kind's own. |
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | `cars`, `traffic`, `people` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
+| `glass` | `clear` | The windows of its cars: `clear`, seen through, with the seats behind them and someone at the wheel of what drives; or `tinted`, dark, with nothing drawn inside. |
 | `time` | 0 | How many seconds have gone by. Those who walk have walked on, in step, and what drives has driven on, each along the street and round again from its other end. An expression drives it: `expr /geo/street/time "$T"`. The street itself is built once; only its people and cars are placed again at each frame. |
 | `seed` | 0 | Another shading of the paving, and other cars and people. |
 
@@ -57,7 +58,7 @@ Road: `width` 11, `lanes` 2, `parking` 2.2, `centre` none, `covers` 45, `drains`
 | `c3d::utilityPole` | wood | 30 | 15 | left | 0.45 | road |
 | `c3d::streetSign` | name | once | 0.8 | left | 0.5 | road |
 
-At 90 long it stands 40 things. It is made as 27,794 triangles, which draw as 48,710.
+At 90 long it stands 60 things. It is made as 28,390 triangles, which draw as 49,714.
 
 ### `main`
 
@@ -81,7 +82,7 @@ Road: `width` 14, `lanes` 2, `parking` 2.4, `centre` double, `crosswalks` both, 
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 123 things. It is made as 37,624 triangles, which draw as 90,644.
+At 90 long it stands 147 things. It is made as 50,952 triangles, which draw as 99,748.
 
 ### `avenue`
 
@@ -100,7 +101,7 @@ Road: `width` 21, `lanes` 4, `parking` 2.4, `centre` none, `covers` 40, `drains`
 | `c3d::hydrant` |  | 100 | 33 | right | 0.6 | road |
 | `c3d::streetSign` | speed | 120 | 24 | both | 0.5 | traffic |
 
-At 90 long it stands 67 things. It is made as 36,548 triangles, which draw as 69,674.
+At 90 long it stands 97 things. It is made as 65,424 triangles, which draw as 91,542.
 
 ### `bikeway`
 
@@ -119,7 +120,7 @@ Road: `kind` protected, `crosswalks` both, `stops` both, `covers` 40, `drains` 3
 | `c3d::streetSign` | panel | 45 | 5 | both | 0.45 | traffic |
 | `c3d::trafficSignal` | post | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 84 things. It is made as 35,298 triangles, which draw as 67,172.
+At 90 long it stands 106 things. It is made as 44,494 triangles, which draw as 75,336.
 
 ### `transit`
 
@@ -139,7 +140,7 @@ Road: `kind` transit, `crosswalks` both, `crossing` ladder, `stops` both, `cover
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 78 things. It is made as 35,580 triangles, which draw as 65,452.
+At 90 long it stands 100 things. It is made as 46,084 triangles, which draw as 74,596.
 
 ### `cable`
 
@@ -156,7 +157,7 @@ Road: `kind` cable, `covers` 40, `drains` 40, `wear` 0.3. Sidewalk: `width` 3.2,
 | `c3d::hydrant` |  | 90 | 26 | right | 0.6 | road |
 | `c3d::streetSign` | stop | once | 1.3 | right | 0.5 | traffic |
 
-At 90 long it stands 49 things. It is made as 33,680 triangles, which draw as 58,518.
+At 90 long it stands 70 things. It is made as 34,324 triangles, which draw as 59,570.
 
 ### `streetcar`
 
@@ -174,7 +175,7 @@ Road: `kind` streetcar, `crosswalks` both, `crossing` ladder, `stops` both, `cov
 | `c3d::newsbox` | box | 70 | 34.5 | both | 0.75 | walk |
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 76 things. It is made as 36,062 triangles, which draw as 73,568.
+At 90 long it stands 100 things. It is made as 53,538 triangles, which draw as 87,100.
 
 ### `alley`
 
@@ -341,6 +342,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 | `time` | 0 | How many seconds have gone by: those who walk have walked on and what drives has driven on, each along its own stretch of street and round again. An expression drives it: `expr /geo/town/time "$T"`. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
+| `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
 
 | Kind | What it is | Its ways in |
 | --- | --- | --- |
@@ -350,7 +352,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 
 Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit of its streets. `lamps`: Where every light is, with its colour.
 
-The one pictured first stands 113 things. It is made as 47,272 triangles, which draw as 93,222.
+The one pictured first stands 135 things. It is made as 54,792 triangles, which draw as 99,734.
 
 ### `c3d::streetGrid`
 
@@ -416,13 +418,14 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `time` | 0 | How many seconds have gone by: those who walk have walked on and what drives has driven on, each along its own stretch of street and round again. An expression drives it: `expr /geo/town/time "$T"`. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
+| `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
 | `edges` | `open` | Whether the streets run on past the outermost junctions, or stop at them. One of `open`, `closed`. |
 | `ground` | `paved` | Whether the ground of each block is drawn, level with the sidewalks. One of `paved`, `none`. |
 | `fronts` | `all` | Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x. One of `all`, `along`. |
 
 Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour.
 
-The one pictured first stands 603 things. It is made as 56,200 triangles, which draw as 587,200.
+The one pictured first stands 793 things. It is made as 57,272 triangles, which draw as 599,264.
 
 ## The ground
 

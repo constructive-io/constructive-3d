@@ -58,5 +58,5 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { roundNormals } from './rounded-normals.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
-export { darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';

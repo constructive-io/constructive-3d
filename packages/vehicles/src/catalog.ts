@@ -81,8 +81,10 @@ A kind is a whole vehicle. Anything about it can then be changed by name:
 ## Glass you can see through
 
 As it comes a car's glass is tinted and part of its \`geometry\`, and a closed car is drawn without its seats. With
-\`set glass clear\` the seats are drawn and the windows are the \`glass\` output, a mesh of their own in \`clearColor\`.
-Connect it to an object that is partly solid to see through them:
+\`set glass clear\` the seats are drawn and the windows are the \`glass\` output, a mesh of their own in \`clearColor\`,
+which is drawn as glass: seen through, a tint that mirrors more the more it is seen aslant. A street's cars are
+made so unless it says \`glass tinted\`.
+Connect it to an object of its own:
 
     add /geo/cab car
     set kind taxi
@@ -92,8 +94,6 @@ Connect it to an object that is partly solid to see through them:
     connect /geo/cab/geometry /obj/cab/geometry
     add geo
     name cab-glass
-    diffuse 1 1 1 0.25
-    roughness 0.2
     connect /geo/cab/glass /obj/cab-glass/geometry
 
 The pictures of the kinds below are made this way.
