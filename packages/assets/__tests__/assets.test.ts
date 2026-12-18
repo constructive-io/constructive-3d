@@ -157,6 +157,9 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
   const plainRow = geometry(plain, 'row'), { withDetail } = usedTools.kit;
   expect(withDetail(plainRow)).toBe(withDetail(plainRow));
   expect(withDetail(plainRow)).not.toBe(withDetail(plainRow, 'paint'));
+  // What is round on a car is rounder at fine: its wheels have twice the sides, so it has more corners.
+  const corners = (frame: ReturnType<typeof made>) => ((geometry(frame, 'car') as { positions: number[] }).positions.length);
+  expect(corners(fine)).toBeGreaterThan(corners(plain));
   // Any other word is an error that names the node; clouds and water do not take it.
   const wrong = compileScene({ path: '/s/s.c3d', text: 'add /geo/car car\nset realism shiny\nadd geo\nconnect /geo/car/geometry /obj/geo1/geometry' }, { contexts: assets() });
   const failed = 'diagnostics' in wrong ? wrong : evaluateFrame(wrong.value, 0);
