@@ -22,7 +22,7 @@ export { cloudKinds } from './cloud-kinds.js';
 export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
 export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
 export { type StrewKind, strewDefaults, strewKinds, strewNodeTypes, strewOf } from './strew.js';
-export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes } from './relief.js';
+export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';

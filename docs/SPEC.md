@@ -1640,7 +1640,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`granite`), `response` (1), `cell` (0.5), `sink` (0.04). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks`, `relief` (objects, optional) | `geometry`, `mask`, `land`, `grid` (objects) |
 | `path` | `points` (object), `width` (1.6), `kind` (`granite`), `edge` (0.5), `verge` (1). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
-| `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
+| `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
+| `scatter` | `count` (40), `width` (40), `depth` (40), `seed` (0), `clear` (0), `apart` (0), `gather` (0.5), `group` (60). Installed by `@constructive-3d/patterns`. | `relief` (object) | `points` (object) |
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `reach` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2176,6 +2177,14 @@ mesh with the image multiplied by the mesh's colours, discards what is
 see-through, and draws both faces. Leaves with the same numbers share
 one image.
 
+Drawn small, such an image is read averaged over many of its pixels, and
+one that is mostly gaps (a spray) would average to under a half
+everywhere and vanish: a tree across a field would stand bare.
+`@constructive-3d/threejs` keeps its cover instead. As the image is read
+more coarsely, a pixel is tested against a number of its own, spread
+evenly from 0 to 1, and not against a half: where a third of the image
+is leaf, a third of the pixels are drawn.
+
 - `venation` is how the veins run. `pinnate`: a midrib with `veins` side
   veins on each side that curve toward the tip. `palmate`: main veins
   fanning from the stalk, with a hand-shaped outline of `lobes` points
@@ -2635,6 +2644,25 @@ million of them). It is three sizes of wave on one another, each gradient
 noise in two octaves turned to an angle of its own: `long` metres from
 crest to crest and `rise` above and below the level, `middle` and `roll`,
 `short` and `rough`. The heights are the same for the same `seed`.
+
+Ground does not end where a scene does. `hills` (metres, 0 by default) is
+how high the country far off stands: none of it within `beyond` metres of
+the origin, rising over the next two `beyond`s to hills whose crests are
+`ridge` apart, with gaps between them. The heights are of places, not of
+samples, so a relief with hills made wide and coarse (`width 2400`,
+`cell 8`) is the same ground as a fine one of the same `seed` where the
+two overlap: a second `ground` on it, set a little lower, is the country
+round the scene.
+
+`scatter` gives places for things to stand: `count` of them (to 2000) in
+a rectangle `width` by `depth` about the origin, as `[x, y, z]`, none
+within `clear` of the origin, no two nearer than `apart`, the same for
+the same `seed`. `gather` (0 to 1) is how far they keep to groups: at 0
+they fall anywhere, at 1 only where a noise `group` metres across is
+high, as trees in open country stand in clumps with open ground between.
+If they cannot all be fitted it gives as many as can. With a grid
+connected to `relief`, each stands at the ground's height there. A
+`stand` takes them as its `points`.
 
 A ground with a grid connected to `relief` lies on it: its mesh is a grid
 of squares `cell` across (made coarser, if need be, to keep to 250,000

@@ -9,6 +9,7 @@ import {
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
+import { farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
@@ -199,6 +200,18 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * it is see-through. The image multiplies the mesh's colours; both faces are drawn. With it can come `normalImage`
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
+const cutOuts = new WeakMap<object, boolean>();
+/** Whether an image has places that are not drawn. */
+function cutOut(image: { pixels: ArrayLike<number> }): boolean {
+  let known = cutOuts.get(image);
+  if (known === undefined) {
+    known = false;
+    for (let at = 3; at < image.pixels.length && !known; at += 4) known = image.pixels[at] < 128;
+    cutOuts.set(image, known);
+  }
+  return known;
+}
+
 function withImage<T extends Material>(material: T, part: unknown): T {
   const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain, blend } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
@@ -225,6 +238,8 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     }
     own.alphaTest = 0.5;
     own.side = DoubleSide;
+    // An image with see-through places keeps its cover when it is drawn small.
+    if (cutOut(image)) farCutout(own);
     if (mixed) {
       const mask = imageTexture(mixed.mask, true);
       mask.generateMipmaps = false;
