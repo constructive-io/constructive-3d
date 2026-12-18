@@ -1,8 +1,11 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type ExtensionContextDefinition, type ExtensionNodeType, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { parkParts } from './parts.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/parks';
 export { type CatalogPark, parkCatalog, parkCatalogMarkdown, type ParkPicture, type ParksCatalog } from './catalog.js';
 export {
@@ -25,8 +28,11 @@ export const parkNodeTypes = (options: ParksOptions = {}): ExtensionNodeType[] =
  *
  *     compileScene(source, { contexts: parks() })
  *
- * With `kinds`, a host adds its own: `parks([], { kinds: { 'geo:fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } })`.
+ * With `kinds`, a host adds its own: `parks([], { kinds: { 'c3d::fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } })`.
  */
 export function parks(base: readonly ExtensionContextDefinition[] = [], options: ParksOptions = {}): readonly ExtensionContextDefinition[] {
-  return withNodes(base, parkNodeTypes(options));
+  return fromLibrary(libraryRelease, base, withNodes(base, parkNodeTypes(options)));
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/parks`. */
+export const parksLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => parks(base));

@@ -39,7 +39,7 @@ const painted = (mesh: Made, [r, g, b]: number[]) => mesh.colors.filter((c, i) =
 const RED = { hex: '#ff0000', rgb: [1, 0, 0] };
 
 test('people aboard: a driver first, as many as there are seats for, and only where they show', () => {
-  const car = (props: Record<string, unknown>) => make<{ geometry: Made; glass: Made }>('geo:car', props).geometry;
+  const car = (props: Record<string, unknown>) => make<{ geometry: Made; glass: Made }>('c3d::car', props).geometry;
   const corners = (props: Record<string, unknown>) => car(props).positions.length / 3;
   // Behind tinted glass nobody is made; with clear glass each one aboard adds to the mesh.
   expect(corners({ kind: 'sedan', people: 4 })).toBe(corners({ kind: 'sedan' }));
@@ -62,12 +62,12 @@ test('people aboard: a driver first, as many as there are seats for, and only wh
       if (axis !== 1 || kind !== 'convertible') expect([kind, axis, span(full, axis)[1]]).toEqual([kind, axis, span(bare, axis)[1]]);
     }
   }
-  expect(refused('c3d 2\nadd /geo/c geo:car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
+  expect(refused('c3d 2\nadd /geo/c car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
 });
 
 test('every vehicle is a node, and every kind of it is a sound mesh standing on the ground', () => {
   const nodes = vehicleNodeTypes();
-  expect(nodes.map(node => node.type)).toEqual(['geo:car', 'geo:motorcycle', 'geo:tram']);
+  expect(nodes.map(node => node.type)).toEqual(['c3d::car', 'c3d::motorcycle', 'c3d::tram']);
   expect(vehicleParts.map(one => one.type)).toEqual(nodes.map(node => node.type));
   for (const one of vehicleParts) {
     const node = nodes.find(each => each.type === one.type)!, props = node.props ?? [];
@@ -84,11 +84,11 @@ test('every vehicle is a node, and every kind of it is a sound mesh standing on 
   }
   // Added to another package's nodes, and not twice.
   expect(vehicles(patterns()).find(context => context.name === 'geo')!.nodeTypes.length).toBe(patterns().find(context => context.name === 'geo')!.nodeTypes.length + 3);
-  expect(() => vehicles(vehicles())).toThrow('Duplicate node type: geo:car');
+  expect(() => vehicles(vehicles())).toThrow('Duplicate node type: c3d::car is already installed');
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-vehicle error that names the node', () => {
-  const scene = (settings: string) => `c3d 2\nadd /geo/cab geo:car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nadd /geo/cab car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
   const cabs = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(cabs('set kind taxi\n')).toBe(1);
   expect(cabs('set kind taxi\nset length 5.2\nset livery stripes\nset color "#2c4a78"\n')).toBe(1);
@@ -100,7 +100,7 @@ test('in a scene: a kind by name, changed, and what is wrong said as an invalid-
 
 test('cars: every kind stands on its wheels, as long, wide and tall as it says, with its choices and its glass', () => {
   expect(Object.keys(carKinds)).toEqual(['sedan', 'taxi', 'hatchback', 'suv', 'crossover', 'robotaxi', 'shuttle', 'convertible', 'lowrider', 'muscle', 'pickup', 'van', 'cargo-van', 'bus']);
-  const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; glass: Made }>('geo:car', props);
+  const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; glass: Made }>('c3d::car', props);
   for (const [kind, { numbers }] of Object.entries(carKinds)) {
     const { geometry, glass } = car({ kind });
     sound(geometry);
@@ -187,7 +187,7 @@ test('a motorcycle stands on its two wheels, as long as its wheelbase and its wh
   // A motorcycle is a part of its own: on its two wheels, as long as its wheelbase and its wheels.
   expect(Object.keys(motorcycleKinds)).toEqual(['cruiser', 'chopper', 'standard']);
   for (const [kind, { numbers }] of Object.entries(motorcycleKinds)) {
-    const { geometry } = make('geo:motorcycle', { kind });
+    const { geometry } = make('c3d::motorcycle', { kind });
     sound(geometry);
     expect(span(geometry, 1)[0]).toBeCloseTo(0, 9);
     expect(span(geometry, 0)[1] - span(geometry, 0)[0]).toBeGreaterThan(numbers.wheelbase + 2 * numbers.wheel - 0.01);
@@ -195,14 +195,14 @@ test('a motorcycle stands on its two wheels, as long as its wheelbase and its wh
     expect(span(geometry, 1)[1]).toBeGreaterThan(numbers.seat + 0.2);
     expect(span(geometry, 2)[1]).toBeLessThan(0.5);
   }
-  expect(span(make('geo:motorcycle', { bars: 0.5 }).geometry, 1)[1]).toBeGreaterThan(span(make('geo:motorcycle', {}).geometry, 1)[1] + 0.2);
-  expect(() => make('geo:motorcycle', { seat: 0.45 })).toThrow('/geo/p: seat must be at least 0.2 above wheel');
+  expect(span(make('c3d::motorcycle', { bars: 0.5 }).geometry, 1)[1]).toBeGreaterThan(span(make('c3d::motorcycle', {}).geometry, 1)[1] + 0.2);
+  expect(() => make('c3d::motorcycle', { seat: 0.45 })).toThrow('/geo/p: seat must be at least 0.2 above wheel');
 });
 
 test('trams: every kind is as long and tall as it says, with its glass, its sign and its pole', () => {
   expect(Object.keys(tramKinds)).toEqual(['cablecar', 'streetcar', 'tram']);
   for (const [kind, { numbers }] of Object.entries(tramKinds)) {
-    const { geometry } = make('geo:tram', { kind });
+    const { geometry } = make('c3d::tram', { kind });
     // As long as it says and a bumper more, on its wheels, its roof as high as it says.
     expect(span(geometry, 0)[1]).toBeGreaterThanOrEqual(numbers.length / 2);
     expect(span(geometry, 0)[1]).toBeLessThan(numbers.length / 2 + 0.2);
@@ -211,13 +211,13 @@ test('trams: every kind is as long and tall as it says, with its glass, its sign
     expect(span(geometry, 2)[1]).toBeLessThanOrEqual(numbers.width / 2 + 0.3);
   }
   // A cable car is open at the front: closed all along it has more glass. Where it goes is written on its front.
-  const glassy = (props: Record<string, unknown>) => painted(make('geo:tram', { glassColor: RED.hex, ...props }).geometry, RED.rgb);
+  const glassy = (props: Record<string, unknown>) => painted(make('c3d::tram', { glassColor: RED.hex, ...props }).geometry, RED.rgb);
   expect(glassy({ open: 0 })).toBeGreaterThan(glassy({}));
   expect(glassy({ windows: 8 })).toBeGreaterThan(glassy({}));
-  const lettered = (props: Record<string, unknown>) => painted(make('geo:tram', { textColor: RED.hex, ...props }).geometry, RED.rgb);
+  const lettered = (props: Record<string, unknown>) => painted(make('c3d::tram', { textColor: RED.hex, ...props }).geometry, RED.rgb);
   expect(lettered({})).toBeGreaterThan(8);
   expect(lettered({ text: '' })).toBe(0);
-  expect(make('geo:tram', { kind: 'streetcar', pole: 0 }).geometry.indices.length).toBeLessThan(make('geo:tram', { kind: 'streetcar' }).geometry.indices.length);
+  expect(make('c3d::tram', { kind: 'streetcar', pole: 0 }).geometry.indices.length).toBeLessThan(make('c3d::tram', { kind: 'streetcar' }).geometry.indices.length);
 });
 
 describe('the catalogue', () => {

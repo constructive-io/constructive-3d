@@ -10,15 +10,15 @@ function value<T>(result: Result<T>): T {
 
 type Sample = { position: number[]; scale?: number | number[]; tangent?: number[]; side?: number[]; floors?: number };
 const compile = (...lines: string[]) => value(compileScene({ path: 'jitter.c3d', text: lines.join('\n') }));
-const outputs = (...lines: string[]) => value(evaluateFrame(compile('add /geo/j geo:jitter', ...lines), 0))
+const outputs = (...lines: string[]) => value(evaluateFrame(compile('add /geo/j jitter', ...lines), 0))
   .contexts.geo.find(node => node.path === '/geo/j').outputs as { points: unknown; geometry: { vertices: number[][] } };
 const points = (items: unknown) => 'set points ' + JSON.stringify(items);
-const diagnostics = (...lines: string[]) => evaluateFrame(compile('add /geo/j geo:jitter', ...lines), 0);
+const diagnostics = (...lines: string[]) => evaluateFrame(compile('add /geo/j jitter', ...lines), 0);
 
 const row = Array.from({ length: 50 }, (_, i) => [i * 10, 0, 0]);
 
 test('requires a safe integer seed', () => {
-  expect(compileScene({ path: 'j.c3d', text: 'add /geo/j geo:jitter\n' + points([[0, 0, 0]]) })).toMatchObject({
+  expect(compileScene({ path: 'j.c3d', text: 'add /geo/j jitter\n' + points([[0, 0, 0]]) })).toMatchObject({
     diagnostics: [expect.objectContaining({ message: expect.stringContaining('seed') })],
   });
   expect(diagnostics('set seed 0.5', points([[0, 0, 0]]))).toMatchObject({
@@ -75,10 +75,10 @@ test('scale jitter multiplies the sample scale and turns tuples into samples', (
   expect(sz / sx).toBeCloseTo(3, 12);
 });
 
-test('jitters points geometry from geo:resample and its frames', () => {
+test('jitters points geometry from resample and its frames', () => {
   const scene = compile(
-    'add /geo/sample geo:resample', 'set curve {"kind":"curve","vertices":[[0,0,0],[0,0,40]]}', 'set count 20',
-    'add /geo/j geo:jitter', 'set seed 11', 'set side 1', 'set scale 0.1',
+    'add /geo/sample resample', 'set curve {"kind":"curve","vertices":[[0,0,0],[0,0,40]]}', 'set count 20',
+    'add /geo/j jitter', 'set seed 11', 'set side 1', 'set scale 0.1',
     'connect /geo/sample/geometry /geo/j/points',
   );
   const frame = value(evaluateFrame(scene, 0));
@@ -110,7 +110,7 @@ test.each([
   });
 });
 
-test('the docs example feeds jittered samples into geo:copy', () => {
+test('the docs example feeds jittered samples into copy', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/jitter.c3d'), 'utf8');
   const frame = value(evaluateFrame(value(compileScene({ path: 'jitter.c3d', text })), 0));
   const posts = frame.objects.find(object => object.path === '/obj/posts').proceduralGeometry as {

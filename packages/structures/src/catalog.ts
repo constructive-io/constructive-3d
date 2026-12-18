@@ -24,14 +24,14 @@ const views: Readonly<Record<string, { eye: readonly number[]; look: readonly nu
 function picture(name: string, type: string, labels: readonly string[], settings: string, note: string): StructurePicture {
   const view = views[name];
   let scene = sceneHeader('16:10', view.eye, view.look, view.fovy, view.water ? 'sand' : 'grass', note).replace('zfar 4000', 'zfar 20000').replaceAll('600', '6000');
-  if (view.water) scene = scene.replace('position 0 -0.03 0', 'position 0 -6 0') + '\nadd /geo/water geo:water\nset kind harbour\nset width 6000\nset depth 6000\nset cuts 160\nadd geo\nname water\nconnect /geo/water/geometry /obj/water/geometry\n';
+  if (view.water) scene = scene.replace('position 0 -0.03 0', 'position 0 -6 0') + '\nadd /geo/water water\nset kind harbour\nset width 6000\nset depth 6000\nset cuts 160\nadd geo\nname water\nconnect /geo/water/geometry /obj/water/geometry\n';
   const node = name;
   scene += `\nadd /geo/${node} ${type}\n${settings}add geo\nname ${node}\nconnect /geo/${node}/geometry /obj/${node}/geometry\n`;
   return { name, labels, scene, size: [1200, 480] };
 }
 
 function pictures(part: Part): StructurePicture[] {
-  const name = part.type.slice(4), kinds = Object.keys(part.kinds ?? {});
+  const name = part.type.split('::')[1], kinds = Object.keys(part.kinds ?? {});
   const all = kinds.map(kind => picture(`${name}-${kind}`, part.type, [kind], `set kind ${kind}\n`, `${part.type}, the kind ${kind}`));
   if (name === 'bridge') all.push(picture('bridge-deck', part.type, ['a deck of truss, from beside a tower'], views['bridge-deck'].set!, `${part.type} with a deck of truss, near a tower`));
   if (name === 'viaduct') all.push(picture('viaduct-top', part.type, ['the tracks of a rail viaduct'], views['viaduct-top'].set!, `${part.type}, the kind rail, from above its deck`));
@@ -55,12 +55,12 @@ This page is written by \`packages/structures/scripts/catalog.mts\` from the pac
 units, which are metres. A structure lies along x, centred on the origin, with the water or the ground at y = 0.
 
 - [A bridge in three lines](#a-bridge-in-three-lines)
-${catalog.parts.map(part => `- [\`${part.type}\`](#${part.type.replace(':', '')})`).join('\n')}
+${catalog.parts.map(part => `- [\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join('\n')}
 - [Something on the deck](#something-on-the-deck), [from far off](#from-far-off), [a kind of your own](#a-kind-of-your-own)
 
 ## A bridge in three lines
 
-    add /geo/bridge geo:bridge
+    add /geo/bridge bridge
     set kind suspension
     add geo
     name bridge
@@ -74,13 +74,13 @@ ${catalog.parts.map(part => partMarkdown(part, images).replace(/^### /, '## ')).
 The top of a deck is at \`height\`, flat from end to end, so anything that stands on the ground stands on a deck when it
 is moved up by that much. A car on the \`suspension\` bridge, in its right-hand lane:
 
-    add /geo/car geo:car
+    add /geo/car car
     add geo
     name car
     position 40 34 3.6
     connect /geo/car/geometry /obj/car/geometry
 
-With \`lanes 0\` and \`walk 0\` a bridge has a bare deck, to lay a \`geo:road\` of your own on.
+With \`lanes 0\` and \`walk 0\` a bridge has a bare deck, to lay a \`road\` of your own on.
 
 ## From far off
 
@@ -93,7 +93,7 @@ railings, lines on the road, sleepers. A \`grand\` bridge is about 17,000 triang
 
 A \`definition\` is a kind written in the scene: laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\` and \`colors\`. A setting of the node is laid over that in turn.
 
-    add /geo/mine geo:bridge
+    add /geo/mine bridge
     set definition {"from": "suspension", "numbers": {"span": 240, "tower": 40, "crossbars": 2}, "choices": {"deck": "truss"}, "colors": {"color": "#2f5d50"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

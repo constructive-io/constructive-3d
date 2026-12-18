@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { assets } from '@constructive-3d/assets';
+import { hostLibraries } from '@constructive-3d/assets';
 import { aimForClearance, compileScene, type Diagnostic, evaluateFrame, geodeticToScene, inspectBeam,
   type InspectBeamResult, sceneToGeodetic, type Vec3 } from '@constructive-3d/core';
 import { flatGeobuf, pmTiles } from '@constructive-3d/tiles';
@@ -12,6 +12,7 @@ import { readPhotoPose } from './photo-exif.js';
 import type { PhotoFit, PhotoSearch } from './photo-fit.js';
 import { beamCommands, type BeamPlan, loadPhotoTerrain, photoBeamRays } from './photo-terrain.js';
 import { sceneReader } from './read-scene.js';
+import { loadUsed } from './use.js';
 import { renderPngs } from './render.js';
 import type { RenderData } from './render-data.js';
 
@@ -37,6 +38,7 @@ export async function runPhoto(args: string[], usage: string, report: (diagnosti
       'beam-target-label': { type: 'string' },
       'wide-landmark': { type: 'string' },
       'beam-mask': { type: 'string' },
+      use: { type: 'string', multiple: true },
     },
   });
   if (values.help) {
@@ -146,7 +148,8 @@ export async function runPhoto(args: string[], usage: string, report: (diagnosti
   }
   if (movedCoverageLimited) console.warn('PMTiles tile budget limits coverage to the photo view; the moved view may omit buildings.');
   if (buildings === 0) throw new Error('No visible buildings found; check the source, pose, and query zoom');
-  const scene = compileScene({ path, text }, { readFile: sceneReader(path), contexts: assets() });
+  const used = await loadUsed(values.use);
+  const scene = compileScene({ path, text }, { readFile: sceneReader(path), ...hostLibraries({ modules: used.modules, moduleNames: used.paths }) });
   if ('diagnostics' in scene) return report(scene.diagnostics);
   const scale = 960 / Math.max(pose.width, pose.height);
   const size = [Math.max(1, Math.round(pose.width * scale)), Math.max(1, Math.round(pose.height * scale))] as const;

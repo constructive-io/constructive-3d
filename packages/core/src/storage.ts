@@ -10,13 +10,14 @@ import {
   type ActiveRange, type AimBinding, type Channel, channelPath, type ChannelPort, type ContextWire, defaults, type Driver,
   objectPath, type PathBinding, plans, positionStep, propertyEdit, type SceneObject, worldStep,
 } from './model.js';
-import { createContextRegistry } from './registry.js';
+import { installLibraries, releaseSatisfies } from './operators.js';
 import { checkPathTracing } from './path-tracing.js';
-import { checkWorld } from './world.js';
+import { createContextRegistry } from './registry.js';
 import {
   type CompiledScene, type CompileOptions, type ContextValue, EvaluationError, fail, type GraphEdge,
-  type GraphPortType, type Result, type SourceLocation,
+  type GraphPortType, type LibraryRelease, type OperatorIdentity, type Result, type SourceLocation,
 } from './types.js';
+import { checkWorld } from './world.js';
 
 export interface StorageProp {
   readonly name: string;
@@ -78,9 +79,14 @@ type ObjectData = Pick<SceneObject, 'kind' | 'source' | 'geometry' | 'geometrySo
 type ChannelData = Pick<Channel, 'source' | 'table' | 'extend' | 'ramp' | 'live'> & {
   operator?: { type: string; props: [string, string | number][] };
 };
-type ExtensionData = {
+type ExtensionData = Omit<OperatorIdentity, 'version'> & {
   source: SourceLocation;
-  type: string;
+  /** The operator's whole identity, `context/ns::name::ver`: what the parts below spell out. */
+  identity: string;
+  /** The operator's compatibility version. */
+  operatorVersion: number;
+  /** The library release the operator came from. */
+  library?: LibraryRelease;
   props: [string, ContextValue][];
   expressions: [string, Expression, SourceLocation][];
 };
@@ -88,6 +94,8 @@ type Link = ['depend' | 'connect' | 'expression', member: string] | ['wire', mem
 type StoredLink = { port: string; from: string };
 type SceneData = SceneMetadata & {
   contexts: string[];
+  /** The library releases the scene's operators were resolved from, by name. */
+  libraries?: LibraryRelease[];
   events: { object: string; frame: number; command: string; args: string[]; source: SourceLocation }[];
 };
 
@@ -271,6 +279,7 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
     addEdge(scope, { src, dst: { node: memberOf(storedPath(to)), port } });
   }
 
+  const releases = new Map([...plan.extensions.libraries].filter(([, version]) => version !== undefined));
   for (const [path, extension] of [...plan.extensions.nodes].sort(([a], [b]) => comparePaths(a, b))) {
     const entry = node(path, 'extension');
     const { definition, source, props, drivers } = extension;
@@ -282,8 +291,15 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
         for (const from of driver.references) link(path, ['expression', input], from.address, from.type);
       }
     }
-    property(entry, dataProp, { type: definition.type, source, props: [...props], expressions } satisfies ExtensionData);
+    const { id, context, namespace, name, version, library } = definition.operator;
+    if (library?.version !== undefined) releases.set(library.name, library.version);
+    property(entry, dataProp, {
+      identity: id, context, namespace, name, operatorVersion: version, ...(library && { library }), source, props: [...props], expressions,
+    } satisfies ExtensionData);
     for (const [name, { type }] of definition.outputs) output(entry, name, type);
+  }
+  if (releases.size) {
+    sceneData.libraries = [...releases].sort(([a], [b]) => comparePaths(a, b)).map(([name, version]) => ({ name, version }));
   }
   for (const [to, inputs] of [...plan.inputs].sort(([a], [b]) => comparePaths(a, b))) {
     for (const from of [...inputs].sort(comparePaths)) link(ownerOf(to), ['depend', memberOf(to)], from, 'number');
@@ -343,7 +359,7 @@ function propsOf(node: StorageNode): Map<string, StorageProp> {
 
 export function fromStorageGraph(
   graph: StorageGraph,
-  options: Pick<CompileOptions, 'contexts'> = {},
+  options: Pick<CompileOptions, 'contexts' | 'libraries'> = {},
 ): Result<CompiledScene> {
   try {
     return { value: load(JSON.parse(serializeStorageGraph(graph)), options) };
@@ -353,7 +369,7 @@ export function fromStorageGraph(
   }
 }
 
-function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts'>): CompiledScene {
+function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts' | 'libraries'>): CompiledScene {
   if (graph.context !== 'constructive-3d') invalid('Expected a Constructive3D graph');
   const settings = graph.nodes.find(node => node.name === '@scene');
   if (!settings) invalid('Missing @scene settings');
@@ -362,12 +378,24 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts'>): C
   if (!(fps > 0) || !Number.isFinite(fps) || (frameCount !== undefined && (!Number.isSafeInteger(frameCount) || frameCount < 0))) {
     invalid('Invalid scene timing');
   }
-  const registry = createContextRegistry(options.contexts?.filter(({ name, stage }) =>
+  const saved = metadata.libraries ?? [];
+  if (!Array.isArray(saved) || saved.some(one => typeof one?.name !== 'string' || typeof one.version !== 'string')) {
+    invalid('Invalid scene libraries');
+  }
+  const registry = createContextRegistry(installLibraries(options.contexts, options.libraries, saved)?.filter(({ name, stage }) =>
     (name === 'geo' && stage === 'geo') || contexts.includes(name)));
+  const installed = registry.operators.libraries();
+  for (const { name, version } of saved) {
+    if (!releaseSatisfies(installed.get(name), version)) {
+      fail('library-mismatch', 'The scene was saved with ' + name + '@' + version + ', but ' + name + '@' + installed.get(name) +
+        ' is installed: install ' + name + '@^' + version);
+    }
+  }
   for (const name of contexts) {
     if (!registry.get(name)) invalid('Missing host context /' + name);
   }
   const extensions = new Extensions(registry);
+  for (const { name } of saved) extensions.libraries.set(name, installed.get(name));
   const objects = new Map<string, SceneObject>();
   const channels = new Map<string, Channel>();
   const drivers = new Map<string, Driver[]>();
@@ -532,7 +560,12 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts'>): C
   for (const [path, { def }] of nodes) {
     if ((scopeOf(path) === 'obj' && !def.name.startsWith('extension-')) || scopeOf(path) === 'ch') continue;
     const data = prop<ExtensionData>(path, dataProp);
-    const node = extensions.add(path, data.type, data.source);
+    const { context, namespace, name, operatorVersion: version, library } = data;
+    if (typeof context !== 'string' || typeof namespace !== 'string' || typeof name !== 'string' || !Number.isSafeInteger(version) ||
+        (library !== undefined && typeof library?.name !== 'string')) {
+      invalid('Expected an operator identity on ' + path);
+    }
+    const node = extensions.addExact(path, { context, namespace, name, version }, library, data.source);
     node.props = new Map(data.props);
   }
   for (const [path, { def }] of nodes) {

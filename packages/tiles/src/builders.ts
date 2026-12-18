@@ -85,7 +85,7 @@ export class TileBuilders {
       }
       const inputs = node?.inputs.filter(port => port.name !== 'source') ?? [];
       types.set(type, {
-        type, props: node ? [...node.props, ...extraProps(props, node.props)] : props,
+        ...node, type, props: node ? [...node.props, ...extraProps(props, node.props)] : props,
         inputs: [...inputs, ...additionalInputs(type, names, inputs)],
         outputs: node?.outputs ?? [],
         evaluate: node?.evaluate ?? (() => ({})),
@@ -103,9 +103,9 @@ export class TileBuilders {
     for (const { src, dst } of graph.edges) {
       if (src.port !== 'source') continue;
       const source = nodes.get(src.node);
-      if (source?.type !== 'source:tiles') continue;
+      if (source?.type !== 'c3d::tileSource') continue;
       const builder = nodes.get(dst.node)!;
-      if (builder.type === 'geo:terrarium') continue;
+      if (builder.type === 'c3d::terrarium') continue;
       const registration = this.builders.get(builder.type);
       if (dst.port !== 'source' && !registration?.sourcePorts.includes(dst.port)) continue;
       const config = source.props.find(prop => prop.name === 'config')?.value;

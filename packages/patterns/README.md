@@ -7,11 +7,11 @@ its roughness. The package bakes one to images, the same on every machine and in
 mesh.
 
 ```
-add /geo/wall geo:box
+add /geo/wall box
 set width 6
 set height 3
 set depth 0.3
-add /geo/brick geo:pattern
+add /geo/brick surfacePattern
 set kind brick
 connect /geo/wall/geometry /geo/brick/geometry
 add geo
@@ -38,7 +38,7 @@ set seed 7
 A scene can write its own, as a definition:
 
 ```
-add /geo/veined geo:pattern
+add /geo/veined surfacePattern
 set definition {"size": 2, "let": {"w": "fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)", "vein": "pow(abs(sin((@u * 2 + @v + @w) * $PI)), 0.35)"}, "color": {"ramp": "@vein", "stops": [[0, "#4c4b55"], [0.55, "#cdc8c0"], [1, "#f1eee7"]]}, "roughness": "0.12 + 0.25 * (1 - @vein)"}
 ```
 
@@ -54,10 +54,10 @@ For the image to repeat with no seam, give each noise the number of units a tile
 
 ## Clouds
 
-`geo:clouds` is a layer of cloud. A kind of cloud is a pattern too: its `alpha` is where there is cloud.
+`clouds` is a layer of cloud. A kind of cloud is a pattern too: its `alpha` is where there is cloud.
 
 ```
-add /geo/sky geo:clouds
+add /geo/sky clouds
 set kind cumulus
 set coverage 0.5
 add geo
@@ -74,10 +74,10 @@ night), casting no shadow. Each kind is pictured in
 
 ## Water
 
-`geo:water` is a surface of water. A kind of water is its waves, as numbers, and a pattern for its colour and ripples.
+`water` is a surface of water. A kind of water is its waves, as numbers, and a pattern for its colour and ripples.
 
 ```
-add /geo/bay geo:water
+add /geo/bay water
 set kind harbour
 set width 200
 set depth 120
@@ -102,7 +102,7 @@ include skies/overcast.c3d
 ```
 
 There are eight: `clear`, `fair`, `hazy`, `mackerel`, `broken`, `overcast`, `mist` and `storm`. The time of day
-stays the scene's own. Each is a small scene file of `world` lines and `geo:clouds` nodes, pictured and listed in
+stays the scene's own. Each is a small scene file of `world` lines and `clouds` nodes, pictured and listed in
 [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/patterns/README.md#skies); lines after the
 include change it, and a copy beside the scene (`skies/overcast.c3d`) is used in place of the built-in one.
 
@@ -133,13 +133,13 @@ images with no scene at all.
 
 ## What the nodes need from a renderer
 
-`geo:pattern` makes ordinary meshes that carry their images (`image`, and where the pattern has them `normalImage` and
+`surfacePattern` makes ordinary meshes that carry their images (`image`, and where the pattern has them `normalImage` and
 `roughnessImage`: each `{ width, height, pixels }`, RGBA bytes row by row from the bottom, repeating). `@constructive-3d/threejs`
 draws all three; the roughness shows on an object drawn with the physical material (one that sets `roughness`, or
 any geometry under sky lighting). `@constructive-3d/blender` sends the same images to Cycles, so both draw the same pixels.
 
-`geo:clouds` makes a mesh marked `sky: true`, which `@constructive-3d/threejs` and `@constructive-3d/blender` draw in the sky. A renderer
+`clouds` makes a mesh marked `sky: true`, which `@constructive-3d/threejs` and `@constructive-3d/blender` draw in the sky. A renderer
 that does not know the mark draws it as a mesh with an image, high overhead.
 
-`geo:water` makes a mesh with its colour and ripples as images and one `roughness` for the whole of it, which
+`water` makes a mesh with its colour and ripples as images and one `roughness` for the whole of it, which
 `@constructive-3d/threejs` and `@constructive-3d/blender` use in place of the object's own.

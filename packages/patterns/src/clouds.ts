@@ -111,13 +111,13 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
 }
 
 /**
- * `geo:clouds`: a layer of cloud at a height, of a kind or written as a pattern. Its `geometry` is a level sheet
+ * `clouds`: a layer of cloud at a height, of a kind or written as a pattern. Its `geometry` is a level sheet
  * that carries the cloud's image and is marked `sky`: a renderer draws it in the sky, lit by the time of day,
  * behind everything else, casting no shadow.
  */
 export function cloudNodeTypes(kinds: PatternKinds = cloudKinds): ExtensionNodeType[] {
   return [{
-    type: 'geo:clouds', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image'].map(output => ({ name: output, type: 'object' as const })),
+    type: 'c3d::clouds', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image'].map(output => ({ name: output, type: 'object' as const })),
     props: [
       { name: 'kind', type: 'string', default: 'cumulus' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' },
       ...Object.entries(cloudDefaults).map(([name, value]) => ({ name, type: 'number' as const, default: value })),

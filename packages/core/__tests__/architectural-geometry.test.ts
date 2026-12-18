@@ -43,7 +43,7 @@ test.each([
 });
 
 test('validates dimensions authored as geometry node props', () => {
-  const scene = value(compile('add /geo/bay geo:baywindow\nset depth 2'));
+  const scene = value(compile('add /geo/bay baywindow\nset depth 2'));
   expect(evaluateFrame(scene, 0)).toMatchObject({
     diagnostics: [{ code: 'invalid-geometry', message: '/geo/bay: front face must have positive width' }],
   });

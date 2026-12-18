@@ -217,7 +217,7 @@ export function applySceneCommand(
       const [from, to] = args;
       if (args.length !== 2 || !to.endsWith('/source')) fail('invalid-operands', 'Expected connect SOURCE /obj/NAME/source', source);
       const node = plan.extensions.nodes.get(to.slice(0, -'/source'.length));
-      if (node?.definition.type !== 'obj:projector') fail('invalid-subject', 'connect editing requires a projector source', source);
+      if (node?.definition.type !== 'c3d::projector') fail('invalid-subject', 'connect editing requires a projector source', source);
       const output = plan.extensions.output(from, source);
       node.drivers.delete('source');
       plan.extensions.input(to, output.type, { kind: 'wire', from: output }, source);

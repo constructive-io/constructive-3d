@@ -46,7 +46,7 @@ test('every kind is described: what it is, each number and its range, and how he
 });
 
 test('every part is in the catalogue with the numbers, choices and colours its node takes', () => {
-  const nodes = plantNodeTypes().filter(node => ['geo:leaf', 'geo:flower', 'geo:fruit'].includes(node.type));
+  const nodes = plantNodeTypes().filter(node => ['c3d::leaf', 'c3d::flower', 'c3d::fruit'].includes(node.type));
   expect(catalog.parts.map(part => part.type)).toEqual(nodes.map(node => node.type));
   const lists: Record<string, readonly string[]> = { shape: leafShapes, venation: venations, detail: ['mesh', 'image'] };
   for (const part of catalog.parts) {
@@ -60,7 +60,7 @@ test('every part is in the catalogue with the numbers, choices and colours its n
     expect(part.about.length).toBeGreaterThan(30);
   }
   // Every leaf shape is pictured.
-  const leaf = catalog.parts.find(part => part.type === 'geo:leaf')!;
+  const leaf = catalog.parts.find(part => part.type === 'c3d::leaf')!;
   expect(leaf.pictures.flatMap(picture => picture.shown.map(one => one.props.shape))).toEqual(expect.arrayContaining([...leafShapes]));
   expect(catalog.lists.map(list => list.values)).toEqual([barkPatterns, crownShapes]);
 });
@@ -69,7 +69,7 @@ test('every picture is a scene that builds, with one thing for each label', () =
   expect(new Set(pictures.map(picture => picture.name)).size).toBe(pictures.length);
   for (const picture of pictures) {
     const frame = value(evaluateFrame(value(compileScene({ path: picture.name + '.c3d', text: picture.scene }, { contexts })), 0));
-    const shown = frame.contexts.geo.filter(entry => entry.type !== 'geo:box');
+    const shown = frame.contexts.geo.filter(entry => entry.type !== 'c3d::box');
     expect(shown).toHaveLength(picture.shown.length);
     for (const entry of shown) expect(entry.outputs.geometry).toBeTruthy();
     expect(picture.size[0]).toBe(1200);
@@ -95,7 +95,7 @@ test('a host that adds a kind gets it in its catalogue', () => {
 
 test('lawns, hedges and beds are in the catalogue: every kind, every number explained, and a garden of them', () => {
   expect(catalog.plantings.map(planting => [planting.type, planting.kinds.map(kind => kind.name)])).toEqual([
-    ['geo:lawn', Object.keys(lawnKinds)], ['geo:hedge', Object.keys(hedgeKinds)], ['geo:bed', Object.keys(bedKinds)]]);
+    ['c3d::lawn', Object.keys(lawnKinds)], ['c3d::hedge', Object.keys(hedgeKinds)], ['c3d::plantBed', Object.keys(bedKinds)]]);
   const nodes = plantNodeTypes();
   for (const planting of catalog.plantings) {
     const node = nodes.find(one => one.type === planting.type)!, props = node.props ?? [];
@@ -106,14 +106,14 @@ test('lawns, hedges and beds are in the catalogue: every kind, every number expl
     for (const kind of planting.kinds) {
       expect(kind.about.length).toBeGreaterThan(40);
       // What repeats is stored once: far fewer triangles than are drawn. (A small bed may hold one of each plant.)
-      expect([kind.name, kind.weight.stored * (planting.type === 'geo:bed' ? 1 : 10) <= kind.weight.drawn]).toEqual([kind.name, true]);
+      expect([kind.name, kind.weight.stored * (planting.type === 'c3d::plantBed' ? 1 : 10) <= kind.weight.drawn]).toEqual([kind.name, true]);
     }
   }
   const frame = value(evaluateFrame(value(compileScene({ path: 'garden.c3d', text: catalog.garden.scene }, { contexts })), 0));
-  expect(frame.contexts.geo.map(entry => entry.type).sort()).toEqual(['geo:bed', 'geo:bed', 'geo:box', 'geo:hedge', 'geo:lawn', 'geo:plant']);
+  expect(frame.contexts.geo.map(entry => entry.type).sort()).toEqual(['c3d::box', 'c3d::hedge', 'c3d::lawn', 'c3d::plant', 'c3d::plantBed', 'c3d::plantBed']);
   // The scenes written out on the page build.
   const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
-  const scenes = [...page.matchAll(/(?:^ {4}\S.*\n|^\n(?= {4}))+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.includes('geo:lawn'));
+  const scenes = [...page.matchAll(/(?:^ {4}\S.*\n|^\n(?= {4}))+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.includes('add /geo/lawn lawn'));
   expect(scenes).toHaveLength(1);
-  expect(value(evaluateFrame(value(compileScene({ path: 'page.c3d', text: scenes[0] }, { contexts })), 0)).contexts.geo.map(entry => entry.type).sort()).toEqual(['geo:bed', 'geo:hedge', 'geo:lawn']);
+  expect(value(evaluateFrame(value(compileScene({ path: 'page.c3d', text: scenes[0] }, { contexts })), 0)).contexts.geo.map(entry => entry.type).sort()).toEqual(['c3d::hedge', 'c3d::lawn', 'c3d::plantBed']);
 });

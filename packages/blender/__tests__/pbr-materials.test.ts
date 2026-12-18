@@ -118,7 +118,7 @@ describe('Blender PBR export and texture bindings', () => {
         'add geo',
         'name building',
         'texture builtin:brick',
-        'add /geo/b geo:extrude',
+        'add /geo/b extrude',
         'set footprint [[0,0],[4,0],[4,4],[0,4]]',
         'set height 6',
         'set roof "builtin:stone"',
@@ -138,7 +138,7 @@ describe('Blender PBR export and texture bindings', () => {
       text: [
         'add geo',
         'name tower',
-        'add /geo/s geo:stack',
+        'add /geo/s stack',
         'set footprint [[0,0],[4,0],[4,4],[0,4]]',
         'set storeys [{"height":4,"material":"builtin:brick"}]',
         'set roof "builtin:brick"',

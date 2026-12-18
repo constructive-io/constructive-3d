@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { check, expand, findCommand, formatCheck, formatExpand, words } from '../dist/index.js';
+import { check, expand, findCommand, formatCheck, formatExpand, formatTypeReference, parseTypeReference, parseUse, useForms, words } from '../dist/index.js';
 import { expand as expandFromDisk } from '../dist/node.js';
 
 function scene(text: string) {
@@ -236,16 +236,54 @@ test.each(['gable', 'hip', 'baywindow'])('add %s requires the scene compiler', (
 });
 
 test('checks typed declarations with quoted paths and arbitrary contexts', () => {
-  const source = scene('add /ch/shape ch:ramp\n:add "/obj/Slide Projector" obj:projector\nadd /custom/hall/mesh plugin:mesh');
+  const source = scene('add /ch/shape ramp\n:add "/obj/Slide Projector" projector\nadd /custom/hall/mesh plugin::mesh');
   expect(check('s', source)).toEqual([]);
   expect(check('s', { ...source, expandDirectives: true })).toEqual([]);
-  expect(check('s', scene('add /custom/mesh\nadd "/custom/Other Mesh" mesh\nadd /geo/box geo:box extra'))).toEqual(
-    [1, 2, 3].map(line => ({ file: 's', line, message: 'Expected add /CTX/NAME category:type' })),
+  expect(check('s', scene('add /custom/mesh\nadd "/custom/Other Mesh" mesh:\nadd /geo/box box extra\nadd /geo/b c3d::box::0\nadd /geo/c a:b:c'))).toEqual(
+    [1, 2, 3, 4, 5].map(line => ({ file: 's', line, message: 'Expected add /CTX/NAME [CTX:][NS::]TYPE[::VER]' })),
   );
 });
 
+test('a type reference is [ctx:][ns::]name[::ver]', () => {
+  expect(parseTypeReference('buildingRow')).toEqual({ name: 'buildingRow' });
+  expect(parseTypeReference('c3d::buildingRow')).toEqual({ namespace: 'c3d', name: 'buildingRow' });
+  expect(parseTypeReference('c3d::buildingRow::1')).toEqual({ namespace: 'c3d', name: 'buildingRow', version: 1 });
+  expect(parseTypeReference('geo:c3d::buildingRow')).toEqual({ context: 'geo', namespace: 'c3d', name: 'buildingRow' });
+  expect(parseTypeReference('geo:c3d::buildingRow::12')).toEqual({ context: 'geo', namespace: 'c3d', name: 'buildingRow', version: 12 });
+  expect(parseTypeReference('geo:box')).toEqual({ context: 'geo', name: 'box' });
+  expect(parseTypeReference('acme-trees::oak')).toEqual({ namespace: 'acme-trees', name: 'oak' });
+  for (const bad of ['', 'a.b', 'a/b', 'a:b:c', 'c3d::', '::box', 'c3d::box::', 'c3d::box::0', 'c3d::box::1.5', 'c3d::box::01', 'a::b::c::1', 'geo::c3d::box::1', '1box']) {
+    expect(parseTypeReference(bad)).toBeNull();
+  }
+  expect(formatTypeReference({ namespace: 'c3d', name: 'box', version: 2 })).toBe('c3d::box::2');
+  expect(formatTypeReference({ name: 'box' })).toBe('box');
+});
+
+test('use names a library, or binds or pins a qualified operator; it never names a file', () => {
+  expect(parseUse(['use', '@constructive-3d/buildings'])).toEqual({ kind: 'library', library: '@constructive-3d/buildings' });
+  expect(parseUse(['use', 'sf3d::water', 'as', 'water'])).toEqual({ kind: 'operator', namespace: 'sf3d', name: 'water', alias: 'water' });
+  expect(parseUse(['use', 'c3d::water::2', 'from', '@acme/sea', 'as', 'sea'])).toEqual(
+    { kind: 'operator', namespace: 'c3d', name: 'water', version: 2, library: '@acme/sea', alias: 'sea' });
+  expect(parseUse(['use', 'c3d::water', 'from', '@acme/sea'])).toEqual({ kind: 'operator', namespace: 'c3d', name: 'water', library: '@acme/sea' });
+  for (const file of ['./own/crates.js', '../x', '/etc/passwd', 'own/crates.js', 'file:///x.js', 'https://example.com/x.js', '@Scope/Pkg']) {
+    expect(parseUse(['use', file])).toContain('is not a library name');
+  }
+  expect(parseUse(['use'])).toBe('Expected ' + useForms);
+  expect(parseUse(['use', 'water', 'as', 'sea'])).toContain('is not a qualified operator');
+  expect(parseUse(['use', 'c3d::water', 'as'])).toBe('Expected ' + useForms);
+  expect(parseUse(['use', 'c3d::water', 'as', 'a', 'from', '@acme/sea'])).toBe('Expected ' + useForms);
+  const source = scene('use @constructive-3d/buildings\nuse c3d::water as sea\nadd /geo/sea sea\nuse ./own.js\nat 3 use @constructive-3d/parks');
+  const { lines, problems } = expand('s', { ...source, expandDirectives: true });
+  expect(lines.filter(line => line.words[0] === 'use').map(line => line.words.join(' '))).toEqual(['use @constructive-3d/buildings', 'use c3d::water as sea']);
+  expect(problems.map(({ line, message }) => [line, message])).toEqual([
+    [4, "use: './own.js' is not a library name; a scene names an installed library such as @constructive-3d/buildings, never a file"],
+    [5, 'at cannot execute use'],
+  ]);
+  expect(check('s', { ...scene('use @constructive-3d/buildings\nuse c3d::water as sea'), expandDirectives: true })).toEqual([]);
+});
+
 test('rejects typed declarations inside timed events', () => {
-  const source = scene('at 10 add /geo/box geo:box\n:at 11 add "/custom/Long Box" plugin:mesh');
+  const source = scene('at 10 add /geo/box box\n:at 11 add "/custom/Long Box" plugin::mesh');
   const problems = [1, 2].map(line => ({ file: 's', line, message: 'at: add cannot run at a frame' }));
   expect(check('s', source)).toStrictEqual(problems);
   expect(check('s', { ...source, expandDirectives: true })).toStrictEqual(problems);

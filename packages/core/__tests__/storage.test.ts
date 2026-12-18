@@ -26,12 +26,12 @@ test('round-trips a tile source config and typed edge without fetching', () => {
     bounds: [-75.1, 40, -75, 40.1], origin: { lat: 40, lon: -75, elevation: 0 }, minZoom: 12, maxZoom: 17 };
   const contexts = [{
     name: 'geo', stage: 'geo' as const,
-    nodeTypes: [{ type: 'acme:builder', inputs: [{ name: 'source', type: 'object' as const }],
+    nodeTypes: [{ type: 'acme::builder', inputs: [{ name: 'source', type: 'object' as const }],
       outputs: [], props: [], evaluate: () => ({}) }],
   }];
   const scene = value(compileScene({ path: 'tiles.c3d', text: [
-    'add /geo/parcels source:tiles', 'set config ' + JSON.stringify(config),
-    'add /geo/buildings acme:builder', 'connect /geo/parcels/source /geo/buildings/source',
+    'add /geo/parcels tileSource', 'set config ' + JSON.stringify(config),
+    'add /geo/buildings acme::builder', 'connect /geo/parcels/source /geo/buildings/source',
   ].join('\n') }, { contexts }));
   const storage = toStorageGraph(scene);
   expect(new Ajv().addKeyword('x-spec-rules').compile(publishedSchema)(storage)).toBe(true);
@@ -123,7 +123,7 @@ test('round-trips integer and expression path bindings including channel and aud
   const scene = value(compileScene({ path: 'storage.c3d', text: [
     'begin draw', '0 0 0', '8 0 0', 'end', 'name rail',
     'add camera', 'name tour', 'add channel', 'name travel', 'expr /ch/travel "$F / 4"',
-    'add /audio/mic audio:mic',
+    'add /audio/mic mic',
     'path tour rail 0 0 0 1 0 0 1',
     'path tour rail 0 0 0 "ch(\'/ch/travel\') + ch(\'/audio/mic/rms\')" 0 2 3',
   ].join('\n') }));
@@ -157,10 +157,10 @@ test('rewiring a root edge changes the sampled output and disconnecting it is re
 
 test('rejects chramp reads rewired to an ordinary channel', () => {
   const scene = value(compileScene({ path: 'storage.c3d', text: [
-    'add /ch/shape ch:ramp', 'set stops [{"pos":0,"value":0},{"pos":1,"value":4}]',
+    'add /ch/shape ramp', 'set stops [{"pos":0,"value":0},{"pos":1,"value":4}]',
     'add channel', 'name plain', 'expr /ch/plain "9"',
     'add null', 'expr /obj/null1/tx "chramp(\'/ch/shape\', 0.5)"', 'expr /obj/null1/ty "ch(\'/ch/plain\')"',
-    'add /geo/motion geo:transform', 'expr /geo/motion/tx "chramp(\'/ch/shape\', 0.5)"',
+    'add /geo/motion transform', 'expr /geo/motion/tx "chramp(\'/ch/shape\', 0.5)"',
   ].join('\n') }));
   const stored = toStorageGraph(scene);
   expect(value(fromStorageGraph(stored))).toEqual(scene);
@@ -170,7 +170,7 @@ test('rejects chramp reads rewired to an ordinary channel', () => {
         ? { ...edge, src: { ...edge.src, port: 'plain/value' } } : edge),
     };
     expect(fromStorageGraph(rewired)).toEqual({
-      diagnostics: [{ code: 'invalid-storage-graph', message: 'chramp requires a ch:ramp node: /ch/plain/value' }],
+      diagnostics: [{ code: 'invalid-storage-graph', message: 'chramp requires a ramp node: /ch/plain/value' }],
     });
   }
 });
@@ -344,7 +344,7 @@ test('rejects an expression whose stored dependencies disagree with its reads', 
 
 test('round-trips connected object geometry and rejects a missing local connection', () => {
   const scene = value(compileScene({ path: 'storage.c3d', text: [
-    'add geo', 'add /geo/box geo:box', 'connect /geo/box/geometry /obj/geo1/geometry',
+    'add geo', 'add /geo/box box', 'connect /geo/box/geometry /obj/geo1/geometry',
   ].join('\n') }));
   const stored = toStorageGraph(scene);
   const loaded = value(fromStorageGraph(stored));
@@ -362,8 +362,8 @@ test('round-trips connected object geometry and rejects a missing local connecti
 
 test('rejects object-typed audio rewired to an object geometry input', () => {
   const scene = value(compileScene({ path: 'storage.c3d', text: [
-    'add geo', 'add /geo/box geo:box', 'add /audio/mic audio:mic',
-    'add /geo/merge geo:merge', 'connect /audio/mic/signal /geo/merge/a',
+    'add geo', 'add /geo/box box', 'add /audio/mic mic',
+    'add /geo/merge merge', 'connect /audio/mic/signal /geo/merge/a',
     'connect /geo/box/geometry /obj/geo1/geometry',
   ].join('\n') }));
   const stored = toStorageGraph(scene);
@@ -379,8 +379,8 @@ test('rejects object-typed audio rewired to an object geometry input', () => {
 
 test('rejects numeric audio rewired to an off-time expression or timed register', () => {
   const scene = value(compileScene({ path: 'storage.c3d', text: [
-    'add /audio/mic audio:mic', 'add channel', 'name sample', 'expr /ch/sample "7"',
-    'add /geo/motion geo:transform', 'expr /geo/motion/tx "chf(\'/ch/sample\', 0)"',
+    'add /audio/mic mic', 'add channel', 'name sample', 'expr /ch/sample "7"',
+    'add /geo/motion transform', 'expr /geo/motion/tx "chf(\'/ch/sample\', 0)"',
     'expr /geo/motion/ty "ch(\'/audio/mic/rms\')"', 'add null', 'register null1 tx sample',
     'expr /geo/motion/tz "ch(\'/ch/live/value\')"',
   ].join('\n') }, { liveChannels: { live: ['value'] } }));

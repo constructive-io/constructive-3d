@@ -39,7 +39,7 @@ const chance = (i: number, seed: number): number => {
 };
 
 /**
- * `geo:row`: a building on every lot, each lot's front to its street, no two neighbours alike. A few different
+ * `buildingRow`: a building on every lot, each lot's front to its street, no two neighbours alike. A few different
  * buildings are made (`variety`) and each is drawn at every lot it is given to. The lots are `points` (each a
  * place, with `side` the way its front looks and `lot` its width and depth), or `count` lots side by side along x
  * with their fronts on the x axis, looking toward +z.

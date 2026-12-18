@@ -251,7 +251,7 @@ function bloom(height: number, color: Rgb, stalk: Rgb, seed: number): GroundMesh
   return build.leaf;
 }
 
-/** `geo:lawn`: ground under grass. The ground is one sheet; the grass is a few tufts drawn all over it. */
+/** `lawn`: ground under grass. The ground is one sheet; the grass is a few tufts drawn all over it. */
 export function lawnOf(props: Props, node: string, kinds: Readonly<Record<string, LawnKind>> = lawnKinds): { geometry: ContextValue } {
   const invalid: Invalid = message => fail('invalid-planting', `${node}: ${message}`);
   const kind = kindOf(props, kinds, invalid), read = reader(props, { ...lawnDefaults, ...kind } as unknown as Props, invalid);
@@ -352,7 +352,7 @@ function spray(leaf: number, color: Rgb, tip: Rgb, seed: number): GroundMesh {
   return build.leaf;
 }
 
-/** `geo:hedge`: a hedge along a path. Its body is one mesh; its leaves are a few sprays drawn all over it. */
+/** `hedge`: a hedge along a path. Its body is one mesh; its leaves are a few sprays drawn all over it. */
 export function hedgeOf(props: Props, node: string, kinds: Readonly<Record<string, HedgeKind>> = hedgeKinds): { geometry: ContextValue } {
   const invalid: Invalid = message => fail('invalid-planting', `${node}: ${message}`);
   const kind = kindOf(props, kinds, invalid), read = reader(props, { ...hedgeDefaults, ...kind } as unknown as Props, invalid);
@@ -501,8 +501,8 @@ export const bedColors = ['soil', 'edgeColor'] as const;
 export const bedMost = 5000;
 
 /**
- * `geo:bed`: a planted bed. Its soil and edging are one mesh. Each of its plants is grown a few times over and
- * drawn at every place one stands. `grow` grows a plant from the settings of `geo:plant`.
+ * `plantBed`: a planted bed. Its soil and edging are one mesh. Each of its plants is grown a few times over and
+ * drawn at every place one stands. `grow` grows a plant from the settings of `plant`.
  */
 export function bedOf(
   props: Props, node: string, grow: (props: Record<string, unknown>) => ContextValue, kinds: Readonly<Record<string, BedKind>> = bedKinds,
@@ -520,7 +520,7 @@ export function bedOf(
     const { kind: name, share = 1, props: own } = (typeof one === 'object' && one !== null ? one : {}) as Record<string, unknown>;
     if (typeof name !== 'string') return invalid(`plant ${index + 1} must be a kind of plant, or an object with a kind`);
     if (typeof share !== 'number' || !(share > 0)) return invalid(`plant ${index + 1}: share must be a number above 0`);
-    if (own !== undefined && (typeof own !== 'object' || own === null || Array.isArray(own))) return invalid(`plant ${index + 1}: props must be an object of settings for geo:plant`);
+    if (own !== undefined && (typeof own !== 'object' || own === null || Array.isArray(own))) return invalid(`plant ${index + 1}: props must be an object of settings for plant`);
     return { kind: name, share, ...(own !== undefined && { props: own as Record<string, unknown> }) };
   });
   // Soil, a little proud of the ground, and an edging round it.

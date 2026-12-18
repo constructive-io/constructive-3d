@@ -3,7 +3,7 @@
 Vehicles for Constructive3D scenes: cars, vans, a bus, motorcycles and trams. Each is a node with kinds, numbers, choices and
 colours, and nothing is a stored model.
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     add geo
     name cab
@@ -11,9 +11,9 @@ colours, and nothing is a stored model.
 
 | Node | What it makes |
 | --- | --- |
-| `geo:car` | A car, a van, a pickup or a bus, by `kind`, with its livery, wheels and what it carries on top as choices. |
-| `geo:motorcycle` | A motorcycle, by `kind`. |
-| `geo:tram` | A car that runs on rails in the street: a streetcar or a cable car. |
+| `car` | A car, a van, a pickup or a bus, by `kind`, with its livery, wheels and what it carries on top as choices. |
+| `motorcycle` | A motorcycle, by `kind`. |
+| `tram` | A car that runs on rails in the street: a streetcar or a cable car. |
 
 Every kind, with pictures and every setting, is in [the catalogue](../../docs/vehicles/README.md).
 

@@ -1,15 +1,15 @@
 import { validSegment } from './channels.js';
-import { comparePaths, type GraphBuilder } from './graph.js';
 import { evaluateExpression, type Expression, type ReferenceFunction } from './expression.js';
-import { allowedSource, geoTransformDefaults, type ContextRegistry, type ContextStage } from './registry.js';
+import { comparePaths, type GraphBuilder } from './graph.js';
+import type { OperatorBindings, OperatorDefinition } from './operators.js';
 import { applyRange } from './ranges.js';
+import { allowedSource, type ContextRegistry, type ContextStage,geoTransformDefaults } from './registry.js';
 import {
-  EvaluationError, fail, freeze, type AudioFrameData, type ContextNodeSnapshot, type ContextValue, type ContextValues,
-  type EvaluateFrameOptions, type ExtensionNodeType, type ExtensionPropDefinition, type FrameSnapshot,
-  type GraphPort, type GraphProp, type ParameterRange, type SourceLocation,
+  type AudioFrameData, type ContextNodeSnapshot, type ContextValue, type ContextValues,
+  type EvaluateFrameOptions,   EvaluationError, type ExtensionNodeType, type ExtensionPropDefinition, fail, type FrameSnapshot,
+  freeze,   type GraphPort, type GraphProp, type ParameterRange, type SourceLocation,
 } from './types.js';
 
-const nodeType = /^[a-zA-Z][a-zA-Z0-9_-]*:[a-zA-Z][a-zA-Z0-9_-]*$/;
 const propTypes = new Set(['string', 'number', 'boolean', 'object']);
 const portTypes = new Set([...propTypes, 'vector3', 'matrix4']);
 
@@ -90,7 +90,10 @@ function definitions<T extends GraphPort | ExtensionPropDefinition>(
 }
 
 interface NodeDefinition {
+  /** The operator as `ns::name`. */
   type: string;
+  /** Its whole identity, and the library release it comes from. */
+  operator: OperatorDefinition;
   inputs: Map<string, GraphPort>;
   outputs: Map<string, GraphPort>;
   props: Map<string, ExtensionPropDefinition>;
@@ -114,7 +117,7 @@ export function validateExpressionSource(
 ): void {
   const { stage, address, type } = from;
   if (name === 'chramp' && (stage !== 'ch' || !ramp)) {
-    reject('invalid-ramp', 'chramp requires a ch:ramp node: ' + address);
+    reject('invalid-ramp', 'chramp requires a ramp node: ' + address);
   }
   if (target === 'ch' || target === 'obj') {
     if (stage === 'obj') {
@@ -165,19 +168,20 @@ export interface ExtensionNode {
 const geoResults = new WeakMap<ExtensionNode, { inputs: ContextValues; outputs: ContextValues }>();
 
 export class Extensions {
-  private readonly types = new Map<string, Map<string, NodeDefinition>>();
+  private readonly types = new Map<OperatorDefinition, NodeDefinition>();
   private readonly streamedOnly = new Set<string>();
   readonly nodes = new Map<string, ExtensionNode>();
+  /** The libraries the scene names with `use`, with the release each resolved to. */
+  readonly libraries = new Map<string, string | undefined>();
 
-  constructor(readonly registry: ContextRegistry) {
+  constructor(readonly registry: ContextRegistry, readonly bindings?: OperatorBindings) {
     for (const context of registry.contexts) {
-      const { name, stage, nodeTypes } = context;
+      const { name, stage } = context;
       if (stage === 'ch' || stage === 'reserved') continue;
-      const types = new Map<string, NodeDefinition>();
-      for (const definition of nodeTypes) {
+      for (const operator of registry.operators.list(name)) {
+        const definition = operator.node;
         const { type, evaluate } = definition;
-        if (!nodeType.test(type) || typeof evaluate !== 'function') fail('invalid-extension-definition', 'Invalid node type: ' + type);
-        if (types.has(type)) fail('duplicate-extension-type', 'Duplicate node type in /' + name + ': ' + type);
+        if (typeof evaluate !== 'function') fail('invalid-extension-definition', 'Invalid node type: ' + type);
         const owner = '/' + name + ' ' + type;
         const inputs = definitions<GraphPort>(definition.inputs, portTypes, 'input', owner);
         const declaredSources = definition.tileSourcePorts ?? [];
@@ -194,21 +198,33 @@ export class Extensions {
             props.set(key, { ...prop, default: copyValue(prop.default, invalid) });
           }
         }
-        types.set(type, { type, inputs, outputs, props, evaluate, tileSourcePorts: new Set(['source', ...declaredSources]) });
+        this.types.set(operator, { type, operator, inputs, outputs, props, evaluate, tileSourcePorts: new Set(['source', ...declaredSources]) });
       }
-      this.types.set(name, types);
     }
   }
 
+  /** Adds a node of the type a scene writes, resolved in the context its path names. */
   add(path: string, type: string, source: SourceLocation): ExtensionNode {
+    return this.place(path, source, context => this.registry.operators.resolve(context, type, source, this.bindings));
+  }
+
+  /** Adds a saved node by its exact identity and library. */
+  addExact(path: string, identity: Parameters<ContextRegistry['operators']['exact']>[0], library: OperatorDefinition['library'], source: SourceLocation): ExtensionNode {
+    return this.place(path, source, context => {
+      if (identity.context !== context) fail('wrong-context', identity.namespace + '::' + identity.name + ' is saved for /' + identity.context + ', not /' + context, source);
+      return this.registry.operators.exact(identity, library, source);
+    });
+  }
+
+  private place(path: string, source: SourceLocation, find: (context: string) => OperatorDefinition): ExtensionNode {
     const [root, context, ...names] = path.split('/');
     if (root || !context || !names.length || !names.every(validSegment)) {
       fail('invalid-path', 'Expected an extension node path: ' + path, source);
     }
     const registered = this.registry.get(context);
     if (!registered) fail('unknown-extension-context', 'Unknown extension context: /' + context, source);
-    const definition = this.types.get(context)?.get(type);
-    if (!definition) fail('unknown-extension-type', 'Unknown node type in /' + context + ': ' + type, source);
+    const definition = this.types.get(find(context));
+    if (!definition) fail('unknown-extension-type', 'Unknown node type in /' + context, source);
     if (this.nodes.has(path)) fail('duplicate-name', 'Name is already used: ' + path, source);
     if ([...this.nodes.keys()].some(other => path.startsWith(other + '/') || other.startsWith(path + '/'))) {
       fail('duplicate-name', 'A node and a namespace cannot share a path: ' + path, source);
@@ -244,7 +260,7 @@ export class Extensions {
     const port = node.definition.inputs.get(key);
     if (!port) fail('unknown-extension-port', 'Unknown input port: ' + address, source);
     if (port.type !== type) fail('extension-port-type', 'Expected ' + port.type + ' at ' + address + ', got ' + type, source);
-    if (node.definition.type === 'obj:projector' && key === 'source' &&
+    if (node.definition.type === 'c3d::projector' && key === 'source' &&
         (driver.kind !== 'wire' || driver.from.stage !== 'img' || driver.from.port !== 'media')) {
       fail('extension-stage', 'Projector source must be a media output from /img: ' + address, source);
     }
@@ -290,7 +306,7 @@ export class Extensions {
     if (node.stage !== 'geo' || !node.drivers.has('source')) return false;
     for (const [port, driver] of node.drivers) {
       if (!node.definition.tileSourcePorts.has(port) || driver.kind !== 'wire' || driver.from.port !== 'source' ||
-          this.nodes.get(driver.from.path)?.definition.type !== 'source:tiles') return false;
+          this.nodes.get(driver.from.path)?.definition.type !== 'c3d::tileSource') return false;
     }
     return !node.props.has('dataset') &&
       ![...node.definition.inputs.keys()].some(name => !node.drivers.has(name) && node.props.has(name) &&
@@ -306,11 +322,11 @@ export class Extensions {
     }
     for (const node of this.nodes.values()) {
       const { definition, path, context, source } = node;
-      if (definition.type === 'obj:projector' && !node.drivers.has('source')) {
+      if (definition.type === 'c3d::projector' && !node.drivers.has('source')) {
         fail('missing-projector-source', 'Connect an /img media output to ' + path + '/source', source);
       }
       if (!consumed.has(path) && this.streamsWithoutStaticInputs(node)) this.streamedOnly.add(path);
-      if (context === 'geo' && (definition.type === 'geo:extrude' || definition.type === 'geo:stack') &&
+      if (context === 'geo' && (definition.type === 'c3d::extrude' || definition.type === 'c3d::stack') &&
           !node.props.has('footprint') && !node.drivers.has('footprint') && !this.isStreamOnly(path)) {
         fail('missing-extension-prop', 'Missing required prop or input: ' + path + '/footprint', source);
       }
@@ -397,7 +413,7 @@ export function createContextEvaluation(
       }));
       if (ranges && (stage === 'geo' || stage === 'obj')) {
         const defaults: Readonly<Record<string, number>> | undefined =
-          definition.type === 'geo:transform' ? geoTransformDefaults : undefined;
+          definition.type === 'c3d::transform' ? geoTransformDefaults : undefined;
         for (const [key, port] of definition.inputs) {
           const address = path + '/' + key;
           if (port.type !== 'number' || !ranges[address] || Object.hasOwn(inputs, key)) continue;
@@ -408,7 +424,7 @@ export function createContextEvaluation(
       const props = freeze(Object.fromEntries(node.props));
       const publish = (outputs: ContextValues) => {
         for (const [key, value] of Object.entries(outputs)) values.set(path + '/' + key, value);
-        snapshots.set(path, freeze({ path, context, type: definition.type, stage, props, inputs, outputs }));
+        snapshots.set(path, freeze({ path, context, type: definition.type, version: definition.operator.version, stage, props, inputs, outputs }));
       };
       if (extensions.isStreamOnly(path)) {
         publish({});

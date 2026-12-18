@@ -14,7 +14,7 @@ camera lookat 4 2.6 -2
 fovy 42
 zfar 6000
 
-add /geo/water geo:water
+add /geo/water water
 set kind harbour
 set width 400
 set depth 400
@@ -24,7 +24,7 @@ name water
 position 0 -0.6 -204
 connect /geo/water/geometry /obj/water/geometry
 
-add /geo/quay geo:pattern
+add /geo/quay surfacePattern
 set kind stone
 set width 400
 set depth 60
@@ -33,7 +33,7 @@ name quay
 position 0 -0.03 26
 connect /geo/quay/geometry /obj/quay/geometry
 
-add /geo/walk geo:street
+add /geo/walk street
 set kind path
 set length 120
 add geo
@@ -47,7 +47,7 @@ emission 3 2.6 1.8 1
 connect /geo/walk/lanterns /obj/lanterns/geometry
 
 # One palm is made; it stands in four places.
-add /geo/palm geo:plant
+add /geo/palm plant
 set kind palm
 set height 9
 add geo

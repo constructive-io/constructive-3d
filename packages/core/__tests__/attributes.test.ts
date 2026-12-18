@@ -30,10 +30,10 @@ const unitRandom = (seed: number, index: number, name: string) => {
 };
 
 const random = (seed: number, attributes: unknown, extra: string[] = []) => [
-  'add /geo/sample geo:resample',
+  'add /geo/sample resample',
   'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [40, 0, 0]] }),
   'set count 9',
-  'add /geo/lots geo:attribute-random',
+  'add /geo/lots attributeRandom',
   'set seed ' + seed,
   'set attributes ' + json(attributes),
   'connect /geo/sample/geometry /geo/lots/points',
@@ -46,7 +46,7 @@ const specs = [
   { name: 'style', type: 'choice', choices: ['brick', 'glass', 'never'], weights: [3, 1, 0] },
 ];
 
-test('geo:attribute-random writes seeded number, integer and weighted choice attributes per point', () => {
+test('attributeRandom writes seeded number, integer and weighted choice attributes per point', () => {
   const { points, geometry } = geo(random(42, specs), '/geo/lots') as { points: Sample[]; geometry: unknown };
   expect(points).toHaveLength(10);
   expect(geometry).toEqual({ primitive: 'points', vertices: points.map(sample => sample.position) });
@@ -64,9 +64,9 @@ test('geo:attribute-random writes seeded number, integer and weighted choice att
   expect(geo(random(42, specs), '/geo/lots', 7).points).toEqual(points);
 });
 
-test('geo:attribute-random keeps existing attributes and accepts sample arrays and wrappers', () => {
+test('attributeRandom keeps existing attributes and accepts sample arrays and wrappers', () => {
   const lines = (points: unknown) => [
-    'add /geo/lots geo:attribute-random', 'set seed -5', 'set points ' + json(points),
+    'add /geo/lots attributeRandom', 'set seed -5', 'set points ' + json(points),
     'set attributes ' + json([{ name: 'kind', type: 'choice', choices: [{ roof: 'gable' }] }]),
   ];
   const expected = [
@@ -83,9 +83,9 @@ test('geo:attribute-random keeps existing attributes and accepts sample arrays a
   ]);
 });
 
-test('geo:attribute-set writes constants and point expressions that read earlier attributes', () => {
+test('attributeSet writes constants and point expressions that read earlier attributes', () => {
   const lines = random(7, [{ name: 'floors', type: 'integer', min: 2, max: 4 }], [
-    'add /geo/set geo:attribute-set',
+    'add /geo/set attributeSet',
     'set attributes ' + json([
       { name: 'zone', value: 'downtown' },
       { name: 'along', expression: '@index / (@total - 1)' },
@@ -108,21 +108,21 @@ test('geo:attribute-set writes constants and point expressions that read earlier
 });
 
 test.each([
-  ['geo:attribute-random', [{ name: 'position', type: 'number', min: 0, max: 1 }], 'reserved attribute name'],
-  ['geo:attribute-random', [{ name: 'tangent', type: 'number', min: 0, max: 1 }], 'shadowed by a sample field'],
-  ['geo:attribute-random', [{ name: 'a', type: 'integer', min: 1.5, max: 2 }], 'safe integer min <= max'],
-  ['geo:attribute-random', [{ name: 'a', type: 'choice', choices: [1, 2], weights: [0, 0] }], 'positive finite sum'],
-  ['geo:attribute-random', [{ name: 'a', type: 'gaussian' }], 'number, integer or choice'],
-  ['geo:attribute-set', [{ name: 'a', value: 1, expression: '1' }], 'exactly one of value or expression'],
-  ['geo:attribute-set', [{ name: 'a', expression: '@missing + 1' }], 'point 0: missing attribute @missing'],
-  ['geo:attribute-set', [{ name: 'a', expression: '@tangent' }], 'use .x, .y or .z'],
-  ['geo:attribute-set', [{ name: 'a', expression: "ch('/ch/x/value')" }], 'channel references are not available'],
-  ['geo:attribute-set', [{ name: 'a', expression: '1 +' }], 'attributes[0]'],
-  ['geo:attribute-set', [{ name: 'a', expression: 'sin($T * 2)' }], '$T is not available'],
+  ['c3d::attributeRandom', [{ name: 'position', type: 'number', min: 0, max: 1 }], 'reserved attribute name'],
+  ['c3d::attributeRandom', [{ name: 'tangent', type: 'number', min: 0, max: 1 }], 'shadowed by a sample field'],
+  ['c3d::attributeRandom', [{ name: 'a', type: 'integer', min: 1.5, max: 2 }], 'safe integer min <= max'],
+  ['c3d::attributeRandom', [{ name: 'a', type: 'choice', choices: [1, 2], weights: [0, 0] }], 'positive finite sum'],
+  ['c3d::attributeRandom', [{ name: 'a', type: 'gaussian' }], 'number, integer or choice'],
+  ['c3d::attributeSet', [{ name: 'a', value: 1, expression: '1' }], 'exactly one of value or expression'],
+  ['c3d::attributeSet', [{ name: 'a', expression: '@missing + 1' }], 'point 0: missing attribute @missing'],
+  ['c3d::attributeSet', [{ name: 'a', expression: '@tangent' }], 'use .x, .y or .z'],
+  ['c3d::attributeSet', [{ name: 'a', expression: "ch('/ch/x/value')" }], 'channel references are not available'],
+  ['c3d::attributeSet', [{ name: 'a', expression: '1 +' }], 'attributes[0]'],
+  ['c3d::attributeSet', [{ name: 'a', expression: 'sin($T * 2)' }], '$T is not available'],
 ])('%s rejects %j', (type, attributes, message) => {
   const result = evaluateFrame(compile(
-    'add /geo/sample geo:resample', 'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [1, 0, 0]] }), 'set count 1',
-    'add /geo/node ' + type, ...(type === 'geo:attribute-random' ? ['set seed 1'] : []), 'set attributes ' + json(attributes), 'connect /geo/sample/geometry /geo/node/points',
+    'add /geo/sample resample', 'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [1, 0, 0]] }), 'set count 1',
+    'add /geo/node ' + type, ...(type === 'c3d::attributeRandom' ? ['set seed 1'] : []), 'set attributes ' + json(attributes), 'connect /geo/sample/geometry /geo/node/points',
   ), 0);
   expect('diagnostics' in result && result.diagnostics[0]).toMatchObject({
     code: 'invalid-attribute', message: expect.stringContaining(message),

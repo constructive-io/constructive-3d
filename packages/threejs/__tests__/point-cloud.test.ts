@@ -11,12 +11,12 @@ function value<T>(result: Result<T>): T {
 test('updates actual point lights and vertex colors on subsequent frames', () => {
   const scene = value(compileScene({ path: 'points.c3d', text: [
     'add light', 'name emitters', 'light point',
-    'add /geo/path geo:resample', 'set loop true', 'set count 1',
+    'add /geo/path resample', 'set loop true', 'set count 1',
     'set curve {"primitive":"curve","vertices":[[0,0,0],[2,0,0]]}', 'expr /geo/path/phase "$F / 4"',
-    'add /geo/cloud geo:attribute-set', 'set attributes [{"name":"color","value":[1,0,0]}]',
+    'add /geo/cloud attributeSet', 'set attributes [{"name":"color","value":[1,0,0]}]',
     'connect /geo/path/points /geo/cloud/points', 'connect /geo/cloud/points /obj/emitters/points',
-    'add geo', 'name surface', 'add /geo/mesh geo:mesh', 'set positions [0,0,0,2,0,0,0,0,2]',
-    'set indices [0,1,2]', 'add /geo/tint geo:point-tint', 'set baseColor [0,0,1]',
+    'add geo', 'name surface', 'add /geo/mesh mesh', 'set positions [0,0,0,2,0,0,0,0,2]',
+    'set indices [0,1,2]', 'add /geo/tint pointTint', 'set baseColor [0,0,1]',
     'connect /geo/mesh/geometry /geo/tint/geometry', 'connect /geo/cloud/points /geo/tint/points',
     'connect /geo/tint/geometry /obj/surface/geometry',
   ].join('\n') }));

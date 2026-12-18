@@ -38,7 +38,7 @@ export interface MeshGeometry {
 }
 
 export interface SceneMesh {
-  /** A `mesh` geometry, the same shape the `geo:mesh` node outputs. */
+  /** A `mesh` geometry, the same shape the `mesh` node outputs. */
   readonly geometry: MeshGeometry;
   readonly properties: Properties;
   readonly id?: string | number;

@@ -1,5 +1,6 @@
 import type { CompiledScene, ContextValue, ExtensionContextDefinition, ExtensionNodeType } from '@constructive-3d/core';
 
+import { libraryRelease } from './library.js';
 import type { SourceReadOptions } from './source.js';
 import { readTerrarium, type TerrariumConfig, type TerrariumElevation } from './terrarium.js';
 
@@ -10,7 +11,9 @@ export class ElevationSources {
   contexts(base: readonly ExtensionContextDefinition[] = []): readonly ExtensionContextDefinition[] {
     const geo = base.find(context => context.name === 'geo' && context.stage === 'geo');
     const terrain: ExtensionNodeType = {
-      type: 'geo:terrarium',
+      type: 'c3d::terrarium',
+      library: libraryRelease,
+      menu: 'Terrain',
       props: [],
       inputs: [{ name: 'source', type: 'object' }],
       outputs: [{ name: 'grid', type: 'object' }],
@@ -29,13 +32,13 @@ export class ElevationSources {
     const nodes = new Map(graph.nodes.map(node => [node.name, node]));
     const sources = new Map(graph.edges.filter(edge => edge.dst.port === 'source').map(edge => [edge.dst.node, edge.src]));
     const requests = new Map<string, Promise<TerrariumElevation>>();
-    const bindings = graph.nodes.filter(node => node.type === 'geo:terrarium').map(node => {
+    const bindings = graph.nodes.filter(node => node.type === 'c3d::terrarium').map(node => {
       const link = sources.get(node.name);
       const source = link && nodes.get(link.node);
       const config = source?.props.find(prop => prop.name === 'config')?.value;
-      if (link?.port !== 'source' || source?.type !== 'source:tiles' || !config || typeof config !== 'object' ||
+      if (link?.port !== 'source' || source?.type !== 'c3d::tileSource' || !config || typeof config !== 'object' ||
           !('kind' in config) || config.kind !== 'terrarium') {
-        throw new TypeError(node.name + ': connect a source:tiles node with kind "terrarium"');
+        throw new TypeError(node.name + ': connect a tileSource node with kind "terrarium"');
       }
       return { path: decodeURIComponent(node.name), source: source.name, config: config as unknown as TerrariumConfig };
     });

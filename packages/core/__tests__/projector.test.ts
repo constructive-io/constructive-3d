@@ -10,10 +10,10 @@ const scene = (text: string) => compileScene({ path: 'scene.c3d', text }, { fps:
 
 test('samples media and retains editable projector properties and source wires through storage', () => {
   const compiled = value(scene([
-    'add /img/still img:image', 'set asset still.png',
-    'add /img/movie img:video', 'set asset movie.mp4', 'set start 0.25',
-    'add /img/frames img:sequence', 'set asset "frame-####.png"', 'set first 10', 'set count 4', 'set fps 12',
-    'add /obj/projector obj:projector', 'set ty 2', 'set roll 90', 'set fovX 60',
+    'add /img/still image', 'set asset still.png',
+    'add /img/movie video', 'set asset movie.mp4', 'set start 0.25',
+    'add /img/frames sequence', 'set asset "frame-####.png"', 'set first 10', 'set count 4', 'set fps 12',
+    'add /obj/projector projector', 'set ty 2', 'set roll 90', 'set fovX 60',
     'expr /obj/projector/brightness "$T + 2"', 'connect /img/frames/media /obj/projector/source',
   ].join('\n')));
   const stored = toStorageGraph(compiled);
@@ -37,13 +37,13 @@ test('samples media and retains editable projector properties and source wires t
 
 test('rebases media declared in nested textual includes to the root scene', () => {
   const compiled = value(compileScene({ path: 'project/root.c3d', text: [
-    'include parts/scene.c3d', 'add /obj/projector obj:projector', 'connect /img/frames/media /obj/projector/source',
+    'include parts/scene.c3d', 'add /obj/projector projector', 'connect /img/frames/media /obj/projector/source',
   ].join('\n') }, { readFile: path => ({
     'project/parts/scene.c3d': 'include media/setup.c3d',
     'project/parts/media/setup.c3d': [
-      'add /img/frames img:sequence', 'set asset "../slides/frame-##.png"', 'set first 5',
-      'add /img/video img:video', 'set asset clip.mp4',
-      'add /img/still img:image', 'set asset https://example.org/still.png',
+      'add /img/frames sequence', 'set asset "../slides/frame-##.png"', 'set first 5',
+      'add /img/video video', 'set asset clip.mp4',
+      'add /img/still image', 'set asset https://example.org/still.png',
     ].join('\n'),
   })[path] ?? null }));
   const loaded = value(fromStorageGraph(toStorageGraph(compiled)));
@@ -58,18 +58,18 @@ test('rebases media declared in nested textual includes to the root scene', () =
 });
 
 test('requires a media wire and rejects degenerate projector optics', () => {
-  expect(scene('add /obj/projector obj:projector')).toMatchObject({ diagnostics: [{ code: 'missing-projector-source' }] });
+  expect(scene('add /obj/projector projector')).toMatchObject({ diagnostics: [{ code: 'missing-projector-source' }] });
   const compiled = value(scene([
-    'add /img/media img:image', 'set asset still.png',
-    'add /obj/projector obj:projector', 'set keystoneX 1', 'connect /img/media/media /obj/projector/source',
+    'add /img/media image', 'set asset still.png',
+    'add /obj/projector projector', 'set keystoneX 1', 'connect /img/media/media /obj/projector/source',
   ].join('\n')));
   expect(evaluateFrame(compiled, 0)).toMatchObject({ diagnostics: [{ code: 'invalid-projector' }] });
 });
 
 test('inspects the nearest surface per ray, including spill behind the target on unblocked rays', () => {
   const compiled = value(scene([
-    'add /img/media img:image', 'set asset still.png',
-    'add /obj/projector obj:projector', 'set fovX 60', 'set range 30',
+    'add /img/media image', 'set asset still.png',
+    'add /obj/projector projector', 'set fovX 60', 'set range 30',
     'connect /img/media/media /obj/projector/source',
   ].join('\n')));
   const [projector] = frameProjectors(value(evaluateFrame(compiled, 0)));

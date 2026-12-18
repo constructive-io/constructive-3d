@@ -6,14 +6,14 @@ position 5 24 11
 camera lookat 5 0 1
 fovy 40
 
-add /geo/center geo:offset
+add /geo/center offset
 set curve {"kind":"curve","vertices":[[0,0,1],[4,0,1],[7,0,4],[11,0,4]]}
 add geo
 name center
 diffuse 0.94 0.94 0.94 1
 connect /geo/center/geometry /obj/center/geometry
 
-add /geo/left geo:offset
+add /geo/left offset
 set distance 1
 connect /geo/center/curve /geo/left/curve
 add geo
@@ -21,7 +21,7 @@ name left
 diffuse 0.36 0.77 1 1
 connect /geo/left/geometry /obj/left/geometry
 
-add /geo/right geo:offset
+add /geo/right offset
 set distance -1
 set miterLimit 1
 connect /geo/center/curve /geo/right/curve

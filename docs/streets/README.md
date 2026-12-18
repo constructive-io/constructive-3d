@@ -9,15 +9,15 @@ scene units, which are metres.
 
 - [A street in three lines](#a-street-in-three-lines): [`residential`](#residential), [`main`](#main), [`avenue`](#avenue), [`bikeway`](#bikeway), [`transit`](#transit), [`cable`](#cable), [`streetcar`](#streetcar), [`alley`](#alley), [`path`](#path)
 - [Changing a street](#changing-a-street), [a road by its lanes](#a-road-by-its-lanes), [lit lanterns](#lit-lanterns), [trees](#trees)
-- [Where streets meet](#where-streets-meet): [`geo:junction`](#geojunction), [`geo:grid`](#geogrid)
-- [The ground](#the-ground): [`geo:road`](#georoad), [`geo:curb`](#geocurb), [`geo:sidewalk`](#geosidewalk)
-- [Paint, covers and wear](#paint-covers-and-wear): [`geo:line`](#geoline), [`geo:marking`](#geomarking), [`geo:cover`](#geocover), [`geo:patch`](#geopatch)
-- [What stands in a street](#what-stands-in-a-street): [`geo:bench`](#geobench), [`geo:lamp`](#geolamp), [`geo:signal`](#geosignal), [`geo:bollard`](#geobollard), [`geo:bin`](#geobin), [`geo:hydrant`](#geohydrant), [`geo:bike-rack`](#geobike-rack), [`geo:planter`](#geoplanter), [`geo:meter`](#geometer), [`geo:sign`](#geosign), [`geo:mailbox`](#geomailbox), [`geo:tree-grate`](#geotree-grate), [`geo:shelter`](#geoshelter), [`geo:pole`](#geopole), [`geo:cone`](#geocone), [`geo:barrier`](#geobarrier), [`geo:newsbox`](#geonewsbox)
+- [Where streets meet](#where-streets-meet): [`c3d::junction`](#c3djunction), [`c3d::streetGrid`](#c3dstreetGrid)
+- [The ground](#the-ground): [`c3d::road`](#c3droad), [`c3d::curb`](#c3dcurb), [`c3d::sidewalk`](#c3dsidewalk)
+- [Paint, covers and wear](#paint-covers-and-wear): [`c3d::roadLine`](#c3droadLine), [`c3d::roadMarking`](#c3droadMarking), [`c3d::utilityCover`](#c3dutilityCover), [`c3d::roadPatch`](#c3droadPatch)
+- [What stands in a street](#what-stands-in-a-street): [`c3d::bench`](#c3dbench), [`c3d::streetLamp`](#c3dstreetLamp), [`c3d::trafficSignal`](#c3dtrafficSignal), [`c3d::bollard`](#c3dbollard), [`c3d::litterBin`](#c3dlitterBin), [`c3d::hydrant`](#c3dhydrant), [`c3d::bikeRack`](#c3dbikeRack), [`c3d::planter`](#c3dplanter), [`c3d::parkingMeter`](#c3dparkingMeter), [`c3d::streetSign`](#c3dstreetSign), [`c3d::mailbox`](#c3dmailbox), [`c3d::treeGrate`](#c3dtreeGrate), [`c3d::busShelter`](#c3dbusShelter), [`c3d::utilityPole`](#c3dutilityPole), [`c3d::trafficCone`](#c3dtrafficCone), [`c3d::barrier`](#c3dbarrier), [`c3d::newsbox`](#c3dnewsbox)
 - [A kind of your own](#a-kind-of-your-own), [cars, motorcycles and trams](#cars-motorcycles-and-trams), [people](#people)
 
 ## A street in three lines
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     set length 90
     add geo
@@ -31,7 +31,7 @@ The street runs along x with the middle of its road at z = 0.
 | `kind` | `residential` | `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `streetcar`, `alley`, `path`, or `definition` for a street of your own. |
 | `length` | 60 | How long it is. |
 | `trees` | the kind's own | How far apart its tree pits are. 0: none. |
-| `road`, `walk` | | Settings for its [`geo:road`](#georoad) and for the [`geo:sidewalk`](#geosidewalk) each side, laid over the kind's own. |
+| `road`, `walk` | | Settings for its [`road`](#georoad) and for the [`sidewalk`](#geosidewalk) each side, laid over the kind's own. |
 | `furniture` | | A list to stand along it in place of the kind's own. |
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | `cars`, `traffic`, `people` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
@@ -51,11 +51,11 @@ Road: `width` 11, `lanes` 2, `parking` 2.2, `centre` none, `covers` 45, `drains`
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | lantern | 27 | 4.5 | alternate | 0.55 | road |
-| `geo:hydrant` |  | 90 | 22 | right | 0.6 | road |
-| `geo:sign` | stop | once | 1.3 | right | 0.5 | traffic |
-| `geo:pole` | wood | 30 | 15 | left | 0.45 | road |
-| `geo:sign` | name | once | 0.8 | left | 0.5 | road |
+| `c3d::streetLamp` | lantern | 27 | 4.5 | alternate | 0.55 | road |
+| `c3d::hydrant` |  | 90 | 22 | right | 0.6 | road |
+| `c3d::streetSign` | stop | once | 1.3 | right | 0.5 | traffic |
+| `c3d::utilityPole` | wood | 30 | 15 | left | 0.45 | road |
+| `c3d::streetSign` | name | once | 0.8 | left | 0.5 | road |
 
 At 90 long it stands 40 things. It is made as 27,794 triangles, which draw as 48,710.
 
@@ -69,17 +69,17 @@ Road: `width` 14, `lanes` 2, `parking` 2.4, `centre` double, `crosswalks` both, 
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | twin | 16 | 8 | both | 0.5 | along |
-| `geo:meter` | double | 12 | 13 | both | 0.45 | walk |
-| `geo:bench` | park | 24 | 14.6 | both | 0.95 | walk |
-| `geo:bin` | drum | 32 | 17 | both | 0.6 | walk |
-| `geo:bike-rack` | hoop | 40 | 26 | both | 1.2 | along |
-| `geo:mailbox` |  | 120 | 30.5 | right | 0.7 | walk |
-| `geo:hydrant` |  | 90 | 21.5 | left | 0.6 | road |
-| `geo:sign` | panel | 36 | 10 | both | 0.45 | traffic |
-| `geo:newsbox` | rack | 70 | 19.5 | both | 0.75 | walk |
-| `geo:signal` | mast | once | 0.9 | both | 0.6 | road |
-| `geo:signal` | walk | once | 2.2 | both | 0.5 | along |
+| `c3d::streetLamp` | twin | 16 | 8 | both | 0.5 | along |
+| `c3d::parkingMeter` | double | 12 | 13 | both | 0.45 | walk |
+| `c3d::bench` | park | 24 | 14.6 | both | 0.95 | walk |
+| `c3d::litterBin` | drum | 32 | 17 | both | 0.6 | walk |
+| `c3d::bikeRack` | hoop | 40 | 26 | both | 1.2 | along |
+| `c3d::mailbox` |  | 120 | 30.5 | right | 0.7 | walk |
+| `c3d::hydrant` |  | 90 | 21.5 | left | 0.6 | road |
+| `c3d::streetSign` | panel | 36 | 10 | both | 0.45 | traffic |
+| `c3d::newsbox` | rack | 70 | 19.5 | both | 0.75 | walk |
+| `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
+| `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
 At 90 long it stands 123 things. It is made as 37,624 triangles, which draw as 90,644.
 
@@ -93,12 +93,12 @@ Road: `width` 21, `lanes` 4, `parking` 2.4, `centre` none, `covers` 40, `drains`
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | cobra | 30 | 14 | middle |  | road |
-| `geo:lamp` | acorn | 20 | 5 | both | 0.55 | road |
-| `geo:bench` | modern | 40 | 16 | both | 0.9 | walk |
-| `geo:bin` | box | 40 | 18.5 | both | 0.6 | walk |
-| `geo:hydrant` |  | 100 | 33 | right | 0.6 | road |
-| `geo:sign` | speed | 120 | 24 | both | 0.5 | traffic |
+| `c3d::streetLamp` | cobra | 30 | 14 | middle |  | road |
+| `c3d::streetLamp` | acorn | 20 | 5 | both | 0.55 | road |
+| `c3d::bench` | modern | 40 | 16 | both | 0.9 | walk |
+| `c3d::litterBin` | box | 40 | 18.5 | both | 0.6 | walk |
+| `c3d::hydrant` |  | 100 | 33 | right | 0.6 | road |
+| `c3d::streetSign` | speed | 120 | 24 | both | 0.5 | traffic |
 
 At 90 long it stands 67 things. It is made as 36,548 triangles, which draw as 69,674.
 
@@ -112,12 +112,12 @@ Road: `kind` protected, `crosswalks` both, `stops` both, `covers` 40, `drains` 3
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | modern | 24 | 9 | both | 0.5 | road |
-| `geo:bike-rack` | hoop | 27 | 14 | both | 1.1 | along |
-| `geo:bin` | slatted | 36 | 20.5 | both | 0.6 | walk |
-| `geo:bench` | modern | 36 | 23.5 | both | 0.9 | walk |
-| `geo:sign` | panel | 45 | 5 | both | 0.45 | traffic |
-| `geo:signal` | post | once | 0.9 | both | 0.6 | road |
+| `c3d::streetLamp` | modern | 24 | 9 | both | 0.5 | road |
+| `c3d::bikeRack` | hoop | 27 | 14 | both | 1.1 | along |
+| `c3d::litterBin` | slatted | 36 | 20.5 | both | 0.6 | walk |
+| `c3d::bench` | modern | 36 | 23.5 | both | 0.9 | walk |
+| `c3d::streetSign` | panel | 45 | 5 | both | 0.45 | traffic |
+| `c3d::trafficSignal` | post | once | 0.9 | both | 0.6 | road |
 
 At 90 long it stands 84 things. It is made as 35,298 triangles, which draw as 67,172.
 
@@ -131,13 +131,13 @@ Road: `kind` transit, `crosswalks` both, `crossing` ladder, `stops` both, `cover
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | cobra | 30 | 12 | both | 0.5 | road |
-| `geo:shelter` | glass | 60 | 26 | both | 2.6 | road |
-| `geo:sign` | bus | 60 | 29.5 | both | 0.45 | traffic |
-| `geo:bin` | box | 60 | 24 | both | 0.6 | walk |
-| `geo:hydrant` |  | 90 | 37 | right | 0.6 | road |
-| `geo:signal` | mast | once | 0.9 | both | 0.6 | road |
-| `geo:signal` | walk | once | 2.2 | both | 0.5 | along |
+| `c3d::streetLamp` | cobra | 30 | 12 | both | 0.5 | road |
+| `c3d::busShelter` | glass | 60 | 26 | both | 2.6 | road |
+| `c3d::streetSign` | bus | 60 | 29.5 | both | 0.45 | traffic |
+| `c3d::litterBin` | box | 60 | 24 | both | 0.6 | walk |
+| `c3d::hydrant` |  | 90 | 37 | right | 0.6 | road |
+| `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
+| `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
 At 90 long it stands 78 things. It is made as 35,580 triangles, which draw as 65,452.
 
@@ -151,10 +151,10 @@ Road: `kind` cable, `covers` 40, `drains` 40, `wear` 0.3. Sidewalk: `width` 3.2,
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | acorn | 24 | 6 | alternate | 0.55 | road |
-| `geo:sign` | bus | 80 | 9 | both | 0.45 | traffic |
-| `geo:hydrant` |  | 90 | 26 | right | 0.6 | road |
-| `geo:sign` | stop | once | 1.3 | right | 0.5 | traffic |
+| `c3d::streetLamp` | acorn | 24 | 6 | alternate | 0.55 | road |
+| `c3d::streetSign` | bus | 80 | 9 | both | 0.45 | traffic |
+| `c3d::hydrant` |  | 90 | 26 | right | 0.6 | road |
+| `c3d::streetSign` | stop | once | 1.3 | right | 0.5 | traffic |
 
 At 90 long it stands 49 things. It is made as 33,680 triangles, which draw as 58,518.
 
@@ -168,11 +168,11 @@ Road: `kind` streetcar, `crosswalks` both, `crossing` ladder, `stops` both, `cov
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:lamp` | twin | 24 | 10 | both | 0.5 | along |
-| `geo:shelter` | classic | 70 | 30 | both | 2.4 | road |
-| `geo:bin` | drum | 35 | 20 | both | 0.6 | walk |
-| `geo:newsbox` | box | 70 | 34.5 | both | 0.75 | walk |
-| `geo:signal` | mast | once | 0.9 | both | 0.6 | road |
+| `c3d::streetLamp` | twin | 24 | 10 | both | 0.5 | along |
+| `c3d::busShelter` | classic | 70 | 30 | both | 2.4 | road |
+| `c3d::litterBin` | drum | 35 | 20 | both | 0.6 | walk |
+| `c3d::newsbox` | box | 70 | 34.5 | both | 0.75 | walk |
+| `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 
 At 90 long it stands 76 things. It is made as 36,062 triangles, which draw as 73,568.
 
@@ -186,9 +186,9 @@ Road: `width` 5, `lanes` 1, `parking` 0, `line` 0, `color` #34363a, `covers` 25,
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:bollard` | post | once | 0.6 | both | -0.35 | road |
-| `geo:bin` | box | 14 | 7 | left | -0.4 | road |
-| `geo:pole` | service | 30 | 15 | right | -0.2 | road |
+| `c3d::bollard` | post | once | 0.6 | both | -0.35 | road |
+| `c3d::litterBin` | box | 14 | 7 | left | -0.4 | road |
+| `c3d::utilityPole` | service | 30 | 15 | right | -0.2 | road |
 
 At 90 long it stands 13 things. It is made as 3,268 triangles, which draw as 5,862.
 
@@ -202,10 +202,10 @@ Road: `width` 2.4, `lanes` 1, `parking` 0, `line` 0, `color` #b3a384. No sidewal
 
 | Along it | Kind | Every | From | Side | Behind the curb | Facing |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| `geo:bench` | park | 18 | 6 | alternate | 0.5 | road |
-| `geo:lamp` | globe | 22 | 11 | alternate | 0.35 | road |
-| `geo:lamp` | path | 22 | 0.5 | alternate | 0.3 | road |
-| `geo:bin` | slatted | 54 | 8 | right | 0.5 | road |
+| `c3d::bench` | park | 18 | 6 | alternate | 0.5 | road |
+| `c3d::streetLamp` | globe | 22 | 11 | alternate | 0.35 | road |
+| `c3d::streetLamp` | path | 22 | 0.5 | alternate | 0.3 | road |
+| `c3d::litterBin` | slatted | 54 | 8 | right | 0.5 | road |
 
 At 90 long it stands 23 things. It is made as 4,788 triangles, which draw as 12,626.
 
@@ -213,7 +213,7 @@ At 90 long it stands 23 things. It is made as 4,788 triangles, which draw as 12,
 
 A setting of the road or the sidewalk is laid over the kind's own:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind residential
     set road {"width": 9, "parking": 0, "centre": "dashed"}
     set walk {"width": 4, "strip": 1.2, "drives": [-12, 4, 20]}
@@ -224,9 +224,9 @@ A street of your own is a `definition`: a `road`, a `walk` (left out: no sidewal
 how far `back` from the face of the curb, and which way it faces (`road`, `walk`, `along`, or `traffic`: toward
 those who drive on its side). `from end` measures `start` from the end traffic on its side leaves by: a stop sign.
 
-    add /geo/street geo:street
+    add /geo/street street
     set length 40
-    set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "geo:lamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "geo:bollard", "every": 2, "back": 0.3}]}
+    set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "c3d::streetLamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "c3d::bollard", "every": 2, "back": 0.3}]}
 
 ## A road by its lanes
 
@@ -236,13 +236,13 @@ kind. The lines between lanes follow from the lanes: yellow between opposite way
 go the same way, an unbroken white line beside a bike lane or a bus lane. Where another line is wanted, name it
 between the two lanes: its paint, then [its kind](#geoline).
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     set road {"section": ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]}
 
 The same goes for a road on its own, and `covers`, `drains` and `wear` put iron and age into it:
 
-    add /geo/road geo:road
+    add /geo/road road
     set section ["white solid", "shoulder", "drive back", "yellow double", "drive", "drive", "white solid"]
     set length 60
     set covers 25
@@ -253,7 +253,7 @@ The same goes for a road on its own, and `covers`, `drains` and `wear` put iron 
 A lamp's post and its lantern come out apart, so that a scene can make the lantern glow. On a street, every
 lantern is in `lanterns`:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     add geo
     name street
@@ -268,7 +268,7 @@ lantern is in `lanterns`:
 `lamps` are the places of the lights themselves, each with the colour of its lantern. One light of the scene,
 given them as its `points`, shines at every one:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     add geo
     name street
@@ -283,12 +283,12 @@ given them as its `points`, shines at every one:
 
 `trees` is a place for a tree in every pit. With `@constructive-3d/plants`, one tree drawn at each:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind residential
-    add /geo/tree geo:plant
+    add /geo/tree plant
     set kind tree
     set height 7
-    add /geo/trees geo:copy
+    add /geo/trees copy
     set orient none
     set instances on
     connect /geo/street/trees /geo/trees/points
@@ -299,7 +299,7 @@ given them as its `points`, shines at every one:
 
 ## Where streets meet
 
-### `geo:junction`
+### `c3d::junction`
 
 ![a main street crossed by a residential one, with signals](../gallery/catalog/streets/junction.jpg)
 
@@ -309,7 +309,7 @@ given them as its `points`, shines at every one:
 
 Where streets meet, about the origin: the asphalt where the roads cross, a sidewalk corner with a rounded curb between each two ways in, a crossing over each, and a pad of studs where a crossing meets a corner. With `length`, a street stands on each way in: `street` along x, `cross` along z.
 
-    add /geo/corner geo:junction
+    add /geo/corner junction
     set street main
     set cross residential
     set length 30
@@ -352,7 +352,7 @@ Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `
 
 The one pictured first stands 113 things. It is made as 47,272 triangles, which draw as 93,222.
 
-### `geo:grid`
+### `c3d::streetGrid`
 
 ![three blocks by two, with a row of houses on its lots](../gallery/catalog/streets/grid.jpg)
 
@@ -360,7 +360,7 @@ The one pictured first stands 113 things. It is made as 47,272 triangles, which 
 
 Blocks of streets, about the origin: streets of one kind along x and of another along z, a junction wherever two meet, and the ground of each block between. Every street along x is one street drawn at all its places, and so is every junction of one shape, so a large grid is made as little as a small one.
 
-    add /geo/town geo:grid
+    add /geo/town streetGrid
     set columns 3
     set rows 2
     set width 96
@@ -373,7 +373,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
     name town-lit
     emission 1.6 1.5 1.2 1
     connect /geo/town/lanterns /obj/town-lit/geometry
-    add /geo/houses geo:row
+    add /geo/houses buildingRow
     connect /geo/town/lots /geo/houses/points
     add geo
     name houses
@@ -382,11 +382,11 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
     name glass
     roughness 0.08
     connect /geo/houses/glass /obj/glass/geometry
-    add /geo/tree geo:plant
+    add /geo/tree plant
     set kind tree
     set height 7
     set spread 5
-    add /geo/trees geo:copy
+    add /geo/trees copy
     set orient none
     set instances on
     connect /geo/town/trees /geo/trees/points
@@ -420,13 +420,13 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `ground` | `paved` | Whether the ground of each block is drawn, level with the sidewalks. One of `paved`, `none`. |
 | `fronts` | `all` | Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x. One of `all`, `along`. |
 
-Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `geo:row` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `geo:copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour.
+Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour.
 
 The one pictured first stands 603 things. It is made as 56,200 triangles, which draw as 587,200.
 
 ## The ground
 
-### `geo:road`
+### `c3d::road`
 
 ![two-way, one-way, four-lane, turn-lane, country](../gallery/catalog/streets/road.jpg)
 
@@ -490,7 +490,7 @@ What a lane of a `section` can be. The words after its name can be a width, a di
 
 Colours: `color` #3b3d40, `lineColor` #e4e2d8, `centreColor` #d6ad36, `crossingColor` #e4e2d8, `bikeColor` #4f9a4c, `busColor` #a53a2d, `curbColor` #b3b0a8, `plantedColor` #4f6f37, `coverColor` #4d4a46, `railColor` #8e9398, `bedColor` #4a4c4f.
 
-### `geo:curb`
+### `c3d::curb`
 
 ![curb](../gallery/catalog/streets/curb.jpg)
 
@@ -508,7 +508,7 @@ A curb along x, its face to the road at z = 0, with a gutter at its foot.
 
 Colours: `color` #b3b0a8, `gutterColor` #9a9892.
 
-### `geo:sidewalk`
+### `c3d::sidewalk`
 
 ![sidewalk](../gallery/catalog/streets/sidewalk.jpg)
 
@@ -560,7 +560,7 @@ Besides `geometry` it gives `trees`: A place for a tree in each pit, or along th
 
 What lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.
 
-    add /geo/words geo:marking
+    add /geo/words roadMarking
     set kind word
     set text "SLOW SCHOOL"
     set color yellow
@@ -570,9 +570,9 @@ What lies on a road. A road paints its own lines and signs, and scatters its own
 
 A paint is one of `white`, `yellow`, `green`, `red`, `blue`, `black`, or any colour.
 
-### `geo:line`
+### `c3d::roadLine`
 
-![solid, dashed, dotted, double, solid-dashed, dashed-solid, double-dashed, wide](../gallery/catalog/streets/line.jpg)
+![solid, dashed, dotted, double, solid-dashed, dashed-solid, double-dashed, wide](../gallery/catalog/streets/roadLine.jpg)
 
 A painted line along x, or along a `path` of places, in any paint.
 
@@ -593,11 +593,11 @@ A painted line along x, or along a `path` of places, in any paint.
 
 Colours: `color` white.
 
-### `geo:marking`
+### `c3d::roadMarking`
 
-![arrow, left, right, left-straight, straight-right, bike, bike-lane, sharrow, diamond](../gallery/catalog/streets/marking.jpg)
+![arrow, left, right, left-straight, straight-right, bike, bike-lane, sharrow, diamond](../gallery/catalog/streets/roadMarking.jpg)
 
-![stop-bar, yield, zebra, ladder, lines, hatch, word](../gallery/catalog/streets/marking-2.jpg)
+![stop-bar, yield, zebra, ladder, lines, hatch, word](../gallery/catalog/streets/roadMarking-2.jpg)
 
 A sign painted on a road, its middle at the origin, drawn to be read by traffic that travels along +x.
 
@@ -626,9 +626,9 @@ A sign painted on a road, its middle at the origin, drawn to be read by traffic 
 
 Colours: `color` white.
 
-### `geo:cover`
+### `c3d::utilityCover`
 
-![manhole, drain, utility, valve, vault](../gallery/catalog/streets/cover.jpg)
+![manhole, drain, utility, valve, vault](../gallery/catalog/streets/utilityCover.jpg)
 
 An iron cover lying in a road or a sidewalk, its length along x.
 
@@ -644,9 +644,9 @@ An iron cover lying in a road or a sidewalk, its length along x.
 
 Colours: `color` #4d4a46, `frameColor` #3a3836, `holeColor` #0e0e10.
 
-### `geo:patch`
+### `c3d::roadPatch`
 
-![patch, trench, crack, pothole, stain](../gallery/catalog/streets/patch.jpg)
+![patch, trench, crack, pothole, stain](../gallery/catalog/streets/roadPatch.jpg)
 
 Wear on a road, lying at the origin with its length along x.
 
@@ -666,14 +666,14 @@ Colours: `color` #2b2c2f, `sealColor` #141415, `rubbleColor` #6d6a64, `roadColor
 
 Each stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.
 
-    add /geo/seat geo:bench
+    add /geo/seat bench
     set kind park
     set length 2.4
     add geo
     name seat
     connect /geo/seat/geometry /obj/seat/geometry
 
-### `geo:bench`
+### `c3d::bench`
 
 ![park, backless, modern, slab](../gallery/catalog/streets/bench.jpg)
 
@@ -690,9 +690,9 @@ A bench along x, its front toward +z.
 
 Colours: `color` #7b5433, `frameColor` #23272b, `stoneColor` #b5b2aa.
 
-### `geo:lamp`
+### `c3d::streetLamp`
 
-![acorn, lantern, globe, twin, triple, crook, cobra, modern, path](../gallery/catalog/streets/lamp.jpg)
+![acorn, lantern, globe, twin, triple, crook, cobra, modern, path](../gallery/catalog/streets/streetLamp.jpg)
 
 A street lamp. An arm, where it has one, reaches toward +z; `arms` sets more of them round the post.
 
@@ -714,9 +714,9 @@ Colours: `color` #1f2b27, `lightColor` #fff1c8. `triple` comes with `color` #5c5
 
 Besides `geometry` it gives `lantern`: The part of it that is lit, as a mesh of its own, for a scene to make glow. `points`: Where its lights are: places for lights of the scene.
 
-### `geo:signal`
+### `c3d::trafficSignal`
 
-![post, mast, walk](../gallery/catalog/streets/signal.jpg)
+![post, mast, walk](../gallery/catalog/streets/trafficSignal.jpg)
 
 A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over the road.
 
@@ -734,7 +734,7 @@ Colours: `color` #2b2f33, `housingColor` #c9a21c, `redColor` #e03a2a, `amberColo
 
 Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its own, for a scene to make glow. `points`: Where the lit lights are.
 
-### `geo:bollard`
+### `c3d::bollard`
 
 ![post, dome, bell, stone](../gallery/catalog/streets/bollard.jpg)
 
@@ -751,9 +751,9 @@ A bollard: a post that keeps wheels off a pavement.
 
 Colours: `color` #2a2e32, `bandColor` #d9d7cc. `stone` comes with `color` #a9a69f.
 
-### `geo:bin`
+### `c3d::litterBin`
 
-![drum, slatted, box](../gallery/catalog/streets/bin.jpg)
+![drum, slatted, box](../gallery/catalog/streets/litterBin.jpg)
 
 A litter bin for a sidewalk or a park.
 
@@ -767,7 +767,7 @@ A litter bin for a sidewalk or a park.
 
 Colours: `color` #2f4a3a, `slatColor` #7b5433, `topColor` #1d2023.
 
-### `geo:hydrant`
+### `c3d::hydrant`
 
 ![pillar](../gallery/catalog/streets/hydrant.jpg)
 
@@ -781,9 +781,9 @@ A fire hydrant. Its large outlet faces +z.
 
 Colours: `color` #c63a2e, `capColor` #d8d6cf.
 
-### `geo:bike-rack`
+### `c3d::bikeRack`
 
-![hoop, wave, ring](../gallery/catalog/streets/bike-rack.jpg)
+![hoop, wave, ring](../gallery/catalog/streets/bikeRack.jpg)
 
 A bike rack across x, to lock a frame to.
 
@@ -797,7 +797,7 @@ A bike rack across x, to lock a frame to.
 
 Colours: `color` #8e9499.
 
-### `geo:planter`
+### `c3d::planter`
 
 ![box, trough, round, timber](../gallery/catalog/streets/planter.jpg)
 
@@ -816,9 +816,9 @@ Colours: `color` #8c8f92, `soilColor` #3b2d21. `timber` comes with `color` #7b54
 
 Besides `geometry` it gives `points`: Places on its soil for plants.
 
-### `geo:meter`
+### `c3d::parkingMeter`
 
-![single, double](../gallery/catalog/streets/meter.jpg)
+![single, double](../gallery/catalog/streets/parkingMeter.jpg)
 
 A parking meter. Its face is toward +z.
 
@@ -831,11 +831,11 @@ A parking meter. Its face is toward +z.
 
 Colours: `color` #70757a, `headColor` #3d4347.
 
-### `geo:sign`
+### `c3d::streetSign`
 
-![stop, yield, round, panel, name](../gallery/catalog/streets/sign.jpg)
+![stop, yield, round, panel, name](../gallery/catalog/streets/streetSign.jpg)
 
-![speed, oneway, warning, bus](../gallery/catalog/streets/sign-2.jpg)
+![speed, oneway, warning, bus](../gallery/catalog/streets/streetSign-2.jpg)
 
 A sign on a post, facing +z, with what it says written on it.
 
@@ -857,7 +857,7 @@ A sign on a post, facing +z, with what it says written on it.
 
 Colours: `color` #b3261e, `borderColor` #f2f0ea, `poleColor` #8a8f94, `textColor` #17181a. `stop` comes with `color` #b3261e and `borderColor` #f2f0ea and `textColor` #f2f0ea. `yield` comes with `color` #f2f0ea and `borderColor` #b3261e and `textColor` #b3261e. `round` comes with `color` #f2f0ea and `borderColor` #b3261e. `panel` comes with `color` #f2f0ea and `borderColor` #2c6e3f and `textColor` #2c6e3f. `name` comes with `color` #2c6e3f and `borderColor` #f2f0ea and `textColor` #f2f0ea. `speed` comes with `color` #f2f0ea and `borderColor` #17181a. `oneway` comes with `color` #17181a and `borderColor` #f2f0ea. `warning` comes with `color` #f0c419 and `borderColor` #17181a. `bus` comes with `color` #1f5aa8 and `borderColor` #f2f0ea and `textColor` #f2f0ea.
 
-### `geo:mailbox`
+### `c3d::mailbox`
 
 ![box](../gallery/catalog/streets/mailbox.jpg)
 
@@ -871,9 +871,9 @@ A post box. Its flap is toward +z.
 
 Colours: `color` #1e4f8f.
 
-### `geo:tree-grate`
+### `c3d::treeGrate`
 
-![square](../gallery/catalog/streets/tree-grate.jpg)
+![square](../gallery/catalog/streets/treeGrate.jpg)
 
 A grate that lies round the foot of a street tree.
 
@@ -885,9 +885,9 @@ A grate that lies round the foot of a street tree.
 
 Colours: `color` #35373a.
 
-### `geo:shelter`
+### `c3d::busShelter`
 
-![glass, canopy, classic](../gallery/catalog/streets/shelter.jpg)
+![glass, canopy, classic](../gallery/catalog/streets/busShelter.jpg)
 
 A bus shelter. Its back wall is along x at z = 0 and it is open toward +z.
 
@@ -901,9 +901,9 @@ A bus shelter. Its back wall is along x at z = 0 and it is open toward +z.
 
 Colours: `color` #3a3f44, `roofColor` #c9ced2, `glassColor` #8fa6b0, `seatColor` #7b5433, `panelColor` #f1ead2. `classic` comes with `color` #2f4a3a and `roofColor` #3a3f44.
 
-### `geo:pole`
+### `c3d::utilityPole`
 
-![wood, double, service](../gallery/catalog/streets/pole.jpg)
+![wood, double, service](../gallery/catalog/streets/utilityPole.jpg)
 
 A utility pole. Its wires run along x, half a `span` each way, so that poles a `span` apart are joined by them.
 
@@ -919,9 +919,9 @@ Colours: `color` #5b4635, `armColor` #6a5440, `wireColor` #141414, `ironColor` #
 
 Besides `geometry` it gives `lantern`: The lit part of its street light, where it has one. `points`: Where its light is: a place for a light of the scene.
 
-### `geo:cone`
+### `c3d::trafficCone`
 
-![cone, tall, drum, post](../gallery/catalog/streets/cone.jpg)
+![cone, tall, drum, post](../gallery/catalog/streets/trafficCone.jpg)
 
 A cone, a barrel or a post stood in a road to keep traffic off part of it.
 
@@ -936,7 +936,7 @@ A cone, a barrel or a post stood in a road to keep traffic off part of it.
 
 Colours: `color` #e8641b, `bandColor` #f2f0ea, `footColor` #1d1e20. `post` comes with `color` #f0efe9 and `bandColor` #d7dbe0.
 
-### `geo:barrier`
+### `c3d::barrier`
 
 ![sawhorse, jersey, water, rail, fence](../gallery/catalog/streets/barrier.jpg)
 
@@ -954,7 +954,7 @@ A barrier, its length along x.
 
 Colours: `color` #f2f0ea, `stripeColor` #e8641b, `footColor` #4a4d50. `jersey` comes with `color` #a9a69d. `water` comes with `color` #e8641b and `stripeColor` #f2f0ea. `rail` comes with `color` #9aa0a5. `fence` comes with `color` #9aa0a5.
 
-### `geo:newsbox`
+### `c3d::newsbox`
 
 ![box, rack, cabinet](../gallery/catalog/streets/newsbox.jpg)
 
@@ -976,15 +976,15 @@ Colours: `color` #2a5d9f, `color2` #c63a2e, `color3` #e0a62b, `glassColor` #b8c4
 
 Each thing that stands in a street, and each cover and patch, takes a `definition`: a kind written in the scene. Laid over the kind it is `from`, it says only what differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
 
-    add /geo/seat geo:bench
+    add /geo/seat bench
     set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a `definition` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.
 
 ## Cars, motorcycles and trams
 
-A street parks cars and motorcycles along its curbs and drives cars in its lanes: `cars` and `traffic`, each from 0, none, to 1, every space full. In a lane with `tracks` or a `cable` it runs trams. The vehicles are nodes of their own, `geo:car`, `geo:motorcycle` and `geo:tram`, from `@constructive-3d/vehicles`: every kind of each is on [the vehicles page](../vehicles/README.md).
+A street parks cars and motorcycles along its curbs and drives cars in its lanes: `cars` and `traffic`, each from 0, none, to 1, every space full. In a lane with `tracks` or a `cable` it runs trams. The vehicles are nodes of their own, `car`, `motorcycle` and `tram`, from `@constructive-3d/vehicles`: every kind of each is on [the vehicles page](../vehicles/README.md).
 
 ## People
 
-A street has people on its sidewalks: `people`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a `geo:person` from `@constructive-3d/people`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).
+A street has people on its sidewalks: `people`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a `person` from `@constructive-3d/people`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).

@@ -3,7 +3,7 @@
 Structures for Constructive3D scenes. A bridge or a viaduct is one node, built from a kind and a few numbers when the scene is
 read: nothing is a stored model.
 
-    add /geo/bridge geo:bridge
+    add /geo/bridge bridge
     set kind suspension
     add geo
     name bridge
@@ -11,8 +11,8 @@ read: nothing is a stored model.
 
 | Node | Kinds | What it takes |
 | --- | --- | --- |
-| `geo:bridge` | `suspension`, `grand`, `footbridge` | The main span and the side spans, the width and height of the deck, the towers (height, tiers, crossbars), the cables and hangers, lanes and walkways, a deck of `girder` or `truss`, and seven colours. It gives `lamps`: a place at the top of each tower leg. |
-| `geo:viaduct` | `road`, `rail`, `arches` | Its length, width and height, how far apart its piers are, a deck on `beams` or `arches`, lanes or tracks, a parapet, and eight colours. |
+| `bridge` | `suspension`, `grand`, `footbridge` | The main span and the side spans, the width and height of the deck, the towers (height, tiers, crossbars), the cables and hangers, lanes and walkways, a deck of `girder` or `truss`, and seven colours. It gives `lamps`: a place at the top of each tower leg. |
+| `viaduct` | `road`, `rail`, `arches` | Its length, width and height, how far apart its piers are, a deck on `beams` or `arches`, lanes or tracks, a parapet, and eight colours. |
 
 Both take `far`: from further off than that, what is too fine to see is not drawn. Both take a `definition`, a kind
 written in the scene. Every kind and every setting, with pictures, is in

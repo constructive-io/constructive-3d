@@ -1,7 +1,7 @@
 import type { PatternKinds } from './pattern.js';
 
 /**
- * The patterns `geo:pattern` knows by name. Each is a definition a scene could have written itself. Every one
+ * The patterns `surfacePattern` knows by name. Each is a definition a scene could have written itself. Every one
  * repeats: its noises are given the number of units a tile holds, and its bricks, boards and tiles come a whole
  * number to a tile.
  */

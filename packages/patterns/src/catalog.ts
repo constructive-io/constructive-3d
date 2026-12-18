@@ -60,7 +60,7 @@ type Evaluate = (type: string, props: Values) => ContextValues;
 const panel = { width: 2.4, depth: 2.4, resolution: 256 };
 
 function picture(name: string, shown: readonly PatternShown[], evaluate: Evaluate): PatternPicture {
-  const things = shown.map(one => ({ type: 'geo:pattern', props: one.props, outputs: { geometry: evaluate('geo:pattern', { ...one.props }).geometry } as ContextValues }));
+  const things = shown.map(one => ({ type: 'c3d::surfacePattern', props: one.props, outputs: { geometry: evaluate('c3d::surfacePattern', { ...one.props }).geometry } as ContextValues }));
   return { name, shown, ...showcase(name, shown.map(one => one.label), things, 0.3, { from: [0, 1, 0.5], rest: true, at: '13:00' }) };
 }
 
@@ -100,7 +100,7 @@ position 0 1.7 0
 camera lookat 0 42 -100
 fovy 62
 
-add /geo/ground geo:box
+add /geo/ground box
 set width 4000
 set height 0.1
 set depth 4000
@@ -110,7 +110,7 @@ position 0 -0.05 0
 diffuse 0.36 0.46 0.3 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/sky geo:clouds
+add /geo/sky clouds
 ${settings}add geo
 name clouds
 connect /geo/sky/geometry /obj/clouds/geometry
@@ -140,7 +140,7 @@ camera lookat 0 0 ${+(-across * 0.08).toFixed(2)}
 fovy 50
 zfar 6000
 
-add /geo/water geo:water
+add /geo/water water
 ${settings}set width ${across}
 set depth ${across}
 set cuts 160
@@ -148,7 +148,7 @@ add geo
 name water
 connect /geo/water/geometry /obj/water/geometry
 
-add /geo/sky geo:clouds
+add /geo/sky clouds
 set kind cumulus
 add geo
 name clouds
@@ -159,11 +159,11 @@ connect /geo/sky/geometry /obj/clouds/geometry
 /** A sky over a few plain buildings on a lawn, to show its light and its shadows as well as its cloud. */
 function weatherPicture(name: string, sky: string, label: string, when = '16:30'): PatternPicture {
   const block = (id: string, kind: string, size: readonly number[], at: readonly number[]): string => `
-add /geo/${id} geo:box
+add /geo/${id} box
 set width ${size[0]}
 set height ${size[1]}
 set depth ${size[2]}
-add /geo/${id}-wall geo:pattern
+add /geo/${id}-wall surfacePattern
 set kind ${kind}
 connect /geo/${id}/geometry /geo/${id}-wall/geometry
 add geo
@@ -187,7 +187,7 @@ camera lookat -4 10 0
 fovy 40
 zfar 6000
 
-add /geo/lawn geo:pattern
+add /geo/lawn surfacePattern
 set kind grass
 set width 1600
 set depth 1600
@@ -253,7 +253,7 @@ export function patternCatalogMarkdown(catalog: PatternCatalog, images = '../gal
   let page = `# Patterns: the catalogue
 
 Every texture \`@constructive-3d/patterns\` knows by name: ${catalog.kinds.length} kinds. Each is a few expressions over a place on a
-surface, baked to images, and \`geo:pattern\` puts one on a mesh. A scene can change a kind's numbers and colours,
+surface, baked to images, and \`surfacePattern\` puts one on a mesh. A scene can change a kind's numbers and colours,
 or write a pattern of its own in the same words.
 
 This page is written by the package from its own data (\`patternsCatalog()\`), so it lists what the code holds:
@@ -272,11 +272,11 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 A mesh or a box connected to the node comes out wearing the pattern, at its true size on every face: a brick is as
 long on a short wall as on a long one.
 
-    add /geo/wall geo:box
+    add /geo/wall box
     set width 6
     set height 3
     set depth 0.3
-    add /geo/brick geo:pattern
+    add /geo/brick surfacePattern
     set kind brick
     connect /geo/wall/geometry /geo/brick/geometry
     add geo
@@ -307,7 +307,7 @@ ${shownAs(catalog.changed, images)}## Writing your own
 
 Set \`definition\` instead of \`kind\`. Open any definition above for a start: each is what a scene would write.
 
-    add /geo/veined geo:pattern
+    add /geo/veined surfacePattern
     set definition {"size": 2, "let": {"w": "fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)", "vein": "pow(abs(sin((@u * 2 + @v + @w) * $PI)), 0.35)"}, "color": {"ramp": "@vein", "stops": [[0, "#4c4b55"], [0.55, "#cdc8c0"], [1, "#f1eee7"]]}, "roughness": "0.12 + 0.25 * (1 - @vein)"}
 
 An expression reads the place (\`@u\`, \`@v\` from 0 to 1 across a tile; \`@x\`, \`@y\` the same in scene units),
@@ -322,10 +322,10 @@ specification under [Expressions](../SPEC.md#3-expressions).
 
 ## Clouds
 
-\`geo:clouds\` is a layer of cloud: a pattern again, whose \`alpha\` is where there is cloud. It is drawn in the sky,
+\`clouds\` is a layer of cloud: a pattern again, whose \`alpha\` is where there is cloud. It is drawn in the sky,
 behind everything else, lit by the time of day, and casts no shadow.
 
-    add /geo/sky geo:clouds
+    add /geo/sky clouds
     set kind cumulus
     set coverage 0.5
     add geo
@@ -360,10 +360,10 @@ The same clouds at dawn, noon, dusk and night: \`set kind cumulus\`, \`set cover
 ${catalog.cloudsByDay.map(one => `![${one.shown[0].label}](${images}/${one.name}.jpg)\n`).join('\n')}
 ## Water
 
-\`geo:water\` is a surface of water: a kind's waves move it, and a pattern is its colour and its ripples. It mirrors
+\`water\` is a surface of water: a kind's waves move it, and a pattern is its colour and its ripples. It mirrors
 the sky as sharply as the kind says.
 
-    add /geo/bay geo:water
+    add /geo/bay water
     set kind harbour
     set width 200
     set depth 120
@@ -400,7 +400,7 @@ A sky by name is the weather in one line: how strong the sun is, how thick the a
 The time of day stays the scene's own, from \`world datetime\`, so every sky has its dawn, noon, dusk and night.
 
 Each sky is a small scene file, listed with it below: \`world\` lines for the sun, the light of the sky and the
-haze, then a \`geo:clouds\` node and an object for each layer of cloud. \`constructive-3d\` and \`constructive-3d-blender\` know them by
+haze, then a \`clouds\` node and an object for each layer of cloud. \`constructive-3d\` and \`constructive-3d-blender\` know them by
 name, so the file need not be there. To change a sky, write \`world\` lines after the include (the last one of a
 kind wins), set its clouds (they are \`/geo/sky-NAME\`, or \`/geo/sky-NAME-1\` and \`-2\` where there are two layers),
 or copy its file beside your scene as \`skies/NAME.c3d\` and edit it: a file that is there is used first.

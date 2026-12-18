@@ -1,4 +1,4 @@
-import { type ContextValue, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, freeze } from '@constructive-3d/core';
+import { type ContextValue, type ExtensionContextDefinition, type ExtensionNodeType, type ExtensionPropDefinition, freeze, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 
 import { blockChoices, blockDefaults, evaluateBlocks } from './blocks.js';
 import { gableDefaults, gableMesh, turretDefaults, turretMesh } from './crown.js';
@@ -16,6 +16,9 @@ import {
 } from './parts.js';
 import { evaluateRow, rowChoices, rowDefaults } from './row.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/buildings';
 export { blockChoices, blockDefaults, blockHouses, blockKinds, blockMost, blockNotes, blockTowers, evaluateBlocks } from './blocks.js';
 export { buildingCatalog, type Catalog, type CatalogKind, catalogMarkdown, type CatalogPaints, type CatalogPart, type Picture, type Shown, type Weight } from './catalog.js';
@@ -41,15 +44,15 @@ const split = ({ glass, ...mesh }: PartMesh) => ({
   glass: freeze({ ...glassOf({ ...mesh, glass }) }) as unknown as ContextValue,
 });
 
-/** A footprint can be written on the node or wired in from another node's output, such as `geo:footprint`'s. */
+/** A footprint can be written on the node or wired in from another node's output, such as `footprint`'s. */
 const wired = [{ name: 'footprint', type: 'object' as const }];
 const withFootprint = (props: Record<string, ContextValue>, inputs: Record<string, ContextValue>): Record<string, ContextValue> => (inputs.footprint === undefined ? props : { ...props, footprint: inputs.footprint });
 
-/** The building nodes: `geo:building`, `geo:grammar`, and the parts `geo:window`, `geo:door` and `geo:roof`. */
+/** The building nodes: `building`, `buildingGrammar`, and the parts `window`, `door` and `roof`. */
 export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> = buildingKinds): ExtensionNodeType[] {
   return [
     {
-      type: 'geo:building', inputs: wired, outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'points', type: 'object' }],
+      type: 'c3d::building', inputs: wired, outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'points', type: 'object' }],
       props: [
         { name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'floors', type: 'number' },
         { name: 'width', type: 'number' }, { name: 'depth', type: 'number' }, { name: 'params', type: 'object' },
@@ -62,7 +65,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
     },
     {
       // A building on every outline: see `evaluateBlocks`.
-      type: 'geo:blocks', inputs: [{ name: 'lots', type: 'object' as const }, { name: 'eye', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }],
+      type: 'c3d::cityBlocks', inputs: [{ name: 'lots', type: 'object' as const }, { name: 'eye', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }],
       props: [
         { name: 'lots', type: 'object' }, { name: 'eye', type: 'object' }, { name: 'kinds', type: 'object' }, { name: 'towers', type: 'object' }, { name: 'houses', type: 'object' }, ...numeric(blockDefaults),
         ...Object.entries(blockChoices).map(([name, [first]]) => ({ name, type: 'string' as const, default: first })),
@@ -72,12 +75,12 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
     },
     {
       // Glass as lit windows and dark ones: see `litGlass`.
-      type: 'geo:lit', inputs: [{ name: 'glass', type: 'object' as const }], outputs: [{ name: 'lit', type: 'object' }, { name: 'warm', type: 'object' }, { name: 'cool', type: 'object' }, { name: 'dark', type: 'object' }],
+      type: 'c3d::windowLighting', inputs: [{ name: 'glass', type: 'object' as const }], outputs: [{ name: 'lit', type: 'object' }, { name: 'warm', type: 'object' }, { name: 'cool', type: 'object' }, { name: 'dark', type: 'object' }],
       props: [...numeric(litDefaults), ...strings(...Object.keys(litColors))],
       evaluate: ({ path, props, inputs }) => freeze(litGlass(props, path, inputs.glass)) as unknown as Record<string, ContextValue>,
     },
     {
-      type: 'geo:row', inputs: [{ name: 'points', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }],
+      type: 'c3d::buildingRow', inputs: [{ name: 'points', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }],
       props: [
         { name: 'points', type: 'object' }, { name: 'kinds', type: 'object' }, ...numeric(rowDefaults),
         ...Object.entries(rowChoices).map(([name, [first]]) => ({ name, type: 'string' as const, default: first })),
@@ -86,7 +89,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
       evaluate: ({ path, props, inputs }) => evaluateRow({ path, props, inputs }, kinds),
     },
     {
-      type: 'geo:grammar', inputs: wired, outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'points', type: 'object' }],
+      type: 'c3d::buildingGrammar', inputs: wired, outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'points', type: 'object' }],
       props: [
         { name: 'rules', type: 'object', required: true }, { name: 'start', type: 'string' },
         { name: 'width', type: 'number', default: 10 }, { name: 'height', type: 'number', default: 0 },
@@ -99,58 +102,58 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
       evaluate: ({ path, props, inputs }) => evaluateGrammar({ path, props: withFootprint(props, inputs) }),
     },
     {
-      type: 'geo:window', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::window', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(windowDefaults), ...strings('frameColor', 'glassColor', 'trimColor', 'sillColor', 'wallColor', 'sashColor', 'keyColor', 'capitalColor')],
       evaluate: ({ path, props }) => split(windowMesh(props, path)),
     },
     {
-      type: 'geo:door', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::door', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(doorDefaults), ...strings('color', 'frameColor', 'glassColor', 'trimColor', 'wallColor')],
       evaluate: ({ path, props }) => split(doorMesh(props, path)),
     },
     ...([
-      ['geo:cornice', corniceDefaults, corniceMesh, ['frieze', 'color', 'accentColor', 'bracketColor', 'dentilColor', 'friezeColor', 'crownColor']],
-      ['geo:panel', panelDefaults, panelMesh, ['motif', 'color', 'frameColor', 'motifColor']],
-      ['geo:stairs', stairsDefaults, stairsMesh, ['kind', 'color', 'wallColor', 'trimColor', 'balusterColor', 'postColor', 'accentColor']],
-      ['geo:deck', deckDefaults, deckMesh, ['kind', 'stairs', 'color', 'frameColor', 'postColor', 'railColor', 'balusterColor', 'skirtColor']],
-      ['geo:fence', fenceDefaults, fenceMesh, ['kind', 'color', 'postColor', 'gateColor']],
-      ['geo:portico', porticoDefaults, porticoMesh, ['capital', 'color', 'accentColor', 'capitalColor', 'balusterColor']],
-      ['geo:chimney', chimneyDefaults, chimneyMesh, ['color', 'potColor']],
-      ['geo:bracket', bracketDefaults, bracketMesh, ['color']],
-      ['geo:frieze', friezeDefaults, friezeMesh, ['motif', 'color', 'motifColor', 'mouldColor']],
-      ['geo:balustrade', balustradeDefaults, balustradeMesh, ['kind', 'color', 'railColor', 'postColor', 'accentColor']],
-      ['geo:shingles', shinglesDefaults, shinglesMesh, ['pattern', 'color', 'altColor', 'lineColor']],
+      ['c3d::cornice', corniceDefaults, corniceMesh, ['frieze', 'color', 'accentColor', 'bracketColor', 'dentilColor', 'friezeColor', 'crownColor']],
+      ['c3d::wallPanel', panelDefaults, panelMesh, ['motif', 'color', 'frameColor', 'motifColor']],
+      ['c3d::stairs', stairsDefaults, stairsMesh, ['kind', 'color', 'wallColor', 'trimColor', 'balusterColor', 'postColor', 'accentColor']],
+      ['c3d::deck', deckDefaults, deckMesh, ['kind', 'stairs', 'color', 'frameColor', 'postColor', 'railColor', 'balusterColor', 'skirtColor']],
+      ['c3d::fence', fenceDefaults, fenceMesh, ['kind', 'color', 'postColor', 'gateColor']],
+      ['c3d::portico', porticoDefaults, porticoMesh, ['capital', 'color', 'accentColor', 'capitalColor', 'balusterColor']],
+      ['c3d::chimney', chimneyDefaults, chimneyMesh, ['color', 'potColor']],
+      ['c3d::bracket', bracketDefaults, bracketMesh, ['color']],
+      ['c3d::frieze', friezeDefaults, friezeMesh, ['motif', 'color', 'motifColor', 'mouldColor']],
+      ['c3d::balustrade', balustradeDefaults, balustradeMesh, ['kind', 'color', 'railColor', 'postColor', 'accentColor']],
+      ['c3d::shingles', shinglesDefaults, shinglesMesh, ['pattern', 'color', 'altColor', 'lineColor']],
     ] as const).map(([type, defaults, make, colours]): ExtensionNodeType => ({
       type, inputs: [], outputs: geometry, props: [...numeric(defaults), ...strings(...colours)],
       evaluate: ({ path, props }) => ({ geometry: split(make(props, path)).geometry }),
     })),
     {
-      type: 'geo:column', inputs: [], outputs: geometry,
+      type: 'c3d::column', inputs: [], outputs: geometry,
       props: [...numeric(columnDefaults), { name: 'out', type: 'number' }, ...strings('capital', 'color', 'capitalColor')],
       evaluate: ({ path, props }) => ({ geometry: split(columnMesh(props, path)).geometry }),
     },
     {
-      type: 'geo:pediment', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::pediment', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(gableDefaults), ...strings('field', 'pattern', 'color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor')],
       evaluate: ({ path, props }) => split(gableMesh(props, path)),
     },
     {
-      type: 'geo:turret', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::turret', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(turretDefaults), { name: 'out', type: 'number' }, ...strings('color', 'bandColor', 'roofColor', 'trimColor', 'glassColor', 'finialColor')],
       evaluate: ({ path, props }) => split(turretMesh(props, path)),
     },
     {
-      type: 'geo:siding', inputs: [], outputs: geometry,
+      type: 'c3d::siding', inputs: [], outputs: geometry,
       props: [...numeric(sidingDefaults), ...strings('color', 'lineColor', 'surface')],
       evaluate: ({ path, props }) => ({ geometry: split(sidingMesh(props, path)).geometry }),
     },
     {
-      type: 'geo:roof', inputs: wired, outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::roof', inputs: wired, outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(roofDefaults), { name: 'kind', type: 'string', default: 'hip' }, { name: 'footprint', type: 'object' }, ...strings('ridge', 'color', 'wallColor', 'gableColor', 'trimColor', 'glassColor')],
       evaluate: ({ path, props, inputs }) => split(roofMesh(withFootprint(props, inputs), path)),
     },
     {
-      type: 'geo:storefront', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
+      type: 'c3d::storefront', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
       props: [...numeric(storefrontDefaults), ...strings('color', 'bulkheadColor', 'fasciaColor', 'glassColor', 'wallColor', 'doorColor', 'awningColor', 'awningAltColor')],
       evaluate: ({ path, props }) => split(storefrontMesh(props, path)),
     },
@@ -168,10 +171,11 @@ export function buildings(
 ): readonly ExtensionContextDefinition[] {
   const geo = base.find(context => context.name === 'geo' && context.stage === 'geo');
   const nodes = buildingNodeTypes(options.kinds);
-  const taken = geo?.nodeTypes.find(node => nodes.some(own => own.type === node.type));
-  if (taken) throw new Error('Duplicate node type: ' + taken.type);
   const extended: ExtensionContextDefinition = geo
     ? { ...geo, nodeTypes: [...geo.nodeTypes, ...nodes] }
     : { name: 'geo', stage: 'geo', nodeTypes: nodes };
-  return geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended];
+  return fromLibrary(libraryRelease, base, geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended]);
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/buildings`. */
+export const buildingsLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => buildings(base));

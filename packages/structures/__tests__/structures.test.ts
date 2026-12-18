@@ -37,7 +37,7 @@ const painted = (mesh: Made, [r, g, b]: number[]) => mesh.colors.filter((c, i) =
 const triangles = (mesh: Made) => mesh.indices.length / 3;
 
 test('a bridge: every kind is a sound mesh as long, as high and as wide as its numbers say', () => {
-  expect(structureNodeTypes().map(node => node.type)).toEqual(['geo:bridge', 'geo:viaduct']);
+  expect(structureNodeTypes().map(node => node.type)).toEqual(['c3d::bridge', 'c3d::viaduct']);
   for (const [kind, { numbers }] of Object.entries(bridgeKinds)) {
     const built = bridgeBuilt({ kind }, '/geo/b');
     sound(built.full);
@@ -101,17 +101,17 @@ test('a viaduct: on piers or arches, with a road, tracks or a path, as long and 
 });
 
 test('in a scene: a kind by name, a definition, far as levels of detail, and what is wrong as an invalid-structure error', () => {
-  const made = build('c3d 2\nadd /geo/b geo:bridge\nset kind footbridge\nset span 40\nadd /geo/v geo:viaduct\nset far 300\nadd /geo/d geo:bridge\nset definition {"from": "suspension", "numbers": {"span": 240, "tower": 40}, "choices": {"deck": "truss"}}\n');
+  const made = build('c3d 2\nadd /geo/b bridge\nset kind footbridge\nset span 40\nadd /geo/v viaduct\nset far 300\nadd /geo/d bridge\nset definition {"from": "suspension", "numbers": {"span": 240, "tower": 40}, "choices": {"deck": "truss"}}\n');
   const [bridge, defined, viaduct] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made & { kind?: string; levels?: { distance: number; geometry: Made }[] }; lamps?: { points: unknown[] } });
   expect(span(bridge.geometry, 0)).toEqual([-36, 36]);
   expect(bridge.lamps!.points).toHaveLength(4);
   expect(viaduct.geometry.kind).toBe('lod');
   expect(viaduct.geometry.levels!.map(level => level.distance)).toEqual([0, 300]);
   expect(span(defined.geometry, 0)).toEqual([-250, 250]);
-  expect(refused('c3d 2\nadd /geo/b geo:bridge\nset tower 1\n')).toMatchObject({ code: 'invalid-structure', message: expect.stringContaining('/geo/b: tower must be') });
+  expect(refused('c3d 2\nadd /geo/b bridge\nset tower 1\n')).toMatchObject({ code: 'invalid-structure', message: expect.stringContaining('/geo/b: tower must be') });
   // A host's own kinds are kinds like the rest.
-  const mine = structures([], { kinds: { 'geo:bridge': { creek: { from: 'footbridge', numbers: { span: 30 } } } } });
-  const creek = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/b geo:bridge\nset kind creek\n' }, { contexts: mine })), 0));
+  const mine = structures([], { kinds: { 'c3d::bridge': { creek: { from: 'footbridge', numbers: { span: 30 } } } } });
+  const creek = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/b bridge\nset kind creek\n' }, { contexts: mine })), 0));
   expect(span(creek.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-31, 31]);
 });
 

@@ -8,16 +8,16 @@ This page is written by the package from its own data (`plantCatalog()`), so it 
 is grown, and how to write one of your own, is in the specification under [Plants](../SPEC.md#plants).
 
 - [Kinds](#kinds): [`tree`](#tree), [`oak`](#oak), [`conifer`](#conifer), [`palm`](#palm), [`shrub`](#shrub), [`willow`](#willow), [`blossom`](#blossom), [`citrus`](#citrus), [`flower`](#flower), [`grass`](#grass), [`tropical`](#tropical), [`bamboo`](#bamboo), [`boxwood`](#boxwood), [`lavender`](#lavender), [`hydrangea`](#hydrangea), [`fern`](#fern), [`agave`](#agave), [`rose`](#rose), [`fountain`](#fountain)
-- [Parts](#parts): [`geo:leaf`](#geoleaf), [`geo:flower`](#geoflower), [`geo:fruit`](#geofruit)
-- [Planting that covers ground](#planting-that-covers-ground): [`geo:lawn`](#geolawn), [`geo:hedge`](#geohedge), [`geo:bed`](#geobed)
-- [A plant of your own](#a-plant-of-your-own): a `definition`, `geo:tube` and `geo:stamp`
+- [Parts](#parts): [`c3d::leaf`](#c3dleaf), [`c3d::flower`](#c3dflower), [`c3d::fruit`](#c3dfruit)
+- [Planting that covers ground](#planting-that-covers-ground): [`c3d::lawn`](#c3dlawn), [`c3d::hedge`](#c3dhedge), [`c3d::plantBed`](#c3dplantBed)
+- [A plant of your own](#a-plant-of-your-own): a `definition`, `branchTube` and `plantStamp`
 - [How heavy each kind is](#how-heavy-each-kind-is)
 
 ## Kinds
 
 A kind is a skeleton, stems and leaves over a few numbers. The seed varies it: no two seeds grow the same plant.
 
-    add /geo/tree geo:plant
+    add /geo/tree plant
     set kind oak
     set seed 7
     set height 10
@@ -445,7 +445,7 @@ Fountain grass: a tall tuft of fine blades that arch over like a fountain, with 
 
 Each part is a node of its own, and a plant puts one at every mark of its skeleton. Sizes are in scene units.
 
-### `geo:leaf`
+### `c3d::leaf`
 
 ![strap, sword, lance, ovate, heart, round](../gallery/catalog/plants/part-leaf-1.jpg)
 
@@ -478,7 +478,7 @@ One leaf: a blade of a given shape along a midrib, arched, folded and twisted, w
 | `detail` | `mesh`, `image` |
 | Colours | `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` |
 
-### `geo:flower`
+### `c3d::flower`
 
 ![as it comes, tipped with pink, eight narrow petals in two rings, a cup, hardly open, wide open and curled back](../gallery/catalog/plants/part-flower.jpg)
 
@@ -497,7 +497,7 @@ One flower at the end of a stem: petals in one or more rings round a centre, ope
 | `shape` | `strap`, `sword`, `lance`, `ovate`, `heart`, `round`, `needle`, `spoon` |
 | Colours | `color`, `tipColor`, `edgeColor`, `centerColor` |
 
-### `geo:fruit`
+### `c3d::fruit`
 
 ![as it comes, long, flat](../gallery/catalog/plants/part-fruit.jpg)
 
@@ -514,33 +514,33 @@ One fruit hanging from a stalk: round, or longer than it is wide.
 | As it comes | `size` 0.08, `length` 1, `stalk` 0.02, `shade` 1, `sides` 8 |
 | Colours | `color`, `tipColor` |
 
-**Bark** (`pattern` of `geo:tube`, and `stems.pattern` of a plant's definition): `furrowed`, `plates`, `bands`, `smooth`.
+**Bark** (`pattern` of `branchTube`, and `stems.pattern` of a plant's definition): `furrowed`, `plates`, `bands`, `smooth`.
 
 **Crown shapes** (`skeleton.crown.shape` of a plant's definition, for a crown grown by competing for space): `round`, `dome`, `cone`, `column`, `vase`, `weeping`.
 
 ## A plant of your own
 
-A kind is a **definition**: the numbers that can be set, a skeleton of stems that branch, and what grows at its marks. `definition` on `geo:plant` gives one in the scene in place of a `kind`, and `params` sets any of its numbers that are not `height`, `spread`, `age` or `thickness`:
+A kind is a **definition**: the numbers that can be set, a skeleton of stems that branch, and what grows at its marks. `definition` on `plant` gives one in the scene in place of a `kind`, and `params` sets any of its numbers that are not `height`, `spread`, `age` or `thickness`:
 
-    add /geo/reed geo:plant
+    add /geo/reed plant
     set definition {"params": {"height": {"default": 1.2, "min": 0.2, "max": 4}, "lean": 12}, "derive": {"leaf": "height*0.5"}, "skeleton": {"axiom": "^(90)[&(${lean})S]/(120)[&(${lean})S]/(120)[&(${lean})S]", "rules": ["S = !(0.012)F(${height})L"], "generations": 1, "angle": 25, "step": 1}, "stems": {"radius": 1, "sides": 5, "color": "#6a7a3a"}, "leaves": {"L": {"length": "leaf", "width": "leaf*0.08", "shape": "lance", "color": "#5d8a34"}}, "fit": false}
     set params {"lean": 20}
     set seed 3
 
 [The specification](../SPEC.md#plants) says what each part of a definition means. A program that reads scenes adds definitions by name, and they are then kinds like the ones above: `plants(contexts, { kinds: { reed: { ... } } })`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
 
-Two more nodes are what a plant is made with, for a plant put together by hand. `geo:tube` wraps a tube round each curve of its `paths`, at `radius`, with `sides` sides; `bark` (0 to 1) cuts furrows that deep and `ridges` is how many run round the stem, in `barkColor`. `geo:stamp` makes a node of `type` at every point: `props` are the settings every copy shares, `bind` takes a setting from each point, and `orient` is how each copy is turned.
+Two more nodes are what a plant is made with, for a plant put together by hand. `branchTube` wraps a tube round each curve of its `paths`, at `radius`, with `sides` sides; `bark` (0 to 1) cuts furrows that deep and `ridges` is how many run round the stem, in `barkColor`. `plantStamp` makes a node of `type` at every point: `props` are the settings every copy shares, `bind` takes a setting from each point, and `orient` is how each copy is turned.
 
-    add /geo/shoots geo:lsystem
+    add /geo/shoots lsystem
     set axiom "^(90)!(0.06)A(6)"
     set rules ["A(n) ? n > 0 = F(0.45)!(n*0.008)[+(48)F(0.3)K(n)]/(137.5)A(n-1)"]
     set generations 7
     set marks K
     set seed 1
-    add /geo/wood geo:tube
+    add /geo/wood branchTube
     connect /geo/shoots/polylines /geo/wood/paths
-    add /geo/foliage geo:stamp
-    set type geo:leaf
+    add /geo/foliage plantStamp
+    set type leaf
     set bind {"length": {"from": "value", "scale": 0.16, "offset": 0.3}}
     connect /geo/shoots/points /geo/foliage/points
 
@@ -554,7 +554,7 @@ few hundred; and from further off than `far` only the ground or the body under i
 
 That garden is a lawn, a hedge round three sides of it, two beds and a tree:
 
-    add /geo/lawn geo:lawn
+    add /geo/lawn lawn
     set kind lawn
     set width 12
     set depth 8
@@ -562,14 +562,14 @@ That garden is a lawn, a hedge round three sides of it, two beds and a tree:
     name lawn
     connect /geo/lawn/geometry /obj/lawn/geometry
 
-    add /geo/hedge geo:hedge
+    add /geo/hedge hedge
     set kind box
     set path [[-6.4, 4.2], [-6.4, -4.4], [6.4, -4.4], [6.4, 4.2]]
     add geo
     name hedge
     connect /geo/hedge/geometry /obj/hedge/geometry
 
-    add /geo/roses geo:bed
+    add /geo/roses plantBed
     set kind roses
     set outline [[3.2, 0.2], [5.6, 0.2], [5.6, 3.4], [4.4, 3.8], [3.2, 3]]
     add geo
@@ -577,9 +577,9 @@ That garden is a lawn, a hedge round three sides of it, two beds and a tree:
     connect /geo/roses/geometry /obj/roses/geometry
 
 A bush on its own is a plant (`boxwood`, `lavender`, `hydrangea`, `rose`, `fern`, `agave`, `fountain`, `shrub`),
-and many of one are `geo:copy` with `instances "on"`: the plant once, drawn at every point.
+and many of one are `copy` with `instances "on"`: the plant once, drawn at every point.
 
-### `geo:lawn`
+### `c3d::lawn`
 
 ![lawn, rough, meadow, dry, clover](../gallery/catalog/plants/planting-lawn.jpg)
 
@@ -618,7 +618,7 @@ Stored and drawn are triangles, for the one pictured.
 | `outline` | | A list of corners, each `[x, z]`: ground of any shape, in place of `width` and `depth`. |
 | `color`, `tipColor`, `ground`, `flowerColor` | the kind's | Colours, such as `"#3f7a2c"`. |
 
-### `geo:hedge`
+### `c3d::hedge`
 
 ![box, low, round, tall, loose](../gallery/catalog/plants/planting-hedge.jpg)
 
@@ -657,9 +657,9 @@ Stored and drawn are triangles, for the one pictured.
 | `path` | | A list of places, each `[x, z]`, in place of `length`: the hedge runs through them, keeping its width round corners. A path that ends where it began is a ring. |
 | `color`, `tipColor` | the kind's | Colours, such as `"#3f7a2c"`. |
 
-### `geo:bed`
+### `c3d::plantBed`
 
-![border, roses, shade, dry, flowers](../gallery/catalog/plants/planting-bed.jpg)
+![border, roses, shade, dry, flowers](../gallery/catalog/plants/planting-plantBed.jpg)
 
 Left to right:
 
@@ -692,7 +692,7 @@ Stored and drawn are triangles, for the one pictured.
 | `far` | 0 | From further off than this only the soil and edging are drawn. 0: the plants always. |
 | `seed` | 0 | Another planting. |
 | `outline` | | A list of corners, each `[x, z]`: a bed of any shape, in place of `width` and `depth`. |
-| `plants` | | A list, in place of the kind's own: each a kind of plant, or `{ "kind", "share", "props" }` with how much of the bed is its and settings for its `geo:plant`. |
+| `plants` | | A list, in place of the kind's own: each a kind of plant, or `{ "kind", "share", "props" }` with how much of the bed is its and settings for its `plant`. |
 | `detail` | | `mesh` or `image`, for every plant in it. |
 | `soil`, `edgeColor` | the kind's | Colours, such as `"#3f7a2c"`. |
 

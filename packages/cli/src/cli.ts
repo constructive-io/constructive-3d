@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
 
-import { assets } from '@constructive-3d/assets';
+import { hostLibraries } from '@constructive-3d/assets';
 import { type CompiledScene, compileScene, type Diagnostic, evaluateFrame, type FrameSnapshot } from '@constructive-3d/core';
 import { ElevationSources } from '@constructive-3d/tiles';
 
@@ -172,7 +172,6 @@ async function run([command, ...args]: string[]): Promise<number> {
 
   if (command === 'view') {
     if (values.builders !== undefined && values.blocks) throw new Error('--builders requires the Three.js viewer');
-    if (values.use?.length && values.blocks) throw new Error('--use requires the Three.js viewer');
     if (values.tex !== undefined && !values.blocks) throw new Error('--tex requires --blocks');
     if (values.port !== undefined && !(/^\d+$/.test(values.port) && Number(values.port) <= 65535)) {
       throw new Error(`Invalid port: ${values.port}`);
@@ -208,7 +207,7 @@ async function run([command, ...args]: string[]): Promise<number> {
   const text = new TextDecoder().decode(readFileSync(path));
   const elevation = new ElevationSources();
   const used = await loadUsed(values.use);
-  const scene = compileScene({ path, text }, { fps, frameCount, readFile: sceneReader(path), contexts: elevation.contexts(used.contexts(assets())) });
+  const scene = compileScene({ path, text }, { fps, frameCount, readFile: sceneReader(path), ...hostLibraries({ modules: used.modules, moduleNames: used.paths, extend: contexts => elevation.contexts(contexts) }) });
   if ('diagnostics' in scene) return report(scene.diagnostics);
   if (command === 'check') return 0;
   await elevation.load(scene.value, { signal: AbortSignal.timeout(45_000) });

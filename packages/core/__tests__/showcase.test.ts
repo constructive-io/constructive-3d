@@ -30,7 +30,7 @@ test('a geometry value is measured: the box round it, and its triangles as drawn
 
 test('a showcase is a scene with its things in a row and a camera that just takes them in', () => {
   const things = [[1, 1, 1], [2, 6, 2], [8, 2, 3]].map(([width, height, depth]) => ({
-    type: 'geo:box', props: { width, height, depth }, outputs: { geometry: mesh(-width / 2, -height / 2, -depth / 2, width, height, depth) } as unknown as ContextValues,
+    type: 'c3d::box', props: { width, height, depth }, outputs: { geometry: mesh(-width / 2, -height / 2, -depth / 2, width, height, depth) } as unknown as ContextValues,
   }));
   const { scene, size } = showcase('boxes', ['small', 'tall', 'wide'], things, 0.5);
   expect(scene).toContain('# boxes, from left to right: small; tall; wide.');
@@ -61,7 +61,7 @@ test('a showcase is a scene with its things in a row and a camera that just take
 
 test('a showcase can turn its things, rest them on the ground, and be taken from another side', () => {
   // A plank made along x, hanging below the ground: turned a quarter, it takes up its depth along the row.
-  const plank = { type: 'geo:box', props: { width: 4, height: 1, depth: 1 }, outputs: { geometry: mesh(0, -3, 0, 4, 1, 1) } as unknown as ContextValues };
+  const plank = { type: 'c3d::box', props: { width: 4, height: 1, depth: 1 }, outputs: { geometry: mesh(0, -3, 0, 4, 1, 1) } as unknown as ContextValues };
   const { scene } = showcase('planks', ['one', 'two'], [plank, plank], 0.5, { turn: -90, rest: true, from: [0, 1, 0.4] });
   const frame = value(evaluateFrame(value(compileScene({ path: 'planks.c3d', text: scene })), 0));
   const [one, two] = frame.objects.filter(object => /\/a\d$/.test(object.path)).map(object => object.worldMatrix);

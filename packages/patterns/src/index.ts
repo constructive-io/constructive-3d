@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze } from '@constructive-3d/core';
+import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 
 import { type PatternCatalog, patternCatalog } from './catalog.js';
 import { cloudKinds } from './cloud-kinds.js';
@@ -10,6 +10,9 @@ import { waterNodeTypes } from './water.js';
 import { type WaterKinds, waterKinds } from './water-kinds.js';
 import { wear } from './wear.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
@@ -87,14 +90,14 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
 }
 
 /**
- * The node types the package installs. `geo:pattern` makes the images of a pattern, a built-in kind or one written
+ * The node types the package installs. `surfacePattern` makes the images of a pattern, a built-in kind or one written
  * in the scene: `image` (its colours), `normal` (its relief) and `roughness`, and `geometry`: the mesh connected to
  * its `geometry` input wearing the pattern, or with none a piece of surface `width` by `depth`.
  */
 export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeType[] {
   const kinds: PatternKinds = options.kinds ? { ...patternKinds, ...options.kinds } : patternKinds;
   return [{
-    type: 'geo:pattern', inputs: [{ name: 'geometry', type: 'object' as const }], outputs: ['geometry', 'image', 'normal', 'roughness'].map(output => ({ name: output, type: 'object' as const })),
+    type: 'c3d::surfacePattern', inputs: [{ name: 'geometry', type: 'object' as const }], outputs: ['geometry', 'image', 'normal', 'roughness'].map(output => ({ name: output, type: 'object' as const })),
     props: [
       { name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' },
       { name: 'seed', type: 'number', default: 0 }, { name: 'resolution', type: 'number', default: 128 }, { name: 'size', type: 'number' },
@@ -113,11 +116,12 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
  */
 export function patterns(base: readonly ExtensionContextDefinition[] = [], options: PatternsOptions = {}): readonly ExtensionContextDefinition[] {
   const geo = base.find(context => context.name === 'geo' && context.stage === 'geo'), nodes = patternNodeTypes(options);
-  const taken = geo?.nodeTypes.find(node => nodes.some(own => own.type === node.type));
-  if (taken) throw new Error('Duplicate node type: ' + taken.type);
   const extended: ExtensionContextDefinition = geo ? { ...geo, nodeTypes: [...geo.nodeTypes, ...nodes] } : { name: 'geo', stage: 'geo', nodeTypes: nodes };
-  return geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended];
+  return fromLibrary(libraryRelease, base, geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended]);
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/patterns`. */
+export const patternsLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => patterns(base));
 
 /** The catalogue of the patterns the package knows, as data: each kind with what it is, its numbers, its colours and its definition, and scenes that show them. */
 export function patternsCatalog(options: PatternsOptions = {}): PatternCatalog {

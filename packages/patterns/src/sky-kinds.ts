@@ -1,4 +1,4 @@
-/** A layer of cloud in a sky: a kind of cloud, and any of `geo:clouds`' settings to change. */
+/** A layer of cloud in a sky: a kind of cloud, and any of `clouds`' settings to change. */
 export interface SkyClouds {
   readonly kind: string;
   readonly coverage?: number;

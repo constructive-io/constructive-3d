@@ -92,7 +92,7 @@ export function stroke(mesh: Mesh, points: readonly Flat[], offset: number, widt
 export interface LineKind extends PartKind { readonly stripes: readonly { readonly at: number; readonly dashed?: boolean }[] }
 
 const lineNumbers = { length: 24, width: 0.12, dash: 3, gap: 6 };
-/** The lines `geo:line` and a road know by name. Any of them in any paint. */
+/** The lines `roadLine` and a road know by name. Any of them in any paint. */
 export const lineKinds: Readonly<Record<string, LineKind>> = {
   solid: { about: 'One unbroken line: not to be crossed.', numbers: lineNumbers, stripes: [{ at: 0 }] },
   dashed: { about: 'Dashes: lanes that may be changed, or a middle that may be passed over.', numbers: lineNumbers, stripes: [{ at: 0, dashed: true }] },
@@ -119,7 +119,7 @@ export function flats(value: unknown, name: string, least: number, most: number,
   return value as Flat[];
 }
 
-/** `geo:line`: a painted line of a kind, along x from end to end of its `length`, or along a `path` of places. */
+/** `roadLine`: a painted line of a kind, along x from end to end of its `length`, or along a `path` of places. */
 export function lineMesh(props: Props, node: string): Made {
   const invalid: Invalid = message => fail('invalid-street', `${node}: ${message}`);
   const name = props.kind ?? 'solid';
@@ -166,7 +166,7 @@ const bicycle: { path: Flat[]; width: number }[] = [
 ];
 const squeezed = (strokes: typeof bicycle, a0: number, a1: number): typeof bicycle => strokes.map(one => ({ path: within([one.path], a0, a1)[0], width: one.width }));
 
-/** The signs `geo:marking` paints on a road. Each is drawn for traffic that travels along +x. */
+/** The signs `roadMarking` paints on a road. Each is drawn for traffic that travels along +x. */
 export const markingKinds: Readonly<Record<string, MarkingKind>> = {
   arrow: { about: 'An arrow: straight on.', numbers: { length: 2.6, width: 0.8 }, shapes: arrow },
   left: { about: 'An arrow that turns left.', numbers: { length: 2.6, width: 1.3 }, shapes: bent(1).map(shape => shape.map(([a, c]): Flat => [a, -c])) },
@@ -223,7 +223,7 @@ export function markInto(mesh: Mesh, kind: MarkingKind, origin: Flat, way: Flat,
   }
 }
 
-/** `geo:marking`: a sign painted on a road, its middle at the origin, drawn for traffic that travels along +x. */
+/** `roadMarking`: a sign painted on a road, its middle at the origin, drawn for traffic that travels along +x. */
 export function markingMesh(props: Props, node: string): Made {
   const invalid: Invalid = message => fail('invalid-street', `${node}: ${message}`);
   const name = props.kind ?? 'arrow';

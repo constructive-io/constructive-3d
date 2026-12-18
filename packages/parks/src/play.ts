@@ -115,7 +115,7 @@ export function slide(props: Props, node: string, kinds: PartKinds = slideKinds)
   return mesh.mesh;
 }
 
-/** The fence round a playground: along x from the origin, with a gap for a gate. A scene's own fences are `geo:fence` of `@constructive-3d/buildings`. */
+/** The fence round a playground: along x from the origin, with a gap for a gate. A scene's own fences are `fence` of `@constructive-3d/buildings`. */
 export const fenceKinds: PartKinds = {
   bars: { about: 'A fence of upright steel bars between two rails, a stouter post every so often.', numbers: { length: 8, height: 1, every: 0.2, post: 1.8, gate: 0, gateAt: 0.5 } },
   rails: { about: 'A fence of timber posts and two rails, as round a paddock or a park.', numbers: { length: 8, height: 1.1, every: 0, post: 2.2, gate: 0, gateAt: 0.5 }, colors: { color: '#8a6f4d' } },

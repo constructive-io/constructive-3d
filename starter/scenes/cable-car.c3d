@@ -14,7 +14,7 @@ camera lookat 0 1.6 0
 fovy 40
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -23,7 +23,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/street geo:street
+add /geo/street street
 set kind cable
 set length 90
 add geo
@@ -34,7 +34,7 @@ name lanterns
 emission 1.6 1.5 1.2 1
 connect /geo/street/lanterns /obj/lanterns/geometry
 
-add /geo/houses geo:row
+add /geo/houses buildingRow
 set count 9
 set seed 7
 add geo

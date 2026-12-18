@@ -9,14 +9,14 @@ world haze density 0
 world haze height 0
 world haze color 1 1 1
 
-add /geo/sky-fair-1 geo:clouds
+add /geo/sky-fair-1 clouds
 set kind cumulus
 set coverage 0.35
 add geo
 name sky-fair-1
 connect /geo/sky-fair-1/geometry /obj/sky-fair-1/geometry
 
-add /geo/sky-fair-2 geo:clouds
+add /geo/sky-fair-2 clouds
 set kind cirrus
 set coverage 0.35
 set opacity 0.7

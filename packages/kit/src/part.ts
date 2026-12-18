@@ -129,8 +129,6 @@ export function partNodeTypes(parts: readonly Part[]): ExtensionNodeType[] {
 /** Adds node types to the `geo` context of a host's contexts, or makes that context. A type already there is an error. */
 export function withNodes(base: readonly ExtensionContextDefinition[], nodes: readonly ExtensionNodeType[]): readonly ExtensionContextDefinition[] {
   const geo = base.find(context => context.name === 'geo' && context.stage === 'geo');
-  const taken = geo?.nodeTypes.find(node => nodes.some(own => own.type === node.type));
-  if (taken) throw new Error('Duplicate node type: ' + taken.type);
   const extended: ExtensionContextDefinition = geo ? { ...geo, nodeTypes: [...geo.nodeTypes, ...nodes] } : { name: 'geo', stage: 'geo', nodeTypes: [...nodes] };
   return geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended];
 }

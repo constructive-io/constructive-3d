@@ -2,6 +2,7 @@ import { findCommand } from './commands.js';
 import { parse } from './grammar/generated/parser.js';
 import { isInteger } from './numbers.js';
 import { operandKinds } from './signatures.js';
+import { parseUse } from './type-ref.js';
 import { byteString, tokenize, words } from './words.js';
 
 export type ReadFile = (path: string) => Uint8Array | null;
@@ -198,7 +199,7 @@ export function expand(path: string, {
         if (close === end) report(line, 'define with no end');
         if (tokens.length < 2) report(line, 'define <name> [<param> ...], then lines, then end');
         else if (findCommand(argument) || reservedCommands.includes(argument) || directives.has(argument) ||
-            argument === 'c3d' || (expandDirectives && argument === 'import')) {
+            argument === 'c3d' || (expandDirectives && (argument === 'import' || argument === 'use'))) {
           report(line, `define: '${argument}' is a command already`);
         } else if (defines.has(argument)) report(line, `define: '${argument}' is defined already`);
         else if (!plainName.test(argument)) report(line, `define: '${argument}' is not a plain name (letters, digits, _)`);
@@ -224,6 +225,12 @@ export function expand(path: string, {
         } else lines.push({ file: line.file, line: line.line, words: tokens, ...(preserveText && { text }) });
       } else if (expandDirectives && first === 'at' && tokens[2] === 'import') {
         report(line, 'at cannot execute import');
+      } else if (expandDirectives && first === 'use') {
+        const parsed = parseUse(tokens);
+        if (typeof parsed === 'string') report(line, parsed);
+        else lines.push({ file: line.file, line: line.line, words: tokens, ...(preserveText && { text }) });
+      } else if (expandDirectives && first === 'at' && tokens[2] === 'use') {
+        report(line, 'at cannot execute use');
       } else if (defines.has(first)) {
         const definition = defines.get(first)!;
         const count = definition.parameters.length;

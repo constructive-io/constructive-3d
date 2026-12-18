@@ -5,7 +5,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-const filter = 'add /geo/filter geo:point-filter';
+const filter = 'add /geo/filter pointFilter';
 const points = (input: unknown) => 'set points ' + JSON.stringify(input);
 const obstacle = (input: unknown) => 'set obstacle ' + JSON.stringify(input);
 const compile = (...lines: string[]) => value(compileScene({ path: 'point-filter.c3d', text: lines.join('\n') }));
@@ -98,11 +98,11 @@ test.each([
 
 test('wires an offset curve into the filter and survivors into copy', () => {
   const scene = compile(
-    'add /geo/road geo:offset', 'set curve {"kind":"curve","vertices":[[0,0,0],[4,0,0]]}', 'set distance 0',
+    'add /geo/road offset', 'set curve {"kind":"curve","vertices":[[0,0,0],[4,0,0]]}', 'set distance 0',
     filter, points([[2, 0, 0], [2, 0, 2]]), 'set clearance 1',
     obstacle({ kind: 'curve', vertices: [[0, 0, 2], [4, 0, 2]] }),
     'connect /geo/road/curve /geo/filter/obstacle',
-    'add /geo/box geo:box', 'add /geo/copy geo:copy',
+    'add /geo/box box', 'add /geo/copy copy',
     'connect /geo/box/geometry /geo/copy/geometry', 'connect /geo/filter/points /geo/copy/points',
   );
   const frame = evaluateFrame(scene, 0);

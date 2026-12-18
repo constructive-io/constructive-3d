@@ -106,14 +106,14 @@ test('--use adds a project\'s own asset package, serves it to the browser, and l
   const url = await serve('--use', module);
   const scene = await (await fetch(url + 'scene.json')).json();
   expect(scene).toMatchObject({ use: ['/use/0.mjs?v=1'], graph: { context: 'constructive-3d' } });
-  expect(JSON.stringify(scene.graph)).toContain('geo:crate');
+  expect(JSON.stringify(scene.graph)).toContain('own::crate');
   expect(await (await fetch(url + 'use/0.mjs?v=1')).text()).toBe(text);
   expect((await fetch(url + 'use/1.mjs')).status).toBe(404);
   // Saved with its node under another name, the scene no longer compiles: the package was read again.
-  writeFileSync(module, text.replace("type: 'geo:crate'", "type: 'geo:chest'"));
+  writeFileSync(module, text.replace("type: 'own::crate'", "type: 'own::chest'"));
   utimesSync(module, new Date(), new Date(Date.now() + 5000));
   const again = await (await fetch(url + 'scene.json')).json();
-  expect(JSON.stringify(again.diagnostics)).toContain('Unknown node type in /geo: geo:crate');
+  expect(JSON.stringify(again.diagnostics)).toContain('Unknown node type in /geo: crate');
   // A package that cannot be read is told in the picture's place, and read again once it is mended.
   writeFileSync(module, 'export default function (');
   utimesSync(module, new Date(), new Date(Date.now() + 9000));
@@ -126,34 +126,34 @@ test('--use adds a project\'s own asset package, serves it to the browser, and l
 
 test('compiles a streamed scene with host builder definitions and serves the browser module', async () => {
   const plugin = join(directory, 'builders.mjs');
-  const module = "export default [{ type: 'geo:buildings', props: [{ name: 'height', type: 'number' }], build() {} }];";
+  const module = "export default [{ type: 'own::buildings', props: [{ name: 'height', type: 'number' }], build() {} }];";
   writeFileSync(plugin, module);
   writeFileSync(join(directory, 'orbit.c3d'), [
-    'add /geo/parcels source:tiles',
+    'add /geo/parcels tileSource',
     'set config {"kind":"ogc-features","url":"https://example.com/acme/items","bounds":[-76,39,-74,41],"origin":{"lat":40,"lon":-75,"elevation":0}}',
-    'add /geo/buildings geo:buildings', 'set height 10',
+    'add /geo/buildings buildings', 'set height 10',
     'connect /geo/parcels/source /geo/buildings/source',
   ].join('\n'));
   const url = await serve('--builders', plugin);
   const scene = await (await fetch(url + 'scene.json')).json();
   expect(scene).toMatchObject({ builders: '/tile-builders.mjs', graph: { context: 'constructive-3d' } });
-  expect(JSON.stringify(scene.graph)).toContain('source:tiles');
+  expect(JSON.stringify(scene.graph)).toContain('c3d::tileSource');
   expect(await (await fetch(url + 'tile-builders.mjs')).text()).toBe(module);
   expect(await stop()).toBe(0);
 });
 
 test('serves both named source edges for a --builders registration', async () => {
   const plugin = join(directory, 'builders.mjs');
-  const module = "export default [{ type: 'geo:buildings', sourcePorts: ['streets'], build() {} }];";
+  const module = "export default [{ type: 'own::buildings', sourcePorts: ['streets'], build() {} }];";
   writeFileSync(plugin, module);
   const source = (name: string) => [
-    'add /geo/' + name + ' source:tiles',
+    'add /geo/' + name + ' tileSource',
     'set config ' + JSON.stringify({ kind: 'ogc-features', url: 'https://example.com/acme/' + name,
       bounds: [-76, 39, -74, 41], origin: { lat: 40, lon: -75, elevation: 0 } }),
   ];
   writeFileSync(join(directory, 'orbit.c3d'), [
     ...source('footprints'), ...source('streets'),
-    'add /geo/buildings geo:buildings',
+    'add /geo/buildings buildings',
     'connect /geo/footprints/source /geo/buildings/source',
     'connect /geo/streets/source /geo/buildings/streets',
   ].join('\n'));
@@ -289,10 +289,10 @@ test('serves only referenced textures, including timed assets, and refreshes the
 
 test('serves declared projector images, byte ranges of MP4s, and only named sequence frames', async () => {
   writeFileSync(join(directory, 'orbit.c3d'), [
-    'add /img/still img:image', 'set asset still.png',
-    'add /img/clip img:video', 'set asset clip.mp4',
-    'add /img/slides img:sequence', 'set asset "slide-##.png"', 'set first 8', 'set count 2',
-    'add /obj/projector obj:projector', 'connect /img/clip/media /obj/projector/source',
+    'add /img/still image', 'set asset still.png',
+    'add /img/clip video', 'set asset clip.mp4',
+    'add /img/slides sequence', 'set asset "slide-##.png"', 'set first 8', 'set count 2',
+    'add /obj/projector projector', 'connect /img/clip/media /obj/projector/source',
   ].join('\n'));
   for (const name of ['still.png', 'clip.mp4', 'private.mp4', 'slide-08.png', 'slide-09.png', 'slide-10.png']) {
     writeFileSync(join(directory, name), name);
@@ -313,7 +313,7 @@ test('serves declared projector images, byte ranges of MP4s, and only named sequ
 });
 
 test('streams an MP4 byte range beyond the 2 GiB Buffer limit', async () => {
-  writeFileSync(join(directory, 'orbit.c3d'), 'add /img/clip img:video\nset asset large.mp4\n');
+  writeFileSync(join(directory, 'orbit.c3d'), 'add /img/clip video\nset asset large.mp4\n');
   const start = 2 ** 31;
   const file = openSync(join(directory, 'large.mp4'), 'w');
   try {
@@ -339,13 +339,13 @@ test('serves rebased storey and roof textures from imported geometry', async () 
   writeFileSync(join(directory, 'orbit.c3d'), 'import parts/building.c3d as hall');
   writeFileSync(join(parts, 'building.c3d'), 'include details/geometry');
   writeFileSync(join(assets, 'geometry'), [
-    'add /geo/hall geo:stack',
+    'add /geo/hall stack',
     'set footprint [[0,0],[4,0],[4,4],[0,4]]',
     'set storeys [{"height":4,"material":"wall.png"},{"height":3,"material":"builtin:brick"},{"height":2,"material":"https://example.test/wall.png"}]',
     'set roof "cap tile.png"',
     'add geo',
     'connect /geo/hall/geometry /obj/geo1/geometry',
-    'add /geo/annex geo:extrude',
+    'add /geo/annex extrude',
     'set footprint [[0,0],[2,0],[2,2],[0,2]]',
     'set /geo/annex/roof annex.png',
     'add geo',

@@ -118,7 +118,7 @@ export class Heightfield {
     return [this.x[index % this.x.length], this.heights[index], this.z[Math.floor(index / this.x.length)]];
   }
 
-  /** An indexed geo:mesh descriptor; one planar UV pair per vertex keeps it indexed. */
+  /** An indexed mesh descriptor; one planar UV pair per vertex keeps it indexed. */
   mesh() {
     const [left, top, right, bottom] = this.window;
     const width = right - left + 1;

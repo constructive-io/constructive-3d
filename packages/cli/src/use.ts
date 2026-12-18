@@ -6,11 +6,14 @@ import type { ExtensionContextDefinition } from '@constructive-3d/core';
 
 import { withUsed } from './used.js';
 
+/** Loads a host's own packages, each a module file the person running the tool named with `--use`. A scene never names one. */
 type Contexts = readonly ExtensionContextDefinition[];
 
 /** A project's packages, as `--use <module.mjs>` named them. `refresh` loads again any whose file has changed. */
 export interface Used {
   readonly paths: readonly string[];
+  /** The modules as they are now, for `hostLibraries`. */
+  readonly modules: readonly unknown[];
   /** A number that changes whenever a package is loaded again. */
   readonly version: number;
   contexts(base: Contexts): Contexts;
@@ -32,5 +35,5 @@ export async function loadUsed(given: readonly string[] = []): Promise<Used> {
     }
   };
   await refresh();
-  return { paths, get version() { return version; }, contexts: base => withUsed(base, modules, paths), refresh };
+  return { paths, modules, get version() { return version; }, contexts: base => withUsed(base, modules, paths), refresh };
 }

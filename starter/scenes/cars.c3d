@@ -15,7 +15,7 @@ camera lookat 1.3 0.7 0
 fovy 33
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -24,7 +24,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/taxi geo:car
+add /geo/taxi car
 set kind taxi
 set glass clear
 set people 3
@@ -41,7 +41,7 @@ diffuse 1 1 1 0.25
 roughness 0.2
 connect /geo/taxi/glass /obj/taxi-glass/geometry
 
-add /geo/lowrider geo:car
+add /geo/lowrider car
 set kind lowrider
 set glass clear
 add geo
@@ -57,7 +57,7 @@ diffuse 1 1 1 0.25
 roughness 0.2
 connect /geo/lowrider/glass /obj/lowrider-glass/geometry
 
-add /geo/convertible geo:car
+add /geo/convertible car
 set kind convertible
 set people 2
 add geo
@@ -73,7 +73,7 @@ diffuse 1 1 1 0.25
 roughness 0.2
 connect /geo/convertible/glass /obj/convertible-glass/geometry
 
-add /geo/bike geo:motorcycle
+add /geo/bike motorcycle
 set kind cruiser
 add geo
 name bike
@@ -81,7 +81,7 @@ position 7.1 0 0
 rotate -38 0 1 0
 connect /geo/bike/geometry /obj/bike/geometry
 
-add /geo/pickup geo:car
+add /geo/pickup car
 set kind pickup
 set glass clear
 set color "#2d473a"

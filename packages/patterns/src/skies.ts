@@ -4,7 +4,7 @@ const number = (value: number): string => String(+value.toFixed(6));
 
 /**
  * A sky written out as the scene lines that make it: `world` settings for the sun, the light of the sky and the
- * air, then a `geo:clouds` node and an object for each layer of cloud. It is a whole file, to be included.
+ * air, then a `clouds` node and an object for each layer of cloud. It is a whole file, to be included.
  */
 export function skyScene(name: string, sky: SkyDefinition): string {
   const { sun = 1, light = 1, haze, clouds = [] } = sky;
@@ -22,7 +22,7 @@ world haze color ${(haze?.color ?? [1, 1, 1]).map(number).join(' ')}
   clouds.forEach((layer, index) => {
     const { kind, colors, ...settings } = layer, node = clouds.length > 1 ? `sky-${name}-${index + 1}` : `sky-${name}`;
     text += `
-add /geo/${node} geo:clouds
+add /geo/${node} clouds
 set kind ${kind}
 ${Object.entries(settings).map(([key, value]) => `set ${key} ${number(value as number)}\n`).join('')}${colors ? `set colors ${JSON.stringify(colors)}\n` : ''}add geo
 name ${node}

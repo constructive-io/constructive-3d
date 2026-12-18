@@ -159,22 +159,22 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-test('saved geo:terraform edits feed the rendered mesh, sample, and draped feature', () => {
+test('saved terraform edits feed the rendered mesh, sample, and draped feature', () => {
   const scene = value(compileScene({ path: 'terraform', text: [
-    'add /geo/base geo:heightfield',
+    'add /geo/base heightfield',
     'set grid ' + JSON.stringify(grid),
-    'add /geo/sculpt geo:terraform',
+    'add /geo/sculpt terraform',
     'set edits [{"op":"raise","x":1,"z":1,"radius":0.5,"strength":4}]',
     'connect /geo/base/heightfield /geo/sculpt/grid',
-    'add /geo/passthrough geo:terraform',
+    'add /geo/passthrough terraform',
     'connect /geo/sculpt/grid /geo/passthrough/grid',
-    'add /geo/terrain geo:heightfield',
+    'add /geo/terrain heightfield',
     'connect /geo/passthrough/grid /geo/terrain/grid',
-    'add /geo/sample geo:height-sample',
+    'add /geo/sample heightSample',
     'set x 1',
     'set z 1',
     'connect /geo/terrain/heightfield /geo/sample/heightfield',
-    'add /geo/track geo:drape',
+    'add /geo/track drape',
     'set feature {"kind":"point","position":[1,100,1]}',
     'connect /geo/terrain/heightfield /geo/track/heightfield',
     'add geo',

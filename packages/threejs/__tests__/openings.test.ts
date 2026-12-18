@@ -43,11 +43,11 @@ function value<T>(result: Result<T>): T {
 
 test.each(['cut', 'inset'])('renders automatic and explicit openings together in %s mode', mode => {
   const text = [
-    'add /geo/wall geo:extrude', 'set footprint [[-3,-0.3],[3,-0.3],[3,0.3],[-3,0.3]]', 'set height 3',
-    'add /geo/manual geo:box', 'set width 0.8', 'set height 1.2', 'set depth 1.2',
-    'add /geo/move geo:transform', 'connect /geo/manual/geometry /geo/move/geometry',
+    'add /geo/wall extrude', 'set footprint [[-3,-0.3],[3,-0.3],[3,0.3],[-3,0.3]]', 'set height 3',
+    'add /geo/manual box', 'set width 0.8', 'set height 1.2', 'set depth 1.2',
+    'add /geo/move transform', 'connect /geo/manual/geometry /geo/move/geometry',
     'expr /geo/move/tx "-2.2"', 'expr /geo/move/ty "1.55"',
-    'add /geo/windows geo:openings', 'set spacing 8', 'set margin 0.5', `set mode ${mode}`,
+    'add /geo/windows openings', 'set spacing 8', 'set margin 0.5', `set mode ${mode}`,
     'connect /geo/wall/geometry /geo/windows/base', 'connect /geo/move/geometry /geo/windows/cutters',
     'add geo', 'name building', 'connect /geo/windows/geometry /obj/building/geometry',
   ].join('\n');
@@ -69,9 +69,9 @@ test.each(['cut', 'inset'])('renders automatic and explicit openings together in
 
 test('cuts both storeys of a setback stack and keeps its bottom and intact walls', () => {
   const text = [
-    'add /geo/mass geo:stack', 'set footprint [[-3,-0.6],[3,-0.6],[3,0.6],[-3,0.6]]',
+    'add /geo/mass stack', 'set footprint [[-3,-0.6],[3,-0.6],[3,0.6],[-3,0.6]]',
     'set storeys [{"height":3},{"height":3,"inset":0.15}]',
-    'add /geo/windows geo:openings', 'set floors 2', 'set spacing 8', 'set margin 0.5',
+    'add /geo/windows openings', 'set floors 2', 'set spacing 8', 'set margin 0.5',
     'connect /geo/mass/geometry /geo/windows/base',
     'add geo', 'name building', 'connect /geo/windows/geometry /obj/building/geometry',
   ].join('\n');

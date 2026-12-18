@@ -29,7 +29,7 @@ const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
 const fastbackColors = { trimColor: '#191a1c', vinylColor: '#22252d', hubColor: '#626268', tailColor: '#ed4034', lightColor: '#fff8e6' };
 
-/** The vehicles `geo:car` knows by name. Each is its numbers, its choices and its colours: change any of them and it is another car. */
+/** The vehicles `car` knows by name. Each is its numbers, its choices and its colours: change any of them and it is another car. */
 export const carKinds: PartKinds = {
   sedan: { about: 'A saloon car of four doors: a bonnet, a cabin and a boot, chrome bumpers and a grille between its lamps.', numbers: saloon },
   taxi: {
@@ -104,7 +104,7 @@ export const carPaints: readonly string[] = ['#b9bcc0', '#e6e6e3', '#1d1e21', '#
 
 
 export const motorcycleChoices = { wheels: ['wire', 'steel', 'mag', 'whitewall', 'turbine'], livery: ['pinstripe', 'none'] } as const;
-/** The motorcycles `geo:motorcycle` knows by name. */
+/** The motorcycles `motorcycle` knows by name. */
 export const motorcycleKinds: PartKinds = {
   cruiser: {
     about: 'A cruiser: a raked fork, a tank and a low seat over the engine, chrome pipes along each side.',
@@ -164,7 +164,7 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
 }
 
 /**
- * `geo:car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
+ * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
 export function carParts(props: Props, node: string): { geometry: Made; glass: Made } {
@@ -225,7 +225,7 @@ export function carParts(props: Props, node: string): { geometry: Made; glass: M
   });
 }
 
-/** `geo:motorcycle`: a motorcycle of a kind, standing on its wheels about the origin, its front toward +x. */
+/** `motorcycle`: a motorcycle of a kind, standing on its wheels about the origin, its front toward +x. */
 export function motorcycleMesh(props: Props, node: string): Made {
   const { read, tone, pick, invalid } = setUp(props, node, motorcycleKinds, motorcycleColors);
   const wheelbase = read('wheelbase', 1, 2.6), wheel = read('wheel', 0.2, 0.5), seat = read('seat', 0.4, 1.2);

@@ -55,8 +55,8 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
   const panels = row({ detail: 'panels', kinds: ['edwardian'], variety: 3, count: 9 });
   expect(panels.geometry.geometries.map(one => [one.kind, one.levels, one.geometry!.indices.length < 1500])).toEqual(Array(3).fill(['instances', undefined, true]));
   expect(row({ detail: 'mass', count: 3 }).glass.geometries).toEqual([]);
-  // Each building is a `geo:building` of one of the kinds, as wide as its lot less the gap.
-  const node = buildingNodeTypes().find(one => one.type === 'geo:building')!;
+  // Each building is a `building` of one of the kinds, as wide as its lot less the gap.
+  const node = buildingNodeTypes().find(one => one.type === 'c3d::building')!;
   const alone = node.evaluate!({ path: '/geo/row', props: { kind: 'edwardian', seed: 1 * 131 + 1, width: 7.7, depth: 14, detail: 'panels', surfaces: 'mesh', instances: 'off', fronts: 'facing' }, inputs: {} } as never) as unknown as { geometry: Mesh };
   expect(panels.geometry.geometries.some(one => one.geometry!.positions.length === alone.geometry.positions.length && one.geometry!.positions.every((v, i) => v === alone.geometry.positions[i]))).toBe(true);
   // What is set for the row is set for every building of it.
@@ -90,17 +90,17 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
 test('in a scene, and what is wrong is said', () => {
   const scene = value(evaluateFrame(value(compileScene({
     path: '/s/s.c3d',
-    text: 'add /geo/row geo:row\nset points [[0,0,0],{"position":[20,0,0],"side":[1,0,0]}]\nset kinds ["victorian","queenanne"]\nadd geo\nname row\nconnect /geo/row/geometry /obj/row/geometry\nadd geo\nname glass\nconnect /geo/row/glass /obj/glass/geometry',
+    text: 'add /geo/row buildingRow\nset points [[0,0,0],{"position":[20,0,0],"side":[1,0,0]}]\nset kinds ["victorian","queenanne"]\nadd geo\nname row\nconnect /geo/row/geometry /obj/row/geometry\nadd geo\nname glass\nconnect /geo/row/glass /obj/glass/geometry',
   }, { contexts: buildings() })), 0));
   expect(scene.objects.map(object => object.path)).toEqual(expect.arrayContaining(['/obj/row', '/obj/glass']));
-  const node = buildingNodeTypes().find(one => one.type === 'geo:row')!;
+  const node = buildingNodeTypes().find(one => one.type === 'c3d::buildingRow')!;
   expect(node.props!.filter(prop => prop.type === 'number' && prop.name !== 'floors').map(prop => prop.name)).toEqual(Object.keys(rowDefaults));
   expect(Object.keys(rowNotes)).toEqual(Object.keys(rowDefaults));
   expect(rowMost).toBeGreaterThanOrEqual(32);
-  expect(refused('add /geo/row geo:row\nset kinds ["castle"]')).toMatch(/^\/geo\/row: kinds must be a list of kinds of building: italianate, /);
-  expect(refused('add /geo/row geo:row\nset variety 0')).toBe('/geo/row: variety must be a whole number from 1 to 32');
-  expect(refused('add /geo/row geo:row\nset detail "auto"')).toBe('/geo/row: detail must be one of lod, full, panels, mass');
-  expect(refused('add /geo/row geo:row\nset near 500')).toBe('/geo/row: far must be more than near');
-  expect(refused('add /geo/row geo:row\nset points [[0,0]]')).toBe('/geo/row: points[0] must be a place: three numbers, or an object with a position');
-  expect(refused('add /geo/row geo:row\nset points [{"position":[0,0,0],"side":[0,1,0]}]')).toBe('/geo/row: points[0].side must be a direction along the ground');
+  expect(refused('add /geo/row buildingRow\nset kinds ["castle"]')).toMatch(/^\/geo\/row: kinds must be a list of kinds of building: italianate, /);
+  expect(refused('add /geo/row buildingRow\nset variety 0')).toBe('/geo/row: variety must be a whole number from 1 to 32');
+  expect(refused('add /geo/row buildingRow\nset detail "auto"')).toBe('/geo/row: detail must be one of lod, full, panels, mass');
+  expect(refused('add /geo/row buildingRow\nset near 500')).toBe('/geo/row: far must be more than near');
+  expect(refused('add /geo/row buildingRow\nset points [[0,0]]')).toBe('/geo/row: points[0] must be a place: three numbers, or an object with a position');
+  expect(refused('add /geo/row buildingRow\nset points [{"position":[0,0,0],"side":[0,1,0]}]')).toBe('/geo/row: points[0].side must be a direction along the ground');
 });

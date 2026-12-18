@@ -1,4 +1,4 @@
-import { assets } from '@constructive-3d/assets';
+import { hostLibraries } from '@constructive-3d/assets';
 import { createBlockRegistry } from '@constructive-3d/react';
 import { type BlockProps, composeRegistry, DocumentRenderer } from 'blocks-renderer';
 import type { UIDocument } from 'blocks-schema';
@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client';
 
 import { addStyle, onSceneChange } from './shared';
 
-type Payload = { document: UIDocument } | { diagnostics: { message: string; source?: { file: string; line: number } }[] };
+type Payload = { document: UIDocument; use?: string[] } | { diagnostics: { message: string; source?: { file: string; line: number } }[] };
 
 addStyle(`
   .page { display: grid; grid-template-rows: auto 1fr; height: 100%; }
@@ -35,18 +35,32 @@ function Page({ props, children }: BlockProps) {
   );
 }
 
-const registry = composeRegistry({ 'constructive-3d:Page': Page }, texRegistry, createBlockRegistry({ contexts: assets() }));
+/** The blocks, with the host's own packages (`--use`) laid over the default libraries as every other host lays them. */
+const registryFor = (modules: readonly unknown[], names: readonly string[]) =>
+  composeRegistry({ 'constructive-3d:Page': Page }, texRegistry, createBlockRegistry(hostLibraries({ modules, moduleNames: names })));
+type Shown = { payload: Payload; registry?: ReturnType<typeof registryFor>; failure?: string };
 
 function View() {
-  const [payload, setPayload] = useState<Payload>();
+  const [shown, setShown] = useState<Shown>();
   const [revision, setRevision] = useState(0);
   useEffect(() => onSceneChange(() => setRevision(next => next + 1)), []);
   useEffect(() => {
     let active = true;
-    fetch('/document.json').then(response => response.json()).then(next => { if (active) setPayload(next); });
+    fetch('/document.json').then(response => response.json()).then(async (payload: Payload) => {
+      const use = 'document' in payload ? payload.use ?? [] : [];
+      let next: Shown;
+      try {
+        next = { payload, registry: registryFor(await Promise.all(use.map(address => import(/* @vite-ignore */ address))), use) };
+      } catch (error) {
+        next = { payload, failure: error instanceof Error ? error.message : String(error) };
+      }
+      if (active) setShown(next);
+    });
     return () => { active = false; };
   }, [revision]);
-  if (!payload) return null;
+  if (!shown) return null;
+  const { payload, registry, failure } = shown;
+  if (failure) return <pre role="alert" className="constructive-3d-diagnostics">{failure}</pre>;
   if ('diagnostics' in payload) {
     return (
       <pre role="alert" className="constructive-3d-diagnostics">

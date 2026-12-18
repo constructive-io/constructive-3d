@@ -657,7 +657,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       continue;
     }
     const part = parts[name] as Record<string, ContextValue> | undefined;
-    if (at.outline && !(part?.type === 'geo:roof' && detail === 'full' && sz <= 1e-9)) {
+    if (at.outline && !(part?.type === 'c3d::roof' && detail === 'full' && sz <= 1e-9)) {
       // A shape with an outline and no roof to put on it: the outline itself, flat, or standing as a solid.
       const given = part?.color ?? colors[name];
       let tone = tones.get(name);
@@ -686,7 +686,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     if (part && detail !== 'full') {
       // Without its part a piece is a flat panel in the part's main colour: glass for a window, the leaf for a door.
       // Steps stand in front of a wall, so without them their piece is that wall.
-      const flat = part.type === 'geo:window' ? part.glassColor ?? '#27384a' : part.type === 'geo:stairs' ? part.wallColor ?? colors[name] : part.color ?? colors[name];
+      const flat = part.type === 'c3d::window' ? part.glassColor ?? '#27384a' : part.type === 'c3d::stairs' ? part.wallColor ?? colors[name] : part.color ?? colors[name];
       if (flat !== undefined && !tones.has(name)) tones.set(name, linear(flat, `parts.${name}`, invalid));
     } else if (part && (sx < 0.3 || sy < 0.3) && roomy.includes(part.type as string)) {
       // Too small a piece for its part, as on a lot the kind was not written for: a plain panel in the wall's colour.
@@ -695,14 +695,14 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     } else if (part) {
       // A part is made to the piece's size, once for each size, and set in the piece's own frame.
       const { type, ...own } = part;
-      const size: Record<string, number> = type === 'geo:roof' || type === 'geo:chimney' ? { width: sx, depth: sy } : { width: sx, height: sy };
+      const size: Record<string, number> = type === 'c3d::roof' || type === 'c3d::chimney' ? { width: sx, depth: sy } : { width: sx, height: sy };
       // Siding keeps its boards in line from piece to piece by knowing how high the piece stands.
-      if (type === 'geo:siding') size.offset = at.origin[1];
+      if (type === 'c3d::siding') size.offset = at.origin[1];
       // A roof over a shape with an outline is made to the outline.
-      const over = type === 'geo:roof' && at.outline ? { footprint: (at.holes?.length ? [at.outline, ...at.holes] : at.outline) as unknown as ContextValue } : undefined;
+      const over = type === 'c3d::roof' && at.outline ? { footprint: (at.holes?.length ? [at.outline, ...at.holes] : at.outline) as unknown as ContextValue } : undefined;
       const made = JSON.stringify([name, sx.toFixed(4), sy.toFixed(4), size.offset?.toFixed(4), over?.footprint]);
       let mesh = built.get(made);
-      if (!mesh) built.set(made, mesh = partMakers[type as string]({ ...(type === 'geo:siding' && { surface: surfaces }), ...own, ...size, ...over }, `${path}/parts/${name}`));
+      if (!mesh) built.set(made, mesh = partMakers[type as string]({ ...(type === 'c3d::siding' && { surface: surfaces }), ...own, ...size, ...over }, `${path}/parts/${name}`));
       if (mesh.image && mesh.uvs) {
         let group = imaged.get(mesh.image);
         if (!group) imaged.set(mesh.image, group = { positions: [], normals: [], colors: [], uvs: [], indices: [] });
@@ -755,7 +755,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     }
     let tone = tones.get(name);
     if (!tone) tones.set(name, tone = colors[name] === undefined ? shadeOf(name) : linear(colors[name], 'colors.' + name, invalid));
-    const glass = glazing.includes(name) || (part !== undefined && part.type === 'geo:window');
+    const glass = glazing.includes(name) || (part !== undefined && part.type === 'c3d::window');
     if (sz <= 1e-9) quad(at.origin, scaled(at.x, sx), scaled(at.y, sy), at.z, tone, glass);
     else if (at.slope) {
       // A solid with a tilted top: its sides are upright still, cut off at the top's height at each corner.
@@ -867,9 +867,9 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
 
 const results = new Map<string, ContextValues>();
 /** Parts that stand in front of a wall or above it: they have no flat stand-in, so lighter levels leave them out. */
-const standing = ['geo:portico', 'geo:chimney', 'geo:column', 'geo:balustrade', 'geo:bracket', 'geo:pediment', 'geo:turret'];
+const standing = ['c3d::portico', 'c3d::chimney', 'c3d::column', 'c3d::balustrade', 'c3d::bracket', 'c3d::pediment', 'c3d::turret'];
 /** Parts that need room: in a piece under 0.3 either way they are a plain panel. */
-const roomy = ['geo:window', 'geo:door', 'geo:stairs', 'geo:deck', 'geo:portico', 'geo:roof', 'geo:chimney', 'geo:turret', 'geo:storefront'];
+const roomy = ['c3d::window', 'c3d::door', 'c3d::stairs', 'c3d::deck', 'c3d::portico', 'c3d::roof', 'c3d::chimney', 'c3d::turret', 'c3d::storefront'];
 
 /** One building of a kind. The seed picks every number given as a range, the colours, and between alternative rules. */
 export function evaluateBuilding({ path, props }: { path: string; props: ContextValues }, kinds: Readonly<Record<string, BuildingKind>> = buildingKinds): ContextValues {

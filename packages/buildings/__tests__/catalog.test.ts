@@ -51,7 +51,7 @@ test('every kind is described: what it is, each number, each paint by name', () 
 });
 
 test('every part node is in the catalogue with the numbers, choices and colours the node takes', () => {
-  const nodes = buildingNodeTypes().filter(node => node.type !== 'geo:building' && node.type !== 'geo:grammar' && node.type !== 'geo:row' && node.type !== 'geo:lit' && node.type !== 'geo:blocks');
+  const nodes = buildingNodeTypes().filter(node => node.type !== 'c3d::building' && node.type !== 'c3d::buildingGrammar' && node.type !== 'c3d::buildingRow' && node.type !== 'c3d::windowLighting' && node.type !== 'c3d::cityBlocks');
   expect(catalog.parts.map(part => part.type).sort()).toEqual(nodes.map(node => node.type).sort());
   for (const part of catalog.parts) {
     const node = nodes.find(one => one.type === part.type)!, props = node.props ?? [];
@@ -71,7 +71,7 @@ test('every picture is a scene that builds, with one thing for each label', () =
   expect(new Set(pictures.map(picture => picture.name)).size).toBe(pictures.length);
   for (const picture of pictures) {
     const frame = value(evaluateFrame(value(compileScene({ path: picture.name + '.c3d', text: picture.scene }, { contexts })), 0));
-    const shown = frame.contexts.geo.filter(entry => entry.type !== 'geo:box');
+    const shown = frame.contexts.geo.filter(entry => entry.type !== 'c3d::box');
     expect(shown).toHaveLength(picture.labels.length);
     // A building or a part is a mesh; a row is a list of them, each drawn at its lots.
     for (const entry of shown) expect(((entry.outputs.geometry as unknown as { indices?: number[]; geometries?: unknown[] }).indices ?? (entry.outputs.geometry as unknown as { geometries: unknown[] }).geometries).length).toBeGreaterThan(0);
@@ -82,7 +82,7 @@ test('every picture is a scene that builds, with one thing for each label', () =
 });
 
 test('a row is in the catalogue with every setting its node takes', () => {
-  const node = buildingNodeTypes().find(one => one.type === 'geo:row')!;
+  const node = buildingNodeTypes().find(one => one.type === 'c3d::buildingRow')!;
   const named = catalog.row.settings.flatMap(setting => setting.name.split('`, `'));
   expect(named.sort()).toEqual(node.props!.map(prop => prop.name).sort());
   expect(catalog.row.settings.filter(setting => setting.note.length < 20).map(setting => setting.name)).toEqual([]);
@@ -101,7 +101,7 @@ test('every picture the page shows is there', () => {
 
 test('every paint of every kind can be named, and a paint changes only the colours', () => {
   const build = (kind: string, more = '') => {
-    const frame = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: `add /geo/b geo:building\nset kind ${kind}\nset seed 3\n${more}` }, { contexts })), 0));
+    const frame = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: `add /geo/b building\nset kind ${kind}\nset seed 3\n${more}` }, { contexts })), 0));
     return frame.contexts.geo[0].outputs.geometry as unknown as { positions: number[]; colors: number[] };
   };
   for (const kind of catalog.kinds) {
@@ -115,6 +115,6 @@ test('every paint of every kind can be named, and a paint changes only the colou
     expect(looks.size).toBe(kind.paints.length);
     expect(looks.has(plain.colors.slice(0, 3000).join())).toBe(true);
   }
-  const wrong = evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/b geo:building\nset kind georgian\nset paint "teal"' }, { contexts })), 0);
+  const wrong = evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/b building\nset kind georgian\nset paint "teal"' }, { contexts })), 0);
   expect('diagnostics' in wrong && wrong.diagnostics[0].message).toContain('paint must be one of bottle, navy, oxblood, buff');
 });

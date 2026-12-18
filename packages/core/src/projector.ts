@@ -74,7 +74,7 @@ export function evaluateProjector(path: string, props: ContextValues, inputs: Co
 }
 
 export function frameProjectors(snapshot: FrameSnapshot): readonly ProjectorSnapshot[] {
-  return (snapshot.contexts?.obj ?? []).filter(node => node.type === 'obj:projector')
+  return (snapshot.contexts?.obj ?? []).filter(node => node.type === 'c3d::projector')
     .map(node => node.outputs.projector as unknown as ProjectorSnapshot);
 }
 

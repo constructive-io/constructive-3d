@@ -8,15 +8,15 @@ This page is written by `packages/vehicles/scripts/catalog.mts` from the package
 scene units, which are metres. A vehicle stands on the ground about the origin with its front toward +x.
 
 - [A car in three lines](#a-car-in-three-lines)
-- [On the road](#on-the-road): [`geo:car`](#geocar), [`geo:motorcycle`](#geomotorcycle)
-- [On rails](#on-rails): [`geo:tram`](#geotram)
+- [On the road](#on-the-road): [`c3d::car`](#c3dcar), [`c3d::motorcycle`](#c3dmotorcycle)
+- [On rails](#on-rails): [`c3d::tram`](#c3dtram)
 - [People aboard](#people-aboard)
 - [A kind of your own](#a-kind-of-your-own)
 - [In a street](#in-a-street)
 
 ## A car in three lines
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     add geo
     name cab
@@ -24,7 +24,7 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 
 A kind is a whole vehicle. Anything about it can then be changed by name:
 
-    add /geo/mine geo:car
+    add /geo/mine car
     set kind sedan
     set livery stripes
     set wheels wire
@@ -38,7 +38,7 @@ As it comes a car's glass is tinted and part of its `geometry`, and a closed car
 `set glass clear` the seats are drawn and the windows are the `glass` output, a mesh of their own in `clearColor`.
 Connect it to an object that is partly solid to see through them:
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     set glass clear
     add geo
@@ -54,7 +54,7 @@ The pictures of the kinds below are made this way.
 
 ## On the road
 
-### `geo:car`
+### `c3d::car`
 
 ![sedan, taxi, hatchback](../gallery/catalog/vehicles/car.jpg)
 
@@ -101,7 +101,7 @@ Colours: `color` #6f8291, `bandColor` #3d4852, `trimColor` #2b2e33, `chromeColor
 
 Besides `geometry` it gives `glass`: With `glass clear`: its windows, as a mesh of their own, for a scene to draw so that the seats show through.
 
-### `geo:motorcycle`
+### `c3d::motorcycle`
 
 ![cruiser, chopper, standard](../gallery/catalog/vehicles/motorcycle.jpg)
 
@@ -123,7 +123,7 @@ Colours: `color` #1f4f8a, `bandColor` #d2a03a, `trimColor` #232428, `chromeColor
 
 ## On rails
 
-### `geo:tram`
+### `c3d::tram`
 
 ![cablecar](../gallery/catalog/vehicles/tram.jpg)
 
@@ -147,9 +147,9 @@ Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor`
 
 ## People aboard
 
-`people` on `geo:car` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. `seed` says who they are. They are `geo:person`s from `@constructive-3d/people`, part of the car's own mesh, and they are made only where they show: in an open car, or with `glass clear`.
+`people` on `car` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. `seed` says who they are. They are `person`s from `@constructive-3d/people`, part of the car's own mesh, and they are made only where they show: in an open car, or with `glass clear`.
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     set glass clear
     set people 3
@@ -159,7 +159,7 @@ Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor`
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
 
-    add /geo/mine geo:car
+    add /geo/mine car
     set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

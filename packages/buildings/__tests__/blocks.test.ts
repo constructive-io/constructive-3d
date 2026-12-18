@@ -18,7 +18,7 @@ const triangles = (mesh: Mesh): number => mesh.indices.length / 3;
 
 test('every setting has a note, the node takes them all, and the kinds it uses are kinds of building', () => {
   expect(Object.keys(blockNotes).sort()).toEqual(Object.keys(blockDefaults).sort());
-  const node = buildingNodeTypes().find(one => one.type === 'geo:blocks')!;
+  const node = buildingNodeTypes().find(one => one.type === 'c3d::cityBlocks')!;
   expect(node.props!.map(prop => prop.name)).toEqual(expect.arrayContaining([...Object.keys(blockDefaults), ...Object.keys(blockChoices), 'lots', 'eye', 'kinds', 'towers', 'houses', 'params', 'parts', 'colors', 'paint']));
   expect(node.inputs!.map(input => input.name)).toEqual(['lots', 'eye']);
   for (const kind of [...blockKinds, ...blockTowers, ...blockHouses]) expect(Object.keys(buildingKinds)).toContain(kind);

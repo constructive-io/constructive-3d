@@ -63,7 +63,7 @@ function sectionOf(given: unknown, invalid: Invalid): { lanes: Lane[]; lines: Ma
 /** A kind of road: the lanes across it, and settings of its own. */
 export interface RoadKind extends PartKind { readonly section?: readonly string[]; readonly settings?: Readonly<Record<string, string>> }
 
-/** The roads `geo:road` knows by name. Each is a section a scene could have written itself. */
+/** The roads `road` knows by name. Each is a section a scene could have written itself. */
 export const roadKinds: Readonly<Record<string, RoadKind>> = {
   'two-way': { about: 'One lane each way, with cars parked along both curbs. `lanes`, `parking`, `width` and `centre` change it.', numbers: {} },
   'one-way': { about: 'Two lanes the same way, between parked cars.', numbers: {}, section: ['parking', 'drive', 'drive', 'parking'], settings: { ways: 'one' } },

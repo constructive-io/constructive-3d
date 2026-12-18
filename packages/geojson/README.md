@@ -55,7 +55,7 @@ comes out of `maxPositions: 5000` with all 41 polygons kept.
   `MultiPolygon` part on its own) as a flat, upward-facing `mesh` geometry
   with its holes cut out, triangulated with
   [earcut](https://www.npmjs.com/package/earcut). It has the same
-  `positions`/`indices` shape the `geo:mesh` node outputs.
+  `positions`/`indices` shape the `mesh` node outputs.
 - `toSceneRibbons(input, origin, { width, widthProperty, elevation })`: each
   line as a flat, upward-facing strip around its centerline, for streets.
   The width is in metres: `properties[widthProperty]` when it is a positive

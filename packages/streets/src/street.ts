@@ -1,4 +1,4 @@
-import { fail } from '@constructive-3d/core';
+import { fail, operatorNamed } from '@constructive-3d/core';
 import { personKinds } from '@constructive-3d/people';
 import { carPaints } from '@constructive-3d/vehicles';
 
@@ -8,7 +8,7 @@ import { roadTraffic, roadWidth } from './road.js';
 
 /** Something set out along a street, again and again. */
 export interface StreetFurniture {
-  /** The part: `geo:lamp`, `geo:bench` and so on. */
+  /** The part: `streetLamp`, `bench` and so on. */
   readonly type: string;
   /** Its settings, as the node takes them. */
   readonly props?: Props;
@@ -29,9 +29,9 @@ export interface StreetFurniture {
 /** A kind of street: its road, the sidewalk each side, what stands along it, and an island down the middle. */
 export interface StreetDefinition {
   readonly about?: string;
-  /** Settings for `geo:road`. */
+  /** Settings for `road`. */
   readonly road?: Props;
-  /** Settings for the `geo:sidewalk` each side. Left out: no sidewalk and no curb. */
+  /** Settings for the `sidewalk` each side. Left out: no sidewalk and no curb. */
   readonly walk?: Props;
   /** The width of a planted island down the middle. */
   readonly median?: number;
@@ -47,7 +47,7 @@ export interface StreetDefinition {
 }
 export type StreetKinds = Readonly<Record<string, StreetDefinition>>;
 
-/** The cars a street has: each a kind of `geo:car` and one of the paints cars come in (-1: the kind's own). */
+/** The cars a street has: each a kind of `car` and one of the paints cars come in (-1: the kind's own). */
 const parkedCars: readonly (readonly [string, number])[] = [
   ['sedan', 0], ['hatchback', 4], ['suv', 2], ['sedan', 3], ['crossover', 1], ['pickup', 5], ['suv', 7], ['sedan', 8], ['van', -1], ['hatchback', 6], ['sedan', 9], ['crossover', 3],
   ['lowrider', -1], ['muscle', -1], ['convertible', -1], ['hatchback', 0], ['moto:cruiser', -1], ['moto:standard', -1],
@@ -55,7 +55,7 @@ const parkedCars: readonly (readonly [string, number])[] = [
 const movingCars: readonly (readonly [string, number])[] = [...parkedCars.filter(([kind]) => !kind.startsWith('moto:')), ['cargo-van', 1], ['taxi', -1], ['taxi', -1], ['robotaxi', -1], ['robotaxi', -1], ['shuttle', -1]];
 
 /**
- * The people a street has on its sidewalks: each a kind of `geo:person`, one of the colours coats come in (-1: the
+ * The people a street has on its sidewalks: each a kind of `person`, one of the colours coats come in (-1: the
  * kind's own) and a pose ('': the kind's own).
  */
 const coats = ['#7a2e2e', '#2f6fb0', '#4c6e50', '#c48629', '#5b4a6b', '#d8d2c4', '#22262d', '#8a5a3c'];
@@ -67,7 +67,7 @@ const walkers: readonly (readonly [string, number, string])[] = [
 const standingPoses = ['', 'idle', 'look-up', 'wave'];
 const stands = (kind: string, pose: string): boolean => pose === '' ? ['shopper', 'courier', 'child'].includes(kind) : standingPoses.includes(pose);
 
-/** The streets `geo:street` knows by name. Each is a definition a scene could have written itself. */
+/** The streets `street` knows by name. Each is a definition a scene could have written itself. */
 export const streetKinds: StreetKinds = {
   residential: {
     about: 'A street of houses: two lanes with cars parked each side, a sidewalk with a tree every few houses, an old lamp now and then, and poles along one side with their wires overhead.',
@@ -76,11 +76,11 @@ export const streetKinds: StreetKinds = {
     road: { width: 11, lanes: 2, parking: 2.2, centre: 'none', covers: 45, drains: 45, wear: 0.35 },
     walk: { width: 3, pits: 9, paving: 'scored' },
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'lantern', height: 3.8 }, every: 27, start: 4.5, sides: 'alternate', back: 0.55 },
-      { type: 'geo:hydrant', every: 90, start: 22, sides: 'right', back: 0.6, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'stop' }, every: 100000, start: 1.3, from: 'end', sides: 'right', back: 0.5, face: 'traffic' },
-      { type: 'geo:pole', props: { kind: 'wood' }, every: 30, start: 15, sides: 'left', back: 0.45, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'name' }, every: 100000, start: 0.8, sides: 'left', back: 0.5 },
+      { type: 'c3d::streetLamp', props: { kind: 'lantern', height: 3.8 }, every: 27, start: 4.5, sides: 'alternate', back: 0.55 },
+      { type: 'c3d::hydrant', every: 90, start: 22, sides: 'right', back: 0.6, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'stop' }, every: 100000, start: 1.3, from: 'end', sides: 'right', back: 0.5, face: 'traffic' },
+      { type: 'c3d::utilityPole', props: { kind: 'wood' }, every: 30, start: 15, sides: 'left', back: 0.45, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'name' }, every: 100000, start: 0.8, sides: 'left', back: 0.5 },
     ],
   },
   main: {
@@ -91,17 +91,17 @@ export const streetKinds: StreetKinds = {
     walk: { width: 4.5, pits: 8, paving: 'scored' },
     grates: true,
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'twin' }, every: 16, start: 8, sides: 'both', back: 0.5, face: 'along' },
-      { type: 'geo:meter', props: { kind: 'double' }, every: 12, start: 13, sides: 'both', back: 0.45, face: 'walk' },
-      { type: 'geo:bench', props: { kind: 'park' }, every: 24, start: 14.6, sides: 'both', back: 0.95, face: 'walk' },
-      { type: 'geo:bin', props: { kind: 'drum' }, every: 32, start: 17, sides: 'both', back: 0.6, face: 'walk' },
-      { type: 'geo:bike-rack', props: { kind: 'hoop', count: 3 }, every: 40, start: 26, sides: 'both', back: 1.2, face: 'along' },
-      { type: 'geo:mailbox', every: 120, start: 30.5, sides: 'right', back: 0.7, face: 'walk' },
-      { type: 'geo:hydrant', every: 90, start: 21.5, sides: 'left', back: 0.6, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'panel' }, every: 36, start: 10, sides: 'both', back: 0.45, face: 'traffic' },
-      { type: 'geo:newsbox', props: { kind: 'rack' }, every: 70, start: 19.5, sides: 'both', back: 0.75, face: 'walk' },
-      { type: 'geo:signal', props: { kind: 'mast', arm: 5.5 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
-      { type: 'geo:signal', props: { kind: 'walk' }, every: 100000, start: 2.2, sides: 'both', back: 0.5, face: 'along' },
+      { type: 'c3d::streetLamp', props: { kind: 'twin' }, every: 16, start: 8, sides: 'both', back: 0.5, face: 'along' },
+      { type: 'c3d::parkingMeter', props: { kind: 'double' }, every: 12, start: 13, sides: 'both', back: 0.45, face: 'walk' },
+      { type: 'c3d::bench', props: { kind: 'park' }, every: 24, start: 14.6, sides: 'both', back: 0.95, face: 'walk' },
+      { type: 'c3d::litterBin', props: { kind: 'drum' }, every: 32, start: 17, sides: 'both', back: 0.6, face: 'walk' },
+      { type: 'c3d::bikeRack', props: { kind: 'hoop', count: 3 }, every: 40, start: 26, sides: 'both', back: 1.2, face: 'along' },
+      { type: 'c3d::mailbox', every: 120, start: 30.5, sides: 'right', back: 0.7, face: 'walk' },
+      { type: 'c3d::hydrant', every: 90, start: 21.5, sides: 'left', back: 0.6, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'panel' }, every: 36, start: 10, sides: 'both', back: 0.45, face: 'traffic' },
+      { type: 'c3d::newsbox', props: { kind: 'rack' }, every: 70, start: 19.5, sides: 'both', back: 0.75, face: 'walk' },
+      { type: 'c3d::trafficSignal', props: { kind: 'mast', arm: 5.5 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
+      { type: 'c3d::trafficSignal', props: { kind: 'walk' }, every: 100000, start: 2.2, sides: 'both', back: 0.5, face: 'along' },
     ],
   },
   avenue: {
@@ -112,12 +112,12 @@ export const streetKinds: StreetKinds = {
     walk: { width: 4, pits: 10 },
     median: 2.6,
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'cobra', arms: 2, arm: 2.6 }, every: 30, start: 14, sides: 'middle' },
-      { type: 'geo:lamp', props: { kind: 'acorn' }, every: 20, start: 5, sides: 'both', back: 0.55 },
-      { type: 'geo:bench', props: { kind: 'modern' }, every: 40, start: 16, sides: 'both', back: 0.9, face: 'walk' },
-      { type: 'geo:bin', props: { kind: 'box' }, every: 40, start: 18.5, sides: 'both', back: 0.6, face: 'walk' },
-      { type: 'geo:hydrant', every: 100, start: 33, sides: 'right', back: 0.6, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'speed', text: 'SPEED/LIMIT/30' }, every: 120, start: 24, sides: 'both', back: 0.5, face: 'traffic' },
+      { type: 'c3d::streetLamp', props: { kind: 'cobra', arms: 2, arm: 2.6 }, every: 30, start: 14, sides: 'middle' },
+      { type: 'c3d::streetLamp', props: { kind: 'acorn' }, every: 20, start: 5, sides: 'both', back: 0.55 },
+      { type: 'c3d::bench', props: { kind: 'modern' }, every: 40, start: 16, sides: 'both', back: 0.9, face: 'walk' },
+      { type: 'c3d::litterBin', props: { kind: 'box' }, every: 40, start: 18.5, sides: 'both', back: 0.6, face: 'walk' },
+      { type: 'c3d::hydrant', every: 100, start: 33, sides: 'right', back: 0.6, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'speed', text: 'SPEED/LIMIT/30' }, every: 120, start: 24, sides: 'both', back: 0.5, face: 'traffic' },
     ],
   },
   bikeway: {
@@ -128,12 +128,12 @@ export const streetKinds: StreetKinds = {
     walk: { width: 3.5, pits: 9, paving: 'scored' },
     grates: true,
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'modern' }, every: 24, start: 9, sides: 'both', back: 0.5, face: 'road' },
-      { type: 'geo:bike-rack', props: { kind: 'hoop', count: 4 }, every: 27, start: 14, sides: 'both', back: 1.1, face: 'along' },
-      { type: 'geo:bin', props: { kind: 'slatted' }, every: 36, start: 20.5, sides: 'both', back: 0.6, face: 'walk' },
-      { type: 'geo:bench', props: { kind: 'modern' }, every: 36, start: 23.5, sides: 'both', back: 0.9, face: 'walk' },
-      { type: 'geo:sign', props: { kind: 'panel' }, every: 45, start: 5, sides: 'both', back: 0.45, face: 'traffic' },
-      { type: 'geo:signal', props: { kind: 'post' }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
+      { type: 'c3d::streetLamp', props: { kind: 'modern' }, every: 24, start: 9, sides: 'both', back: 0.5, face: 'road' },
+      { type: 'c3d::bikeRack', props: { kind: 'hoop', count: 4 }, every: 27, start: 14, sides: 'both', back: 1.1, face: 'along' },
+      { type: 'c3d::litterBin', props: { kind: 'slatted' }, every: 36, start: 20.5, sides: 'both', back: 0.6, face: 'walk' },
+      { type: 'c3d::bench', props: { kind: 'modern' }, every: 36, start: 23.5, sides: 'both', back: 0.9, face: 'walk' },
+      { type: 'c3d::streetSign', props: { kind: 'panel' }, every: 45, start: 5, sides: 'both', back: 0.45, face: 'traffic' },
+      { type: 'c3d::trafficSignal', props: { kind: 'post' }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
     ],
   },
   transit: {
@@ -144,13 +144,13 @@ export const streetKinds: StreetKinds = {
     walk: { width: 4, pits: 10, paving: 'tinted' },
     grates: true,
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'cobra' }, every: 30, start: 12, sides: 'both', back: 0.5, face: 'road' },
-      { type: 'geo:shelter', props: { kind: 'glass' }, every: 60, start: 26, sides: 'both', back: 2.6, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'bus' }, every: 60, start: 29.5, sides: 'both', back: 0.45, face: 'traffic' },
-      { type: 'geo:bin', props: { kind: 'box' }, every: 60, start: 24, sides: 'both', back: 0.6, face: 'walk' },
-      { type: 'geo:hydrant', every: 90, start: 37, sides: 'right', back: 0.6, face: 'road' },
-      { type: 'geo:signal', props: { kind: 'mast', arm: 6 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
-      { type: 'geo:signal', props: { kind: 'walk' }, every: 100000, start: 2.2, sides: 'both', back: 0.5, face: 'along' },
+      { type: 'c3d::streetLamp', props: { kind: 'cobra' }, every: 30, start: 12, sides: 'both', back: 0.5, face: 'road' },
+      { type: 'c3d::busShelter', props: { kind: 'glass' }, every: 60, start: 26, sides: 'both', back: 2.6, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'bus' }, every: 60, start: 29.5, sides: 'both', back: 0.45, face: 'traffic' },
+      { type: 'c3d::litterBin', props: { kind: 'box' }, every: 60, start: 24, sides: 'both', back: 0.6, face: 'walk' },
+      { type: 'c3d::hydrant', every: 90, start: 37, sides: 'right', back: 0.6, face: 'road' },
+      { type: 'c3d::trafficSignal', props: { kind: 'mast', arm: 6 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
+      { type: 'c3d::trafficSignal', props: { kind: 'walk' }, every: 100000, start: 2.2, sides: 'both', back: 0.5, face: 'along' },
     ],
   },
   cable: {
@@ -160,10 +160,10 @@ export const streetKinds: StreetKinds = {
     road: { kind: 'cable', covers: 40, drains: 40, wear: 0.3 },
     walk: { width: 3.2, pits: 12, paving: 'scored' },
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'acorn' }, every: 24, start: 6, sides: 'alternate', back: 0.55 },
-      { type: 'geo:sign', props: { kind: 'bus', text: 'CABLE/CAR/STOP', color: '#6b2a1f', size: 0.55 }, every: 80, start: 9, sides: 'both', back: 0.45, face: 'traffic' },
-      { type: 'geo:hydrant', every: 90, start: 26, sides: 'right', back: 0.6, face: 'road' },
-      { type: 'geo:sign', props: { kind: 'stop' }, every: 100000, start: 1.3, from: 'end', sides: 'right', back: 0.5, face: 'traffic' },
+      { type: 'c3d::streetLamp', props: { kind: 'acorn' }, every: 24, start: 6, sides: 'alternate', back: 0.55 },
+      { type: 'c3d::streetSign', props: { kind: 'bus', text: 'CABLE/CAR/STOP', color: '#6b2a1f', size: 0.55 }, every: 80, start: 9, sides: 'both', back: 0.45, face: 'traffic' },
+      { type: 'c3d::hydrant', every: 90, start: 26, sides: 'right', back: 0.6, face: 'road' },
+      { type: 'c3d::streetSign', props: { kind: 'stop' }, every: 100000, start: 1.3, from: 'end', sides: 'right', back: 0.5, face: 'traffic' },
     ],
   },
   streetcar: {
@@ -174,11 +174,11 @@ export const streetKinds: StreetKinds = {
     walk: { width: 4, pits: 10, paving: 'scored' },
     grates: true,
     furniture: [
-      { type: 'geo:lamp', props: { kind: 'twin' }, every: 24, start: 10, sides: 'both', back: 0.5, face: 'along' },
-      { type: 'geo:shelter', props: { kind: 'classic' }, every: 70, start: 30, sides: 'both', back: 2.4, face: 'road' },
-      { type: 'geo:bin', props: { kind: 'drum' }, every: 35, start: 20, sides: 'both', back: 0.6, face: 'walk' },
-      { type: 'geo:newsbox', props: { kind: 'box' }, every: 70, start: 34.5, sides: 'both', back: 0.75, face: 'walk' },
-      { type: 'geo:signal', props: { kind: 'mast', arm: 6 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
+      { type: 'c3d::streetLamp', props: { kind: 'twin' }, every: 24, start: 10, sides: 'both', back: 0.5, face: 'along' },
+      { type: 'c3d::busShelter', props: { kind: 'classic' }, every: 70, start: 30, sides: 'both', back: 2.4, face: 'road' },
+      { type: 'c3d::litterBin', props: { kind: 'drum' }, every: 35, start: 20, sides: 'both', back: 0.6, face: 'walk' },
+      { type: 'c3d::newsbox', props: { kind: 'box' }, every: 70, start: 34.5, sides: 'both', back: 0.75, face: 'walk' },
+      { type: 'c3d::trafficSignal', props: { kind: 'mast', arm: 6 }, every: 100000, start: 0.9, sides: 'both', back: 0.6, face: 'road' },
     ],
   },
   alley: {
@@ -186,9 +186,9 @@ export const streetKinds: StreetKinds = {
     people: 0.1,
     road: { width: 5, lanes: 1, parking: 0, line: 0, color: '#34363a', covers: 25, wear: 0.8 },
     furniture: [
-      { type: 'geo:bollard', props: { kind: 'post' }, every: 100000, start: 0.6, sides: 'both', back: -0.35 },
-      { type: 'geo:bin', props: { kind: 'box' }, every: 14, start: 7, sides: 'left', back: -0.4, face: 'road' },
-      { type: 'geo:pole', props: { kind: 'service' }, every: 30, start: 15, sides: 'right', back: -0.2, face: 'road' },
+      { type: 'c3d::bollard', props: { kind: 'post' }, every: 100000, start: 0.6, sides: 'both', back: -0.35 },
+      { type: 'c3d::litterBin', props: { kind: 'box' }, every: 14, start: 7, sides: 'left', back: -0.4, face: 'road' },
+      { type: 'c3d::utilityPole', props: { kind: 'service' }, every: 30, start: 15, sides: 'right', back: -0.2, face: 'road' },
     ],
   },
   path: {
@@ -196,10 +196,10 @@ export const streetKinds: StreetKinds = {
     people: 0.3,
     road: { width: 2.4, lanes: 1, parking: 0, line: 0, color: '#b3a384' },
     furniture: [
-      { type: 'geo:bench', props: { kind: 'park' }, every: 18, start: 6, sides: 'alternate', back: 0.5, face: 'road' },
-      { type: 'geo:lamp', props: { kind: 'globe' }, every: 22, start: 11, sides: 'alternate', back: 0.35 },
-      { type: 'geo:lamp', props: { kind: 'path' }, every: 22, start: 0.5, sides: 'alternate', back: 0.3 },
-      { type: 'geo:bin', props: { kind: 'slatted' }, every: 54, start: 8, sides: 'right', back: 0.5, face: 'road' },
+      { type: 'c3d::bench', props: { kind: 'park' }, every: 18, start: 6, sides: 'alternate', back: 0.5, face: 'road' },
+      { type: 'c3d::streetLamp', props: { kind: 'globe' }, every: 22, start: 11, sides: 'alternate', back: 0.35 },
+      { type: 'c3d::streetLamp', props: { kind: 'path' }, every: 22, start: 0.5, sides: 'alternate', back: 0.3 },
+      { type: 'c3d::litterBin', props: { kind: 'slatted' }, every: 54, start: 8, sides: 'right', back: 0.5, face: 'road' },
     ],
   },
 };
@@ -274,7 +274,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     if (props[name] !== undefined && !isRecord(props[name])) return invalid(`${name} must be an object of settings`);
     if (chosen[name] !== undefined && !isRecord(chosen[name])) return invalid(`definition: ${name} must be an object of settings`);
   }
-  const part = (type: string): StreetPart => parts.find(one => one.type === type) ?? invalid(`there is no part ${type}: there are ${parts.map(one => one.type).join(', ')}`);
+  const part = (type: string): StreetPart => operatorNamed(parts, type) ?? invalid(`there is no part ${type}: there are ${parts.map(one => one.type).join(', ')}`);
   // A road given by its lanes or its kind takes the place of the kind's own lanes.
   const given = (props.road ?? {}) as Props, lanes = ['kind', 'section', 'width', 'lanes', 'parking'], another = given.kind !== undefined || given.section !== undefined;
   const road: Record<string, unknown> = { ...Object.fromEntries(Object.entries((chosen.road ?? {}) as Props).filter(([key]) => !(another && lanes.includes(key)))), ...given, length };
@@ -284,14 +284,14 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   const all = new Mesh(), places: Places = { points: [] }, lamps: Places = { points: [] };
   const set = (mesh: unknown, origin: Vec3, x: Vec3, z: Vec3): void => all.place({ ...mesh as Made, glass: [] }, origin, x, [0, 1, 0], z);
   const moved = (point: Vec3, origin: Vec3, x: Vec3, z: Vec3): Vec3 => [origin[0] + x[0] * point[0] + z[0] * point[2], origin[1] + point[1], origin[2] + x[2] * point[0] + z[2] * point[2]];
-  set(part('geo:road').make(road, node).geometry, [0, 0, 0], [1, 0, 0], [0, 0, 1]);
+  set(part('c3d::road').make(road, node).geometry, [0, 0, 0], [1, 0, 0], [0, 0, 1]);
   // A sidewalk each side: the one on the left is the same turned about.
   let curb = 0;
   const pits: number[] = [], grates: number[] = [];
   if (walked) {
     for (const side of [1, -1]) {
       const origin: Vec3 = [0, 0, side * half], x: Vec3 = [side, 0, 0], z: Vec3 = [0, 0, side];
-      const built = part('geo:sidewalk').make({ ...walk, seed: seed + (side > 0 ? 0 : 7) }, node) as { geometry: Made; trees: Places };
+      const built = part('c3d::sidewalk').make({ ...walk, seed: seed + (side > 0 ? 0 : 7) }, node) as { geometry: Made; trees: Places };
       set(built.geometry, origin, x, z);
       for (const tree of built.trees.points) {
         const at = moved(tree.position, origin, x, z);
@@ -307,7 +307,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   const median = chosen.median ?? 0;
   if (typeof median !== 'number' || median < 0 || (median > 0 && median > width - 4)) return invalid('definition: median must be a number that leaves the road room each side');
   if (median > 0 && length > 20) {
-    const a = x0 + 8, b = -x0 - 8, rim = 0.15, edge = part('geo:curb'), top = 0.15;
+    const a = x0 + 8, b = -x0 - 8, rim = 0.15, edge = part('c3d::curb'), top = 0.15;
     for (const side of [1, -1]) set(edge.make({ length: b - a, gutter: 0, width: median / 2, height: top }, node).geometry, [0, 0, -side * median / 2], [side, 0, 0], [0, 0, side]);
     const grass: Vec3[] = [[a + rim, top + 0.004, -median / 2 + rim], [b - rim, top + 0.004, -median / 2 + rim], [b - rim, top + 0.004, median / 2 - rim], [a + rim, top + 0.004, median / 2 - rim]];
     all.face(grass, [0.078, 0.158, 0.038], [0, 1, 0]);
@@ -317,10 +317,10 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   const furniture = props.furniture ?? chosen.furniture ?? [];
   if (!Array.isArray(furniture)) return invalid('furniture must be a list');
   const standing: BuiltStreet['standing'] = [], lanterns: Drawn[] = [], strung: ((flip: boolean, lead: number) => Strung[])[] = [];
-  if (grates.length) standing.push({ geometry: part('geo:tree-grate').make({ size: Math.max(0.5, (typeof walk.pit === 'number' ? walk.pit : 1.2) - 0.16) }, node).geometry as Made, matrices: grates, tall: false });
+  if (grates.length) standing.push({ geometry: part('c3d::treeGrate').make({ size: Math.max(0.5, (typeof walk.pit === 'number' ? walk.pit : 1.2) - 0.16) }, node).geometry as Made, matrices: grates, tall: false });
   for (const [index, item] of (furniture as StreetFurniture[]).entries()) {
     const wrong = (message: string): never => invalid(`furniture ${index + 1}: ${message}`);
-    if (!isRecord(item) || typeof item.type !== 'string') return wrong('must be an object with a type, such as "geo:bench"');
+    if (!isRecord(item) || typeof item.type !== 'string') return wrong('must be an object with a type, such as "c3d::bench"');
     const { every, start = 0, sides = 'both', back = 0.6, face = 'road', from = 'start' } = item;
     if (typeof every !== 'number' || !(every >= 0.5)) return wrong('every must be a number from 0.5 up: how far apart they stand');
     // What stands once only, at an end of the street, belongs to the junction there where there is one.
@@ -328,7 +328,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     if (typeof start !== 'number' || !(start >= 0) || typeof back !== 'number' || !Number.isFinite(back)) return wrong('start and back must be numbers');
     if (!sidesOf.includes(sides) || !faces.includes(face)) return wrong(`sides must be one of ${sidesOf.join(', ')} and face one of ${faces.join(', ')}`);
     if (from !== 'start' && from !== 'end') return wrong('from must be start or end');
-    if (item.type === 'geo:street' || (item.props !== undefined && !isRecord(item.props))) return wrong('props must be an object of settings for a part');
+    if (item.type === 'c3d::street' || (item.props !== undefined && !isRecord(item.props))) return wrong('props must be an object of settings for a part');
     if (part(item.type).strung) {
       // What is joined to the next of its kind stands evenly from end to end, so that the last span ends where the
       // street does. On a way in to a junction the first stands at the corner, and its span that way reaches the
@@ -386,7 +386,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     }
     if (!matrices.length) continue;
     // Lamps, signals and signs are seen from far off; the rest is not.
-    standing.push({ geometry: built.geometry, matrices, tall: ['geo:lamp', 'geo:signal', 'geo:sign'].includes(item.type) });
+    standing.push({ geometry: built.geometry, matrices, tall: ['c3d::streetLamp', 'c3d::trafficSignal', 'c3d::streetSign'].includes(item.type) });
     if (built.lantern?.indices.length) lanterns.push({ geometry: built.lantern, matrices });
   }
   // Its cars: some standing along the curbs, some in its lanes, and buses in a lane of their own. A few different
@@ -443,10 +443,10 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   };
   const carOf = (key: string, time: number): Made => {
     const [name, paint, pose] = key.split(' ');
-    if (name.startsWith('person:')) return part('geo:person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry as Made;
-    if (name.startsWith('tram:')) return part('geo:tram').make({ kind: name.slice(5) }, node).geometry as Made;
-    if (name.startsWith('moto:')) return part('geo:motorcycle').make({ kind: name.slice(5) }, node).geometry as Made;
-    return part('geo:car').make({ kind: name, ...(+paint >= 0 && { color: carPaints[+paint] }) }, node).geometry as Made;
+    if (name.startsWith('person:')) return part('c3d::person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry as Made;
+    if (name.startsWith('tram:')) return part('c3d::tram').make({ kind: name.slice(5) }, node).geometry as Made;
+    if (name.startsWith('moto:')) return part('c3d::motorcycle').make({ kind: name.slice(5) }, node).geometry as Made;
+    return part('c3d::car').make({ kind: name, ...(+paint >= 0 && { color: carPaints[+paint] }) }, node).geometry as Made;
   };
   // A street of a junction has what is strung along it from the junction too, which knows which way each street lies.
   const strings = (flip: boolean, lead: number): Strung[] => strung.flatMap(one => one(flip, lead));

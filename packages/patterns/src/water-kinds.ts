@@ -30,7 +30,7 @@ const ripples = (size: number, scale: number, strength: number, colors: Record<s
   roughness: String(roughness),
 });
 
-/** The waters `geo:water` knows by name. Each is a definition a scene could have written itself. */
+/** The waters `water` knows by name. Each is a definition a scene could have written itself. */
 export const waterKinds: WaterKinds = {
   pond: {
     about: 'Still water in a garden: dark and green, nearly a mirror, with the faintest ripple.',

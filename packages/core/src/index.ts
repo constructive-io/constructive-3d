@@ -15,6 +15,7 @@ export { lsystem, seededRandom } from './lsystem.js';
 export * as vector from './math.js';
 export type { DisplacedNoiseMesh, NoiseAlgorithm, NoiseDisplacementAxis, NoiseDisplacementOptions, NoiseMesh, NoiseOptions } from './noise.js';
 export { displaceMeshWithNoise, perlin2D, sampleNoise2D, simplex2D } from './noise.js';
+export { CORE_LIBRARY, CORE_NAMESPACE, fromLibrary, installLibraries, libraryManifest, normalizeNodeType, type OperatorBindings, type OperatorDefinition, operatorId, OperatorIndex, operatorLibrary, operatorNamed, operatorShortName, readUses, releaseSatisfies, type SceneUses } from './operators.js';
 export { bias, billow, brick, brickid, cell, checker, fbm, gain, noise2, ridged, worley, worley2 } from './pattern-noise.js';
 export { isOrient, type Orient, placement } from './place.js';
 export { frameProjectors, inspectProjector, type InspectProjectorOptions, type MediaSample,
@@ -34,10 +35,11 @@ export type {
   AmbientOcclusionSettings,   AudioFrameData, BeamSnapshot, CameraSnapshot, ChannelSnapshot, CompiledScene, CompileOptions, ContextNodeSnapshot, ContextValue,
   ContextValues, Diagnostic, DisplayTransform,   EnvironmentSettings, EvaluateFrameOptions, EvaluateOptions, EvaluationGraph, ExtensionContextDefinition,
   ExtensionContextStage, ExtensionNodeEvalContext, ExtensionNodeType, ExtensionPropDefinition, FrameSnapshot,
-  GeometrySnapshot,   GeoOrigin, GraphEdge, GraphEndpoint, GraphNode, GraphPort, GraphPortType, GraphProp, HazeSettings, LightKind,
+  GeometrySnapshot,   GeoOrigin, GraphEdge, GraphEndpoint, GraphNode, GraphPort, GraphPortType, GraphProp, HazeSettings,   LibraryRelease, LightKind,
   LightShadowSnapshot, LightSnapshot, LiveChannelInput, LiveChannelSample, MaterialSnapshot, Matrix4, ObjectKind, ObjectSnapshot,
-  ParameterRange, PathTracingSettings, Result, SceneSource, SourceLocation, SunSnapshot, TextureSnapshot, Vec3,
+  OperatorCompletion, OperatorIdentity, OperatorLibrary, ParameterRange, PathTracingSettings, Result, SceneSource, SourceLocation, SunSnapshot, TextureSnapshot, Vec3,
   WorldSettings, WorldSnapshot,
 } from './types.js';
 export { fail, freeze } from './types.js';
 export { daylight, geodeticToScene, sceneToGeodetic, solarPosition } from './world.js';
+export { formatTypeReference, parseTypeReference, parseUse, type TypeReference, type UseDirective } from '@constructive-3d/parser';

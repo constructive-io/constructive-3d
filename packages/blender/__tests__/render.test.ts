@@ -83,8 +83,8 @@ describe('renderWithBlender', () => {
   it('exports the evaluated media sample and projector optics separately from meshes and beams', () => {
     const compiled = compileScene({ path: 'scene.c3d', text: [
       'add cube',
-      'add /img/media img:sequence', 'set asset "frames/slide-###.png"', 'set count 48',
-      'add /obj/projector obj:projector', 'set ty 4', 'set fovY 35', 'set keystoneY 0.2',
+      'add /img/media sequence', 'set asset "frames/slide-###.png"', 'set count 48',
+      'add /obj/projector projector', 'set ty 4', 'set fovY 35', 'set keystoneY 0.2',
       'connect /img/media/media /obj/projector/source',
     ].join('\n') }, { fps: 24 });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
@@ -111,8 +111,8 @@ describe('renderWithBlender', () => {
       const result = compileScene({ path: join(dir, 'scene.c3d'), text: [
         's Cam0', 'position 0 3 5', 'camera lookat 0 3 -10',
         'add cube', 'scale 1.2 0.6 0.1', 'position -6 0 -11',
-        'add /img/media img:image', 'set asset pattern.png',
-        'add /obj/projector obj:projector', 'set ty 3', 'set brightness 3',
+        'add /img/media image', 'set asset pattern.png',
+        'add /obj/projector projector', 'set ty 3', 'set brightness 3',
         'connect /img/media/media /obj/projector/source',
       ].join('\n') });
       if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -150,8 +150,8 @@ describe('renderWithBlender', () => {
       const compiled = compileScene({ path: join(dir, 'scene.c3d'), text: [
         's Cam0', 'position 0 3 5', 'camera lookat 0 3 -10',
         'add cube', 'scale 1.2 0.6 0.1', 'position -6 0 -11',
-        'add /img/media img:video', 'set asset frames.mp4',
-        'add /obj/projector obj:projector', 'set ty 3', 'set brightness 3',
+        'add /img/media video', 'set asset frames.mp4',
+        'add /obj/projector projector', 'set ty 3', 'set brightness 3',
         'connect /img/media/media /obj/projector/source',
       ].join('\n') }, { fps });
       if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));

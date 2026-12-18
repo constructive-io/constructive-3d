@@ -39,7 +39,7 @@ const RED = { hex: '#ff0000', rgb: [1, 0, 0] };
 
 test('a person is a node, and every kind is a sound mesh standing on the ground, about as tall as it says', () => {
   const nodes = peopleNodeTypes();
-  expect(nodes.map(node => node.type)).toEqual(['geo:person']);
+  expect(nodes.map(node => node.type)).toEqual(['c3d::person']);
   expect(Object.keys(personKinds)).toEqual(['commuter', 'skater', 'professional', 'tourist', 'shopper', 'courier', 'jogger', 'child']);
   const props = nodes[0].props ?? [];
   expect(props.find(prop => prop.name === 'kind')!.default).toBe('commuter');
@@ -56,7 +56,7 @@ test('a person is a node, and every kind is a sound mesh standing on the ground,
     expect(mesh.indices.length / 3).toBeLessThan(2000);
   }
   expect(people(patterns()).find(context => context.name === 'geo')!.nodeTypes.length).toBe(patterns().find(context => context.name === 'geo')!.nodeTypes.length + 1);
-  expect(() => people(people())).toThrow('Duplicate node type: geo:person');
+  expect(() => people(people())).toThrow('Duplicate node type: c3d::person is already installed');
 });
 
 test('a kind is the numbers, choices and colours it comes with: one that is set is used, and what is wrong is said by name', () => {
@@ -132,7 +132,7 @@ test('a figure is closed solids, each with a slot: glasses cover the eyes, and a
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-person error that names the node', () => {
-  const scene = (settings: string) => `c3d 2\nadd /geo/someone geo:person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nadd /geo/someone person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
   const drawn = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(drawn('')).toBe(1);
   expect(drawn('set kind jogger\nset height 1.9\nset hat cap\nset color "#2f6fb0"\nset turns {"head": [0, 40, 0]}\n')).toBe(1);
@@ -178,7 +178,7 @@ test('walking: travel turns a stride and takes a person along a path and back, a
   expect(() => person({ path: [[1, 1], [1, 1]] })).toThrow('/geo/p: path must go somewhere');
 
   // In a scene `travel` is an input: an expression drives it, and the person is somewhere else at a later frame.
-  const text = 'c3d 2\nadd /geo/w geo:person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
+  const text = 'c3d 2\nadd /geo/w person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
   const scene = value(compileScene({ path: '/s/s.c3d', text }, { contexts }));
   const where = (frame: number) => centre(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as Made)[0];
   expect(where(0)).toBeCloseTo(0, 0);
@@ -202,7 +202,7 @@ describe('the catalogue', () => {
 
   test('a person is described: what it is, each number, each kind, and a picture of every choice', () => {
     const [one] = catalog.parts;
-    expect(one.type).toBe('geo:person');
+    expect(one.type).toBe('c3d::person');
     expect(one.numbers.filter(number => !number.note).map(number => number.name)).toEqual([]);
     for (const kind of one.kinds) expect([kind.name, kind.about.length > 40, Object.keys(kind.numbers)]).toEqual([kind.name, true, one.numbers.map(number => number.name)]);
     for (const [choice, from] of Object.entries(personChoices)) {

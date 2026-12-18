@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { assets, withSkies } from '@constructive-3d/assets';
+import { hostLibraries, withSkies } from '@constructive-3d/assets';
 import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { toRenderScene } from './export.js';
@@ -22,7 +23,8 @@ const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png> [options]
   --bloom N        fog-glow bloom, 0 to 1 (default 0)
   --view-transform standard|agx   override the scene's display transform
   --blender PATH   Blender executable (default $BLENDER or blender)
-  --scene FILE     also write the exported render scene JSON`;
+  --scene FILE     also write the exported render scene JSON
+  --use MODULE     add a project's own asset package (may be given more than once)`;
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -32,6 +34,7 @@ async function main(argv: string[]): Promise<number> {
       gpu: { type: 'boolean' }, 'beam-power': { type: 'string' }, 'beam-glow': { type: 'string' }, 'lens-glow': { type: 'string' }, bloom: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       'view-transform': { type: 'string' },
+      use: { type: 'string', multiple: true },
     },
   });
   if (values.help || positionals.length !== 1 || !values.out) {
@@ -57,7 +60,9 @@ async function main(argv: string[]): Promise<number> {
   };
   const path = resolve(positionals[0]);
   const text = readFileSync(path, 'utf8');
-  const compiled = compileScene({ path, text }, { contexts: assets(), readFile: withSkies(file => {
+  const used = (values.use ?? []).map(file => resolve(file));
+  const modules = await Promise.all(used.map(file => import(pathToFileURL(file).href) as Promise<unknown>));
+  const compiled = compileScene({ path, text }, { ...hostLibraries({ modules, moduleNames: used }), readFile: withSkies(file => {
     try {
       return readFileSync(resolve(dirname(path), file));
     } catch (error) {

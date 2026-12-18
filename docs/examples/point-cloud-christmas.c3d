@@ -46,7 +46,7 @@ set /geo/flow/count 32
 set /geo/flow/loop true
 expr /geo/flow/phase "$F / 360"
 
-add /geo/glints geo:attribute-random
+add /geo/glints attributeRandom
 set seed 2006
 set attributes [{"name":"color","type":"choice","choices":[[1,0.022,0.036],[0.04,1,0.29],[1,0.54,0.075]],"weights":[4,4,3]},{"name":"intensity","type":"number","min":0.11,"max":0.24},{"name":"scale","type":"number","min":0.68,"max":1.18}]
 connect /geo/flow/points /geo/glints/points
@@ -58,7 +58,7 @@ light range 1.8
 light softness 0.035
 connect /geo/glints/points /obj/garland/points
 
-add /geo/stain geo:point-tint
+add /geo/stain pointTint
 set radius 0.77
 set baseColor [0.065,0.165,0.13]
 connect /geo/glints/points /geo/stain/points
@@ -71,10 +71,10 @@ metalness 0.20
 roughness 0.34
 connect /geo/stain/geometry /obj/fir/geometry
 
-add /geo/bead geo:sphere
+add /geo/bead sphere
 set radius 0.037
 set segments 10
-add /geo/beads geo:copy
+add /geo/beads copy
 set orient none
 connect /geo/glints/points /geo/beads/points
 connect /geo/bead/geometry /geo/beads/geometry

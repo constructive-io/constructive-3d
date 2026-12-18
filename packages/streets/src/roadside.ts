@@ -9,7 +9,7 @@ export const shelterKinds: PartKinds = {
 };
 export const shelterColors = { color: '#3a3f44', roofColor: '#c9ced2', glassColor: '#8fa6b0', seatColor: '#7b5433', panelColor: '#f1ead2' };
 
-/** `geo:shelter`: a bus shelter at the origin, open toward +z, its back wall at z = 0. */
+/** `busShelter`: a bus shelter at the origin, open toward +z, its back wall at z = 0. */
 export function shelterMesh(props: Props, node: string): Made {
   const { kind, read, tone, mesh } = setUp(props, node, shelterKinds, shelterColors);
   const length = read('length', 1, 20), depth = read('depth', 0.6, 6), height = read('height', 1.8, 6), bench = read('bench', 0, 1), panel = read('panel', 0, 1), back = read('back', 0, 2);
@@ -64,7 +64,7 @@ export const poleKinds: PartKinds = {
 export const poleColors = { color: '#5b4635', armColor: '#6a5440', wireColor: '#141414', ironColor: '#70757a', insulatorColor: '#b9c0c4' };
 
 /**
- * `geo:pole`: a utility pole at the origin. Its wires run along x, half a `span` each way, sagging to the middle
+ * `utilityPole`: a utility pole at the origin. Its wires run along x, half a `span` each way, sagging to the middle
  * between two poles: poles a `span` apart along x are joined by them.
  */
 export function poleParts(props: Props, node: string): { geometry: Made; lantern: Made; points: { points: { position: Vec3; color: Vec3; intensity: number }[] } } {
@@ -125,7 +125,7 @@ export const coneKinds: PartKinds = {
 };
 export const coneColors = { color: '#e8641b', bandColor: '#f2f0ea', footColor: '#1d1e20' };
 
-/** `geo:cone`: what stands in a road to keep traffic off part of it. */
+/** `trafficCone`: what stands in a road to keep traffic off part of it. */
 export function coneMesh(props: Props, node: string): Made {
   const { kind, read, tone, mesh } = setUp(props, node, coneKinds, coneColors);
   const height = read('height', 0.2, 3), radius = read('radius', 0.02, 1), bands = Math.round(read('bands', 0, 6)), color = tone('color'), band = tone('bandColor'), foot = tone('footColor');
@@ -152,7 +152,7 @@ export const barrierKinds: PartKinds = {
 };
 export const barrierColors = { color: '#f2f0ea', stripeColor: '#e8641b', footColor: '#4a4d50' };
 
-/** `geo:barrier`: a barrier along x at the origin. */
+/** `barrier`: a barrier along x at the origin. */
 export function barrierMesh(props: Props, node: string): Made {
   const { kind, read, tone, mesh } = setUp(props, node, barrierKinds, barrierColors);
   const length = read('length', 0.5, 20), height = read('height', 0.3, 5), depth = read('depth', 0.1, 3), color = tone('color'), stripe = tone('stripeColor'), foot = tone('footColor');
@@ -210,7 +210,7 @@ export const newsboxKinds: PartKinds = {
 };
 export const newsboxColors = { color: '#2a5d9f', color2: '#c63a2e', color3: '#e0a62b', glassColor: '#b8c4c9', paperColor: '#e9e6dc', textColor: '#f2f0ea', footColor: '#2a2d30' };
 
-/** `geo:newsbox`: newspaper boxes at the origin, their doors toward +z. */
+/** `newsbox`: newspaper boxes at the origin, their doors toward +z. */
 export function newsboxMesh(props: Props, node: string): Made {
   const { kind, read, tone, word, mesh } = setUp(props, node, newsboxKinds, newsboxColors);
   const height = read('height', 0.5, 2.5), width = read('width', 0.2, 2), depth = read('depth', 0.2, 2), count = Math.round(read('count', 1, 8));

@@ -13,7 +13,7 @@ position -7.5 4.6 11
 camera lookat 0.5 0.4 -1
 fovy 36
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind sand
 set width 600
 set depth 600
@@ -22,7 +22,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/lawn geo:lawn
+add /geo/lawn lawn
 set kind lawn
 set width 12
 set depth 8
@@ -30,14 +30,14 @@ add geo
 name lawn
 connect /geo/lawn/geometry /obj/lawn/geometry
 
-add /geo/hedge geo:hedge
+add /geo/hedge hedge
 set kind box
 set path [[-6.4, 4.2], [-6.4, -4.4], [6.4, -4.4], [6.4, 4.2]]
 add geo
 name hedge
 connect /geo/hedge/geometry /obj/hedge/geometry
 
-add /geo/border geo:bed
+add /geo/border plantBed
 set kind border
 set width 10
 set depth 1.4
@@ -46,14 +46,14 @@ name border
 position 0 0 -3.2
 connect /geo/border/geometry /obj/border/geometry
 
-add /geo/roses geo:bed
+add /geo/roses plantBed
 set kind roses
 set outline [[3.2, 0.2], [5.6, 0.2], [5.6, 3.4], [4.4, 3.8], [3.2, 3]]
 add geo
 name roses
 connect /geo/roses/geometry /obj/roses/geometry
 
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind blossom
 set height 4.5
 set detail image

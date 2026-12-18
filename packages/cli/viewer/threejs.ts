@@ -1,4 +1,4 @@
-import { assets } from '@constructive-3d/assets';
+import { hostLibraries } from '@constructive-3d/assets';
 import { fromStorageGraph, type StorageGraph } from '@constructive-3d/core';
 import {
   mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, type Constructive3DViewerState,
@@ -8,7 +8,6 @@ import { TileBuilders } from '@constructive-3d/tiles/builders.js';
 import { attachTileBuilders } from '@constructive-3d/tiles/three.js';
 import { Color, WebGLRenderer } from 'three';
 
-import { withUsed } from '../src/used';
 import { capturePngs } from './render';
 import { addStyle, formatDiagnostics, onSceneChange, showDiagnostics } from './shared';
 
@@ -47,7 +46,8 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
   const elevation = new ElevationSources();
   const used = await Promise.all((payload.use ?? []).map(address => import(address)));
   if (signal.aborted) return;
-  const result = fromStorageGraph(payload.graph, { contexts: elevation.contexts(builders.contexts(withUsed(assets(), used, payload.use ?? []))) });
+  const result = fromStorageGraph(payload.graph, hostLibraries({ modules: used, moduleNames: payload.use ?? [],
+    extend: contexts => elevation.contexts(builders.contexts(contexts)) }));
   if ('diagnostics' in result) return showDiagnostics(root, result.diagnostics);
   await elevation.load(result.value, { signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]) });
   if (signal.aborted) return;

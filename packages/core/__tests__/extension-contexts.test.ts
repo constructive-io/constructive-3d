@@ -16,7 +16,7 @@ function diagnostic<T>(result: Result<T>, code: string) {
 
 const numberPort = (name: string) => ({ name, type: 'number' as const });
 const lamp: ExtensionNodeType = {
-  type: 'fixture:lamp',
+  type: 'fixture::lamp',
   props: [{ name: 'label', type: 'string', required: true }, { name: 'config', type: 'object' }],
   inputs: [numberPort('level'), numberPort('bias'), { name: 'local', type: 'matrix4' },
     { name: 'world', type: 'matrix4' }, { name: 'object', type: 'object' }],
@@ -28,7 +28,7 @@ const rig: ExtensionContextDefinition = { name: 'rig', stage: 'evaluate', nodeTy
 const out: ExtensionContextDefinition = {
   name: 'out', stage: 'output',
   nodeTypes: [{
-    type: 'rop:device', props: [{ name: 'enabled', type: 'boolean', default: false }],
+    type: 'rop::device', props: [{ name: 'enabled', type: 'boolean', default: false }],
     inputs: [numberPort('level')], outputs: [{ name: 'sent', type: 'boolean' }],
     evaluate: ({ props, inputs, snapshot }) => ({
       sent: props.enabled === true &&
@@ -45,30 +45,30 @@ test('the registry includes built-ins and plugins by name, without modifying the
   expect(BUILTIN_CONTEXTS.map(context => context.name)).toEqual(['audio', 'ch', 'geo', 'img', 'obj', 'sim']);
   const registry = createContextRegistry([rig, out]);
   expect(registry.get('audio').nodeTypes.map(node => node.type)).toEqual([
-    'audio:file', 'audio:mic', 'audio:fft', 'audio:envelope',
+    'c3d::file', 'c3d::mic', 'c3d::fft', 'c3d::envelope',
   ]);
   expect(registry.get('geo').nodeTypes.map(node => node.type)).toEqual([
-    'source:tiles',
-    'geo:sweep',
-    'geo:box', 'geo:sphere', 'geo:gable', 'geo:hip', 'geo:baywindow', 'geo:transform', 'geo:merge', 'geo:difference', 'geo:openings',
-    'geo:footprint', 'geo:extrude', 'geo:stack', 'geo:lsystem', 'geo:mesh',
-    'geo:terraform',
-    'geo:heightfield', 'geo:height-sample', 'geo:drape', 'geo:projection-map', 'geo:project', 'geo:offset', 'geo:noise', 'geo:copy',
-    'geo:place', 'geo:resample', 'geo:point-tint',
-    'geo:jitter', 'geo:attribute-random', 'geo:attribute-set',
-    'geo:point-filter',
+    'c3d::tileSource',
+    'c3d::sweep',
+    'c3d::box', 'c3d::sphere', 'c3d::gable', 'c3d::hip', 'c3d::baywindow', 'c3d::transform', 'c3d::merge', 'c3d::difference', 'c3d::openings',
+    'c3d::footprint', 'c3d::extrude', 'c3d::stack', 'c3d::lsystem', 'c3d::mesh',
+    'c3d::terraform',
+    'c3d::heightfield', 'c3d::heightSample', 'c3d::drape', 'c3d::projectionMap', 'c3d::project', 'c3d::offset', 'c3d::noise', 'c3d::copy',
+    'c3d::place', 'c3d::resample', 'c3d::pointTint',
+    'c3d::jitter', 'c3d::attributeRandom', 'c3d::attributeSet',
+    'c3d::pointFilter',
   ]);
   expect(registry.get('sim').stage).toBe('reserved');
-  expect(registry.get('rig').nodeTypes[0].type).toBe('fixture:lamp');
+  expect(registry.get('rig').nodeTypes[0].type).toBe('fixture::lamp');
   expect(createContextRegistry().get('rig')).toBeUndefined();
 });
 
-test('a plugin can define geo:extrude without the built-in footprint requirement', () => {
-  const scene = value(compile('add /fixture/extrude geo:extrude', {
+test('a plugin can define extrude without the built-in footprint requirement', () => {
+  const scene = value(compile('add /fixture/extrude extrude', {
     contexts: [{
       name: 'fixture', stage: 'evaluate',
       nodeTypes: [{
-        type: 'geo:extrude', props: [], inputs: [], outputs: [numberPort('value')],
+        type: 'c3d::extrude', props: [], inputs: [], outputs: [numberPort('value')],
         evaluate: () => ({ value: 7 }),
       }],
     }],
@@ -78,15 +78,15 @@ test('a plugin can define geo:extrude without the built-in footprint requirement
 
 test('live audio flows through channels and objects into rig nodes and guarded output', () => {
   const scene = value(compile([
-    'add /audio/mic audio:mic', 'set gain 2', 'add /audio/fft audio:fft',
+    'add /audio/mic mic', 'set gain 2', 'add /audio/fft fft',
     'connect /audio/mic/signal /audio/fft/signal',
-    'add /audio/env audio:envelope', 'connect /audio/mic/rms /audio/env/value',
+    'add /audio/env envelope', 'connect /audio/mic/rms /audio/env/value',
     'add channel', 'name feature', 'expr /ch/feature "ch(\'/audio/env/value\') + ch(\'/audio/fft/bass\')"',
     'add null', 'name anchor', 'expr /obj/anchor/tx "ch(\'/ch/feature\')"',
-    'add /out/device rop:device', 'set enabled true',
-    'add /rig/result fixture:lamp', 'set label result',
+    'add /out/device rop::device', 'set enabled true',
+    'add /rig/result fixture::lamp', 'set label result',
     'expr /rig/result/level "ch(\'../source/value\') + ch(\'/ch/feature\')"',
-    'add /rig/source fixture:lamp', 'set label "Source fixture"',
+    'add /rig/source fixture::lamp', 'set label "Source fixture"',
     'set /rig/source/config {"label": "A#B", "nested": [true, {"size": 3}]} # comment',
     'connect /obj/anchor/tx /rig/source/level',
     'connect /obj/anchor/worldMatrix /rig/source/world',
@@ -96,7 +96,7 @@ test('live audio flows through channels and objects into rig nodes and guarded o
   ].join('\n')));
   const graphName = (path: string) => path.replaceAll('/', '%2F');
   expect(scene.graph.nodes.find(node => node.name === graphName('/rig/source'))).toMatchObject({
-    type: 'fixture:lamp', context: 'rig', inputs: lamp.inputs, outputs: lamp.outputs,
+    type: 'fixture::lamp', context: 'rig', inputs: lamp.inputs, outputs: lamp.outputs,
     props: [{ name: 'config', type: 'object', value: { label: 'A#B', nested: [true, { size: 3 }] } },
       { name: 'label', type: 'string', value: 'Source fixture' }],
   });
@@ -142,8 +142,8 @@ test('live audio flows through channels and objects into rig nodes and guarded o
 test('geometry networks read channels and instantiate immutable descriptors on objects', () => {
   const scene = value(compile([
     'add geo', 'add channel', 'expr /ch/ch1 "$F + 2"',
-    'add /geo/merge geo:merge', 'add /geo/transform geo:transform',
-    'add /geo/box geo:box', 'set width 2', 'add /geo/sphere geo:sphere',
+    'add /geo/merge merge', 'add /geo/transform transform',
+    'add /geo/box box', 'set width 2', 'add /geo/sphere sphere',
     'connect /geo/box/geometry /geo/transform/geometry',
     'expr /geo/transform/tx "ch(\'/ch/ch1\')"',
     'connect /geo/transform/geometry /geo/merge/a',
@@ -162,17 +162,17 @@ test('geometry networks read channels and instantiate immutable descriptors on o
   expect(Object.isFrozen(geometry)).toBe(true);
 });
 
-test('geo:merge appends nested geometry arrays in order and accepts empty arrays', () => {
+test('merge appends nested geometry arrays in order and accepts empty arrays', () => {
   const box = { primitive: 'box', args: [2, 3, 4] };
   const sphere = { primitive: 'sphere', args: [2, 2, 32] };
   const scene = value(compile([
-    'add /geo/source fixture:list', 'add /geo/box geo:box', 'add /geo/sphere geo:sphere',
-    'add /geo/list geo:merge', 'connect /geo/source/items /geo/list/items',
-    'add /geo/mixed geo:merge', 'connect /geo/source/items /geo/mixed/items',
+    'add /geo/source fixture::list', 'add /geo/box box', 'add /geo/sphere sphere',
+    'add /geo/list merge', 'connect /geo/source/items /geo/list/items',
+    'add /geo/mixed merge', 'connect /geo/source/items /geo/mixed/items',
     'connect /geo/sphere/geometry /geo/mixed/b', 'connect /geo/box/geometry /geo/mixed/a',
-    'add /geo/empty geo:merge', 'connect /geo/source/empty /geo/empty/items',
+    'add /geo/empty merge', 'connect /geo/source/empty /geo/empty/items',
   ].join('\n'), { contexts: [{ name: 'geo', stage: 'geo', nodeTypes: [{
-    type: 'fixture:list', inputs: [], props: [],
+    type: 'fixture::list', inputs: [], props: [],
     outputs: [{ name: 'items', type: 'object' }, { name: 'empty', type: 'object' }],
     evaluate: () => ({ items: [box, [[], sphere, [box]]], empty: [] }),
   }] }] }));
@@ -187,10 +187,10 @@ test('geo:merge appends nested geometry arrays in order and accepts empty arrays
 
 test('difference snapshots describe the base and oriented cutters without instancing the operands', () => {
   const scene = value(compile([
-    'add /geo/wall geo:box', 'set width 8', 'add /geo/cutter geo:box',
-    'add /geo/oriented geo:transform', 'connect /geo/cutter/geometry /geo/oriented/geometry',
+    'add /geo/wall box', 'set width 8', 'add /geo/cutter box',
+    'add /geo/oriented transform', 'connect /geo/cutter/geometry /geo/oriented/geometry',
     'expr /geo/oriented/ry "15"', 'expr /geo/oriented/tx "2"',
-    'add /geo/windows geo:difference', 'connect /geo/wall/geometry /geo/windows/base',
+    'add /geo/windows difference', 'connect /geo/wall/geometry /geo/windows/base',
     'connect /geo/oriented/geometry /geo/windows/cutters',
     'add geo', 'name facade', 'connect /geo/windows/geometry /obj/facade/geometry',
   ].join('\n'), {}));
@@ -204,17 +204,17 @@ test('difference snapshots describe the base and oriented cutters without instan
   });
   expect(Object.isFrozen(descriptor)).toBe(true);
   expect(snapshot.objects.filter(object => object.kind === 'geo').map(object => object.proceduralGeometry)).toEqual([descriptor]);
-  diagnostic(evaluateFrame(value(compile('add /geo/windows geo:difference', {})), 0), 'invalid-geometry');
+  diagnostic(evaluateFrame(value(compile('add /geo/windows difference', {})), 0), 'invalid-geometry');
 });
 
 const openings = [
-  'add /geo/wall geo:box', 'add /geo/windows geo:openings', 'connect /geo/wall/geometry /geo/windows/base',
+  'add /geo/wall box', 'add /geo/windows openings', 'connect /geo/wall/geometry /geo/windows/base',
 ].join('\n') + '\n';
 
 test('openings describe the layout and explicit cutters without evaluating the mesh in core', () => {
   const scene = value(compile(openings + [
     'set floors 3', 'set mode inset', 'set depth 0.25',
-    'add /geo/manual geo:box', 'connect /geo/manual/geometry /geo/windows/cutters',
+    'add /geo/manual box', 'connect /geo/manual/geometry /geo/windows/cutters',
     'add geo', 'name building', 'connect /geo/windows/geometry /obj/building/geometry',
   ].join('\n'), {}));
   const snapshot = value(evaluateFrame(scene, 0));
@@ -235,7 +235,7 @@ test.each(['floors 1.5', 'floors -1', 'floor_height 0', 'width 0', 'height -1', 
 });
 
 test('openings require a base connection', () => {
-  diagnostic(evaluateFrame(value(compile('add /geo/windows geo:openings', {})), 0), 'invalid-geometry');
+  diagnostic(evaluateFrame(value(compile('add /geo/windows openings', {})), 0), 'invalid-geometry');
 });
 
 test('legacy scenes omit contexts and registered empty plugin contexts are listed', () => {
@@ -260,37 +260,37 @@ test.each([
 });
 
 test.each([
-  ['add /unknown/n fixture:lamp', 'unknown-extension-context'],
-  ['add /rig/n fixture:unknown', 'unknown-extension-type'],
-  ['add /rig/n fixture:lamp', 'missing-extension-prop'],
-  ['add /rig/n fixture:lamp\nset overrideSafety true', 'unknown-extension-prop'],
-  ['add /rig/n fixture:lamp\nexpr /rig/n/missing "1"', 'unknown-extension-port'],
-  ['add /rig/n fixture:lamp\nconnect /obj/Cam0/worldMatrix /rig/n/level', 'extension-port-type'],
-  ['add /rig/n fixture:lamp\nexpr /rig/n/level "1"\nconnect /obj/Cam0/tx /rig/n/level', 'overlapping-drivers'],
-  ['add /rig/n fixture:lamp\nexpr /obj/Cam0/tx "ch(\'/rig/n/value\')"', 'extension-stage'],
-  ['add /rig/n fixture:lamp\nadd channel\nexpr /ch/ch1 "ch(\'/rig/n/value\')"', 'extension-stage'],
+  ['add /unknown/n fixture::lamp', 'unknown-extension-context'],
+  ['add /rig/n fixture::unknown', 'unknown-extension-type'],
+  ['add /rig/n fixture::lamp', 'missing-extension-prop'],
+  ['add /rig/n fixture::lamp\nset overrideSafety true', 'unknown-extension-prop'],
+  ['add /rig/n fixture::lamp\nexpr /rig/n/missing "1"', 'unknown-extension-port'],
+  ['add /rig/n fixture::lamp\nconnect /obj/Cam0/worldMatrix /rig/n/level', 'extension-port-type'],
+  ['add /rig/n fixture::lamp\nexpr /rig/n/level "1"\nconnect /obj/Cam0/tx /rig/n/level', 'overlapping-drivers'],
+  ['add /rig/n fixture::lamp\nexpr /obj/Cam0/tx "ch(\'/rig/n/value\')"', 'extension-stage'],
+  ['add /rig/n fixture::lamp\nadd channel\nexpr /ch/ch1 "ch(\'/rig/n/value\')"', 'extension-stage'],
   ['add channel\nexpr /ch/ch1 "ch(\'/unknown/n/value\')"', 'invalid-path'],
   ['expr /obj/Cam0/tx "chf(\'/unknown/n/value\', 0)"', 'invalid-path'],
-  ['add /out/n rop:device\nadd /rig/n fixture:lamp\nconnect /out/n/sent /rig/n/level', 'extension-stage'],
-  ['add /geo/n geo:box\nadd /geo/m geo:transform\nexpr /geo/m/tx "ch(\'/obj/Cam0/tx\')"', 'extension-stage'],
-  ['add /audio/n audio:envelope\nconnect /obj/Cam0/tx /audio/n/value', 'extension-stage'],
+  ['add /out/n rop::device\nadd /rig/n fixture::lamp\nconnect /out/n/sent /rig/n/level', 'extension-stage'],
+  ['add /geo/n box\nadd /geo/m transform\nexpr /geo/m/tx "ch(\'/obj/Cam0/tx\')"', 'extension-stage'],
+  ['add /audio/n envelope\nconnect /obj/Cam0/tx /audio/n/value', 'extension-stage'],
 ])('validates scene definitions: %s', (text, code) => {
   expect(diagnostic(compile(text), code).source.file).toBe('scene.c3d');
 });
 
 test('reports a cycle in canonical dependency order', () => {
   const result = compile([
-    'add /rig/b fixture:lamp', 'set label b', 'add /rig/a fixture:lamp', 'set label a',
+    'add /rig/b fixture::lamp', 'set label b', 'add /rig/a fixture::lamp', 'set label a',
     'expr /rig/a/level "ch(\'../b/value\')"', 'connect /rig/a/value /rig/b/level',
   ].join('\n'));
   expect(diagnostic(result, 'dependency-cycle').dependencyPath).toEqual(['/rig/a', '/rig/b', '/rig/a']);
 });
 
 test('rejects non-finite audio output and off-time sampling of an audio-derived channel', () => {
-  const scene = value(compile('add /audio/mic audio:mic', {}));
+  const scene = value(compile('add /audio/mic mic', {}));
   diagnostic(evaluateFrame(scene, 0, { audio: { mic: { rms: Infinity } } }), 'non-finite');
   const sampling = value(compile([
-    'add /audio/mic audio:mic', 'add channel', 'expr /ch/ch1 "ch(\'/audio/mic/rms\')"',
+    'add /audio/mic mic', 'add channel', 'expr /ch/ch1 "ch(\'/audio/mic/rms\')"',
     'expr /obj/Cam0/tx "chf(\'/ch/ch1\', 1)"',
   ].join('\n'), {}));
   diagnostic(evaluateFrame(sampling, 0), 'off-time-audio-reference');
@@ -299,7 +299,7 @@ test('rejects non-finite audio output and off-time sampling of an audio-derived 
 test('a non-finite plugin output is diagnosed at its node before sinks run', () => {
   const sink = jest.fn();
   const scene = value(compile([
-    'add /rig/lamp fixture:lamp', 'set label lamp', 'add /out/device rop:device',
+    'add /rig/lamp fixture::lamp', 'set label lamp', 'add /out/device rop::device',
   ].join('\n'), { contexts: [
     { ...rig, nodeTypes: [{ ...lamp, evaluate: () => ({ value: Infinity }) }] },
     { ...out, nodeTypes: [{ ...out.nodeTypes[0], evaluate: sink }] },
@@ -310,7 +310,7 @@ test('a non-finite plugin output is diagnosed at its node before sinks run', () 
 
 test('audio scalar connections can drive built-in channels and object parameters', () => {
   const scene = value(compile([
-    'add /audio/mic audio:mic', 'add channel',
+    'add /audio/mic mic', 'add channel',
     'connect /audio/mic/rms /ch/ch1/value', 'connect /audio/mic/peak /obj/Cam0/tx',
   ].join('\n'), {}));
   const snapshot = value(evaluateFrame(scene, 0, { audio: { mic: { rms: 0.25, peak: 0.75 } } }));
@@ -320,7 +320,7 @@ test('audio scalar connections can drive built-in channels and object parameters
 
 test('seconds-based sampling within rounding error reads the exact current audio frame', () => {
   const scene = value(compile([
-    'add /audio/mic audio:mic', 'add channel', 'name live',
+    'add /audio/mic mic', 'add channel', 'name live',
     'expr /ch/live "ch(\'/audio/mic/rms\') + ($F - 31) * 100"',
     'expr /obj/Cam0/tx "cht(\'/ch/live\', $T)"',
   ].join('\n'), { fps: 30 }));
@@ -330,7 +330,7 @@ test('seconds-based sampling within rounding error reads the exact current audio
 
 test('an off-frame audio-derived channel cannot shift nested sampling back to the current frame', () => {
   const scene = value(compile([
-    'add /audio/mic audio:mic', 'add channel', 'name raw',
+    'add /audio/mic mic', 'add channel', 'name raw',
     'expr /ch/raw "ch(\'/audio/mic/rms\')"',
     'add channel', 'name live', 'expr /ch/live "chf(\'/ch/raw\', $FPS + 1)"',
     'expr /obj/Cam0/tx "chf(\'/ch/live\', $F - 1)"',
@@ -340,7 +340,7 @@ test('an off-frame audio-derived channel cannot shift nested sampling back to th
 });
 
 test('a thrown plugin exception becomes a diagnostic at its node', () => {
-  const scene = value(compile('add /rig/lamp fixture:lamp\nset label lamp', { contexts: [
+  const scene = value(compile('add /rig/lamp fixture::lamp\nset label lamp', { contexts: [
     { ...rig, nodeTypes: [{ ...lamp, evaluate: () => { throw new Error('boom'); } }] },
   ] }));
   expect(diagnostic(evaluateFrame(scene, 0), 'plugin-error')).toMatchObject({
@@ -350,7 +350,7 @@ test('a thrown plugin exception becomes a diagnostic at its node', () => {
 
 test('the compiled graph retains input expression ASTs even without dependency edges', () => {
   const scene = value(compile([
-    'add /rig/lamp fixture:lamp', 'set label lamp',
+    'add /rig/lamp fixture::lamp', 'set label lamp',
     'expr /rig/lamp/level "42"', 'expr /rig/lamp/bias "$F"',
   ].join('\n')));
   const node = scene.graph.nodes.find(node => node.context === 'rig');

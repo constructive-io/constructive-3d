@@ -14,7 +14,7 @@ function built(text: string): Record<string, Record<string, unknown>> | string {
   if ('diagnostics' in made) return made.diagnostics[0].message;
   return Object.fromEntries((made.value.contexts.geo as { path: string; outputs: Record<string, unknown> }[]).map(node => [node.path, node.outputs]));
 }
-const row = 'add /geo/h geo:row\nset count 9\nset seed 4\nadd /geo/lit geo:lit\nconnect /geo/h/glass /geo/lit/glass\n';
+const row = 'add /geo/h buildingRow\nset count 9\nset seed 4\nadd /geo/lit windowLighting\nconnect /geo/h/glass /geo/lit/glass\n';
 const lit = (more = ''): Lit => {
   const all = built(row + more);
   if (typeof all === 'string') throw new Error(all);
@@ -27,7 +27,7 @@ const pane = (x: number, y: number): Mesh => ({
   normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], colors: Array.from({ length: 12 }, () => 0.2),
 });
 
-test('every setting of geo:lit has a note', () => {
+test('every setting of windowLighting has a note', () => {
   expect(Object.keys(litNotes).sort()).toEqual(Object.keys(litDefaults).sort());
 });
 
@@ -89,7 +89,7 @@ test('glass that is placed is lit where it stands', () => {
 });
 
 test('what is wrong is said', () => {
-  expect(built('add /geo/lit geo:lit\n')).toMatch(/\/geo\/lit: glass must be connected/);
+  expect(built('add /geo/lit windowLighting\n')).toMatch(/\/geo\/lit: glass must be connected/);
   expect(built(row + 'set share 2\n')).toMatch(/\/geo\/lit: share must be a number from 0 to 1/);
   expect(built(row + 'set warmColor "nope"\n')).toMatch(/\/geo\/lit/);
 });

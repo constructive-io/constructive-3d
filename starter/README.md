@@ -54,7 +54,7 @@ pass `--browser /path/to/executable`. Choose an output directory without existin
 A scene is a text file. This is all of `houses`, less its camera and ground:
 
 ```
-add /geo/houses geo:row
+add /geo/houses buildingRow
 set count 7
 set seed 4
 add geo
@@ -62,13 +62,13 @@ name houses
 connect /geo/houses/geometry /obj/houses/geometry
 ```
 
-- `add /geo/houses geo:row` makes a **node**: something that builds geometry. `geo:row` builds a row of houses.
+- `add /geo/houses buildingRow` makes a **node**: something that builds geometry. `buildingRow` builds a row of houses.
 - `set count 7` is one of its settings. Every setting has a value already, so a node with none set still works.
 - `add geo` adds an **object** to draw, and `connect` gives it the node's geometry.
 
 Some nodes give more than geometry. A street gives the places of its trees and its lamps, so the scene can stand
 any tree it likes at each and light each one. A row of houses gives its glass apart, so glass can shine, and
-`geo:lit` turns that glass into lit windows and dark ones for a street after dark. The scenes show each of these
+`windowLighting` turns that glass into lit windows and dark ones for a street after dark. The scenes show each of these
 once.
 
 ## What there is to build with
@@ -77,14 +77,14 @@ Each package has a page that shows every kind it has, with pictures and every se
 
 | Package | Nodes | The page |
 |---|---|---|
-| `@constructive-3d/streets` | `geo:street`, `geo:junction`, `geo:grid`; roads by the lane, sidewalks, lamps, signals, signs, benches, shelters | [streets](../docs/streets/README.md) |
-| `@constructive-3d/vehicles` | `geo:car`, `geo:motorcycle`, `geo:tram`; fourteen kinds of car, van and bus, three motorcycles, three trams | [vehicles](../docs/vehicles/README.md) |
-| `@constructive-3d/people` | `geo:person`; eight kinds of person, eleven poses, and their clothes, hair, hats, bags and what they carry | [people](../docs/people/README.md) |
-| `@constructive-3d/structures` | `geo:bridge`, `geo:viaduct`; three kinds of suspension bridge, and viaducts on piers or arches for a road, a railway or a path | [structures](../docs/structures/README.md) |
-| `@constructive-3d/parks` | `geo:playground`, `geo:swings`, `geo:slide`, `geo:climber`, `geo:fountain`, `geo:monument`, `geo:steps`, `geo:plaza` | [parks](../docs/parks/README.md) |
-| `@constructive-3d/buildings` | `geo:building`, `geo:row`, `geo:blocks` (a building on every outline of a list), `geo:lit` (lit windows); nine kinds of building, and their windows, doors, roofs and ornament as nodes of their own | [buildings](../docs/buildings/README.md) |
-| `@constructive-3d/plants` | `geo:plant`, `geo:lawn`, `geo:hedge`, `geo:bed`; trees, palms, shrubs, flowers, grass | [plants](../docs/plants/README.md) |
-| `@constructive-3d/patterns` | `geo:pattern`, `geo:water`, `geo:clouds`, and skies by name (`include skies/fair.c3d`) | [patterns](../docs/patterns/README.md) |
+| `@constructive-3d/streets` | `street`, `junction`, `streetGrid`; roads by the lane, sidewalks, lamps, signals, signs, benches, shelters | [streets](../docs/streets/README.md) |
+| `@constructive-3d/vehicles` | `car`, `motorcycle`, `tram`; fourteen kinds of car, van and bus, three motorcycles, three trams | [vehicles](../docs/vehicles/README.md) |
+| `@constructive-3d/people` | `person`; eight kinds of person, eleven poses, and their clothes, hair, hats, bags and what they carry | [people](../docs/people/README.md) |
+| `@constructive-3d/structures` | `bridge`, `viaduct`; three kinds of suspension bridge, and viaducts on piers or arches for a road, a railway or a path | [structures](../docs/structures/README.md) |
+| `@constructive-3d/parks` | `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza` | [parks](../docs/parks/README.md) |
+| `@constructive-3d/buildings` | `building`, `buildingRow`, `cityBlocks` (a building on every outline of a list), `windowLighting` (lit windows); nine kinds of building, and their windows, doors, roofs and ornament as nodes of their own | [buildings](../docs/buildings/README.md) |
+| `@constructive-3d/plants` | `plant`, `lawn`, `hedge`, `plantBed`; trees, palms, shrubs, flowers, grass | [plants](../docs/plants/README.md) |
+| `@constructive-3d/patterns` | `surfacePattern`, `water`, `clouds`, and skies by name (`include skies/fair.c3d`) | [patterns](../docs/patterns/README.md) |
 
 The command-line tool has all eight built in, through `@constructive-3d/assets`: a scene uses any of their nodes with nothing
 to import. [Digital assets](../docs/assets.md) says how kinds, settings and definitions work for all of them, and
@@ -106,7 +106,7 @@ each scene. Three that go a long way:
 
 ![Crates on a quay](../docs/gallery/starter/crates.jpg)
 
-`own/crates.mjs` is a package that belongs to this project: forty lines that add one node, `geo:crate`, with two
+`own/crates.mjs` is a package that belongs to this project: forty lines that add one node, `crate`, with two
 kinds. `own/crates.c3d` uses it beside Constructive3D's own nodes. The tool is told about it with `--use`:
 
 ```sh

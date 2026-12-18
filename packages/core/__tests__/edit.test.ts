@@ -50,7 +50,7 @@ test('adds, names, copies, colours and deletes objects', () => {
 });
 
 test('selects nodes and reseeds context nodes', () => {
-  const graph = stored('add cube\nadd /geo/lots geo:jitter\nset seed 3');
+  const graph = stored('add cube\nadd /geo/lots jitter\nset seed 3');
   expect(run(graph, 's /obj/geo1').selection).toBe('/obj/geo1');
   const reseeded = run(graph, 'set seed 4', '/geo/lots');
   expect(JSON.stringify(reseeded.graph)).toContain('"seed",4');
@@ -65,7 +65,7 @@ test('editor commands accept quoted names, leading colons, and comments', () => 
   expect(run(renamed.graph, '  :add sphere # preview').selection).toBe('/obj/geo1');
 });
 
-test.each(['add channel', ':add "/geo/Long Box" geo:box'])('editor rejects non-object creation: %s', line => {
+test.each(['add channel', ':add "/geo/Long Box" box'])('editor rejects non-object creation: %s', line => {
   const graph = stored('add cube');
   expect(applySceneCommand(graph, line)).toMatchObject({
     diagnostics: [{ code: 'invalid-operands', message: 'Editor add only creates objects' }],
@@ -73,7 +73,7 @@ test.each(['add channel', ':add "/geo/Long Box" geo:box'])('editor rejects non-o
 });
 
 test('editor rename rejects invalid names and non-object selections', () => {
-  const graph = stored('add cube\nadd channel\nexpr /ch/ch1 "1"\nadd /geo/box geo:box');
+  const graph = stored('add cube\nadd channel\nexpr /ch/ch1 "1"\nadd /geo/box box');
   for (const name of ['""', '"floor/box"', '..', 'Cam0']) {
     expect(applySceneCommand(graph, `name ${name}`, '/obj/geo1')).toMatchObject({
       diagnostics: [{ code: name === 'Cam0' ? 'duplicate-name' : 'invalid-name' }],
@@ -99,7 +99,7 @@ test('reports errors as diagnostics', () => {
 
 test('renames carry readers, ranges and geometry wires; copies keep wires; deletes refuse readers', () => {
   const graph = stored([
-    'add geo', 'add /geo/box geo:box', 'connect /geo/box/geometry /obj/geo1/geometry',
+    'add geo', 'add /geo/box box', 'connect /geo/box/geometry /obj/geo1/geometry',
     's /obj/geo1', 'translate 9 0 0', 'range /obj/geo1/tx 0 4',
     'add null', 'expr /obj/null1/ty "ch(\'/obj/geo1/tx\')"',
   ].join('\n'));
@@ -122,10 +122,10 @@ test('copies rewrite self-reading path positions; extension readers follow renam
   const follow = stored([...rail, 'camera follow /obj/Tour Rail "ch(\'/obj/Tour/tx\')" 0 0 0'].join('\n'));
   const copied = run(follow, 'cp', '/obj/Tour');
   expect(object(copied.graph, copied.selection!)?.worldMatrix[12]).toBeCloseTo(object(follow, '/obj/Tour')!.worldMatrix[12]);
-  const meter: ExtensionNodeType = { type: 'rig:meter', props: [], inputs: [{ name: 'level', type: 'number' }],
+  const meter: ExtensionNodeType = { type: 'rig::meter', props: [], inputs: [{ name: 'level', type: 'number' }],
     outputs: [{ name: 'value', type: 'number' }], evaluate: ({ inputs }) => ({ value: Number(inputs.level ?? 0) }) };
   const options = { contexts: [{ name: 'rig', stage: 'evaluate', nodeTypes: [meter] } satisfies ExtensionContextDefinition] };
-  const text = ['add null', 'translate 2 0 0', 'add /rig/meter rig:meter', 'connect /obj/null1/tx /rig/meter/level'].join('\n');
+  const text = ['add null', 'translate 2 0 0', 'add /rig/meter rig::meter', 'connect /obj/null1/tx /rig/meter/level'].join('\n');
   const graph = toStorageGraph(value(compileScene({ path: 'edit.c3d', text }, options)));
   const named = value(applySceneCommand(graph, 'name pivot', '/obj/null1', options));
   expect(named.selection).toBe('/obj/pivot');

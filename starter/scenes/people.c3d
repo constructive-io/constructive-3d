@@ -16,7 +16,7 @@ camera lookat 0.5 1.1 9.2
 fovy 38
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -25,7 +25,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/street geo:street
+add /geo/street street
 set kind main
 set length 90
 set people 0
@@ -33,11 +33,11 @@ add geo
 name street
 connect /geo/street/geometry /obj/street/geometry
 
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind tree
 set height 6
 set spread 3.6
-add /geo/trees geo:copy
+add /geo/trees copy
 set orient none
 set instances on
 connect /geo/street/trees /geo/trees/points
@@ -47,7 +47,7 @@ name trees
 connect /geo/trees/geometry /obj/trees/geometry
 
 # A person faces +z. `rotate` turns each to walk along the sidewalk, which is 0.15 above the road.
-add /geo/commuter geo:person
+add /geo/commuter person
 set kind commuter
 add geo
 name commuter
@@ -55,7 +55,7 @@ position -3.2 0.15 9.6
 rotate -70 0 1 0
 connect /geo/commuter/geometry /obj/commuter/geometry
 
-add /geo/professional geo:person
+add /geo/professional person
 set kind professional
 add geo
 name professional
@@ -63,7 +63,7 @@ position -1.2 0.15 10.4
 rotate 100 0 1 0
 connect /geo/professional/geometry /obj/professional/geometry
 
-add /geo/skater geo:person
+add /geo/skater person
 set kind skater
 set pose ride-board
 set carries riding
@@ -73,7 +73,7 @@ position 1.2 0.15 9.0
 rotate -95 0 1 0
 connect /geo/skater/geometry /obj/skater/geometry
 
-add /geo/child geo:person
+add /geo/child person
 set kind child
 add geo
 name child
@@ -81,7 +81,7 @@ position 2.6 0.15 10.6
 rotate -40 0 1 0
 connect /geo/child/geometry /obj/child/geometry
 
-add /geo/shopper geo:person
+add /geo/shopper person
 set kind shopper
 add geo
 name shopper
@@ -89,7 +89,7 @@ position 3.5 0.15 10.8
 rotate -60 0 1 0
 connect /geo/shopper/geometry /obj/shopper/geometry
 
-add /geo/jogger geo:person
+add /geo/jogger person
 set kind jogger
 set color "#2f6fb0"
 add geo
@@ -98,7 +98,7 @@ position 6.5 0.15 9.4
 rotate -90 0 1 0
 connect /geo/jogger/geometry /obj/jogger/geometry
 
-add /geo/tourist geo:person
+add /geo/tourist person
 set kind tourist
 set pose look-up
 add geo
@@ -107,7 +107,7 @@ position 9 0.15 10.2
 rotate -150 0 1 0
 connect /geo/tourist/geometry /obj/tourist/geometry
 
-add /geo/courier geo:person
+add /geo/courier person
 set kind courier
 set pose walk
 add geo
