@@ -10,6 +10,7 @@ import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/
 import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { surfaceDetail } from './surface-detail.js';
+import { windowGlass, windowRooms } from './window-glass.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -143,15 +144,18 @@ const details = new WeakMap<Material, Map<string, Material>>();
  * road it stands on. Water has its own treatment.
  */
 function detailed<T extends Material>(material: T, part: unknown): T {
-  const { detail, surface, water } = (part ?? {}) as Record<string, unknown>;
-  if (detail !== 'fine' || water === true || surface === 'soft') return material;
-  const kind = surface === 'glass' || surface === 'paint' ? surface : 'fine';
+  const { detail, surface, water, lights } = (part ?? {}) as Record<string, unknown>;
+  // The glass of a building is a window at either level: a room behind it at `fine`, a pane that is lit after dark without.
+  const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined;
+  if (!window && (detail !== 'fine' || water === true || surface === 'soft')) return material;
+  const kind = window ? `window ${detail === 'fine'} ${share ?? ''}` : surface === 'clear' ? 'glass' : surface === 'paint' ? surface : 'fine';
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
   if (!own) {
     own = copied(material);
-    surfaceDetail(own, kind === 'fine' ? {} : { surface: kind });
+    if (window) windowGlass(own, { fine: detail === 'fine', ...(share !== undefined && { lights: share }) });
+    else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'glass' | 'paint' });
     made.set(kind, own);
   }
   return own as T;
@@ -862,6 +866,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors),
         vertexColors ? withImage(materials.color(), value) : material));
         if (rounded(value)) roundNormals(mesh.geometry);
+        if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
         // Water takes the shadow of what stands over it, and casts none: its own waves would only blotch it.
         if ((value as Record<string, unknown>).water === true) mesh.castShadow = false;
         mesh.userData = { primitive, key, flags };
