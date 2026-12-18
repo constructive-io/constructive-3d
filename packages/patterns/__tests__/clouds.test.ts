@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { bakePattern, cloudHeights, cloudKinds, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
+import { bakePattern, cloudDepths, cloudHeights, cloudKinds, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -23,7 +23,7 @@ const made = (props: Record<string, unknown>, time?: number) => (clouds.evaluate
 const cover = (image: PatternImage) => image.pixels.reduce((sum, byte, i) => (i % 4 === 3 ? sum + byte : sum), 0) / (image.pixels.length / 4) / 255;
 
 test('every kind of cloud is a pattern with sky between its clouds, the same every time, repeating with no seam', () => {
-  expect(names).toEqual(['cumulus', 'stratocumulus', 'altocumulus', 'cirrus', 'stratus', 'overcast']);
+  expect(names).toEqual(['cumulus', 'stratocumulus', 'altocumulus', 'cirrus', 'stratus', 'overcast', 'puffs', 'nimbus']);
   for (const name of names) {
     const { image } = bakePattern(cloudKinds[name], { resolution: 64, params: { coverage: 0.5 } }, name), n = 64;
     expect(bakePattern(cloudKinds[name], { resolution: 64, params: { coverage: 0.5 } }, name).image.pixels).toEqual(image.pixels);
@@ -102,7 +102,7 @@ test('in a scene: a kind by name, a cloud written as a pattern, and what is wron
   const sheet = own.outputs.geometry as unknown as Sheet;
   expect(sheet.positions[1]).toBe(800);
   expect(cover(sheet.image)).toBe(0.5);
-  expect(refused('add /geo/sky clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast');
+  expect(refused('add /geo/sky clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast, puffs, nimbus');
   expect(refused('add /geo/sky clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
   expect(refused('add /geo/sky clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
   expect(refused('add /geo/sky clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
@@ -123,4 +123,24 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
   }
   expect(catalog.cloudsByDay.map(one => one.name)).toEqual(['clouds-at-dawn', 'clouds-at-noon', 'clouds-at-dusk', 'clouds-at-night']);
   for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
+});
+
+test('a layer has depth: how deep and how heaped, by its kind or as set, for a renderer to draw as a volume', () => {
+  type Deep = Sheet & { depth?: number; heap?: number; drift?: number; density?: number };
+  for (const name of names) expect(Object.keys(cloudDepths)).toContain(name);
+  const heap = made({ kind: 'cumulus' }) as Deep;
+  expect([heap.depth, heap.heap, heap.drift, heap.density]).toEqual([cloudDepths.cumulus, 1, 0, undefined]);
+  // Cirrus is too thin to have any: it stays a sheet.
+  const ice = made({ kind: 'cirrus' }) as Deep;
+  expect([ice.depth, ice.heap]).toEqual([undefined, undefined]);
+  // Set on the node, and a layer told to have none is a sheet too.
+  const set = made({ kind: 'cumulus', depth: 1500, heap: 0.4, density: 2 }) as Deep;
+  expect([set.depth, set.heap, set.density]).toEqual([1500, 0.4, 2]);
+  expect((made({ kind: 'cumulus', depth: 0 }) as Deep).depth).toBeUndefined();
+  // How far it has drifted, for billows that turn over as it goes.
+  expect((made({ kind: 'cumulus', speed: 8 }, 10) as Deep).drift).toBe(80);
+  // A cloud written as a pattern has no depth unless it is given one.
+  const own = { size: 3000, color: '#ffffff', alpha: 'step(0.5, @u)' };
+  expect((made({ kind: undefined, definition: own }) as Deep).depth).toBeUndefined();
+  expect((made({ kind: undefined, definition: own, depth: 600 }) as Deep).depth).toBe(600);
 });

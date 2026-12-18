@@ -99,7 +99,7 @@ test('a sky written out is a whole scene file: the weather as world lines, then 
 });
 
 test('a layer of cloud that holds to the horizon says what it is there, and reaches it', () => {
-  expect(cloudHorizons).toEqual({ stratus: 1, overcast: 1 });
+  expect(cloudHorizons).toEqual({ stratus: 1, overcast: 1, nimbus: 1 });
   // Scattered cloud thins to nothing: its sheet is all there is.
   const cumulus = layer({ kind: 'cumulus' });
   expect(cumulus.horizon).toBeUndefined();

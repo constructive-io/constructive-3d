@@ -221,6 +221,9 @@ uniform vec3 cloudSun;
 uniform vec3 above;
 uniform vec2 toSun;
 uniform float billowScale;
+uniform vec2 perMetre;
+uniform vec4 volume;
+uniform vec2 blur;
 varying vec2 vUv;
 varying vec3 vDirection;
 /** How strongly a droplet throws light forward, round the sun: 1 if it scattered evenly. */
@@ -232,6 +235,46 @@ float cloudNoise(vec2 p) {
 /** Billows: noise at four sizes, each half the last. */
 float billows(vec2 p) { return cloudNoise(p) * 0.5 + cloudNoise(p * 2.03 + 7.1) * 0.25 + cloudNoise(p * 4.1 + 3.7) * 0.15 + cloudNoise(p * 8.3 + 1.3) * 0.1; }
 float forward(float mu, float g) { float k = 1.0 + g * g - 2.0 * g * mu; return (1.0 - g * g) / (k * sqrt(k)); }
+float cloudHash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float cloudNoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(cloudHash3(i), cloudHash3(i + vec3(1.0, 0.0, 0.0)), u.x), mix(cloudHash3(i + vec3(0.0, 1.0, 0.0)), cloudHash3(i + vec3(1.0, 1.0, 0.0)), u.x), u.y),
+    mix(mix(cloudHash3(i + vec3(0.0, 0.0, 1.0)), cloudHash3(i + vec3(1.0, 0.0, 1.0)), u.x), mix(cloudHash3(i + vec3(0.0, 1.0, 1.0)), cloudHash3(i + vec3(1.0, 1.0, 1.0)), u.x), u.y), u.z);
+}
+/**
+ * A layer with depth is a volume, and this is how much cloud there is at one place in it, from 0 to 1. \`at\` is the
+ * place on the layer's image, \`t\` how far up the layer (0 its base, 1 its top), \`fine\` how much of the billows
+ * to carve (none for a place that is only asked about for its shade), \`lod\` how coarsely the image is read.
+ *
+ * The image says where there is cloud, seen from below. Read blurred it says how far inside a cloud a place is,
+ * and a heap is that: widest at its level base, and narrower the higher, so only the middle of it reaches the top.
+ * Billows are carved out of its skin and not its heart (Schneider, The Real-time Volumetric Cloudscapes of Horizon
+ * Zero Dawn, 2015), three sizes of them, and they turn over slowly as the layer drifts.
+ */
+float cloudAt(vec2 at, float t, float fine, float lod) {
+  if (t <= 0.0 || t >= 1.0) return 0.0;
+  // Blurred over a quarter of the layer's depth, and for how broad the cloud is, over most of it.
+  float within = mix(textureLod(map, at, lod).a, textureLod(map, at, max(lod, blur.x)).a, 0.6);
+  // A heap is as tall as it is broad, more or less: a small puff is low and only a broad cloud reaches the top of the layer.
+  // It comes up steeply from its edge and is level-topped across its middle, not a cone.
+  float tall = mix(1.0, 0.22 + 0.78 * smoothstep(0.06, 0.48, textureLod(map, at, max(lod, blur.y)).a), volume.y);
+  t /= tall;
+  if (t >= 1.0) return 0.0;
+  if (fine > 0.0) {
+    // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
+    // of them toward the top, where a heap is all knobs, than at its level base.
+    vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x, at.y / perMetre.y) / min(volume.x * 0.34, 300.0) + vec3(0.0, volume.w * 0.0004, 0.0);
+    // Each size is rounded on top with a crease between one knob and the next, as a cauliflower is.
+    float n = abs(cloudNoise3(q) * 2.0 - 1.0) * 0.5 + abs(cloudNoise3(q * 2.3 + 5.0) * 2.0 - 1.0) * 0.3 + abs(cloudNoise3(q * 5.1 + 11.0) * 2.0 - 1.0) * 0.2;
+    within += (n - 0.27) * fine * (0.35 + 0.75 * t) * 1.5 * smoothstep(0.02, 0.2, within);
+  }
+  // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
+  // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads
+  // at its base to wherever there is any.
+  float least = mix(0.45, 0.1, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
+  // Its base is level and its edge there is firm; higher up the edge is softer.
+  return smoothstep(need, need + mix(0.08, 0.24, t), within) * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.88, 1.0, t));
+}
 void main() {
   vec4 cloud = texture2D(map, vUv);
   if (computed) {
@@ -240,6 +283,69 @@ void main() {
     // behind it, the light of the sky on it, and the haze it is seen through.
     vec3 dir = normalize(vDirection);
     float mu = dot(dir, sunDirection), low = clamp(1.0 - sunDirection.y * 3.2, 0.0, 1.0);
+    if (volume.x > 0.0 && dir.y > 0.0) {
+      // A layer with depth: the line of sight is walked through it, from its base up. At each step there is so
+      // much cloud; the light that reaches it has come through so much more on its way from the sun (Beer's law);
+      // and what it sends on to the eye is dimmed by the cloud already passed. Light scattered many times in a
+      // cloud goes much further than light scattered once, which is why a thick cloud is grey beneath and not
+      // black: a second, slower falling-off stands for it (Wrenninge, Kulla and Lundqvist, Oz: The Great and
+      // Volumetric, 2013).
+      float depth = volume.x, sigma = volume.z, far = length(vDirection);
+      // More steps the more level the line of sight, which is then long: never so few that a step is a slab of cloud.
+      float count = floor(mix(80.0, 44.0, smoothstep(0.12, 0.7, dir.y)));
+      float path = min(depth / max(dir.y, 0.03), depth * 7.0), dt = path / count;
+      float fine = exp(-far / 45000.0);
+      float lod = max(0.0, log2(max(length(dFdx(vUv)), length(dFdy(vUv))) * float(textureSize(map, 0).x)));
+      // Each line of sight starts a different part of a step in, so the steps are not seen as slices.
+      float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      float clear = 1.0, edge = min(forward(mu, 0.72), 6.5), before = 0.0;
+      vec3 sum = vec3(0.0), own = vec3(0.0);
+      for (int i = 0; i < 80; i++) {
+        if (float(i) >= count) break;
+        vec3 off = dir * ((float(i) + start) * dt);
+        float t = off.y / depth;
+        if (t >= 1.0) break;
+        vec2 at = vUv + off.xz * perMetre;
+        float here = cloudAt(at, t, fine, lod), d = 0.5 * (here + before);
+        before = here;
+        if (d > 0.002) {
+          // Toward the sun, in strides that lengthen: how much cloud the light came through.
+          float between = 0.0, last = 0.0;
+          for (int j = 0; j < 5; j++) {
+            float reach = depth * (0.04 + 0.055 * float(j * j));
+            vec3 q = off + sunDirection * reach;
+            between += cloudAt(vUv + q.xz * perMetre, q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            last = reach;
+          }
+          float od = between * sigma;
+          // Three lights: the sun straight through what cloud lies between; the sun and the sky together, scattered
+          // many times on the way down, which is all that reaches the base of a thick cloud and is grey, not the
+          // sun's colour; and the sky all round, of which a heap's level base sees least.
+          vec3 shine = cloudSun * (0.7 + 0.08 * edge) * (0.03 + 0.97 * exp(-od))
+            + (cloudSun * 0.55 + above * 0.8) * 0.4 * exp(-od * 0.22)
+            + above * mix(mix(0.34, 0.14, volume.y), 0.55, t);
+          float taken = 1.0 - exp(-d * sigma * dt);
+          sum += clear * taken * shine;
+          own += clear * taken * pow(textureLod(map, at, lod + 1.0).rgb, vec3(2.2));
+          clear *= 1.0 - taken;
+          if (clear < 0.02) break;
+        }
+      }
+      float solid = 1.0 - clear;
+      // The image's own colours are its kind's: the slate of a storm, the slow swells of an overcast. They tint the
+      // cloud: lightly where it is heaped, since a heap's shading is worked out now and not painted, and more where
+      // it is a level layer, whose underside shows only what is painted.
+      vec3 color = sum / max(solid, 1e-4) * mix(vec3(1.0), own / max(solid, 1e-4), mix(0.8, 0.3, volume.y));
+      vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
+      solid *= smoothstep(0.012, 0.06, dir.y);
+      float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y));
+      gl_FragColor = vec4(mix(haze, color, exp(-far / 60000.0)), min(1.0, solid + veil) * opacity);
+      if (transformSky) {
+        #include <tonemapping_fragment>
+      }
+      #include <colorspace_fragment>
+      return;
+    }
     // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
     float far = length(vDirection), fine = exp(-far / 30000.0);
     vec2 at = vUv * billowScale;
@@ -312,7 +418,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, toSun: { value: new Vector2() }, billowScale: { value: 1 } },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, blur: { value: new Vector2(2.5, 4.5) } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -331,10 +438,20 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     if (!perZ && Math.abs(dz) > 1e-6 && Math.abs(dx) < 1e-6) perZ = (uv.getY(i) - uv.getY(0)) / dz;
   }
   const height = Math.abs(position.count ? position.getY(0) : 0);
+  // A layer with depth is drawn as a volume: how deep, how heaped, how much light a metre of it stops, and how far it has drifted.
+  const depth = typeof value.depth === 'number' && value.depth > 0 && perX && perZ ? value.depth : 0, heap = typeof value.heap === 'number' ? value.heap : 0.5;
+  const drift = typeof value.drift === 'number' ? value.drift : 0, density = typeof value.density === 'number' && value.density > 0 ? value.density : 1;
   mesh.onBeforeRender = (_renderer, scene) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
+    uniforms.perMetre.value.set(perX || 1, perZ || 1);
+    // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
+    uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.0045) * (0.6 + 0.9 * heap) * density, drift);
+    // How coarsely the image is read to blur it over a quarter of the layer's depth, and over four fifths of it.
+    // (Never over more than a few hundred metres: a tall cloud is still firm-sided.)
+    const pixel = 1 / Math.max(1e-9, Math.abs(perX || 1) * image.width);
+    uniforms.blur.value.set(Math.max(0, Math.log2(Math.max(1, Math.min(depth * 0.25, 220) / pixel))), Math.max(0, Math.log2(Math.max(1, Math.min(depth * 0.8, 700) / pixel))));
     uniforms.transformSky.value = sky?.transform === true;
     if (sky) uniforms.light.value.copy(sky.light);
     else uniforms.light.value.setRGB(1, 1, 1);
