@@ -9,6 +9,19 @@
  *
  * It is a patch on the scene's own material, so the water is lit, shadowed and fogged as everything else is, and
  * mirrors whatever the scene is lit by. The treatment follows the sea of Fly for Fog by William Chen.
+ *
+ * How the ripples are worked out. Water waves add: the surface is a sum of trains, each of one length, and on deep
+ * water a train of wave number k turns at sqrt(g k), so long ripples outrun short ones (the linear theory; Tessendorf,
+ * "Simulating Ocean Water", 2001). A wind raises ripples of every length, most of them running near the wind and
+ * fewer the further off it they bear. Summed as plain trains, a handful of them cross in a regular hatch that no
+ * water has, because each real train is a group of finite length and width. So each ripple here is a packet: strong
+ * in some places and absent in others, its crests bent, and the places it is strong travel at half its own speed,
+ * which is the speed of a group on deep water. Nothing in it repeats: no image is laid over the water in tiles.
+ *
+ * What is too small for a pixel is not drawn, or it would flicker as the eye moves. What it would have done to the
+ * light is kept, as roughness: the slopes of a sea are spread about the mean as a bell curve whose width grows with
+ * the wind (Cox and Munk, 1954), and a rougher mirror is what many unseen slopes amount to (Bruneton, Neyret and
+ * Holzschuch, "Real-time Realistic Ocean Lighting", 2010).
  */
 import { type Material, MeshPhysicalMaterial, Vector3, Vector4 } from 'three';
 
@@ -33,6 +46,15 @@ export interface WaterSurface {
   /** Where the surface lies when still, and how far above that its highest crest stands. Foam and the light through a crest need both. */
   readonly level?: number;
   readonly swell?: number;
+  /** The compass bearing its ripples run toward, in degrees (north is -z, east is +x). East where it does not say. */
+  readonly toward?: number;
+  /** How widely the ripples' bearings spread about that: 0 all one way, 1 from every side. 0.5 where it does not say. */
+  readonly spread?: number;
+  /** How big the squares are that its built waves are cut into, and how steep those waves are (the root mean square of their slope). */
+  readonly square?: number;
+  readonly slope?: number;
+  /** How steep the waves are that were too short to build: they are drawn as roughness everywhere. */
+  readonly unbuilt?: number;
 }
 
 const declarations = /* glsl */`
@@ -40,6 +62,8 @@ uniform float c3dWaterTime;
 uniform vec3 c3dWaterSun;
 uniform vec3 c3dWaterSunColor;
 uniform vec4 c3dWaterKind;
+uniform vec4 c3dWaterWind;
+uniform vec3 c3dWaterBuilt;
 varying vec3 c3dWaterAt;
 varying float c3dWaterLift;
 float c3dWaterHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -47,20 +71,54 @@ float c3dWaterNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(c3dWaterHash(i), c3dWaterHash(i + vec2(1.0, 0.0)), u.x), mix(c3dWaterHash(i + vec2(0.0, 1.0)), c3dWaterHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
-/** The slope of five trains of ripples, the longest \`size\` from crest to crest, each shorter one running another way. */
-vec2 c3dWaterTrains(vec2 p, float t, float size, float pixel) {
-  vec2 slope = vec2(0.0), dir = vec2(0.8, 0.6);
+/**
+ * How much of the water one pixel covers, across its longer way. Measured on the surface as it lies it would be too
+ * small on the face of a wave that leans toward the eye, and the far water is all such faces, the backs being hidden:
+ * so it is also worked out for level water (the angle of a pixel, times the distance squared, over the eye's height
+ * above the water), and the larger is taken.
+ */
+float c3dWaterFootprint() {
+  float lying = max(length(dFdx(c3dWaterAt.xz)), length(dFdy(c3dWaterAt.xz)));
+  if (isOrthographic) return lying;
+  vec3 toward = normalize(vViewPosition);
+  float angle = max(length(dFdx(toward)), length(dFdy(toward))), far = length(vViewPosition);
+  return max(lying, angle * far * far / max(abs(cameraPosition.y - c3dWaterKind.z), 0.3));
+}
+/**
+ * The slope of eight packets of ripples, the longest \`size\` from crest to crest. Each bears a different way off the
+ * wind, most of them near it; each is there in about half of all places, in patches some five ripples long and
+ * eight wide, and absent between, so that which ripples cross differs from place to place and no weave of them
+ * runs on; the patches travel at half the ripple's speed; each has its crests bent. \`band\` tells one call from another.
+ *
+ * Crests on real water are short and crooked. Two trains of straight ones that cross weave a lattice of diamonds,
+ * which is seen at once in the sun's road, so every crest is also pushed along its way by up to half its length,
+ * differently from place to place and for each packet. What pushes it drifts downwind with the group.
+ */
+vec2 c3dWaterPackets(vec2 p, float t, float size, float pixel, float band) {
+  vec2 slope = vec2(0.0), wind = c3dWaterWind.xy;
   float k = 6.2831853 / size, amp = 1.0;
-  for (int i = 0; i < 5; i++) {
-    // Deep water: a longer ripple runs faster.
-    float phase = dot(p, dir) * k + t * sqrt(9.81 * k) * (1.0 + 0.07 * float(i));
+  vec2 knot = (p - wind * 0.5 * sqrt(9.81 * size / 6.2831853) * t) / size;
+  vec2 wide = vec2(c3dWaterNoise(knot * 0.45 + vec2(band * 7.3, 3.1)), c3dWaterNoise(knot * 0.45 + vec2(31.7, band * 4.9))) - 0.5;
+  vec2 fine = vec2(c3dWaterNoise(knot * 1.7 + vec2(band * 2.3, 57.0)), c3dWaterNoise(knot * 1.7 + vec2(83.1, band * 6.1))) - 0.5;
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i);
+    // How far off the wind it bears, -1 to 1: no two the same, and more of them near the wind than far from it.
+    float off = fract(0.5 + fi * 0.618034 + band * 0.37) * 2.0 - 1.0;
+    // The shorter the ripple, the more widely it strays: long waves keep to the wind and short ones do not.
+    float angle = off * (0.35 + 0.65 * abs(off)) * 2.4 * min(1.3, c3dWaterWind.z * (1.0 + 0.3 * band));
+    vec2 dir = vec2(wind.x * cos(angle) - wind.y * sin(angle), wind.x * sin(angle) + wind.y * cos(angle));
+    // Deep water: a longer ripple runs faster, and a group of them at half that.
+    float turns = sqrt(9.81 * k), along = dot(p, dir), across = dot(p, vec2(-dir.y, dir.x));
+    vec2 group = vec2((along - 0.5 * turns / k * t) / 5.0, across / 8.0) * k / 6.2831853 + vec2(fi * 13.7, band * 5.1);
+    float strength = smoothstep(0.36, 0.64, c3dWaterNoise(group)) * 2.0, bend = c3dWaterNoise(group * 0.53 + 41.0) - 0.5;
+    float crook = dot(mix(wide, fine, fi / 7.0), vec2(cos(fi * 2.4), sin(fi * 2.4)));
+    float phase = along * k - turns * t + bend * (9.0 + 4.0 * band) + crook * 5.0 + fi * 2.4;
     // Sharpened: crests are narrower than troughs.
     float s = sin(phase), c = cos(phase);
     // A ripple smaller than a few pixels is not drawn: it would only shimmer.
-    slope += dir * c * (1.0 + 0.6 * s) * amp * (1.0 - smoothstep(0.08, 0.3, pixel * k / 6.2831853));
-    dir = mat2(0.5403, -0.8415, 0.8415, 0.5403) * dir;
-    k *= 1.63;
-    amp *= 0.74;
+    slope += dir * c * (1.0 + 0.6 * s) * amp * strength * (1.0 - smoothstep(0.08, 0.3, pixel * k / 6.2831853));
+    k *= 1.27 + 0.09 * fract(fi * 0.754877 + band * 0.3);
+    amp *= 0.85;
   }
   return slope;
 }`;
@@ -73,9 +131,13 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
     material.metalness = 0;
   }
   const kind = { value: new Vector4(Math.min(1, Math.max(0, surface.chop)), Math.min(1, Math.max(0, surface.foam)), surface.level ?? 0, Math.max(0, surface.swell ?? 0)) };
+  // A compass bearing: north is -z and east is +x.
+  const bearing = (surface.toward ?? 90) * Math.PI / 180;
+  const wind = { value: new Vector4(Math.sin(bearing), -Math.cos(bearing), Math.min(1, Math.max(0, surface.spread ?? 0.5)), 0) };
+  const built = { value: new Vector3(Math.max(1e-3, surface.square ?? 1), Math.max(0, surface.slope ?? 0), Math.max(0, surface.unbuilt ?? 0)) };
   material.userData.constructive3dWater = true;
   patchMaterialShader(material, 'constructive-3d-water-surface', shader => {
-    Object.assign(shader.uniforms, { c3dWaterTime: waterFrame.time, c3dWaterSun: waterFrame.sun, c3dWaterSunColor: waterFrame.sunColor, c3dWaterKind: kind });
+    Object.assign(shader.uniforms, { c3dWaterTime: waterFrame.time, c3dWaterSun: waterFrame.sun, c3dWaterSunColor: waterFrame.sunColor, c3dWaterKind: kind, c3dWaterWind: wind, c3dWaterBuilt: built });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 c3dWaterAt;\nvarying float c3dWaterLift;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -84,21 +146,47 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         c3dWaterLift = transformed.y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations)
+      .replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+        {
+          // The water's colour comes as an image that repeats. Laid as it is the repeat shows, as a lattice of the
+          // same pale and dark places. So it is read twice, each at a size and a turn of its own, far larger than it
+          // was made, and the two are mixed by a noise that does not repeat: its tones are kept, in drifts a street
+          // across, and no two places are alike.
+          vec2 c3dWaterLaid = vMapUv * 0.37 + 0.11 * vec2(c3dWaterNoise(c3dWaterAt.xz * 0.021), c3dWaterNoise(c3dWaterAt.zx * 0.021 + 9.0));
+          vec2 c3dWaterTurned = mat2(0.7986, -0.6018, 0.6018, 0.7986) * vMapUv * 0.171 + 0.37;
+          diffuseColor *= mix(texture2D(map, c3dWaterLaid), texture2D(map, c3dWaterTurned), c3dWaterNoise(c3dWaterAt.xz * 0.013 + 5.0));
+        }
+        #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // Seen from above, water is the dark of its depth; little light comes back out of it.
         diffuseColor.rgb *= 0.32;`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      // The image of its ripples is not laid over it: it repeats, and the packets below are the ripples.
+      .replace('#include <normal_fragment_maps>', `
         vec3 c3dWaterUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
         // Seen from above, water shows its top. Where a steep crest has folded over, what is seen is still the top.
         if (dot(normal, c3dWaterUp) < 0.0 && cameraPosition.y > c3dWaterAt.y) normal = -normal;
         float c3dWaterFace = sign(dot(normal, c3dWaterUp));
+        // The long waves are built into the surface, corner by corner. Where a square of it is smaller than a pixel
+        // they can no longer be told apart, and drawn they would be ruled lines that crawl. So there the surface is
+        // shaded as level; what the waves did to the light is kept as roughness (below).
+        float c3dWaterLevel = smoothstep(0.4, 1.6, c3dWaterFootprint() / c3dWaterBuilt.x);
+        normal = normalize(mix(normal, c3dWaterUp * c3dWaterFace, c3dWaterLevel));
+        // The renderer also roughens a surface by how fast its built normals turn from pixel to pixel. Far off they
+        // turn many times within one pixel, and that roughness would be the same ruled lines.
+        nonPerturbedNormal = normalize(mix(nonPerturbedNormal, c3dWaterUp * sign(dot(nonPerturbedNormal, c3dWaterUp)), c3dWaterLevel));
         // A ripple smaller than a pixel is not drawn: it would only shimmer. What it would have done is kept as roughness.
-        float c3dWaterPixel = max(length(dFdx(c3dWaterAt.xz)), length(dFdy(c3dWaterAt.xz))), c3dWaterChop = c3dWaterKind.x;
-        vec2 c3dWaterTilt = c3dWaterTrains(c3dWaterAt.xz, c3dWaterTime, 7.0, c3dWaterPixel) * 0.035
-          + c3dWaterTrains(c3dWaterAt.zx * vec2(1.0, -1.0) + 13.0, c3dWaterTime, 1.9, c3dWaterPixel) * 0.05
-          + c3dWaterTrains(c3dWaterAt.xz * mat2(0.6, -0.8, 0.8, 0.6) + 5.0, c3dWaterTime, 0.45, c3dWaterPixel) * 0.045;
+        float c3dWaterPixel = c3dWaterFootprint(), c3dWaterChop = c3dWaterKind.x;
+        vec2 c3dWaterTilt = c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 7.0, c3dWaterPixel, 0.0) * 0.035
+          + c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 1.9, c3dWaterPixel, 1.0) * 0.05
+          + c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, 0.45, c3dWaterPixel, 2.0) * 0.045;
+        // Where the surface is cut too coarsely to have built its shorter waves, they are ripples too: from the
+        // length the squares stop at, down to where the ripples above begin.
+        if (c3dWaterBuilt.x * 3.3 > 9.0) c3dWaterTilt += c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, c3dWaterBuilt.x * 3.3, c3dWaterPixel, 3.0) * 0.04;
         // The wind does not blow evenly: there are streets of smoother water between the rougher.
-        float c3dWaterGust = 0.55 + 0.9 * c3dWaterNoise(c3dWaterAt.xz * 0.035 + vec2(c3dWaterTime * 0.02, 0.0));
+        // Seen from a height that is most of what water looks like: ruffled where a gust is on it, and slick between.
+        float c3dWaterGust = 0.3 + 1.3 * smoothstep(0.3, 0.72, c3dWaterNoise(c3dWaterAt.xz * 0.035 + vec2(c3dWaterTime * 0.02, 0.0)) * 0.65
+          + c3dWaterNoise(c3dWaterAt.xz * 0.11 - vec2(0.0, c3dWaterTime * 0.03)) * 0.35);
         c3dWaterTilt *= c3dWaterChop * c3dWaterGust;
         normal = normalize(normal - (viewMatrix * vec4(c3dWaterTilt.x, 0.0, c3dWaterTilt.y, 0.0)).xyz * c3dWaterFace);
         // A wave turned away from the eye would mirror what is under the horizon, and nothing is: over water that is
@@ -111,9 +199,14 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         {
-          float pixel = max(length(dFdx(c3dWaterAt.xz)), length(dFdy(c3dWaterAt.xz)));
+          float pixel = c3dWaterFootprint();
           // Far water is rougher to the eye: the ripples that are no longer drawn still scatter the light.
           roughnessFactor = clamp(roughnessFactor + c3dWaterKind.x * (0.06 * smoothstep(0.05, 0.5, pixel / 0.45) + 0.1 * smoothstep(0.05, 0.5, pixel / 1.9) + 0.1 * smoothstep(0.05, 0.5, pixel / 7.0)), 0.0, 1.0);
+          // And so do the built waves, where they are shaded as level. A mirror with slopes of variance s on it is as
+          // rough as one whose alpha squared is 2s more (alpha is roughness squared).
+          float level = smoothstep(0.4, 1.6, pixel / c3dWaterBuilt.x);
+          // Waves too short to have been built at all are that everywhere.
+          roughnessFactor = clamp(pow(pow(roughnessFactor, 4.0) + 2.0 * (c3dWaterBuilt.y * c3dWaterBuilt.y * level + c3dWaterBuilt.z * c3dWaterBuilt.z), 0.25), 0.0, 1.0);
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
@@ -121,7 +214,8 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
           vec3 sun = normalize((viewMatrix * vec4(c3dWaterSun, 0.0)).xyz);
           // Light through a crest: where the surface leans and the sun is ahead of the eye and low, the water glows its own green.
           // How near the top of a wave this is: 0 at the level, 1 at the highest crest.
-          float crest = c3dWaterKind.w > 0.0 ? clamp((c3dWaterLift - c3dWaterKind.z) / c3dWaterKind.w, -1.0, 1.0) : 0.0;
+          // Where the built waves can no longer be told apart, neither can their crests.
+          float crest = c3dWaterKind.w > 0.0 ? clamp((c3dWaterLift - c3dWaterKind.z) / c3dWaterKind.w, -1.0, 1.0) * (1.0 - smoothstep(0.4, 1.6, c3dWaterFootprint() / c3dWaterBuilt.x)) : 0.0;
           float ahead = pow(max(dot(-view, sun), 0.0), 3.0), thin = smoothstep(0.25, 0.9, crest);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(0.55, 1.0, 0.8) * c3dWaterSunColor * ahead * thin * 0.9;
           // Foam: on rough water the crests break, in patches, and the white is drawn out behind them.

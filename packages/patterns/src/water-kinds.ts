@@ -20,6 +20,16 @@ export interface WaterDefinition {
   readonly chop?: number;
   /** How much its crests break into foam, 0 to 1. None where it does not say. */
   readonly foam?: number;
+  /**
+   * How widely the bearings of its ripples spread about the way they run: 0 is every ripple the one way, as down a
+   * river; 1 is ripples from every side, as in a harbour. 0.5 where it does not say.
+   */
+  readonly spread?: number;
+  /**
+   * How much its waves come in groups, 0 to 1: a wave is higher in some places than others, and those places travel
+   * with it at half its speed, as the sets of a swell do. 0 is trains of one height from edge to edge. 0.6 where it does not say.
+   */
+  readonly groups?: number;
 }
 export type WaterKinds = Readonly<Record<string, WaterDefinition>>;
 
@@ -38,20 +48,20 @@ const ripples = (size: number, scale: number, strength: number, colors: Record<s
 export const waterKinds: WaterKinds = {
   pond: {
     about: 'Still water in a garden: dark and green, nearly a mirror, with the faintest ripple.',
-    chop: 0.12,
+    chop: 0.12, spread: 1,
     surface: ripples(3, 5, 0.006, { deep: '#1f3a33', shallow: '#3b5a4a' }, 0.04),
     flow: { speed: 0.03, toward: 90 },
   },
   pool: {
     about: 'A swimming pool: clear pale blue over a light floor, with small quick ripples.',
-    chop: 0.3,
+    chop: 0.3, spread: 1,
     waves: [{ length: 1.6, height: 0.012, toward: 70 }, { length: 0.9, height: 0.007, toward: 200 }],
     surface: ripples(2, 6, 0.012, { deep: '#3aa0c0', shallow: '#7fd0e0' }, 0.03),
     flow: { speed: 0.08, toward: 70 },
   },
   lake: {
     about: 'Open fresh water under a light wind: blue-grey, with low waves a few steps apart.',
-    chop: 0.55,
+    chop: 0.55, spread: 0.5,
     waves: [{ length: 6, height: 0.07, toward: 80 }, { length: 3.4, height: 0.04, toward: 115 }, { length: 1.9, height: 0.02, toward: 50 }],
     surface: ripples(6, 6, 0.03, { deep: '#20435a', shallow: '#3c6f86' }, 0.06),
     flow: { speed: 0.25, toward: 85 },
@@ -69,7 +79,7 @@ export const waterKinds: WaterKinds = {
   },
   harbour: {
     about: 'Sheltered salt water: grey-green, in short steep chop from every side.',
-    chop: 0.75,
+    chop: 0.75, spread: 1,
     waves: [
       { length: 5, height: 0.1, toward: 60 }, { length: 3.2, height: 0.07, toward: 140 }, { length: 2.1, height: 0.045, toward: 20 },
       { length: 7.5, height: 0.08, toward: 100 },
@@ -79,7 +89,7 @@ export const waterKinds: WaterKinds = {
   },
   sea: {
     about: 'Open sea: deep blue, in a long swell with smaller waves crossing it.',
-    chop: 1, foam: 0.8,
+    chop: 1, foam: 0.8, spread: 0.45,
     waves: [
       { length: 46, height: 0.8, toward: 95, steep: 0.6 }, { length: 27, height: 0.42, toward: 70, steep: 0.6 }, { length: 15, height: 0.22, toward: 125 },
       { length: 8.5, height: 0.12, toward: 55 }, { length: 5, height: 0.07, toward: 150 },
