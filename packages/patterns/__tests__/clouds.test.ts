@@ -30,7 +30,8 @@ test('every kind of cloud is a pattern with sky between its clouds, the same eve
     expect(Object.keys(cloudHeights)).toContain(name);
     // Half covered, there is cloud and there is clear sky; overcast thins but does not break, and as it comes is cloud all over.
     const alphas = image.pixels.filter((_, i) => i % 4 === 3);
-    expect([name, name === 'overcast' || Math.min(...alphas) < 40, Math.max(...alphas) > 150]).toEqual([name, true, true]);
+    // (Cirrus is thin: sky shows through even its thickest strand.)
+    expect([name, name === 'overcast' || Math.min(...alphas) < 40, Math.max(...alphas) > (name === 'cirrus' ? 90 : 150)]).toEqual([name, true, true]);
     if (name === 'overcast') expect(Math.min(...bakePattern(cloudKinds[name], { resolution: 32 }).image.pixels.filter((_, i) => i % 4 === 3))).toBe(255);
     // Where there is cloud changes no more across the image's edge than between two lines of pixels somewhere inside.
     const step = (i: number) => {
@@ -143,4 +144,27 @@ test('a layer has depth: how deep and how heaped, by its kind or as set, for a r
   const own = { size: 3000, color: '#ffffff', alpha: 'step(0.5, @u)' };
   expect((made({ kind: undefined, definition: own }) as Deep).depth).toBeUndefined();
   expect((made({ kind: undefined, definition: own, depth: 600 }) as Deep).depth).toBe(600);
+});
+
+test('cirrus is filaments, so its image is finer than the others unless a scene says how fine', () => {
+  expect(made({ kind: 'cirrus' }).image.width).toBe(512);
+  expect(made({ kind: 'cumulus' }).image.width).toBe(256);
+  expect(made({ kind: 'cirrus', resolution: 64 }).image.width).toBe(64);
+  // And it is thin: the mesh says how much less light it stops than the common run of cloud, though it has no depth.
+  expect((made({ kind: 'cirrus' }) as unknown as { density?: number; depth?: number })).toMatchObject({ density: 0.22 });
+  expect((made({ kind: 'cirrus' }) as unknown as { depth?: number }).depth).toBeUndefined();
+  expect((made({ kind: 'cumulus' }) as unknown as { density?: number }).density).toBeUndefined();
+  expect((made({ kind: 'cirrus', density: 1 }) as unknown as { density?: number }).density).toBeUndefined();
+  // A streak is made of strands: across it the cloud comes and goes many times more often than along it.
+  const { pixels, width } = bakePattern(cloudKinds.cirrus, { resolution: 128, params: { coverage: 0.9 } }).image;
+  const turns = (step: number): number => {
+    let count = 0;
+    for (let i = 0; i + step < width * width; i += 1) {
+      if (step === 1 && i % width === width - 1) continue;
+      const a = pixels[i * 4 + 3], b = pixels[(i + step) * 4 + 3];
+      if ((a > 60) !== (b > 60)) count++;
+    }
+    return count;
+  };
+  expect(turns(width)).toBeGreaterThan(turns(1) * 2);
 });

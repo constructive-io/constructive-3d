@@ -779,8 +779,9 @@ A tile is 3 across. It gives its colours, its relief and its roughness.
 | Number | As it comes | From | To | What it changes |
 | --- | ---: | ---: | ---: | --- |
 | `patchy` | 0.5 | 0 | 1 | How uneven the lawn is. |
+| `dry` | 0 | 0 | 1 | How parched the lawn is: 0 is watered, 0.5 has gone to straw in patches, 1 is straw nearly all over. |
 
-Colours: `dark` #2f5a26, `grass` #4a7a34, `light` #6f9a45, `dry` #8a8a4a.
+Colours: `dark` #2f5a26, `grass` #4a7a34, `light` #6f9a45, `sere` #8a8a4a, `straw` #b5a268, `pale` #cdbb84.
 
 <details><summary>Its definition</summary>
 
@@ -792,41 +793,71 @@ Colours: `dark` #2f5a26, `grass` #4a7a34, `light` #6f9a45, `dry` #8a8a4a.
       "default": 0.5,
       "min": 0,
       "max": 1
+    },
+    "dry": {
+      "default": 0,
+      "min": 0,
+      "max": 1
     }
   },
   "colors": {
     "dark": "#2f5a26",
     "grass": "#4a7a34",
     "light": "#6f9a45",
-    "dry": "#8a8a4a"
+    "sere": "#8a8a4a",
+    "straw": "#b5a268",
+    "pale": "#cdbb84"
   },
   "let": {
     "a": "fbm(@u * 4, @v * 4, 4, 0.55, 0, 4)",
     "blade": "ridged(@u * 60, @v * 20, 3, 0.6, 2, 60, 20)",
-    "dry": "smoothstep(0.55, 0.8, 0.5 + fbm(@u * 2, @v * 2, 3, 0.5, 9, 2)) * @patchy"
+    "thin": "smoothstep(0.55, 0.8, 0.5 + fbm(@u * 2, @v * 2, 3, 0.5, 9, 2)) * @patchy",
+    "parched": "smoothstep(1.15 - @dry * 1.3, 1.45 - @dry * 1.3, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.55, 5, 3) + (@blade - 0.6) * 0.25)"
   },
   "color": {
     "mix": [
       {
-        "ramp": "0.5 + @a * 0.5 * @patchy + (@blade - 0.6) * 0.7",
+        "mix": [
+          {
+            "ramp": "0.5 + @a * 0.5 * @patchy + (@blade - 0.6) * 0.7",
+            "stops": [
+              [
+                0,
+                "@dark"
+              ],
+              [
+                0.5,
+                "@grass"
+              ],
+              [
+                1,
+                "@light"
+              ]
+            ]
+          },
+          "@sere"
+        ],
+        "by": "@thin * 0.6"
+      },
+      {
+        "ramp": "0.5 + @a * 0.4 + (@blade - 0.6) * 0.9",
         "stops": [
           [
             0,
-            "@dark"
+            "@sere"
           ],
           [
             0.5,
-            "@grass"
+            "@straw"
           ],
           [
             1,
-            "@light"
+            "@pale"
           ]
         ]
-      },
-      "@dry"
+      }
     ],
-    "by": "@dry * 0.6"
+    "by": "@parched * 0.94"
   },
   "height": "@blade * 0.004",
   "roughness": "0.95"
@@ -1505,11 +1536,11 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's `time` input. |
 | `depth` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as `cirrus` is. |
 | `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
-| `density` | 1 | How much light a metre of it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. |
+| `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.22 for `cirrus`, which is thin ice: sky shows through its strands. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
 | `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
-| `resolution` | 256 | The size of its image. |
+| `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, which is filaments. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
 
 ### How the clouds are worked out
@@ -1709,7 +1740,7 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
 
 ![cirrus](../gallery/catalog/patterns/clouds-cirrus.jpg)
 
-High thin streaks of ice, combed out by the wind: white, and sky showing through them.
+High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.
 
 It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of it is 14000 across. Colours: `lit` #ffffff, `base` #e6eaf0.
 
@@ -1735,19 +1766,21 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     "base": "#e6eaf0"
   },
   "let": {
-    "bend": "fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.35",
-    "streak": "ridged(@u * 3, (@v + @bend) * 20, 5, 0.6, 0, 3, 20)",
-    "field": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 7, 3)",
-    "d": "@streak * smoothstep(0.85 - @coverage, 1.15 - @coverage, @field)"
+    "bend": "fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.14",
+    "streak": "ridged(@u * 2, (@v + @bend) * 12, 4, 0.6, 0, 2, 12)",
+    "fibre": "ridged(@u * 5, (@v + @bend * 1.2) * 70, 3, 0.55, 5, 5, 70)",
+    "field": "0.5 + 0.5 * fbm(@u * 2, @v * 4, 4, 0.5, 7, 2, 4)",
+    "patch": "smoothstep(0.55 - @coverage * 0.45, 1.05 - @coverage * 0.45, @field)",
+    "d": "(@streak * 0.4 + @fibre * 0.75) * @patch"
   },
   "color": {
     "mix": [
       "@lit",
       "@base"
     ],
-    "by": "@d"
+    "by": "@d * 0.6"
   },
-  "alpha": "smoothstep(0.45 - @softness, 0.45 + @softness, @d) * 0.7"
+  "alpha": "smoothstep(0.3 - @softness * 0.4, 0.3 + @softness * 1.1, @d) * 0.8"
 }
 ```
 
