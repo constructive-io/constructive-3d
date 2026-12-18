@@ -303,7 +303,9 @@ export class Constructive3DThreeScene {
       : snapshot.displayTransform === 'standard' ? NoToneMapping : undefined;
     this.world.sky.material.uniforms.transformSky.value = this.transform === AgXToneMapping;
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
-    this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping };
+    const atmosphere = snapshot.world && !overrideSky ? this.world.atmosphere : undefined;
+    this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
+      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, above: this.world.skyAbove } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world);
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];

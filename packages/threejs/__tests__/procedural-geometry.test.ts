@@ -399,7 +399,7 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
 });
 
 test('a mesh marked for the sky is drawn there: by its image, behind everything, casting no shadow', () => {
-  const { Color, DataTexture, PerspectiveCamera, Scene, ShaderMaterial } = jest.requireActual('three') as typeof import('three');
+  const { Color, DataTexture, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } = jest.requireActual('three') as typeof import('three');
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
@@ -423,6 +423,22 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
   draw(null, scene, camera);
   expect([(material.uniforms.light.value as InstanceType<typeof Color>).toArray(), material.uniforms.transformSky.value]).toEqual([[1, 0.5, 0.25], true]);
+  // Under a sky that is worked out it is lit, not painted: it is given the sky, the sun as it is up there, and a step
+  // across its image toward the sun, for its thick parts to shade its thin ones.
+  expect(material.uniforms.computed.value).toBe(false);
+  const picture = new DataTexture(new Uint8Array(4), 1, 1), sunDirection = new Vector3(0.6, 0.8, 0);
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3) } };
+  draw(null, scene, camera);
+  expect([material.uniforms.computed.value, material.uniforms.skyPicture.value === picture]).toEqual([true, true]);
+  expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([1.5, 1.2, 0.9]);
+  // The image moves 1/18 for each unit of x, the sheet is 5 up, and the step is a fifth of that, toward +x.
+  const toSun = (material.uniforms.toSun.value as { toArray(): number[] }).toArray();
+  expect(toSun[0]).toBeCloseTo(1 / 18, 6);
+  expect(toSun[1]).toBeCloseTo(0, 6);
+  expect(material.fragmentShader).toMatch(/if \(computed\) \{/);
+  scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
+  draw(null, scene, camera);
+  expect(material.uniforms.computed.value).toBe(false);
   // The scene itself keeps that light: white by day here, since the scene has no world.
   expect((adapter.scene.userData.constructive3dSky as { light: InstanceType<typeof Color> }).light.getHex()).toBe(0xffffff);
   // Toward the horizon it thins to nothing, unless it says what it is there.
