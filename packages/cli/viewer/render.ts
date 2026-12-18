@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { Constructive3DPresentation, Constructive3DThreeScene } from '@constructive-3d/threejs';
+import { Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import type { RenderData } from '../src/render-data.js';
@@ -13,6 +13,9 @@ async function capture(canvas: HTMLCanvasElement, index: number): Promise<void> 
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
 
+/** The glow of light brighter than the picture can hold, for scenes under a computed sky. */
+export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7 };
+
 export async function capturePngs(): Promise<void> {
   try {
     const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, ...quality }: RenderData =
@@ -20,14 +23,21 @@ export async function capturePngs(): Promise<void> {
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
     const adapter = new Constructive3DThreeScene();
-    const presentation = new Constructive3DPresentation(adapter, renderer, quality);
+    const load = async (index: number): Promise<FrameSnapshot> => {
+      const source = await fetch('./frames/' + index + '.json');
+      if (!source.ok) throw new Error('Could not load frame ' + (index + 1));
+      return source.json();
+    };
+    // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
+    // sun, its path on water, a lit lamp.
+    const first = count > 0 ? await load(0) : undefined;
+    const glow = first?.world?.environment?.kind === 'nishita' ? [createBloomPlugin(skyBloom)] : [];
+    const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);
     try {
       for (let index = 0; index < count; index++) {
-        const source = await fetch('./frames/' + index + '.json');
-        if (!source.ok) throw new Error('Could not load frame ' + (index + 1));
-        const frame: FrameSnapshot = await source.json();
+        const frame = index === 0 && first ? first : await load(index);
         let loading: Promise<void> | undefined;
         DefaultLoadingManager.onStart = () => {
           loading = new Promise((resolve, reject) => {

@@ -429,3 +429,23 @@ test('a Nishita sky is worked out from the air: its sun takes the colour the air
   expect(uniforms.computed.value).toBe(false);
   adapter.dispose();
 });
+
+test('under a computed sky distance fades into the sky: the air itself where no haze is set, and a haze keeps its tint', () => {
+  const adapter = new Constructive3DThreeScene();
+  const apply = (...settings: string[]) => adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...settings), 0)));
+  apply('world sky on');
+  expect(adapter.scene.fog).toBeNull();
+  apply('world environment nishita', 'world environment elevation 50');
+  const fog = adapter.scene.fog as unknown as { density: number; color: { r: number; g: number; b: number } }, horizon = adapter.world.atmosphere!.horizon;
+  expect(fog.density).toBeCloseTo(4e-5, 9);
+  expect([fog.color.r, fog.color.g, fog.color.b]).toEqual([...horizon]);
+  apply('world environment nishita', 'world environment elevation 50', 'world environment dust 5');
+  expect((adapter.scene.fog as unknown as { density: number }).density).toBeCloseTo(2e-4, 9);
+  // A haze the scene sets is as thick as it says, as bright as the sky, and tinted as it says.
+  apply('world environment nishita', 'world environment elevation 50', 'world haze density 0.01', 'world haze color 0.5 0.25 0.5');
+  const tinted = adapter.scene.fog as unknown as { density: number; color: { r: number; g: number; b: number } }, sky = adapter.world.atmosphere!.horizon;
+  expect(tinted.density).toBe(0.01);
+  expect(tinted.color.r).toBeCloseTo(sky[0], 6);
+  expect(tinted.color.g).toBeCloseTo(sky[1] * 0.5, 6);
+  adapter.dispose();
+});
