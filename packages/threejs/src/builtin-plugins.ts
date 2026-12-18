@@ -463,6 +463,8 @@ export interface FilmLookPluginOptions {
   readonly meter?: number;
   /** The most the exposure may open, as a factor: asked for each frame, so night need not come out as day. Default 1.7. */
   readonly open?: () => number;
+  /** The grey the meter aims the picture at: asked for each frame, so dusk can be left darker than noon. Default 0.18, a grey card. */
+  readonly key?: () => number;
 }
 
 /** The light meter: each of its few pixels is the mean of the log of the light over its part of the picture. */
@@ -485,7 +487,7 @@ uniform vec4 look;
 uniform float sharpen;
 uniform float golden;
 uniform sampler2D tMeter;
-uniform vec2 meter;
+uniform vec3 meter;
 varying vec2 vUv;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 void main() {
@@ -505,7 +507,7 @@ void main() {
   vec3 around = (texture2D(tColor, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(texel.x, 0.0)).rgb
     + texture2D(tColor, vUv + vec2(0.0, texel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, texel.y)).rgb) * 0.25;
   c = max(c + clamp(c - around, -0.5 * c, 0.5 * c) * sharpen, 0.0);
-  c *= clamp(pow(0.18 / exp(seen / weight), meter.x), 0.6, meter.y);
+  c *= clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);
   // Contrast about middle grey, in light: what is darker than a grey card goes darker, what is brighter, brighter.
   float l = max(dot(c, LUMA), 1e-5), spread = 0.18 * pow(l / 0.18, look.x);
   c *= spread / l;
@@ -528,7 +530,7 @@ void main() {
  * edges sharpened. It follows the grade of Fly for Fog by William Chen. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.14, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open } = options;
+  const { contrast = 1.14, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open, key } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);
@@ -540,7 +542,7 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
   let read: WebGLRenderTarget | undefined;
   const material = quad.material(filmLook, {
     tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
-    sharpen: { value: sharpen }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector2(meter, 1.7) },
+    sharpen: { value: sharpen }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
   });
   return {
     name: 'constructive-3d-film-look',
@@ -555,6 +557,7 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
         quad.render(renderer, metering, read);
         material.uniforms.tMeter.value = read.texture;
         material.uniforms.meter.value.y = Math.max(1, open?.() ?? 1.7);
+        material.uniforms.meter.value.z = Math.min(1, Math.max(0.01, key?.() ?? 0.18));
         material.uniforms.tColor.value = hdrIn.texture;
         material.uniforms.texel.value.set(1 / hdrIn.width, 1 / hdrIn.height);
         material.uniforms.golden.value = Math.min(1, Math.max(0, golden?.() ?? 0));
