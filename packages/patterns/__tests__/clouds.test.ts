@@ -168,3 +168,16 @@ test('cirrus is filaments, so its image is finer than the others unless a scene 
   };
   expect(turns(width)).toBeGreaterThan(turns(1) * 2);
 });
+
+test('the underside of a rain cloud is light in one place and dark in another', () => {
+  // Nearly all of it is cloud, and what is seen is its underside: thick masses dark, thin places light.
+  const { pixels, width } = bakePattern(cloudKinds.nimbus, { resolution: 128, params: { coverage: 0.95 } }).image;
+  let least = 255, most = 0, cloud = 0;
+  for (let i = 0; i < width * width; i++) {
+    if (pixels[i * 4 + 3] > 250) cloud++;
+    least = Math.min(least, pixels[i * 4 + 1]);
+    most = Math.max(most, pixels[i * 4 + 1]);
+  }
+  expect(cloud).toBeGreaterThan(width * width * 0.9);
+  expect(most - least).toBeGreaterThan(100);
+});
