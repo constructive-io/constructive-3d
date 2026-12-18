@@ -297,6 +297,7 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
   const snapshot = freeze({ frame, time, fps, objects, channels, cameras,
     lights: objects.filter(o => o.kind === 'light'), ...(scene.world && { world: worldSnapshot(scene.world, time) }),
     ...(scene.view?.transform && { displayTransform: scene.view.transform }),
+    ...(scene.view?.look && { displayLook: scene.view.look }),
     ...(scene.pathTracing && { pathTracing: scene.pathTracing }),
     ...(scene.ambientOcclusion && { ambientOcclusion: scene.ambientOcclusion }) });
   return contexts.finish(snapshot);

@@ -8,7 +8,7 @@ import {
 } from 'three';
 
 import {
-  createBloomPlugin, createDepthFogPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
+  createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
   type RenderMaterialContext, Constructive3DPlayer, type Constructive3DRenderPlugin,
 } from '../dist/index.js';
 
@@ -290,6 +290,41 @@ test('bloom blurs down and back up a mip chain and writes the composite to the H
   expect(disposed).not.toHaveBeenCalled();
   player.dispose();
   expect(disposed).toHaveBeenCalledTimes(1);
+});
+
+test('the film look meters the picture and grades it into the HDR buffer', () => {
+  const output = mockRenderer(800, 600);
+  let low = 0.5;
+  const plugin = createFilmLookPlugin({ contrast: 1.2, vibrance: 0.4, tone: 0.5, vignette: 0.2, sharpen: 0.1, meter: 0.5, golden: () => low, open: () => 1.3 });
+  expect(plugin.needsHdr).toBe(true);
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
+  player.seek(0);
+
+  // Scene, meter, grade, blit.
+  expect(output.render).toHaveBeenCalledTimes(4);
+  const sceneTarget = output.targets[0]!, meter = output.targets[1]!, graded = output.targets[2]!;
+  expect([meter.width, meter.height]).toEqual([8, 8]);
+  expect(output.materials[1].uniforms.tColor.value).toBe(sceneTarget.texture);
+  const grade = output.materials[2].uniforms;
+  expect(grade.tColor.value).toBe(sceneTarget.texture);
+  expect(grade.tMeter.value).toBe(meter.texture);
+  expect((grade.look.value as { toArray(): number[] }).toArray()).toEqual([1.2, 0.4, 0.5, 0.2]);
+  expect([(grade.meter.value as Vector2).x, (grade.meter.value as Vector2).y, grade.sharpen.value, grade.golden.value]).toEqual([0.5, 1.3, 0.1, 0.5]);
+  expect([graded.width, graded.height]).toEqual([800, 600]);
+  expect(graded).not.toBe(sceneTarget);
+  expect(output.materials[3].uniforms.tDiffuse.value).toBe(graded.texture);
+
+  // The sun is asked about each frame; the meter is kept between frames and released with the plugin.
+  low = 2;
+  const disposed = jest.fn();
+  meter.addEventListener('dispose', disposed);
+  player.seek(1);
+  expect(output.targets[5]).toBe(meter);
+  expect(output.materials[6].uniforms.golden.value).toBe(1);
+  player.dispose();
+  expect(disposed).toHaveBeenCalledTimes(1);
+  expect(() => createFilmLookPlugin({ contrast: 3 })).toThrow(RangeError);
+  expect(() => createFilmLookPlugin({ meter: -1 })).toThrow(RangeError);
 });
 
 test('fog then bloom chain through the HDR ping-pong in plugin order alongside water and sky', () => {

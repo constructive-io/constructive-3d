@@ -296,6 +296,17 @@ changing the scene's lighting. Standard is the default; AgX compresses
 highlights for display. The Blender CLI can override this choice with
 `--view-transform standard|agx`.
 
+Use `view look none|film` to say how the finished picture is graded. `none`
+is the default: the picture is left as drawn. `film` does what a camera and a
+colourist do: it meters the light in view and moves the exposure part of the
+way toward a middle grey (less after dark, so night stays night), adds a
+little contrast, deepens dull colours more than vivid ones, warms the light
+and cools the shadows when the sun is low, darkens the corners and sharpens.
+It is done to the scene's light before the display transform, so it works
+with either. It is `FrameSnapshot.displayLook`; the viewer and `render` apply
+it (`createFilmLookPlugin` in `@constructive-3d/threejs`), and a renderer
+that does not know it draws the picture ungraded.
+
 The last setting of each kind wins. Core preserves authored settings as
 optional `CompiledScene.view` metadata; the camera is stored as its final
 canonical object path. The authored camera path and display transform survive
