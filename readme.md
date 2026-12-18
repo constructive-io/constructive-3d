@@ -12,6 +12,9 @@ scenes you can edit in a text editor, preview in your browser, and render in
 Blender. Build a street or garden with procedural assets, or bring in real
 terrain and buildings for a city scene.
 
+Explore the [Constructive 3D Gallery](https://github.com/constructive-io/constructive-3d-gallery)
+or try the [San Francisco starter](https://github.com/san-francisco-data/sf-3d).
+
 ![Constructive3D aerial render of San Francisco's Civic Center and Market Street](docs/gallery/readme/sf-city.webp)
 
 *Rendered in Blender Cycles. See [Credits](#credits) for the source scene.*
@@ -99,4 +102,4 @@ Constructive3D grew out of [Vim3D](https://github.com/vim3d/vim3d), a vi-style
 modeler with a command line in the 3D viewport. Thanks to its contributors for
 laying the groundwork.
 
-The San Francisco render comes from the [San Francisco starter walkthrough](https://github.com/san-francisco-data/vim3d-sf-starter/blob/main/docs/sf-city.md).
+The San Francisco render comes from the [San Francisco starter walkthrough](https://github.com/san-francisco-data/sf-3d/blob/main/docs/sf-city.md).
