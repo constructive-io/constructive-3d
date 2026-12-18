@@ -357,7 +357,12 @@ function compile(
       for (const object of mounted.objects) { objects.push(object); objNames.set(object.name, object); }
       for (const channel of mounted.channels) { channels.push(channel); chNames.set(channel.name, channel); }
       for (const node of mounted.nodes) extensions.nodes.set(node.path, node);
-      for (const [library, release] of plan.extensions.libraries) extensions.libraries.set(library, release);
+      for (const [library, release] of plan.extensions.libraries) {
+        if (!installed.has(library)) {
+          fail('missing-library', 'The imported scene uses ' + library + ': add use ' + library + ' to this scene as well', source);
+        }
+        extensions.libraries.set(library, release);
+      }
       for (const [path, bindings] of mounted.drivers) drivers.set(path, bindings);
       for (const [path, deps] of mounted.inputs) inputs.set(path, deps);
       for (const [path, range] of mounted.ranges) ranges[path] = range;
