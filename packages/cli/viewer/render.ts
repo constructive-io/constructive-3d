@@ -23,9 +23,11 @@ export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7
  */
 export function finishing(nishita: boolean, look: string | undefined) {
   const low = (): number => { const up = waterFrame.sun.value.y, t = Math.min(1, Math.max(0, (up - 0.1) / 0.4)); return 1 - t * t * (3 - 2 * t); };
-  // After dark the exposure opens less, so night does not come out looking like day.
-  const open = (): number => Math.max(waterFrame.sunColor.value.x, waterFrame.sunColor.value.y, waterFrame.sunColor.value.z) < 0.1 ? 1.15 : 1.7;
-  return [...(nishita ? [createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open })] : [])];
+  // How much of the day is left: 1 under the sun, 0 once it is down and there is only the sky, the moon and the lamps.
+  const day = (): number => { const sun = Math.max(waterFrame.sunColor.value.x, waterFrame.sunColor.value.y, waterFrame.sunColor.value.z), t = Math.min(1, Math.max(0, (sun - 0.05) / 0.55)); return t * t * (3 - 2 * t); };
+  // After dark the exposure opens less and aims lower, so dusk is dusk and night does not come out looking like day.
+  const open = (): number => 1.15 + 0.55 * day(), key = (): number => 0.075 + 0.105 * day();
+  return [...(nishita ? [createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open, key })] : [])];
 }
 
 export async function capturePngs(): Promise<void> {
