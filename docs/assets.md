@@ -142,7 +142,8 @@ Every asset takes `realism`: `plain` (as it comes) or `fine`.
 `plain` is shapes with a colour each. `fine` lays the detail of real surfaces over them, drawn by the renderer and
 not built: walls weathered in patches and streaked where rain runs down them, a grain that catches the light,
 roads of pale stones in dark tar, laid at different times, cracked where they are old and worn to a sheen that
-catches a lamp or a low sky, lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
+catches a lamp or a low sky (and wet after rain, under the sky `rain` or with `world wet 1`: darker, with every
+lamp drawn out along them, and a mirror where water stands), lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
 glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
 a clear coat. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
 runs across the join, and a sharp edge of a car is turned over a radius, so it catches the light as the edge of a

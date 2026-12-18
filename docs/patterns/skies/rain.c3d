@@ -1,0 +1,21 @@
+# rain: After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them.
+world sky on
+world sky lighting on
+world sun on
+world sun intensity 0.6
+world sky intensity 0.95
+world environment nishita
+world environment intensity 0.95
+world environment dust 0.6
+world haze density 0
+world haze height 0
+world haze color 1 1 1
+world wet 1
+
+add /geo/sky-rain clouds
+set kind stratocumulus
+set coverage 0.62
+set colors {"lit":"#e6e8ec","base":"#6f7580"}
+add geo
+name sky-rain
+connect /geo/sky-rain/geometry /obj/sky-rain/geometry

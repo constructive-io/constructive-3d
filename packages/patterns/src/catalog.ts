@@ -404,11 +404,11 @@ name, so the file need not be there. To change a sky, write \`world\` lines afte
 kind wins), set its clouds (they are \`/geo/sky-NAME\`, or \`/geo/sky-NAME-1\` and \`-2\` where there are two layers),
 or copy its file beside your scene as \`skies/NAME.c3d\` and edit it: a file that is there is used first.
 
-| Sky | Sun | Light of the sky | Haze | Cloud |
-| --- | ---: | ---: | --- | --- |
-${catalog.skies.map(({ name, sky }) => `| [\`${name}\`](#sky-${name}) | ${sky.sun ?? 1} | ${sky.light ?? 1} | ${sky.haze ? `${sky.haze.density} a unit${sky.haze.height ? `, thinning over ${sky.haze.height}` : ''}` : 'none'} | ${(sky.clouds ?? []).map(layer => `\`${layer.kind}\`${layer.coverage === undefined ? '' : ' ' + layer.coverage}`).join(', ') || 'none'} |\n`).join('')}
-Sun and light multiply the scene's own (\`world sun intensity\`, \`world sky intensity\`); the number after a cloud is
-its coverage.
+| Sky | Sun | Light of the sky | Haze | Wet | Cloud |
+| --- | ---: | ---: | --- | ---: | --- |
+${catalog.skies.map(({ name, sky }) => `| [\`${name}\`](#sky-${name}) | ${sky.sun ?? 1} | ${sky.light ?? 1} | ${sky.haze ? `${sky.haze.density} a unit${sky.haze.height ? `, thinning over ${sky.haze.height}` : ''}` : 'none'} | ${sky.wet ?? 0} | ${(sky.clouds ?? []).map(layer => `\`${layer.kind}\`${layer.coverage === undefined ? '' : ' ' + layer.coverage}`).join(', ') || 'none'} |\n`).join('')}
+Sun and light multiply the scene's own (\`world sun intensity\`, \`world sky intensity\`); wet is \`world wet\`, how wet
+the ground is, which shows on what is drawn at \`realism fine\`; the number after a cloud is its coverage.
 
 `;
   for (const sky of catalog.skies) {

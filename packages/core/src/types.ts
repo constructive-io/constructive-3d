@@ -163,6 +163,8 @@ export interface WorldSettings {
   /** Sun and moon multiplier (default 1). */
   readonly sunIntensity?: number;
   readonly haze?: HazeSettings;
+  /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing). */
+  readonly wet?: number;
   readonly environment?: EnvironmentSettings;
 }
 /** Participating medium filling the scene: what makes beams and light shafts visible. */
@@ -198,6 +200,8 @@ export interface WorldSnapshot {
   readonly skyLightIntensity: number;
   readonly sunIntensity: number;
   readonly haze?: HazeSettings;
+  /** How wet the ground is, 0 to 1; left out when it is dry. */
+  readonly wet?: number;
   readonly environment?: EnvironmentSettings;
 }
 

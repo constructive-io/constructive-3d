@@ -10,3 +10,4 @@ world environment dust 1
 world haze density 0
 world haze height 0
 world haze color 1 1 1
+world wet 0
