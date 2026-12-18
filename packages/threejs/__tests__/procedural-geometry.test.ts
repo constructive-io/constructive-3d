@@ -452,6 +452,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(per[0]).toBeCloseTo(1 / 18, 9);
   expect(per[1]).toBeCloseTo(-1 / 18, 9);
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)', 'exp(-od * 0.22)']) expect(volume.fragmentShader).toContain(part);
+  // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.
+  for (const part of ['float deep = clamp(depth / 1100.0, 1.0, 2.4);', 'if (s >= path || i >= most) break;', 'cloudGrain = (far + s) * spans;']) expect(volume.fragmentShader).toContain(part);
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
   draw(null, scene, camera);
   expect(material.uniforms.computed.value).toBe(false);

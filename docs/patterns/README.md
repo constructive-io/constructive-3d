@@ -11,7 +11,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`checker`](#checker)
 - [Changing a kind](#changing-a-kind)
 - [Writing your own](#writing-your-own)
-- [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`puffs`](#puffs), [`nimbus`](#nimbus)
+- [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`towering`](#towering), [`puffs`](#puffs), [`nimbus`](#nimbus)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
 - [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain)
 
@@ -1496,7 +1496,7 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 
 | Setting | As it comes | Meaning |
 | --- | --- | --- |
-| `kind` | `cumulus` | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `puffs`, `nimbus`, or `definition` for a pattern of your own with an `alpha`. |
+| `kind` | `cumulus` | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `towering`, `puffs`, `nimbus`, or `definition` for a pattern of your own with an `alpha`. |
 | `coverage` | the kind's own | How much of the sky it fills, from 0 to 1. |
 | `softness` | the kind's own | How far its edges fade, from 0 to 1. |
 | `height` | the kind's own | How high it floats, in scene units. |
@@ -1549,6 +1549,9 @@ back, so the thin edge of a cloud with the sun behind it is silver (Henyey and G
 *How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
 would get through, the walk stops. Clear air is walked in long steps; where a step finds cloud it is taken back and
 the cloud is walked in steps a third as long, since the face of a cloud is where the length of a step would show.
+A deeper layer is walked in more steps, up to twice and a half as many, so that a tower three kilometres tall has as
+firm an edge as a low heap. And a billow that would be smaller than a few pixels is left out, and its size's
+average put in its place: drawn, it would be a bristle on the cloud's edge that crawled as the eye moved.
 
 So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
 all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
@@ -1836,6 +1839,55 @@ It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of 
     "by": "smoothstep(0.25, 0.8, @d * 0.6 + @low * 0.4)"
   },
   "alpha": "mix(smoothstep(0.85 - @coverage * 0.7 - @softness, 0.85 - @coverage * 0.7, @d), 1, step(0.999, @coverage))"
+}
+```
+
+</details>
+
+### `towering`
+
+![towering](../gallery/catalog/patterns/clouds-towering.jpg)
+
+Towering cumulus: a few great heaps far apart, each several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.
+
+It floats at 1300, is 2800 deep (heaped 1), covers 0.3 of the sky and a tile of it is 26000 across. Colours: `lit` #ffffff, `base` #7f8794.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 26000,
+  "params": {
+    "coverage": {
+      "default": 0.3,
+      "min": 0,
+      "max": 1
+    },
+    "softness": {
+      "default": 0.07,
+      "min": 0.01,
+      "max": 1
+    }
+  },
+  "colors": {
+    "lit": "#ffffff",
+    "base": "#7f8794"
+  },
+  "let": {
+    "big": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.5, 4, 2)",
+    "puff": "1 - worley(@u * 3, @v * 3, 7, 3)",
+    "d": "@big * 0.6 + @puff * 0.4 + 0.04 * fbm(@u * 16, @v * 16, 3, 0.5, 5, 16)",
+    "edge": "0.88 - @coverage * 0.6",
+    "thick": "smoothstep(@edge + 0.02, @edge + 0.16, @d)"
+  },
+  "color": {
+    "mix": [
+      "@lit",
+      "@base"
+    ],
+    "by": "@thick * 0.9"
+  },
+  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)"
 }
 ```
 

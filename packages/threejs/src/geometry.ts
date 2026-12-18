@@ -276,6 +276,8 @@ float cloudBroad(vec2 at) {
  * Billows are carved out of its skin and not its heart (Schneider, The Real-time Volumetric Cloudscapes of Horizon
  * Zero Dawn, 2015), three sizes of them, and they turn over slowly as the layer drifts.
  */
+/** How much of the cloud one pixel spans where it is being asked about, in scene units: set by the walk. */
+float cloudGrain = 0.0;
 float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0 || t >= 1.0) return 0.0;
   // A sky of heaps is not even: there is more cloud over one stretch of country than over the next, by tens of
@@ -306,7 +308,12 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     // of them toward the top, where a heap is all knobs, than at its level base.
     // A knob is taller than it is broad: it is air going up. (And it has to be: the skin is pushed sideways by far
     // more than up, and knobs as low as they are broad would be drawn out into shelves, one above another.)
-    vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x * 0.65, at.y / perMetre.y) / min(volume.x * 0.34, 300.0) + vec3(0.0, volume.w * 0.0004, 0.0);
+    // (A tower's are bigger: each is a turret of it.)
+    float knob = min(volume.x * 0.34, 300.0 + max(0.0, volume.x - 2000.0) * 0.35);
+    vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x * 0.65, at.y / perMetre.y) / knob + vec3(0.0, volume.w * 0.0004, 0.0);
+    // A knob smaller than a few pixels is not drawn: it would be a bristle on the cloud's edge, and it would
+    // crawl as the eye moved. Its place is taken by what knobs of its size come to on the whole.
+    vec3 seen = 1.0 - smoothstep(0.2, 0.6, cloudGrain * vec3(1.0, 2.3, 5.06) / knob);
     // Each size is rounded on top with a crease between one knob and the next, as a cauliflower is.
     // The noise is made on a grid of cubes, and it is level where it crosses each layer of them: laid square to the
     // sky, every cloud would have a shelf at each layer, like a pagoda. So each size of it is turned out of true,
@@ -314,7 +321,8 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
     vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
     vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
-    float n = abs(cloudNoise3(q1) * 2.0 - 1.0) * 0.5 + abs(cloudNoise3(q2) * 2.0 - 1.0) * 0.3 + abs(cloudNoise3(q3) * 2.0 - 1.0) * 0.2;
+    float n = mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * 0.5 + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * 0.3
+      + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
     within += (n - 0.27) * fine * (0.35 + 0.75 * t) * 1.1 * smoothstep(0.02, 0.2, within);
   }
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
@@ -341,9 +349,13 @@ void main() {
       // Volumetric, 2013).
       float depth = volume.x, sigma = volume.z, far = length(vDirection);
       // More steps the more level the line of sight, which is then long: never so few that a step is a slab of cloud.
-      float count = floor(mix(80.0, 44.0, smoothstep(0.12, 0.7, dir.y)));
+      // And more the deeper the layer: a step is a length of cloud, and a tower of it three kilometres tall walked
+      // in the steps of a fair-weather heap has a furred edge.
+      float deep = clamp(depth / 1100.0, 1.0, 2.4);
+      float count = floor(mix(80.0, 44.0, smoothstep(0.12, 0.7, dir.y)) * deep);
+      int most = int(200.0 * deep), fineUntil = int(150.0 * deep);
       float path = min(depth / max(dir.y, 0.03), depth * 7.0), dt = path / count;
-      float fine = exp(-far / 45000.0);
+      float fine = exp(-far / 45000.0), spans = max(length(dFdx(dir)), length(dFdy(dir)));
       // How coarsely the image is read is by how much of it a pixel spans. Near the horizon a pixel spans far more
       // along the line of sight than across it, and the walk itself adds up along it, so it is read nearer the
       // shorter of the two: by the longer the far clouds are smeared into streaks, by the shorter alone they glitter.
@@ -358,14 +370,15 @@ void main() {
       float s = start * dt, stepped = dt;
       bool close = false;
       int empty = 0;
-      for (int i = 0; i < 200; i++) {
-        if (s >= path) break;
+      for (int i = 0; i < 480; i++) {
+        if (s >= path || i >= most) break;
         vec3 off = dir * s;
         float t = off.y / depth;
         if (t >= 1.0) break;
         vec2 at = vUv + off.xz * perMetre;
+        cloudGrain = (far + s) * spans;
         float here = cloudAt(at, t, fine, lod);
-        if (!close && here > 0.002 && i < 150) {
+        if (!close && here > 0.002 && i < fineUntil) {
           close = true;
           empty = 0;
           if (s > dt) { s -= dt * 0.6667; stepped = dt * 0.3333; before = 0.0; continue; }
@@ -398,7 +411,7 @@ void main() {
         }
         if (close) {
           empty = here > 0.002 ? 0 : empty + 1;
-          if (empty >= 3 || i >= 150) close = false;
+          if (empty >= 3 || i >= fineUntil) close = false;
         }
         stepped = close ? dt * 0.3333 : dt;
         s += stepped;
@@ -574,9 +587,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const depth = typeof value.depth === 'number' && value.depth > 0 && perX && perZ ? value.depth : 0, heap = typeof value.heap === 'number' ? value.heap : 0.5;
   const drift = typeof value.drift === 'number' ? value.drift : 0, density = typeof value.density === 'number' && value.density > 0 ? value.density : 1;
   // The image blurred over a quarter of the layer's depth, and over four fifths of it. (Never over more than a few
-  // hundred metres: a tall cloud is still firm-sided.)
-  const pixel = 1 / Math.max(1e-9, Math.abs(perX || 1) * image.width);
-  const soft = depth ? softened(image, Math.min(depth * 0.25, 220) / pixel, Math.min(depth * 0.8, 700) / pixel) : null;
+  // hundred metres: a tall cloud is still firm-sided. But a layer deeper than two kilometres is one of towers, and a
+  // tower narrows all the way up: it is blurred over more, by how much deeper it is.)
+  const pixel = 1 / Math.max(1e-9, Math.abs(perX || 1) * image.width), tower = Math.max(0, depth - 2000);
+  const soft = depth ? softened(image, Math.min(depth * 0.25, 220 + tower * 0.16) / pixel, Math.min(depth * 0.8, 700 + tower * 0.7) / pixel) : null;
   mesh.onBeforeRender = (_renderer, scene) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
