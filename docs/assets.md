@@ -141,7 +141,8 @@ lawns and hedges that are never one green, leaves that move in the wind and glow
 glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
 a clear coat. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
 runs across the join, and a sharp edge of a car is turned over a radius, so it catches the light as the edge of a
-pressed panel does. What is round on a car, its wheels, is built with twice the sides. A tree (`plant` kinds `tree`,
+pressed panel does. The body of a car is built again of more faces, with every edge turned over a radius and the
+same size as before, and what is round on it, its wheels and wheel arches, is built with twice the sides. A tree (`plant` kinds `tree`,
 `oak`, `citrus`) comes into full leaf: at each shoot, sprays of small leaves drawn by the code as one image each, in
 place of a few large leaves built one by one, for fewer triangles than before. Otherwise none of it is an
 image and none of it adds geometry. All of it fades out as the thing gets small on
@@ -152,7 +153,9 @@ are drawn in ways of their own already. It shows in the Constructive3D viewer an
 `fine` as `plain`.
 
 A package of your own gets it the same way (`tools.kit.withRealism`, or `realistic` for one node), and can say what
-a part is made of by giving its geometry a `surface`: `glass`, `paint`, or `soft` for cloth and skin.
+a part is made of by giving its geometry a `surface`: `glass`, `paint`, or `soft` for cloth and skin. A body built
+with the kit's `loftPoints` is made round at `fine` with `roundedLoft` in its place: the same rings, with their
+corners, the bends between them and the edges round both ends turned over a radius.
 
 ## A package of your own
 

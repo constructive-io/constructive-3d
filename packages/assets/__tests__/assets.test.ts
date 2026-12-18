@@ -160,6 +160,13 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
   // What is round on a car is rounder at fine: its wheels have twice the sides, so it has more corners.
   const corners = (frame: ReturnType<typeof made>) => ((geometry(frame, 'car') as { positions: number[] }).positions.length);
   expect(corners(fine)).toBeGreaterThan(corners(plain));
+  // Its body is built of more faces too, every edge turned, and is the size it was.
+  expect(corners(fine)).toBeGreaterThan(corners(plain) * 1.5);
+  const size = (frame: ReturnType<typeof made>) => [0, 1, 2].map(axis => {
+    const all = (geometry(frame, 'car') as { positions: number[] }).positions.filter((_, i) => i % 3 === axis);
+    return Math.max(...all) - Math.min(...all);
+  });
+  size(fine).forEach((long, axis) => expect(Math.abs(long - size(plain)[axis])).toBeLessThan(0.02));
   // Any other word is an error that names the node; clouds and water do not take it.
   // A tree at fine is in full leaf: sprays of small leaves, several to a shoot, for fewer triangles than its plain leaves.
   const tree = (realism: string[]) => {
