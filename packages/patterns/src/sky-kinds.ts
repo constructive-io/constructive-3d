@@ -61,6 +61,11 @@ export const skyKinds: SkyKinds = {
     sun: 0.12, light: 0.85, dust: 3, haze: { density: 0.0004, height: 600, color: [0.38, 0.4, 0.42] },
     clouds: [{ kind: 'overcast' }],
   },
+  fog: {
+    about: 'A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.',
+    sun: 1, light: 1, haze: { density: 0.05, height: 9, color: [1, 1, 1] },
+    clouds: [{ kind: 'cirrus', coverage: 0.3, opacity: 0.6 }],
+  },
   mist: {
     about: 'Low cloud down to the rooftops and mist under it: things a street away are pale, and further off are gone.',
     sun: 0.18, light: 0.8, dust: 8, haze: { density: 0.012, height: 60, color: [0.36, 0.38, 0.4] },

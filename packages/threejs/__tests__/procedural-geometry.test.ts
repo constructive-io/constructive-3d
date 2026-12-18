@@ -592,6 +592,13 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // The plain part and the soft one are drawn with the object's own material; the others each with one made from it.
   expect(meshes[0].material).toBe(meshes[4].material);
   expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(4);
+  // Each of those is in the scene's haze as the first one is: what the haze writes into a shader is carried over.
+  for (const mesh of meshes) {
+    const program = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <fog_pars_vertex>\n#include <fog_vertex>', fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' };
+    (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(program as never, undefined as never);
+    expect(program.uniforms.constructive3dHazeDensity).toBeDefined();
+    expect(program.fragmentShader).toContain('hazeOpticalDepth');
+  }
   // The detail is written into the material's shader, and comes off again.
   // Paint is under a clear coat, and has it taken off again with the detail.
   const car = new MeshPhysicalMaterial(), off = surfaceDetail(car, { surface: 'paint' });
