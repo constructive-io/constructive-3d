@@ -162,7 +162,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt } = (part ?? {}) as Record<string, unknown>;
   if (!isImage(image)) return detailed(material, part);
   let made = imageMaterials.get(image);
   if (!made) imageMaterials.set(image, made = new WeakMap());
@@ -185,7 +185,8 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     own.side = DoubleSide;
     // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
     if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
-      ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }) });
+      ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }), ...(typeof toward === 'number' && { toward }), ...(typeof spread === 'number' && { spread }),
+      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }) });
     made.set(material, own);
   }
   return detailed(own as T, part);

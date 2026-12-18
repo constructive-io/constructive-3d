@@ -556,7 +556,7 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const image = { width: 2, height: 2, pixels: Array.from({ length: 4 }, () => [40, 90, 120, 255]).flat(), repeat: true };
   const sheet = { primitive: 'mesh', positions: [-9, 0, -9, 9, 0, -9, 9, 0, 9], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], uvs: [0, 0, 1, 0, 1, 1], image,
-    roughness: 0.06, water: true, chop: 0.75, foam: 0.5, level: 0, swell: 0.4 };
+    roughness: 0.06, water: true, chop: 0.75, foam: 0.5, level: 0, swell: 0.4, toward: 90, spread: 0.45, square: 2.5, slope: 0.11, unbuilt: 0.07 };
   adapter.applyFrameSnapshot({ ...regular, time: 2.5, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: sheet as unknown as ContextValue } : object) });
   const water = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, material = water.material as InstanceType<typeof MeshPhysicalMaterial>;
   expect([water.castShadow, water.receiveShadow, material.userData.constructive3dWater]).toEqual([false, true, true]);
@@ -564,11 +564,27 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(waterFrame.time.value).toBe(2.5);
   // Its shader is the scene's own material with the water written into it.
   const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <project_vertex>',
-    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' };
+    fragmentShader: '#include <common>\n#include <map_fragment>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' };
   material.onBeforeCompile(shader as never, undefined as never);
   expect(shader.uniforms.c3dWaterTime).toBe(waterFrame.time);
   expect((shader.uniforms.c3dWaterKind.value as { toArray(): number[] }).toArray()).toEqual([0.75, 0.5, 0, 0.4]);
-  expect(shader.fragmentShader).toMatch(/c3dWaterTrains\(c3dWaterAt\.xz, c3dWaterTime, 7\.0, c3dWaterPixel\)/);
+  // Its ripples are packets that run about its wind (east here: +x), three sizes of them.
+  const wind = (shader.uniforms.c3dWaterWind.value as { toArray(): number[] }).toArray();
+  expect([+wind[0].toFixed(6), +wind[1].toFixed(6), wind[2]]).toEqual([1, -0, 0.45]);
+  // How finely the water was cut, how steep what was built is, and how steep what was left out: far off, and for
+  // what was never built, steepness is drawn as a rougher mirror and not as shape.
+  expect((shader.uniforms.c3dWaterBuilt.value as { toArray(): number[] }).toArray()).toEqual([2.5, 0.11, 0.07]);
+  expect(shader.fragmentShader).toContain('c3dWaterFootprint() / c3dWaterBuilt.x');
+  expect(shader.fragmentShader).toContain('c3dWaterBuilt.z * c3dWaterBuilt.z');
+  // Crests are crooked, so that crossing trains weave no lattice.
+  expect(shader.fragmentShader).toContain('crook * 5.0');
+  for (const size of ['7.0', '1.9', '0.45']) expect(shader.fragmentShader).toContain(`c3dWaterPackets(c3dWaterAt.xz, c3dWaterTime, ${size}, c3dWaterPixel`);
+  // A group of ripples travels at half the ripples' own speed.
+  expect(shader.fragmentShader).toMatch(/along - 0\.5 \* turns \/ k \* t/);
+  // Nothing is laid over it in tiles: its image of ripples is not used, and its colour is read so that no repeat shows.
+  expect(shader.fragmentShader).not.toContain('#include <normal_fragment_maps>');
+  expect(shader.fragmentShader).not.toContain('#include <map_fragment>');
+  expect(shader.fragmentShader).toMatch(/mix\(texture2D\(map, c3dWaterLaid\), texture2D\(map, c3dWaterTurned\)/);
   expect(shader.vertexShader).toMatch(/c3dWaterLift = transformed\.y;/);
   // Done twice it is still one patch, and water bends light as water does.
   const plain = new MeshPhysicalMaterial();
