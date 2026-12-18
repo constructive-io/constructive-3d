@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { AgXToneMapping, BoxGeometry, BufferGeometry, DataTexture, DataUtils, EquirectangularReflectionMapping, Group,
   LinearToneMapping, LineSegments, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
 
-import { BUILTIN_TEXTURES, createExtrudeGeometry, createMeshGeometry, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene } from '../dist/index.js';
+import { BUILTIN_TEXTURES, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene,createExtrudeGeometry, createMeshGeometry } from '../dist/index.js';
 import { isExrEnvironment } from '../dist/world.js';
 
 function value<T>(result: Result<T>): T {
@@ -48,7 +48,7 @@ test('HDRI loads once, applies to lighting and visible background independently,
   expect(dispose).toHaveBeenCalledTimes(1);
 });
 
-test('HDRI failure keeps its sky fallback and Nishita uses cached gradient lighting', async () => {
+test('HDRI failure keeps its sky fallback and Nishita is lit by its computed sky', async () => {
   const loadEnvironment = jest.fn(async () => { throw new Error('offline'); });
   const adapter = new Constructive3DThreeScene({ loadEnvironment });
   const missing = compiled('world environment hdr missing.hdr');
@@ -60,7 +60,8 @@ test('HDRI failure keeps its sky fallback and Nishita uses cached gradient light
   expect(loadEnvironment).toHaveBeenCalledTimes(1);
   const nishita = compiled('world environment nishita', 'world environment elevation 45', 'world sun off');
   adapter.applyFrameSnapshot(value(evaluateFrame(nishita, 0)));
-  expect(adapter.scene.environment).toBe(fallback);
+  expect(adapter.scene.environment).toBe(adapter.world.atmosphere?.texture);
+  expect(adapter.scene.environment).not.toBe(fallback);
   expect(adapter.world.sun.visible).toBe(false);
   expect(adapter.world.sky.visible).toBe(true);
   adapter.dispose();
@@ -403,4 +404,28 @@ test('the sun casts shadows framed on the scene bounds', () => {
   expect(quiet.adapter.world.sun.castShadow).toBe(false);
   quiet.dispose();
   player.dispose();
+});
+
+test('a Nishita sky is worked out from the air: its sun takes the colour the air leaves it, and the moon lights the night', () => {
+  const adapter = new Constructive3DThreeScene();
+  const apply = (...settings: string[]) => adapter.applyFrameSnapshot(value(evaluateFrame(compiled('world environment nishita', ...settings), 0)));
+  apply('world environment elevation 60');
+  const noon = adapter.world.atmosphere!, uniforms = adapter.world.sky.material.uniforms;
+  expect(uniforms.computed.value).toBe(true);
+  expect(uniforms.skyPicture.value).toBe(noon.texture);
+  expect(noon.zenith[2]).toBeGreaterThan(noon.zenith[0] * 2);
+  expect(adapter.world.sun.color.b).toBeGreaterThan(0.7);
+  expect(adapter.world.sun.intensity).toBeGreaterThan(1.5);
+  apply('world environment elevation 60');
+  expect(adapter.world.atmosphere).toBe(noon);
+  apply('world environment elevation 2');
+  expect(adapter.world.atmosphere).not.toBe(noon);
+  expect(adapter.world.sun.color.b).toBeLessThan(0.3);
+  expect(adapter.world.sun.intensity).toBeLessThan(1);
+  apply('world environment elevation 60', 'world environment dust 8');
+  expect(adapter.world.atmosphere!.horizon[0] / adapter.world.atmosphere!.horizon[2]).toBeGreaterThan(noon.horizon[0] / noon.horizon[2]);
+  adapter.applyFrameSnapshot(value(evaluateFrame(compiled('world sky on'), 0)));
+  expect(adapter.world.atmosphere).toBeUndefined();
+  expect(uniforms.computed.value).toBe(false);
+  adapter.dispose();
 });

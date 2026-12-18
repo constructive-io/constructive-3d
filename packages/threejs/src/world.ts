@@ -1,8 +1,10 @@
-import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
+import type { EnvironmentSettings, Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
   BackSide, Box3, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
-  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
+  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
 } from 'three';
+
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, skyPicture, sunAt } from './atmosphere.js';
 
 const skyVertex = /* glsl */`
 varying vec3 vDirection;
@@ -19,6 +21,10 @@ uniform float sunVisible;
 uniform bool transformSky;
 uniform bool hasGround;
 uniform vec3 groundColor;
+uniform bool computed;
+uniform sampler2D skyPicture;
+uniform vec3 sunColor;
+uniform float night;
 varying vec3 vDirection;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
@@ -36,10 +42,18 @@ void main() {
   vec3 cell = floor(dir * 300.0);
   float star = step(0.9985, hash(cell)) * (1.0 - daylight) * smoothstep(0.0, 0.15, h);
   sky += vec3(star);
+  if (computed) {
+    // The air worked out: the picture of the sky, with the sun's disc and the glare round it laid over it.
+    // Below the horizon the dome goes on as the haze at the horizon does: a scene's own ground is what is seen there.
+    sky = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(max(h, 0.012)) / 3.14159265 + 0.5)).rgb;
+    sky += sunVisible * sunColor * (smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(max(cosSun, 0.0), 1800.0) * 0.9 + pow(max(cosSun, 0.0), 90.0) * 0.04) * smoothstep(-0.02, 0.02, h);
+    float bright = hash(cell);
+    sky += vec3(0.85, 0.92, 1.0) * step(0.9985, bright) * (0.3 + 0.7 * fract(bright * 917.0)) * night * smoothstep(0.02, 0.3, h);
+  }
   bool useGround = hasGround && h < 0.0;
   if (useGround) {
     sky = groundColor;
-  } else if (!hasGround) {
+  } else if (!hasGround && !computed) {
     sky = mix(sky, mix(nightHorizon, dayHorizon * 0.8, daylight), smoothstep(0.0, -0.05, h));
   }
   gl_FragColor = vec4(sky, 1.0);
@@ -111,6 +125,29 @@ function skyEnvironment(daylight: number, groundColor?: Vec3): DataTexture {
   return texture;
 }
 
+function pictureTexture(data: Float32Array, width: number, height: number): DataTexture {
+  const half = new Uint16Array(data.length);
+  for (let i = 0; i < data.length; i++) half[i] = DataUtils.toHalfFloat(Math.min(data[i], 65000));
+  const texture = new DataTexture(half, width, height, RGBAFormat, HalfFloatType);
+  texture.mapping = EquirectangularReflectionMapping;
+  texture.magFilter = texture.minFilter = LinearFilter;
+  texture.wrapS = RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/** The computed sky of a `world environment nishita` scene: its light, and the picture everything reads. */
+export interface WorldAtmosphere {
+  readonly light: AtmosphereLight;
+  /** The sky in every direction, an equirectangular picture in linear light, with no sun disc in it. */
+  readonly texture: DataTexture;
+  readonly zenith: Vec3;
+  readonly horizon: Vec3;
+  readonly air: AtmosphereSettings;
+}
+
+type Nishita = Extract<EnvironmentSettings, { kind: 'nishita' }>;
+
 /** Sky dome, sun and ambient light driven by a frame's `world` snapshot. */
 export class Constructive3DWorld {
   readonly group = new Group();
@@ -119,6 +156,9 @@ export class Constructive3DWorld {
   readonly ambient = new HemisphereLight();
   /** What cloud is lit by at this time of day: white by day, warm as the sun sets, dim and blue by night. */
   readonly cloudLight = new Color(1, 1, 1);
+  /** The computed sky, while the scene has one (`world environment nishita`). */
+  atmosphere?: WorldAtmosphere;
+  private atmosphereKey?: string;
   private environment?: DataTexture;
   private environmentDaylight?: number;
   private environmentGround?: Vec3;
@@ -136,7 +176,8 @@ export class Constructive3DWorld {
     this.sky = new Mesh(new SphereGeometry(1, 32, 16), new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
-        transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() } },
+        transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -168,9 +209,35 @@ export class Constructive3DWorld {
     this.ambient.color.setRGB(0.16, 0.2, 0.34).lerp(new Color(0.62, 0.74, 0.95), daylight);
     this.ambient.groundColor.setRGB(0.05, 0.05, 0.07).lerp(new Color(0.35, 0.32, 0.28), daylight);
     this.ambient.intensity = world.skyLighting || world.environment ? 0 : (0.6 + 0.25 * daylight) * (world.skyLightIntensity ?? 1);
+    const computed = world.environment?.kind === 'nishita' && sun ? this.compute(world.environment, sun.direction) : undefined;
+    if (!computed) this.clearAtmosphere();
+    uniforms.computed.value = Boolean(computed);
+    uniforms.skyPicture.value = computed?.texture ?? null;
     if (!sun) return;
     const direction = new Vector3(...sun.direction).normalize();
     uniforms.sunDirection.value.copy(direction);
+    if (computed && world.environment) {
+      // The sun is the colour the air has left it, and as strong: white at noon, amber low down.
+      const { light } = computed;
+      uniforms.sunColor.value.set(...light.sun);
+      uniforms.night.value = light.night;
+      this.sun.position.set(...light.direction).multiplyScalar(SUN_DISTANCE);
+      this.sun.color.setRGB(...light.color);
+      // By night the light is the moon's, so a scene after dark is dim and blue and never black.
+      this.sun.visible = world.sunLight;
+      this.sun.intensity = light.power * (world.sunIntensity ?? 1) * world.environment.intensity;
+      // Cloud is lit by the sun as it is up where the cloud is, which is whiter and later than the sun on the ground,
+      // and by the sky above it.
+      // Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on it.
+      const red = sunAt(direction.y, 2.7, computed.air), peak = Math.max(...red), { zenith, horizon } = computed;
+      const high = [red[0] * 0.35 + peak * 0.65, red[1] * 0.35 + peak * 0.65 * 0.7, red[2] * 0.35 + peak * 0.65 * 0.48];
+      this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,
+        high[2] * 0.33 + (zenith[2] * 0.85 + horizon[2] * 0.42) * 1.6);
+      this.sun.target.position.set(0, 0, 0);
+      this.sun.updateMatrixWorld();
+      this.sun.target.updateMatrixWorld();
+      return;
+    }
     const above = Math.max(0, Math.min(1, (sun.elevation + 1) / 10));
     if (sun.elevation > -2) {
       this.sun.position.copy(direction).multiplyScalar(SUN_DISTANCE);
@@ -227,7 +294,17 @@ export class Constructive3DWorld {
     }
     if (!world || intensity <= 0) {
       this.clearSkyEnvironment(scene);
+      if (this.atmosphere && scene.environment === this.atmosphere.texture) {
+        scene.environment = null;
+        scene.environmentIntensity = 1;
+      }
       return false;
+    }
+    if (this.atmosphere && settings?.kind === 'nishita') {
+      this.clearSkyEnvironment(scene);
+      scene.environment = this.atmosphere.texture;
+      scene.environmentIntensity = intensity;
+      return true;
     }
     const daylight = settings ? Math.round(world.daylight * 32) / 32 : world.daylight;
     const ground = settings?.kind === 'nishita' ? settings.ground : undefined;
@@ -244,9 +321,40 @@ export class Constructive3DWorld {
     return true;
   }
 
+  /** The sky for this sun and this air: worked out again only when either has changed enough to show. */
+  private compute(settings: Nishita, direction: Vec3): WorldAtmosphere {
+    const round = (value: number) => Math.round(value * 400) / 400;
+    const air: AtmosphereSettings = { air: settings.air, dust: settings.dust, ozone: settings.ozone, altitude: settings.altitude };
+    const key = JSON.stringify([direction.map(round), air, settings.ground]);
+    if (this.atmosphere && key === this.atmosphereKey) return this.atmosphere;
+    const picture = skyPicture(direction, air, settings.ground, 128, 64), old = this.atmosphere?.texture;
+    this.atmosphere = { light: atmosphereLight(direction, air), texture: pictureTexture(picture.data, picture.width, picture.height),
+      zenith: picture.zenith, horizon: picture.horizon, air };
+    this.atmosphereKey = key;
+    // Whoever is lit by the old picture is given the new one before the old is let go.
+    const scene = this.group.parent as Scene | null;
+    if (old && scene?.environment === old) scene.environment = this.atmosphere.texture;
+    old?.dispose();
+    return this.atmosphere;
+  }
+
+  private clearAtmosphere(): void {
+    const old = this.atmosphere?.texture, scene = this.group.parent as Scene | null;
+    if (old && scene?.environment === old) {
+      scene.environment = null;
+      scene.environmentIntensity = 1;
+    }
+    old?.dispose();
+    this.atmosphere = this.atmosphereKey = undefined;
+  }
+
   clearEnvironment(scene: Scene): void {
     this.clearImage(scene);
     this.clearSkyEnvironment(scene);
+    if (scene.environment === this.atmosphere?.texture) {
+      scene.environment = null;
+      scene.environmentIntensity = 1;
+    }
     this.currentWorld = undefined;
   }
 
@@ -301,6 +409,7 @@ export class Constructive3DWorld {
   }
 
   dispose(): void {
+    this.clearAtmosphere();
     this.group.removeFromParent();
     this.sky.geometry.dispose();
     this.sky.material.dispose();

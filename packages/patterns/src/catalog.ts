@@ -88,6 +88,7 @@ world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
 world sky on
 world sky lighting on
+world environment nishita
 world sun on
 view transform agx
 display none
@@ -126,6 +127,7 @@ world timezone America/Los_Angeles
 world datetime 2026-06-18T16:30:00-07:00
 world sky on
 world sky lighting on
+world environment nishita
 world sun on
 view transform agx
 display none
