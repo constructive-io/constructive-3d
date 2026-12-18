@@ -90,13 +90,14 @@ export const EXTRUDE_TILE = 4;
 const imageTextures = new WeakMap<object, DataTexture>();
 const imageMaterials = new WeakMap<object, WeakMap<Material, Material>>();
 
-const isImage = (image: unknown): image is { width: number; height: number; pixels: number[]; repeat?: unknown } => {
+const isImage = (image: unknown): image is { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown } => {
   if (image === null || typeof image !== 'object') return false;
   const { width, height, pixels } = image as Record<string, unknown>;
-  return typeof width === 'number' && typeof height === 'number' && Array.isArray(pixels) && pixels.length === width * height * 4;
+  // Its pixels are a list of numbers, or the bytes themselves where a host has them so.
+  return typeof width === 'number' && typeof height === 'number' && (Array.isArray(pixels) || pixels instanceof Uint8Array) && pixels.length === width * height * 4;
 };
 /** The texture of an image a mesh carries: colours, or with `data` numbers (relief, roughness) that are not colours. */
-function imageTexture(image: { width: number; height: number; pixels: number[]; repeat?: unknown }, data = false): DataTexture {
+function imageTexture(image: { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown }, data = false): DataTexture {
   let texture = imageTextures.get(image);
   if (!texture) {
     texture = new DataTexture(Uint8Array.from(image.pixels), image.width, image.height);

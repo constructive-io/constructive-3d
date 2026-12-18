@@ -191,3 +191,26 @@ const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</sc
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a frame is sent with its images as bytes, and the page gets them back, the same image for the same bytes', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
+  const pixels = Array.from({ length: 16 * 16 * 4 }, (_, i) => (i * 7) % 256), image = { width: 16, height: 16, pixels, repeat: true };
+  const positions = [0, 0, 0, 1, 0, 0, 1, 1, 0];
+  const frame = { frame: 0, objects: [{ path: '/obj/a', geometry: { primitive: 'mesh', positions, image, normalImage: image } }, { path: '/obj/b', geometry: { primitive: 'mesh', positions } }] };
+  const packed = packImages(frame);
+  // What holds no image is handed on as it was, and the frame given is not changed.
+  expect(packed.objects[1]).toBe(frame.objects[1]);
+  expect(packed.objects[0].geometry.positions).toBe(positions);
+  expect(frame.objects[0].geometry.image.pixels).toBe(pixels);
+  const text = JSON.stringify(packed);
+  expect(text.length).toBeLessThan(JSON.stringify(frame).length / 2);
+  const back = unpackImages(JSON.parse(text)) as typeof frame, again = unpackImages(JSON.parse(text)) as typeof frame;
+  expect(Array.from(back.objects[0].geometry.image.pixels)).toEqual(pixels);
+  expect(back.objects[0].geometry.image).toMatchObject({ width: 16, height: 16, repeat: true });
+  expect(back.objects[0].geometry.normalImage).toBe(back.objects[0].geometry.image);
+  expect(again.objects[0].geometry.image).toBe(back.objects[0].geometry.image);
+  // A list of numbers that only looks like an image's pixels is one only with a width and a height that fit it.
+  const not = { width: 3, height: 3, pixels };
+  expect(packImages(not)).toBe(not);
+});

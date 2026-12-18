@@ -228,9 +228,19 @@ const seeded: Readonly<Record<string, number>> = { noise2: 2, fbm: 4, ridged: 4,
 /** What a seeded function takes where an argument before its seed is left out. */
 const given: Readonly<Record<string, readonly number[]>> = { fbm: [0, 0, 4, 0.5], ridged: [0, 0, 4, 0.5], billow: [0, 0, 4, 0.5] };
 
+/** Which arguments of a function are the periods it repeats over. */
+const periodic: Readonly<Record<string, readonly number[]>> = {
+  noise2: [3, 4], fbm: [5, 6], ridged: [5, 6], billow: [5, 6], worley: [3, 4], worley2: [3, 4], cell: [3, 4], brickid: [5, 6],
+};
+
 export interface ExpressionCompileOptions {
   /** Added to the seed of every noise in the expression, so one number varies a whole pattern. */
   readonly seed?: number;
+  /**
+   * Multiplies the period of every noise in the expression: a pattern written to repeat every tile then repeats
+   * every \`span\` tiles, and no two of those tiles are alike.
+   */
+  readonly span?: number;
   readonly source?: SourceLocation;
 }
 
@@ -240,7 +250,7 @@ export interface ExpressionCompileOptions {
  * that order. It reads no channels. The result is not checked: a caller that needs a finite number checks it.
  */
 export function compileExpression(ast: Expression, names: readonly string[], options: ExpressionCompileOptions = {}): (values: ArrayLike<number>) => number {
-  const { seed = 0, source } = options;
+  const { seed = 0, span = 1, source } = options;
   const invalid = (message: string): never => fail('expression-syntax', message, source);
   const slot = (name: string): number => {
     const at = names.indexOf(name);
@@ -282,6 +292,12 @@ export function compileExpression(ast: Expression, names: readonly string[], opt
         while (args.length < at) { const value = before[args.length] ?? 0; args.push(() => value); }
         const own = args[at];
         args[at] = own ? values => own(values) + seed : () => seed;
+      }
+      if (span !== 1 && Object.hasOwn(periodic, node.name)) {
+        for (const at of periodic[node.name]) {
+          const own = args[at];
+          if (own) args[at] = values => own(values) * span;
+        }
       }
       const [a, b, c] = args;
       if (args.length === 1) return values => call(a(values));

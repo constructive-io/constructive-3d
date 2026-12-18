@@ -131,20 +131,67 @@ test('height becomes relief: flat where the surface is level, leaning away from 
   expect(bakePattern({ color: '#808080', roughness: '0.25' }, { resolution: 4 }).roughness!.pixels.slice(0, 4)).toEqual([64, 64, 64, 255]);
 });
 
+test('an image is worked out when its pixels are first read, and is not written out with them', () => {
+  // In a scene, where every value a node gives is copied: the copy answers with the same pixels.
+  const [node] = build('add /geo/p surfacePattern\nset kind stone\nset width 16\nset depth 16\nset resolution 16');
+  const image = node.outputs.image as unknown as PatternImage, mesh = node.outputs.geometry as unknown as Mesh;
+  expect(Object.keys(image)).toEqual(['width', 'height', 'repeat']);
+  expect(JSON.stringify(node.outputs).length).toBeLessThan(2000);
+  expect(image.pixels).toHaveLength(128 * 128 * 4);
+  expect(image.pixels).toBe(mesh.image.pixels);
+  expect(Object.isFrozen(image.pixels)).toBe(true);
+  expect((node.outputs.normal as unknown as PatternImage).pixels).toHaveLength(128 * 128 * 4);
+  // A pattern wrong at every place is still refused when the scene is read, not when it is first drawn.
+  expect(refused('add /geo/p surfacePattern\nset definition {"color": {"r": "1 / (@u - @u)", "g": "0", "b": "0"}}')).toContain('no number at u');
+});
+
+test('an image of several tiles: no two alike, and still laid edge to edge with no seam', () => {
+  const one = bakePattern(patternKinds.stone, { resolution: 16 }), four = bakePattern(patternKinds.stone, { resolution: 16, tiles: 4 });
+  expect([one.image.width, one.size, four.image.width, four.size]).toEqual([16, 2, 64, 8]);
+  // Each of the sixteen tiles of the wider image, as text: all different from one another.
+  const tile = (i: number, j: number): string => {
+    const rows: number[] = [];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) rows.push(four.image.pixels[((j * 16 + y) * 64 + i * 16 + x) * 4]);
+    return rows.join(',');
+  };
+  const tiles = [0, 1, 2, 3].flatMap(j => [0, 1, 2, 3].map(i => tile(i, j)));
+  expect(new Set(tiles).size).toBe(16);
+  // No seam: across the image's edge a pixel is no more unlike its neighbour than across the middle of it. (A noise
+  // that did not wrap would jump there.)
+  const step = (x0: number, x1: number): number => {
+    let sum = 0;
+    for (let y = 0; y < 64; y++) sum += Math.abs(four.image.pixels[(y * 64 + x0) * 4] - four.image.pixels[(y * 64 + x1) * 4]);
+    return sum / 64;
+  };
+  expect(step(63, 0)).toBeLessThan(step(31, 32) * 2 + 6);
+  expect(() => bakePattern(patternKinds.stone, { resolution: 512, tiles: 4 })).toThrow('resolution times tiles at most 1024');
+});
+
 test('c3d::surfacePattern gives the images, and a piece of surface to see them on', () => {
   const [flat] = build('add /geo/p surfacePattern\nset kind stone\nset width 6\nset depth 4\nset resolution 32');
   const mesh = flat.outputs.geometry as unknown as Mesh;
   expect(mesh.positions).toEqual([-3, 0, 2, 3, 0, 2, 3, 0, -2, -3, 0, -2]);
   expect(mesh.normals.slice(0, 3)).toEqual([0, 1, 0]);
-  // The image repeats at its own size: a stone tile is 2 across, so three by two of them.
-  expect(mesh.uvs).toEqual([0, 0, 3, 0, 3, 2, 0, 2]);
+  // A stone tile is 2 across, and a surface wider than a tile is given an image of as many tiles as it is across, no
+  // two of them alike: three here, so the image is 6 across and lies once along the surface and two thirds up it.
+  expect(mesh.uvs[2]).toBe(1);
+  expect(mesh.uvs[5]).toBeCloseTo(2 / 3, 12);
   expect(mesh.image).toBe(flat.outputs.image);
   expect(mesh.normalImage).toBe(flat.outputs.normal);
   expect(mesh.roughnessImage).toBe(flat.outputs.roughness);
-  expect((flat.outputs.image as unknown as PatternImage).width).toBe(32);
+  expect((flat.outputs.image as unknown as PatternImage).width).toBe(96);
+  // `tiles` says how many: with 1 the one tile repeats, as a pattern on a small thing may as well.
+  const [one] = build('add /geo/p surfacePattern\nset kind stone\nset width 6\nset depth 4\nset resolution 32\nset tiles 1');
+  expect((one.outputs.image as unknown as PatternImage).width).toBe(32);
+  expect((one.outputs.geometry as unknown as Mesh).uvs).toEqual([0, 0, 3, 0, 3, 2, 0, 2]);
+  // Never more than eight, nor more than keeps the image to 1024 pixels.
+  const [wide] = build('add /geo/p surfacePattern\nset kind stone\nset width 500\nset depth 4\nset resolution 16');
+  expect((wide.outputs.image as unknown as PatternImage).width).toBe(128);
+  const [sharp] = build('add /geo/p surfacePattern\nset kind stone\nset width 500\nset depth 4\nset resolution 512');
+  expect((sharp.outputs.image as unknown as PatternImage).width).toBe(1024);
   const [upright] = build('add /geo/p surfacePattern\nset kind stone\nset lie upright\nset size 1\nset resolution 16');
   expect((upright.outputs.geometry as unknown as Mesh).positions).toEqual([-1, 0, 0, 1, 0, 0, 1, 2, 0, -1, 2, 0]);
-  expect((upright.outputs.geometry as unknown as Mesh).uvs).toEqual([0, 0, 2, 0, 2, 2, 0, 2]);
+  expect((upright.outputs.geometry as unknown as Mesh).uvs).toEqual([0, 0, 1, 0, 1, 1, 0, 1]);
   // A pattern with no relief or roughness still gives those outputs: level, and the surface's own.
   const [checker] = build('add /geo/p surfacePattern\nset definition {"color": "#808080"}\nset resolution 8');
   expect((checker.outputs.normal as unknown as PatternImage).pixels).toEqual([128, 128, 255, 255]);
@@ -152,14 +199,16 @@ test('c3d::surfacePattern gives the images, and a piece of surface to see them o
   // The same settings give the same images, not new ones.
   const twice = build('add /geo/a surfacePattern\nset kind sand\nset resolution 16\nadd /geo/b surfacePattern\nset kind sand\nset resolution 16');
   expect(twice[0].outputs.image).toBe(twice[1].outputs.image);
-  // Two surfaces of one pattern share its images, whatever their sizes.
-  const sized = build('add /geo/a surfacePattern\nset kind sand\nset resolution 16\nadd /geo/b surfacePattern\nset kind sand\nset resolution 16\nset width 9\nset lie upright');
+  // Two surfaces of one pattern that need as many tiles share its images, whatever their sizes.
+  const sized = build('add /geo/a surfacePattern\nset kind sand\nset resolution 16\nadd /geo/b surfacePattern\nset kind sand\nset resolution 16\nset width 3\nset lie upright');
   expect(sized[0].outputs.image).toBe(sized[1].outputs.image);
   expect(sized[0].outputs.geometry).not.toBe(sized[1].outputs.geometry);
 
   expect(refused('add /geo/p surfacePattern')).toContain('set kind to a built-in pattern, or definition to an object');
   expect(refused('add /geo/p surfacePattern\nset kind bricks')).toContain('kind must be one of brick, stone, concrete');
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset lie sideways')).toContain('lie must be flat or upright');
+  expect(refused('add /geo/p surfacePattern\nset kind brick\nset tiles 1.5')).toContain('tiles must be a whole number');
+  expect(refused('add /geo/p surfacePattern\nset kind brick\nset tiles 40')).toContain('tiles must be a whole number from 1 to 16');
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset params {"bond": 2}')).toContain("/geo/p: this pattern has no number 'bond'");
 });
 
@@ -170,17 +219,18 @@ test('a box or a mesh connected to it comes out wearing the pattern at its true 
   expect(mesh.indices).toEqual(Array.from({ length: 36 }, (_, i) => i));
   expect(mesh.positions).toHaveLength(108);
   expect(mesh.colors.every(c => c === 1)).toBe(true);
-  expect(mesh.image.width).toBe(16);
+  // A brick tile is 1.2 across and the wall 6 long: its image holds five tiles each way, no two alike.
+  expect(mesh.image.width).toBe(80);
   expect(mesh.normalImage).toBeDefined();
-  // The front is laid in scene units: a brick tile is 1.2 across, so the wall is five tiles long and two and a half high.
+  // The front is laid in scene units, so the wall is the image's whole length and half its height.
   const front = [0, 1, 2, 3, 4, 5].map(i => [mesh.uvs[i * 2], mesh.uvs[i * 2 + 1]]);
-  expect(Math.max(...front.map(uv => uv[0])) - Math.min(...front.map(uv => uv[0]))).toBeCloseTo(5, 9);
-  expect(Math.max(...front.map(uv => uv[1])) - Math.min(...front.map(uv => uv[1]))).toBeCloseTo(2.5, 9);
+  expect(Math.max(...front.map(uv => uv[0])) - Math.min(...front.map(uv => uv[0]))).toBeCloseTo(1, 9);
+  expect(Math.max(...front.map(uv => uv[1])) - Math.min(...front.map(uv => uv[1]))).toBeCloseTo(0.5, 9);
   // Up the wall is up the image on every side, and from outside the image reads the right way round.
   for (let t = 0; t < 36; t += 3) {
     const corner = (k: number) => ({ p: mesh.positions.slice((t + k) * 3, (t + k) * 3 + 3), uv: mesh.uvs.slice((t + k) * 2, (t + k) * 2 + 2), n: mesh.normals.slice((t + k) * 3, (t + k) * 3 + 3) });
     const [a, b, c] = [corner(0), corner(1), corner(2)];
-    if (Math.abs(a.n[1]) < 0.5) for (const [one, two] of [[a, b], [b, c], [a, c]]) expect(two.uv[1] - one.uv[1]).toBeCloseTo((two.p[1] - one.p[1]) / 1.2, 9);
+    if (Math.abs(a.n[1]) < 0.5) for (const [one, two] of [[a, b], [b, c], [a, c]]) expect(two.uv[1] - one.uv[1]).toBeCloseTo((two.p[1] - one.p[1]) / 6, 9);
     // Counter-clockwise on the surface is counter-clockwise on the image.
     const turn = (b.uv[0] - a.uv[0]) * (c.uv[1] - a.uv[1]) - (b.uv[1] - a.uv[1]) * (c.uv[0] - a.uv[0]);
     expect(turn).toBeGreaterThan(0);
