@@ -14,7 +14,7 @@ const refused = (text: string): string => {
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
 };
 const names = Object.keys(cloudKinds);
-const clouds = patternNodeTypes().find(node => node.type === 'geo:clouds')!;
+const clouds = patternNodeTypes().find(node => node.type === 'c3d::clouds')!;
 const made = (props: Record<string, unknown>, time?: number) => (clouds.evaluate({
   path: '/geo/sky', props: { ...Object.fromEntries((clouds.props ?? []).filter(prop => prop.default !== undefined).map(prop => [prop.name, prop.default])), ...props },
   inputs: time === undefined ? {} : { time },
@@ -55,7 +55,7 @@ test('more coverage is more cloud, for every kind', () => {
   expect(partly(0.4)).toBeGreaterThan(partly(0.03));
 });
 
-test('geo:clouds gives a level sheet at the height of its kind, marked for the sky', () => {
+test('c3d::clouds gives a level sheet at the height of its kind, marked for the sky', () => {
   const sheet = made({});
   expect(sheet.sky).toBe(true);
   expect(sheet.positions).toHaveLength(25 * 25 * 3);
@@ -95,17 +95,17 @@ test('the layer drifts downwind with time, and its image stays the one image', (
 });
 
 test('in a scene: a kind by name, a cloud written as a pattern, and what is wrong said by name', () => {
-  const [sky] = build('add /geo/sky geo:clouds\nset kind altocumulus\nset coverage 0.7\nset resolution 32\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry');
+  const [sky] = build('add /geo/sky clouds\nset kind altocumulus\nset coverage 0.7\nset resolution 32\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry');
   expect((sky.outputs.geometry as unknown as Sheet).sky).toBe(true);
   expect((sky.outputs.image as unknown as PatternImage).width).toBe(32);
-  const [own] = build('add /geo/sky geo:clouds\nset definition {"size": 3000, "color": "#ffffff", "alpha": "step(0.5, @u)"}\nset resolution 8\nset height 800');
+  const [own] = build('add /geo/sky clouds\nset definition {"size": 3000, "color": "#ffffff", "alpha": "step(0.5, @u)"}\nset resolution 8\nset height 800');
   const sheet = own.outputs.geometry as unknown as Sheet;
   expect(sheet.positions[1]).toBe(800);
   expect(cover(sheet.image)).toBe(0.5);
-  expect(refused('add /geo/sky geo:clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast');
-  expect(refused('add /geo/sky geo:clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
-  expect(refused('add /geo/sky geo:clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
-  expect(refused('add /geo/sky geo:clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
+  expect(refused('add /geo/sky clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast');
+  expect(refused('add /geo/sky clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
+  expect(refused('add /geo/sky clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
+  expect(refused('add /geo/sky clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
   // A host adds kinds of cloud of its own.
   const [, mine] = patternNodeTypes({ clouds: { smoke: { size: 500, color: '#333333', alpha: '0.5' } } });
   expect((mine.evaluate({ path: '/geo/s', props: { kind: 'smoke', resolution: 4 }, inputs: {} } as never) as { geometry: Sheet }).geometry.positions[1]).toBe(1500);
@@ -119,8 +119,8 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
     expect(cloud.height).toBe(cloudHeights[cloud.name]);
     expect(cloud.colors.map(color => color.name)).toEqual(['lit', 'base']);
     expect(cloud.params.map(param => param.name)).toEqual(['coverage', 'softness']);
-    expect(build(cloud.picture.scene).filter(entry => entry.type === 'geo:clouds')).toHaveLength(1);
+    expect(build(cloud.picture.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
   }
   expect(catalog.cloudsByDay.map(one => one.name)).toEqual(['clouds-at-dawn', 'clouds-at-noon', 'clouds-at-dusk', 'clouds-at-night']);
-  for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'geo:clouds')).toHaveLength(1);
+  for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
 });

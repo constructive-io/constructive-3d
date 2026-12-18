@@ -4,7 +4,7 @@ import { evaluateBuilding } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';
 import { type Invalid } from './mesh.js';
 
-/** The numbers of `geo:blocks`, as they come. */
+/** The numbers of `cityBlocks`, as they come. */
 export const blockDefaults = { floors: 3, storey: 3.3, tall: 7, house: 10, base: 0, near: 120, far: 420, seed: 1 };
 export const blockChoices = { detail: ['panels', 'full', 'mass', 'auto', 'lod'], fronts: ['all', 'facing', 'one'] } as const satisfies Record<string, readonly string[]>;
 /**

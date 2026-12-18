@@ -7,13 +7,13 @@ This page is written by `packages/structures/scripts/catalog.mts` from the packa
 units, which are metres. A structure lies along x, centred on the origin, with the water or the ground at y = 0.
 
 - [A bridge in three lines](#a-bridge-in-three-lines)
-- [`geo:bridge`](#geobridge)
-- [`geo:viaduct`](#geoviaduct)
+- [`c3d::bridge`](#c3dbridge)
+- [`c3d::viaduct`](#c3dviaduct)
 - [Something on the deck](#something-on-the-deck), [from far off](#from-far-off), [a kind of your own](#a-kind-of-your-own)
 
 ## A bridge in three lines
 
-    add /geo/bridge geo:bridge
+    add /geo/bridge bridge
     set kind suspension
     add geo
     name bridge
@@ -22,7 +22,7 @@ units, which are metres. A structure lies along x, centred on the origin, with t
 Change `set kind` for another bridge, or set any number below: `set span 900` is the same bridge over wider water,
 with as many more hangers as it needs.
 
-## `geo:bridge`
+## `c3d::bridge`
 
 ![suspension](../gallery/catalog/structures/bridge-suspension.jpg)
 
@@ -50,7 +50,7 @@ Colours: `color` #8f979c, `slab` #5b5f63, `road` #464344, `line` #e6dfcc, `cente
 
 Besides `geometry` it gives `lamps`: A place at the top of each leg of each tower, for a light.
 
-## `geo:viaduct`
+## `c3d::viaduct`
 
 ![road](../gallery/catalog/structures/viaduct-road.jpg)
 
@@ -81,13 +81,13 @@ Colours: `color` #b4b0a8, `road` #464344, `line` #e6dfcc, `center` #e0b34b, `pav
 The top of a deck is at `height`, flat from end to end, so anything that stands on the ground stands on a deck when it
 is moved up by that much. A car on the `suspension` bridge, in its right-hand lane:
 
-    add /geo/car geo:car
+    add /geo/car car
     add geo
     name car
     position 40 34 3.6
     connect /geo/car/geometry /obj/car/geometry
 
-With `lanes 0` and `walk 0` a bridge has a bare deck, to lay a `geo:road` of your own on.
+With `lanes 0` and `walk 0` a bridge has a bare deck, to lay a `road` of your own on.
 
 ## From far off
 
@@ -100,7 +100,7 @@ railings, lines on the road, sleepers. A `grand` bridge is about 17,000 triangle
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices` and `colors`. A setting of the node is laid over that in turn.
 
-    add /geo/mine geo:bridge
+    add /geo/mine bridge
     set definition {"from": "suspension", "numbers": {"span": 240, "tower": 40, "crossbars": 2}, "choices": {"deck": "truss"}, "colors": {"color": "#2f5d50"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

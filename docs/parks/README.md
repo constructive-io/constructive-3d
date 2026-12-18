@@ -8,13 +8,13 @@ This page is written by `packages/parks/scripts/catalog.mts` from the package's 
 which are metres. Everything stands on the ground, at y = 0.
 
 - [A playground in three lines](#a-playground-in-three-lines)
-- [Play](#play): [`geo:playground`](#geoplayground), [`geo:swings`](#geoswings), [`geo:slide`](#geoslide), [`geo:climber`](#geoclimber)
-- [Squares](#squares): [`geo:fountain`](#geofountain), [`geo:monument`](#geomonument), [`geo:steps`](#geosteps), [`geo:plaza`](#geoplaza)
+- [Play](#play): [`c3d::playground`](#c3dplayground), [`c3d::swings`](#c3dswings), [`c3d::slide`](#c3dslide), [`c3d::climber`](#c3dclimber)
+- [Squares](#squares): [`c3d::fountain`](#c3dfountain), [`c3d::monument`](#c3dmonument), [`c3d::parkSteps`](#c3dparkSteps), [`c3d::plaza`](#c3dplaza)
 - [Swinging](#swinging), [water with a look of its own](#water-with-a-look-of-its-own), [a kind of your own](#a-kind-of-your-own)
 
 ## A playground in three lines
 
-    add /geo/play geo:playground
+    add /geo/play playground
     set kind neighbourhood
     add geo
     name play
@@ -25,7 +25,7 @@ playground stands in itself is a node of its own below, to put where you want it
 
 ## Play
 
-### `geo:playground`
+### `c3d::playground`
 
 ![neighbourhood](../gallery/catalog/parks/playground-neighbourhood.jpg)
 
@@ -49,7 +49,7 @@ Each is the first of these unless the kind has its own: `adventure` surface `bar
 
 Colours: `floor` #758660, `track` #728f9e, `podColor` #c7b996, `color` #bac2bf, `fenceColor` #626763.
 
-### `geo:swings`
+### `c3d::swings`
 
 ![pair, row, tot](../gallery/catalog/parks/swings.jpg)
 
@@ -69,7 +69,7 @@ Each is the first of these unless the kind has its own: `tot` seat `bucket`.
 
 Colours: `color` #bac2bf, `seatColor` #2f3a44, `chain` #6d7478.
 
-### `geo:slide`
+### `c3d::slide`
 
 ![straight, wave, tot](../gallery/catalog/parks/slide.jpg)
 
@@ -85,7 +85,7 @@ A slide: its platform at the origin and its chute down toward +x.
 
 Colours: `color` #bac2bf, `chute` #d8a03a, `deck` #aaa999.
 
-### `geo:climber`
+### `c3d::climber`
 
 ![dome, net, helix](../gallery/catalog/parks/climber.jpg)
 
@@ -107,7 +107,7 @@ Colours: `color` #bac2bf, `net` #417185. `net` comes with `net` #c2452f.
 
 ## Squares
 
-### `geo:fountain`
+### `c3d::fountain`
 
 ![basin, tiered, square](../gallery/catalog/parks/fountain.jpg)
 
@@ -129,7 +129,7 @@ Colours: `color` #a8a195, `water` #3f7f95, `sprayColor` #dfeef2.
 
 Besides `geometry` it gives `stone`: Its stone alone. `water`: Its water alone: the pool, what lies in the bowls and what rises and falls. Draw `stone` and `water` as two objects to give the water a look of its own.
 
-### `geo:monument`
+### `c3d::monument`
 
 ![statue, column, obelisk](../gallery/catalog/parks/monument.jpg)
 
@@ -149,9 +149,9 @@ Each is the first of these unless the kind has its own: `column` form `column`; 
 
 Colours: `color` #aaa39b, `bronze` #343e35.
 
-### `geo:steps`
+### `c3d::parkSteps`
 
-![flight, terrace, ramp](../gallery/catalog/parks/steps.jpg)
+![flight, terrace, ramp](../gallery/catalog/parks/parkSteps.jpg)
 
 Steps, their foot along x at the origin, climbing toward -z.
 
@@ -169,7 +169,7 @@ Each is the first of these unless the kind has its own: `terrace` sides `open`; 
 
 Colours: `color` #b0a99c, `rail` #3b4144.
 
-### `geo:plaza`
+### `c3d::plaza`
 
 ![square](../gallery/catalog/parks/plaza-square.jpg)
 
@@ -195,10 +195,10 @@ Colours: `color` #b9b2a4, `bandColor` #7d776c, `borderColor` #8f897d.
 
 ## Swinging
 
-`swing` is how far the seats of a `geo:swings` have swung, in degrees. It is an input as well as a setting, so an
+`swing` is how far the seats of a `swings` have swung, in degrees. It is an input as well as a setting, so an
 expression drives it through time:
 
-    add /geo/swings geo:swings
+    add /geo/swings swings
     expr /geo/swings/swing "sin($T * 2.4) * 30"
     add geo
     name swings
@@ -209,7 +209,7 @@ expression drives it through time:
 A fountain gives its `stone` and its `water` apart as well as together, so a scene can draw them as two objects
 and make the water shine:
 
-    add /geo/fountain geo:fountain
+    add /geo/fountain fountain
     add geo
     name stone
     connect /geo/fountain/stone /obj/stone/geometry
@@ -222,7 +222,7 @@ and make the water shine:
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices` and `colors`. A setting of the node is laid over that in turn.
 
-    add /geo/mine geo:monument
+    add /geo/mine monument
     set definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}, "colors": {"bronze": "#6b5a2e"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

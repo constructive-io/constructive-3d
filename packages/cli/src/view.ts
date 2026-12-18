@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { assets } from '@constructive-3d/assets';
+import { hostLibraries } from '@constructive-3d/assets';
 import { type CompiledScene, compileScene, type Diagnostic, type SceneMediaAsset, sceneMediaAssets, sceneTextureAssets, type StorageGraph, toStorageGraph } from '@constructive-3d/core';
 import { ElevationSources } from '@constructive-3d/tiles';
 import { TileBuilders } from '@constructive-3d/tiles/builders.js';
@@ -61,7 +61,8 @@ function loadScene(path: string, options: ViewOptions, builders: TileBuilders, u
   const text = new TextDecoder().decode(readFileSync(path));
   const result = compileScene({ path, text }, {
     fps: options.fps, frameCount: options.frameCount, readFile,
-    contexts: options.blocks ? builders.contexts(assets()) : new ElevationSources().contexts(builders.contexts(used.contexts(assets()))),
+    ...hostLibraries({ modules: used.modules, moduleNames: used.paths,
+      extend: contexts => options.blocks ? builders.contexts(contexts) : new ElevationSources().contexts(builders.contexts(contexts)) }),
   });
   if ('diagnostics' in result) return result;
   const { fps, frameCount, view, world } = result.value;
@@ -240,10 +241,12 @@ export async function view(options: ViewOptions): Promise<number> {
         });
       }
       if (pathname === '/document.json') {
+        await used.refresh();
         const scene = load();
         if ('diagnostics' in scene) return json(response, scene);
         const caption = texPath === undefined ? undefined : readFileSync(texPath, 'utf8');
-        return json(response, { document: sceneDocument(scene, caption, { controls: options.controls !== false }) });
+        return json(response, { document: sceneDocument(scene, caption, { controls: options.controls !== false }),
+          ...(used.paths.length && { use: used.paths.map((_, index) => `/use/${index}.mjs?v=${used.version}`) }) });
       }
       if (pathname === '/events') {
         response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });

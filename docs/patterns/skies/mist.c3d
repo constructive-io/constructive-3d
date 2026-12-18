@@ -9,7 +9,7 @@ world haze density 0.012
 world haze height 60
 world haze color 0.36 0.38 0.4
 
-add /geo/sky-mist geo:clouds
+add /geo/sky-mist clouds
 set kind stratus
 set coverage 0.9
 add geo

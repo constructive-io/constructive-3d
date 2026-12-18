@@ -5,8 +5,8 @@ include skies/fair.c3d
 view transform agx
 display none
 
-# A town from outlines. geo:blocks stands a building on every outline in `lots`, as map data has them: each a
-# footprint, with its height where that is known. geo:lit lights some of their windows.
+# A town from outlines. cityBlocks stands a building on every outline in `lots`, as map data has them: each a
+# footprint, with its height where that is known. windowLighting lights some of their windows.
 # Try: another seed on /geo/blocks, set towers ["contemporary"], set kinds ["georgian"], set share 0.7 on /geo/lit,
 # an earlier hour in `world datetime`.
 
@@ -16,7 +16,7 @@ camera lookat -4 10 6
 fovy 36
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind asphalt
 set width 800
 set depth 800
@@ -25,7 +25,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/blocks geo:blocks
+add /geo/blocks cityBlocks
 set seed 3
 # Every part of a building near the camera, flat panels for the rest: only the one that is needed is made.
 set detail auto
@@ -37,7 +37,7 @@ name blocks
 roughness 0.85
 connect /geo/blocks/geometry /obj/blocks/geometry
 
-add /geo/lit geo:lit
+add /geo/lit windowLighting
 set share 0.4
 set cool 0.35
 connect /geo/blocks/glass /geo/lit/glass

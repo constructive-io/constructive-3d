@@ -1,5 +1,5 @@
 /**
- * The plants `geo:plant` knows by name. Each is a definition a scene could have written itself: a skeleton
+ * The plants `plant` knows by name. Each is a definition a scene could have written itself: a skeleton
  * (an L-system), stems and leaves, over a few numbers. Lengths are in scene units. `about` says what the plant
  * is; nothing reads it but the catalogue.
  */
@@ -160,7 +160,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     leaves: {
       L: { length: 'leaf', width: 'leaf*0.45', arch: 25, shape: 'ovate', color: '#6a9a3a', tipColor: '#9a7a3a',
         vary: { length: 0.3, twist: 25, shade: 0.2 } },
-      X: { type: 'geo:flower', petals: 5, length: 'leaf*0.55', width: 'leaf*0.42', open: 62, curl: 18, center: 'leaf*0.1',
+      X: { type: 'c3d::flower', petals: 5, length: 'leaf*0.55', width: 'leaf*0.42', open: 62, curl: 18, center: 'leaf*0.1',
         color: '#f7c9d6', tipColor: '#fbe6ec', centerColor: '#c0506a' },
     },
   },
@@ -186,7 +186,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     leaves: {
       L: { length: 'leaf', width: 'leaf*0.5', arch: 22, fold: 0.3, shape: 'ovate', color: '#24602a', tipColor: '#3f8a38',
         ribColor: '#6a9a4a', vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 } },
-      Q: { type: 'geo:fruit', size: 'fruit', stalk: 'fruit*0.2', color: '#f08a1c', tipColor: '#e0a030' },
+      Q: { type: 'c3d::fruit', size: 'fruit', stalk: 'fruit*0.2', color: '#f08a1c', tipColor: '#e0a030' },
     },
   },
   // A flowering herb: a few leafy stalks from the ground that reach for the light, each ending in a flower.
@@ -210,7 +210,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     leaves: {
       L: { length: 'leaf*0.22', width: 'leaf*0.3', arch: 40, fold: 0.25, shape: 'lance', color: '#3a7a30', tipColor: '#5a9a3a',
         ribColor: '#7fae5a', vary: { length: 0.2, arch: 0.4, twist: 20, shade: 0.15 } },
-      X: { type: 'geo:flower', petals: 13, length: 'head', width: 'head*0.3', open: 78, curl: 22, layers: 2, center: 'head*0.42',
+      X: { type: 'c3d::flower', petals: 13, length: 'head', width: 'head*0.3', open: 78, curl: 22, layers: 2, center: 'head*0.42',
         shape: 'strap', color: '#f6f2e6', tipColor: '#ffffff', centerColor: '#e8b020' },
     },
   },
@@ -413,7 +413,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     leaves: {
       L: { length: 'leaf', width: 'leaf*0.62', arch: 22, fold: 0.25, shape: 'ovate', segments: 3, color: '#2a5f28', tipColor: '#3f7a30',
         vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 } },
-      X: { type: 'geo:flower', petals: 7, length: 'head', width: 'head*0.85', open: 52, curl: 30, layers: 2, center: 'head*0.12', shape: 'round',
+      X: { type: 'c3d::flower', petals: 7, length: 'head', width: 'head*0.85', open: 52, curl: 30, layers: 2, center: 'head*0.12', shape: 'round',
         color: '#c8243c', tipColor: '#e8506a', centerColor: '#e8c040' },
     },
   },

@@ -11,7 +11,7 @@ function value<T>(result: Result<T>): T {
 const scene = (kind: string, asset: string) => value(compileScene({ path: 'scene.c3d', text: [
   'add cube', 'name wall', 'position 0 0 -10',
   'add /img/media img:' + kind, 'set asset ' + asset,
-  'add /obj/projector obj:projector', 'set range 18', 'set keystoneY 0.25',
+  'add /obj/projector projector', 'set range 18', 'set keystoneY 0.25',
   'expr /obj/projector/brightness "$T + 1"', 'connect /img/media/media /obj/projector/source',
 ].join('\n') }, { fps: 24 }));
 

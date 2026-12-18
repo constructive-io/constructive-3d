@@ -14,7 +14,7 @@ camera lookat 0 5.5 0
 fovy 38
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -23,7 +23,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/houses geo:row
+add /geo/houses buildingRow
 set count 7
 set seed 4
 add geo

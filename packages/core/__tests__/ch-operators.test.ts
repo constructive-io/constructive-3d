@@ -14,7 +14,7 @@ const input = (expression: string) => `expr /ch/op/input/value "${expression}"`;
 test('registers all operators with typed value ports', () => {
   const context = BUILTIN_CONTEXTS.find(item => item.name === 'ch');
   expect(context.stage).toBe('ch');
-  expect(context.nodeTypes.map(item => item.type)).toEqual(['ch:limit', 'ch:lag', 'ch:spring', 'ch:filter']);
+  expect(context.nodeTypes.map(item => item.type)).toEqual(['c3d::limit', 'c3d::lag', 'c3d::spring', 'c3d::filter']);
   for (const node of context.nodeTypes) {
     expect(node.inputs).toEqual([{ name: 'value', type: 'number' }]);
     expect(node.outputs).toEqual(node.inputs);
@@ -36,11 +36,11 @@ test('overrides loaded-table extension and bounds or wraps the scene domain on n
   const scene = value(compile([
     'load channel samples.chan', 'name source', 'set extend hold',
     'add channel', 'name held', 'set extend hold', 'expr /ch/held "$F"',
-    'add /ch/op ch:limit', 'set extend cycle', input('$F'),
+    'add /ch/op limit', 'set extend cycle', input('$F'),
     'add channel', 'name probe', 'expr /ch/probe "chf(\'/ch/source\', -1) + chf(\'/ch/held\', 5) + chf(\'/ch/op\', -1)"',
   ], { frameCount: 3, readFile: () => '0 10\n1 20' }));
   expect(frameValue(scene, 0, 'probe')).toBe(14);
-  expect(compile(['add /ch/op ch:limit', 'set extend cycle', input('1')]))
+  expect(compile(['add /ch/op limit', 'set extend cycle', input('1')]))
     .toMatchObject({ diagnostics: [{ code: 'invalid-channel-extend' }] });
 });
 
@@ -50,15 +50,15 @@ test.each([
   ['loop', '4', [0, 0, 0, 0]],
   ['zigzag', '$F * 3 - 1', [1, 2, 3, 0]],
 ])('applies the %s limit mode', (mode, expression, expected) => {
-  const scene = value(compile(['add /ch/op ch:limit', 'set min 0', 'set max 4', 'set type ' + mode, input(expression)]));
+  const scene = value(compile(['add /ch/op limit', 'set min 0', 'set max 4', 'set type ' + mode, input(expression)]));
   expect(expected.map((_, frame) => frameValue(scene, frame))).toEqual(expected);
 });
 
 test('quantizes and clamps again, and ranges input and output separately', () => {
-  const scene = value(compile(['add /ch/op ch:limit', 'set quantize 0.5', 'set max 0.9',
+  const scene = value(compile(['add /ch/op limit', 'set quantize 0.5', 'set max 0.9',
     input('1.5'), 'range /ch/op/input/value 0 0.85', 'range /ch/op/value 0 0.95 error']));
   expect(frameValue(scene, 0)).toBe(0.9);
-  const bounded = value(compile(['add /ch/op ch:limit', 'set quantize 0.5', input('0.9'),
+  const bounded = value(compile(['add /ch/op limit', 'set quantize 0.5', input('0.9'),
     'range /ch/op/input/value 0 0.7', 'range /ch/op/value 0 0.4']));
   expect(frameValue(bounded, 0)).toBe(0.4);
 });
@@ -74,7 +74,7 @@ test.each([
 });
 
 test('lags asymmetrically using directional time constants without depending on call order', () => {
-  const scene = value(compile(['add /ch/op ch:lag', 'set lagUp 0', 'set lagDown 1',
+  const scene = value(compile(['add /ch/op lag', 'set lagUp 0', 'set lagDown 1',
     input('clamp(2 - abs($F - 2) * 2, 0, 1)')], { fps: 2 }));
   const late = frameValue(scene, 4);
   expect(frameValue(scene, 0)).toBe(0);
@@ -85,8 +85,8 @@ test('lags asymmetrically using directional time constants without depending on 
 });
 
 test('reuses lag and spring histories during playback and matches uncached random access', () => {
-  const source = ['add /ch/lag ch:lag', 'expr /ch/lag/value "rand($F)"',
-    'add /ch/spring ch:spring', 'expr /ch/spring/value "rand($F)"'];
+  const source = ['add /ch/lag lag', 'expr /ch/lag/value "rand($F)"',
+    'add /ch/spring spring', 'expr /ch/spring/value "rand($F)"'];
   const scene = value(compile(source));
   const mix = jest.spyOn(Math, 'imul');
   const frames = [];
@@ -112,7 +112,7 @@ test('reuses lag and spring histories during playback and matches uncached rando
 });
 
 test('spring overshoots, settles, and remains stable at high stiffness', () => {
-  const createSpring = (stiffness: number, fps: number) => value(compile(['add /ch/op ch:spring',
+  const createSpring = (stiffness: number, fps: number) => value(compile(['add /ch/op spring',
     'set stiffness ' + stiffness, 'set damping 8', input('clamp($F, 0, 1)')], { fps }));
   const scene = createSpring(100, 30);
   expect(frameValue(scene, 0)).toBe(0);
@@ -128,7 +128,7 @@ test('spring overshoots, settles, and remains stable at high stiffness', () => {
 });
 
 test('box and Gaussian filters smooth an impulse and hold the finite frame domain', () => {
-  const createFilter = (type: string) => value(compile(['add /ch/op ch:filter', 'set width 0.2',
+  const createFilter = (type: string) => value(compile(['add /ch/op filter', 'set width 0.2',
     'set type ' + type, input('1 - clamp(abs($F - 1), 0, 1)')], { fps: 10, frameCount: 2 }));
   const box = createFilter('box'), gaussian = createFilter('gaussian');
   expect(frameValue(box, 0)).toBeCloseTo(1 / 3);
@@ -153,7 +153,7 @@ test.each(['lag', 'spring', 'filter'])('blends a fractional cycle seam on ch:%s'
 
 test.each(['clamp', 'error'])('applies the %s output range after blending raw cycle endpoints', mode => {
   const scene = value(compile([
-    'add /ch/op ch:filter', 'set type box', 'set extend cycle', input('$F'),
+    'add /ch/op filter', 'set type box', 'set extend cycle', input('$F'),
     `range /ch/op/value 0.75 2 ${mode}`,
     'add channel', 'name seam', 'expr /ch/seam "chf(\'/ch/op\', 3.5)"',
   ], { fps: 10, frameCount: 4 }));
@@ -162,7 +162,7 @@ test.each(['clamp', 'error'])('applies the %s output range after blending raw cy
 
 test('passes a wrapped fractional frame directly to a positive-width zero-radius filter input', () => {
   const scene = value(compile([
-    'add /ch/op ch:filter', 'set width 0.1', 'set extend cycle', input('$F * $F'),
+    'add /ch/op filter', 'set width 0.1', 'set extend cycle', input('$F * $F'),
     'add channel', 'name seam', 'expr /ch/seam "chf(\'/ch/op\', -0.5)"',
   ], { fps: 10, frameCount: 4 }));
   expect(frameValue(scene, 0, 'seam')).toBe(12.25);
@@ -170,7 +170,7 @@ test('passes a wrapped fractional frame directly to a positive-width zero-radius
 
 test('passes off-domain frames directly to an unextended zero-radius filter input', () => {
   const scene = value(compile([
-    'add /ch/op ch:filter', 'set width 0', input('$F'),
+    'add /ch/op filter', 'set width 0', input('$F'),
     'add channel', 'name preroll', 'expr /ch/preroll "chf(\'/ch/op\', -2)"',
     'add channel', 'name postroll', 'expr /ch/postroll "chf(\'/ch/op\', 5)"',
   ], { fps: 10, frameCount: 4 }));
@@ -180,7 +180,7 @@ test('passes off-domain frames directly to an unextended zero-radius filter inpu
 
 test('centers an unextended filter window on the requested pre-roll and post-roll frames', () => {
   const scene = value(compile([
-    'add /ch/op ch:filter', 'set type box', 'set width 0.2', input('$F'),
+    'add /ch/op filter', 'set type box', 'set width 0.2', input('$F'),
     'add channel', 'name preroll', 'expr /ch/preroll "chf(\'/ch/op\', -2)"',
     'add channel', 'name postroll', 'expr /ch/postroll "chf(\'/ch/op\', 5)"',
   ], { fps: 10, frameCount: 4 }));
@@ -190,8 +190,8 @@ test('centers an unextended filter window on the requested pre-roll and post-rol
 
 test('chains a loaded table through spring and limit into an object and exposes typed graph edges', () => {
   const scene = value(compile([
-    'load channel pulse.chan', 'name pulse', 'add /ch/spring ch:spring', 'connect /ch/pulse /ch/spring/value',
-    'add /ch/op ch:limit', 'set max 0.1', 'connect /ch/spring/value /ch/op/input/value',
+    'load channel pulse.chan', 'name pulse', 'add /ch/spring spring', 'connect /ch/pulse /ch/spring/value',
+    'add /ch/op limit', 'set max 0.1', 'connect /ch/spring/value /ch/op/input/value',
     'add null', 'connect /ch/op /obj/null1/tx',
   ], { fps: 10, readFile: () => '0 0\n1 1' }));
   expect(scene.graph.edges).toContainEqual({
@@ -199,18 +199,18 @@ test('chains a loaded table through spring and limit into an object and exposes 
     dst: { node: '%2Fch%2Fop%2Fvalue', port: 'value' },
   });
   expect(value(evaluateFrame(scene, 1)).objects.find(o => o.path === '/obj/null1').parameters.tx).toBe(0.1);
-  expect(compile(['add /ch/a ch:lag', 'add /ch/b ch:limit', 'connect /ch/b /ch/a/value',
+  expect(compile(['add /ch/a lag', 'add /ch/b limit', 'connect /ch/b /ch/a/value',
     'expr /ch/b/value "ch(\'/ch/a\')"'])).toMatchObject({ diagnostics: [{ code: 'dependency-cycle',
     dependencyPath: ['/ch/a/value', '/ch/b/value', '/ch/a/value'] }] });
 });
 
 test('rejects temporal live or audio chains but allows a current-frame limit', () => {
-  const setup = ['add /ch/op ch:limit', 'set max 0.5', 'connect /ch/live /ch/op/value'];
+  const setup = ['add /ch/op limit', 'set max 0.5', 'connect /ch/live /ch/op/value'];
   const options = { liveChannels: { live: ['value'] } };
   const scene = value(compile(setup, options));
   expect(value(evaluateFrame(scene, 3, { liveChannels: { live: { value: 1 } } })).channels['/ch/op/value']).toBe(0.5);
-  expect(compile([...setup, 'add /ch/lag ch:lag', 'connect /ch/op /ch/lag/value'], options))
+  expect(compile([...setup, 'add /ch/lag lag', 'connect /ch/op /ch/lag/value'], options))
     .toMatchObject({ diagnostics: [{ code: 'off-time-channel-operator' }] });
-  expect(compile(['add /audio/mic audio:mic', 'add /ch/op ch:filter',
+  expect(compile(['add /audio/mic mic', 'add /ch/op filter',
     'connect /audio/mic/rms /ch/op/value'])).toMatchObject({ diagnostics: [{ code: 'off-time-channel-operator' }] });
 });

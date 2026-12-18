@@ -45,7 +45,7 @@ export interface PavingKind {
   readonly colors?: Readonly<Record<string, string>>;
 }
 
-/** The pavings `geo:sidewalk` knows by name. */
+/** The pavings `sidewalk` knows by name. */
 export const pavingKinds: Readonly<Record<string, PavingKind>> = {
   slabs: { about: 'Square slabs of concrete, each a little lighter or darker than the next.', lay: 'grid', unit: [1.2, 1.2], joint: 0.02, vary: 0.1 },
   scored: { about: 'Concrete poured in place and scored into squares, with a wider joint every few squares where one pour ends.', lay: 'grid', unit: [0.9, 0.9], joint: 0.014, vary: 0.05, heavy: 4 },

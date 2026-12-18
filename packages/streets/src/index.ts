@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, freeze } from '@constructive-3d/core';
+import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, freeze, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 import { personParts } from '@constructive-3d/people';
 import { vehicleParts } from '@constructive-3d/vehicles';
@@ -7,6 +7,9 @@ import { gridChoices, gridDefaults, gridOf, junctionChoices, junctionDefaults, j
 import { streetParts } from './parts.js';
 import { type StreetKinds, streetKinds, streetOf } from './street.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/streets';
 export { type CatalogPart, type StreetCatalog, streetCatalog, streetCatalogMarkdown, type StreetPicture, type StreetWeight } from './catalog.js';
 export { type PartKind, type PartKinds, signKinds } from './furniture.js';
@@ -33,14 +36,14 @@ const clock = [{ name: 'time', type: 'number' as const }];
 const timed = (props: ContextValues, inputs: ContextValues): ContextValues => (typeof inputs.time === 'number' ? { ...props, time: inputs.time } : props);
 const object = (names: readonly string[]) => names.map(output => ({ name: output, type: 'object' as const }));
 
-/** The node types of the package: one for each part of a street, and `geo:street` for a whole one. */
+/** The node types of the package: one for each part of a street, and `street` for a whole one. */
 export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType[] {
   const kinds = options.kinds ? { ...streetKinds, ...options.kinds } : streetKinds;
   // A street stands its own parts, a host's kinds of them among them, and the vehicles and people of the other packages.
   const own = withKinds(streetParts, options.parts), parts = [...own, ...vehicleParts, ...personParts];
   const nodes = partNodeTypes(own);
   return [...nodes, {
-    type: 'geo:street', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
+    type: 'c3d::street', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
     props: [
       { name: 'kind', type: 'string', default: 'residential' }, { name: 'definition', type: 'object' }, { name: 'length', type: 'number', default: 60 },
       { name: 'trees', type: 'number', default: -1 }, { name: 'seed', type: 'number', default: 0 }, { name: 'far', type: 'number', default: 0 },
@@ -48,7 +51,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
     ],
     evaluate: ({ path, props, inputs }) => freeze(streetOf(timed(props, inputs), path, kinds, parts)) as unknown as ContextValues,
   }, {
-    type: 'geo:junction', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
+    type: 'c3d::junction', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
     props: [
       { name: 'kind', type: 'string', default: 'cross' }, { name: 'arms', type: 'object' }, { name: 'street', type: 'string', default: 'residential' }, { name: 'cross', type: 'string' },
       ...Object.entries(junctionDefaults).map(([number, value]) => ({ name: number, type: 'number' as const, default: value })),
@@ -56,7 +59,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
     ],
     evaluate: ({ path, props, inputs }) => freeze(junctionOf(timed(props, inputs), path, kinds, parts)) as unknown as ContextValues,
   }, {
-    type: 'geo:grid', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'lots', 'blocks']),
+    type: 'c3d::streetGrid', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'lots', 'blocks']),
     props: [
       { name: 'street', type: 'string', default: 'residential' }, { name: 'cross', type: 'string' },
       ...Object.entries(gridDefaults).map(([number, value]) => ({ name: number, type: 'number' as const, default: value })),
@@ -72,5 +75,8 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
  *     compileScene(source, { contexts: streets() })
  */
 export function streets(base: readonly ExtensionContextDefinition[] = [], options: StreetsOptions = {}): readonly ExtensionContextDefinition[] {
-  return withNodes(base, streetNodeTypes(options));
+  return fromLibrary(libraryRelease, base, withNodes(base, streetNodeTypes(options)));
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/streets`. */
+export const streetsLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => streets(base));

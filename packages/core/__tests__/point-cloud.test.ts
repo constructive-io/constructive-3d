@@ -11,7 +11,7 @@ test('instances a point light in object space with point overrides and round-tri
   const scene = compile('add null', 'name rig', 'position 1 2 3',
     'add light', 'name lamp', 'position 4 0 0', 'scale 2 2 2', 'parent lamp rig',
     'light point', 'light intensity 6', 'light range 8', 'light shadow on', 'light softness 0.2',
-    'add /geo/cloud geo:attribute-set',
+    'add /geo/cloud attributeSet',
     'set points [[0,0,0],{"position":[1,2,3],"color":[1,0,0],"attributes":{"color":[0,1,0],"intensity":0}}]',
     'set attributes []', 'connect /geo/cloud/points /obj/lamp/points');
   const snapshot = value(evaluateFrame(scene, 0));
@@ -28,7 +28,7 @@ test('instances a point light in object space with point overrides and round-tri
 test('inherits the template color governed by an explicit range', () => {
   const scene = compile('add light', 'name lamp', 'light point',
     'expr /obj/lamp/diffr "2"', 'range /obj/lamp/diffr 0 3',
-    'add /geo/cloud geo:attribute-set', 'set points [[0,0,0],{"position":[1,0,0],"color":[0.5,1,0]}]',
+    'add /geo/cloud attributeSet', 'set points [[0,0,0],{"position":[1,0,0],"color":[0.5,1,0]}]',
     'set attributes []', 'connect /geo/cloud/points /obj/lamp/points');
   const [lamp] = value(evaluateFrame(scene, 0)).lights;
   expect(lamp.light.color[0]).toBe(2);
@@ -41,7 +41,7 @@ test.each([
   ['point', '[{"position":[0,0,0],"color":[2,0,0]}]', 'color must be linear RGB'],
 ])('rejects invalid point instances for a %s template', (kind, points, message) => {
   const scene = compile('add light', 'name lamp', 'light ' + kind,
-    'add /geo/cloud geo:attribute-set', 'set points ' + points, 'set attributes []',
+    'add /geo/cloud attributeSet', 'set points ' + points, 'set attributes []',
     'connect /geo/cloud/points /obj/lamp/points');
   expect(evaluateFrame(scene, 0)).toMatchObject({
     diagnostics: [expect.objectContaining({ code: 'invalid-light-points', message: expect.stringContaining(message) })],
@@ -49,8 +49,8 @@ test.each([
 });
 
 test('blends source colors by 3D distance and retains mesh topology', () => {
-  const scene = compile('add /geo/mesh geo:mesh', 'set positions [0,0,0,0,1,0,0,0,3]',
-    'set indices [0,1,2]', 'add /geo/tint geo:point-tint', 'set radius 2', 'set baseColor [0,0,1]',
+  const scene = compile('add /geo/mesh mesh', 'set positions [0,0,0,0,1,0,0,0,3]',
+    'set indices [0,1,2]', 'add /geo/tint pointTint', 'set radius 2', 'set baseColor [0,0,1]',
     'set points [{"position":[0,0,0],"color":[1,0,0]},{"position":[0,-1,0],"attributes":{"color":[0,1,0]}}]',
     'connect /geo/mesh/geometry /geo/tint/geometry');
   const tint = value(evaluateFrame(scene, 0)).contexts.geo.find(node => node.path === '/geo/tint');

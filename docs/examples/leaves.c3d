@@ -19,7 +19,7 @@ light hemisphere
 light intensity 1.4
 
 # A plain broad leaf: a midrib, side veins, and a net of fine veins between.
-add /geo/ovate geo:leaf
+add /geo/ovate leaf
 set detail image
 set resolution 256
 set length 3
@@ -38,7 +38,7 @@ rotate 90 0 1 0
 connect /geo/ovate/geometry /obj/ovate/geometry
 
 # A saw edge.
-add /geo/toothed geo:leaf
+add /geo/toothed leaf
 set detail image
 set resolution 256
 set length 3
@@ -57,7 +57,7 @@ rotate 90 0 1 0
 connect /geo/toothed/geometry /obj/toothed/geometry
 
 # A hand-shaped leaf: main veins fan from the stalk and the outline follows them.
-add /geo/maple geo:leaf
+add /geo/maple leaf
 set detail image
 set resolution 256
 set length 3
@@ -79,7 +79,7 @@ rotate 90 0 1 0
 connect /geo/maple/geometry /obj/maple/geometry
 
 # Slits to the edge and holes between the side veins.
-add /geo/split geo:leaf
+add /geo/split leaf
 set detail image
 set resolution 256
 set length 3
@@ -100,7 +100,7 @@ rotate 90 0 1 0
 connect /geo/split/geometry /obj/split/geometry
 
 # Veins that run side by side from stalk to tip.
-add /geo/blade geo:leaf
+add /geo/blade leaf
 set detail image
 set resolution 256
 set length 3
@@ -120,7 +120,7 @@ rotate 90 0 1 0
 connect /geo/blade/geometry /obj/blade/geometry
 
 # Veins that only ever fork, grown from the stalk.
-add /geo/fan geo:leaf
+add /geo/fan leaf
 set detail image
 set resolution 256
 set length 3
@@ -139,7 +139,7 @@ rotate 90 0 1 0
 connect /geo/fan/geometry /obj/fan/geometry
 
 # The outline as two numbers, with a pale edge.
-add /geo/taper geo:leaf
+add /geo/taper leaf
 set detail image
 set resolution 256
 set length 3

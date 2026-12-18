@@ -95,12 +95,12 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
 }
 
 /**
- * `geo:water`: a surface of water of a kind, `width` by `depth` at `level`, moved by the kind's waves at the node's
+ * `water`: a surface of water of a kind, `width` by `depth` at `level`, moved by the kind's waves at the node's
  * `time`. Its geometry carries the water's colour and ripples as images and how sharply it mirrors as `roughness`.
  */
 export function waterNodeTypes(kinds: WaterKinds = waterKinds): ExtensionNodeType[] {
   return [{
-    type: 'geo:water', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image', 'normal'].map(output => ({ name: output, type: 'object' as const })),
+    type: 'c3d::water', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image', 'normal'].map(output => ({ name: output, type: 'object' as const })),
     props: [
       { name: 'kind', type: 'string', default: 'lake' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' },
       ...Object.entries(waterDefaults).map(([name, value]) => ({ name, type: 'number' as const, default: value })),

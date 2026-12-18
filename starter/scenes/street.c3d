@@ -14,7 +14,7 @@ camera lookat 2 1.5 0
 fovy 40
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -23,7 +23,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/street geo:street
+add /geo/street street
 set kind main
 set length 90
 add geo
@@ -35,11 +35,11 @@ emission 1.6 1.5 1.2 1
 connect /geo/street/lanterns /obj/lanterns/geometry
 
 # A street says where its trees stand; one tree is made and drawn at each place.
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind tree
 set height 6
 set spread 3.6
-add /geo/trees geo:copy
+add /geo/trees copy
 set orient none
 set instances on
 connect /geo/street/trees /geo/trees/points

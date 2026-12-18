@@ -2,10 +2,10 @@ import { fail } from '@constructive-3d/core';
 
 import { colorOf, type Invalid, type Props } from './mesh.js';
 
-/** What `geo:lit` takes as it comes. */
+/** What `windowLighting` takes as it comes. */
 export const litDefaults = { share: 0.4, cool: 0.2, reach: 1, dim: 0.45, seed: 0 };
 export const litColors = { warmColor: '#ffcf8a', coolColor: '#cfe3ff' };
-/** What each number of `geo:lit` is. */
+/** What each number of `windowLighting` is. */
 export const litNotes: Readonly<Record<string, string>> = {
   share: 'How many of the windows are lit, from 0, none, to 1, all.',
   cool: 'How many of the lit windows are the cool white of a screen or a tube, and not the warm light of a lamp, from 0 to 1.',

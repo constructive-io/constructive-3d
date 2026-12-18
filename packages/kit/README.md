@@ -7,7 +7,7 @@ build their parts with these, so that a part is written the same way whichever p
 |---|---|
 | `Mesh` | A mesh with a colour at every corner, built from flat faces (`face`), boxes (`box`), bars (`beam`), shapes turned about a line (`lathe`) and other parts set in place (`place`, `add`). |
 | `tube`, `arc`, `plate` | A round bar along a line of points, points round part of a circle, a flat plate facing out. |
-| `made`, `Made`, `Places` | What a node gives: a mesh, or places to put things (`geo:copy` takes them). |
+| `made`, `Made`, `Places` | What a node gives: a mesh, or places to put things (`copy` takes them). |
 | `setUp`, `PartKind` | A part's kind, and readers of its numbers, colours, words and choices: the kind's own unless the scene sets them. What is wrong with a setting is an error that names the node and the setting. |
 | `colorOf`, `reader`, `oneOf`, `shade`, `isOn` | The readers themselves, for a part with no kinds. |
 | `loftRings`, `loftPoints`, `facetedBox`, `facetedPrism`, `facetedDome`, `quadSlab`, `strut`, `xDisc`, `transformMesh` | Low-poly solids: closed, flat-shaded and wound outward, lofted from rings or cut as boxes, prisms, slabs and struts. Cars and people are built from them. |

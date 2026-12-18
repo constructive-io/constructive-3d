@@ -10,7 +10,7 @@ number means, and the rules themselves, are in the specification under [Building
 - [Kinds](#kinds): [`italianate`](#italianate), [`victorian`](#victorian), [`queenanne`](#queenanne), [`edwardian`](#edwardian), [`georgian`](#georgian), [`modern`](#modern), [`contemporary`](#contemporary), [`warehouse`](#warehouse), [`tower`](#tower)
 - [Paints](#paints)
 - [Rows](#rows): a different building on every lot
-- [Parts](#parts): [`geo:window`](#geowindow), [`geo:door`](#geodoor), [`geo:roof`](#georoof), [`geo:siding`](#geosiding), [`geo:cornice`](#geocornice), [`geo:frieze`](#geofrieze), [`geo:bracket`](#geobracket), [`geo:panel`](#geopanel), [`geo:fence`](#geofence), [`geo:deck`](#geodeck), [`geo:stairs`](#geostairs), [`geo:balustrade`](#geobalustrade), [`geo:portico`](#geoportico), [`geo:column`](#geocolumn), [`geo:shingles`](#geoshingles), [`geo:pediment`](#geopediment), [`geo:turret`](#geoturret), [`geo:chimney`](#geochimney), [`geo:storefront`](#geostorefront)
+- [Parts](#parts): [`c3d::window`](#c3dwindow), [`c3d::door`](#c3ddoor), [`c3d::roof`](#c3droof), [`c3d::siding`](#c3dsiding), [`c3d::cornice`](#c3dcornice), [`c3d::frieze`](#c3dfrieze), [`c3d::bracket`](#c3dbracket), [`c3d::wallPanel`](#c3dwallPanel), [`c3d::fence`](#c3dfence), [`c3d::deck`](#c3ddeck), [`c3d::stairs`](#c3dstairs), [`c3d::balustrade`](#c3dbalustrade), [`c3d::portico`](#c3dportico), [`c3d::column`](#c3dcolumn), [`c3d::shingles`](#c3dshingles), [`c3d::pediment`](#c3dpediment), [`c3d::turret`](#c3dturret), [`c3d::chimney`](#c3dchimney), [`c3d::storefront`](#c3dstorefront)
 - [What every building takes](#what-every-building-takes)
 - [How heavy each kind is](#how-heavy-each-kind-is)
 
@@ -19,7 +19,7 @@ number means, and the rules themselves, are in the specification under [Building
 A kind is a set of rules with its numbers as ranges. The seed picks within the ranges, between the rules that have
 alternatives, and a paint. Anything the seed picks can be set instead.
 
-    add /geo/house geo:building
+    add /geo/house building
     set kind queenanne
     set seed 7
     set paint "teal"
@@ -59,7 +59,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`geo:siding`](#geosiding), `Panel` a [`geo:panel`](#geopanel), `Stairs` a [`geo:stairs`](#geostairs), `Garage` a [`geo:door`](#geodoor), `Cellar` a [`geo:window`](#geowindow), `Chimney` a [`geo:chimney`](#geochimney), `FlatRoof` a [`geo:roof`](#georoof), `Window` a [`geo:window`](#geowindow), `BayWindow` a [`geo:window`](#geowindow), `BayHead` a [`geo:frieze`](#geofrieze), `Cornice` a [`geo:cornice`](#geocornice), `Portico` a [`geo:portico`](#geoportico), `Door` a [`geo:door`](#geodoor).
+**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `victorian`
 
@@ -92,7 +92,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`geo:siding`](#geosiding), `Panel` a [`geo:panel`](#geopanel), `Stairs` a [`geo:stairs`](#geostairs), `Garage` a [`geo:door`](#geodoor), `Cellar` a [`geo:window`](#geowindow), `Chimney` a [`geo:chimney`](#geochimney), `FlatRoof` a [`geo:roof`](#georoof), `Window` a [`geo:window`](#geowindow), `BayWindow` a [`geo:window`](#geowindow), `BayHead` a [`geo:frieze`](#geofrieze), `Cornice` a [`geo:cornice`](#geocornice), `Gablet` a [`geo:pediment`](#geopediment), `Portico` a [`geo:portico`](#geoportico), `Door` a [`geo:door`](#geodoor).
+**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Gablet` a [`c3d::pediment`](#c3dpediment), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `queenanne`
 
@@ -130,7 +130,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`geo:siding`](#geosiding), `Panel` a [`geo:panel`](#geopanel), `Stairs` a [`geo:stairs`](#geostairs), `Garage` a [`geo:door`](#geodoor), `Cellar` a [`geo:window`](#geowindow), `Chimney` a [`geo:chimney`](#geochimney), `FlatRoof` a [`geo:roof`](#georoof), `Window` a [`geo:window`](#geowindow), `BayWindow` a [`geo:window`](#geowindow), `BayHead` a [`geo:frieze`](#geofrieze), `Eave` a [`geo:frieze`](#geofrieze), `Shingles` a [`geo:shingles`](#geoshingles), `Gable` a [`geo:pediment`](#geopediment), `Turret` a [`geo:turret`](#geoturret), `Portico` a [`geo:portico`](#geoportico), `Door` a [`geo:door`](#geodoor), `Roof` a [`geo:roof`](#georoof).
+**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Eave` a [`c3d::frieze`](#c3dfrieze), `Shingles` a [`c3d::shingles`](#c3dshingles), `Gable` a [`c3d::pediment`](#c3dpediment), `Turret` a [`c3d::turret`](#c3dturret), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `edwardian`
 
@@ -165,7 +165,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`geo:siding`](#geosiding), `Window` a [`geo:window`](#geowindow), `BayWindow` a [`geo:window`](#geowindow), `Panel` a [`geo:panel`](#geopanel), `Band` a [`geo:frieze`](#geofrieze), `BayHead` a [`geo:frieze`](#geofrieze), `Cornice` a [`geo:cornice`](#geocornice), `Garlands` a [`geo:cornice`](#geocornice), `Portico` a [`geo:portico`](#geoportico), `Steps` a [`geo:stairs`](#geostairs), `Door` a [`geo:door`](#geodoor), `Garage` a [`geo:door`](#geodoor), `Roof` a [`geo:roof`](#georoof), `Shop` a [`geo:storefront`](#geostorefront).
+**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Band` a [`c3d::frieze`](#c3dfrieze), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Garlands` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof), `Shop` a [`c3d::storefront`](#c3dstorefront).
 
 ### `georgian`
 
@@ -194,7 +194,7 @@ Its lot is 11.5 to 13.5 wide and 9 to 11 deep, with 1 to 2 floors above the grou
 
 **Colours** (`colors`): `Brick`, `Mortar`, `Stone`, `Trim`, `Shutter`, `Door`, `Glass`, `Tile`.
 
-**Parts** (`parts`): `Brick` a [`geo:siding`](#geosiding), `Shutter` a [`geo:siding`](#geosiding), `Window` a [`geo:window`](#geowindow), `Door` a [`geo:door`](#geodoor), `Portico` a [`geo:portico`](#geoportico), `Steps` a [`geo:stairs`](#geostairs), `Cornice` a [`geo:cornice`](#geocornice), `Chimney` a [`geo:chimney`](#geochimney), `Roof` a [`geo:roof`](#georoof).
+**Parts** (`parts`): `Brick` a [`c3d::siding`](#c3dsiding), `Shutter` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `Door` a [`c3d::door`](#c3ddoor), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Cornice` a [`c3d::cornice`](#c3dcornice), `Chimney` a [`c3d::chimney`](#c3dchimney), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `modern`
 
@@ -221,7 +221,7 @@ Its lot is 9.5 to 12 wide and 11 to 15 deep, with 1 to 2 floors above the ground
 
 **Colours** (`colors`): `Render`, `Clad`, `Frame`, `Slab`, `Soffit`, `Door`, `Garage`, `Glass`, `Deck`.
 
-**Parts** (`parts`): `Clad` a [`geo:siding`](#geosiding), `Pane` a [`geo:window`](#geowindow), `Door` a [`geo:door`](#geodoor), `Garage` a [`geo:door`](#geodoor), `Roof` a [`geo:roof`](#georoof).
+**Parts** (`parts`): `Clad` a [`c3d::siding`](#c3dsiding), `Pane` a [`c3d::window`](#c3dwindow), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `contemporary`
 
@@ -255,7 +255,7 @@ Its lot is 19 to 23 wide and 18 to 24 deep, with 2 to 3 floors above the ground 
 
 **Colours** (`colors`): `Boards`, `PaleBoards`, `Dark`, `Band`, `Fin`, `Concrete`, `Recess`, `Slat`, `Frame`, `Door`, `Garage`, `Glass`, `Deck`.
 
-**Parts** (`parts`): `Boards` a [`geo:siding`](#geosiding), `PaleBoards` a [`geo:siding`](#geosiding), `Slats` a [`geo:siding`](#geosiding), `BayWindow` a [`geo:window`](#geowindow), `Window` a [`geo:window`](#geowindow), `Slot` a [`geo:window`](#geowindow), `Door` a [`geo:door`](#geodoor), `Garage` a [`geo:door`](#geodoor), `Roof` a [`geo:roof`](#georoof), `BackDeck` a [`geo:deck`](#geodeck), `BackDoor` a [`geo:door`](#geodoor).
+**Parts** (`parts`): `Boards` a [`c3d::siding`](#c3dsiding), `PaleBoards` a [`c3d::siding`](#c3dsiding), `Slats` a [`c3d::siding`](#c3dsiding), `BayWindow` a [`c3d::window`](#c3dwindow), `Window` a [`c3d::window`](#c3dwindow), `Slot` a [`c3d::window`](#c3dwindow), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof), `BackDeck` a [`c3d::deck`](#c3ddeck), `BackDoor` a [`c3d::door`](#c3ddoor).
 
 ### `warehouse`
 
@@ -282,7 +282,7 @@ Its lot is 15 to 21 wide and 16 to 24 deep, with 1 to 3 floors above the ground 
 
 **Colours** (`colors`): `Brick`, `PierBrick`, `Mortar`, `Stone`, `Frame`, `Dock`, `Canopy`, `Glass`, `Deck`.
 
-**Parts** (`parts`): `Brick` a [`geo:siding`](#geosiding), `Corbels` a [`geo:cornice`](#geocornice), `Window` a [`geo:window`](#geowindow), `Dock` a [`geo:door`](#geodoor), `Roof` a [`geo:roof`](#georoof).
+**Parts** (`parts`): `Brick` a [`c3d::siding`](#c3dsiding), `Corbels` a [`c3d::cornice`](#c3dcornice), `Window` a [`c3d::window`](#c3dwindow), `Dock` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `tower`
 
@@ -309,7 +309,7 @@ Its lot is 20 to 26 wide and 20 to 26 deep, with 18 to 30 floors above the groun
 
 **Colours** (`colors`): `Stone`, `Spandrel`, `Glass`, `Deck`, `Mast`, `Frame`.
 
-**Parts** (`parts`): `Deck` a [`geo:roof`](#georoof), `Opening` a [`geo:window`](#geowindow).
+**Parts** (`parts`): `Deck` a [`c3d::roof`](#c3droof), `Opening` a [`c3d::window`](#c3dwindow).
 
 ## Paints
 
@@ -424,11 +424,11 @@ Left to right:
 
 ## Rows
 
-`geo:row` stands a building on every lot, each lot's front to its street and no two neighbours alike. It makes a few
+`buildingRow` stands a building on every lot, each lot's front to its street and no two neighbours alike. It makes a few
 different buildings (`variety`), each a kind and a seed of its own, and draws each at every lot it is given to: a
 street of two hundred houses stores eight.
 
-    add /geo/row geo:row
+    add /geo/row buildingRow
     set count 7
     set seed 4
     add geo
@@ -479,7 +479,7 @@ A street of warehouses: `kinds ["warehouse"]`, `count 4`, `lot 18`, `depth 20`, 
 | `seed` | 1 | Another row: other buildings, in another order. |
 | `detail` | `lod` | `lod`, `full`, `panels`, `mass`. With `lod` every building has its three levels and each group of them shows the one for its distance. |
 | `surfaces` | `mesh` | `mesh`, `image`, as a building takes it. |
-| `params`, `parts`, `colors`, `paint`, `floors` |  | Given to every building of the row, as `geo:building` takes them. |
+| `params`, `parts`, `colors`, `paint`, `floors` |  | Given to every building of the row, as `building` takes them. |
 
 The buildings stand in one line: with `setback -1` their front walls are as far back from the front of the lots as
 the longest steps among them reach. From `near` a group of them is drawn as flat panels and from `far` as boxes;
@@ -488,14 +488,14 @@ near ones are whole.
 
 ## Blocks
 
-`geo:blocks` stands a building on every outline in `lots`, as map data has them: each a footprint, or an object
+`cityBlocks` stands a building on every outline in `lots`, as map data has them: each a footprint, or an object
 with a `footprint` and what is known of the building: its `height` or its `floors`, and `base`, how high its
 ground is. Every wall of every outline
 is dressed as a wall of its kind, and a courtyard is left open.
 
 ![A town from outlines at dusk: houses, blocks and towers, some windows lit](../gallery/catalog/buildings/blocks.jpg)
 
-    add /geo/town geo:blocks
+    add /geo/town cityBlocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, {"footprint": [[30, 0], [37, 0], [37, 14], [30, 14]], "floors": 3}, [[44, 0], [70, 2], [66, 24], [44, 22]]]
     add geo
     name town
@@ -522,22 +522,22 @@ outline can name its own `kind` and `seed`.
 | `seed` | 1 | Another town on the same outlines: other kinds, and other buildings of each. |
 | `detail` | `panels` | `panels`: every building as flat panels, light enough for a town. `full`: every part. `mass`: plain boxes. `auto`: whichever of the three suits how far each building is from `eye`, and only that one is made. `lod`: all three, for a renderer to change between. |
 | `eye` | `[0, 0, 0]` | With `detail auto`: where the buildings are seen from. A setting or an input. |
-| `fronts` | `all` | Which walls are fronts, as on `geo:building`. |
-| `params`, `parts`, `colors`, `paint` |  | Given to every building, as `geo:building` takes them. |
+| `fronts` | `all` | Which walls are fronts, as on `building`. |
+| `params`, `parts`, `colors`, `paint` |  | Given to every building, as `building` takes them. |
 
 A building is chosen by where its outline is and by `seed`, so it stays the same building when outlines are added
-or taken away. Its glass goes to `geo:lit` like any other.
+or taken away. Its glass goes to `windowLighting` like any other.
 
 ## Lit windows
 
-`geo:lit` takes glass, of a building, a row or any part that gives it, and gives it back as windows that are lit and
+`windowLighting` takes glass, of a building, a row or any part that gives it, and gives it back as windows that are lit and
 windows that are dark. The lit ones come as `warm` and `cool` (and both together as `lit`), to draw with an
 `emission` each; `dark` is the rest, as it was.
 
 ![A row of houses after dark, some windows lit warm and a few cool](../gallery/catalog/buildings/lit.jpg)
 
-    add /geo/row geo:row
-    add /geo/lit geo:lit
+    add /geo/row buildingRow
+    add /geo/lit windowLighting
     set share 0.45
     connect /geo/row/glass /geo/lit/glass
     add geo
@@ -568,10 +568,10 @@ houses are added to the street.
 ## Parts
 
 Each part is a node of its own, and a grammar builds one at every final piece that names it, to the piece's size:
-`set parts {"Window": {"type": "geo:window", "arch": 1}}`. A building's `parts` changes any number or colour of a
+`set parts {"Window": {"type": "c3d::window", "arch": 1}}`. A building's `parts` changes any number or colour of a
 kind's part. Sizes are in metres.
 
-### `geo:window`
+### `c3d::window`
 
 ![as it comes, an arch, a hood and a keystone, a gabled hood on scrolled brackets, slim columns each side, many small panes](../gallery/catalog/buildings/part-window.jpg)
 
@@ -591,7 +591,7 @@ An opening set back into the wall: glass, a frame with glazing bars, and a surro
 | Colours | `frameColor`, `glassColor`, `trimColor`, `sillColor`, `wallColor`, `sashColor`, `keyColor`, `capitalColor` |
 | Outputs | `geometry`, `glass` |
 
-### `geo:door`
+### `c3d::door`
 
 ![as it comes, glazed, with a light over it, an arch and a hood, a garage door](../gallery/catalog/buildings/part-door.jpg)
 
@@ -610,7 +610,7 @@ An opening with a leaf of raised panels, glass in its upper rows, a light over i
 | Colours | `color`, `frameColor`, `glassColor`, `trimColor`, `wallColor` |
 | Outputs | `geometry`, `glass` |
 
-### `geo:roof`
+### `c3d::roof`
 
 ![flat, hip, gable, shed, mansard, a hip with dormers](../gallery/catalog/buildings/part-roof.jpg)
 
@@ -633,7 +633,7 @@ A roof over a rectangle, or over any outline given as `footprint`: flat with a p
 | Colours | `color`, `wallColor`, `gableColor`, `trimColor`, `glassColor` |
 | Outputs | `geometry`, `glass` |
 
-### `geo:siding`
+### `c3d::siding`
 
 ![boards, narrow boards, brick, as an image](../gallery/catalog/buildings/part-siding.jpg)
 
@@ -652,7 +652,7 @@ A flat piece of wall in boards, or with `bond` in brick. As a mesh every board i
 | Colours | `color`, `lineColor` |
 | Outputs | `geometry` |
 
-### `geo:cornice`
+### `c3d::cornice`
 
 ![as it comes, brackets in pairs, garlands between, plain blocks, discs between, no brackets](../gallery/catalog/buildings/part-cornice.jpg)
 
@@ -672,7 +672,7 @@ The top of a wall: a frieze, brackets with a motif between each two, a row of sm
 | Colours | `color`, `accentColor`, `bracketColor`, `dentilColor`, `friezeColor`, `crownColor` |
 | Outputs | `geometry` |
 
-### `geo:frieze`
+### `c3d::frieze`
 
 ![plain, panels, discs, swags, dentils, scallops, diamonds](../gallery/catalog/buildings/part-frieze.jpg)
 
@@ -695,7 +695,7 @@ A band across a wall with a moulding above and below and a motif repeated along 
 | Colours | `color`, `motifColor`, `mouldColor` |
 | Outputs | `geometry` |
 
-### `geo:bracket`
+### `c3d::bracket`
 
 ![scrolled, plain blocks](../gallery/catalog/buildings/part-bracket.jpg)
 
@@ -712,9 +712,9 @@ One bracket: deep at the head, sweeping in, with a curl at the foot.
 | Colours | `color` |
 | Outputs | `geometry` |
 
-### `geo:panel`
+### `c3d::wallPanel`
 
-![plain, diamond, sunburst, disc, cross](../gallery/catalog/buildings/part-panel.jpg)
+![plain, diamond, sunburst, disc, cross](../gallery/catalog/buildings/part-wallPanel.jpg)
 
 Left to right:
 
@@ -733,7 +733,7 @@ A raised panel in a moulded frame, as under a window, with a figure on its field
 | Colours | `color`, `frameColor`, `motifColor` |
 | Outputs | `geometry` |
 
-### `geo:fence`
+### `c3d::fence`
 
 ![pickets, with a gate, boards, taller, rails](../gallery/catalog/buildings/part-fence-1.jpg)
 
@@ -760,7 +760,7 @@ A fence along its piece: posts, and between them pickets with pointed tops, boar
 | Colours | `color`, `postColor`, `gateColor` |
 | Outputs | `geometry` |
 
-### `geo:deck`
+### `c3d::deck`
 
 ![as it comes, steps from the front, low, wide, with steps from the side](../gallery/catalog/buildings/part-deck-1.jpg)
 
@@ -788,7 +788,7 @@ A deck against a wall: a floor of boards on a frame and posts, a railing round i
 | Colours | `color`, `frameColor`, `postColor`, `railColor`, `balusterColor`, `skirtColor` |
 | Outputs | `geometry` |
 
-### `geo:stairs`
+### `c3d::stairs`
 
 ![walls each side, turned balusters, square balusters](../gallery/catalog/buildings/part-stairs.jpg)
 
@@ -807,7 +807,7 @@ Steps down from a door, out from the wall, between two walls that slope with the
 | Colours | `color`, `wallColor`, `trimColor`, `balusterColor`, `postColor`, `accentColor` |
 | Outputs | `geometry` |
 
-### `geo:balustrade`
+### `c3d::balustrade`
 
 ![turned, square, spindle](../gallery/catalog/buildings/part-balustrade.jpg)
 
@@ -826,7 +826,7 @@ Balusters between two rails, with a post at each end.
 | Colours | `color`, `railColor`, `postColor`, `accentColor` |
 | Outputs | `geometry` |
 
-### `geo:portico`
+### `c3d::portico`
 
 ![as it comes, round fluted columns, small blocks under a flat top, an arch and a balustrade, a row of spindles and a balustrade](../gallery/catalog/buildings/part-portico.jpg)
 
@@ -846,7 +846,7 @@ A porch over a door: two columns and two flat ones against the wall, a beam, and
 | Colours | `color`, `accentColor`, `capitalColor`, `balusterColor` |
 | Outputs | `geometry` |
 
-### `geo:column`
+### `c3d::column`
 
 ![plain, doric, ionic, corinthian, corinthian, fluted, its head in gold](../gallery/catalog/buildings/part-column.jpg)
 
@@ -867,7 +867,7 @@ A round column with a base and a head, plain or fluted.
 | Colours | `color`, `capitalColor` |
 | Outputs | `geometry` |
 
-### `geo:shingles`
+### `c3d::shingles`
 
 ![fishscale, diamond, square, sawtooth, hexagon](../gallery/catalog/buildings/part-shingles.jpg)
 
@@ -888,7 +888,7 @@ A wall of shaped shingles in rows, each row half a shingle along from the one be
 | Colours | `color`, `altColor`, `lineColor` |
 | Outputs | `geometry` |
 
-### `geo:pediment`
+### `c3d::pediment`
 
 ![shingles under a sunburst, boards, with a truss, plain, the sunburst over most of it](../gallery/catalog/buildings/part-pediment.jpg)
 
@@ -908,7 +908,7 @@ The triangle of wall under a roof's two slopes: shingles, boards or plain, with 
 | Colours | `color`, `altColor`, `lineColor`, `trimColor`, `bargeColor`, `sunColor`, `sunAltColor`, `finialColor`, `glassColor`, `sashColor` |
 | Outputs | `geometry`, `glass` |
 
-### `geo:turret`
+### `c3d::turret`
 
 ![as it comes, taller, with three floors of windows](../gallery/catalog/buildings/part-turret.jpg)
 
@@ -925,7 +925,7 @@ A round turret against a wall, with rings round it, windows facing out, a pointe
 | Colours | `color`, `bandColor`, `roofColor`, `trimColor`, `glassColor`, `finialColor` |
 | Outputs | `geometry`, `glass` |
 
-### `geo:chimney`
+### `c3d::chimney`
 
 ![as it comes, wide](../gallery/catalog/buildings/part-chimney.jpg)
 
@@ -942,7 +942,7 @@ A shaft, a band and two pots, standing up from a rectangle.
 | Colours | `color`, `potColor` |
 | Outputs | `geometry` |
 
-### `geo:storefront`
+### `c3d::storefront`
 
 ![as it comes, three panes a window, a striped awning, the door at one end](../gallery/catalog/buildings/part-storefront.jpg)
 
@@ -962,15 +962,15 @@ A shop front: a pier each end, a sign band, show windows over a low solid base w
 
 ## A building from rules
 
-Every kind above is a short list of rules, run by `geo:grammar`. A rule replaces a named shape by others, mostly by cutting its box into parts; a name with no rule is a final piece, and a part stands in it. `rules` is the list and `start` names the shape to begin with (the first rule's, left out). `params` are numbers the rules use.
+Every kind above is a short list of rules, run by `buildingGrammar`. A rule replaces a named shape by others, mostly by cutting its box into parts; a name with no rule is a final piece, and a part stands in it. `rules` is the list and `start` names the shape to begin with (the first rule's, left out). `params` are numbers the rules use.
 
-    add /geo/house geo:grammar
+    add /geo/house buildingGrammar
     set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
     set width 9
     set depth 12
     set params {"floors": 3}
 
-[The specification](../SPEC.md#buildings) has every rule there is. A `definition` on `geo:building` is such rules with the numbers, parts and colours that finish them, and a program adds its own by name with `buildings(contexts, { kinds })`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
+[The specification](../SPEC.md#buildings) has every rule there is. A `definition` on `building` is such rules with the numbers, parts and colours that finish them, and a program adds its own by name with `buildings(contexts, { kinds })`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
 
 ## What every building takes
 

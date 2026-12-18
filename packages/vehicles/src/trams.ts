@@ -25,7 +25,7 @@ export const tramColors = {
 };
 
 /**
- * `geo:tram`: a car that runs on rails, standing on the road about the origin, its front toward +x. `open` is the
+ * `tram`: a car that runs on rails, standing on the road about the origin, its front toward +x. `open` is the
  * share of its length, at the front, that has no walls: posts, benches that face outward and a running board.
  */
 export function tramMesh(props: Props, node: string): Made {

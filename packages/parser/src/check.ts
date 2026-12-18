@@ -4,14 +4,14 @@ import type { ParseOptions, Problem } from './expand.js';
 import { expand } from './expand.js';
 import { isFloat } from './numbers.js';
 import { matches, signatures } from './signatures.js';
+import { parseTypeReference } from './type-ref.js';
 
 const cannotSchedule = new Set(['at', 'strict', 'record', 'export']);
 const extendModes = new Set(['hold', 'cycle', 'clamp', 'wrap']);
-const declarationType = /^[a-zA-Z][a-zA-Z0-9_-]*:[a-zA-Z][a-zA-Z0-9_-]*$/;
 
 function checkCommand(command: CommandSpec, args: string[]): string | null {
   if (command.name === 'add' && args[0]?.startsWith('/')) {
-    return args.length === 2 && declarationType.test(args[1]) ? null : 'Expected add /CTX/NAME category:type';
+    return args.length === 2 && parseTypeReference(args[1]) ? null : 'Expected add /CTX/NAME [CTX:][NS::]TYPE[::VER]';
   }
   if (!command.checked) return null;
   const forms = signatures.get(command);
@@ -56,7 +56,7 @@ export function check(path: string, options: ParseOptions): Problem[] {
       else for (const word of words) if (!isFloat(word)) report(`'${word}' in a point is not a number`);
       continue;
     }
-    if (options.expandDirectives && name === 'import') continue;
+    if (options.expandDirectives && (name === 'import' || name === 'use')) continue;
     const command = findCommand(name);
     const message = command ? checkCommand(command, args) : `'${name}' is not a command`;
     if (message !== null) report(message);

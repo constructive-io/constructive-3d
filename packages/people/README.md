@@ -1,9 +1,9 @@
 # @constructive-3d/people
 
-People for Constructive3D scenes. A person is one node, `geo:person`, built from a kind and a few numbers when the scene is
+People for Constructive3D scenes. A person is one node, `person`, built from a kind and a few numbers when the scene is
 read: nothing is a stored model.
 
-    add /geo/someone geo:person
+    add /geo/someone person
     set kind commuter
     add geo
     name someone

@@ -9,7 +9,7 @@ world haze density 0
 world haze height 0
 world haze color 1 1 1
 
-add /geo/sky-broken geo:clouds
+add /geo/sky-broken clouds
 set kind stratocumulus
 set coverage 0.7
 add geo

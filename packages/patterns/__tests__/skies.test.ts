@@ -14,11 +14,11 @@ const header = 'c3d 2\nworld origin 37.7749 -122.4194 10\nworld datetime 2026-06
 const compiled = (text: string, read = withSkies()) => value(compileScene({ path: '/scenes/s.c3d', text }, { contexts, readFile: read }));
 const built = (text: string) => {
   const scene = compiled(text), frame = value(evaluateFrame(scene, 0));
-  return { world: frame.world!, clouds: (frame.contexts?.geo ?? []).filter(entry => entry.type === 'geo:clouds'), objects: frame.objects.map(object => object.path) };
+  return { world: frame.world!, clouds: (frame.contexts?.geo ?? []).filter(entry => entry.type === 'c3d::clouds'), objects: frame.objects.map(object => object.path) };
 };
 const names = Object.keys(skyKinds);
 type Sheet = { positions: number[]; indices: number[]; uvs: number[]; image: PatternImage; sky: boolean; horizon?: number[]; opacity?: number };
-const clouds = patternNodeTypes().find(node => node.type === 'geo:clouds')!;
+const clouds = patternNodeTypes().find(node => node.type === 'c3d::clouds')!;
 const layer = (props: Record<string, unknown>) => (clouds.evaluate({
   path: '/geo/c', props: { ...Object.fromEntries((clouds.props ?? []).filter(prop => prop.default !== undefined).map(prop => [prop.name, prop.default])), resolution: 32, ...props }, inputs: {},
 } as never) as { geometry: Sheet }).geometry;
@@ -84,12 +84,12 @@ test('a sky written out is a whole scene file: a version line, the weather as wo
   expect(text.slice(0, 2)).toEqual(['c3d 2', '# hazy: ' + skyKinds.hazy.about]);
   expect(text).toEqual(expect.arrayContaining([
     'world sun intensity 0.75', 'world sky intensity 1.1', 'world haze density 0.0012', 'world haze height 400', 'world haze color 0.86 0.87 0.88',
-    'add /geo/sky-hazy geo:clouds', 'set kind cirrus', 'set coverage 0.55', 'set opacity 0.8', 'name sky-hazy', 'connect /geo/sky-hazy/geometry /obj/sky-hazy/geometry',
+    'add /geo/sky-hazy clouds', 'set kind cirrus', 'set coverage 0.55', 'set opacity 0.8', 'name sky-hazy', 'connect /geo/sky-hazy/geometry /obj/sky-hazy/geometry',
   ]));
   // Clear air is said too, so that a sky is the whole weather whatever came before it.
   expect(skyScene('clear', skyKinds.clear)).toContain('world haze density 0\n');
-  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-1 geo:clouds\nset kind cumulus\n');
-  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-2 geo:clouds\nset kind cirrus\n');
+  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-1 clouds\nset kind cumulus\n');
+  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-2 clouds\nset kind cirrus\n');
   // The files in the documentation are these.
   const folder = resolve(__dirname, '../../../docs/patterns/skies');
   expect(readdirSync(folder).sort()).toEqual(names.map(name => name + '.c3d').sort());

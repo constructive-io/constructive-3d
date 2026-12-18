@@ -38,7 +38,7 @@ test.each([
   ['a target behind the plane', { ...plane, u: [1, 0, 0] }, curve, true, 'missing-height'],
 ])('reports a diagnostic for %s', (_, frame, drawing, connect, code) => {
   const scene = value(compileScene({ path: 'facade', text: [
-    'add /geo/wall geo:box', 'add /geo/trim geo:project',
+    'add /geo/wall box', 'add /geo/trim project',
     'set plane ' + JSON.stringify(frame), 'set drawing ' + JSON.stringify(drawing),
     ...(connect ? ['connect /geo/wall/geometry /geo/trim/target'] : []),
   ].join('\n') }));

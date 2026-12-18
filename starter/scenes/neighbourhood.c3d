@@ -14,7 +14,7 @@ camera lookat -8 0 14
 fovy 36
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -23,7 +23,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/town geo:grid
+add /geo/town streetGrid
 set columns 3
 set rows 2
 set width 96
@@ -38,7 +38,7 @@ emission 1.6 1.5 1.2 1
 connect /geo/town/lanterns /obj/lanterns/geometry
 
 # The grid says where its lots are; a row builds on them.
-add /geo/houses geo:row
+add /geo/houses buildingRow
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -50,11 +50,11 @@ roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
 
 # A street says where its trees stand; one tree is made and drawn at each place.
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind tree
 set height 7
 set spread 5
-add /geo/trees geo:copy
+add /geo/trees copy
 set orient none
 set instances on
 connect /geo/town/trees /geo/trees/points

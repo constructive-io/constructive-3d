@@ -167,27 +167,27 @@ test.each([
   expect(code(compile(...lines))).toBe(expected);
 });
 
-test('geo:extrude and geo:mesh emit validated descriptors', () => {
+test('extrude and mesh emit validated descriptors', () => {
   const scene = value(compile('add geo', 'name building',
-    'add /geo/b geo:extrude', 'set footprint [[0,0],[10,0],[10,-8],[0,-8]]', 'set height 24',
+    'add /geo/b extrude', 'set footprint [[0,0],[10,0],[10,-8],[0,-8]]', 'set height 24',
     'connect /geo/b/geometry /obj/building/geometry',
-    'add /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0]', 'set indices [0,1,2]'));
+    'add /geo/m mesh', 'set positions [0,0,0,1,0,0,0,1,0]', 'set indices [0,1,2]'));
   const frame = value(evaluateFrame(scene, 0));
   expect(frame.objects.find(object => object.path === '/obj/building').proceduralGeometry).toEqual({
     primitive: 'extrude', footprint: [[0, 0], [10, 0], [10, -8], [0, -8]], height: 24, base: 0 });
   const mesh = frame.contexts.geo.find(node => node.path === '/geo/m');
   expect(mesh.outputs.geometry).toEqual({ primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] });
-  const bad = value(compile('add /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0]', 'set indices [0,1,3]'));
+  const bad = value(compile('add /geo/m mesh', 'set positions [0,0,0,1,0,0,0,1,0]', 'set indices [0,1,3]'));
   expect(code(evaluateFrame(bad, 0))).toBe('invalid-geometry');
-  const loose = value(compile('add /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0,1,1,0]'));
+  const loose = value(compile('add /geo/m mesh', 'set positions [0,0,0,1,0,0,0,1,0,1,1,0]'));
   expect(code(evaluateFrame(loose, 0))).toBe('invalid-geometry');
-  const flat = value(compile('add /geo/b geo:extrude', 'set footprint [[0,0],[1,0],[2,0]]'));
+  const flat = value(compile('add /geo/b extrude', 'set footprint [[0,0],[1,0],[2,0]]'));
   expect(code(evaluateFrame(flat, 0))).toBe('invalid-geometry');
 });
 
-test('geo:stack accepts a wired footprint and base, and resolves concave insets in either winding', () => {
+test('stack accepts a wired footprint and base, and resolves concave insets in either winding', () => {
   const ring = [[0, 0], [8, 0], [8, 4], [4, 4], [4, 8], [0, 8]];
-  const node = createContextRegistry().get('geo').nodeTypes.find(node => node.type === 'geo:stack');
+  const node = createContextRegistry().get('geo').nodeTypes.find(node => node.type === 'c3d::stack');
   const props = {
     footprint: [[0, 0], [2, 0], [0, 2]], base: -1, roof: 'builtin:concrete',
     storeys: [{ height: 3 }, { height: 4, inset: 1, material: 'builtin:brick' }, { height: 2, inset: 0.5 }],
@@ -213,8 +213,8 @@ test.each([
   ['[[0,0],[8,0],[8,4],[0,4]]', '[{"height":3,"inset":1.9999999999}]'],
   ['[[0,0],[4,0],[4,4],[0,4]]', '[{"height":3,"material":7}]'],
   ['[[0,0],[5,0],[0,4],[4,4]]', '[{"height":3}]'],
-])('geo:stack rejects footprint %s with storeys %s', (footprint, storeys) => {
-  const scene = value(compile('add /geo/tower geo:stack', 'set footprint ' + footprint, 'set storeys ' + storeys));
+])('stack rejects footprint %s with storeys %s', (footprint, storeys) => {
+  const scene = value(compile('add /geo/tower stack', 'set footprint ' + footprint, 'set storeys ' + storeys));
   expect(code(evaluateFrame(scene, 0))).toBe('invalid-geometry');
 });
 
@@ -226,19 +226,19 @@ test('the stack example compiles, evaluates and round-trips through storage', ()
   expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0))).toEqual(frame);
 });
 
-test('geo:stack accepts a footprint connected from geo:lsystem', () => {
-  const scene = value(compile('add /geo/plan geo:lsystem', 'set axiom "{.f(8).+(90)f(4).+(90)f(8).}"', 'set seed 11',
-    'add /geo/tower geo:stack', 'set storeys [{"height":4},{"height":3,"inset":1}]',
+test('stack accepts a footprint connected from lsystem', () => {
+  const scene = value(compile('add /geo/plan lsystem', 'set axiom "{.f(8).+(90)f(4).+(90)f(8).}"', 'set seed 11',
+    'add /geo/tower stack', 'set storeys [{"height":4},{"height":3,"inset":1}]',
     'connect /geo/plan/footprint /geo/tower/footprint'));
   const frame = value(evaluateFrame(scene, 0));
   expect(frame.contexts.geo.find(node => node.path === '/geo/tower').outputs.geometry).toMatchObject({
     primitive: 'stack', storeys: [{ height: 4, base: 0 }, { height: 3, base: 4 }],
   });
-  expect(code(compile('add /geo/tower geo:stack', 'set storeys [{"height":4}]'))).toBe('missing-extension-prop');
+  expect(code(compile('add /geo/tower stack', 'set storeys [{"height":4}]'))).toBe('missing-extension-prop');
 });
 
-test('geo:extrude needs a footprint prop or connection at compile time', () => {
-  expect(compile('add /geo/building geo:extrude')).toMatchObject({
+test('extrude needs a footprint prop or connection at compile time', () => {
+  expect(compile('add /geo/building extrude')).toMatchObject({
     diagnostics: [{
       code: 'missing-extension-prop', message: 'Missing required prop or input: /geo/building/footprint',
       source: { file: 'world.c3d', line: 1 },

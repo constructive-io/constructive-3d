@@ -456,13 +456,13 @@ test('unsubscribing a lights override restores both @world sun and hemisphere am
 
 test('onMaterial rebinds cached procedural meshes and runs on procedural roof, line, and points materials', () => {
   const scene = compiled([
-    'add /geo/box geo:box', 'set width 2', 'set height 2', 'set depth 2',
-    'add /geo/extrude geo:extrude', 'set footprint [[0,0],[2,0],[2,2],[0,2]]', 'set height 3',
-    'add /geo/hill geo:heightfield',
+    'add /geo/box box', 'set width 2', 'set height 2', 'set depth 2',
+    'add /geo/extrude extrude', 'set footprint [[0,0],[2,0],[2,2],[0,2]]', 'set height 3',
+    'add /geo/hill heightfield',
     'set grid {"columns":3,"rows":3,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0,1,0,0,0,0]}',
-    'add /geo/trail geo:drape', 'set feature {"kind":"curve","vertices":[[0,0,1],[2,0,1]]}',
+    'add /geo/trail drape', 'set feature {"kind":"curve","vertices":[[0,0,1],[2,0,1]]}',
     'connect /geo/hill/heightfield /geo/trail/heightfield',
-    'add /geo/marker geo:drape', 'set feature {"kind":"point","position":[1,0,1]}',
+    'add /geo/marker drape', 'set feature {"kind":"point","position":[1,0,1]}',
     'connect /geo/hill/heightfield /geo/marker/heightfield',
     'add geo', 'name box', 'connect /geo/box/geometry /obj/box/geometry',
     'add geo', 'name ext', 'connect /geo/extrude/geometry /obj/ext/geometry',

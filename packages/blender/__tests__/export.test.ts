@@ -98,9 +98,9 @@ describe('toRenderScene', () => {
 
   it('sends the images a mesh carries, each once, and names them in its textures', () => {
     const text = camera + [
-      'add /geo/a geo:pattern', 'set kind brick', 'set resolution 8', 'add geo', 'name wall', 'roughness 0.8', 'connect /geo/a/geometry /obj/wall/geometry',
-      'add /geo/b geo:pattern', 'set kind brick', 'set resolution 8', 'set width 5', 'add geo', 'name floor', 'roughness 0.3', 'connect /geo/b/geometry /obj/floor/geometry',
-      'add /geo/c geo:pattern', 'set definition {"color": "#336699", "alpha": "step(0.5, @u)"}', 'set resolution 4', 'add geo', 'name leaf', 'roughness 0.3',
+      'add /geo/a surfacePattern', 'set kind brick', 'set resolution 8', 'add geo', 'name wall', 'roughness 0.8', 'connect /geo/a/geometry /obj/wall/geometry',
+      'add /geo/b surfacePattern', 'set kind brick', 'set resolution 8', 'set width 5', 'add geo', 'name floor', 'roughness 0.3', 'connect /geo/b/geometry /obj/floor/geometry',
+      'add /geo/c surfacePattern', 'set definition {"color": "#336699", "alpha": "step(0.5, @u)"}', 'set resolution 4', 'add geo', 'name leaf', 'roughness 0.3',
       'connect /geo/c/geometry /obj/leaf/geometry',
       'add cube', 'name plain', 'texture builtin:brick',
     ].join('\n');
@@ -125,7 +125,7 @@ describe('toRenderScene', () => {
     expect([floor.roughness, leaf.roughness, leaf.roughnessMap]).toEqual([1, 0.3, undefined]);
     expect(wall.uvs).toHaveLength(8);
     // Water says how sharply it mirrors, whatever the object says.
-    const wet = compileScene({ path: 'scene.c3d', text: camera + 'add /geo/w geo:water\nset kind lake\nset resolution 8\nset cuts 4\nadd geo\nname lake\nroughness 0.9\nconnect /geo/w/geometry /obj/lake/geometry' }, { contexts: patterns() });
+    const wet = compileScene({ path: 'scene.c3d', text: camera + 'add /geo/w water\nset kind lake\nset resolution 8\nset cuts 4\nadd geo\nname lake\nroughness 0.9\nconnect /geo/w/geometry /obj/lake/geometry' }, { contexts: patterns() });
     if ('diagnostics' in wet) throw new Error(JSON.stringify(wet.diagnostics));
     const wetFrame = evaluateFrame(wet.value, 0);
     if ('diagnostics' in wetFrame) throw new Error(JSON.stringify(wetFrame.diagnostics));
@@ -140,7 +140,7 @@ describe('toRenderScene', () => {
 
   it('sends cloud as a mesh for the sky, brought inside the reach of the camera along each line of sight', () => {
     const text = 'c3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 20 -50\nzfar 500\nview camera eye\n'
-      + 'add /geo/sky geo:clouds\nset kind cumulus\nset resolution 8\nset opacity 0.8\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry\nadd cube\nname box';
+      + 'add /geo/sky clouds\nset kind cumulus\nset resolution 8\nset opacity 0.8\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry\nadd cube\nname box';
     const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: patterns() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const snapshot = evaluateFrame(compiled.value, 0);
@@ -179,10 +179,10 @@ describe('toRenderScene', () => {
   it('exports point lights without the template emitter and retains vertex RGB on meshes', () => {
     const scene = render(camera + [
       'add light', 'name lamps', 'light point', 'position 1 2 3',
-      'add /geo/cloud geo:attribute-set', 'set points [[2,0,0],[3,0,0]]',
+      'add /geo/cloud attributeSet', 'set points [[2,0,0],[3,0,0]]',
       'set attributes [{"name":"color","value":[0.5,0.25,1]},{"name":"intensity","value":2}]',
       'connect /geo/cloud/points /obj/lamps/points',
-      'add geo', 'name panel', 'add /geo/mesh geo:mesh', 'set positions [0,0,0,2,0,0,0,0,2]',
+      'add geo', 'name panel', 'add /geo/mesh mesh', 'set positions [0,0,0,2,0,0,0,0,2]',
       'set colors [0,0.5,1,0.25,1,0.5,1,0.5,0.25]', 'connect /geo/mesh/geometry /obj/panel/geometry',
     ].join('\n'));
     expect(scene.lights).toMatchObject([
@@ -317,8 +317,8 @@ end
 });
 
 test('a mesh drawn at many places is sent once, with where each stands', () => {
-  const text = camera + ['add /geo/s geo:street', 'set length 24', 'set trees 0', 'set people 0', 'set road {"width": 6, "parking": 0}',
-    'set furniture [{"type": "geo:lamp", "props": {"kind": "globe"}, "every": 10, "start": 2, "sides": "right", "back": 1}]',
+  const text = camera + ['add /geo/s street', 'set length 24', 'set trees 0', 'set people 0', 'set road {"width": 6, "parking": 0}',
+    'set furniture [{"type": "c3d::streetLamp", "props": {"kind": "globe"}, "every": 10, "start": 2, "sides": "right", "back": 1}]',
     'add geo', 'name street', 'position 100 0 0', 'connect /geo/s/geometry /obj/street/geometry',
     'add geo', 'name lit', 'position 100 0 0', 'emission 4 3 2 1', 'connect /geo/s/lanterns /obj/lit/geometry'].join('\n');
   const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: streets() });
@@ -374,8 +374,8 @@ test('instances with levels of their own: each group of places sends the level f
 test('of a thing with levels of detail, the level for the camera\'s distance is sent, and only that one', () => {
   const sent = (eye: string) => {
     const text = ['c3d 2', 'add camera', 'name eye', `position ${eye}`, 'camera lookat 0 0 0', 'view camera eye',
-      'add /geo/s geo:street', 'set length 24', 'set trees 0', 'set cars 0', 'set people 0', 'set far 50',
-      'set furniture [{"type": "geo:bench", "every": 10, "start": 2, "sides": "right", "back": 1}, {"type": "geo:lamp", "every": 10, "start": 4, "sides": "right"}]',
+      'add /geo/s street', 'set length 24', 'set trees 0', 'set cars 0', 'set people 0', 'set far 50',
+      'set furniture [{"type": "c3d::bench", "every": 10, "start": 2, "sides": "right", "back": 1}, {"type": "c3d::streetLamp", "every": 10, "start": 4, "sides": "right"}]',
       'add geo', 'name street', 'connect /geo/s/geometry /obj/street/geometry'].join('\n');
     const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: streets() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));

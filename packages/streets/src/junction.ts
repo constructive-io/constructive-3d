@@ -1,4 +1,4 @@
-import { fail } from '@constructive-3d/core';
+import { fail, operatorNamed } from '@constructive-3d/core';
 
 import { pavingKinds, sidewalkColors } from './ground.js';
 import { colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
@@ -13,7 +13,7 @@ export const armNames = ['east', 'west', 'south', 'north'] as const;
 export type Arm = typeof armNames[number];
 const ways: Readonly<Record<Arm, Flat>> = { east: [1, 0], west: [-1, 0], south: [0, 1], north: [0, -1] };
 
-/** The junctions `geo:junction` knows by name: which ways in each has. */
+/** The junctions `junction` knows by name: which ways in each has. */
 export const junctionKinds: Readonly<Record<string, { readonly about: string; readonly arms: readonly Arm[] }>> = {
   cross: { about: 'Two streets cross: four ways in, a rounded corner between each two.', arms: ['east', 'west', 'south', 'north'] },
   tee: { about: 'A street ends at another: three ways in, and an unbroken sidewalk across from the one that ends.', arms: ['east', 'west', 'south'] },
@@ -200,7 +200,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     unit: paving.unit.map(one => Math.max(0.3, one * (size(walk, 'slab', 0) > 0 ? size(walk, 'slab', 0) / paving.unit[0] : 1))) as [number, number],
   };
   const X = shape.hx + wx, Z = shape.hz + wz;
-  const part = (type: string): StreetPart => parts.find(one => one.type === type) ?? invalid(`there is no part ${type}`);
+  const part = (type: string): StreetPart => operatorNamed(parts, type) ?? invalid(`there is no part ${type}`);
 
   /** Everything, for junctions at these places with these ways in, and streets this long on them. */
   const network = (nodes: readonly { at: Flat; arms: readonly Arm[] }[], length: number, crossLength: number, more: readonly Drawn[] = []): Network => {
@@ -268,8 +268,8 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           if (!posts.has(key)) {
             posts.set(key, {
               places: [],
-              made: (control === 'stop' ? part('geo:sign').make({ kind: 'stop' }, node)
-                : part('geo:signal').make({ kind: 'mast', lit: key, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places },
+              made: (control === 'stop' ? part('c3d::streetSign').make({ kind: 'stop' }, node)
+                : part('c3d::trafficSignal').make({ kind: 'mast', lit: key, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places },
             });
           }
           // A sign faces those who arrive; a signal's arm reaches over their lanes and its lights face them.
@@ -293,7 +293,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
 }
 
 /**
- * `geo:junction`: where streets meet, about the origin. Its ways in are its `kind`'s, or `arms`; the streets are
+ * `junction`: where streets meet, about the origin. Its ways in are its `kind`'s, or `arms`; the streets are
  * `street` along x and `cross` along z, and with a `length` one of them stands on each way in.
  */
 export function junctionOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): Network {
@@ -317,7 +317,7 @@ export const gridNotes: Readonly<Record<string, string>> = {
 export const gridMost = 400;
 
 /**
- * `geo:grid`: blocks of streets, about the origin: streets of one kind along x and of another along z, a junction
+ * `streetGrid`: blocks of streets, about the origin: streets of one kind along x and of another along z, a junction
  * wherever two meet, and the ground of each block between. `lots` are places to build, each facing its street.
  */
 export function gridOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): Network & { lots: Places; blocks: Places } {

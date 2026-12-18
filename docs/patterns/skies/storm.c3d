@@ -9,14 +9,14 @@ world haze density 0.0008
 world haze height 500
 world haze color 0.1 0.11 0.13
 
-add /geo/sky-storm-1 geo:clouds
+add /geo/sky-storm-1 clouds
 set kind overcast
 set colors {"lit":"#767b84","base":"#3a3e46"}
 add geo
 name sky-storm-1
 connect /geo/sky-storm-1/geometry /obj/sky-storm-1/geometry
 
-add /geo/sky-storm-2 geo:clouds
+add /geo/sky-storm-2 clouds
 set kind stratocumulus
 set coverage 0.6
 set height 700

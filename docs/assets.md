@@ -28,7 +28,7 @@ same `seed` always gives the same result.
 
 ### 1. A kind
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
 
 A kind is a whole thing: every number, choice and colour it needs. A node with no `kind` set is its first kind, so
@@ -36,7 +36,7 @@ a node with nothing set still builds.
 
 ### 2. A kind, with settings changed
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     set length 5.2
     set wheels wire
@@ -47,7 +47,7 @@ place of the kind's. Each package's page lists them, with what each means and th
 
 ### 3. A definition, written in the scene
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
 
 A `definition` is a kind written where it is used. It is the way to keep one thing's settings together, to copy
@@ -65,21 +65,21 @@ out: the node's `kind`, or its first), so it says only what differs:
 A setting of the node is still laid over the definition, and what is wrong in one is an error that names the node
 and the setting.
 
-These nodes take a definition of this shape: `geo:car`, `geo:motorcycle`, `geo:tram`, `geo:person`, `geo:bridge`, `geo:viaduct`, `geo:playground`, `geo:swings`, `geo:slide`, `geo:climber`, `geo:fountain`, `geo:monument`, `geo:steps`, `geo:plaza`, and the things
-that stand in a street: `geo:bench`, `geo:lamp`, `geo:signal`, `geo:bollard`, `geo:bin`, `geo:hydrant`,
-`geo:bike-rack`, `geo:planter`, `geo:meter`, `geo:sign`, `geo:mailbox`, `geo:tree-grate`, `geo:shelter`,
-`geo:pole`, `geo:cone`, `geo:barrier`, `geo:newsbox`, `geo:cover` and `geo:patch`.
+These nodes take a definition of this shape: `car`, `motorcycle`, `tram`, `person`, `bridge`, `viaduct`, `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza`, and the things
+that stand in a street: `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litterBin`, `hydrant`,
+`bikeRack`, `planter`, `parkingMeter`, `streetSign`, `mailbox`, `treeGrate`, `busShelter`,
+`utilityPole`, `trafficCone`, `barrier`, `newsbox`, `utilityCover` and `roadPatch`.
 
 The larger assets have definitions of their own shape, because they are made of more than numbers. Each is
 described on its package's page and in [the specification](SPEC.md):
 
 | Node | Its definition is |
 | --- | --- |
-| `geo:street` | A road, a sidewalk, and a list of what stands along it and how often. |
-| `geo:road` | Its `section`: its lanes from curb to curb, each a few words. |
-| `geo:building` | Rules that divide a facade into floors and bays, and the parts that go in them. |
-| `geo:plant` | A skeleton of stems that branch, and what grows on them. |
-| `geo:pattern`, `geo:clouds`, `geo:water` | Expressions for the colour, height and gloss of every point of a surface. |
+| `street` | A road, a sidewalk, and a list of what stands along it and how often. |
+| `road` | Its `section`: its lanes from curb to curb, each a few words. |
+| `building` | Rules that divide a facade into floors and bays, and the parts that go in them. |
+| `plant` | A skeleton of stems that branch, and what grows on them. |
+| `surfacePattern`, `clouds`, `water` | Expressions for the colour, height and gloss of every point of a surface. |
 
 ### 4. Kinds of your own, by name
 
@@ -91,15 +91,15 @@ import { compileScene } from '@constructive-3d/core';
 
 const contexts = assets([], {
   kinds: {
-    'geo:car': { patrol: { from: 'sedan', choices: { top: 'sign' }, colors: { color: '#101820' } } },
-    'geo:person': { guard: { from: 'professional', choices: { hat: 'cap' } } },
-    'geo:bench': { long: { from: 'park', numbers: { length: 4 } } },
+    'c3d::car': { patrol: { from: 'sedan', choices: { top: 'sign' }, colors: { color: '#101820' } } },
+    'c3d::person': { guard: { from: 'professional', choices: { hat: 'cap' } } },
+    'c3d::bench': { long: { from: 'park', numbers: { length: 4 } } },
   },
 });
 const scene = compileScene(source, { contexts, readFile: withSkies() });
 ```
 
-    add /geo/car geo:car
+    add /geo/car car
     set kind patrol
 
 A street can stand a kind of yours along itself (`"props": {"kind": "long"}` in its furniture). The packages for
@@ -122,7 +122,7 @@ Set `CONSTRUCTIVE3D_GALLERY` to use another gallery directory.
 
 An asset is made once and drawn at many places. A street does this for you: it makes each lamp, bench, car and
 person once and draws it wherever one stands, so a street of a hundred cars costs little more than a street of
-sixteen. To do it yourself, connect an asset and a list of places to `geo:copy` with `set instances on`. A street
+sixteen. To do it yourself, connect an asset and a list of places to `copy` with `set instances on`. A street
 gives the places of its trees and its lamps for this.
 
 From far off, less is drawn: `far` on a street, a junction or a grid leaves out what is small, and `detail` on a
@@ -152,7 +152,7 @@ function crate(props: Props, node: string): Made {
 }
 
 export const crateParts: readonly Part[] = [{
-  type: 'geo:crate', group: 'boxes', about: 'A wooden crate, standing on the ground about the origin.',
+  type: 'own::crate', group: 'boxes', about: 'A wooden crate, standing on the ground about the origin.',
   kinds: crateKinds, choices: { lid: ['shut', 'open'] }, colors: crateColors,
   make: (props, node) => ({ geometry: crate(props, node) }),
 }];
@@ -160,7 +160,7 @@ export const crateParts: readonly Part[] = [{
 export const crates = (base: readonly ExtensionContextDefinition[] = []) => withNodes(base, partNodeTypes(crateParts));
 ```
 
-That is a whole package. `geo:crate` takes `kind`, `size`, `lid`, `color` and a `definition`; a setting out of
+That is a whole package. `crate` takes `kind`, `size`, `lid`, `color` and a `definition`; a setting out of
 range is an `invalid-crate` error that names the node; and `compileScene(source, { contexts: crates(assets()) })`
 adds it to the rest. `catalogPart`, `pictureRow` and `partMarkdown` from the kit write its page, the way the
 vehicles and people pages are written.

@@ -1,8 +1,11 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type ExtensionContextDefinition, type ExtensionNodeType, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { structureParts } from './parts.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/structures';
 export { bridgeBuilt, bridgeChoices, bridgeColors, bridgeKinds, type BuiltBridge } from './bridge.js';
 export { type CatalogStructure, structureCatalog, structureCatalogMarkdown, type StructurePicture, type StructuresCatalog } from './catalog.js';
@@ -14,7 +17,7 @@ export interface StructuresOptions {
   readonly kinds?: HostKinds;
 }
 
-/** The node types of the package: `geo:bridge` and `geo:viaduct`. */
+/** The node types of the package: `bridge` and `viaduct`. */
 export const structureNodeTypes = (options: StructuresOptions = {}): ExtensionNodeType[] => partNodeTypes(withKinds(structureParts, options.kinds));
 
 /**
@@ -22,8 +25,11 @@ export const structureNodeTypes = (options: StructuresOptions = {}): ExtensionNo
  *
  *     compileScene(source, { contexts: structures() })
  *
- * With `kinds`, a host adds structures of its own: `structures([], { kinds: { 'geo:bridge': { creek: { from: 'footbridge', numbers: { span: 30 } } } } })`.
+ * With `kinds`, a host adds structures of its own: `structures([], { kinds: { 'c3d::bridge': { creek: { from: 'footbridge', numbers: { span: 30 } } } } })`.
  */
 export function structures(base: readonly ExtensionContextDefinition[] = [], options: StructuresOptions = {}): readonly ExtensionContextDefinition[] {
-  return withNodes(base, structureNodeTypes(options));
+  return fromLibrary(libraryRelease, base, withNodes(base, structureNodeTypes(options)));
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/structures`. */
+export const structuresLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => structures(base));

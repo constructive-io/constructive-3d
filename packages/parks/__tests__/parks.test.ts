@@ -38,7 +38,7 @@ const painted = (mesh: Made, [r, g, b]: number[]) => mesh.colors.filter((c, i) =
 const triangles = (mesh: Made) => mesh.indices.length / 3;
 
 test('every part is a node, and every kind of it a sound mesh that stands on the ground', () => {
-  expect(parkNodeTypes().map(node => node.type)).toEqual(['geo:playground', 'geo:swings', 'geo:slide', 'geo:climber', 'geo:fountain', 'geo:monument', 'geo:steps', 'geo:plaza']);
+  expect(parkNodeTypes().map(node => node.type)).toEqual(['c3d::playground', 'c3d::swings', 'c3d::slide', 'c3d::climber', 'c3d::fountain', 'c3d::monument', 'c3d::parkSteps', 'c3d::plaza']);
   for (const one of parkParts) {
     for (const kind of Object.keys(one.kinds!)) {
       const mesh = make(one.type, { kind });
@@ -52,30 +52,30 @@ test('every part is a node, and every kind of it a sound mesh that stands on the
 });
 
 test('play: swings by the seat and by how far they have swung, slides by their height, climbers by their form', () => {
-  expect(span(make('geo:swings', { seats: 6 }), 0)).toEqual([-4.5 - 0.045 * 1.15, 4.5 + 0.045 * 1.15].map(x => expect.closeTo(x, 1)));
-  expect(span(make('geo:swings'), 1)[1]).toBeCloseTo(2.45, 1);
+  expect(span(make('c3d::swings', { seats: 6 }), 0)).toEqual([-4.5 - 0.045 * 1.15, 4.5 + 0.045 * 1.15].map(x => expect.closeTo(x, 1)));
+  expect(span(make('c3d::swings'), 1)[1]).toBeCloseTo(2.45, 1);
   // Swung forward, the seats are toward +z and higher; an expression drives it.
-  const still = make('geo:swings', { color: '#ff0000' }), swung = make('geo:swings', { color: '#ff0000', swing: 40 });
+  const still = make('c3d::swings', { color: '#ff0000' }), swung = make('c3d::swings', { color: '#ff0000', swing: 40 });
   expect(span(swung, 2)[1]).toBeGreaterThan(span(still, 2)[1] + 0.3);
-  expect(parkNodeTypes().find(node => node.type === 'geo:swings')!.inputs).toEqual([{ name: 'swing', type: 'number' }]);
-  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/s geo:swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
+  expect(parkNodeTypes().find(node => node.type === 'c3d::swings')!.inputs).toEqual([{ name: 'swing', type: 'number' }]);
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/s swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
   const at = (frame: number) => JSON.stringify(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry);
   expect(at(0)).not.toBe(at(8));
-  expect(triangles(make('geo:swings', { seat: 'bucket' }))).toBeGreaterThan(triangles(make('geo:swings')));
+  expect(triangles(make('c3d::swings', { seat: 'bucket' }))).toBeGreaterThan(triangles(make('c3d::swings')));
 
-  expect(span(make('geo:slide', { height: 3, length: 6 }), 0)[1]).toBeCloseTo(6, 6);
-  expect(span(make('geo:slide', { height: 3 }), 1)[1]).toBeCloseTo(3.85, 1);
-  expect(triangles(make('geo:slide', { bumps: 2 }))).toBeGreaterThan(triangles(make('geo:slide')));
+  expect(span(make('c3d::slide', { height: 3, length: 6 }), 0)[1]).toBeCloseTo(6, 6);
+  expect(span(make('c3d::slide', { height: 3 }), 1)[1]).toBeCloseTo(3.85, 1);
+  expect(triangles(make('c3d::slide', { bumps: 2 }))).toBeGreaterThan(triangles(make('c3d::slide')));
   for (const form of ['dome', 'net', 'helix']) {
-    const mesh = make('geo:climber', { form, radius: 3, height: 2.5 });
+    const mesh = make('c3d::climber', { form, radius: 3, height: 2.5 });
     expect([form, span(mesh, 0)[1] > 2.9 && span(mesh, 0)[1] < 3.2, span(mesh, 1)[1] > 2.3 && span(mesh, 1)[1] < 2.8]).toEqual([form, true, true]);
   }
-  expect(() => make('geo:climber', { form: 'wall' })).toThrow('/geo/p: form must be one of dome, net, helix');
-  expect(() => make('geo:swings', { seats: 0 })).toThrow('/geo/p: seats must be');
+  expect(() => make('c3d::climber', { form: 'wall' })).toThrow('/geo/p: form must be one of dome, net, helix');
+  expect(() => make('c3d::swings', { seats: 0 })).toThrow('/geo/p: seats must be');
 });
 
 test('a playground: what is asked for is in it, inside its fence, set out by its seed', () => {
-  const play = (props: Record<string, unknown> = {}) => make('geo:playground', props);
+  const play = (props: Record<string, unknown> = {}) => make('c3d::playground', props);
   const whole = play();
   expect(span(whole, 0)).toEqual([-11, 11]);
   expect(span(whole, 2)[0]).toBeCloseTo(-7.5, 6);
@@ -96,52 +96,52 @@ test('a playground: what is asked for is in it, inside its fence, set out by its
 });
 
 test('squares: a fountain gives its stone and water apart, a monument carries a bronze figure, a plaza is paved and may be raised', () => {
-  const fountain = part('geo:fountain').make({}, '/geo/f') as unknown as { geometry: Made; stone: Made; water: Made };
+  const fountain = part('c3d::fountain').make({}, '/geo/f') as unknown as { geometry: Made; stone: Made; water: Made };
   sound(fountain.stone);
   sound(fountain.water);
   expect(triangles(fountain.geometry)).toBe(triangles(fountain.stone) + triangles(fountain.water));
   expect(span(fountain.stone, 0)).toEqual([-3.2, 3.2].map(x => expect.closeTo(x, 6)));
   // Still water has no jet; bowls and jets are more to draw.
-  const waterOf = (props: Record<string, unknown>) => (part('geo:fountain').make(props, '/geo/f') as unknown as { water: Made }).water;
+  const waterOf = (props: Record<string, unknown>) => (part('c3d::fountain').make(props, '/geo/f') as unknown as { water: Made }).water;
   expect(span(waterOf({ spray: 0 }), 1)[1]).toBeLessThan(0.45);
   expect(span(waterOf({ spray: 5 }), 1)[1]).toBeGreaterThan(5);
   expect(triangles(waterOf({ jets: 6 }))).toBeGreaterThan(triangles(fountain.water));
-  expect(triangles(make('geo:fountain', { tiers: 3 }))).toBeGreaterThan(triangles(fountain.geometry));
-  expect(span(make('geo:fountain', { plan: 'square', radius: 5 }), 2)).toEqual([-5, 5]);
+  expect(triangles(make('c3d::fountain', { tiers: 3 }))).toBeGreaterThan(triangles(fountain.geometry));
+  expect(span(make('c3d::fountain', { plan: 'square', radius: 5 }), 2)).toEqual([-5, 5]);
 
   // A statue is as high as its steps, its base and its figure; a column and an obelisk are as high as they say.
-  expect(span(make('geo:monument'), 1)[1]).toBeCloseTo(2 * 0.17 + 2.6 + 3, 1);
-  expect(span(make('geo:monument', { kind: 'column' }), 1)[1]).toBeCloseTo(24, 0);
-  expect(span(make('geo:monument', { kind: 'obelisk' }), 1)[1]).toBeCloseTo(16, 6);
-  expect(painted(make('geo:monument', { bronze: '#ff0000' }), [1, 0, 0])).toBeGreaterThan(300);
-  expect(painted(make('geo:monument', { bronze: '#ff0000', figure: 0 }), [1, 0, 0])).toBe(0);
-  expect(make('geo:monument', { pose: 'wave' }).positions).not.toEqual(make('geo:monument').positions);
-  expect(() => make('geo:monument', { kind: 'column', figure: 30 })).toThrow('/geo/p: height must be more than base and figure together');
+  expect(span(make('c3d::monument'), 1)[1]).toBeCloseTo(2 * 0.17 + 2.6 + 3, 1);
+  expect(span(make('c3d::monument', { kind: 'column' }), 1)[1]).toBeCloseTo(24, 0);
+  expect(span(make('c3d::monument', { kind: 'obelisk' }), 1)[1]).toBeCloseTo(16, 6);
+  expect(painted(make('c3d::monument', { bronze: '#ff0000' }), [1, 0, 0])).toBeGreaterThan(300);
+  expect(painted(make('c3d::monument', { bronze: '#ff0000', figure: 0 }), [1, 0, 0])).toBe(0);
+  expect(make('c3d::monument', { pose: 'wave' }).positions).not.toEqual(make('c3d::monument').positions);
+  expect(() => make('c3d::monument', { kind: 'column', figure: 30 })).toThrow('/geo/p: height must be more than base and figure together');
 
-  expect(span(make('geo:steps'), 1)[1]).toBeCloseTo(1.2 + 0.45, 6);
-  expect(span(make('geo:steps', { sides: 'open' }), 1)[1]).toBeCloseTo(1.2, 6);
-  expect(span(make('geo:steps', { sides: 'open' }), 2)).toEqual([-7 * 0.32, 0].map(z => expect.closeTo(z, 6)));
-  expect(triangles(make('geo:steps', { kind: 'ramp' }))).toBeGreaterThan(4);
+  expect(span(make('c3d::parkSteps'), 1)[1]).toBeCloseTo(1.2 + 0.45, 6);
+  expect(span(make('c3d::parkSteps', { sides: 'open' }), 1)[1]).toBeCloseTo(1.2, 6);
+  expect(span(make('c3d::parkSteps', { sides: 'open' }), 2)).toEqual([-7 * 0.32, 0].map(z => expect.closeTo(z, 6)));
+  expect(triangles(make('c3d::parkSteps', { kind: 'ramp' }))).toBeGreaterThan(4);
 
-  expect(span(make('geo:plaza'), 0)).toEqual([-15, 15]);
-  expect(triangles(make('geo:plaza', { panel: 1.5 }))).toBeGreaterThan(triangles(make('geo:plaza')) * 2);
-  expect(triangles(make('geo:plaza', { paving: 'plain' }))).toBeLessThan(40);
+  expect(span(make('c3d::plaza'), 0)).toEqual([-15, 15]);
+  expect(triangles(make('c3d::plaza', { panel: 1.5 }))).toBeGreaterThan(triangles(make('c3d::plaza')) * 2);
+  expect(triangles(make('c3d::plaza', { paving: 'plain' }))).toBeLessThan(40);
   // Raised, its top is that much higher and steps reach out in front of it.
-  expect(span(make('geo:plaza', { raised: 0.8 }), 1)[1]).toBeCloseTo(0.87, 6);
-  expect(span(make('geo:plaza', { raised: 0.8 }), 2)[1]).toBeGreaterThan(12.5);
-  expect(() => make('geo:plaza', { border: 14 })).toThrow('/geo/p: border must be less than half its width and its depth');
-  expect(() => make('geo:plaza', { band: 4 })).toThrow('/geo/p: band must be less than panel');
+  expect(span(make('c3d::plaza', { raised: 0.8 }), 1)[1]).toBeCloseTo(0.87, 6);
+  expect(span(make('c3d::plaza', { raised: 0.8 }), 2)[1]).toBeGreaterThan(12.5);
+  expect(() => make('c3d::plaza', { border: 14 })).toThrow('/geo/p: border must be less than half its width and its depth');
+  expect(() => make('c3d::plaza', { band: 4 })).toThrow('/geo/p: band must be less than panel');
 });
 
 test('in a scene: a kind by name, a definition, a host\'s kind, and what is wrong as an invalid-park error', () => {
-  const made = build('c3d 2\nadd /geo/a geo:fountain\nset kind tiered\nadd /geo/b geo:monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
+  const made = build('c3d 2\nadd /geo/a fountain\nset kind tiered\nadd /geo/b monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
   const [fountain, monument] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made; water?: Made });
   expect(triangles(fountain.water!)).toBeGreaterThan(40);
   // A figure that waves reaches a little above its own height.
   expect(Math.abs(span(monument.geometry, 1)[1] - 40)).toBeLessThan(1);
-  expect(refused('c3d 2\nadd /geo/s geo:slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
-  const mine = parks([], { kinds: { 'geo:fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } });
-  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/p geo:fountain\nset kind pond\n' }, { contexts: mine })), 0));
+  expect(refused('c3d 2\nadd /geo/s slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
+  const mine = parks([], { kinds: { 'c3d::fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } });
+  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/p fountain\nset kind pond\n' }, { contexts: mine })), 0));
   expect(span(pond.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-8, 8].map(x => expect.closeTo(x, 6)));
 });
 

@@ -190,8 +190,8 @@ export async function buildPhotoScene(
     'add light', 'light directional', 'rotate -40 1 0 0', 'rotate 24 0 1 0', 'diffuse 1 0.92 0.8 1',
     'add geo', 'name ground', 'diffuse 0.37 0.41 0.46 1',
     ...(options.terrain
-      ? ['add /geo/ground geo:heightfield', 'set grid ' + JSON.stringify(options.terrain.grid)]
-      : ['add /geo/ground geo:extrude',
+      ? ['add /geo/ground heightfield', 'set grid ' + JSON.stringify(options.terrain.grid)]
+      : ['add /geo/ground extrude',
         `set footprint [[-${ground},${ground}],[${ground},${ground}],[${ground},-${ground}],[-${ground},-${ground}]]`,
         'set height 0.1', 'set base -0.1']),
     'connect /geo/ground/geometry /obj/ground/geometry', ...options.sceneExtras ?? [],
@@ -278,7 +278,7 @@ export async function buildPhotoScene(
       }
       const name = 'building' + ++buildings;
       lines.push('add geo', 'name ' + name, 'diffuse 0.76 0.67 0.54 1',
-        `add /geo/${name} geo:mesh`, 'set positions ' + JSON.stringify(mesh.positions.map(v => Number(v.toFixed(3)))),
+        `add /geo/${name} mesh`, 'set positions ' + JSON.stringify(mesh.positions.map(v => Number(v.toFixed(3)))),
         'set indices ' + JSON.stringify(mesh.indices), `connect /geo/${name}/geometry /obj/${name}/geometry`);
     }
   }

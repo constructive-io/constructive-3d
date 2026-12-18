@@ -13,7 +13,7 @@ rotate 25 0 1 0
 diffuse 1 0.96 0.87 1
 
 # A Koch curve.
-add /geo/koch geo:lsystem
+add /geo/koch lsystem
 set axiom F
 set rules ["F = F+F--F+F"]
 set generations 3
@@ -27,11 +27,11 @@ diffuse 0.52 0.90 1 1
 connect /geo/koch/geometry /obj/koch/geometry
 
 # The B production adds two diagonal facets and a straight front.
-add /geo/plan geo:lsystem
+add /geo/plan lsystem
 set axiom "{.f(6).+(90)f(4).+(90)f(1).Bf(1).+(90)f(4).}"
 set rules ["B = -(45)f(1.4142135623730951).+(45)f(2).+(45)f(1.4142135623730951).-(45)"]
 set seed 11
-add /geo/bay geo:extrude
+add /geo/bay extrude
 set height 2.8
 connect /geo/plan/footprint /geo/bay/footprint
 add geo

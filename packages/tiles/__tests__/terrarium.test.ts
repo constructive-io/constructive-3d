@@ -89,10 +89,10 @@ test.each([
 
 function sceneSource(kind = 'terrarium') {
   return { path: 'terrain.c3d', text: [
-    'add /geo/dem source:tiles', 'set config ' + JSON.stringify({ ...config, kind }),
-    'add /geo/elevation geo:terrarium',
-    'add /geo/another geo:terrarium',
-    'add /geo/ground geo:heightfield', 'add /geo/sample geo:height-sample',
+    'add /geo/dem tileSource', 'set config ' + JSON.stringify({ ...config, kind }),
+    'add /geo/elevation terrarium',
+    'add /geo/another terrarium',
+    'add /geo/ground heightfield', 'add /geo/sample heightSample',
     'add geo', 'name terrain',
     'connect /geo/dem/source /geo/elevation/source', 'connect /geo/dem/source /geo/another/source',
     'connect /geo/elevation/grid /geo/ground/grid',

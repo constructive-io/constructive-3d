@@ -11,20 +11,20 @@ export type CatalogVehicle = CatalogPart;
 
 const views: Readonly<Record<string, View>> = {
   // Cars are shown the way they are best looked at: near, on a pale floor, their glass clear so that the seats show.
-  'geo:car': {
+  'c3d::car': {
     gap: 6.6, eye: [0, 2.5, 15.5], look: [0, 0.65, 0], fovy: 21, turn: -38, per: 3, ground: 'concrete', size: [1200, 340], set: 'set glass clear\n',
     // The long ones stand further apart and are seen from further off.
     rows: { bus: { gap: 13.5, eye: [1.5, 3.2, 22.5], look: [1.5, 1, 0] } },
   },
-  'geo:motorcycle': { gap: 3.2, eye: [0, 1.7, 8], look: [0, 0.6, 0], fovy: 26, turn: -36, ground: 'concrete', size: [1200, 340] },
-  'geo:tram': { gap: 1, eye: [0, 4.4, 25], look: [0, 1.7, 0], fovy: 26, turn: -32, per: 1, ground: 'asphalt', size: [1200, 380] },
+  'c3d::motorcycle': { gap: 3.2, eye: [0, 1.7, 8], look: [0, 0.6, 0], fovy: 26, turn: -36, ground: 'concrete', size: [1200, 340] },
+  'c3d::tram': { gap: 1, eye: [0, 4.4, 25], look: [0, 1.7, 0], fovy: 26, turn: -32, per: 1, ground: 'asphalt', size: [1200, 380] },
 };
 
 function pictures(part: Part): VehiclePicture[] {
-  const name = part.type.slice(4), view = views[part.type], kinds = Object.keys(part.kinds ?? {});
+  const name = part.type.split('::')[1], view = views[part.type], kinds = Object.keys(part.kinds ?? {});
   const all = pictureRows(name, kinds, view.per ?? 99, (called, labels) =>
-    pictureRow(called, part.type, { ...view, ...labels.map(label => view.rows?.[label]).find(Boolean) }, labels, kind => `set kind ${kind}\n`, part.type, false, part.type === 'geo:car'));
-  if (part.type === 'geo:car') {
+    pictureRow(called, part.type, { ...view, ...labels.map(label => view.rows?.[label]).find(Boolean) }, labels, kind => `set kind ${kind}\n`, part.type, false, part.type === 'c3d::car'));
+  if (part.type === 'c3d::car') {
     // What is painted on a car, and a few of them as they come: glass tinted, nothing drawn behind it.
     const near: View = { ...view, gap: 5, eye: [0, 3, 19], look: [0, 0.7, 0], size: [1200, 340] }, dark: View = { ...near, gap: 7.2, eye: [0, 3, 17.5], set: '' };
     all.push(pictureRow(`${name}-livery`, part.type, near, part.choices?.livery ?? [], livery => `set livery ${livery}\nset color "#a8352b"\nset bandColor "#efe9da"\n`, `${part.type}, a sedan by livery`, false, true));
@@ -42,7 +42,7 @@ export function vehicleCatalog(parts: readonly Part[] = vehicleParts): VehicleCa
 
 /** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
 export function vehicleCatalogMarkdown(catalog: VehicleCatalog, images = '../gallery/catalog/vehicles'): string {
-  const link = (part: CatalogVehicle): string => `[\`${part.type}\`](#${part.type.replace(':', '')})`;
+  const link = (part: CatalogVehicle): string => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`;
   const road = catalog.parts.filter(part => part.group === 'road'), rails = catalog.parts.filter(part => part.group === 'rails');
   return `# Vehicles
 
@@ -62,7 +62,7 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 
 ## A car in three lines
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     add geo
     name cab
@@ -70,7 +70,7 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 
 A kind is a whole vehicle. Anything about it can then be changed by name:
 
-    add /geo/mine geo:car
+    add /geo/mine car
     set kind sedan
     set livery stripes
     set wheels wire
@@ -84,7 +84,7 @@ As it comes a car's glass is tinted and part of its \`geometry\`, and a closed c
 \`set glass clear\` the seats are drawn and the windows are the \`glass\` output, a mesh of their own in \`clearColor\`.
 Connect it to an object that is partly solid to see through them:
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     set glass clear
     add geo
@@ -104,9 +104,9 @@ ${road.map(part => partMarkdown(part, images)).join('')}## On rails
 
 ${rails.map(part => partMarkdown(part, images)).join('')}## People aboard
 
-\`people\` on \`geo:car\` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. \`seed\` says who they are. They are \`geo:person\`s from \`@constructive-3d/people\`, part of the car's own mesh, and they are made only where they show: in an open car, or with \`glass clear\`.
+\`people\` on \`car\` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. \`seed\` says who they are. They are \`person\`s from \`@constructive-3d/people\`, part of the car's own mesh, and they are made only where they show: in an open car, or with \`glass clear\`.
 
-    add /geo/cab geo:car
+    add /geo/cab car
     set kind taxi
     set glass clear
     set people 3
@@ -116,7 +116,7 @@ ${rails.map(part => partMarkdown(part, images)).join('')}## People aboard
 
 A \`definition\` is a kind written in the scene: laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\`, \`colors\` and \`words\`. A setting of the node is laid over it in turn.
 
-    add /geo/mine geo:car
+    add /geo/mine car
     set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

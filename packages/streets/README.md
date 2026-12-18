@@ -7,7 +7,7 @@ Nothing here is a stored model. Each thing is a node that builds itself from a f
 ## A street
 
 ```
-add /geo/street geo:street
+add /geo/street street
 set kind main
 set length 90
 add geo
@@ -20,7 +20,7 @@ The kinds are `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `s
 Besides `geometry` a street gives `lanterns` (the lit part of every lamp and signal, to make glow), `trees` (a place for a tree in every pit) and `lamps` (where every light is).
 
 ```
-add /geo/street geo:street
+add /geo/street street
 set kind residential
 add geo
 name street
@@ -33,10 +33,10 @@ connect /geo/street/lanterns /obj/lanterns/geometry
 
 ## Where streets meet
 
-`geo:junction` is a crossroads (`cross`), a `tee` or a `bend`, with rounded curbs at its corners, a crossing over each way in, and stop signs or signals. With a `length` it has a street on each way in: `street` along x, `cross` along z.
+`junction` is a crossroads (`cross`), a `tee` or a `bend`, with rounded curbs at its corners, a crossing over each way in, and stop signs or signals. With a `length` it has a street on each way in: `street` along x, `cross` along z.
 
 ```
-add /geo/corner geo:junction
+add /geo/corner junction
 set street main
 set cross residential
 set length 30
@@ -46,17 +46,17 @@ name corner
 connect /geo/corner/geometry /obj/corner/geometry
 ```
 
-`geo:grid` is blocks of streets with a junction wherever two meet. Its `lots` are places to build, each facing its street, and it gives `trees`, `lamps` and `lanterns` for all its streets together. Every junction of one shape and every street of one direction is made once and drawn at all its places, so a large grid is made as little as a small one.
+`streetGrid` is blocks of streets with a junction wherever two meet. Its `lots` are places to build, each facing its street, and it gives `trees`, `lamps` and `lanterns` for all its streets together. Every junction of one shape and every street of one direction is made once and drawn at all its places, so a large grid is made as little as a small one.
 
 ```
-add /geo/town geo:grid
+add /geo/town streetGrid
 set columns 3
 set rows 2
 set control stop
 add geo
 name town
 connect /geo/town/geometry /obj/town/geometry
-add /geo/houses geo:row
+add /geo/houses buildingRow
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -67,14 +67,14 @@ roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
 ```
 
-`geo:row` is `@constructive-3d/buildings`': a different house on every lot, its front to its street. `geo:copy` with `orient horizontal` stands any one thing on each lot instead.
+`buildingRow` is `@constructive-3d/buildings`': a different house on every lot, its front to its street. `copy` with `orient horizontal` stands any one thing on each lot instead.
 
 ## A road by its lanes
 
 A road is a kind, or a `section`: its lanes from the left curb to the right, each a few words. The lines between them follow from the lanes (yellow between opposite ways, white dashes between lanes that go the same way, an unbroken line beside a bike or bus lane), and a line named between two lanes is painted in place of the one they call for.
 
 ```
-add /geo/road geo:road
+add /geo/road road
 set section ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]
 set length 60
 set crosswalks both
@@ -91,7 +91,7 @@ connect /geo/road/geometry /obj/road/geometry
 A light at every lamp of a street is one light of the scene, given the street's `lamps`:
 
 ```
-add /geo/street geo:street
+add /geo/street street
 set kind main
 add geo
 name street
@@ -109,31 +109,31 @@ Each is a node of its own, standing at the origin on the ground:
 
 | Node | Kinds |
 | --- | --- |
-| `geo:road` | `two-way`, `one-way`, `four-lane`, `turn-lane`, `country`, `bike-lanes`, `green-lanes`, `protected`, `transit`, `boulevard`, `cable`, `streetcar`, or a `section` of your own |
-| `geo:curb`, `geo:sidewalk` | Gutters, painted curbs, a planted strip, tree pits, driveways, and ten pavings: `slabs`, `scored`, `plain`, `tinted`, `brick`, `herringbone`, `basket`, `flags`, `setts`, `checker` |
-| `geo:line` | `solid`, `dashed`, `dotted`, `double`, `solid-dashed`, `dashed-solid`, `double-dashed`, `wide`, in any paint, straight or along a path |
-| `geo:marking` | `arrow`, `left`, `right`, `left-straight`, `straight-right`, `bike`, `bike-lane`, `sharrow`, `diamond`, `stop-bar`, `yield`, `zebra`, `ladder`, `lines`, `hatch`, `word` |
-| `geo:cover` | `manhole`, `drain`, `utility`, `valve`, `vault` |
-| `geo:patch` | `patch`, `trench`, `crack`, `pothole`, `stain` |
-| `geo:lamp` | `acorn`, `lantern`, `globe`, `twin`, `triple`, `crook`, `cobra`, `modern`, `path` |
-| `geo:signal` | `post`, `mast`, `walk` |
-| `geo:bench` | `park`, `backless`, `modern`, `slab` |
-| `geo:bollard` | `post`, `dome`, `bell`, `stone` |
-| `geo:bin` | `drum`, `slatted`, `box` |
-| `geo:bike-rack` | `hoop`, `wave`, `ring` |
-| `geo:planter` | `box`, `trough`, `round`, `timber` |
-| `geo:sign` | `stop`, `yield`, `round`, `panel`, `name`, `speed`, `oneway`, `warning`, `bus` |
-| `geo:shelter` | `glass`, `canopy`, `classic` |
-| `geo:pole` | `wood`, `double`, `service` |
-| `geo:cone` | `cone`, `tall`, `drum`, `post` |
-| `geo:barrier` | `sawhorse`, `jersey`, `water`, `rail`, `fence` |
-| `geo:newsbox` | `box`, `rack`, `cabinet` |
-| `geo:meter`, `geo:hydrant`, `geo:mailbox`, `geo:tree-grate` | |
+| `road` | `two-way`, `one-way`, `four-lane`, `turn-lane`, `country`, `bike-lanes`, `green-lanes`, `protected`, `transit`, `boulevard`, `cable`, `streetcar`, or a `section` of your own |
+| `curb`, `sidewalk` | Gutters, painted curbs, a planted strip, tree pits, driveways, and ten pavings: `slabs`, `scored`, `plain`, `tinted`, `brick`, `herringbone`, `basket`, `flags`, `setts`, `checker` |
+| `roadLine` | `solid`, `dashed`, `dotted`, `double`, `solid-dashed`, `dashed-solid`, `double-dashed`, `wide`, in any paint, straight or along a path |
+| `roadMarking` | `arrow`, `left`, `right`, `left-straight`, `straight-right`, `bike`, `bike-lane`, `sharrow`, `diamond`, `stop-bar`, `yield`, `zebra`, `ladder`, `lines`, `hatch`, `word` |
+| `utilityCover` | `manhole`, `drain`, `utility`, `valve`, `vault` |
+| `roadPatch` | `patch`, `trench`, `crack`, `pothole`, `stain` |
+| `streetLamp` | `acorn`, `lantern`, `globe`, `twin`, `triple`, `crook`, `cobra`, `modern`, `path` |
+| `trafficSignal` | `post`, `mast`, `walk` |
+| `bench` | `park`, `backless`, `modern`, `slab` |
+| `bollard` | `post`, `dome`, `bell`, `stone` |
+| `litterBin` | `drum`, `slatted`, `box` |
+| `bikeRack` | `hoop`, `wave`, `ring` |
+| `planter` | `box`, `trough`, `round`, `timber` |
+| `streetSign` | `stop`, `yield`, `round`, `panel`, `name`, `speed`, `oneway`, `warning`, `bus` |
+| `busShelter` | `glass`, `canopy`, `classic` |
+| `utilityPole` | `wood`, `double`, `service` |
+| `trafficCone` | `cone`, `tall`, `drum`, `post` |
+| `barrier` | `sawhorse`, `jersey`, `water`, `rail`, `fence` |
+| `newsbox` | `box`, `rack`, `cabinet` |
+| `parkingMeter`, `hydrant`, `mailbox`, `treeGrate` | |
 
 A kind is the numbers it comes with. Set any of them, or a colour, and yours is used:
 
 ```
-add /geo/light geo:lamp
+add /geo/light streetLamp
 set kind twin
 set arms 3
 set height 5
@@ -150,33 +150,33 @@ connect /geo/light/lantern /obj/glow/geometry
 A sign says what you write on it (capital letters, figures and hyphens; a `/` starts a new line):
 
 ```
-add /geo/limit geo:sign
+add /geo/limit streetSign
 set kind speed
 set text "SPEED/LIMIT/15"
-add /geo/corner geo:sign
+add /geo/corner streetSign
 set kind name
 set text "HAIGHT ST"
 set cross "ASHBURY ST"
 ```
 
-Utility poles are joined by their wires. A street stands them evenly along its length, so the wires run the whole of it; in a `geo:junction` or a `geo:grid` they keep to one side of each street and cross every junction:
+Utility poles are joined by their wires. A street stands them evenly along its length, so the wires run the whole of it; in a `junction` or a `streetGrid` they keep to one side of each street and cross every junction:
 
 ```
-add /geo/street geo:street
-set furniture [{"type": "geo:pole", "props": {"kind": "wood"}, "every": 30, "sides": "left"}]
+add /geo/street street
+set furniture [{"type": "c3d::utilityPole", "props": {"kind": "wood"}, "every": 30, "sides": "left"}]
 ```
 
 ## Cars, motorcycles and trams
 
 A street parks cars along its curbs and drives them in its lanes (`cars` and `traffic`, each from 0 to 1), and runs
 trams in the lanes that have `tracks` or a `cable`. The vehicles themselves are
-[`@constructive-3d/vehicles`](../vehicles/README.md): `geo:car`, `geo:motorcycle` and `geo:tram`, each a node to stand where
+[`@constructive-3d/vehicles`](../vehicles/README.md): `car`, `motorcycle` and `tram`, each a node to stand where
 you like. A street makes each kind once and draws it at every place one stands.
 
 ## People
 
 A street has people on its sidewalks (`people`, from 0 to 1): some walking one way or the other, some standing. With `time`, which an expression can drive (`expr /geo/street/time "$T"`), those who walk go along it in step and its traffic drives. With
-no sidewalk and no cars, a path, they walk on the road itself. Each is a `geo:person` from [`@constructive-3d/people`](../people/README.md); a few are made and each is drawn
+no sidewalk and no cars, a path, they walk on the road itself. Each is a `person` from [`@constructive-3d/people`](../people/README.md); a few are made and each is drawn
 wherever one stands.
 
 ## Installing the nodes
@@ -187,7 +187,7 @@ import { streets } from '@constructive-3d/streets';
 compileScene(source, { contexts: streets() });
 ```
 
-`streets()` adds the street's own nodes. For `geo:car`, `geo:motorcycle` and `geo:tram` as nodes of a scene, add
+`streets()` adds the street's own nodes. For `car`, `motorcycle` and `tram` as nodes of a scene, add
 `vehicles()` from `@constructive-3d/vehicles` too: `streets(vehicles())`. A street parks and drives them either way, and has
 people on its sidewalks whether or not `people()` from `@constructive-3d/people` is added.
 

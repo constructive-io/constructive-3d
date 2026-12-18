@@ -1,26 +1,27 @@
-import { expand, type ExpandedLine } from '@constructive-3d/parser';
+import { expand, type ExpandedLine, parseTypeReference } from '@constructive-3d/parser';
 
 import { architecturalDefaults, architecturalGeometry, isArchitecturalPrimitive } from './architectural-geometry.js';
-import { boundaryMode, cyclic, loadTable, validSegment } from './channels.js';
 import { channelOperators } from './ch-operators.js';
+import { boundaryMode, cyclic, loadTable, validSegment } from './channels.js';
 import {
-  Extensions, jsonProp, type ExtensionNode, type ExtensionSource,
-  validateExpressionSource, validateGeometrySource, validateScalarConnectionSource,
+  type ExtensionNode,   Extensions, type ExtensionSource,
+  jsonProp,   validateExpressionSource, validateGeometrySource, validateScalarConnectionSource,
 } from './contexts.js';
 import { bindExpression, parseExpression } from './expression.js';
 import { comparePaths, GraphBuilder } from './graph.js';
+import { type ActiveRange, type Channel, channelPath, type ChannelPort, checkArity, type ContextWire, copyState, defaults, type Driver, editCommands, type Event, isNumberLiteral, lightDefaults, objectPath,
+  type Plan,
+  plans, positionStep, propertyEdit, readFrame, readNumber, rotations, scales,   type SceneObject,translations,
+  worldStep } from './model.js';
 import { cloneSubgraph } from './mount.js';
-import { createContextRegistry } from './registry.js';
-import { mapContextAssetProp } from './scene-assets.js';
+import { CORE_NAMESPACE, installLibraries, type OperatorBindings, readUses } from './operators.js';
 import { bounceFields, checkPathTracing, clampFields } from './path-tracing.js';
-import { checkEnvironment, checkOrigin, checkTimezone, geodeticToScene, parseDatetime } from './world.js';
 import { rampStops } from './ramp.js';
-import { channelPath, checkArity, copyState, defaults, editCommands, isNumberLiteral, lightDefaults, objectPath,
-  plans, positionStep, propertyEdit, readFrame, readNumber, rotations, scales, translations,
-  worldStep, type ActiveRange, type Channel, type ChannelPort, type ContextWire, type Driver, type Event, type Plan,
-  type SceneObject } from './model.js';
-import { EvaluationError, fail, freeze, type CompiledScene, type Diagnostic, type GeoOrigin, type WorldSettings, type CompileOptions, type GraphProp, type ParameterRange,
-  type EnvironmentSettings, type ObjectKind, type PathTracingSettings, type Result, type SceneSource, type SourceLocation, type Vec3 } from './types.js';
+import { createContextRegistry } from './registry.js';
+import { isMediaType, mapContextAssetProp } from './scene-assets.js';
+import { type CompiledScene, type CompileOptions, type Diagnostic,   type EnvironmentSettings, EvaluationError, fail, freeze, type GeoOrigin, type GraphProp, type ObjectKind, type ParameterRange,
+  type PathTracingSettings, type Result, type SceneSource, type SourceLocation, type Vec3,type WorldSettings } from './types.js';
+import { checkEnvironment, checkOrigin, checkTimezone, geodeticToScene, parseDatetime } from './world.js';
 
 const aliases: Record<string, string> = {
   s: 'select', m: 'translate', mv: 'translate', cam: 'camera', l: 'light',
@@ -163,12 +164,24 @@ export function compileScene(source: SceneSource, options: CompileOptions = {}):
   }
 }
 
+/** A channel operator as the built-in table names it, for a reference a scene writes in /ch; nothing for any other. */
+function channelOperatorType(text: string, bindings: OperatorBindings): string | undefined {
+  const reference = parseTypeReference(text);
+  if (!reference || (reference.context && reference.context !== 'ch')) return undefined;
+  const alias = reference.namespace ? undefined : bindings.aliases.get(reference.name);
+  const namespace = reference.namespace ?? alias?.namespace ?? CORE_NAMESPACE, version = reference.version ?? alias?.version ?? 1;
+  return namespace === CORE_NAMESPACE && version === 1 ? CORE_NAMESPACE + '::' + (alias?.name ?? reference.name) : undefined;
+}
+
 function compile(
   lines: ExpandedLine[], root: SourceLocation, fps: number, options: CompileOptions,
   loadImport: (file: string, from: SourceLocation) => CompiledScene, hostPath?: string,
 ): CompiledScene {
-  const registry = createContextRegistry(options.contexts);
-  const extensions = new Extensions(registry);
+  const uses = readUses(lines);
+  const registry = createContextRegistry(installLibraries(options.contexts, options.libraries, uses.libraries));
+  const extensions = new Extensions(registry, uses.bindings);
+  const installed = registry.operators.libraries();
+  for (const { name } of uses.libraries) extensions.libraries.set(name, installed.get(name));
   const objects: SceneObject[] = [];
   const channels: Channel[] = [];
   const objNames = new Map<string, SceneObject>();
@@ -344,6 +357,12 @@ function compile(
       for (const object of mounted.objects) { objects.push(object); objNames.set(object.name, object); }
       for (const channel of mounted.channels) { channels.push(channel); chNames.set(channel.name, channel); }
       for (const node of mounted.nodes) extensions.nodes.set(node.path, node);
+      for (const [library, release] of plan.extensions.libraries) {
+        if (!installed.has(library)) {
+          fail('missing-library', 'The imported scene uses ' + library + ': add use ' + library + ' to this scene as well', source);
+        }
+        extensions.libraries.set(library, release);
+      }
       for (const [path, bindings] of mounted.drivers) drivers.set(path, bindings);
       for (const [path, deps] of mounted.inputs) inputs.set(path, deps);
       for (const [path, range] of mounted.ranges) ranges[path] = range;
@@ -351,14 +370,17 @@ function compile(
       contextWires.push(...mounted.contextWires);
       events.push(...mounted.events);
       current = mount;
+    } else if (command === 'use') {
+      // Read before anything is added: a library and a binding hold for the whole scene.
     } else if (command === 'add' && args[0]?.startsWith('/')) {
       checkArity(command, args, [2], source);
       const path = extensionAddress(args[0], source);
       if (path.split('/').length === 3 && aliasesUsed.has(memberOf(path))) {
         fail('duplicate-name', 'Name is already used: ' + path, source);
       }
-      const definition = path.startsWith('/ch/') ? channelOperators.find(operator => operator.type === args[1]) : undefined;
-      if (path.startsWith('/ch/') && (args[1] === 'ch:ramp' || definition)) {
+      const channelType = path.startsWith('/ch/') ? channelOperatorType(args[1], uses.bindings) : undefined;
+      const definition = channelType && channelOperators.find(operator => operator.type === channelType);
+      if (channelType === 'c3d::ramp' || definition) {
         const [, , name, ...extra] = path.split('/');
         if (!validSegment(name) || extra.length) fail('invalid-path', 'Expected a channel node path: ' + path, source);
         if (chNames.has(name)) fail('duplicate-name', 'Name is already used: ' + path, source);
@@ -586,7 +608,7 @@ function compile(
   const bind = (text: string, path: string, source: SourceLocation) =>
     bindExpression(parseExpression(text, source), (ref, name) => {
       const address = normalizePath(ref, path.slice(0, path.lastIndexOf('/')), source);
-      if (name === 'chramp' && !address.startsWith('/ch/')) fail('invalid-ramp', 'chramp requires a ch:ramp node: ' + address, source);
+      if (name === 'chramp' && !address.startsWith('/ch/')) fail('invalid-ramp', 'chramp requires a ramp node: ' + address, source);
       const targetStage = path.startsWith('/ch/') ? 'ch' : 'obj';
       const reject = (code: string, message: string) => fail(code, message, source);
       if (!isBuiltInPath(address)) {
@@ -666,7 +688,7 @@ function compile(
           node.operator.props[key] = spec.type === 'number' ? readNumber(args[1], source) : args[1];
         }
       } else extensions.property(address, args.slice(1), lineText, source, (type, key, value) => {
-        const destination = hostPath ?? (type.startsWith('img:') && source.file !== root.file ? root.file : undefined);
+        const destination = hostPath ?? (isMediaType(type) && source.file !== root.file ? root.file : undefined);
         return destination === undefined ? value :
           mapContextAssetProp(type, key, value, asset => rebaseTextureAsset(asset, source.file, destination));
       });

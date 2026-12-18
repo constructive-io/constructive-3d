@@ -32,6 +32,41 @@ export interface CompileOptions {
   readonly frameCount?: number;
   readonly liveChannels?: Readonly<Record<string, readonly string[]>>;
   readonly contexts?: readonly ExtensionContextDefinition[];
+  /** The libraries a scene may name with `use`: the host's allowlist. One a scene names is installed from here. */
+  readonly libraries?: readonly OperatorLibrary[];
+}
+
+/** An operator's identity: the context it runs in, who owns it, what it is called, and its compatibility version. */
+export interface OperatorIdentity {
+  readonly context: string;
+  readonly namespace: string;
+  readonly name: string;
+  readonly version: number;
+}
+
+/** A library release: the package that provides operators, and its version. */
+export interface LibraryRelease {
+  readonly name: string;
+  readonly version?: string;
+}
+
+/** A library a host can install: its manifest (read without running it) and the function that adds its operators. */
+export interface OperatorLibrary {
+  readonly name: string;
+  readonly version: string;
+  readonly provides: readonly OperatorIdentity[];
+  readonly install: (base: readonly ExtensionContextDefinition[]) => readonly ExtensionContextDefinition[];
+}
+
+/** A node type an editor offers in a context. `insert` is what to write: qualified where the short name would not resolve. */
+export interface OperatorCompletion extends OperatorIdentity {
+  readonly insert: string;
+  readonly qualified: boolean;
+  readonly label: string;
+  readonly menu?: string;
+  readonly description?: string;
+  readonly icon?: string;
+  readonly library?: string;
 }
 
 export type GraphPortType = 'number' | 'vector3' | 'matrix4' | 'boolean' | 'string' | 'object';
@@ -346,7 +381,19 @@ export interface EvaluateFrameOptions {
 export type EvaluateOptions = EvaluateFrameOptions;
 
 export interface ExtensionNodeType {
+  /** The operator's identity, `[ctx:]ns::name[::ver]`. A registry holds it as `ns::name`, with the parts below set. */
   readonly type: string;
+  readonly namespace?: string;
+  readonly name?: string;
+  /** Its compatibility version, a whole number from 1 (1 when left out). */
+  readonly version?: number;
+  /** The library release that provides it, kept with every node saved. */
+  readonly library?: LibraryRelease;
+  /** What an editor shows for it, and where in its menu (`Buildings/Parts`): neither is part of its identity. */
+  readonly label?: string;
+  readonly menu?: string;
+  readonly description?: string;
+  readonly icon?: string;
   readonly inputs: readonly GraphPort[];
   readonly outputs: readonly GraphPort[];
   readonly props: readonly ExtensionPropDefinition[];
@@ -369,7 +416,9 @@ export interface ExtensionContextDefinition {
 export interface ContextNodeSnapshot {
   readonly path: string;
   readonly context: string;
+  /** The operator as `ns::name`. */
   readonly type: string;
+  readonly version: number;
   readonly stage: ContextStage;
   readonly props: ContextValues;
   readonly inputs: ContextValues;

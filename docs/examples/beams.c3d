@@ -16,7 +16,7 @@ view camera eye
 add geo
 name ground
 texture builtin:concrete
-add /geo/ground geo:extrude
+add /geo/ground extrude
 set footprint [[-150,150],[150,150],[150,-150],[-150,-150]]
 set height 0.1
 set base -0.1

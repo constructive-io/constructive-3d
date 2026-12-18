@@ -7,14 +7,14 @@ This page is written by `packages/people/scripts/catalog.mts` from the package's
 units, which are metres. A person stands on the ground about the origin and faces +z, with the left hand toward +x.
 
 - [A person in three lines](#a-person-in-three-lines)
-- [`geo:person`](#geoperson): its kinds, its build and its colours
+- [`person`](#geoperson): its kinds, its build and its colours
 - [`pose`](#pose), [`outerwear`](#outerwear), [`hair`](#hair), [`hat`](#hat), [`bag`](#bag), [`carries`](#carries), [`glasses`](#glasses)
 - [A pose of your own](#a-pose-of-your-own), [walking](#walking), [a kind of your own](#a-kind-of-your-own)
 - [A crowd](#a-crowd)
 
 ## A person in three lines
 
-    add /geo/someone geo:person
+    add /geo/someone person
     set kind commuter
     add geo
     name someone
@@ -22,7 +22,7 @@ units, which are metres. A person stands on the ground about the origin and face
 
 A kind is a whole person: a build, clothes, a pose and colours. Anything about it can then be changed by name:
 
-    add /geo/someone geo:person
+    add /geo/someone person
     set kind jogger
     set height 1.9
     set hat cap
@@ -32,7 +32,7 @@ A kind is a whole person: a build, clothes, a pose and colours. Anything about i
 
 ## The kinds
 
-### `geo:person`
+### `c3d::person`
 
 ![commuter, skater, professional, tourist](../gallery/catalog/people/person.jpg)
 
@@ -111,7 +111,7 @@ A pose is a turn at each of thirteen joints: `pelvis`, `torso`, `head`, `shoulde
 of your own over the pose, each about x, y and z in degrees. Less than 0 about x swings a limb that hangs down
 forward; about y turns it to the person's left.
 
-    add /geo/someone geo:person
+    add /geo/someone person
     set kind shopper
     set turns {"head": [0, 40, 0], "shoulderR": [-150, 0, -20], "elbowR": [-30, 0, 0]}
     add geo
@@ -126,7 +126,7 @@ forward; about y turns it to the person's left.
 
 With a `path`, a list of `[x, z]` points, `travel` also takes the person along it, facing the way it goes, and back again from the end. Because the stride follows the distance, the feet do not slide. An expression drives `travel` through time: `$T` is the scene's time in seconds, so this is a walk at 1.3 units a second.
 
-    add /geo/walker geo:person
+    add /geo/walker person
     set kind professional
     set pose walk
     set path [[-6, 0], [6, 0], [6, 4]]
@@ -139,7 +139,7 @@ With a `path`, a list of `[x, z]` points, `travel` also takes the person along i
 
 That is the starter's `walkers` scene. With no path, `wander` is how far from where it stands a person wanders: to five places within that reach and back, chosen by `seed`.
 
-    add /geo/idler geo:person
+    add /geo/idler person
     set kind tourist
     set pose stroll
     set wander 4
@@ -152,13 +152,13 @@ The person is made again at each frame, so this is for the people a scene is abo
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
 
-    add /geo/mine geo:person
+    add /geo/mine person
     set definition {"from": "jogger", "numbers": {"height": 1.9}, "choices": {"hat": "cap", "glasses": "sunglasses"}, "colors": {"color": "#2f6fb0"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.
 
 ## A crowd
 
-A person is about 1,500 triangles. For many of them, make a few and draw each at many places with `geo:copy`
+A person is about 1,500 triangles. For many of them, make a few and draw each at many places with `copy`
 (`set instances on`): the mesh is made once however many stand there. The `people` scene of the
 [starter](../../starter/README.md) does this along a street.

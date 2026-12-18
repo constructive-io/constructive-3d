@@ -43,7 +43,7 @@ camera lookat ${look.join(' ')}
 fovy ${fovy}
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind ${ground}
 set width 600
 set depth 600
@@ -70,7 +70,7 @@ export function pictureRow(name: string, type: string, view: View, labels: reado
   let scene = sceneHeader('15:30', view.eye, view.look, view.fovy, view.ground ?? 'concrete', `${note}: ${labels.join(', ')}, from left to right.`);
   labels.forEach((label, i) => {
     // Seen from the far side, the row runs the other way.
-    const at = `position ${+((i * view.gap - span / 2) * (view.eye[2] < 0 ? -1 : 1)).toFixed(3)} 0 0\n${turned}`, node = `${type.slice(4)}-${label}`;
+    const at = `position ${+((i * view.gap - span / 2) * (view.eye[2] < 0 ? -1 : 1)).toFixed(3)} 0 0\n${turned}`, node = `${type.split('::')[1]}-${label}`;
     scene += `\nadd /geo/${node} ${type}\n${setting(label)}${view.set ?? ''}${view.sets?.[label] ?? ''}add geo\nname ${node}\n${at}connect /geo/${node}/geometry /obj/${node}/geometry\n`;
     if (lit) scene += `add geo\nname ${node}-light\n${at}emission 2.4 2.1 1.4 1\nconnect /geo/${node}/lantern /obj/${node}-light/geometry\n`;
     // Glass a scene can see through is an object of its own, a quarter solid.

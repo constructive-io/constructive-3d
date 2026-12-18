@@ -201,8 +201,8 @@ importers:
         version: 2.2.4
     devDependencies:
       '@fbp/evaluator':
-        specifier: ^2.2.0
-        version: 2.2.0
+        specifier: ^2.2.1
+        version: 2.2.1
       '@fbp/spec':
         specifier: ^2.2.1
         version: 2.2.1
@@ -916,11 +916,8 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@fbp/evaluator@2.2.0':
-    resolution: {integrity: sha512-yy16ycGRwKQfG9lpliScGqeN5UrypoKX3HZZXJkkDvnLn2W6mRB5+Ld0Tvoe4hL0q2JZcFOP/3NpVlGpUkS+jA==}
-
-  '@fbp/spec@2.2.0':
-    resolution: {integrity: sha512-uCF/M6tTPYsy1eOEmoc2MgJLG8knUVYztSn9UhcliX5dMqILxnWd75eTIvoCuta1d+wn5ogseDQ5kX9bIO+WzA==}
+  '@fbp/evaluator@2.2.1':
+    resolution: {integrity: sha512-CYW6Lgsd8wkgBT+Rf5FvpSanNbd970hVs8CAaOWDiETBNZBREUidemMCzEYUhQ579sgH8RYfJrrzmgCi2+muew==}
 
   '@fbp/spec@2.2.1':
     resolution: {integrity: sha512-DVxDXYPl785IYcnJGYat5l6f7oLQwKGRKqLqy9RWNplLuWjj1JlAIPWm9s7HXBx/7cZTk+kKqLlrHXghAmi8jw==}
@@ -4871,13 +4868,9 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@fbp/evaluator@2.2.0':
+  '@fbp/evaluator@2.2.1':
     dependencies:
-      '@fbp/spec': 2.2.0
-
-  '@fbp/spec@2.2.0':
-    dependencies:
-      '@fbp/tree': 0.3.0
+      '@fbp/spec': 2.2.1
 
   '@fbp/spec@2.2.1':
     dependencies:

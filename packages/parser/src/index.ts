@@ -5,4 +5,5 @@ export type { ExpandedLine, ExpansionResult, ParseOptions, Problem, ReadFile } f
 export { expand } from './expand.js';
 export type { FormattedOutput } from './format.js';
 export { formatCheck,formatExpand } from './format.js';
+export * from './type-ref.js';
 export { words } from './words.js';

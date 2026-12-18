@@ -34,7 +34,7 @@
     "earcut": "^2.2.4"
   },
   "devDependencies": {
-    "@fbp/evaluator": "^2.2.0",
+    "@fbp/evaluator": "^2.2.1",
     "@fbp/spec": "^2.2.1",
     "@types/earcut": "^2.1.4",
     "ajv": "^8.20.0",

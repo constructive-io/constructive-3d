@@ -74,7 +74,7 @@ const filterRadius = (props: Props, fps: number) => Math.floor(Number(props.widt
 
 export const channelOperators: readonly ChannelOperatorDefinition[] = [
   operator({
-    type: 'ch:limit',
+    type: 'c3d::limit',
     props: [numberProp('min'), numberProp('max'), stringProp('type', 'clamp'), numberProp('quantize')],
     validate(props, invalid) {
       const { min = -Infinity, max = Infinity, type, quantize } = props;
@@ -99,7 +99,7 @@ export const channelOperators: readonly ChannelOperatorDefinition[] = [
     },
   }),
   operator({
-    type: 'ch:lag',
+    type: 'c3d::lag',
     props: [numberProp('lagUp', 0.1), numberProp('lagDown', 0.1)],
     usesHistory: props => props.lagUp !== 0 || props.lagDown !== 0,
     validate(props, invalid) {
@@ -117,7 +117,7 @@ export const channelOperators: readonly ChannelOperatorDefinition[] = [
     },
   }),
   operator({
-    type: 'ch:spring',
+    type: 'c3d::spring',
     props: [numberProp('stiffness', 120), numberProp('damping', 12), numberProp('mass', 1)],
     usesHistory: () => true,
     validate(props, invalid) {
@@ -132,7 +132,7 @@ export const channelOperators: readonly ChannelOperatorDefinition[] = [
     },
   }),
   operator({
-    type: 'ch:filter',
+    type: 'c3d::filter',
     props: [numberProp('width', 0.2), stringProp('type', 'gaussian')],
     usesHistory: (props, fps) => filterRadius(props, fps) !== 0,
     validate(props, invalid) {

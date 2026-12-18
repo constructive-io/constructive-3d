@@ -83,7 +83,7 @@ export function coverInto(mesh: Mesh, kind: string, lie: Lie, length: number, wi
   for (const side of [-1, 1]) box(side * (a - rim * 2.6) - rim * 0.5, side * (a - rim * 2.6) + rim * 0.5, -rim * 0.9, rim * 0.9, hole, 0.004);
 }
 
-/** `geo:cover`: an iron cover of a kind, lying at the origin with its length along x. */
+/** `utilityCover`: an iron cover of a kind, lying at the origin with its length along x. */
 export function coverMesh(props: Props, node: string): Made {
   const { kind, read, tone, mesh } = setUp(props, node, coverKinds, coverColors);
   coverInto(mesh, kind, { at: [0, 0], along: [1, 0], y: layer.cover }, read('length', 0.05, 5), read('width', 0.05, 5), read('bars', 1, 40), tone('color'), tone('frameColor'), tone('holeColor'));
@@ -140,7 +140,7 @@ export function patchInto(mesh: Mesh, kind: string, lie: Lie, length: number, wi
   fan(mesh, [mx, my + 0.002, mz], inner, shade(seal, 0.7), shade(fill, 0.85));
 }
 
-/** `geo:patch`: wear of a kind on a road, lying at the origin with its length along x. */
+/** `roadPatch`: wear of a kind on a road, lying at the origin with its length along x. */
 export function patchMesh(props: Props, node: string): Made {
   const { kind, read, tone, mesh } = setUp(props, node, patchKinds, patchColors);
   patchInto(mesh, kind, { at: [0, 0], along: [1, 0], y: layer.wear }, read('length', 0.05, 200), read('width', 0.05, 50), read('seed', -2147483648, 2147483647),

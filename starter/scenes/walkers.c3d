@@ -15,7 +15,7 @@ camera lookat 0 0.95 -1
 fovy 34
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind stone
 set width 200
 set depth 200
@@ -25,7 +25,7 @@ position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
 # A walk: along a path and back, 1.4 units a second.
-add /geo/walker geo:person
+add /geo/walker person
 set kind professional
 set pose walk
 set path [[-5, 0.5], [5, 0.5]]
@@ -35,7 +35,7 @@ name walker
 connect /geo/walker/geometry /obj/walker/geometry
 
 # A run, the other way and faster.
-add /geo/runner geo:person
+add /geo/runner person
 set kind jogger
 set path [[5, 2.2], [-5, 2.2]]
 expr /geo/runner/travel "$T * 3.2"
@@ -44,7 +44,7 @@ name runner
 connect /geo/runner/geometry /obj/runner/geometry
 
 # Round a corner, with a cup of coffee.
-add /geo/commuter geo:person
+add /geo/commuter person
 set kind commuter
 set path [[-5, -1.5], [1.5, -1.5], [1.5, -6]]
 expr /geo/commuter/travel "3 + $T * 1.2"
@@ -53,7 +53,7 @@ name commuter
 connect /geo/commuter/geometry /obj/commuter/geometry
 
 # Nowhere to go: wandering within 4 units of where they stand.
-add /geo/tourist geo:person
+add /geo/tourist person
 set kind tourist
 set pose stroll
 set wander 4
@@ -64,7 +64,7 @@ name tourist
 position 4 0 -3.5
 connect /geo/tourist/geometry /obj/tourist/geometry
 
-add /geo/child geo:person
+add /geo/child person
 set kind child
 set pose jog
 set wander 5

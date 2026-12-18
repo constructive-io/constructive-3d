@@ -126,7 +126,7 @@ position ${eye.join(' ')}
 camera lookat ${middle.map(v => +v.toFixed(3)).join(' ')}
 fovy ${fovy}
 
-add /geo/ground geo:box
+add /geo/ground box
 set width ${span}
 set height 0.1
 set depth ${span}

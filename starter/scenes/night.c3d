@@ -16,7 +16,7 @@ camera lookat 10 2.4 7
 fovy 46
 zfar 4000
 
-add /geo/ground geo:pattern
+add /geo/ground surfacePattern
 set kind concrete
 set width 600
 set depth 600
@@ -25,7 +25,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/street geo:street
+add /geo/street street
 set kind main
 set length 90
 add geo
@@ -44,7 +44,7 @@ light intensity 60
 connect /geo/street/lamps /obj/lights/points
 
 # A row of houses stands along x, its fronts to +z. This one faces the street from its far side.
-add /geo/houses geo:row
+add /geo/houses buildingRow
 set count 14
 set seed 9
 add geo
@@ -53,8 +53,8 @@ position 0 0 -11.5
 roughness 0.85
 connect /geo/houses/geometry /obj/houses/geometry
 
-# geo:lit takes the glass of the row and gives it back as lit windows, warm and cool, and dark ones.
-add /geo/lit geo:lit
+# windowLighting takes the glass of the row and gives it back as lit windows, warm and cool, and dark ones.
+add /geo/lit windowLighting
 set share 0.45
 connect /geo/houses/glass /geo/lit/glass
 add geo

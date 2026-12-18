@@ -97,7 +97,7 @@ const slots: Readonly<Record<string, string>> = {
 const carried: Readonly<Record<string, string>> = { cup: 'coffee-cup', board: 'skateboard-carry', riding: 'skateboard-ride' };
 
 /**
- * `geo:person`: a person of a kind, standing on the ground about the origin, facing +z. `turns` lays turns of its
+ * `person`: a person of a kind, standing on the ground about the origin, facing +z. `turns` lays turns of its
  * own over the pose: `{"head": [0, 40, 0]}` turns the head to its left.
  */
 /** The poses that walk, and how: how far the arms and the legs swing, how far a knee lifts, and how bent the knees stay, in degrees. */

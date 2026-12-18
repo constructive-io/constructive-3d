@@ -17,8 +17,8 @@ function value<T>(result: Result<T>): T {
 
 test('reuses immutable heightfield meshes across playback, including grids received by wire', () => {
   const scene = value(compileScene({ path: 'terrain', text: [
-    'add /geo/grid geo:heightfield', 'set grid ' + JSON.stringify(grid),
-    'add /geo/wired geo:heightfield', 'connect /geo/grid/heightfield /geo/wired/grid',
+    'add /geo/grid heightfield', 'set grid ' + JSON.stringify(grid),
+    'add /geo/wired heightfield', 'connect /geo/grid/heightfield /geo/wired/grid',
   ].join('\n') }));
   const build = jest.spyOn(Heightfield.prototype, 'mesh');
   try {
@@ -137,8 +137,8 @@ test('scene and storage graph wire a shared tile seam, trail and sampled scalar 
 
 test('graph sampling reports a missing-height diagnostic', () => {
   const scene = value(compileScene({ path: 'terrain', text: [
-    'add /geo/hill geo:heightfield', 'set grid ' + JSON.stringify(grid),
-    'add /geo/sample geo:height-sample', 'set x -1',
+    'add /geo/hill heightfield', 'set grid ' + JSON.stringify(grid),
+    'add /geo/sample heightSample', 'set x -1',
     'connect /geo/hill/heightfield /geo/sample/heightfield',
   ].join('\n') }));
   expect(evaluateFrame(scene, 0)).toMatchObject({ diagnostics: [{ code: 'missing-height' }] });
@@ -146,8 +146,8 @@ test('graph sampling reports a missing-height diagnostic', () => {
 
 function pointDrapeScene(points: unknown, heightfield: HeightGrid, ...commands: string[]) {
   return value(compileScene({ path: 'terrain', text: [
-    'add /geo/hill geo:heightfield', 'set grid ' + JSON.stringify(heightfield),
-    'add /geo/lot geo:drape', 'set points ' + JSON.stringify(points),
+    'add /geo/hill heightfield', 'set grid ' + JSON.stringify(heightfield),
+    'add /geo/lot drape', 'set points ' + JSON.stringify(points),
     'connect /geo/hill/heightfield /geo/lot/heightfield', ...commands,
   ].join('\n') }));
 }
@@ -159,7 +159,7 @@ test('drapes ordered point samples and wires the list without losing placement m
   };
   const scene = pointDrapeScene({ samples: [sample, [1, -99, 1]] }, grid,
     'set offset 0.5',
-    'add /geo/wired geo:drape', 'set points [[-5,0,-5]]', 'set offset 1',
+    'add /geo/wired drape', 'set points [[-5,0,-5]]', 'set offset 1',
     'connect /geo/hill/heightfield /geo/wired/heightfield',
     'connect /geo/lot/points /geo/wired/points');
   const frame = value(evaluateFrame(scene, 0));
@@ -233,8 +233,8 @@ test('projects a closed 2D scene drawing and preserves it through storage', () =
 
 function projection(drawing: object, plane?: object, heightGrid: HeightGrid = grid) {
   const scene = value(compileScene({ path: 'projection', text: [
-    'add /geo/hill geo:heightfield', 'set grid ' + JSON.stringify(heightGrid),
-    'add /geo/map geo:projection-map', 'set drawing ' + JSON.stringify(drawing),
+    'add /geo/hill heightfield', 'set grid ' + JSON.stringify(heightGrid),
+    'add /geo/map projectionMap', 'set drawing ' + JSON.stringify(drawing),
     ...(plane ? ['set plane ' + JSON.stringify(plane)] : []),
     'connect /geo/hill/heightfield /geo/map/heightfield',
   ].join('\n') }));

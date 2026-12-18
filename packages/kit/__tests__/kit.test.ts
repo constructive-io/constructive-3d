@@ -59,9 +59,9 @@ test('a definition is a kind written where it is used, and a host adds kinds of 
   expect(() => crate({ definition: { choices: { lid: 'ajar' } } })).toThrow('/geo/crate: lid must be one of shut, open');
 
   // As a node, a part with kinds takes a definition; a host's kinds are asked for by name like any other.
-  const parts: Part[] = [{ type: 'geo:crate', about: 'A crate.', group: 'boxes', kinds: crateKinds, colors: { color: '#9a7b4f' }, choices: { lid: ['shut', 'open'] }, make: props => ({ geometry: crate(props) }) }];
+  const parts: Part[] = [{ type: 'own::crate', about: 'A crate.', group: 'boxes', kinds: crateKinds, colors: { color: '#9a7b4f' }, choices: { lid: ['shut', 'open'] }, make: props => ({ geometry: crate(props) }) }];
   expect(partNodeTypes(parts)[0].props!.map(prop => prop.name)).toEqual(['kind', 'definition', 'size', 'lid', 'color']);
-  const [hosted] = withKinds(parts, { 'geo:crate': { tea: { from: 'large', about: 'A tea chest.', numbers: { size: 0.6 }, choices: { lid: 'shut' } }, plain: {} } });
+  const [hosted] = withKinds(parts, { 'own::crate': { tea: { from: 'large', about: 'A tea chest.', numbers: { size: 0.6 }, choices: { lid: 'shut' } }, plain: {} } });
   expect(Object.keys(hosted.kinds!)).toEqual(['small', 'large', 'tea', 'plain']);
   expect(hosted.kinds!.tea).toEqual({ about: 'A tea chest.', numbers: { size: 0.6 }, colors: { color: '#ff0000' }, choices: { lid: 'shut' }, words: {} });
   const make = (props: Props) => hosted.make(props, '/geo/crate').geometry as ReturnType<typeof crate>;
@@ -72,10 +72,10 @@ test('a definition is a kind written where it is used, and a host adds kinds of 
   expect(make({ kind: 'large' })).toEqual(crate({ kind: 'large' }));
   expect(() => make({ kind: 'coffee' })).toThrow('/geo/crate: kind must be one of small, large');
   expect(withKinds(parts)).toEqual(parts);
-  expect(() => withKinds(parts, { 'geo:crate': { small: {} } })).toThrow('Duplicate kind of geo:crate: small');
-  expect(() => withKinds(parts, { 'geo:crate': { tea: { from: 'huge' } } })).toThrow('geo:crate tea: from must be one of small, large');
-  expect(() => withKinds(parts, { 'geo:barrel': { oak: {} } })).toThrow('No part geo:barrel that has kinds: there are geo:crate');
-  expect(withNodes([], partNodeTypes(parts))[0].nodeTypes.map(node => node.type)).toEqual(['geo:crate']);
+  expect(() => withKinds(parts, { 'own::crate': { small: {} } })).toThrow('Duplicate kind of own::crate: small');
+  expect(() => withKinds(parts, { 'own::crate': { tea: { from: 'huge' } } })).toThrow('crate tea: from must be one of small, large');
+  expect(() => withKinds(parts, { 'own::barrel': { oak: {} } })).toThrow('No part own::barrel that has kinds: there are own::crate');
+  expect(withNodes([], partNodeTypes(parts))[0].nodeTypes.map(node => node.type)).toEqual(['own::crate']);
 
   // A driven number is an input as well as a setting: what drives it is used in place of the setting.
   const [node] = partNodeTypes([{ ...parts[0], driven: ['size'] }]);

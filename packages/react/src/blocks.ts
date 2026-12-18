@@ -58,12 +58,12 @@ function backgroundColor(value: unknown) {
   }
 }
 
-export function createBlockRegistry({ contexts }: Pick<CompileOptions, 'contexts'> = {}) {
+export function createBlockRegistry({ contexts, libraries }: Pick<CompileOptions, 'contexts' | 'libraries'> = {}) {
   function SceneBlock({ props }: { props: Record<string, unknown> }) {
     const graph = isDefinition(props.definition) && props.definition.graph !== undefined
       ? props.definition.graph
       : props.scene as StorageGraph | undefined;
-    const result = useMemo(() => graph === undefined ? undefined : fromStorageGraph(graph, { contexts }), [graph]);
+    const result = useMemo(() => graph === undefined ? undefined : fromStorageGraph(graph, { contexts, libraries }), [graph]);
     const [failure, setFailure] = useState<{ result: typeof result; message: string }>();
     const [frameDiagnostics, setFrameDiagnostics] = useState<{ result: typeof result; message: string }>();
 

@@ -151,13 +151,13 @@ valid chunk framing before decoding.
 
 ### Bind elevation in a scene
 
-Declare a `source:tiles` and wire its `source` port as with other tile sources:
+Declare a `tileSource` and wire its `source` port as with other tile sources:
 
 ```constructive-3d
-add /geo/dem source:tiles
+add /geo/dem tileSource
 set config {"kind":"terrarium","url":"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png","bbox":[-122.43,37.77,-122.39,37.80],"zoom":12,"origin":{"lat":37.79,"lon":-122.41,"elevation":0}}
-add /geo/elevation geo:terrarium
-add /geo/ground geo:heightfield
+add /geo/elevation terrarium
+add /geo/ground heightfield
 add geo
 name terrain
 connect /geo/dem/source /geo/elevation/source
@@ -172,7 +172,7 @@ before evaluating or starting a player. To combine with feature tile builders,
 pass `builders.contexts(existingContexts)` into `elevation.contexts`.
 The DEM is fetched once per bound source for the declared bbox, not recomputed
 per frame or expanded with camera movement. Its grid also works with
-`geo:height-sample` and `geo:drape`. The CLI supports the binding in
+`heightSample` and `drape`. The CLI supports the binding in
 `eval`, `render`, and the default Three.js `view` (not `view --blocks`).
 
 ## Camera-driven query tiles
@@ -190,11 +190,11 @@ the loader tries coarser cells within the configured zoom range.
 
 ## Three.js player
 
-For a scene with `source:tiles`, register tile builders with
+For a scene with `tileSource`, register tile builders with
 `new TileBuilders()` from `@constructive-3d/tiles/builders.js` and call
-`builders.register('geo:buildings', build, props)`. Pass
+`builders.register('own::buildings', build, props)`. Pass
 `{ contexts: builders.contexts(existingContexts) }` to both `compileScene`
-and `fromStorageGraph`. Built-in geo registration supplies `source:tiles`;
+and `fromStorageGraph`. Built-in geo registration supplies `tileSource`;
 the registry adds the builder's object input `source` without replacing an
 existing static evaluator or its other inputs. A node wired only for streaming
 skips static evaluation unless another node uses its outputs; its tiles are
@@ -213,9 +213,9 @@ It exposes a detach function and also detaches when the player is disposed
 or the optional `signal` aborts.
 
 To use more than one dataset in a builder, declare named secondary object
-inputs with `builders.register('geo:buildings', build, props, ['streets'])`.
+inputs with `builders.register('own::buildings', build, props, ['streets'])`.
 For `constructive-3d view --builders`, the equivalent registration is
-`{ type: 'geo:buildings', build, props, sourcePorts: ['streets'] }`. Use
+`{ type: 'own::buildings', build, props, sourcePorts: ['streets'] }`. Use
 ordinary Constructive3D connections (and ordinary storage-graph connect edges):
 
 ```constructive-3d
@@ -252,7 +252,7 @@ builder node's props:
 
 ```ts
 const builders = new TileBuilders([{
-  type: 'geo:buildings', build, props: [{ name: 'detailShare', type: 'number' }],
+  type: 'own::buildings', build, props: [{ name: 'detailShare', type: 'number' }],
   detailBudget: props => ({ share: props.detailShare as number }),
 }]);
 ```

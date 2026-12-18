@@ -12,8 +12,8 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...lines: string[]) => compileScene({ path: 'copy.c3d', text: lines.join('\n') });
-const node = 'add /geo/copy geo:copy';
-const box = 'add /geo/box geo:box';
+const node = 'add /geo/copy copy';
+const box = 'add /geo/box box';
 const wire = 'connect /geo/box/geometry /geo/copy/geometry';
 const points = [[1, 2, 3], [4, 5, 6], [-5, 2, 1]];
 const set = (key: string, data: unknown) => 'set ' + key + ' ' + JSON.stringify(data);
@@ -50,16 +50,16 @@ const definition = (name: string, inputs: string[], props: string[], impl: NodeD
 });
 const definitions: NodeDefinitionWithImpl[] = [
   definition('value', [], ['value'], (_inputs, props) => ({ geometry: props.value })),
-  definition('box', [], [], () => geoNode('geo:box', { width: 1, height: 1, depth: 1 })({})),
-  definition('transform', ['geometry', 'sy'], [], inputs => geoNode('geo:transform')(inputs)),
-  definition('place', ['geometry', 'point'], ['orient'], (inputs, props) => geoNode('geo:place', props)(inputs)),
-  definition('merge', ['items'], [], inputs => geoNode('geo:merge')(inputs)),
+  definition('box', [], [], () => geoNode('c3d::box', { width: 1, height: 1, depth: 1 })({})),
+  definition('transform', ['geometry', 'sy'], [], inputs => geoNode('c3d::transform')(inputs)),
+  definition('place', ['geometry', 'point'], ['orient'], (inputs, props) => geoNode('c3d::place', props)(inputs)),
+  definition('merge', ['items'], [], inputs => geoNode('c3d::merge')(inputs)),
 ];
 const fbpNode = (name: string, type: string, props: Record<string, unknown> = {}): Node =>
   ({ name, type, props: Object.entries(props).map(([name, value]) => ({ name, value })) });
 const edge = (node: string, port: string, to: string, input: string) => ({ src: { node, port }, dst: { node: to, port: input } });
 
-/** geo:copy written out as the pattern it is a shortcut for: core:forEach(items = points) ending in geo:place, then geo:merge. */
+/** copy written out as the pattern it is a shortcut for: core:forEach(items = points) ending in place, then merge. */
 function stamp(samples: unknown, orient: string, inner: { nodes: Node[]; edges: Graph['edges']; geometry: string }): Graph {
   return {
     name: 'copy', context: 'geo',
@@ -88,7 +88,7 @@ function stamp(samples: unknown, orient: string, inner: { nodes: Node[]; edges: 
 }
 const run = (graph: Graph) => evaluateGraph(graph as never, { definitions, outputNode: 'merge', outputPort: 'geometry' });
 
-test.each(['full', 'horizontal', 'none'])('equals core:forEach + geo:place + geo:merge in @fbp/evaluator (%s)', async orient => {
+test.each(['full', 'horizontal', 'none'])('equals core:forEach + place + merge in @fbp/evaluator (%s)', async orient => {
   const samples = { samples: [
     { position: [1, 2, 3], tangent: [0, 1, 1], side: [-1, 0, 0], scale: 2 },
     { position: [4, 0, 0], tangent: [1, 0, 0] }, [-5, 2, 1],
@@ -113,8 +113,8 @@ test('per-point attributes drive the stamped geometry through core:forEach param
 
 test('accepts point wrappers from object wires', () => {
   const scene = value(compile(
-    box, 'add /geo/ground geo:heightfield', 'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0]}',
-    'add /geo/samples geo:drape', set('feature', { kind: 'point', position: [0, 0, 0], points }),
+    box, 'add /geo/ground heightfield', 'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0]}',
+    'add /geo/samples drape', set('feature', { kind: 'point', position: [0, 0, 0], points }),
     'connect /geo/ground/heightfield /geo/samples/heightfield',
     node, 'connect /geo/samples/feature /geo/copy/points', wire,
   ));
@@ -170,13 +170,13 @@ test('with instances on, each mesh is there once with a matrix for each point', 
     0, 0, -1, 0, 0, 2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1,
   ]);
   // A merge of meshes is each of them at the same places; anything else is refused; no points, nothing.
-  const merged = ['add /geo/a geo:box', 'add /geo/b geo:box', 'add /geo/both geo:merge', 'connect /geo/a/geometry /geo/both/a', 'connect /geo/b/geometry /geo/both/b',
+  const merged = ['add /geo/a box', 'add /geo/b box', 'add /geo/both merge', 'connect /geo/a/geometry /geo/both/a', 'connect /geo/b/geometry /geo/both/b',
     node, 'set instances on', 'connect /geo/both/geometry /geo/copy/geometry'];
   const two = geometry(evaluateFrame(value(compile(...merged, set('points', points))), 0)) as unknown as typeof output;
   expect(two.geometries.map(one => [one.kind, one.matrices.length])).toEqual([['instances', 48], ['instances', 48]]);
   expect(two.geometries[0].matrices).toBe(two.geometries[1].matrices);
   expect(geometry(evaluateFrame(value(compile(...merged, 'set points []')), 0))).toEqual({ kind: 'merge', geometries: [] });
-  const nested = ['add /geo/inner geo:copy', set('points', [[0, 0, 0]]), 'connect /geo/box/geometry /geo/inner/geometry', node, 'set instances on', set('points', points),
+  const nested = ['add /geo/inner copy', set('points', [[0, 0, 0]]), 'connect /geo/box/geometry /geo/inner/geometry', node, 'set instances on', set('points', points),
     'connect /geo/inner/geometry /geo/copy/geometry'];
   expect(evaluateFrame(value(compile(box, ...nested)), 0)).toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining('geometry must be a mesh or a merge of meshes') }] });
 });
@@ -185,9 +185,9 @@ test('normalization shares plugin output branches but still rejects cycles', () 
   const leaf = { array: [1, 2, 3] };
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
-  const scene = value(compileScene({ path: 'dag.c3d', text: 'add /test/value test:value' }, { contexts: [{
+  const scene = value(compileScene({ path: 'dag.c3d', text: 'add /test/value test::value' }, { contexts: [{
     name: 'test', stage: 'evaluate', nodeTypes: [{
-      type: 'test:value', inputs: [], props: [], outputs: [{ name: 'value', type: 'object' }],
+      type: 'test::value', inputs: [], props: [], outputs: [{ name: 'value', type: 'object' }],
       evaluate: ({ frame }) => ({ value: frame ? cyclic as ContextValue : { a: leaf, b: leaf } }),
     }],
   }] }));

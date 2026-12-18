@@ -72,7 +72,7 @@ can report additional errors for values only known at runtime.
 ## 1. Contexts and names
 
 **`/obj`** contains scene objects: geometry, cameras, lights, beams,
-nulls (empty transforms), and curves. It also contains `obj:projector`
+nulls (empty transforms), and curves. It also contains `projector`
 nodes, evaluated separately from ordinary objects. Adding a camera after a sphere
 does not attach it to the sphere. Selection and source order are conveniences
 for authoring, not graph edges. Parenting, constraints, and parameter reads
@@ -96,11 +96,10 @@ video, or frame-sequence sources at scene time. **`/geo`** builds
 procedural geometry that `/obj` geometry objects can instance. Hosts can
 register additional contexts for plugin nodes (§7).
 
-A **context** locates a node's path. A **category** is the prefix of its
-registered `category:type` (for example, `source` in `source:tiles`). It
-does not have to match the context: `/geo/buildings-data` can have type
-`source:tiles`. A **stage** determines when evaluation runs; that source
-has stage `geo`. See the [context registry](#7-context-registry) for stage
+A **context** locates a node's path, and decides which node types can be
+added there: `/geo/buildings-data` can have any type registered in `geo`,
+such as `tileSource`. A **stage** determines when evaluation runs; that
+source has stage `geo`. [Node types](#node-types) says how a type is named. See the [context registry](#7-context-registry) for stage
 ordering and host extensions.
 
 | Form | Meaning |
@@ -140,15 +139,16 @@ references bind to the final names at compilation.
 | Scene command | What it creates |
 | --- | --- |
 | `add KIND [OPERANDS …]` | One object with an automatic name, or one expression-backed channel with `add channel`. Simple kinds include `geo`, `null`, `curve`, `light`, `camera` (or `cam`), and `beam`. See [scene primitives](#scene-primitives) for geometry kinds and their operands. |
-| `add /CTX/NAME category:type` | One named node of a type registered in that context, including ramps, channel operators, and host types. An initial `/` in the first tokenized operand selects this form. |
+| `add /CTX/NAME TYPE` | One named node of a type registered in that context, including ramps, channel operators, and host types. An initial `/` in the first tokenized operand selects this form. |
 
-Both forms make the result current. Neither creates a parent or a wire.
+`TYPE` is a [node type](#node-types): `box`, `c3d::box`, `c3d::box::1`, or any
+of these after `geo:`. Both forms make the result current. Neither creates a parent or a wire.
 A typed geometry producer is not drawn by itself. In the ground example
 from [buildings.c3d](examples/buildings.c3d), `/geo/ground` produces geometry,
 `/obj/ground` owns placement and material, and `connect` wires the two:
 
 ```constructive-3d
-add /geo/ground geo:box
+add /geo/ground box
 set width 60
 set height 0.1
 set depth 30
@@ -158,6 +158,67 @@ position 0 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 ```
+
+### Node types
+
+A node type is an **operator**. Its identity has four parts:
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| context | `geo` | The network the operator is valid in. The node's path decides it. |
+| namespace | `c3d` | Who owns the operator. `c3d` is Constructive3D's own; a third party uses its own, such as `acme`. |
+| name | `buildingRow` | The operator, in camelCase. |
+| version | `1` | Its behaviour, as a whole number from 1. It changes only when saved scenes would otherwise change meaning. |
+
+Written in full, that is `geo/c3d::buildingRow::1`. A scene writes a type as
+
+    [CTX:][NS::]NAME[::VER]
+
+so each of these adds the same node to `/geo`:
+
+    add /geo/row buildingRow
+    add /geo/row c3d::buildingRow
+    add /geo/row c3d::buildingRow::1
+    add /geo/row geo:c3d::buildingRow
+    add /geo/row geo:c3d::buildingRow::1
+
+- The **path** decides the context. A leading `CTX:` only asserts it: `add /geo/x ch:lag`
+  is an error, and so is `add /ch/x box`, because `box` is an operator of `/geo`.
+- A **short name** is looked up among the operators of the node's own context. If two
+  namespaces have it there, the scene must say which: the error lists them
+  (`acme::lamp or bolt::lamp`). The order libraries were installed in never decides.
+- Without a **version** the highest installed one is taken, and the saved scene records
+  which. A version that is not installed is an error naming those that are.
+- A type's package is not part of its name. The package a node came from is recorded
+  with it when the scene is [stored](#2-storing-the-graph).
+
+#### Libraries
+
+A **library** is an installed package of operators, named as npm names it. A scene says
+which it depends on, and may bind short names, with `use`:
+
+| Scene command | Meaning |
+| --- | --- |
+| `use LIBRARY` | The scene needs this library, for example `use @constructive-3d/buildings`. |
+| `use NS::NAME[::VER] as ALIAS` | `ALIAS` means that operator in this scene, whatever else has the name. |
+| `use NS::NAME[::VER] from LIBRARY` | Take that operator from this library, when two installed libraries provide the same one. `as ALIAS` may follow. |
+
+`use` holds for the whole scene wherever it is written, and cannot run in an `at`
+event. A scene that imports another says each `use LIBRARY` the imported scene does. It names a library, never a file: a scene cannot make a host run code. The
+host decides which libraries exist. It passes them as `CompileOptions.libraries`, and
+a `use` of any other is an error that says what to install. Every Constructive3D host
+(the command-line tool, the Three.js viewer, Blocks, the Blender exporter and photo
+matching) allows the same libraries, those of `@constructive-3d/assets`, through
+`hostLibraries()`, and installs them by default, so their operators need no `use`.
+
+`include FILE` shares scene text, `import PATH as NAME` mounts another scene, and
+`use LIBRARY` names operators to resolve against. They do not overlap.
+
+An editor lists what can be added with `createContextRegistry(contexts).operators.complete(context, typed)`.
+It returns the operators of that context whose name or qualified name begins with
+what was typed, each with the text to insert (the short name where that resolves to
+it, the qualified name where it would not), its `label`, `menu`, `description`,
+`icon` and `library`. It resolves names exactly as compilation does.
 
 ### Command surfaces
 
@@ -417,7 +478,7 @@ add light
 name emitters
 light point
 light intensity 2
-add /geo/cloud geo:attribute-set
+add /geo/cloud attributeSet
 set points [[-1,0,0],[1,0,0]]
 set attributes [{"name":"color","value":[0.3,0.6,1]}]
 connect /geo/cloud/points /obj/emitters/points
@@ -581,8 +642,8 @@ scene includes authored state, channel samples, drivers, constraints, timed
 events, timing settings, the authored camera path, and the display transform,
 so loading needs neither the original scene text nor its asset files.
 Background color and overlay visibility are not saved. Supply the original
-host context definitions as `{ contexts }` if the scene uses plugins; the graph stores their data and
-type names, not executable implementations. Live inputs still come from the
+host context definitions as `{ contexts }` and libraries as `{ libraries }` if the scene uses plugins; the graph
+stores their data and identities, not executable implementations. Live inputs still come from the
 host at evaluation time.
 
 The root graph holds subnets for `obj`, `ch`, and the scene's other contexts,
@@ -592,7 +653,24 @@ so `/obj/hero` and `/ch/music` identify nodes by their existing scene paths. The
 are declared by the inline definitions: for example, `scene:channel-2`
 resolves to a definition with category `scene` and name `channel-2` in the
 graph's `constructive-3d` context. Generated type names identify declaration shapes
-within the saved graph, not scene paths or stable plugin identifiers.
+within the saved graph, not scene paths or operators: a context node's `type` is
+always `scene:extension-N`.
+
+The operator a context node is an instance of is in the node's `/data`:
+
+```json
+{"identity": "geo/c3d::buildingRow::1", "context": "geo", "namespace": "c3d", "name": "buildingRow",
+ "operatorVersion": 1, "library": {"name": "@constructive-3d/buildings", "version": "0.22.1"}}
+```
+
+`identity` is the whole name and the four fields beside it spell it out. `library` is
+the release the operator came from; it is absent for an operator the host added
+itself. The `/data` of `@scene` lists the releases the scene was resolved against, as
+`libraries: [{name, version}]`, in the order they were installed. Loading uses these and nothing else: no short name,
+alias or version is resolved again, so installing another library, or a higher
+version of an operator, does not change a saved scene. A library that is missing is
+an error that says what to install (`install @constructive-3d/buildings@^0.22.1`),
+and so is an installed release that is not compatible with the saved one.
 
 A scope stores only edges whose endpoints are immediate children of that
 scope. Dataflow across contexts uses their boundary ports. For example, to
@@ -642,7 +720,7 @@ name or an absolute object, channel, or context path. The editor accepts
 object shorthand `add`, `copy [NAME]` (`cp`), `name`, `delete [NAME]` (`rm`),
 supported object property edits such as `translate` and `diffuse`, `set`
 on a context node, and `connect` to a projector's `source`. Use scene source
-for `add channel` or `add /CTX/NAME category:type`. New objects get the next
+for `add channel` or `add /CTX/NAME TYPE`. New objects get the next
 free default name. Object renames update dependent paths and the authored
 view camera; quote a name that contains spaces. A copy
 keeps the original's drivers, input wires and ranges; copying an import
@@ -771,7 +849,7 @@ live sources have no off-time reads. Within a sampled channel expression,
 `$F`, `$T`, and implicit `ch()` use the queried sample time. In object
 expressions they use the current scene time.
 
-`add /ch/NAME ch:ramp` defines a scalar ramp. Use `set stops JSON` to
+`add /ch/NAME ramp` defines a scalar ramp. Use `set stops JSON` to
 give it a nonempty array of `{"pos":0,"value":0,"interp":"linear"}` objects.
 Positions must be distinct and in [0, 1]; the evaluator sorts the stops.
 The left stop controls interpolation to the next: `linear` (default),
@@ -879,10 +957,10 @@ to range the input separately from the output.
 
 | Type | Properties and evaluation |
 | --- | --- |
-| `ch:limit` | `min` and `max` are optional bounds. `type` is `clamp` (default), `loop` (wrap to the lower bound at the upper bound), or `zigzag` (reflect at each bound). Loop and zigzag require finite, distinct bounds. Optional positive `quantize` rounds to the nearest zero-based step (ties toward positive infinity), then clamps again. |
-| `ch:lag` | `lagUp` and `lagDown` are nonnegative time constants in seconds (both default to 0.1). Starting at the frame-zero input, approach each new input by `1 - exp(-1 / (fps × tau))` of the gap. A zero time constant snaps in that direction. |
-| `ch:spring` | Positive `stiffness` (120), nonnegative `damping` (12), positive `mass` (1). Starts at the frame-zero input with zero velocity. Advances the damped harmonic oscillator exactly over each fixed frame step, holding that step's target at the input sampled for the step. |
-| `ch:filter` | Nonnegative `width` in seconds (0.2), `type` is `gaussian` (default) or `box`. At each integer center, read offsets `-r…r` where `r = floor(width × fps / 2)`. Clamp each sample to the scene frame domain. Box weights are uniform; Gaussian weights are `exp(-2 × (offset/r)^2)`, normalized to sum to 1. A zero radius passes the input through. |
+| `limit` | `min` and `max` are optional bounds. `type` is `clamp` (default), `loop` (wrap to the lower bound at the upper bound), or `zigzag` (reflect at each bound). Loop and zigzag require finite, distinct bounds. Optional positive `quantize` rounds to the nearest zero-based step (ties toward positive infinity), then clamps again. |
+| `lag` | `lagUp` and `lagDown` are nonnegative time constants in seconds (both default to 0.1). Starting at the frame-zero input, approach each new input by `1 - exp(-1 / (fps × tau))` of the gap. A zero time constant snaps in that direction. |
+| `spring` | Positive `stiffness` (120), nonnegative `damping` (12), positive `mass` (1). Starts at the frame-zero input with zero velocity. Advances the damped harmonic oscillator exactly over each fixed frame step, holding that step's target at the input sampled for the step. |
+| `filter` | Nonnegative `width` in seconds (0.2), `type` is `gaussian` (default) or `box`. At each integer center, read offsets `-r…r` where `r = floor(width × fps / 2)`. Clamp each sample to the scene frame domain. Box weights are uniform; Gaussian weights are `exp(-2 × (offset/r)^2)`, normalized to sum to 1. A zero radius passes the input through. |
 
 Temporal operators compute their samples from scene inputs, not playback
 state. Lag, spring, and filter interpolate fractional samples between
@@ -1068,7 +1146,7 @@ not run a second animation or constraint pass.
 | Tier | Source and contract |
 | --- | --- |
 | **1 — deterministic tables** | `@constructive-3d/core` accepts `.chan` files and JSON multi-channel tracks. Example: `{"sampleRate":30,"boundary":"clamp","interpolation":"linear","channels":{"bass":[0,1],"onset":[0,0]}}`. Rate is finite and positive, channels are nonempty equal-length finite arrays, and omitted sampling options use phase-2 defaults. Authors can supply `loudness`, `bass`, `mid`, `treble`, `onset`, `travel`, or any valid port names. |
-| **2 — host-analyzed audio** | The `/audio` nodes in §7 (`audio:file`, `audio:mic`, `audio:fft`, `audio:envelope`) publish features the host supplies per frame in `EvaluateFrameOptions.audio`. Core does not decode or analyze audio, so results are portable only when the host supplies recorded features. |
+| **2 — host-analyzed audio** | The `/audio` nodes in §7 (`file`, `mic`, `fft`, `envelope`) publish features the host supplies per frame in `EvaluateFrameOptions.audio`. Core does not decode or analyze audio, so results are portable only when the host supplies recorded features. |
 | **3 — live channels** | Declare ports in `CompileOptions.liveChannels`, e.g. `{ music: ['bass', 'mid'] }`, to create `/ch/music` with those ports. Supply each frame's numbers in `EvaluateFrameOptions.liveChannels`, keyed by channel name or path, as `{ bass: 0.4, mid: 0.1 }` or `{ timestamp, values }`; a missing value is an error. Off-time reads of a live channel (`chf`, `cht`, a `register` with non-default frequency or shift) are errors, and `evaluateFrame(..., { deterministic: true })` rejects a scene with live channels. Imported scenes do not receive the host's live channels. |
 
 These tiers do not make video frames an audio playback clock. Input
@@ -1205,7 +1283,7 @@ Each definition has a distinct `name` matching `^[a-z][a-z0-9_-]*$` (without
 the slash), a `stage`, and a list of `nodeTypes`. The names `obj`, `ch`,
 `sim`, `audio`, and `img` are reserved. One `{ name: 'geo', stage: 'geo', nodeTypes }`
 entry can extend the built-in geometry context. It cannot replace built-in
-node types; the namespace prefix of a type need not match its context.
+node types.
 Other host contexts must use the `evaluate` or `output` stage.
 The `geo` entry may also supply `augmentNodeTypes`, a list of entries keyed
 by built-in `type`. An entry can add `inputs` and `props` and specify
@@ -1231,7 +1309,13 @@ invalid even within one stage.
   gates belong to the plugin or host runner, not to scene text; scene
   props and inputs cannot disable a host safety gate.
 
-Each node type has a unique `category:name` within its context. Its
+Each node type is an [operator](#node-types): its `type` is `NS::NAME` (or
+`NS::NAME::VER`), unique within its context, and a type without a namespace is
+refused. It may also give a `label`, a `menu` path such as `Street/Lighting` for an
+editor to group it under, a `description` and an `icon`; none of these is part of its
+name. `operatorLibrary(name, version, add)` makes a library of the node types `add`
+installs, for `CompileOptions.libraries`; `fromLibrary(release, base, next)` marks
+node types a host installs itself as coming from a release. Its
 `inputs` and `outputs` declare named ports of type `number`, `vector3`,
 `matrix4`, `boolean`, `string`, or `object`. Vectors and matrices contain
 3 and 16 finite numbers respectively, with matrices in column-major order.
@@ -1245,7 +1329,7 @@ with no outputs. All numbers in outputs must be finite.
 
 | Setup command | Meaning |
 | --- | --- |
-| `add /CTX/NAME category:type` | Create a node in a registered context and make it current. |
+| `add /CTX/NAME TYPE` | Create a node in a registered context and make it current. |
 | `set KEY VALUE` or `set /CTX/NAME/KEY VALUE` | Set a declared prop. Strings follow the scene word rules; object values use a JSON literal. A later setting overrides an earlier one. |
 | `connect SOURCE /CTX/NAME/INPUT` | Wire a typed output to an extension input of the same type. |
 | `expr /CTX/NAME/INPUT "EXPRESSION"` | Drive a numeric extension input with the expression grammar in §3. |
@@ -1253,7 +1337,7 @@ with no outputs. All numbers in outputs must be finite.
 Use `set` for a static property, `connect` for a typed wire from an existing
 output, and `expr` for a calculated numeric driver. When a type exposes a
 property and an input of the same name, its own contract decides how the
-two interact; for example, `geo:offset` uses the wired value over the
+two interact; for example, `offset` uses the wired value over the
 static property when both are present.
 
 Use `select /CTX/NAME` to make an existing extension node current. Channel
@@ -1283,10 +1367,10 @@ existing fields.
 
 | Type | Props (defaults) | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `audio:file` | Required string `asset`, `gain` (1) | — | `signal` (object), `rms`, `peak` |
-| `audio:mic` | Optional string `device`, `gain` (1) | — | `signal` (object), `rms`, `peak` |
-| `audio:fft` | `fftSize` (2048), `smoothing` (0.8) | `signal` (object) | `bass`, `mid`, `high`, `centroid`, `flux`, `spectrum` (object) |
-| `audio:envelope` | `attack` (0.01), `release` (0.1) in seconds | `value` | `value` |
+| `file` | Required string `asset`, `gain` (1) | — | `signal` (object), `rms`, `peak` |
+| `mic` | Optional string `device`, `gain` (1) | — | `signal` (object), `rms`, `peak` |
+| `fft` | `fftSize` (2048), `smoothing` (0.8) | `signal` (object) | `bass`, `mid`, `high`, `centroid`, `flux`, `spectrum` (object) |
+| `envelope` | `attack` (0.01), `release` (0.1) in seconds | `value` | `value` |
 
 Unmarked ports and props are numeric. Audio nodes can only read other
 audio nodes. The host owns device access, decoding, FFT, and stateful
@@ -1314,11 +1398,11 @@ that declares them, like texture assets.
 
 | Type | Asset and sampling |
 | --- | --- |
-| `img:image` | Still image. Sample `time` is always 0. |
-| `img:video` | MP4 video. Sample `time` is scene time `$T = frame / sceneFps` plus optional nonnegative `start` seconds (default 0); past the end, hold the last frame. |
-| `img:sequence` | Quoted filename pattern with one run of `#`, e.g. `"slides-####.png"`. `fps` (24), `first` (0), `count` (1), and `start` (0 seconds) select `first + min(count - 1, floor(($T + start) * fps))`; the placeholder width is the minimum number of digits. The sample contains the resolved filename, the file's frame number, and its time from the first sequence frame. |
+| `image` | Still image. Sample `time` is always 0. |
+| `video` | MP4 video. Sample `time` is scene time `$T = frame / sceneFps` plus optional nonnegative `start` seconds (default 0); past the end, hold the last frame. |
+| `sequence` | Quoted filename pattern with one run of `#`, e.g. `"slides-####.png"`. `fps` (24), `first` (0), `count` (1), and `start` (0 seconds) select `first + min(count - 1, floor(($T + start) * fps))`; the placeholder width is the minimum number of digits. The sample contains the resolved filename, the file's frame number, and its time from the first sequence frame. |
 
-`obj:projector` is a dedicated digital asset, independent of beams. Connect
+`projector` is a dedicated digital asset, independent of beams. Connect
 an `/img` node's `media` output to its required object input `source`. All
 numeric props have matching numeric input ports for live drivers or `expr`;
 a driven input overrides its prop. Stored graphs retain these settings.
@@ -1335,9 +1419,9 @@ and `connect /img/NAME/media /obj/NAME/source` to replace the source wire.
 | `range` | Positive maximum throw distance in metres (100), measured along each ray. |
 
 ```
-add /img/pattern img:video
+add /img/pattern video
 set asset pattern.mp4
-add /obj/projector obj:projector
+add /obj/projector projector
 set ty 3
 set fovX 48
 set fovY 28
@@ -1371,11 +1455,11 @@ constructive-3d-blender projector.c3d --frame 12 -o projection.png
 
 ### Geometry nodes
 
-`source:tiles` publishes a serializable reader descriptor on its object
+`tileSource` publishes a serializable reader descriptor on its object
 output `source`. Compilation and evaluation do not fetch data:
 
 ```
-add /geo/buildings-data source:tiles
+add /geo/buildings-data tileSource
 set config {"kind":"socrata","url":"https://example.com/resource/demo.geojson","bounds":[-75.1,40,-75,40.1],"origin":{"lat":40,"lon":-75,"elevation":0},"minZoom":12,"maxZoom":17,"idField":"id","geomField":"shape"}
 ```
 
@@ -1383,7 +1467,7 @@ The required object prop `config` and its output edges round-trip in the
 storage graph. A host supplies the reader for `kind` and connects this
 output to a tile-aware geometry builder's `source` input. If the host
 declares named secondary object inputs on the builder, additional
-`source:tiles` outputs may connect to those inputs with ordinary `connect`
+`tileSource` outputs may connect to those inputs with ordinary `connect`
 statements and storage graph edges. The primary `source` input determines
 the viewport grid and scene origin for the builder. Bounds are WGS84
 `[west,south,east,north]`; the origin defines the local scene frame.
@@ -1399,8 +1483,8 @@ Create geometry with `add`, then use `name` to give it a stable reference
 and edit its transform and material while it is current.
 These shorthands create objects, not typed producers. `add cube` starts at
 a corner and is 10 metres on each side; `add sphere` defaults to radius
-10 metres. In contrast, the [typed primitives](#built-in-nodes) `geo:box`
-and `geo:sphere` default to 1 metre on each side and radius 1 metre,
+10 metres. In contrast, the [typed primitives](#built-in-nodes) `box`
+and `sphere` default to 1 metre on each side and radius 1 metre,
 respectively. Object Euler angles compose as `Rz · Ry · Rx`; procedural
 descriptor angles compose as `Rx · Ry · Rz`.
 
@@ -1476,79 +1560,79 @@ for `add` and at evaluation for `/geo` nodes.
 
 | Type | Props (defaults) | Inputs | Outputs |
 | --- | --- | --- | --- |
-| `geo:box` | `width`, `height`, `depth` (1 each) | — | `geometry` (object) |
-| `geo:sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
-| `geo:transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
-| `geo:merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `geo:copy` | `points` (object), `orient` (`full`), `instances` (`off`) | `points` (object, overrides prop), `geometry` (object, required) | `geometry` (object) |
-| `geo:difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
-| `geo:openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
-| `geo:footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
-| `geo:extrude` | `footprint` (object), `height` (1), `base` (0), `roof` (string) | `footprint` (object), `base` (override props) | `geometry` (object) |
-| `geo:stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
-| `geo:lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
-| `geo:tube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
-| `geo:leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1) | — | `geometry` (object) |
-| `geo:flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
-| `geo:fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
-| `geo:stamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
-| `geo:plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
-| `geo:lawn`, `geo:hedge`, `geo:bed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `geo:bed` also `points` |
-| `geo:pattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
-| `geo:clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (14), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
-| `geo:water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
-| `geo:junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
-| `geo:grid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
-| `geo:street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
-| `geo:road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
-| `geo:curb`, `geo:sidewalk` | Lengths and colours, each with a value of its own; `geo:curb` has `paint` (string), `geo:sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `geo:sidewalk` also `trees` |
-| `geo:line`, `geo:marking`, `geo:cover`, `geo:patch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `geo:cover` and `geo:patch` take a `definition` (object); `geo:line` has `path` (object), `geo:marking` has `text` (string). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
-| `geo:bench`, `geo:lamp`, `geo:signal`, `geo:bollard`, `geo:bin`, `geo:hydrant`, `geo:bike-rack`, `geo:planter`, `geo:meter`, `geo:sign`, `geo:mailbox`, `geo:tree-grate`, `geo:shelter`, `geo:pole`, `geo:cone`, `geo:barrier`, `geo:newsbox` | `kind` (string: the part's first kind) or `definition` (object), the part's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:signal` has `lit` (`green`); `geo:sign` has `text` and `cross`, and `geo:newsbox` `text` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object); `geo:lamp` and `geo:signal` also `lantern` and `points`; `geo:planter` also `points` |
-| `geo:car`, `geo:motorcycle`, `geo:tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `geo:car` and `geo:motorcycle` have their choices (strings: the kind's own); `geo:tram` has `text` (string). From `@constructive-3d/vehicles`; see below. | | `geometry` (object); `geo:car` also `glass` |
-| `geo:bridge` | `kind` (`suspension`; `grand`, `footbridge`) or `definition` (object), `span`, `side`, `width`, `height`, `tower`, `clear`, `lanes`, `lane`, `walk`, `depth`, `leg`, `tiers`, `crossbars`, `cable`, `hanger`, `hangers`, `far` (numbers: the kind's own), `deck` (`girder`; `truss`), `ends` (`blocks`; `open`), `railing` (`bars`; `none`), `color`, `slab`, `road`, `line`, `center`, `paving`, `pier` (colours) | `geometry`, `lamps` (places) |
-| `geo:viaduct` | `kind` (`road`; `rail`, `arches`) or `definition` (object), `length`, `width`, `height`, `piers`, `pier`, `depth`, `lanes`, `lane`, `tracks`, `far` (numbers: the kind's own), `form` (`beams`; `arches`), `parapet` (`wall`; `bars`, `none`), `color`, `road`, `line`, `center`, `paving`, `ballast`, `rail`, `sleeper` (colours) | `geometry` |
-| `geo:playground` | `kind` (`neighbourhood`; `pocket`, `adventure`) or `definition` (object), `width`, `depth`, `swings`, `slides`, `climbers`, `pods`, `fence`, `gate`, `seed` (numbers: the kind's own), `surface` (`rubber`; `sand`, `bark`), `floor`, `track`, `podColor`, `color`, `fenceColor` (colours) | `geometry` |
-| `geo:swings` | *input* `swing` (number); `kind` (`pair`; `row`, `tot`) or `definition` (object), `seats`, `height`, `bay`, `swing` (numbers: the kind's own), `seat` (`belt`; `bucket`), `color`, `seatColor`, `chain` (colours) | `geometry` |
-| `geo:slide` | `kind` (`straight`; `wave`, `tot`) or `definition` (object), `height`, `length`, `width`, `bumps` (numbers: the kind's own), `color`, `chute`, `deck` (colours) | `geometry` |
-| `geo:climber` | `kind` (`dome`; `net`, `helix`) or `definition` (object), `radius`, `height`, `bars`, `rings` (numbers: the kind's own), `form` (`dome`; `net`, `helix`), `color`, `net` (colours) | `geometry` |
-| `geo:fountain` | `kind` (`basin`; `tiered`, `square`) or `definition` (object), `radius`, `rim`, `wall`, `tiers`, `jets`, `spray` (numbers: the kind's own), `plan` (`round`; `square`), `color`, `water`, `sprayColor` (colours) | `geometry`, `stone`, `water` |
-| `geo:monument` | `kind` (`statue`; `column`, `obelisk`) or `definition` (object), `height`, `base`, `width`, `steps`, `figure` (numbers: the kind's own), `form` (`block`; `column`, `obelisk`), `pose` (`idle`; `wave`, `look-up`, `stroll`), `color`, `bronze` (colours) | `geometry` |
-| `geo:steps` | `kind` (`flight`; `terrace`, `ramp`) or `definition` (object), `width`, `rise`, `steps`, `tread` (numbers: the kind's own), `sides` (`walls`; `open`, `rails`), `color`, `rail` (colours) | `geometry` |
-| `geo:plaza` | `kind` (`square`; `court`, `terrace`) or `definition` (object), `width`, `depth`, `panel`, `band`, `border`, `raised`, `seed` (numbers: the kind's own), `paving` (`panels`; `checker`, `plain`), `color`, `bandColor`, `borderColor` (colours) | `geometry` |
-| `geo:person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
-| `geo:row` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
-| `geo:blocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
-| `geo:lit` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
-| `geo:building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
-| `geo:grammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
-| `geo:window`, `geo:door`, `geo:roof`, `geo:siding`, `geo:cornice`, `geo:panel`, `geo:stairs`, `geo:deck`, `geo:fence`, `geo:portico`, `geo:chimney`, `geo:bracket`, `geo:frieze`, `geo:balustrade`, `geo:column`, `geo:shingles`, `geo:pediment`, `geo:turret`, `geo:storefront` | The parts of a building, from `@constructive-3d/buildings`; see "Buildings" below. | — (`geo:roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
-| `geo:mesh` | `positions` (object, required), `indices`, `uvs`, `normals`, `colors` (objects), `smooth` (boolean) | — | `geometry` (object) |
-| `geo:terraform` | `grid` (object), `edits` (array, defaults to `[]`) | `grid`, `edits` (override props) | `grid` (object) |
-| `geo:heightfield` | `grid` (object) | `grid` (object, overrides prop) | `heightfield`, `geometry` (objects) |
-| `geo:height-sample` | `x`, `z` (0 each) | `heightfield` (object, required), `x`, `z` (override props) | `height` (number) |
-| `geo:drape` | `feature`, `points` (objects), `spacing` (smaller grid spacing), `offset` (0), `footprintRadius` (0) | `heightfield` (object, required), exactly one of `feature` or `points` by wire or prop (objects; wires override props) | `feature`, `geometry`, `points` (objects) |
-| `geo:projection-map` | `drawing`, `plane` (objects), `spacing` (see below), `offset` (0) | exactly one of `heightfield` or `target` (objects), `drawing` (object, overrides prop) | `feature`, `geometry` (objects) |
-| `geo:project` | `plane` (object, required), `drawing` (object), `spacing` (optional), `offset` (0) | `target` (object, required), `drawing` (object, overrides prop) | `feature`, `geometry` (objects) |
-| `geo:sweep` | `path`, `profile` (objects), `closed` (inferred from path), `profileClosed` (true) | `path`, `profile` (objects, override props) | `geometry` (object) |
-| `geo:offset` | `curve` (object), `distance` (0), `miterLimit` (4) | `curve` (object), `distance` (number); both override props | `curve`, `geometry` (objects) |
-| `geo:noise` | `x`, `z` (0 each), `algorithm` (`perlin`), `seed` (0), `frequency` (1), `amplitude` (1), `octaves` (1), `lacunarity` (2), `persistence` (0.5), `axis` (`y`) | Optional `geometry` (object); each prop can also be driven as an input of the same type | `value` (number), `geometry` (object) |
-| `geo:place` | `point` (object), `orient` (`full`) | `geometry` (object, required), `point` (object, overrides prop) | `geometry` (object) |
-| `geo:resample` | `curve` (object), exactly one of `length` or `count` (number), `loop` (boolean), `phase` (number) | `curve` (object), `phase` (number), override props | `geometry` (object), `points` (object) |
-| `geo:point-tint` | `points`, `baseColor` (objects), `radius` (number) | `geometry`, `points` (objects), `radius` (number); inputs override props | `geometry` (object) |
-| `geo:jitter` | `seed` (safe integer, required), `points` (object), `x`, `y`, `z`, `along`, `side`, `scale` (0 each) | `points` (object), each number prop as an input of the same name; all override props | `points`, `geometry` (objects) |
-| `geo:attribute-random` | `seed` (safe integer, required), `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
-| `geo:attribute-set` | `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
-| `geo:point-filter` | `points`, `obstacle` (objects), `clearance` (0), `overlapRadius` (0) | `points`, `obstacle` (objects, override props) | `points` (object) |
-| `geo:gable` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
-| `geo:hip` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
-| `geo:baywindow` | `width` (2), `depth` (0.5), `height` (1.5), `angle` (45°) | — | `geometry` (object) |
+| `box` | `width`, `height`, `depth` (1 each) | — | `geometry` (object) |
+| `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
+| `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
+| `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`) | `points` (object, overrides prop), `geometry` (object, required) | `geometry` (object) |
+| `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
+| `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
+| `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
+| `extrude` | `footprint` (object), `height` (1), `base` (0), `roof` (string) | `footprint` (object), `base` (override props) | `geometry` (object) |
+| `stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
+| `lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
+| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
+| `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1) | — | `geometry` (object) |
+| `flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
+| `fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
+| `plantStamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
+| `plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
+| `lawn`, `hedge`, `plantBed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `plantBed` also `points` |
+| `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
+| `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (14), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
+| `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
+| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
+| `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
+| `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
+| `road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
+| `curb`, `sidewalk` | Lengths and colours, each with a value of its own; `curb` has `paint` (string), `sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `sidewalk` also `trees` |
+| `roadLine`, `roadMarking`, `utilityCover`, `roadPatch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `utilityCover` and `roadPatch` take a `definition` (object); `roadLine` has `path` (object), `roadMarking` has `text` (string). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
+| `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litterBin`, `hydrant`, `bikeRack`, `planter`, `parkingMeter`, `streetSign`, `mailbox`, `treeGrate`, `busShelter`, `utilityPole`, `trafficCone`, `barrier`, `newsbox` | `kind` (string: the part's first kind) or `definition` (object), the part's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `trafficSignal` has `lit` (`green`); `streetSign` has `text` and `cross`, and `newsbox` `text` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object); `streetLamp` and `trafficSignal` also `lantern` and `points`; `planter` also `points` |
+| `car`, `motorcycle`, `tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `car` and `motorcycle` have their choices (strings: the kind's own); `tram` has `text` (string). From `@constructive-3d/vehicles`; see below. | | `geometry` (object); `car` also `glass` |
+| `bridge` | `kind` (`suspension`; `grand`, `footbridge`) or `definition` (object), `span`, `side`, `width`, `height`, `tower`, `clear`, `lanes`, `lane`, `walk`, `depth`, `leg`, `tiers`, `crossbars`, `cable`, `hanger`, `hangers`, `far` (numbers: the kind's own), `deck` (`girder`; `truss`), `ends` (`blocks`; `open`), `railing` (`bars`; `none`), `color`, `slab`, `road`, `line`, `center`, `paving`, `pier` (colours) | `geometry`, `lamps` (places) |
+| `viaduct` | `kind` (`road`; `rail`, `arches`) or `definition` (object), `length`, `width`, `height`, `piers`, `pier`, `depth`, `lanes`, `lane`, `tracks`, `far` (numbers: the kind's own), `form` (`beams`; `arches`), `parapet` (`wall`; `bars`, `none`), `color`, `road`, `line`, `center`, `paving`, `ballast`, `rail`, `sleeper` (colours) | `geometry` |
+| `playground` | `kind` (`neighbourhood`; `pocket`, `adventure`) or `definition` (object), `width`, `depth`, `swings`, `slides`, `climbers`, `pods`, `fence`, `gate`, `seed` (numbers: the kind's own), `surface` (`rubber`; `sand`, `bark`), `floor`, `track`, `podColor`, `color`, `fenceColor` (colours) | `geometry` |
+| `swings` | *input* `swing` (number); `kind` (`pair`; `row`, `tot`) or `definition` (object), `seats`, `height`, `bay`, `swing` (numbers: the kind's own), `seat` (`belt`; `bucket`), `color`, `seatColor`, `chain` (colours) | `geometry` |
+| `slide` | `kind` (`straight`; `wave`, `tot`) or `definition` (object), `height`, `length`, `width`, `bumps` (numbers: the kind's own), `color`, `chute`, `deck` (colours) | `geometry` |
+| `climber` | `kind` (`dome`; `net`, `helix`) or `definition` (object), `radius`, `height`, `bars`, `rings` (numbers: the kind's own), `form` (`dome`; `net`, `helix`), `color`, `net` (colours) | `geometry` |
+| `fountain` | `kind` (`basin`; `tiered`, `square`) or `definition` (object), `radius`, `rim`, `wall`, `tiers`, `jets`, `spray` (numbers: the kind's own), `plan` (`round`; `square`), `color`, `water`, `sprayColor` (colours) | `geometry`, `stone`, `water` |
+| `monument` | `kind` (`statue`; `column`, `obelisk`) or `definition` (object), `height`, `base`, `width`, `steps`, `figure` (numbers: the kind's own), `form` (`block`; `column`, `obelisk`), `pose` (`idle`; `wave`, `look-up`, `stroll`), `color`, `bronze` (colours) | `geometry` |
+| `parkSteps` | `kind` (`flight`; `terrace`, `ramp`) or `definition` (object), `width`, `rise`, `steps`, `tread` (numbers: the kind's own), `sides` (`walls`; `open`, `rails`), `color`, `rail` (colours) | `geometry` |
+| `plaza` | `kind` (`square`; `court`, `terrace`) or `definition` (object), `width`, `depth`, `panel`, `band`, `border`, `raised`, `seed` (numbers: the kind's own), `paving` (`panels`; `checker`, `plain`), `color`, `bandColor`, `borderColor` (colours) | `geometry` |
+| `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
+| `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
+| `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
+| `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
+| `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `window`, `door`, `roof`, `siding`, `cornice`, `wallPanel`, `stairs`, `deck`, `fence`, `portico`, `chimney`, `bracket`, `frieze`, `balustrade`, `column`, `shingles`, `pediment`, `turret`, `storefront` | The parts of a building, from `@constructive-3d/buildings`; see "Buildings" below. | — (`roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
+| `mesh` | `positions` (object, required), `indices`, `uvs`, `normals`, `colors` (objects), `smooth` (boolean) | — | `geometry` (object) |
+| `terraform` | `grid` (object), `edits` (array, defaults to `[]`) | `grid`, `edits` (override props) | `grid` (object) |
+| `heightfield` | `grid` (object) | `grid` (object, overrides prop) | `heightfield`, `geometry` (objects) |
+| `heightSample` | `x`, `z` (0 each) | `heightfield` (object, required), `x`, `z` (override props) | `height` (number) |
+| `drape` | `feature`, `points` (objects), `spacing` (smaller grid spacing), `offset` (0), `footprintRadius` (0) | `heightfield` (object, required), exactly one of `feature` or `points` by wire or prop (objects; wires override props) | `feature`, `geometry`, `points` (objects) |
+| `projectionMap` | `drawing`, `plane` (objects), `spacing` (see below), `offset` (0) | exactly one of `heightfield` or `target` (objects), `drawing` (object, overrides prop) | `feature`, `geometry` (objects) |
+| `project` | `plane` (object, required), `drawing` (object), `spacing` (optional), `offset` (0) | `target` (object, required), `drawing` (object, overrides prop) | `feature`, `geometry` (objects) |
+| `sweep` | `path`, `profile` (objects), `closed` (inferred from path), `profileClosed` (true) | `path`, `profile` (objects, override props) | `geometry` (object) |
+| `offset` | `curve` (object), `distance` (0), `miterLimit` (4) | `curve` (object), `distance` (number); both override props | `curve`, `geometry` (objects) |
+| `noise` | `x`, `z` (0 each), `algorithm` (`perlin`), `seed` (0), `frequency` (1), `amplitude` (1), `octaves` (1), `lacunarity` (2), `persistence` (0.5), `axis` (`y`) | Optional `geometry` (object); each prop can also be driven as an input of the same type | `value` (number), `geometry` (object) |
+| `place` | `point` (object), `orient` (`full`) | `geometry` (object, required), `point` (object, overrides prop) | `geometry` (object) |
+| `resample` | `curve` (object), exactly one of `length` or `count` (number), `loop` (boolean), `phase` (number) | `curve` (object), `phase` (number), override props | `geometry` (object), `points` (object) |
+| `pointTint` | `points`, `baseColor` (objects), `radius` (number) | `geometry`, `points` (objects), `radius` (number); inputs override props | `geometry` (object) |
+| `jitter` | `seed` (safe integer, required), `points` (object), `x`, `y`, `z`, `along`, `side`, `scale` (0 each) | `points` (object), each number prop as an input of the same name; all override props | `points`, `geometry` (objects) |
+| `attributeRandom` | `seed` (safe integer, required), `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
+| `attributeSet` | `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
+| `pointFilter` | `points`, `obstacle` (objects), `clearance` (0), `overlapRadius` (0) | `points`, `obstacle` (objects, override props) | `points` (object) |
+| `gable` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
+| `hip` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
+| `baywindow` | `width` (2), `depth` (0.5), `height` (1.5), `angle` (45°) | — | `geometry` (object) |
 
 Geometry outputs are immutable descriptors: primitives carry `primitive`
 and `args`, transforms wrap a descriptor with `translate`, optional
 `rotate`, and `scale` vectors, and merges group descriptors in input order.
 Transforms use `T · R · S`, with `rotate` in degrees in XYZ Euler order
 (`R = Rx · Ry · Rz`), unlike the receiving object's `Rz · Ry · Rx`.
-The typed `geo:box` (1 metre on each side) and `geo:sphere` (radius 1 metre)
+The typed `box` (1 metre on each side) and `sphere` (radius 1 metre)
 also differ from the 10-metre corner-origin `add cube` and radius-10
 `add sphere` object shorthands. Use
 `connect /geo/NAME/geometry /obj/NAME/geometry` to instance a descriptor
@@ -1556,7 +1640,7 @@ on an empty `add geo` object. The graph stays in `/geo` and is visible
 in `snapshot.contexts.geo`; the receiving object's snapshot carries the
 descriptor as `proceduralGeometry` and its own object transforms.
 
-`geo:merge` accepts a geometry array on `items`, including nested arrays.
+`merge` accepts a geometry array on `items`, including nested arrays.
 It flattens the arrays in list order after any connected `a` and `b`
 inputs. Empty arrays contribute no geometry.
 
@@ -1565,14 +1649,14 @@ inputs. Empty arrays contribute no geometry.
 - **Move objects together:** `add null`, `name Group`, then
   `parent Child Group` for each child. Child objects keep their own
   material and local transform.
-- **Group geometry for one receiver:** `add /geo/group geo:merge`, then
+- **Group geometry for one receiver:** `add /geo/group merge`, then
   `connect /geo/first/geometry /geo/group/a` and
   `connect /geo/second/geometry /geo/group/b`. Wire `/geo/group/geometry`
   to an `add geo` receiver as above.
 - **Reuse geometry with independent placement and materials:** wire the
   same `/geo/NAME/geometry` output to the `geometry` port on each of
   several `add geo` objects. The producer is shared, not duplicated.
-- **Draw a mesh at many points:** use [`geo:copy`](#copy-to-points) with
+- **Draw a mesh at many points:** use [`copy`](#copy-to-points) with
   `set instances on`, connect the source geometry and supply points, then
   connect the result to an `add geo` object.
 
@@ -1603,10 +1687,10 @@ camera is at the distance for, and a mesh drawn by several groups once.
 Other renderers and exporters do not, so a node gives them only when
 asked.
 
-`geo:difference` removes one or more closed, consistently outward-wound
-solids from one base solid. For multiple cutters, wire a `geo:merge` (which
+`difference` removes one or more closed, consistently outward-wound
+solids from one base solid. For multiple cutters, wire a `merge` (which
 can contain nested merges) to `cutters`. Each solid uses the geometry
-node's local coordinates, including any upstream `geo:transform`; for
+node's local coordinates, including any upstream `transform`; for
 example, use a rotated box for a window opening and make it deeper than
 the wall. Only the result needs an `/obj` consumer, so the cutters are not
 rendered. The snapshot contains `{ kind: 'difference', base, cutters }`;
@@ -1617,7 +1701,7 @@ See [the window cutout scene](examples/window-cutouts.c3d).
 
 #### Facade openings
 
-`geo:openings` places rectangular openings on the vertical facets of one
+`openings` places rectangular openings on the vertical facets of one
 closed `base` solid in the geometry node's local coordinates. A facet is
 a connected coplanar patch of triangles with an approximately horizontal
 outward normal. The layout uses the bottom of the base as the floor datum,
@@ -1625,7 +1709,7 @@ centers as many columns as fit within each facet's horizontal margins,
 and skips rectangles that would extend outside a facet. It does not use
 randomness.
 
-`geo:stack` can supply the base, including setback storeys. Openings
+`stack` can supply the base, including setback storeys. Openings
 cap the underside of the stack for subtraction and use the receiving
 object's material for the resulting mesh; the stack's separate slab
 lines are not part of that mesh.
@@ -1647,7 +1731,7 @@ along the facet normal. For a solid building mass this can reach another
 facade; set a depth to stop inside the mass. `inset` mode uses the same
 CSG subtraction with a shallow default depth of 0.15; it does not add
 separate panes. The optional `cutters` input takes one solid or a
-`geo:merge` of placed solids, exactly like `geo:difference`; these are
+`merge` of placed solids, exactly like `difference`; these are
 combined with automatic cutters without changing their dimensions. Only
 connect the output to an `/obj` to keep both the wall operand and the
 cutters out of the rendered scene. The snapshot descriptor has
@@ -1660,7 +1744,7 @@ Lengths must be positive, except `sill`, `margin` and
 
 #### Footprints, extruded and explicit meshes
 
-`geo:footprint` generates a rectangle (`plan rect`) or an L (`plan L`) in
+`footprint` generates a rectangle (`plan rect`) or an L (`plan L`) in
 the horizontal plane. The lower corner is at `[0, 0]` in XZ, and the overall
 dimensions extend along +X by `width` and +Z by `depth`, in scene metres.
 For an L, the +X/+Z corner is removed: `wingWidth` is the remaining width
@@ -1672,12 +1756,12 @@ Unsupported plans and non-positive or non-finite dimensions fail with
 
 The `footprint` output is an implicitly closed ring of `[x, z]` points,
 without a duplicated endpoint. Connect it directly to the `footprint`
-input of `geo:extrude` or `geo:stack`. As with a polygon from `geo:lsystem`,
+input of `extrude` or `stack`. As with a polygon from `lsystem`,
 the outline is a curve with its first vertex repeated at the end; it is
 available on `geometry` as `{ primitive: 'curve', vertices }` at Y=0.
 See the [footprint example](examples/footprint.c3d).
 
-`geo:extrude` requires a footprint from either its prop or input. It turns at least three `[x, z]` points (scene
+`extrude` requires a footprint from either its prop or input. It turns at least three `[x, z]` points (scene
 metres in the horizontal plane, so `z` is −north) into
 `{ primitive: 'extrude', footprint, height, base, roof? }` (the footprint must
 be a simple polygon that encloses an area): walls from `base` up `height`
@@ -1689,7 +1773,7 @@ window columns and bricks never break at a corner), and roofs with
 `u = x / 4`, `v = −z / 4`. The bottom cap uses the wall material and
 the same planar UV projection as the roof. `roof` names a texture asset for the roof only
 (for example `builtin:concrete`); without it the roof uses the object's
-texture. `geo:mesh` carries arbitrary triangles as flat arrays: `positions`
+texture. `mesh` carries arbitrary triangles as flat arrays: `positions`
 (x, y, z per vertex), optional `indices` (vertex triples; else consecutive
 triples, so the vertex count must be a multiple of 3), optional `uvs` (one
 u, v per vertex) and optional `normals` (one x, y, z per vertex), as
@@ -1708,7 +1792,7 @@ any base color texture.
 
 #### Point-cloud tint
 
-`geo:point-tint` writes vertex colors to a `mesh` geometry input
+`pointTint` writes vertex colors to a `mesh` geometry input
 without changing its topology or other fields. Feed `points` by prop
 or input in the formats accepted by the point attribute nodes. Each
 sample needs a linear RGB `color` in [0, 1] as a field or attribute.
@@ -1720,9 +1804,9 @@ is filled by `baseColor` (linear RGB, default white). An empty cloud
 yields `baseColor` at every vertex. Invalid inputs fail with
 `invalid-point-tint`.
 
-`geo:stack` extrudes a single simple footprint into a tower. Supply the
-same `[x, z]` ring as for `geo:extrude` as a prop or via the `footprint`
-input (for example, from `geo:footprint.footprint` or `geo:lsystem.footprint`). Give `storeys` as a
+`stack` extrudes a single simple footprint into a tower. Supply the
+same `[x, z]` ring as for `extrude` as a prop or via the `footprint`
+input (for example, from `footprint.footprint` or `lsystem.footprint`). Give `storeys` as a
 nonempty JSON array ordered from bottom to top:
 `set storeys [{"height":4},{"height":3,"inset":1,"material":"builtin:brick"}]`.
 Each `height` is positive; `inset` is a non-negative distance in metres
@@ -1733,8 +1817,8 @@ asset for that storey's walls and any ledge at its top, otherwise the
 object's texture is used. The first storey starts at `base`; interior floor
 boundaries have slab lines and any setbacks are covered by horizontal
 ledges, without hidden caps between floors. The top cap uses `roof` or the
-object's texture, as with `geo:extrude`. Walls and flat surfaces use the same
-UV conventions as `geo:extrude`.
+object's texture, as with `extrude`. Walls and flat surfaces use the same
+UV conventions as `extrude`.
 
 The immutable output is `{ primitive: 'stack', storeys, roof? }`. Each output
 storey carries `{ footprint, height, base, material? }` with its resolved
@@ -1742,7 +1826,7 @@ ring and elevation. See [the stack example](examples/stack.c3d).
 
 #### Copy to points
 
-`geo:copy` places one `geometry` input at every point and merges the
+`copy` places one `geometry` input at every point and merges the
 copies. It takes `points` as a JSON array, or as an object with a `points`
 or `samples` array. Each item is a finite `[x, y, z]` or a sample with
 `position: [x, y, z]` and optional XYZ vectors `tangent`, `side`, `normal`
@@ -1766,14 +1850,14 @@ receiving object.
   translates in every mode; scaling is applied when specified on a sample.
 
 It is a shortcut for the FBP pattern `core:forEach(items = points)` whose
-subnet runs `geo:place` on the shared `geometry` and the `item`, followed
-by `geo:merge` over the collected list, and returns the same value.
+subnet runs `place` on the shared `geometry` and the `item`, followed
+by `merge` over the collected list, and returns the same value.
 To vary the copies per point (a building whose floors come from a point
 attribute, a seeded size), write that pattern out: put the template's
 nodes inside `core:forEach`, read point fields through promoted
 `core:graphProp` parameters (direct field, then `attributes`, then the
 default) and the per-item `seed` graph input, then end the subnet in
-`geo:place` and merge its output.
+`place` and merge its output.
 
 The result is `{kind: "merge", geometries: [...]}`, with one transform per
 point in input order. Empty points produce an empty `geometries` array.
@@ -1792,9 +1876,9 @@ its position. Any other geometry is an `invalid-copy` error, as is an
 ```text
 add geo
 name posts
-add /geo/post geo:box
+add /geo/post box
 set height 3
-add /geo/posts geo:copy
+add /geo/posts copy
 set points [[0,0,0],[5,0,0],[10,0,0]]
 set instances on
 connect /geo/post/geometry /geo/posts/geometry
@@ -1807,24 +1891,24 @@ copies along a curve with per-point scale.
 
 #### Placing geometry at a point
 
-`geo:place` transforms one `geometry` descriptor by the frame of one
-point. The point is a prop or input in the form `geo:copy` accepts for
+`place` transforms one `geometry` descriptor by the frame of one
+point. The point is a prop or input in the form `copy` accepts for
 each of its points: a finite `[x, y, z]`, or a sample with `position` and
 optional `tangent`, `side`, `normal`, `up` and `scale`. `orient` takes
 the same `full`, `horizontal` and `none` modes and applies the same
-frame and scale rules as `geo:copy`, with the same errors.
+frame and scale rules as `copy`, with the same errors.
 
 The immutable output is one `{ kind: 'transform', geometry, translate,
-scale, rotate? }`, the same entry `geo:copy` emits for that point, so
-`geo:place` at each point followed by a merge reproduces `geo:copy`.
+scale, rotate? }`, the same entry `copy` emits for that point, so
+`place` at each point followed by a merge reproduces `copy`.
 Inside `core:forEach`, wire the `item` graph input to `point`. This example stands a box at one sample with its local +X along +Z:
 
 ```text
 add geo
 name post
-add /geo/box geo:box
+add /geo/box box
 set height 3
-add /geo/post geo:place
+add /geo/post place
 set point {"position":[4,0,2],"tangent":[0,0,1]}
 connect /geo/box/geometry /geo/post/geometry
 connect /geo/post/geometry /obj/post/geometry
@@ -1832,7 +1916,7 @@ connect /geo/post/geometry /obj/post/geometry
 
 #### L-systems
 
-`geo:lsystem` rewrites its axiom in parallel: each generation replaces
+`lsystem` rewrites its axiom in parallel: each generation replaces
 symbols from left to right, and replacements are not rewritten until the
 next generation. A rule is `A = replacement`; its predecessor is one
 case-sensitive ASCII letter. An empty replacement deletes the symbol. If
@@ -1880,7 +1964,7 @@ ends the current polyline. Each polyline and polygon outline is a
 `geometry` merges these descriptors for instancing. `footprint` supplies
 the first horizontal polygon with nonzero area as open `[x, z]` pairs
 (no repeated endpoint), or an empty array if there is none. Wire it to
-`geo:extrude.footprint` for walls and a roof.
+`extrude.footprint` for walls and a roof.
 
 Generations must be integers from 0 (trace the axiom directly) to 16.
 The axiom and combined rules each have a 100,000-character limit, every
@@ -1903,22 +1987,22 @@ a shoot of many short steps hangs under its own weight; a negative
 point on the `points` output is `{ position, tangent, up, symbol, value,
 radius }`: the turtle's position, heading and up, the letter, its
 first argument if it has one (and `values`, all of them, when it has
-more than one), and the radius there. This is what `geo:copy`
-and `geo:stamp` take as points, so a mark is somewhere to put a leaf.
+more than one), and the radius there. This is what `copy`
+and `plantStamp` take as points, so a mark is somewhere to put a leaf.
 
 See [the L-system example](examples/lsystem.c3d) for a Koch curve and
 a three-facet bay footprint wired into an extrusion.
 
 #### Plants
 
-The nodes of this section (`geo:tube`, `geo:leaf`, `geo:flower`,
-`geo:fruit`, `geo:stamp` and `geo:plant`) are not built into
+The nodes of this section (`branchTube`, `leaf`, `flower`,
+`fruit`, `plantStamp` and `plant`) are not built into
 `@constructive-3d/core`. They come from the package `@constructive-3d/plants`, which a host
 installs through the context registry (§7):
 `compileScene(source, { contexts: plants() })`. The Constructive3D command line
 and the Blender exporter install them for every scene. A scene that uses
 one where they are not installed is rejected as naming an unknown node
-type. `geo:lsystem`, with its marks, radii and `points` output, is built
+type. `lsystem`, with its marks, radii and `points` output, is built
 in.
 
 Every kind and part is shown, with its numbers and choices, in
@@ -1940,12 +2024,12 @@ triangles, as drawn and as stored.
 
 A plant is three things: a skeleton (an L-system), stems (tubes round
 the skeleton's lines), and leaves (a shape made at each of the
-skeleton's marks). Each is a node, and `geo:plant` is the three of them
+skeleton's marks). Each is a node, and `plant` is the three of them
 behind a few numbers. The result is grown when the scene is evaluated,
 so a scene holds the recipe and not the triangles.
 
-`geo:tube` wraps a tube with `sides` sides round each curve of `paths`
-(one curve, a list, or a merge of them, such as `geo:lsystem.polylines`).
+`branchTube` wraps a tube with `sides` sides round each curve of `paths`
+(one curve, a list, or a merge of them, such as `lsystem.polylines`).
 A curve with `radii` is drawn at those radii times `radius`; one without
 is drawn at `radius`. The far end of each tube is closed. `bark` (0 to 1)
 cuts furrows that deep, as a share of the radius; `ridges` is how many
@@ -1974,7 +2058,7 @@ its proportions as the stem narrows. `pattern` is one of:
 
 `bark` sets how dark and wide the cracks are. `seed` changes the image.
 
-`geo:leaf` makes one leaf as a mesh with a colour at every corner. It
+`leaf` makes one leaf as a mesh with a colour at every corner. It
 grows from the origin along +X, lies across Z, and bends toward −Y.
 `length` and `width` are in scene units. `arch` is how far it bends over
 by its tip and `twist` how far it turns about its midrib, in degrees.
@@ -2021,46 +2105,46 @@ one image.
 - `veinColor` is the veins' colour (default: `ribColor`, or a paler
   shade of `color`).
 
-`geo:flower` makes a flower at the end of a stem that runs along +X:
+`flower` makes a flower at the end of a stem that runs along +X:
 `petals` petals in each of `layers` rings round a centre of radius
 `center`. `open` is how far the petals lean away from the stem's line
 (90° is flat), and `curl` bends them back. A petal is a leaf, so `shape`,
 `fold` and the colours mean what they do there; `centerColor` is the
 middle.
 
-`geo:fruit` makes a rounded fruit `size` across and `length` times as
+`fruit` makes a rounded fruit `size` across and `length` times as
 long, hanging from the origin toward −Y on a stalk `stalk` long. `color`
 runs to `tipColor` at its lower end.
 
-`geo:stamp` makes a node of `type` at every point and moves it there, as
-`geo:copy` moves a finished geometry. The difference is that each point
+`plantStamp` makes a node of `type` at every point and moves it there, as
+`copy` moves a finished geometry. The difference is that each point
 can set the node's parameters. `props` are the parameters every copy
 shares. `bind` maps a parameter to a field of the point, read from the
 point itself and then from its `attributes`: `{"length": "value"}`, or
 `{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`. Points
 that give the same values share one copy. When the node gives meshes the
 result is one mesh, so a thousand leaves are one object to draw. `orient`
-is as for `geo:copy`. A stamp cannot stamp `geo:stamp` or `geo:plant`.
+is as for `copy`. A stamp cannot stamp `plantStamp` or `plant`.
 
 ```
-add /geo/shoots geo:lsystem
+add /geo/shoots lsystem
 set axiom "^(90)!(0.06)A(6)"
 set rules ["A(n) ? n > 0 = F(0.45)!(n*0.008)[+(48)F(0.3)K(n)]/(137.5)A(n-1)"]
 set generations 7
 set marks K
 set seed 1
-add /geo/wood geo:tube
+add /geo/wood branchTube
 connect /geo/shoots/polylines /geo/wood/paths
-add /geo/foliage geo:stamp
-set type geo:leaf
+add /geo/foliage plantStamp
+set type leaf
 set bind {"length": {"from": "value", "scale": 0.16, "offset": 0.3}}
 connect /geo/shoots/points /geo/foliage/points
 ```
 
-`geo:plant` grows a whole plant from a definition:
+`plant` grows a whole plant from a definition:
 
 ```
-add /geo/oak geo:plant
+add /geo/oak plant
 set kind tree
 set height 9
 set spread 8
@@ -2084,9 +2168,9 @@ A definition is an object:
 | --- | --- |
 | `params` | The numbers that can be set: `{"height": {"default": 6, "min": 0.5, "max": 40}}`, or just a number. |
 | `derive` | Numbers worked out from the parameters, in order: `{"leaf": "clamp(height*0.05, 0.03, 0.5)"}`. |
-| `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `geo:lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
+| `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
 | `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems; `flare` widens the first stem where it meets the ground. `exponent`, `base` and `tip` set the widths by one law (below). |
-| `leaves` | One entry per marked letter, holding `geo:leaf`'s parameters. |
+| `leaves` | One entry per marked letter, holding `leaf`'s parameters. |
 | `fit` | `true` (the default) stretches the skeleton to stand `height` tall and `spread` wide when the definition has both parameters. |
 
 Numbers in `derive`, `skeleton`, `stems` and a leaf entry can be given as
@@ -2103,11 +2187,11 @@ varies length by up to a quarter either way, and `twist` takes degrees.
 their stem has rolled.
 
 A leaf entry with a `type` puts that node at each mark in place of a
-leaf: `geo:flower`, `geo:fruit`, or any geometry node that gives
-coloured meshes, another `geo:plant` included. Its numbers can be
+leaf: `flower`, `fruit`, or any geometry node that gives
+coloured meshes, another `plant` included. Its numbers can be
 arithmetic too, and a mark's argument scales it. Fruit hangs straight
 down; `droop` turns that on or off for any type. A frond or a flower is then a plant of its own, with its own
-skeleton and leaves. `bind` works as on `geo:stamp`, with `index` (the
+skeleton and leaves. `bind` works as on `plantStamp`, with `index` (the
 mark's number) as one more field, so `{"seed": "index"}` makes every
 frond different.
 
@@ -2179,13 +2263,13 @@ from images, and [the plants example](examples/plants.c3d): the built-in kinds, 
 fern defined in the scene whose fronds are plants, the same pieces
 wired by hand, and a row with bark, hanging withes, blossom and fruit.
 
-**Planting that covers ground.** `geo:lawn`, `geo:hedge` and `geo:bed`,
+**Planting that covers ground.** `lawn`, `hedge` and `plantBed`,
 also from `@constructive-3d/plants`, are each one node. What repeats in them is
 made a few times and is an `instances` value, drawn at every place it
 stands. Each kind is pictured, with what it sets, in
 [the catalogue](plants/README.md#planting-that-covers-ground).
 
-    add /geo/lawn geo:lawn
+    add /geo/lawn lawn
     set kind meadow
     set width 12
     set depth 8
@@ -2202,9 +2286,9 @@ corners `[x, z]` given either way round, which must not cross itself.
 
 | Node | Its kinds | Its settings |
 | --- | --- | --- |
-| `geo:lawn` | `lawn`, `rough`, `meadow`, `dry`, `clover` | `height` of the grass, `density` (tufts to a square unit), `blades` in a tuft, `stripes` (the width of a mown stripe, on a rectangle), `flowers` to a square unit, `far` (60). Colours `color`, `tipColor`, `ground`, `flowerColor`. |
-| `geo:hedge` | `box`, `low`, `round`, `tall`, `loose` | `length` (6) along x, or `path`, a list of 2 to 512 places `[x, z]`; `height`, `width`, `round` (0 to 1: how far its top is rounded), `bumps` (how far it swells and dips, as a share of its width), `leaf` (the length of a leaf), `leaves` (sprays to a square unit of its surface), `far` (40). Colours `color`, `tipColor`. |
-| `geo:bed` | `border`, `roses`, `shade`, `dry`, `flowers` | `spacing` of its plants, `edge` (the height of its edging; 0: none), `sorts` (2: how many different plants of each kind are grown), `plants`, `detail` (`mesh` or `image`, for every plant), `far` (0). Colours `soil`, `edgeColor`. |
+| `lawn` | `lawn`, `rough`, `meadow`, `dry`, `clover` | `height` of the grass, `density` (tufts to a square unit), `blades` in a tuft, `stripes` (the width of a mown stripe, on a rectangle), `flowers` to a square unit, `far` (60). Colours `color`, `tipColor`, `ground`, `flowerColor`. |
+| `hedge` | `box`, `low`, `round`, `tall`, `loose` | `length` (6) along x, or `path`, a list of 2 to 512 places `[x, z]`; `height`, `width`, `round` (0 to 1: how far its top is rounded), `bumps` (how far it swells and dips, as a share of its width), `leaf` (the length of a leaf), `leaves` (sprays to a square unit of its surface), `far` (40). Colours `color`, `tipColor`. |
+| `plantBed` | `border`, `roses`, `shade`, `dry`, `flowers` | `spacing` of its plants, `edge` (the height of its edging; 0: none), `sorts` (2: how many different plants of each kind are grown), `plants`, `detail` (`mesh` or `image`, for every plant), `far` (0). Colours `soil`, `edgeColor`. |
 
 A lawn's geometry is its ground, a sheet at y = 0.012 so that it can lie
 on other ground, and up to four tufts and two flowers, each an
@@ -2220,7 +2304,7 @@ sprays of leaves, each an `instances` value set on the body's surface.
 
 A bed's `plants` is a list, each a kind of plant by name or
 `{ "kind", "share", "props" }`: `share` (1) is how much of the bed is
-that plant's, and `props` are settings of its `geo:plant`. Each plant
+that plant's, and `props` are settings of its `plant`. Each plant
 is grown `sorts` times, with seeds that follow from `seed`, and each
 mesh of each is an `instances` value. A bed of more than 5,000 plants
 is an error. It also gives `points`, a `{ "points": [...] }` of
@@ -2235,7 +2319,7 @@ names the node and the setting.
 
 #### Patterns
 
-The pattern node (`geo:pattern`) is not built into `@constructive-3d/core`: the
+The pattern node (`surfacePattern`) is not built into `@constructive-3d/core`: the
 `@constructive-3d/patterns` package installs it, and `constructive-3d` commands install it
 for every scene. Every kind it knows is pictured, with its numbers,
 colours and definition, in [the catalogue](patterns/README.md).
@@ -2246,11 +2330,11 @@ height, its roughness and how solid it is. The node bakes a pattern to
 images. The same definition, seed and resolution give the same bytes on
 every machine, so every renderer draws the same surface.
 
-    add /geo/wall geo:box
+    add /geo/wall box
     set width 6
     set height 3
     set depth 0.3
-    add /geo/brick geo:pattern
+    add /geo/brick surfacePattern
     set kind brick
     connect /geo/wall/geometry /geo/brick/geometry
     add geo
@@ -2323,12 +2407,12 @@ makes the images with no scene.
 
 #### Clouds
 
-`geo:clouds`, also from `@constructive-3d/patterns`, is a layer of cloud. A kind
+`clouds`, also from `@constructive-3d/patterns`, is a layer of cloud. A kind
 of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 
-    add /geo/sky geo:clouds
+    add /geo/sky clouds
     set kind cumulus
     set coverage 0.5
     add geo
@@ -2346,7 +2430,7 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
 | `opacity` (1) | From 0 to 1: multiplies how solid the cloud is. |
 | `horizon` | From 0 to 1: how much of the layer holds to the horizon. Left out (or −1), the kind's own: 1 for stratus and overcast, 0 for the rest and for a definition. |
-| `seed` (0), `resolution` (256), `params`, `colors` | As for `geo:pattern`. A kind's colours are `lit` and `base`. |
+| `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`. A kind's colours are `lit` and `base`. |
 
 Its outputs are `image` and `geometry`. The geometry is a mesh of 24 by
 24 squares at `height`, finer toward the middle, with `uvs` that lay one
@@ -2389,7 +2473,7 @@ and sky to suit.
 #### Skies
 
 A sky by name is a scene file that sets the weather: `world` lines for
-the sun, the light of the sky and the haze, then a `geo:clouds` node and
+the sun, the light of the sky and the haze, then a `clouds` node and
 an object for each layer of cloud. A scene includes it:
 
     world origin 37.7749 -122.4194 10
@@ -2405,7 +2489,7 @@ A sky is `{ about, sun, light, haze, clouds }`: `sun` and `light` (1
 each) are written as `world sun intensity` and `world sky intensity`;
 `haze`, `{ density, height, color }`, as the three `world haze` lines,
 with density 0 where there is none; and each of `clouds`, a kind and any
-of `geo:clouds`' settings, as a node `/geo/sky-NAME` on an object
+of `clouds`' settings, as a node `/geo/sky-NAME` on an object
 `/obj/sky-NAME` (`-1`, `-2`, lowest first, where there are several).
 Every file also writes `world sky on`, `world sky lighting on` and
 `world sun on`, so a sky is the whole weather whatever came before it.
@@ -2420,10 +2504,10 @@ settings are last-one-wins, lines after the include change a sky.
 
 #### Water
 
-`geo:water`, also from `@constructive-3d/patterns`, is a surface of water. Every
+`water`, also from `@constructive-3d/patterns`, is a surface of water. Every
 kind is pictured in [the catalogue](patterns/README.md#water).
 
-    add /geo/bay geo:water
+    add /geo/bay water
     set kind harbour
     set width 200
     set depth 120
@@ -2439,7 +2523,7 @@ kind is pictured in [the catalogue](patterns/README.md#water).
 | `calm` (1) | Multiplies the height of every wave, from 0 (level) to 10. |
 | `wind` (0) | Degrees added to the bearing of every wave and of the flow. |
 | `cuts` (64) | The surface is cut into this many squares along its longer side, from 1 to 256, and in proportion along the other. |
-| `seed` (0), `resolution` (256), `params`, `colors` | As for `geo:pattern`, for the water's surface. A kind's colours are `deep` and `shallow`. |
+| `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`, for the water's surface. A kind's colours are `deep` and `shallow`. |
 
 A definition is an object: `surface`, required, a pattern (its colour is
 the water's, its `height` its ripples, and its `roughness` how sharply
@@ -2482,7 +2566,7 @@ that says what it is. A package's built-in definitions are its
 its first kind. [Digital assets](assets.md) is the guide to them.
 
 For a vehicle, a person and each thing that stands in a street (the
-nodes whose rows above say `definition`, other than `geo:street`), a
+nodes whose rows above say `definition`, other than `street`), a
 kind is numbers, choices, colours and words, and every one of them is a
 setting of the node by the same name. A `definition` is a kind written
 in the scene, laid over a built-in one:
@@ -2498,13 +2582,13 @@ in the scene, laid over a built-in one:
 What is used for each setting is, in order: the setting of the node,
 the definition's, the kind's. So these three give the same mesh:
 
-    add /geo/a geo:car
+    add /geo/a car
     set kind sedan
     set length 5.2
     set top sign
-    add /geo/b geo:car
+    add /geo/b car
     set definition {"from": "sedan", "numbers": {"length": 5.2}, "choices": {"top": "sign"}}
-    add /geo/c geo:car
+    add /geo/c car
     set kind sedan
     set definition {"numbers": {"length": 5.2}}
     set top sign
@@ -2516,16 +2600,16 @@ the node's own code (`invalid-street`, `invalid-vehicle`, `invalid-structure`, `
 its range, a colour that is not a colour and a choice there is none of
 are errors as they are when set on the node.
 
-`geo:road`, `geo:line` and `geo:marking` take no such definition: a
+`road`, `roadLine` and `roadMarking` take no such definition: a
 road's kinds are sections of lanes, written with `section`, and a line's
-and a marking's are shapes. `geo:street`, `geo:building`, `geo:plant`,
-`geo:pattern`, `geo:clouds` and `geo:water` have definitions of their
+and a marking's are shapes. `street`, `building`, `plant`,
+`surfacePattern`, `clouds` and `water` have definitions of their
 own shape, each described in its section below.
 
 A host adds kinds of its own by name. For the nodes above they are
 definitions by node type and name, each then a `kind` like any other,
 with a `definition` in a scene laid over it in turn:
-`assets(contexts, { kinds: { 'geo:car': { patrol: { from: 'sedan' } } } })`,
+`assets(contexts, { kinds: { 'c3d::car': { patrol: { from: 'sedan' } } } })`,
 or `vehicles(contexts, { kinds })`, `people(contexts, { kinds })` and
 `streets(contexts, { parts })` for one package. A name a node already
 has, a `from` there is no kind of, and a node type that takes none are
@@ -2542,7 +2626,7 @@ is a stored model; each is built from its numbers. `constructive-3d` commands
 install the package. Every part and every kind is pictured, with its
 numbers, in [the catalogue](streets/README.md).
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     set length 90
     add geo
@@ -2558,7 +2642,7 @@ of its road at z = 0 and the road's surface at y = 0.
 | `definition` | A street written in the scene, as below, used instead of `kind`. |
 | `length` (60) | From 2 to 5000. |
 | `trees` (−1) | How far apart its tree pits are. 0: none. −1: as the kind has them. |
-| `road`, `walk` | Settings of `geo:road` and `geo:sidewalk`, laid over the kind's own. A `road` that has a `kind` or a `section` takes the place of the kind's lanes and width. |
+| `road`, `walk` | Settings of `road` and `sidewalk`, laid over the kind's own. A `road` that has a `kind` or a `section` takes the place of the kind's lanes and width. |
 | `furniture` | A list, used in place of the kind's. |
 | `cars` | The share of the spaces along its curbs that have a car in them, from 0 to 1. Left out: as the kind has it. |
 | `traffic` | How busy its lanes are, from 0 (empty) to 1. Left out: as the kind has it. |
@@ -2568,16 +2652,16 @@ of its road at z = 0 and the road's surface at y = 0.
 The sidewalks stand at the edges of the road, however wide its lanes make
 it.
 
-A definition is an object: `road`, settings for a `geo:road`; `walk`,
-settings for the `geo:sidewalk` on each side (left out: none, and what
+A definition is an object: `road`, settings for a `road`; `walk`,
+settings for the `sidewalk` on each side (left out: none, and what
 stands along the street stands on the ground); `median`, the width of an
 island down the middle of a road longer than 20; `grates`, `true` for a
-`geo:tree-grate` in every pit; `cars`, `traffic` and `people`, as the
+`treeGrate` in every pit; `cars`, `traffic` and `people`, as the
 settings of those names; `furniture`; and `about`.
 
 **Cars.** The vehicles are nodes of `@constructive-3d/vehicles`, which a street
 parks and drives; a setting of one that is wrong is an `invalid-vehicle`
-error that names the node and the setting. `geo:car` is a vehicle standing on the ground about the
+error that names the node and the setting. `car` is a vehicle standing on the ground about the
 origin, its front toward +x: a hull lofted from tail to nose, a cabin of
 glass, bumpers, a grille, lamps, door seams, mirrors and wheels. Its
 kinds are `sedan`, `taxi`, `hatchback`, `suv`, `crossover`, `robotaxi`,
@@ -2616,12 +2700,12 @@ the windows are the `glass` output, a mesh of their own in
 with hands on the wheel (a car with `sensors` has no driver: all are
 passengers). An open car, a van, a cargo van and a car with a `bed`
 seat 2; more than there are seats for fills the seats. `seed` (0) says
-who they are. Each is a `geo:person` of `@constructive-3d/people` in the pose
+who they are. Each is a `person` of `@constructive-3d/people` in the pose
 `sit`, made a little shorter where the roof is low, and part of
 `geometry`. They are made only where they show: in an open car, or
 with `glass clear`.
 
-`geo:motorcycle` is a motorcycle on its two wheels, its front toward
+`motorcycle` is a motorcycle on its two wheels, its front toward
 +x: a `cruiser`, a `chopper` or a `standard`. Its numbers are
 `wheelbase`, `wheel`, `tyre`, `rake`, `seat`, `bars` and `steer`; its
 choices `wheels` and `livery` (`pinstripe`, `none`).
@@ -2638,7 +2722,7 @@ every stretch of street has cars of its own.
 **People.** A street has people on its sidewalks: `people`, from
 0, none, to 1, crowded, or as its kind has them. A street with no
 sidewalk and no cars, a path or a quiet alley, has them on the road
-itself. Each is a `geo:person`
+itself. Each is a `person`
 from `@constructive-3d/people`, standing on the sidewalk clear of its curb; those
 who walk face one way or the other along the street, and those who
 stand face any way. Sixteen different people are made at most, and each
@@ -2663,7 +2747,7 @@ is exactly as it is without it.
 
 **Rails.** A lane of traffic of the kind `tracks` has two rails set in a
 strip of concrete; `cable` has them closer, with the slot of a cable
-between them and a hatch over it now and then. `geo:tram` is a car that
+between them and a hatch over it now and then. `tram` is a car that
 runs on them, its front toward +x: a `cablecar` (open at the front, with
 benches that face the street and a board to stand on; `open` is the
 share of its length that is so), a `streetcar` and a `tram`. Its numbers
@@ -2674,7 +2758,7 @@ lanes and streetcars in its `tracks` lanes, and no other traffic in
 them. In a junction the rails of each way in run on to the middle, to
 meet those of the way in opposite.
 
-**Signs and lettering.** `geo:sign` writes `text` on its plate in
+**Signs and lettering.** `streetSign` writes `text` on its plate in
 strokes: capital letters, figures and hyphens, a `/` starting a new
 line, made narrower where a line is too long for the plate. Its kinds
 are `stop`, `yield`, `round`, `panel`, `name` (two blades, `text` and
@@ -2683,24 +2767,24 @@ large), `oneway` (an arrow toward +x), `warning` and `bus`; each comes
 with words of its own, and `text ""` leaves it blank. `textColor` is the
 colour of the letters.
 
-**At the roadside.** `geo:shelter` is a bus shelter (`glass`, `canopy`,
-`classic`), its back wall on z = 0 and open toward +z. `geo:pole` is a
+**At the roadside.** `busShelter` is a bus shelter (`glass`, `canopy`,
+`classic`), its back wall on z = 0 and open toward +z. `utilityPole` is a
 utility pole (`wood`, `double`, `service`): cross arms with their wires,
 lower cables, a transformer or a street light as its numbers say. Its
 wires run along x and reach half a `span` each way (`ahead` and `back`
 where one way is another length), hanging lowest at the far end by
 `sag`, so that two poles a span apart are joined; with a light it gives
-`lantern` and `points` as a lamp does. `geo:cone` is a `cone`, a `tall`
-one, a `drum` or a `post`; `geo:barrier` a `sawhorse`, a `jersey`
+`lantern` and `points` as a lamp does. `trafficCone` is a `cone`, a `tall`
+one, a `drum` or a `post`; `barrier` a `sawhorse`, a `jersey`
 barrier of concrete, one of plastic filled with `water`, a crowd `rail`
-or a panel of site `fence`, its length along x; `geo:newsbox` a
+or a panel of site `fence`, its length along x; `newsbox` a
 newspaper `box`, a `rack` of them or a `cabinet`, with `text` on each.
 
 Each thing in `furniture` is an object:
 
 | Member | Meaning |
 | --- | --- |
-| `type` | A part's node type, such as `"geo:bench"`. Required. |
+| `type` | A part's node type, such as `"c3d::bench"`. Required. |
 | `props` | The part's settings, as the node takes them. |
 | `every` | How far apart they stand, from 0.5. Required. |
 | `start` (0) | How far along the first one is. |
@@ -2714,7 +2798,7 @@ follow toward +x; the left side is the right side turned half way round
 about the origin. One that would stand in a tree pit is moved along to
 clear it.
 
-A part that is joined to the next of its kind (`geo:pole`, by its wires)
+A part that is joined to the next of its kind (`utilityPole`, by its wires)
 is stood another way: evenly from one end of the street to the other, as
 near `every` apart as divides its length, half a span in from each end,
 and each is told the span. Its wires so run the whole street and stop at
@@ -2739,13 +2823,13 @@ the numbers its kinds are written in; a number left unset is the
 kind's. The kinds and numbers of all of them are data, `streetParts`,
 which the catalogue lists.
 
-`geo:lamp` gives its post as `geometry`, the part that is lit as
+`streetLamp` gives its post as `geometry`, the part that is lit as
 `lantern`, and `points`, one where each light is. Its numbers are
 `height`, `arm`, `arms` (1 to 4 lanterns or arms round the post) and
-`base`. `geo:signal` does the same; `lit` chooses which light is on
+`base`. `trafficSignal` does the same; `lit` chooses which light is on
 (`red`, `amber`, `green`, `none`), and only that one is in `lantern`.
 
-`geo:sidewalk` has its curb's face at z = 0 and its paving toward +z.
+`sidewalk` has its curb's face at z = 0 and its paving toward +z.
 `strip` is the width of a planted strip behind the curb, `pits` how far
 apart tree pits are, and `drives` a list of places along x where a
 driveway crosses: there the curb drops and the paving ramps. It gives
@@ -2760,16 +2844,16 @@ textured. `slab` above 0 is the length of a piece, in place of the
 paving's own, and `joint` from 0 the width of a joint. A walk has at
 most 8,000 pieces: on a longer one they are made larger. `zones` is a
 list of lengths of curb that are painted, each `[from, to, paint]`.
-`geo:curb` takes `paint` for the whole of it: `none`, `red`, `yellow`,
+`curb` takes `paint` for the whole of it: `none`, `red`, `yellow`,
 `white`, `green` or `blue`.
 
-**Roads.** `geo:road` is asphalt along x from curb to curb about z = 0,
+**Roads.** `road` is asphalt along x from curb to curb about z = 0,
 with its paint, and it is a `kind` or a `section`. A section is a list
 of lanes from the left curb (z below 0) to the right. Each lane is a
 string of words: what it is, then in any order its width, its direction
 and its kind.
 
-    add /geo/road geo:road
+    add /geo/road road
     set section ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]
 
 | Lane | As wide as | Kinds (the first unless told) |
@@ -2817,7 +2901,7 @@ far apart manholes are, `drains` the storm drains in each gutter, and
 `wear` from 0 to 1 how much the road is mended, cracked, stained and
 holed; `seed` scatters them otherwise. A road is one mesh.
 
-**Paint, covers and wear, one at a time.** `geo:line` is a line of a
+**Paint, covers and wear, one at a time.** `roadLine` is a line of a
 kind (`lineKinds`: `solid`, `dashed`, `dotted`, `double`,
 `solid-dashed`, `dashed-solid`, `double-dashed`, `wide`) in a `color`
 that is a paint by name or any colour. It runs along x for its
@@ -2825,15 +2909,15 @@ that is a paint by name or any colour. It runs along x for its
 corner it keeps its width, and a path that ends where it began goes all
 the way round. Each stripe of a kind lies so many line-widths to the
 right of the path, which for a path along +x is toward +z.
-`geo:marking` is a sign painted on the road for traffic that travels
+`roadMarking` is a sign painted on the road for traffic that travels
 along +x, `length` from foot to head and `width` across
 (`markingKinds`): `arrow`, `left`, `right`, `left-straight`,
 `straight-right`, `bike`, `bike-lane`, `sharrow`, `diamond`,
 `stop-bar`, `yield`, `zebra`, `ladder`, `lines`, `hatch`, and `word`,
 which writes `text` in strokes, each word on a row of its own with the
 first nearest the reader. It has the letters A to Z, the digits and a
-hyphen; any other is left as a gap. `geo:cover` is iron in the ground:
-`manhole`, `drain`, `utility`, `valve`, `vault`. `geo:patch` is wear:
+hyphen; any other is left as a gap. `utilityCover` is iron in the ground:
+`manhole`, `drain`, `utility`, `valve`, `vault`. `roadPatch` is wear:
 `patch`, `trench`, `crack`, `pothole`, `stain`, each another shape for
 another `seed`. A pothole is drawn on the road and is not a hollow in
 it.
@@ -2842,7 +2926,7 @@ Paint lies above the road in layers, so that no two surfaces share a
 height: wear at 0.004, a lane painted all over at 0.008, lines and
 markings at 0.012, covers at 0.016.
 
-**Where streets meet.** `geo:junction` is the ground where streets meet,
+**Where streets meet.** `junction` is the ground where streets meet,
 about the origin. Its ways in are `east` (toward +x), `west`, `south`
 (toward +z) and `north`: all four for the kind `cross`, east, west and
 south for `tee`, east and south for `bend`, or the ones listed in
@@ -2870,7 +2954,7 @@ z. Each stands on the corner to the right of those who arrive, facing
 them. With `length` 0 the junction is the middle alone, for streets of
 the scene to be brought to.
 
-`geo:grid` is blocks of streets about the origin: `columns` blocks along
+`streetGrid` is blocks of streets about the origin: `columns` blocks along
 x and `rows` along z, the middles of its junctions `width` apart along x
 and `depth` apart along z, with a street of the kind `street` along x and
 `cross` along z between them. `edges open` runs the streets on half a
@@ -2888,15 +2972,15 @@ its front looks, and `lot`, its width and depth. With `fronts all` the
 lots at the two ends of a block face the cross streets and those between
 them face the streets along x; a block too short to leave a lot between
 its ends, and `fronts along`, have lots along x only. The lots of one
-side are all one width, about `lot`, and fill it. `geo:row` stands a
-different building on each lot, its front to its street; `geo:copy`
+side are all one width, about `lot`, and fill it. `buildingRow` stands a
+different building on each lot, its front to its street; `copy`
 with `orient horizontal` stands any one thing on each.
 
-    add /geo/town geo:grid
+    add /geo/town streetGrid
     set columns 3
     set rows 2
     set control stop
-    add /geo/houses geo:row
+    add /geo/houses buildingRow
     connect /geo/town/lots /geo/houses/points
 
 Nothing is made twice. A junction is one mesh for each set of ways in,
@@ -2912,7 +2996,7 @@ colour, a kind there is none of, or a part there is none of, is an
 
 #### People
 
-`@constructive-3d/people` makes people. `geo:person` is a person standing on the
+`@constructive-3d/people` makes people. `person` is a person standing on the
 ground about the origin, facing +z with the left hand toward +x: a
 low-poly figure of closed solids, about 1,500 triangles, with a face.
 None is a stored model. `constructive-3d` commands install the package. Every
@@ -2958,7 +3042,7 @@ along its path and does not step. `turns` are laid over the stride.
 `travel` is an input as well as a setting, so an expression or a
 channel drives it through time:
 
-    add /geo/walker geo:person
+    add /geo/walker person
     set pose walk
     set path [[-6, 0], [6, 0]]
     expr /geo/walker/travel "$T * 1.3"
@@ -2977,7 +3061,7 @@ top of its deck at `height`, flat from end to end. Every kind, with its
 numbers and a picture, is in
 [the structures catalogue](structures/README.md).
 
-**`geo:bridge`** is a suspension bridge: two towers `span` apart, a
+**`bridge`** is a suspension bridge: two towers `span` apart, a
 side span of `side` beyond each (0: none), and a deck `width` wide
 hung from two cables. A tower is two legs, one outside each edge of the
 deck, `tower` high above it, rising in `tiers` that step in, joined by
@@ -2991,7 +3075,7 @@ the whole deck is walkway. `deck` is a `girder` or a `truss` `depth`
 deep. With `ends` `blocks` a block of concrete holds each cable at each
 end. `lamps` is a place at the top of each tower leg.
 
-**`geo:viaduct`** is a deck `length` long on piers about `piers` apart,
+**`viaduct`** is a deck `length` long on piers about `piers` apart,
 set evenly. With `form` `beams` each pier is a column `pier` thick with
 a head; with `arches` the piers are walls and a round arch spans each
 opening. It carries `lanes` of road each way, or `tracks` of railway
@@ -3010,45 +3094,45 @@ that names the node. Both take a `definition`
 stands on the ground at y = 0, about the origin. Every kind, with its
 numbers and a picture, is in [the parks catalogue](parks/README.md).
 
-**`geo:playground`** is a floor `width` by `depth` of `surface`
+**`playground`** is a floor `width` by `depth` of `surface`
 (`rubber`, `sand` or `bark`), a fence `fence` high round it (0: none)
 with a gate `gate` wide in the middle of its front, toward +z, and on
 it `swings`, `slides` and `climbers`, each on a round pad, set out from
 left to right in an order `seed` chooses, with `pods` stepping pods
 along the front. What does not fit is an error. Each thing in it is a
-node of its own: **`geo:swings`** (`seats` on a beam `height` high,
+node of its own: **`swings`** (`seats` on a beam `height` high,
 each with `bay` of it, a `belt` or a `bucket`; `swing`, in degrees
 forward of straight down, is an input too, so that
 `expr /geo/swings/swing "sin($T * 2.4) * 30"` swings them),
-**`geo:slide`** (a platform `height` high at the origin, a ladder
+**`slide`** (a platform `height` high at the origin, a ladder
 behind and a chute `length` toward +x with `bumps` rises) and
-**`geo:climber`** (`form` `dome`, a dome of bars; `net`, a mast with
+**`climber`** (`form` `dome`, a dome of bars; `net`, a mast with
 ropes to the ground; `helix`, two rails that wind upward; `radius`,
 `height`, `bars` round it and `rings` up it).
 
-**`geo:fountain`** is a pool of `radius` with a rim `rim` high and
+**`fountain`** is a pool of `radius` with a rim `rim` high and
 `wall` thick, round or (`plan` `square`) square, with `tiers` bowls on
 a stem and `jets` jets that rise `spray`. It gives `stone` and `water`
-apart as well as `geometry`, which is both. **`geo:monument`** is
+apart as well as `geometry`, which is both. **`monument`** is
 `steps` steps round a base `base` high and `width` wide, carrying
 (`form`) a figure, a `column` with a figure on top, or an `obelisk`,
 `height` in all. The figure is a person of `@constructive-3d/people`, `figure`
-tall, in `pose`, every part the colour `bronze`. **`geo:steps`** climb
+tall, in `pose`, every part the colour `bronze`. **`parkSteps`** climb
 `rise` toward −z in `steps` treads each `tread` deep, `width` wide,
 with `sides` `walls`, `open` or `rails`; one tread is a ramp.
-**`geo:plaza`** is paving `width` by `depth`: `panels` about `panel`
+**`plaza`** is paving `width` by `depth`: `panels` about `panel`
 across with a `band` between them, `checker`, or `plain`, inside a
 `border`; `raised`, it has steps down across its front.
 
 A setting out of range is an `invalid-park` error that names the node.
 All of them take a `definition`
 ([Kinds and definitions](#kinds-and-definitions)). A fence by itself is
-`geo:fence` of the buildings.
+`fence` of the buildings.
 
 #### Buildings
 
-`geo:building`, `geo:grammar` and the part nodes (`geo:window`,
-`geo:door`, `geo:roof` and the rest) are not built into `@constructive-3d/core`. They come from the package
+`building`, `buildingGrammar` and the part nodes (`window`,
+`door`, `roof` and the rest) are not built into `@constructive-3d/core`. They come from the package
 `@constructive-3d/buildings`, installed through the context registry (§7):
 `compileScene(source, { contexts: buildings() })`. The Constructive3D command
 line and the Blender exporter install them for every scene.
@@ -3059,7 +3143,7 @@ its own data: `buildingCatalog()` gives each kind's numbers with what
 they change, its paints with their colours, its parts, how many
 triangles it makes at each level of detail, and scenes that show it.
 
-Where `geo:lsystem` rewrites a string, `geo:grammar` rewrites a
+Where `lsystem` rewrites a string, `buildingGrammar` rewrites a
 **shape**: a name and a box in space (an origin, three axes `x`, `y`,
 `z` and three sizes). A rule replaces a named shape by others, mostly by
 cutting its box into parts, and each part is rewritten in turn. A name
@@ -3071,12 +3155,12 @@ and the same rules on another lot give another building.
 | `rules` | A list of rule strings (required). |
 | `start` | The name of the start shape (the first rule's). |
 | `width`, `depth` | The start shape's size along X and Z (10 each). |
-| `footprint` | The lot's outline in place of a rectangle: a list of `[x, z]` corners, in either order round, or a list of such lists, the outline and then its courtyards. Also an input, so it can be wired from `geo:footprint`. See "Lots of any shape" below. |
+| `footprint` | The lot's outline in place of a rectangle: a list of `[x, z]` corners, in either order round, or a list of such lists, the outline and then its courtyards. Also an input, so it can be wired from `footprint`. See "Lots of any shape" below. |
 | `fronts` | On a footprint, which walls `comp` calls `front`: `facing` (the default), `all` or `one`. |
 | `height` | Above 0, the start shape is a box that tall, standing on the ground and centred on the origin. At 0 (the default) it is a lot: a flat shape lying on the ground, to be extruded. |
 | `params` | Numbers the rules can name: `{"floors": 3}`. |
 | `colors` | The colour of final pieces by name: `{"Wall": "#c9b79a"}`. A name without one gets a grey fixed by the name. |
-| `parts` | A part to build at final pieces, by name: `{"Window": {"type": "geo:window", "arch": 1}}`. See "Parts" below. |
+| `parts` | A part to build at final pieces, by name: `{"Window": {"type": "c3d::window", "arch": 1}}`. See "Parts" below. |
 | `glass` | Names of final pieces that are glass (`["Glass"]`). |
 | `seed` | Chooses between rules with weights (1). |
 
@@ -3115,7 +3199,7 @@ along it, `y` up it (on the top, toward the back) and `z` the way it
 faces, so `split(x)` on a facade cuts it into bays and `split(y)` into
 floors.
 
-**Arithmetic** in sizes and conditions is that of `geo:lsystem` rules.
+**Arithmetic** in sizes and conditions is that of `lsystem` rules.
 It can name the node's `params`, `width`, `height` and `depth`; the
 current box's sizes `w`, `h` and `d`; and `index` and `count`, the
 shape's place in the split that made it (from 0) and how many parts that
@@ -3136,11 +3220,11 @@ have (`roughness 0.08`, `metalness 0.35`); and `points`, one
 for each final piece: `{ position, tangent, up, normal, size, symbol,
 value, index, count }`: the box's origin, its `x`, `y` and `z` axes, its
 three sizes, its name, and its `x` size as `value`. These are what
-`geo:stamp` takes, so a final piece is somewhere to put a window. At
+`plantStamp` takes, so a final piece is somewhere to put a window. At
 most 100,000 pieces are made and rules nest at most 64 deep.
 
 ```constructive-3d
-add /geo/house geo:grammar
+add /geo/house buildingGrammar
 set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
 set width 9
 set depth 12
@@ -3159,25 +3243,25 @@ at the origin and the wall face at z = 0. The opening is cut back
 
 | Node | Props |
 | --- | --- |
-| `geo:window` | `width` (1.1), `height` (1.5), `depth` (0.12): the opening and how far the glass is set back. `frame` (0.06): the frame's width. `columns` (1), `rows` (2): panes across and up; with two rows the bar between is a heavier meeting rail, as on a sash window. `arch` (0): 0 is a flat top and 1 a half circle. `trim` (0.1): a casing round the opening. `sill` (0.08): how far a sill stands out. `hood` (0): how far a hood on two brackets stands out above. `pediment` (0): above 0, a small gable on the hood; 1 rises a quarter of its width. `frameColor`, `glassColor`, `trimColor`, `sillColor`, `wallColor`. Also `scroll` (0): the hood's two brackets scrolled. `keystone` (0): the size of a keystone at the head, in `keyColor`. `colonnettes` (0): the thickness of a slim round column each side, with a head in `capitalColor`. `sashColor`: the sashes and glazing bars in a colour of their own. Over an arch the casing and the hood follow the arch. |
-| `geo:door` | `width` (1.1), `height` (2.3), `depth` (0.15), `frame` (0.07), `arch`, `trim` (0.12), `hood` as for a window. `panels` (3), `columns` (2): rows and columns of raised panels. `glazed` (0): the share of the rows, from the top, that are glass. `transom` (0): the share of the height taken by a light over the door. `color`, `frameColor`, `glassColor`, `trimColor`, `wallColor`. |
-| `geo:siding` | `width` (4), `height` (3): a flat piece of wall. `board` (0.19): the height of one board (taller on a wall with room for more than 400). `offset` (0): how high the piece's lower edge stands; the lines between boards fall at whole numbers of `board` above the ground, so pieces side by side have their boards in line. A grammar sets it. `surface` (`mesh`): `mesh` makes a strip for every board and every line; `image` makes one flat piece with `uvs` and an `image` that repeats. `bond` (0): with an image, a brick's length, which makes the wall brick: courses `board` high with upright joints, each course half a brick along from the one below, each brick a little lighter or darker than the next. `color`, `lineColor`. |
-| `geo:roof` | `kind` (`hip`), `width` (8), `depth` (10): the rectangle it covers, x and y along its sides and z up. `pitch` (30): the slope in degrees. `overhang` (0.3): how far the eaves pass the walls. `ridge`: `x` or `y`, the way a hip's or gable's ridge runs (along the longer side). `parapet` (0.5): the height of a flat roof's low wall. `rise` (2.4): the height of a mansard. `color`, `wallColor`. A gable also takes `gableColor`, for its two triangles of wall, and `trimColor`, which adds boards along its slopes. `dormers` (0): that many dormers along each of the two slopes beside the ridge of a hip or a gable, or along the front and back of a mansard. Each is a window in a small gabled box `dormerWidth` (1.3) wide with walls `dormerHeight` (1.4) high, in `wallColor` with `trimColor` round its window and `glassColor` in it. As many are made as fit, and none on a roof too low to hold one. Has a `glass` output. `footprint`: an outline to cover in place of the rectangle, as `[x, y]` corners, or the outline and then its courtyards; see "Lots of any shape". |
-| `geo:cornice` | `width` (4), `height` (1): the band of wall it covers. `out` (0.4): how far its crown stands out. `spacing` (0.62): the step between brackets. A frieze, brackets with a motif between each two, a row of small blocks, and mouldings stepping out to the crown. `brackets` (1), `dentils` (1): 0 leaves the brackets or the small blocks out. `pairs` (0): 1 sets the brackets in pairs. `scroll` (1): scrolled brackets, or with 0 plain blocks. `frieze` (`panels`): the motif between brackets, one of a frieze's. `color`, `accentColor` (the motif), `bracketColor`, `dentilColor`, `friezeColor`, `crownColor`. |
-| `geo:panel` | `width` (1), `height` (0.7), `border` (0.08): a raised panel in a moulded frame, as under a window. `motif` (`plain`): a figure on its field: `diamond`, `sunburst` (rays fanning up from the middle of the lower edge), `disc` or `cross`. `color`, `frameColor`, `motifColor`. |
-| `geo:stairs` | `width` (1.6), `height` (2.6): steps down from a door, out from the wall, a riser about every 0.18. `tread` (0.28), `landing` (1): the depth of a step and of the top. `wall` (0.16): the thickness of the wall each side, which slopes with the steps and ends in a post with a ball on it. `balusters` (0): 1 makes each side a rail on balusters over a low string; `kind` (`turned`) and `spacing` (0.15) as for a balustrade. `color`, `wallColor`, `trimColor`, `balusterColor`, `postColor`, `accentColor` (a panel on each post). |
-| `geo:deck` | `width` (4), `out` (2.6): a deck against a wall, that wide and that far out. `height` (2.6): its floor above the ground. `board` (0.14): the width of a floor board. `rail` (1): the height of the railing round its three open sides, 0 for none; `kind` (`square`) and `spacing` (0.12) are its balusters. `posts` (0.14): the size of a post, and `bay` (2.4) the most two posts stand apart; a deck high enough to see under stands on them. `stairs`: `none`, `front`, `left` or `right`, a flight `steps` (1.1) wide with treads `tread` (0.28) deep, down to the ground from that edge, with a gap in the railing for it. `skirt` (0): 1 closes in under the floor with upright boards. `color` (the boards), `frameColor`, `postColor`, `railColor`, `balusterColor`, `skirtColor`. |
-| `geo:fence` | `width` (6), `height` (1.1): a fence along its piece, standing on the ground. `kind`: `picket` (pointed pickets on two rails), `board` (boards edge to edge under a cap), `rail` (three rails) or `iron` (bars with spear points). `posts` (0.1): the size of a post, and `bay` (2.4) the most two stand apart. `picket` (0.09): the width of a picket or a board, and `spacing` (0.07) the gap between pickets or bars. `gate` (0): the width of a gate in the middle, between two taller posts, braced and latched. `color`, `postColor`, `gateColor`. |
-| `geo:portico` | `width` (1.7), `height` (3), `out` (0.9): a porch over a door: two columns with bases and heads, two flat ones against the wall, a beam, and with `pediment` (1) a small gable. `column` (0.17). `round` (0): 1 makes the two columns round, with `flutes` (0) and a `capital` (`doric`) as for a column. `arch` (0): an arch between the columns under the beam, 1 a half circle. `spindles` (0): the height of a row of spindles there in its place. `balcony` (0): the height of a balustrade round a flat top. `dentils` (0): 1 puts small blocks under the top. `color`, `accentColor`, `capitalColor`, `balusterColor`. |
-| `geo:chimney` | `width` (0.7), `depth` (0.7), `height` (2.4): a shaft, a band and two pots, standing up from a rectangle. `color`, `potColor`. |
-| `geo:bracket` | `width` (0.12), `height` (0.5), `out` (0.35): one bracket filling its piece: deep at the head, sweeping in, with a curl at the foot. `scroll` (1): with 0, two plain blocks. `color`. |
-| `geo:frieze` | `width` (4), `height` (0.45): a band across a wall, with a moulding above and below (`mould` 0.06 high, standing `out` 0.05) and a `motif` repeated every `spacing` (0.5): `dentils` (the default), `panels`, `discs`, `swags` (garlands hanging between knots), `scallops`, `diamonds` or `plain`. `color`, `motifColor`, `mouldColor`. |
-| `geo:balustrade` | `width` (2), `height` (0.95): balusters between two rails, with a post each end (`posts` 0.16 their size, 0 for none). `spacing` (0.14), `baluster` (0.08) and `rail` (0.07): the step between balusters and the thickness of each and of the rails. `kind` (`turned`): `turned`, `square` or `spindle`. `out` (0): how far from the wall it stands. `color`, `railColor`, `postColor`, `accentColor`. |
-| `geo:column` | `width` (0.4), `height` (3): a round column in the middle of its piece, its base as wide as the piece. `sides` (12). `flutes` (0): 1 stripes the shaft. `taper` (0.86): how much narrower the top is. `capital` (`doric`): `plain`, `doric`, `ionic` or `corinthian`. `out`: how far from the wall its middle stands (just clear of it). `color`, `capitalColor`. |
-| `geo:shingles` | `width` (3), `height` (1): a wall of shaped shingles `size` (0.16) wide in rows, each row half a shingle along from the one below. `pattern` (`fishscale`): `fishscale`, `diamond`, `square`, `sawtooth` or `hexagon`. Over about 5,000 shingles they are made bigger. `color`, `altColor` (odd rows), `lineColor` (the shadow between). |
-| `geo:pediment` | `width` (7), `pitch` (40): the triangle of wall under a roof's two slopes, as wide as its piece and as high as the pitch makes it. `field` (`shingles`): `shingles` (with `pattern` and `size` as above), `boards` or `plain`. `sunburst` (0.4): the share of the height, from the top, filled by rays in two colours. `window` (0.8), `windowHeight` (1.1): a window in the field, left out where it does not fit. `barge` (0.24): boards along the two slopes, standing `out` (0.3) and reaching `eave` (0.3) past the wall each side, with a disc at each foot (`scrolls` 1). `truss` (0): 1 puts a tie, a post and two struts across the peak. `finial` (0.9): the height of a spike on the peak. `color`, `altColor`, `lineColor`, `trimColor`, `bargeColor`, `sunColor`, `sunAltColor`, `finialColor`, `glassColor`, `sashColor`. Has a `glass` output. |
-| `geo:turret` | `width` (2.2), `height` (6): a round turret against a wall, as wide and as high as its piece, with a pointed roof `cone` (2.8) high above that and a spike (`finial` 0.8) on it. `sides` (12). `bands` (2): rings round it. `windows` (3): windows facing out, a row to each `storey` (3.4) of its height. `out`: how far from the wall its middle stands (a quarter of its width). `color`, `bandColor`, `roofColor`, `trimColor`, `glassColor`, `finialColor`. Has a `glass` output. |
-| `geo:storefront` | `width` (5), `height` (3.4): a shop front. A pier (`pier` 0.22) each end and a sign band (`fascia` 0.5) across the top; between them show windows over a low solid base (`bulkhead` 0.5) with a row of small lights (`transom` 0.55) above, each show window in up to `bays` (2) panes. A door `door` (1.05) wide is set back `recess` (0.9) into the front, `doorAt` (0.5) of the way along from the left; a `door` of 0 is none. `awning` (0): how far a striped awning reaches out. `color`, `bulkheadColor`, `fasciaColor`, `glassColor`, `wallColor`, `doorColor`, `awningColor`, `awningAltColor`. Has a `glass` output. |
+| `window` | `width` (1.1), `height` (1.5), `depth` (0.12): the opening and how far the glass is set back. `frame` (0.06): the frame's width. `columns` (1), `rows` (2): panes across and up; with two rows the bar between is a heavier meeting rail, as on a sash window. `arch` (0): 0 is a flat top and 1 a half circle. `trim` (0.1): a casing round the opening. `sill` (0.08): how far a sill stands out. `hood` (0): how far a hood on two brackets stands out above. `pediment` (0): above 0, a small gable on the hood; 1 rises a quarter of its width. `frameColor`, `glassColor`, `trimColor`, `sillColor`, `wallColor`. Also `scroll` (0): the hood's two brackets scrolled. `keystone` (0): the size of a keystone at the head, in `keyColor`. `colonnettes` (0): the thickness of a slim round column each side, with a head in `capitalColor`. `sashColor`: the sashes and glazing bars in a colour of their own. Over an arch the casing and the hood follow the arch. |
+| `door` | `width` (1.1), `height` (2.3), `depth` (0.15), `frame` (0.07), `arch`, `trim` (0.12), `hood` as for a window. `panels` (3), `columns` (2): rows and columns of raised panels. `glazed` (0): the share of the rows, from the top, that are glass. `transom` (0): the share of the height taken by a light over the door. `color`, `frameColor`, `glassColor`, `trimColor`, `wallColor`. |
+| `siding` | `width` (4), `height` (3): a flat piece of wall. `board` (0.19): the height of one board (taller on a wall with room for more than 400). `offset` (0): how high the piece's lower edge stands; the lines between boards fall at whole numbers of `board` above the ground, so pieces side by side have their boards in line. A grammar sets it. `surface` (`mesh`): `mesh` makes a strip for every board and every line; `image` makes one flat piece with `uvs` and an `image` that repeats. `bond` (0): with an image, a brick's length, which makes the wall brick: courses `board` high with upright joints, each course half a brick along from the one below, each brick a little lighter or darker than the next. `color`, `lineColor`. |
+| `roof` | `kind` (`hip`), `width` (8), `depth` (10): the rectangle it covers, x and y along its sides and z up. `pitch` (30): the slope in degrees. `overhang` (0.3): how far the eaves pass the walls. `ridge`: `x` or `y`, the way a hip's or gable's ridge runs (along the longer side). `parapet` (0.5): the height of a flat roof's low wall. `rise` (2.4): the height of a mansard. `color`, `wallColor`. A gable also takes `gableColor`, for its two triangles of wall, and `trimColor`, which adds boards along its slopes. `dormers` (0): that many dormers along each of the two slopes beside the ridge of a hip or a gable, or along the front and back of a mansard. Each is a window in a small gabled box `dormerWidth` (1.3) wide with walls `dormerHeight` (1.4) high, in `wallColor` with `trimColor` round its window and `glassColor` in it. As many are made as fit, and none on a roof too low to hold one. Has a `glass` output. `footprint`: an outline to cover in place of the rectangle, as `[x, y]` corners, or the outline and then its courtyards; see "Lots of any shape". |
+| `cornice` | `width` (4), `height` (1): the band of wall it covers. `out` (0.4): how far its crown stands out. `spacing` (0.62): the step between brackets. A frieze, brackets with a motif between each two, a row of small blocks, and mouldings stepping out to the crown. `brackets` (1), `dentils` (1): 0 leaves the brackets or the small blocks out. `pairs` (0): 1 sets the brackets in pairs. `scroll` (1): scrolled brackets, or with 0 plain blocks. `frieze` (`panels`): the motif between brackets, one of a frieze's. `color`, `accentColor` (the motif), `bracketColor`, `dentilColor`, `friezeColor`, `crownColor`. |
+| `wallPanel` | `width` (1), `height` (0.7), `border` (0.08): a raised panel in a moulded frame, as under a window. `motif` (`plain`): a figure on its field: `diamond`, `sunburst` (rays fanning up from the middle of the lower edge), `disc` or `cross`. `color`, `frameColor`, `motifColor`. |
+| `stairs` | `width` (1.6), `height` (2.6): steps down from a door, out from the wall, a riser about every 0.18. `tread` (0.28), `landing` (1): the depth of a step and of the top. `wall` (0.16): the thickness of the wall each side, which slopes with the steps and ends in a post with a ball on it. `balusters` (0): 1 makes each side a rail on balusters over a low string; `kind` (`turned`) and `spacing` (0.15) as for a balustrade. `color`, `wallColor`, `trimColor`, `balusterColor`, `postColor`, `accentColor` (a panel on each post). |
+| `deck` | `width` (4), `out` (2.6): a deck against a wall, that wide and that far out. `height` (2.6): its floor above the ground. `board` (0.14): the width of a floor board. `rail` (1): the height of the railing round its three open sides, 0 for none; `kind` (`square`) and `spacing` (0.12) are its balusters. `posts` (0.14): the size of a post, and `bay` (2.4) the most two posts stand apart; a deck high enough to see under stands on them. `stairs`: `none`, `front`, `left` or `right`, a flight `steps` (1.1) wide with treads `tread` (0.28) deep, down to the ground from that edge, with a gap in the railing for it. `skirt` (0): 1 closes in under the floor with upright boards. `color` (the boards), `frameColor`, `postColor`, `railColor`, `balusterColor`, `skirtColor`. |
+| `fence` | `width` (6), `height` (1.1): a fence along its piece, standing on the ground. `kind`: `picket` (pointed pickets on two rails), `board` (boards edge to edge under a cap), `rail` (three rails) or `iron` (bars with spear points). `posts` (0.1): the size of a post, and `bay` (2.4) the most two stand apart. `picket` (0.09): the width of a picket or a board, and `spacing` (0.07) the gap between pickets or bars. `gate` (0): the width of a gate in the middle, between two taller posts, braced and latched. `color`, `postColor`, `gateColor`. |
+| `portico` | `width` (1.7), `height` (3), `out` (0.9): a porch over a door: two columns with bases and heads, two flat ones against the wall, a beam, and with `pediment` (1) a small gable. `column` (0.17). `round` (0): 1 makes the two columns round, with `flutes` (0) and a `capital` (`doric`) as for a column. `arch` (0): an arch between the columns under the beam, 1 a half circle. `spindles` (0): the height of a row of spindles there in its place. `balcony` (0): the height of a balustrade round a flat top. `dentils` (0): 1 puts small blocks under the top. `color`, `accentColor`, `capitalColor`, `balusterColor`. |
+| `chimney` | `width` (0.7), `depth` (0.7), `height` (2.4): a shaft, a band and two pots, standing up from a rectangle. `color`, `potColor`. |
+| `bracket` | `width` (0.12), `height` (0.5), `out` (0.35): one bracket filling its piece: deep at the head, sweeping in, with a curl at the foot. `scroll` (1): with 0, two plain blocks. `color`. |
+| `frieze` | `width` (4), `height` (0.45): a band across a wall, with a moulding above and below (`mould` 0.06 high, standing `out` 0.05) and a `motif` repeated every `spacing` (0.5): `dentils` (the default), `panels`, `discs`, `swags` (garlands hanging between knots), `scallops`, `diamonds` or `plain`. `color`, `motifColor`, `mouldColor`. |
+| `balustrade` | `width` (2), `height` (0.95): balusters between two rails, with a post each end (`posts` 0.16 their size, 0 for none). `spacing` (0.14), `baluster` (0.08) and `rail` (0.07): the step between balusters and the thickness of each and of the rails. `kind` (`turned`): `turned`, `square` or `spindle`. `out` (0): how far from the wall it stands. `color`, `railColor`, `postColor`, `accentColor`. |
+| `column` | `width` (0.4), `height` (3): a round column in the middle of its piece, its base as wide as the piece. `sides` (12). `flutes` (0): 1 stripes the shaft. `taper` (0.86): how much narrower the top is. `capital` (`doric`): `plain`, `doric`, `ionic` or `corinthian`. `out`: how far from the wall its middle stands (just clear of it). `color`, `capitalColor`. |
+| `shingles` | `width` (3), `height` (1): a wall of shaped shingles `size` (0.16) wide in rows, each row half a shingle along from the one below. `pattern` (`fishscale`): `fishscale`, `diamond`, `square`, `sawtooth` or `hexagon`. Over about 5,000 shingles they are made bigger. `color`, `altColor` (odd rows), `lineColor` (the shadow between). |
+| `pediment` | `width` (7), `pitch` (40): the triangle of wall under a roof's two slopes, as wide as its piece and as high as the pitch makes it. `field` (`shingles`): `shingles` (with `pattern` and `size` as above), `boards` or `plain`. `sunburst` (0.4): the share of the height, from the top, filled by rays in two colours. `window` (0.8), `windowHeight` (1.1): a window in the field, left out where it does not fit. `barge` (0.24): boards along the two slopes, standing `out` (0.3) and reaching `eave` (0.3) past the wall each side, with a disc at each foot (`scrolls` 1). `truss` (0): 1 puts a tie, a post and two struts across the peak. `finial` (0.9): the height of a spike on the peak. `color`, `altColor`, `lineColor`, `trimColor`, `bargeColor`, `sunColor`, `sunAltColor`, `finialColor`, `glassColor`, `sashColor`. Has a `glass` output. |
+| `turret` | `width` (2.2), `height` (6): a round turret against a wall, as wide and as high as its piece, with a pointed roof `cone` (2.8) high above that and a spike (`finial` 0.8) on it. `sides` (12). `bands` (2): rings round it. `windows` (3): windows facing out, a row to each `storey` (3.4) of its height. `out`: how far from the wall its middle stands (a quarter of its width). `color`, `bandColor`, `roofColor`, `trimColor`, `glassColor`, `finialColor`. Has a `glass` output. |
+| `storefront` | `width` (5), `height` (3.4): a shop front. A pier (`pier` 0.22) each end and a sign band (`fascia` 0.5) across the top; between them show windows over a low solid base (`bulkhead` 0.5) with a row of small lights (`transom` 0.55) above, each show window in up to `bays` (2) panes. A door `door` (1.05) wide is set back `recess` (0.9) into the front, `doorAt` (0.5) of the way along from the left; a `door` of 0 is none. `awning` (0): how far a striped awning reaches out. `color`, `bulkheadColor`, `fasciaColor`, `glassColor`, `wallColor`, `doorColor`, `awningColor`, `awningAltColor`. Has a `glass` output. |
 
 Roof kinds: `flat`; `hip`, four slopes, as high as half the shorter side
 times tan(`pitch`); `gable`, two slopes and a triangle of wall at each
@@ -3188,17 +3272,17 @@ In a grammar's `parts`, an entry is a part's `type` and props. The part
 is built at every final piece of that name, to the piece's `x` and `y`
 sizes (which replace its `width` and `height`, or a roof's `width` and
 `depth`) and in the piece's own frame, so a window faces out of whatever
-wall it is in and a roof on a `top` face stands upright. `geo:stamp`
+wall it is in and a roof on a `top` face stands upright. `plantStamp`
 can place any other geometry at the grammar's `points`.
 
 ```constructive-3d
-set parts {"Window": {"type": "geo:window", "hood": 0.18}, "Door": {"type": "geo:door", "transom": 0.2}, "Roof": {"type": "geo:roof", "kind": "mansard"}}
+set parts {"Window": {"type": "c3d::window", "hood": 0.18}, "Door": {"type": "c3d::door", "transom": 0.2}, "Roof": {"type": "c3d::roof", "kind": "mansard"}}
 ```
 
 See [the buildings example](examples/buildings.c3d).
 
-**`geo:building`** is one building of a kind: a set of rules with the
-numbers, parts and colours that finish them, run through `geo:grammar`
+**`building`** is one building of a kind: a set of rules with the
+numbers, parts and colours that finish them, run through `buildingGrammar`
 on a lot. Its outputs are the grammar's.
 
 | Prop | Meaning |
@@ -3206,7 +3290,7 @@ on a lot. Its outputs are the grammar's.
 | `kind` | `victorian` (the default), `italianate`, `queenanne`, `edwardian`, `georgian`, `modern`, `contemporary`, `warehouse` or `tower`. |
 | `seed` | Picks everything the kind leaves open (1). |
 | `width`, `depth` | The lot. The kind's own if not given. |
-| `footprint`, `fronts` | A lot that is not a rectangle, as on `geo:grammar`. The width and depth are then the footprint's. |
+| `footprint`, `fronts` | A lot that is not a rectangle, as on `buildingGrammar`. The width and depth are then the footprint's. |
 | `floors` | Whole floors above the ground floor. |
 | `params` | Any of the kind's numbers, such as `{"storey": 3.5}`. |
 | `paint` | The name of one of the kind's palettes, in place of the seed's choice: `teal`. |
@@ -3249,7 +3333,7 @@ numbers with `$`, as in `"pairs": "$pairs"`. The rules can name
 `floors` and every entry of `params`.
 
 ```constructive-3d
-add /geo/house geo:building
+add /geo/house building
 set kind victorian
 set seed 7
 ```
@@ -3288,7 +3372,7 @@ is a number, on above 0.5; left out, the seed decides.
 Everything else is a part, and `parts` changes any of its props:
 
 ```constructive-3d
-add /geo/house geo:building
+add /geo/house building
 set kind queenanne
 set seed 4
 set paint "terracotta"
@@ -3298,7 +3382,7 @@ set parts {"Gable": {"pattern": "diamond", "finial": 1.4}, "Portico": {"arch": 0
 
 See [the painted houses example](examples/painted-houses.c3d).
 
-**Detail.** `geo:grammar` and `geo:building` take `detail`, for a
+**Detail.** `buildingGrammar` and `building` take `detail`, for a
 building seen from far away:
 
 | `detail` | What is made |
@@ -3324,13 +3408,13 @@ from 0, `panels` from `near` and `mass` from `far`, and `glass` is one
 with nothing beyond `far`. It is three times the work to make and is
 only drawn by `@constructive-3d/threejs`.
 
-**Blocks.** `geo:blocks` stands a building on every outline in `lots`,
+**Blocks.** `cityBlocks` stands a building on every outline in `lots`,
 a setting or an input: a list of at most 4000, each a footprint as
-`geo:building` takes one (corners `[x, z]`, or the outline and then its
+`building` takes one (corners `[x, z]`, or the outline and then its
 courtyards), or an object with a `footprint` and any of `height`,
 `floors`, `base`, `kind` and `seed`.
 
-    add /geo/town geo:blocks
+    add /geo/town cityBlocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, [[30, 0], [37, 0], [37, 14], [30, 14]]]
 
 A building has the `floors` its outline gives; or, given a `height`,
@@ -3350,7 +3434,7 @@ building's own seed, are settled by `seed` and by the middle of the
 outline, so a building stays the same one when outlines are added or
 taken away; an outline's `seed` fixes its building whatever the node's.
 `fronts`, `params`, `parts`, `colors` and `paint` are given to every
-building as `geo:building` takes them; `fronts` is `all` as it comes,
+building as `building` takes them; `fronts` is `all` as it comes,
 every wall a front.
 
 `detail` is `panels` as it comes: a town is many buildings, and flat
@@ -3364,11 +3448,11 @@ a merge of one value for each outline, in the order of `lots`. An
 outline that is not a footprint, or a setting out of range, is an
 `invalid-geometry` error that names the outline, `lots[3]`.
 
-**Lit windows.** `geo:lit` takes glass and gives it back as windows
+**Lit windows.** `windowLighting` takes glass and gives it back as windows
 that are lit and windows that are dark:
 
-    add /geo/houses geo:row
-    add /geo/lit geo:lit
+    add /geo/houses buildingRow
+    add /geo/lit windowLighting
     set share 0.45
     connect /geo/houses/glass /geo/lit/glass
     add geo
@@ -3398,7 +3482,7 @@ position of the object that draws the building. Glass that is not
 geometry of meshes, or a number out of range, is an `invalid-geometry`
 error.
 
-**Rows.** `geo:row` stands a building on every lot. Its lots are
+**Rows.** `buildingRow` stands a building on every lot. Its lots are
 `points`: each a place, or an object with a `position` (the middle of
 the lot), `side` (the way its front looks along the ground; +z, left
 out) and `lot` (its width and depth; `lot` wide and as deep as the
@@ -3414,7 +3498,7 @@ leaves. Its front wall stands `setback` behind the front of the lot;
 with −1 that is as far as the longest steps among the row's buildings
 reach, so the walls are in one line and no step is on the sidewalk.
 `params`, `parts`, `colors`, `paint` and `floors` are given to every
-building as `geo:building` takes them: `kinds ["edwardian"]` with
+building as `building` takes them: `kinds ["edwardian"]` with
 `params {"shop": 1, "awning": 1.1}` is a street of shops, a shop front
 and an awning under every bay and the flats over it.
 
@@ -3425,8 +3509,8 @@ no glass beyond `far`), grouped by squares of ground `cell` wide; with
 another `detail` each is that one level. A row makes no more than 96
 different buildings: lots of many sizes each need their own.
 
-**One part, many places.** `instances "on"` (on `geo:grammar` and
-`geo:building`) makes each part once and lists where it goes: a part of
+**One part, many places.** `instances "on"` (on `buildingGrammar` and
+`building`) makes each part once and lists where it goes: a part of
 one size put in three places or more is an `instances` value inside the
 merged `geometry`. What is drawn is the same; what is stored and sent
 to the graphics card is less, by a tenth for a house whose parts are
@@ -3434,9 +3518,9 @@ all different sizes and by three quarters for a warehouse of one window
 repeated. Each such part is a draw of its own, so it suits a few large
 buildings better than a street of small ones.
 
-**Walls as images.** `geo:grammar` and `geo:building` take `surfaces`.
+**Walls as images.** `buildingGrammar` and `building` take `surfaces`.
 With `mesh` a boarded or brick wall is a strip of mesh for every board
-or course. With `image` every `geo:siding` piece is one flat piece
+or course. With `image` every `siding` piece is one flat piece
 drawn with a small image that repeats, and brick has its upright
 joints. `geometry` is then a merge: the building's mesh, and one more
 mesh for each image, with `uvs` and an `image`
@@ -3448,7 +3532,7 @@ shows those walls white, which is why `mesh` is the default.
 A solid pushed out of a wall by `extrude` leaves out the face against
 the wall, and parts leave out the faces nothing can see.
 
-**Lots of any shape.** `footprint` on `geo:grammar` and `geo:building`
+**Lots of any shape.** `footprint` on `buildingGrammar` and `building`
 is the lot's outline: `[x, z]` corners on the ground, 3 to 200 of them,
 in either order round. It must not cross itself. The lot is then where
 its corners are (a plain lot is centred on the node), and its front is
@@ -3463,11 +3547,11 @@ leave the courtyard open, and `inset` widens it as it narrows the lot.
 See [the courtyards example](examples/courtyards.c3d).
 
 ```constructive-3d
-add /geo/lot geo:footprint
+add /geo/lot footprint
 set plan L
 set width 30
 set depth 24
-add /geo/b geo:building
+add /geo/b building
 set kind warehouse
 set fronts all
 connect /geo/lot/footprint /geo/b/footprint
@@ -3484,7 +3568,7 @@ is split along `y` only (into floors), `size` stretches the outline
 with the box, and `inset` draws it in. `slope` and `bay` need a box.
 `detail mass` is the outline standing, not the box round it.
 
-A `geo:roof` on a top with an outline is made to the outline, and the
+A `roof` on a top with an outline is made to the outline, and the
 node takes one itself: `footprint`, a list of `[x, y]` corners, as a
 prop or an input.
 
@@ -3540,8 +3624,8 @@ follow its shape, and stop where the lot is too narrow to draw in.
 
 #### Heightfields and draping
 
-`geo:heightfield` takes a grid as JSON (by prop or input) and emits that
-same serializable grid as `heightfield` plus an indexed `geo:mesh` descriptor
+`heightfield` takes a grid as JSON (by prop or input) and emits that
+same serializable grid as `heightfield` plus an indexed `mesh` descriptor
 as `geometry`. The grid contains:
 
 - `columns` and `rows` (integers ≥ 2), and `heights` (one finite scene Y per
@@ -3578,14 +3662,14 @@ to make their normals match as well; tiles at different resolutions are
 not stitched. A tiled renderer can drape a feature spanning tiles against
 the corresponding unwindowed grid.
 
-`geo:height-sample` takes scene-space XZ and returns a scalar Y on the
+`heightSample` takes scene-space XZ and returns a scalar Y on the
 rendered triangle, not a bilinear grid sample. On an edge shared with a
 hole, any incident rendered triangle supplies the height. A query outside
 the window or without an incident triangle fails with `missing-height`.
-Connect its `height` to `geo:extrude.base` for a building at a sampled scalar
+Connect its `height` to `extrude.base` for a building at a sampled scalar
 base, still with vertical walls and a flat roof.
 
-`geo:drape` takes either a single `feature` or a list of `points`, by
+`drape` takes either a single `feature` or a list of `points`, by
 prop or input. A single feature has one of these forms:
 
 | `kind` | Required field |
@@ -3632,9 +3716,9 @@ scene wiring.
 
 #### Projection maps
 
-Use `geo:projection-map` when drawing in two dimensions rather than
+Use `projectionMap` when drawing in two dimensions rather than
 specifying scene XYZ vertices. Set `drawing` to a `point`, `curve` or
-`ribbon` in the same format as `geo:drape`, but write each vertex as a
+`ribbon` in the same format as `drape`, but write each vertex as a
 finite pair `[a, b]` instead of a triple. Repeat the first vertex to close
 a curve. The drawing can also come from the `drawing` input.
 
@@ -3643,9 +3727,9 @@ axes `u` and `v` must be independent. With no plane, pairs are scene
 `[x, z]) and the direction is −Y. A plane with three XZ pairs can shift,
 rotate, or scale the drawing in XZ. Connect one surface:
 
-- **`heightfield`** — wire the numeric grid from `geo:heightfield.heightfield`.
+- **`heightfield`** — wire the numeric grid from `heightfield.heightfield`.
   It uses the default or XZ-pair plane and queries Y on the rendered
-  triangle, as in `geo:drape`. Default `spacing` is the smaller grid step.
+  triangle, as in `drape`. Default `spacing` is the smaller grid step.
 - **`target`** — wire a procedural `geometry` output. Indexed and
   non-indexed meshes, solid geometry primitives, transforms and merges
   are supported. Lines and points do not contribute triangles. With
@@ -3679,7 +3763,7 @@ and mesh target wiring.
 
 #### Facade projection
 
-`geo:project` uses the same mesh projection as `geo:projection-map`
+`project` uses the same mesh projection as `projectionMap`
 with an explicit 3D plane and a curve drawing. Connect the massing's
 `geometry` to `target`. Set `plane` to finite XYZ triples `origin`, `u`
 and `v`; the axes must be independent. Place the origin in front of
@@ -3699,18 +3783,18 @@ for a line wrapping a bay.
 
 #### Profile sweep
 
-`geo:sweep` places the same 2D profile at each sample of a 3D polyline,
+`sweep` places the same 2D profile at each sample of a 3D polyline,
 then joins corresponding edges into triangles. Supply `path` and `profile`
 as JSON props or connect them as inputs. The path may be an array of
 `[x, y, z]` points, a `{kind: "curve", vertices: [...]}` feature, or a
 `{primitive: "curve", vertices: [...]}` geometry descriptor (both curve
-forms are available from `geo:drape`). The profile is an array of `[u, v]`
+forms are available from `drape`). The profile is an array of `[u, v]`
 points. Both use scene metres. For example:
 
 ```constructive-3d
 add geo
 name rail
-add /geo/rail geo:sweep
+add /geo/rail sweep
 set path [[0,1,0],[0,1,4],[2,2,7]]
 set profile [[-0.15,-0.1],[0.15,-0.1],[0.15,0.1],[-0.15,0.1]]
 connect /geo/rail/geometry /obj/rail/geometry
@@ -3743,11 +3827,11 @@ See [sweep.c3d](examples/sweep.c3d).
 
 #### Terraforming
 
-`geo:terraform` applies an ordered array of edits to a height grid and
+`terraform` applies an ordered array of edits to a height grid and
 outputs a new `grid` without changing the source. Wire that output to
-`geo:heightfield.grid` for rendering and wire the resulting `heightfield`
-output to `geo:height-sample` or `geo:drape`. The same grid can also feed
-another `geo:terraform` node. See [terraform.c3d](examples/terraform.c3d)
+`heightfield.grid` for rendering and wire the resulting `heightfield`
+output to `heightSample` or `drape`. The same grid can also feed
+another `terraform` node. See [terraform.c3d](examples/terraform.c3d)
 for a terrain with a draped trail.
 
 Each edit has `op`, `x`, `z`, and `radius` (the brush center and radius
@@ -3755,7 +3839,7 @@ in scene metres), plus optional `strength`, `targetHeight` (scene Y in metres),
 `shape`, and `falloff`. For example:
 
 ```text
-add /geo/sculpt geo:terraform
+add /geo/sculpt terraform
 set edits [{"op":"raise","x":10,"z":20,"radius":8,"strength":2},{"op":"level","x":12,"z":20,"radius":3,"targetHeight":5,"falloff":"flat"}]
 ```
 
@@ -3784,7 +3868,7 @@ for interactive previews and returns just the changed bounds.
 
 #### Curve offset
 
-`geo:offset` takes a curve feature, `{"kind":"curve","vertices":[[x,y,z],…]}`,
+`offset` takes a curve feature, `{"kind":"curve","vertices":[[x,y,z],…]}`,
 as a prop or input. `distance` is signed scene metres in the XZ plane:
 positive goes to the left looking along the path with +Y up (travel along
 +X offsets toward −Z); negative goes to the right. Each vertex keeps its Y.
@@ -3806,14 +3890,14 @@ linear-time polyline offset; it does not trim self-intersections or
 remove loops in a large inset.
 
 The immutable `curve` output retains feature metadata and can drive
-`geo:drape.feature` or another `geo:offset.curve`. The `geometry` output
+`drape.feature` or another `offset.curve`. The `geometry` output
 is a renderable curve descriptor. See [curve-offset.c3d](examples/curve-offset.c3d).
 
 #### Curve resampling
 
-`geo:resample` samples a polyline at equal intervals of 3D arc length.
+`resample` samples a polyline at equal intervals of 3D arc length.
 Supply the curve by prop or input as `{ kind: 'curve', vertices }` or
-`{ primitive: 'curve', vertices }`, so either `geo:drape` curve output
+`{ primitive: 'curve', vertices }`, so either `drape` curve output
 can drive it. The curve needs at least two finite XYZ vertices and
 nonzero total length. Consecutive duplicate vertices are skipped.
 
@@ -3849,10 +3933,10 @@ The immutable `points` output is an array of
 up, and side form a right-handed frame for local +X, +Y, and +Z.
 `distance` is the 3D arc length in metres from the first vertex;
 `index` is the zero-based sample index. This array can be wired directly
-to `geo:copy.points`. Use `geometry` to render the sampled points:
+to `copy.points`. Use `geometry` to render the sampled points:
 
 ```constructive-3d
-add /geo/sample geo:resample
+add /geo/sample resample
 set curve {"kind":"curve","vertices":[[0,0,0],[2,0,0],[2,0,6]]}
 set count 4
 add geo
@@ -3862,18 +3946,18 @@ connect /geo/sample/geometry /obj/markers/geometry
 
 #### Point jitter
 
-`geo:jitter` moves and rescales points by seeded random amounts, for
-example to vary spacing and size along a street before `geo:copy`. It
+`jitter` moves and rescales points by seeded random amounts, for
+example to vary spacing and size along a street before `copy`. It
 accepts `points` in three shapes and returns the same shape on its
 `points` output:
 
 - a JSON array of `[x, y, z]` tuples or samples with `position`, the
-  same items `geo:copy` reads;
+  same items `copy` reads;
 - an object with a `points` or `samples` array of those items, whose
   other fields are kept;
 - points geometry `{ primitive: 'points', vertices }` with optional
   `tangents`, `sides` and `scales` arrays aligned with the vertices,
-  such as the `geo:resample` output.
+  such as the `resample` output.
 
 All amounts are finite and non-negative. `x`, `y` and `z` bound the
 world-axis offset; `along` and `side` bound the offset along the
@@ -3905,11 +3989,11 @@ result can be rendered directly. Invalid points or amounts fail with
 
 #### Point attributes
 
-`geo:attribute-random` and `geo:attribute-set` write named attributes on
-each point of a point set, so later nodes such as `geo:copy` can read
+`attributeRandom` and `attributeSet` write named attributes on
+each point of a point set, so later nodes such as `copy` can read
 them. Supply the points by prop or input as an array of XYZ positions
-or `{ position, ... }` samples (such as the `geo:resample` or
-`geo:jitter` `points` output), as `{ points }` or `{ samples }` wrapping
+or `{ position, ... }` samples (such as the `resample` or
+`jitter` `points` output), as `{ points }` or `{ samples }` wrapping
 that array, or as points geometry
 `{ primitive: 'points', vertices, tangents?, sides?, normals?, scales? }`,
 whose aligned arrays become the `tangent`, `side`, `normal` and `scale`
@@ -3926,7 +4010,7 @@ fields first. Entries run in order; a later entry overwrites an existing
 attribute of the same name. Invalid props or points fail with
 `invalid-attribute`. An empty point set returns empty outputs.
 
-`geo:attribute-random` entries are one of:
+`attributeRandom` entries are one of:
 
 | Entry | Value |
 | ----- | ----- |
@@ -3942,7 +4026,7 @@ draws unchanged. The point key `p` is the `core:forEach` item seed for
 `seed` and the point index, the name hash `h` is 32-bit FNV-1a over the name's
 UTF-16 code units, and `u = mix32(p ^ h) / 2³²`.
 
-`geo:attribute-set` entries are `{"name","value"}`, which writes the same
+`attributeSet` entries are `{"name","value"}`, which writes the same
 JSON value on every point, or `{"name","expression"}`, which evaluates a
 point expression for each point. Point expressions use the expression
 language with `@name` reading a number attribute (top-level field first,
@@ -3957,28 +4041,28 @@ non-numeric attribute fails. `@` references are a syntax
 error in other expressions.
 
 ```constructive-3d
-add /geo/sample geo:resample
+add /geo/sample resample
 set curve {"kind":"curve","vertices":[[0,0,0],[40,0,0]]}
 set count 8
-add /geo/lots geo:attribute-random
+add /geo/lots attributeRandom
 set seed 7
 set attributes [{"name":"floors","type":"integer","min":2,"max":6},{"name":"roof","type":"choice","choices":["flat","gable"],"weights":[3,1]}]
 connect /geo/sample/points /geo/lots/points
-add /geo/heights geo:attribute-set
+add /geo/heights attributeSet
 set attributes [{"name":"height","expression":"@floors * 3 + @distance / 10"}]
 connect /geo/lots/points /geo/heights/points
 ```
 
 #### Point filtering
 
-`geo:point-filter` accepts a point array (or an object with a `points` or
+`pointFilter` accepts a point array (or an object with a `points` or
 `samples` array), with each point either an XYZ triple or a sample with an
 XYZ `position`. It returns an array of surviving points without changing
 their order or sample fields.
 
 The optional `obstacle` is a curve (either `kind: 'curve'` or
 `primitive: 'curve'` with `vertices`) or a ribbon (`kind: 'ribbon'` with
-paired `sections`, as in `geo:drape`). All tests use XZ distance, ignoring
+paired `sections`, as in `drape`). All tests use XZ distance, ignoring
 height. Points on or inside the ribbon's projected strip are dropped even
 at zero clearance. Otherwise a point is dropped if its distance from the
 obstacle is less than `clearance`. Without an obstacle no clearance test runs.
@@ -3991,7 +4075,7 @@ filtering. Both distances must be finite and nonnegative.
 
 #### Procedural noise
 
-`geo:noise` samples a deterministic, continuous two-dimensional gradient
+`noise` samples a deterministic, continuous two-dimensional gradient
 field at `x`, `z` in scene metres. `algorithm` chooses `perlin` (square
 lattice) or `simplex` (triangular lattice). The safe integer `seed` is
 reduced modulo 2³². `frequency` is the base lattice frequency in cycles
@@ -4003,7 +4087,7 @@ is divided by the sum of weights, then scaled by amplitude, so `value`
 lies in [−amplitude, +amplitude]. Zero amplitude gives zero everywhere.
 Driven inputs override the corresponding props.
 
-With a `geo:mesh` descriptor connected to `geometry`, the node also
+With a `mesh` descriptor connected to `geometry`, the node also
 returns a new mesh with the field value at each original vertex's XZ
 coordinates added to its `axis` (`x`, `y`, or `z`; default `y`).
 Coordinates are sampled before any receiving object transforms.

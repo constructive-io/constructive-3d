@@ -1,8 +1,11 @@
-import { type ExtensionContextDefinition, type ExtensionNodeType } from '@constructive-3d/core';
+import { type ExtensionContextDefinition, type ExtensionNodeType, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
 import { vehicleParts } from './parts.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/vehicles';
 export { carChoices, carKinds, carPaints, carParts, motorcycleChoices, motorcycleKinds, motorcycleMesh } from './cars.js';
 export { type CatalogVehicle, vehicleCatalog, vehicleCatalogMarkdown, type VehiclePicture } from './catalog.js';
@@ -14,7 +17,7 @@ export interface VehiclesOptions {
   readonly kinds?: HostKinds;
 }
 
-/** The node types of the package: `geo:car`, `geo:motorcycle` and `geo:tram`. */
+/** The node types of the package: `car`, `motorcycle` and `tram`. */
 export const vehicleNodeTypes = (options: VehiclesOptions = {}): ExtensionNodeType[] => partNodeTypes(withKinds(vehicleParts, options.kinds));
 
 /**
@@ -22,8 +25,11 @@ export const vehicleNodeTypes = (options: VehiclesOptions = {}): ExtensionNodeTy
  *
  *     compileScene(source, { contexts: vehicles() })
  *
- * With `kinds`, a host adds vehicles of its own: `vehicles([], { kinds: { 'geo:car': { patrol: { from: 'sedan', colors: { color: '#101820' } } } } })`.
+ * With `kinds`, a host adds vehicles of its own: `vehicles([], { kinds: { 'c3d::car': { patrol: { from: 'sedan', colors: { color: '#101820' } } } } })`.
  */
 export function vehicles(base: readonly ExtensionContextDefinition[] = [], options: VehiclesOptions = {}): readonly ExtensionContextDefinition[] {
-  return withNodes(base, vehicleNodeTypes(options));
+  return fromLibrary(libraryRelease, base, withNodes(base, vehicleNodeTypes(options)));
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/vehicles`. */
+export const vehiclesLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => vehicles(base));

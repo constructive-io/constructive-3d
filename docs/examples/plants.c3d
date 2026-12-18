@@ -16,7 +16,7 @@ add light
 light hemisphere
 light intensity 1.2
 
-add /geo/ground geo:box
+add /geo/ground box
 set width 60
 set height 0.1
 set depth 34
@@ -27,7 +27,7 @@ diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
 # One node, a few numbers: the built-in kinds.
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind tree
 set seed 3
 add geo
@@ -36,7 +36,7 @@ position -14 0 0
 connect /geo/tree/geometry /obj/tree/geometry
 
 # The same kind, older, taller and thicker, from another seed.
-add /geo/oak geo:plant
+add /geo/oak plant
 set kind tree
 set height 9
 set spread 8
@@ -48,7 +48,7 @@ name oak
 position -7.5 0 -3
 connect /geo/oak/geometry /obj/oak/geometry
 
-add /geo/conifer geo:plant
+add /geo/conifer plant
 set kind conifer
 set seed 2
 add geo
@@ -56,7 +56,7 @@ name conifer
 position -1.5 0 0
 connect /geo/conifer/geometry /obj/conifer/geometry
 
-add /geo/palm geo:plant
+add /geo/palm plant
 set kind palm
 set seed 5
 add geo
@@ -64,7 +64,7 @@ name palm
 position 4 0 0
 connect /geo/palm/geometry /obj/palm/geometry
 
-add /geo/shrub geo:plant
+add /geo/shrub plant
 set kind shrub
 set seed 1
 add geo
@@ -74,8 +74,8 @@ connect /geo/shrub/geometry /obj/shrub/geometry
 
 # A plant written out in the scene: a skeleton, stems and a leaf. Each mark is a plant too (a frond with its own
 # skeleton and leaflets), so this is two L-systems and a stamp.
-add /geo/fern geo:plant
-set definition {"fit":false,"params":{"fronds":{"default":9}},"skeleton":{"axiom":"^(90)!(0.05)F(0.35)C(${fronds})","rules":["C(n) ? n > 0 = [&(12)&(n*5)R]/(137.5)C(n-1)"],"generations":12},"stems":{"color":"#4a3a28"},"leaves":{"R":{"type":"geo:plant","bind":{"seed":"index"},"definition":{"fit":false,"params":{"length":{"default":1.2}},"derive":{"seg":"length/10"},"skeleton":{"axiom":"!(0.016)A(10)","rules":["A(n) ? n > 0 = F(${seg})&(5)[+(64)L(n)][-(64)L(n)]A(n-1)","A(n) ? n <= 0 = L(3)"],"generations":11},"stems":{"color":"#5f7a34","sides":4},"leaves":{"L":{"length":0.045,"width":0.09,"arch":30,"shape":"lance","segments":3,"color":"#3f7a2f","tipColor":"#6fa23a","vary":{"length":0.15,"shade":0.2}}}}}}}
+add /geo/fern plant
+set definition {"fit":false,"params":{"fronds":{"default":9}},"skeleton":{"axiom":"^(90)!(0.05)F(0.35)C(${fronds})","rules":["C(n) ? n > 0 = [&(12)&(n*5)R]/(137.5)C(n-1)"],"generations":12},"stems":{"color":"#4a3a28"},"leaves":{"R":{"type":"c3d::plant","bind":{"seed":"index"},"definition":{"fit":false,"params":{"length":{"default":1.2}},"derive":{"seg":"length/10"},"skeleton":{"axiom":"!(0.016)A(10)","rules":["A(n) ? n > 0 = F(${seg})&(5)[+(64)L(n)][-(64)L(n)]A(n-1)","A(n) ? n <= 0 = L(3)"],"generations":11},"stems":{"color":"#5f7a34","sides":4},"leaves":{"L":{"length":0.045,"width":0.09,"arch":30,"shape":"lance","segments":3,"color":"#3f7a2f","tipColor":"#6fa23a","vary":{"length":0.15,"shade":0.2}}}}}}}
 set seed 4
 add geo
 name fern
@@ -84,16 +84,16 @@ connect /geo/fern/geometry /obj/fern/geometry
 
 # The same pieces wired by hand: an L-system draws shoots and marks where leaves go, a tube gives the shoots their
 # thickness, and a stamp makes a leaf at every mark, sized by the mark's own value.
-add /geo/shoots geo:lsystem
+add /geo/shoots lsystem
 set axiom "^(90)!(0.06)A(6)"
 set rules ["A(n) ? n > 0 = F(0.45)!(n*0.008)[+(48)F(0.3)K(n)]/(137.5)A(n-1)", "A(n) ? n <= 0 = K(2)"]
 set generations 7
 set marks K
 set seed 1
-add /geo/wood geo:tube
+add /geo/wood branchTube
 connect /geo/shoots/polylines /geo/wood/paths
-add /geo/foliage geo:stamp
-set type geo:leaf
+add /geo/foliage plantStamp
+set type leaf
 set props {"width": 0.3, "arch": 45, "shape": "heart", "color": "#7a2f4a", "tipColor": "#c05a6a"}
 set bind {"length": {"from": "value", "scale": 0.16, "offset": 0.3}}
 connect /geo/shoots/points /geo/foliage/points
@@ -110,7 +110,7 @@ connect /geo/foliage/geometry /obj/foliage/geometry
 # A second row: bark, gravity, flowers and fruit.
 
 # Withes that hang under their own weight (the skeleton's gravity).
-add /geo/willow geo:plant
+add /geo/willow plant
 set kind willow
 set seed 2
 add geo
@@ -118,8 +118,8 @@ name willow
 position -14.5 0 9
 connect /geo/willow/geometry /obj/willow/geometry
 
-# A flower at every shoot: a mark that carries geo:flower.
-add /geo/blossom geo:plant
+# A flower at every shoot: a mark that carries flower.
+add /geo/blossom plant
 set kind blossom
 set seed 4
 add geo
@@ -127,8 +127,8 @@ name blossom
 position -8 0 10
 connect /geo/blossom/geometry /obj/blossom/geometry
 
-# Fruit hanging among the leaves: geo:fruit.
-add /geo/citrus geo:plant
+# Fruit hanging among the leaves: fruit.
+add /geo/citrus plant
 set kind citrus
 set seed 3
 add geo
@@ -137,7 +137,7 @@ position -2.5 0 11
 connect /geo/citrus/geometry /obj/citrus/geometry
 
 # Jointed canes.
-add /geo/bamboo geo:plant
+add /geo/bamboo plant
 set kind bamboo
 set seed 1
 add geo
@@ -146,7 +146,7 @@ position 2 0 10
 connect /geo/bamboo/geometry /obj/bamboo/geometry
 
 # One split leaf on each stalk: lobes, veins and a ruffled edge.
-add /geo/tropical geo:plant
+add /geo/tropical plant
 set kind tropical
 set seed 2
 add geo
@@ -155,7 +155,7 @@ position 5.5 0 12
 connect /geo/tropical/geometry /obj/tropical/geometry
 
 # Stalks that reach up for the light (gravity below zero).
-add /geo/daisies geo:plant
+add /geo/daisies plant
 set kind flower
 set seed 5
 add geo
@@ -164,7 +164,7 @@ position 8 0 12.5
 connect /geo/daisies/geometry /obj/daisies/geometry
 
 # A tuft of blades, all leaves and no stems.
-add /geo/grass geo:plant
+add /geo/grass plant
 set kind grass
 set seed 1
 add geo
@@ -173,7 +173,7 @@ position 9.5 0 13
 connect /geo/grass/geometry /obj/grass/geometry
 
 # The same, shorter and wider.
-add /geo/lawn geo:plant
+add /geo/lawn plant
 set kind grass
 set height 0.25
 set spread 0.7

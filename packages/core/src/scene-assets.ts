@@ -11,20 +11,23 @@ export function sceneMediaAssets(scene: CompiledScene): readonly SceneMediaAsset
   for (const { definition, props } of plans.get(scene).extensions.nodes.values()) {
     const asset = props.get('asset');
     if (typeof asset !== 'string') continue;
-    if (definition.type === 'img:image') assets.push({ kind: 'image', asset });
-    if (definition.type === 'img:video') assets.push({ kind: 'video', asset });
-    if (definition.type === 'img:sequence') assets.push({
+    if (definition.type === 'c3d::image') assets.push({ kind: 'image', asset });
+    if (definition.type === 'c3d::video') assets.push({ kind: 'video', asset });
+    if (definition.type === 'c3d::sequence') assets.push({
       kind: 'sequence', asset, first: Number(props.get('first') ?? 0), count: Number(props.get('count') ?? 1),
     });
   }
   return assets;
 }
 
+/** Whether an operator, as `ns::name`, is one of the built-in media sources of /img. */
+export const isMediaType = (type: string): boolean => type === 'c3d::image' || type === 'c3d::video' || type === 'c3d::sequence';
+
 export function mapGeometryTextureProp(
   type: string, key: string, value: ContextValue, map: (asset: string) => string,
 ): ContextValue {
-  if (key === 'roof' && (type === 'geo:extrude' || type === 'geo:stack') && typeof value === 'string') return map(value);
-  if (type === 'geo:stack' && key === 'storeys' && Array.isArray(value)) {
+  if (key === 'roof' && (type === 'c3d::extrude' || type === 'c3d::stack') && typeof value === 'string') return map(value);
+  if (type === 'c3d::stack' && key === 'storeys' && Array.isArray(value)) {
     return value.map((floor: ContextValue) =>
       floor && typeof floor === 'object' && 'material' in floor && typeof floor.material === 'string'
         ? { ...floor, material: map(floor.material) } : floor);
@@ -35,7 +38,7 @@ export function mapGeometryTextureProp(
 export function mapContextAssetProp(
   type: string, key: string, value: ContextValue, map: (asset: string) => string,
 ): ContextValue {
-  if (type.startsWith('img:') && key === 'asset' && typeof value === 'string') return map(value);
+  if (isMediaType(type) && key === 'asset' && typeof value === 'string') return map(value);
   return mapGeometryTextureProp(type, key, value, map);
 }
 

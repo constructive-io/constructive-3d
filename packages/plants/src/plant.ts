@@ -571,9 +571,9 @@ export function evaluateStamp(
   const invalid = (message: string): never => fail('invalid-stamp', path + ': ' + message);
   const { orient, type } = props;
   if (!isOrient(orient)) return invalid('orient must be full, horizontal or none');
-  if (typeof type !== 'string') return invalid('type must name a geometry node type, such as geo:leaf');
+  if (typeof type !== 'string') return invalid('type must name a geometry node type, such as leaf');
   const template = lookup(type);
-  if (!template || type === 'geo:stamp' || type === 'geo:plant') return invalid(`cannot stamp ${type}`);
+  if (!template || template.type === 'c3d::plantStamp' || template.type === 'c3d::plant') return invalid(`cannot stamp ${type}`);
   if (props.props !== undefined && !isRecord(props.props)) return invalid('props must be an object');
   const base: Record<string, ContextValue> = {};
   for (const prop of template.props ?? []) if (prop.default !== undefined) base[prop.name] = prop.default;
@@ -604,7 +604,7 @@ export function evaluateStamp(
     else allMeshes = false;
     placed.push({ kind: 'transform', geometry, ...placement(point, orient, wrong) });
   });
-  // Meshes are joined into one, so a thousand leaves are one object to draw. Anything else is placed as geo:copy does.
+  // Meshes are joined into one, so a thousand leaves are one object to draw. Anything else is placed as copy does.
   if (!allMeshes) return { kind: 'merge', geometries: placed };
   const joined = meshes.meshes;
   for (const mesh of joined) if (mesh.colors && mesh.colors.length !== mesh.positions.length) delete mesh.colors;
@@ -905,15 +905,15 @@ export function evaluatePlant(
   const gathered = new Gathered();
   for (const [symbol, raw] of Object.entries(leaves)) {
     if (!isRecord(raw)) return invalid(`leaves.${symbol} must be an object`);
-    const { vary = {}, type = 'geo:leaf', bind, ...rest } = raw;
+    const { vary = {}, type = 'c3d::leaf', bind, ...rest } = raw;
     // Leaves and fruit hang toward the ground whichever way their stem has rolled, unless told not to.
-    const droop = raw.droop ?? (type === 'geo:leaf' || type === 'geo:fruit');
+    const droop = raw.droop ?? (type === 'c3d::leaf' || type === 'c3d::fruit');
     delete rest.droop;
     if (!isRecord(vary)) return invalid(`leaves.${symbol}.vary must be an object`);
-    if (type !== 'geo:leaf') {
+    if (type !== 'c3d::leaf') {
       // Something other than a leaf at each mark: any geometry node, a whole plant included (a frond, a flower).
       // It is made once for each set of values its marks give it, and copied to the marks that share them.
-      const template = typeof type === 'string' && type !== 'geo:stamp' ? lookup(type) : undefined;
+      const found = typeof type === 'string' ? lookup(type) : undefined, template = found?.type === 'c3d::plantStamp' ? undefined : found;
       if (!template) return invalid(`leaves.${symbol}.type must name a geometry node type`);
       const defaults: Record<string, ContextValue> = {};
       for (const prop of template.props ?? []) {

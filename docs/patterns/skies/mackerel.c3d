@@ -9,7 +9,7 @@ world haze density 0
 world haze height 0
 world haze color 1 1 1
 
-add /geo/sky-mackerel geo:clouds
+add /geo/sky-mackerel clouds
 set kind altocumulus
 set coverage 0.6
 add geo

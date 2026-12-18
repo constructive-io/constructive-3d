@@ -74,7 +74,7 @@ export interface Catalog {
   readonly parts: readonly CatalogPart[];
   /** Pictures of what every building takes: the levels of detail. */
   readonly options: readonly Picture[];
-  /** `geo:row`: its settings, and pictures of rows. */
+  /** `buildingRow`: its settings, and pictures of rows. */
   readonly row: { readonly settings: readonly { readonly name: string; readonly value: string; readonly note: string }[]; readonly pictures: readonly Picture[] };
 }
 
@@ -90,7 +90,7 @@ const wall = '#c2ae8e', trim = '#f3ecd2', accent = '#2f6b73', dark = '#5a2a2a';
 
 /** The parts, in the order of the specification's table. */
 const partSpecs: Readonly<Record<string, PartSpec>> = {
-  'geo:window': {
+  'c3d::window': {
     about: 'An opening set back into the wall: glass, a frame with glazing bars, and a surround of casing, sill, hood, keystone and slim columns.',
     defaults: windowDefaults, colors: ['frameColor', 'glassColor', 'trimColor', 'sillColor', 'wallColor', 'sashColor', 'keyColor', 'capitalColor'], glass: true,
     on: 'opening', low: 0.9,
@@ -102,7 +102,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['many small panes', { width: 2.4, height: 2.2, rows: 4, columns: 5, arch: 0.25, trim: 0, frame: 0.04 }],
     ],
   },
-  'geo:door': {
+  'c3d::door': {
     about: 'An opening with a leaf of raised panels, glass in its upper rows, a light over it, and a surround.',
     defaults: doorDefaults, colors: ['color', 'frameColor', 'glassColor', 'trimColor', 'wallColor'], glass: true,
     on: 'opening',
@@ -113,12 +113,12 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['a garage door', { width: 2.5, height: 2.1, panels: 3, columns: 4, trim: 0.09, color: '#7d8794' }],
     ],
   },
-  'geo:roof': {
+  'c3d::roof': {
     about: 'A roof over a rectangle, or over any outline given as `footprint`: flat with a parapet, hip, gable, shed or mansard, with dormers.',
     defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor'], choices: { kind: roofKinds, ridge: ['x', 'y'] }, glass: true, on: 'lot',
     shown: [...roofKinds.map((kind): [string, Values] => [kind, { kind }]), ['a hip with dormers', { kind: 'hip', dormers: 2, pitch: 38, width: 12 }]],
   },
-  'geo:siding': {
+  'c3d::siding': {
     about: 'A flat piece of wall in boards, or with `bond` in brick. As a mesh every board is a strip; as an image the wall is one piece.',
     defaults: sidingDefaults, colors: ['color', 'lineColor'], choices: { surface: surfaces },
     shown: [
@@ -127,7 +127,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['brick, as an image', { board: 0.085, bond: 0.22, surface: 'image', color: '#8a4f3d', lineColor: '#a57f6e' }],
     ],
   },
-  'geo:cornice': {
+  'c3d::cornice': {
     about: 'The top of a wall: a frieze, brackets with a motif between each two, a row of small blocks, and mouldings stepping out to the crown.',
     defaults: corniceDefaults, colors: ['color', 'accentColor', 'bracketColor', 'dentilColor', 'friezeColor', 'crownColor'], choices: { frieze: friezeMotifs },
     on: 'opening', low: 0.5,
@@ -138,25 +138,25 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['no brackets', { brackets: 0, frieze: 'plain', color: trim }],
     ],
   },
-  'geo:frieze': {
+  'c3d::frieze': {
     about: 'A band across a wall with a moulding above and below and a motif repeated along it.',
     defaults: friezeDefaults, colors: ['color', 'motifColor', 'mouldColor'], choices: { motif: friezeMotifs },
     on: 'opening', low: 0.4,
     shown: friezeMotifs.map(motif => [motif, { motif, width: 2.4, color: trim, motifColor: accent }]),
   },
-  'geo:bracket': {
+  'c3d::bracket': {
     about: 'One bracket: deep at the head, sweeping in, with a curl at the foot.',
     defaults: bracketDefaults, colors: ['color'],
     on: 'wall', low: 0.3,
     shown: [['scrolled', { color: trim }], ['plain blocks', { scroll: 0, color: trim }]],
   },
-  'geo:panel': {
+  'c3d::wallPanel': {
     about: 'A raised panel in a moulded frame, as under a window, with a figure on its field.',
     defaults: panelDefaults, colors: ['color', 'frameColor', 'motifColor'], choices: { motif: panelMotifs },
     on: 'opening', low: 0.4,
     shown: panelMotifs.map(motif => [motif, { motif, color: accent, frameColor: trim, motifColor: '#d9a441' }]),
   },
-  'geo:fence': {
+  'c3d::fence': {
     about: 'A fence along its piece: posts, and between them pickets with pointed tops, boards edge to edge under a cap, three rails, or iron bars with spear points. A gate can hang in the middle between two taller posts.',
     defaults: fenceDefaults, colors: ['color', 'postColor', 'gateColor'], choices: { kind: fenceKinds }, each: 3,
     shown: [
@@ -168,7 +168,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['boards with a gate in another colour', { kind: 'board', height: 1.6, width: 5, gate: 1, color: '#7b8a7a', gateColor: '#b5462f' }],
     ],
   },
-  'geo:deck': {
+  'c3d::deck': {
     about: 'A deck against a wall: a floor of boards on a frame and posts, a railing round its three open sides, and a flight of steps down from the front or from one side. A skirt of upright boards can close it in underneath.',
     defaults: deckDefaults, colors: ['color', 'frameColor', 'postColor', 'railColor', 'balusterColor', 'skirtColor'], choices: { kind: balusterKinds, stairs: deckStairs },
     on: 'wall', over: 2.4, each: 3,
@@ -181,19 +181,19 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['no rail: a platform with steps', { width: 3, out: 2, height: 0.55, rail: 0, stairs: 'front', steps: 1.6 }],
     ],
   },
-  'geo:stairs': {
+  'c3d::stairs': {
     about: 'Steps down from a door, out from the wall, between two walls that slope with them or two rails on balusters.',
     defaults: stairsDefaults, colors: ['color', 'wallColor', 'trimColor', 'balusterColor', 'postColor', 'accentColor'], choices: { kind: balusterKinds },
     on: 'wall',
     shown: [['walls each side', { wallColor: wall }], ['turned balusters', { balusters: 1, wallColor: wall, balusterColor: trim, postColor: trim }], ['square balusters', { balusters: 1, kind: 'square', wallColor: wall, balusterColor: trim, postColor: trim }]],
   },
-  'geo:balustrade': {
+  'c3d::balustrade': {
     about: 'Balusters between two rails, with a post at each end.',
     defaults: balustradeDefaults, colors: ['color', 'railColor', 'postColor', 'accentColor'], choices: { kind: balusterKinds },
     on: 'wall',
     shown: balusterKinds.map(kind => [kind, { kind, color: trim }]),
   },
-  'geo:portico': {
+  'c3d::portico': {
     about: 'A porch over a door: two columns and two flat ones against the wall, a beam, and a small gable or a flat top with a balustrade.',
     defaults: porticoDefaults, colors: ['color', 'accentColor', 'capitalColor', 'balusterColor'], choices: { capital: capitals },
     on: 'wall',
@@ -204,18 +204,18 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['a row of spindles and a balustrade', { spindles: 0.4, pediment: 0, balcony: 0.8, color: trim, accentColor: accent }],
     ],
   },
-  'geo:column': {
+  'c3d::column': {
     about: 'A round column with a base and a head, plain or fluted.',
     defaults: columnDefaults, colors: ['color', 'capitalColor'], choices: { capital: capitals },
     on: 'wall',
     shown: [...capitals.map((capital): [string, Values] => [capital, { capital, color: trim }]), ['corinthian, fluted, its head in gold', { capital: 'corinthian', flutes: 1, color: trim, capitalColor: '#d9a441' }]],
   },
-  'geo:shingles': {
+  'c3d::shingles': {
     about: 'A wall of shaped shingles in rows, each row half a shingle along from the one below.',
     defaults: shinglesDefaults, colors: ['color', 'altColor', 'lineColor'], choices: { pattern: shinglePatterns },
     shown: shinglePatterns.map(pattern => [pattern, { pattern, width: 2, height: 1.2, color: '#9db7cf', altColor: '#c9d6e3' }]),
   },
-  'geo:pediment': {
+  'c3d::pediment': {
     about: 'The triangle of wall under a roof\'s two slopes: shingles, boards or plain, with a sunburst, a window, boards along the slopes, a truss and a finial.',
     defaults: gableDefaults, colors: ['color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor'],
     choices: { field: gableFields, pattern: shinglePatterns }, glass: true,
@@ -225,18 +225,18 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
       ['plain, the sunburst over most of it', { field: 'plain', sunburst: 0.75, window: 0, color: '#e6cf7a', trimColor: trim, sunColor: '#b5483c', sunAltColor: trim }],
     ],
   },
-  'geo:turret': {
+  'c3d::turret': {
     about: 'A round turret against a wall, with rings round it, windows facing out, a pointed roof and a spike.',
     defaults: turretDefaults, colors: ['color', 'bandColor', 'roofColor', 'trimColor', 'glassColor', 'finialColor'], glass: true,
     on: 'wall',
     shown: [['as it comes', { color: '#9db7cf', bandColor: trim, trimColor: trim }], ['taller, with three floors of windows', { height: 9.5, storey: 3.1, bands: 3, color: '#b8a5c2', bandColor: trim, trimColor: trim }]],
   },
-  'geo:chimney': {
+  'c3d::chimney': {
     about: 'A shaft, a band and two pots, standing up from a rectangle.',
     defaults: chimneyDefaults, colors: ['color', 'potColor'], on: 'lot',
     shown: [['as it comes', { color: '#8a4f3d' }], ['wide', { width: 1.4, height: 3, color: '#8a4f3d' }]],
   },
-  'geo:storefront': {
+  'c3d::storefront': {
     about: 'A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning.',
     defaults: storefrontDefaults, colors: ['color', 'bulkheadColor', 'fasciaColor', 'glassColor', 'wallColor', 'doorColor', 'awningColor', 'awningAltColor'], glass: true,
     on: 'opening',
@@ -264,13 +264,13 @@ const kindShown: Readonly<Record<string, [string, Values][]>> = {
 type Thing = { type: string; props: Values; glass: boolean; outputs: ContextValues };
 const at = 'catalog';
 function building(props: Values, kinds: Readonly<Record<string, BuildingKind>>): Thing {
-  return { type: 'geo:building', props, glass: true, outputs: evaluateBuilding({ path: at, props: { seed: 1, ...props } as ContextValues }, kinds) };
+  return { type: 'c3d::building', props, glass: true, outputs: evaluateBuilding({ path: at, props: { seed: 1, ...props } as ContextValues }, kinds) };
 }
 /** A part as a scene shows it: placed by a grammar in a wall, against one or on the ground, or the node by itself. */
 function part(type: string, given: Values): Thing {
   const spec = partSpecs[type];
   if (!spec.on) return { type, props: given, glass: !!spec.glass, outputs: { geometry: partMakers[type](given, at) } as unknown as ContextValues };
-  const roof = type === 'geo:roof';
+  const roof = type === 'c3d::roof';
   const { width = roof ? 8 : spec.defaults.width, depth = roof ? 6 : spec.defaults.depth, height = spec.defaults.height, ...rest } = given as Record<string, number>;
   let props: Values;
   if (roof) props = { rules: ['Lot = extrude(3) Mass', 'Mass = comp { side: Wall | top: Roof }'], width, depth, colors: { Wall: wall }, parts: { Roof: { type, wallColor: wall, ...rest } } };
@@ -288,7 +288,7 @@ function part(type: string, given: Values): Thing {
     };
     if (!spec.colors.includes('wallColor')) delete ((props.parts as Values).Part as Values).wallColor;
   }
-  return { type: 'geo:grammar', props, glass: true, outputs: evaluateGrammar({ path: at, props: { height: 0, seed: 1, ...props } as ContextValues }) };
+  return { type: 'c3d::buildingGrammar', props, glass: true, outputs: evaluateGrammar({ path: at, props: { height: 0, seed: 1, ...props } as ContextValues }) };
 }
 
 /** Pictures of a list of things, a few to a picture. */
@@ -358,7 +358,7 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
     type, about: spec.about, glass: !!spec.glass, colors: spec.colors,
     numbers: Object.entries(spec.defaults).map(([name, value]) => ({ name, value })),
     choices: Object.entries(spec.choices ?? {}).map(([name, values]) => ({ name, values })),
-    pictures: pictures('part-' + type.slice(4), spec.shown.map(([label, props]) => ({ label, props })), props => part(type, { ...props }), spec.each ?? 7, type === 'geo:roof' ? 1.5 : spec.each ? 1.2 : 0.4),
+    pictures: pictures('part-' + type.split('::')[1], spec.shown.map(([label, props]) => ({ label, props })), props => part(type, { ...props }), spec.each ?? 7, type === 'c3d::roof' ? 1.5 : spec.each ? 1.2 : 0.4),
   }));
   const rows: [string, string, Values][] = [
     ['row', 'as it comes: the painted houses of San Francisco', { count: 7, seed: 4 }],
@@ -375,9 +375,9 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
       ...Object.entries(rowDefaults).map(([name, value]) => ({ name, value: String(value), note: rowNotes[name] })),
       { name: 'detail', value: '`lod`', note: `${list(rowChoices.detail)}. With \`lod\` every building has its three levels and each group of them shows the one for its distance.` },
       { name: 'surfaces', value: '`mesh`', note: `${list(rowChoices.surfaces)}, as a building takes it.` },
-      { name: 'params`, `parts`, `colors`, `paint`, `floors', value: '', note: 'Given to every building of the row, as `geo:building` takes them.' },
+      { name: 'params`, `parts`, `colors`, `paint`, `floors', value: '', note: 'Given to every building of the row, as `building` takes them.' },
     ],
-    pictures: rows.flatMap(([name, label, props]) => pictures(name, [{ label, props }], given => ({ type: 'geo:row', props: given, glass: true, outputs: evaluateRow({ path: at, props: given as ContextValues, inputs: {} }, kinds) }), 1, 1)),
+    pictures: rows.flatMap(([name, label, props]) => pictures(name, [{ label, props }], given => ({ type: 'c3d::buildingRow', props: given, glass: true, outputs: evaluateRow({ path: at, props: given as ContextValues, inputs: {} }, kinds) }), 1, 1)),
   };
   const options = pictures('detail', ['full', 'panels', 'mass'].map(detail => ({ label: detail, props: { kind: 'victorian', seed: 2, paint: 'sage', detail } })), make, 3, 1.2);
   return { kinds: entries, paints, parts, options, row };
@@ -410,7 +410,7 @@ number means, and the rules themselves, are in the specification under [Building
 - [Kinds](#kinds): ${catalog.kinds.map(kind => `[\`${kind.name}\`](#${kind.name})`).join(', ')}
 - [Paints](#paints)
 - [Rows](#rows): a different building on every lot
-- [Parts](#parts): ${catalog.parts.map(part => `[\`${part.type}\`](#${part.type.replace(':', '')})`).join(', ')}
+- [Parts](#parts): ${catalog.parts.map(part => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join(', ')}
 - [What every building takes](#what-every-building-takes)
 - [How heavy each kind is](#how-heavy-each-kind-is)
 
@@ -419,7 +419,7 @@ number means, and the rules themselves, are in the specification under [Building
 A kind is a set of rules with its numbers as ranges. The seed picks within the ranges, between the rules that have
 alternatives, and a paint. Anything the seed picks can be set instead.
 
-    add /geo/house geo:building
+    add /geo/house building
     set kind queenanne
     set seed 7
     set paint "teal"
@@ -433,7 +433,7 @@ alternatives, and a paint. Anything the seed picks can be set instead.
       + kind.params.map(param => `| \`${param.name}\` | ${param.option ? (typeof param.value === 'number' ? (param.value >= 0.5 ? 'on' : 'off') : 'on or off') : range(param.value)} | ${param.note} |\n`).join('')
       + `\n**Paints** (\`paint\`): ${kind.paints.map(paint => '`' + paint + '`').join(', ')}.\n\n`
       + `**Colours** (\`colors\`): ${kind.colors.map(color => '`' + color + '`').join(', ')}.\n\n`
-      + `**Parts** (\`parts\`): ${kind.parts.map(part => `\`${part.name}\` a [\`${part.type}\`](#${part.type.replace(':', '')})`).join(', ')}.\n\n`;
+      + `**Parts** (\`parts\`): ${kind.parts.map(part => `\`${part.name}\` a [\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join(', ')}.\n\n`;
   }
   page += `## Paints
 
@@ -448,7 +448,7 @@ colour of it. A part's colour names one of them with \`@\`, as in \`"@Trim"\`.
   page += `## Parts
 
 Each part is a node of its own, and a grammar builds one at every final piece that names it, to the piece's size:
-\`set parts {"Window": {"type": "geo:window", "arch": 1}}\`. A building's \`parts\` changes any number or colour of a
+\`set parts {"Window": {"type": "c3d::window", "arch": 1}}\`. A building's \`parts\` changes any number or colour of a
 kind's part. Sizes are in metres.
 
 `;
@@ -462,11 +462,11 @@ kind's part. Sizes are in metres.
   }
   page = page.replace('## Parts\n', `## Rows
 
-\`geo:row\` stands a building on every lot, each lot's front to its street and no two neighbours alike. It makes a few
+\`buildingRow\` stands a building on every lot, each lot's front to its street and no two neighbours alike. It makes a few
 different buildings (\`variety\`), each a kind and a seed of its own, and draws each at every lot it is given to: a
 street of two hundred houses stores eight.
 
-    add /geo/row geo:row
+    add /geo/row buildingRow
     set count 7
     set seed 4
     add geo
@@ -487,14 +487,14 @@ near ones are whole.
 
 ## Blocks
 
-\`geo:blocks\` stands a building on every outline in \`lots\`, as map data has them: each a footprint, or an object
+\`cityBlocks\` stands a building on every outline in \`lots\`, as map data has them: each a footprint, or an object
 with a \`footprint\` and what is known of the building: its \`height\` or its \`floors\`, and \`base\`, how high its
 ground is. Every wall of every outline
 is dressed as a wall of its kind, and a courtyard is left open.
 
 ![A town from outlines at dusk: houses, blocks and towers, some windows lit](${images}/blocks.jpg)
 
-    add /geo/town geo:blocks
+    add /geo/town cityBlocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, {"footprint": [[30, 0], [37, 0], [37, 14], [30, 14]], "floors": 3}, [[44, 0], [70, 2], [66, 24], [44, 22]]]
     add geo
     name town
@@ -513,22 +513,22 @@ outline can name its own \`kind\` and \`seed\`.
 | --- | --- | --- |
 ${Object.entries(blockDefaults).map(([name, value]) => `| \`${name}\` | ${value} | ${blockNotes[name]} |\n`).join('')}| \`detail\` | \`panels\` | \`panels\`: every building as flat panels, light enough for a town. \`full\`: every part. \`mass\`: plain boxes. \`auto\`: whichever of the three suits how far each building is from \`eye\`, and only that one is made. \`lod\`: all three, for a renderer to change between. |
 | \`eye\` | \`[0, 0, 0]\` | With \`detail auto\`: where the buildings are seen from. A setting or an input. |
-| \`fronts\` | \`all\` | Which walls are fronts, as on \`geo:building\`. |
-| \`params\`, \`parts\`, \`colors\`, \`paint\` |  | Given to every building, as \`geo:building\` takes them. |
+| \`fronts\` | \`all\` | Which walls are fronts, as on \`building\`. |
+| \`params\`, \`parts\`, \`colors\`, \`paint\` |  | Given to every building, as \`building\` takes them. |
 
 A building is chosen by where its outline is and by \`seed\`, so it stays the same building when outlines are added
-or taken away. Its glass goes to \`geo:lit\` like any other.
+or taken away. Its glass goes to \`windowLighting\` like any other.
 
 ## Lit windows
 
-\`geo:lit\` takes glass, of a building, a row or any part that gives it, and gives it back as windows that are lit and
+\`windowLighting\` takes glass, of a building, a row or any part that gives it, and gives it back as windows that are lit and
 windows that are dark. The lit ones come as \`warm\` and \`cool\` (and both together as \`lit\`), to draw with an
 \`emission\` each; \`dark\` is the rest, as it was.
 
 ![A row of houses after dark, some windows lit warm and a few cool](${images}/lit.jpg)
 
-    add /geo/row geo:row
-    add /geo/lit geo:lit
+    add /geo/row buildingRow
+    add /geo/lit windowLighting
     set share 0.45
     connect /geo/row/glass /geo/lit/glass
     add geo
@@ -555,15 +555,15 @@ houses are added to the street.
 `);
   page += `## A building from rules
 
-Every kind above is a short list of rules, run by \`geo:grammar\`. A rule replaces a named shape by others, mostly by cutting its box into parts; a name with no rule is a final piece, and a part stands in it. \`rules\` is the list and \`start\` names the shape to begin with (the first rule's, left out). \`params\` are numbers the rules use.
+Every kind above is a short list of rules, run by \`buildingGrammar\`. A rule replaces a named shape by others, mostly by cutting its box into parts; a name with no rule is a final piece, and a part stands in it. \`rules\` is the list and \`start\` names the shape to begin with (the first rule's, left out). \`params\` are numbers the rules use.
 
-    add /geo/house geo:grammar
+    add /geo/house buildingGrammar
     set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
     set width 9
     set depth 12
     set params {"floors": 3}
 
-[The specification](../SPEC.md#buildings) has every rule there is. A \`definition\` on \`geo:building\` is such rules with the numbers, parts and colours that finish them, and a program adds its own by name with \`buildings(contexts, { kinds })\`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
+[The specification](../SPEC.md#buildings) has every rule there is. A \`definition\` on \`building\` is such rules with the numbers, parts and colours that finish them, and a program adds its own by name with \`buildings(contexts, { kinds })\`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
 
 `;
   page += `## What every building takes

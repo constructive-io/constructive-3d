@@ -20,7 +20,7 @@ add light
 light hemisphere
 light intensity 1.2
 
-add /geo/ground geo:box
+add /geo/ground box
 set width 60
 set height 0.1
 set depth 30
@@ -30,37 +30,37 @@ position 0 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/a geo:grammar
+add /geo/a buildingGrammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 7
 set depth 10
 set params {"floors": 2, "storey": 3, "base": 3.4, "bay": 2.2}
 set colors {"Wall": "#c9b79a", "Cornice": "#efe8d8"}
-set parts {"Roof": {"type": "geo:roof", "kind": "gable", "ridge": "y", "pitch": 38, "wallColor": "#c9b79a"}, "Window": {"type": "geo:window", "arch": 1, "hood": 0, "rows": 2, "wallColor": "#c9b79a"}, "Door": {"type": "geo:door", "arch": 1, "wallColor": "#c9b79a", "color": "#7a2f2f"}}
+set parts {"Roof": {"type": "c3d::roof", "kind": "gable", "ridge": "y", "pitch": 38, "wallColor": "#c9b79a"}, "Window": {"type": "c3d::window", "arch": 1, "hood": 0, "rows": 2, "wallColor": "#c9b79a"}, "Door": {"type": "c3d::door", "arch": 1, "wallColor": "#c9b79a", "color": "#7a2f2f"}}
 add geo
 name a
 position -13 0 0
 connect /geo/a/geometry /obj/a/geometry
 
-add /geo/b geo:grammar
+add /geo/b buildingGrammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 9
 set depth 12
 set params {"floors": 3, "storey": 3, "base": 3.4, "bay": 2.2}
 set colors {"Wall": "#c9b79a", "Cornice": "#efe8d8"}
-set parts {"Roof": {"type": "geo:roof", "kind": "hip", "pitch": 28}, "Window": {"type": "geo:window", "hood": 0.18, "rows": 2, "columns": 1}, "Door": {"type": "geo:door", "transom": 0.2, "hood": 0.3, "panels": 3}}
+set parts {"Roof": {"type": "c3d::roof", "kind": "hip", "pitch": 28}, "Window": {"type": "c3d::window", "hood": 0.18, "rows": 2, "columns": 1}, "Door": {"type": "c3d::door", "transom": 0.2, "hood": 0.3, "panels": 3}}
 add geo
 name b
 position -0.5 0 0
 connect /geo/b/geometry /obj/b/geometry
 
-add /geo/c geo:grammar
+add /geo/c buildingGrammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 12
 set depth 10
 set params {"floors": 3, "storey": 3, "base": 3.4, "bay": 2.2}
 set colors {"Wall": "#c9b79a", "Cornice": "#efe8d8"}
-set parts {"Roof": {"type": "geo:roof", "kind": "mansard"}, "Window": {"type": "geo:window", "rows": 3, "columns": 2, "trim": 0.06, "sill": 0.05}, "Door": {"type": "geo:door", "glazed": 0.67, "panels": 3, "columns": 1, "color": "#2f4a3a"}}
+set parts {"Roof": {"type": "c3d::roof", "kind": "mansard"}, "Window": {"type": "c3d::window", "rows": 3, "columns": 2, "trim": 0.06, "sill": 0.05}, "Door": {"type": "c3d::door", "glazed": 0.67, "panels": 3, "columns": 1, "color": "#2f4a3a"}}
 add geo
 name c
 position 12.0 0 0

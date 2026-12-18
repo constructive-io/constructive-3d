@@ -12,7 +12,7 @@ function value<T>(result: Result<T>): T {
 }
 type Point = { position: number[]; tangent: number[]; up: number[]; normal: number[]; size: number[]; symbol: string; index: number; count: number };
 type Mesh = { positions: number[]; indices: number[]; normals: number[]; colors: number[] };
-const scene = (rules: string[], ...props: string[]) => ['add /geo/g geo:grammar', 'set rules ' + JSON.stringify(rules), ...props].join('\n');
+const scene = (rules: string[], ...props: string[]) => ['add /geo/g buildingGrammar', 'set rules ' + JSON.stringify(rules), ...props].join('\n');
 const evaluate = (text: string) => evaluateFrame(value(compileScene({ path: 'g.c3d', text }, { contexts })), 0);
 const grow = (rules: string[], ...props: string[]) => {
   const outputs = value(evaluate(scene(rules, ...props))).contexts.geo[0].outputs;
@@ -133,10 +133,10 @@ test.each([
 
 test('the node is installed beside a host\'s own, and the example evaluates', () => {
   expect(compileScene({ path: 'g.c3d', text: scene(['A = B']) })).toHaveProperty('diagnostics');
-  expect(() => buildings(contexts)).toThrow('Duplicate node type: geo:building');
+  expect(() => buildings(contexts)).toThrow('Duplicate node type: c3d::building is already installed');
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/buildings.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'buildings.c3d', text }, { contexts })), 0)).contexts.geo;
-  const made = geo.filter(entry => entry.type === 'geo:grammar');
+  const made = geo.filter(entry => entry.type === 'c3d::buildingGrammar');
   expect(made).toHaveLength(3);
   // More floors and a wider lot give more windows from the same rules.
   const windows = made.map(entry => (entry.outputs.points as unknown as Point[]).filter(point => point.symbol === 'Window').length);
@@ -155,7 +155,7 @@ const extent = (mesh: Mesh, axis: number) => {
 };
 
 test('a window is an opening set back into the wall, with glass, bars and a surround', () => {
-  const plain = part('geo:window', 'set width 1', 'set height 2', 'set depth 0.2', 'set trim 0', 'set sill 0', 'set glassColor "#0000ff"');
+  const plain = part('c3d::window', 'set width 1', 'set height 2', 'set depth 0.2', 'set trim 0', 'set sill 0', 'set glassColor "#0000ff"');
   // It fills its opening and goes back as deep as asked, and nothing stands out of the wall.
   expect(extent(plain, 0)).toEqual([0, 1]);
   expect(extent(plain, 1)).toEqual([0, 2]);
@@ -168,17 +168,17 @@ test('a window is an opening set back into the wall, with glass, bars and a surr
   expect(plain.positions[glassAt + 2]).toBe(-0.2);
   expect(plain.normals.slice(glassAt, glassAt + 3)).toEqual([0, 0, 1]);
   // Trim, sill and hood stand out of the wall and past the opening; more panes are more bars.
-  const dressed = part('geo:window', 'set width 1', 'set height 2', 'set trim 0.1', 'set sill 0.08', 'set hood 0.2');
+  const dressed = part('c3d::window', 'set width 1', 'set height 2', 'set trim 0.1', 'set sill 0.08', 'set hood 0.2');
   expect(extent(dressed, 2)[1]).toBe(0.2);
   expect(extent(dressed, 0)[0]).toBeLessThan(-0.1);
   expect(extent(dressed, 1)).toEqual([-0.07, 2.19]);
-  expect(part('geo:window', 'set columns 3', 'set rows 4').indices.length).toBeGreaterThan(part('geo:window').indices.length);
+  expect(part('c3d::window', 'set columns 3', 'set rows 4').indices.length).toBeGreaterThan(part('c3d::window').indices.length);
   // An arch keeps the same opening and adds the wall left above it.
-  const arched = part('geo:window', 'set width 1', 'set height 2', 'set arch 1', 'set trim 0', 'set sill 0');
+  const arched = part('c3d::window', 'set width 1', 'set height 2', 'set arch 1', 'set trim 0', 'set sill 0');
   expect(extent(arched, 1)).toEqual([0, 2]);
   expect(arched.indices.length).toBeGreaterThan(plain.indices.length);
-  expect(codes(part, 'geo:window', 'set arch 2')).toBe('invalid-geometry');
-  expect(codes(part, 'geo:window', 'set glassColor "blue"')).toBe('invalid-geometry');
+  expect(codes(part, 'c3d::window', 'set arch 2')).toBe('invalid-geometry');
+  expect(codes(part, 'c3d::window', 'set glassColor "blue"')).toBe('invalid-geometry');
 });
 
 function codes(make: typeof part, type: string, ...props: string[]): string {
@@ -188,18 +188,18 @@ function codes(make: typeof part, type: string, ...props: string[]): string {
 }
 
 test('a door has a leaf, panels, and a light over it when asked', () => {
-  const door = part('geo:door', 'set width 1', 'set height 2.2', 'set trim 0', 'set color "#ff0000"');
+  const door = part('c3d::door', 'set width 1', 'set height 2.2', 'set trim 0', 'set color "#ff0000"');
   expect(extent(door, 0)).toEqual([0, 1]);
   expect(extent(door, 1)).toEqual([0, 2.2]);
   // The leaf is the full height without a light, and stops short with one.
   const leafTop = (mesh: Mesh) => Math.max(...mesh.positions.filter((_, i) => i % 3 === 1 && mesh.colors[i - 1] === 1 && mesh.colors[i] === 0));
   expect(leafTop(door)).toBeCloseTo(2.2);
-  expect(leafTop(part('geo:door', 'set width 1', 'set height 2.2', 'set transom 0.25', 'set color "#ff0000"'))).toBeCloseTo(1.65);
-  expect(part('geo:door', 'set panels 4').indices.length).toBeGreaterThan(part('geo:door', 'set panels 1').indices.length);
+  expect(leafTop(part('c3d::door', 'set width 1', 'set height 2.2', 'set transom 0.25', 'set color "#ff0000"'))).toBeCloseTo(1.65);
+  expect(part('c3d::door', 'set panels 4').indices.length).toBeGreaterThan(part('c3d::door', 'set panels 1').indices.length);
 });
 
 test('roofs over a rectangle: flat, hip, gable, shed and mansard', () => {
-  const roof = (kind: string, ...props: string[]) => part('geo:roof', `set kind ${kind}`, 'set width 8', 'set depth 6', 'set overhang 0', ...props);
+  const roof = (kind: string, ...props: string[]) => part('c3d::roof', `set kind ${kind}`, 'set width 8', 'set depth 6', 'set overhang 0', ...props);
   // A hip's ridge is as high as its slope climbs over half the shorter side, and runs along the longer one.
   const hip = roof('hip', 'set pitch 45');
   expect(extent(hip, 2)).toEqual([0, 3]);
@@ -224,16 +224,16 @@ test('roofs over a rectangle: flat, hip, gable, shed and mansard', () => {
     expect(slopes.every(z => z > 0)).toBe(true);
   }
   // An overhang carries the eaves past the walls and below their top.
-  const eaves = part('geo:roof', 'set kind hip', 'set width 8', 'set depth 6', 'set overhang 0.5', 'set pitch 45');
+  const eaves = part('c3d::roof', 'set kind hip', 'set width 8', 'set depth 6', 'set overhang 0.5', 'set pitch 45');
   expect(extent(eaves, 0)).toEqual([-0.5, 8.5]);
   expect(extent(eaves, 2)[0]).toBe(-0.5);
-  expect(codes(part, 'geo:roof', 'set kind dome')).toBe('invalid-geometry');
+  expect(codes(part, 'c3d::roof', 'set kind dome')).toBe('invalid-geometry');
 });
 
 test('a grammar puts parts at its final pieces, made to each piece\'s size', () => {
   const rules = ['Box = comp { front: Front | top: Roof }', 'Front = split(x) { ~1: Wall | 1.2: Hole | ~1: Wall }', 'Hole = split(y) { 1: Wall | 1.5: Window | ~1: Wall }'];
   const plain = grow(rules, ...box);
-  const fitted = grow(rules, ...box, 'set parts {"Window": {"type": "geo:window", "depth": 0.25, "trim": 0, "sill": 0}, "Roof": {"type": "geo:roof", "kind": "hip", "pitch": 45, "overhang": 0}}');
+  const fitted = grow(rules, ...box, 'set parts {"Window": {"type": "c3d::window", "depth": 0.25, "trim": 0, "sill": 0}, "Roof": {"type": "c3d::roof", "kind": "hip", "pitch": 45, "overhang": 0}}');
   // The points are the same; the geometry has a window in place of a panel and a roof in place of a flat top.
   expect(fitted.points).toEqual(plain.points);
   expect(fitted.mesh.indices.length).toBeGreaterThan(plain.mesh.indices.length);
@@ -246,11 +246,11 @@ test('a grammar puts parts at its final pieces, made to each piece\'s size', () 
   const glass = fitted.mesh.positions.map((_, i) => i).filter(i => i % 3 === 2 && Math.abs(fitted.mesh.positions[i] - 1.75) < 1e-9);
   expect([Math.min(...glass.map(i => fitted.mesh.positions[i - 2])), Math.max(...glass.map(i => fitted.mesh.positions[i - 2]))].map(round)).toEqual([-0.6, 0.6]);
   expect([Math.min(...glass.map(i => fitted.mesh.positions[i - 1])), Math.max(...glass.map(i => fitted.mesh.positions[i - 1]))].map(round)).toEqual([1, 2.5]);
-  expect(message(rules, ...box, 'set parts {"Window": {"type": "geo:spire"}}')).toContain('parts.Window needs a type');
+  expect(message(rules, ...box, 'set parts {"Window": {"type": "own::spire"}}')).toContain('parts.Window needs a type');
 });
 
 const build = (...props: string[]) => {
-  const outputs = value(evaluate(['add /geo/b geo:building', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = value(evaluate(['add /geo/b building', ...props].join('\n'))).contexts.geo[0].outputs;
   return { points: outputs.points as unknown as Point[], mesh: outputs.geometry as unknown as Mesh };
 };
 
@@ -287,14 +287,14 @@ test('a building takes its size, floors, numbers and colours from the node when 
   expect(own.points).toHaveLength(1);
   expect(own.points[0].size).toEqual([4, 6, 4]);
   expect(own.mesh.colors.slice(0, 3)).toEqual([0, 1, 0]);
-  const bad = evaluate('add /geo/b geo:building\nset kind castle');
+  const bad = evaluate('add /geo/b building\nset kind castle');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('kind must be one of italianate, victorian, queenanne, edwardian, georgian, modern, contemporary, warehouse, tower');
 });
 
 test('the painted houses example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/painted-houses.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'painted-houses.c3d', text }, { contexts })), 0)).contexts.geo;
-  const houses = geo.filter(entry => entry.type === 'geo:building');
+  const houses = geo.filter(entry => entry.type === 'c3d::building');
   expect(houses).toHaveLength(13);
   // Every house has glass, and the row is not more than a browser draws without thought.
   expect(houses.every(house => (house.outputs.glass as unknown as Mesh).indices.length > 0)).toBe(true);
@@ -305,8 +305,8 @@ test('the lots example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/lots.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'lots.c3d', text }, { contexts })), 0)).contexts.geo;
   // Four kinds on lots that are not rectangles, and the five roofs over two outlines.
-  expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(4);
-  const roofed = geo.filter(entry => entry.type === 'geo:grammar');
+  expect(geo.filter(entry => entry.type === 'c3d::building')).toHaveLength(4);
+  const roofed = geo.filter(entry => entry.type === 'c3d::buildingGrammar');
   expect(roofed).toHaveLength(10);
   expect(roofed.every(entry => (entry.outputs.geometry as unknown as Mesh).indices.length > 0)).toBe(true);
 });
@@ -314,12 +314,12 @@ test('the lots example evaluates', () => {
 test('the street example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/street.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'street.c3d', text }, { contexts })), 0)).contexts.geo;
-  expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(11);
+  expect(geo.filter(entry => entry.type === 'c3d::building')).toHaveLength(11);
 });
 
 test('siding keeps its boards in line whatever height a piece starts at', () => {
   const lines = (offset: number) => {
-    const mesh = part('geo:siding', 'set width 2', 'set height 1', 'set board 0.2', `set offset ${offset}`, 'set color "#ff0000"');
+    const mesh = part('c3d::siding', 'set width 2', 'set height 1', 'set board 0.2', `set offset ${offset}`, 'set color "#ff0000"');
     // The lower edge of every red board, as a height above the ground.
     const ys = mesh.positions.filter((_, i) => i % 3 === 1 && mesh.colors[i - 1] === 1 && mesh.colors[i] === 0);
     return [...new Set(ys.map(y => round(y + offset)))].sort((a, b) => a - b);
@@ -327,12 +327,12 @@ test('siding keeps its boards in line whatever height a piece starts at', () => 
   const whole = (y: number) => Math.abs((y - 0.022) / 0.2 - Math.round((y - 0.022) / 0.2)) < 1e-6 || Math.abs(y / 0.2 - Math.round(y / 0.2)) < 1e-6;
   // Away from the cut ends of the piece, every edge is a whole number of boards up, or the shadow line above one.
   for (const offset of [0, 0.07, 3.33]) expect(lines(offset).slice(1, -1).every(whole)).toBe(true);
-  const mesh = part('geo:siding', 'set width 2', 'set height 1', 'set board 0.2');
+  const mesh = part('c3d::siding', 'set width 2', 'set height 1', 'set board 0.2');
   expect(extent(mesh, 1)).toEqual([0, 1]);
   expect(extent(mesh, 2)).toEqual([0, 0]);
   expect(mesh.indices).toHaveLength(5 * 2 * 6);
   // A very tall wall gets taller boards, never more than 400 of them.
-  expect(part('geo:siding', 'set height 100', 'set board 0.02').indices.length).toBeLessThanOrEqual(400 * 12);
+  expect(part('c3d::siding', 'set height 100', 'set board 0.02').indices.length).toBeLessThanOrEqual(400 * 12);
 });
 
 test('detail: panels drops the parts and mass is one box of the same size', () => {
@@ -348,9 +348,9 @@ test('detail: panels drops the parts and mass is one box of the same size', () =
   expect(extent(mass.mesh, 0)).toEqual(extent(panels.mesh, 0));
   expect(extent(mass.mesh, 2)).toEqual(extent(panels.mesh, 2));
   // A window without its part is a panel the colour of its glass.
-  const glass = build('set kind georgian', 'set seed 2', 'set detail panels', 'set definition {"kind": "georgian", "parts": {"Window": {"type": "geo:window", "glassColor": "#0000ff"}}}').mesh.colors;
+  const glass = build('set kind georgian', 'set seed 2', 'set detail panels', 'set definition {"kind": "georgian", "parts": {"Window": {"type": "c3d::window", "glassColor": "#0000ff"}}}').mesh.colors;
   expect(glass.some((c, i) => i % 3 === 2 && c === 1 && glass[i - 1] === 0 && glass[i - 2] === 0)).toBe(true);
-  const bad = evaluate('add /geo/b geo:building\nset detail tiny');
+  const bad = evaluate('add /geo/b building\nset detail tiny');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('detail must be full, panels, mass, auto or lod');
 });
 
@@ -380,7 +380,7 @@ test('bay makes an angled bay on a face: a front standing out, a slanted face ea
 });
 
 test('glass comes out as a mesh of its own', () => {
-  const outputs = value(evaluate('add /geo/p geo:window\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p window\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
   const glass = outputs.glass as unknown as Mesh, rest = outputs.geometry as unknown as Mesh;
   // One pane: four corners, all blue. None of the blue is left in the frame's mesh's triangles.
   expect(glass.positions).toHaveLength(12);
@@ -388,7 +388,7 @@ test('glass comes out as a mesh of its own', () => {
   expect(glass.colors.slice(0, 3)).toEqual([0, 0, 1]);
   expect(rest.indices.some(index => rest.colors[index * 3 + 2] === 1 && rest.colors[index * 3] === 0)).toBe(false);
   // A building gathers the glass of all its windows, and pieces named in `glass`.
-  const house = value(evaluate('add /geo/b geo:building\nset kind georgian\nset seed 2')).contexts.geo[0].outputs;
+  const house = value(evaluate('add /geo/b building\nset kind georgian\nset seed 2')).contexts.geo[0].outputs;
   const windows = (house.points as unknown as Point[]).filter(point => point.symbol === 'Window').length;
   expect((house.glass as unknown as Mesh).indices.length).toBeGreaterThanOrEqual(windows * 6);
   const named = value(evaluate(scene(['Box = comp { front: Pane | back: Wall }'], ...box, 'set glass ["Pane"]'))).contexts.geo[0].outputs;
@@ -397,11 +397,11 @@ test('glass comes out as a mesh of its own', () => {
 });
 
 test.each([
-  ['geo:cornice', ['set width 4', 'set height 1', 'set out 0.4'], [0, 4], [0, 1], [0, 0.448]],
-  ['geo:panel', ['set width 1', 'set height 0.7'], [0, 1], [0, 0.7], [0, 0.035]],
+  ['c3d::cornice', ['set width 4', 'set height 1', 'set out 0.4'], [0, 4], [0, 1], [0, 0.448]],
+  ['c3d::wallPanel', ['set width 1', 'set height 0.7'], [0, 1], [0, 0.7], [0, 0.035]],
   // A post stands at the foot of each side wall, a little wider than the wall.
-  ['geo:stairs', ['set width 1.6', 'set height 1.8', 'set tread 0.3', 'set landing 1'], [-0.08, 1.68], [0, 2.6], [0, 4.28]],
-  ['geo:portico', ['set width 2', 'set height 3', 'set out 1', 'set pediment 0'], [-0.14, 2.14], [0, 3], [0, 1.14]],
+  ['c3d::stairs', ['set width 1.6', 'set height 1.8', 'set tread 0.3', 'set landing 1'], [-0.08, 1.68], [0, 2.6], [0, 4.28]],
+  ['c3d::portico', ['set width 2', 'set height 3', 'set out 1', 'set pediment 0'], [-0.14, 2.14], [0, 3], [0, 1.14]],
 ])('%s fills the space it is given', (type, props, x, y, z) => {
   const mesh = part(type, ...props);
   expect(extent(mesh, 0)).toEqual(x);
@@ -413,12 +413,12 @@ test.each([
 
 test('stairs have a step for about every 18 cm, a chimney stands up from its rectangle, a pediment tops a hood', () => {
   // Ten risers of 0.18: a landing and nine more treads.
-  expect(extent(part('geo:stairs', 'set height 1.8', 'set tread 0.3', 'set landing 1', 'set wall 0'), 2)).toEqual([0, 4]);
-  const chimney = part('geo:chimney', 'set width 0.7', 'set depth 0.6', 'set height 2');
+  expect(extent(part('c3d::stairs', 'set height 1.8', 'set tread 0.3', 'set landing 1', 'set wall 0'), 2)).toEqual([0, 4]);
+  const chimney = part('c3d::chimney', 'set width 0.7', 'set depth 0.6', 'set height 2');
   expect(extent(chimney, 2)).toEqual([0, 2.3]);
   expect(extent(chimney, 0)).toEqual([-0.05, 0.75]);
-  const plain = part('geo:window', 'set width 1', 'set height 2', 'set hood 0.2');
-  const topped = part('geo:window', 'set width 1', 'set height 2', 'set hood 0.2', 'set pediment 1');
+  const plain = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2');
+  const topped = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2', 'set pediment 1');
   expect(extent(topped, 1)[1]).toBeGreaterThan(extent(plain, 1)[1] + 0.3);
 });
 
@@ -434,7 +434,7 @@ test('detail auto picks a level from the distance', () => {
   // The two limits can be moved.
   expect(size('set distance 50', 'set near 40')).toBe(panels);
   expect(size('set distance 50', 'set near 10', 'set far 20')).toBe(36);
-  const bad = evaluate('add /geo/b geo:building\nset detail auto\nset distance -1');
+  const bad = evaluate('add /geo/b building\nset detail auto\nset distance -1');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('distance must be a number, 0 or more');
 });
 
@@ -457,7 +457,7 @@ describe.each(Object.keys(buildingKinds))('the %s kind holds up', kind => {
     }
   };
   const all = (...props: string[]) => {
-    const outputs = value(evaluate(['add /geo/b geo:building', `set kind ${kind}`, ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b building', `set kind ${kind}`, ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
 
@@ -496,7 +496,7 @@ test('the lighter levels leave no hole where a part stood', () => {
     const panels = build(`set kind ${kind}`, 'set seed 2', 'set detail panels');
     const pieces = panels.points.filter(point => point.size[2] === 0 && point.size[0] > 0 && point.size[1] > 0);
     // Every flat piece but a porch or a chimney is drawn: two triangles or more each (more for a bay's cap).
-    expect(panels.mesh.indices.length / 3 + (value(evaluate(`add /geo/b geo:building\nset kind ${kind}\nset seed 2\nset detail panels`)).contexts.geo[0].outputs.glass as unknown as Mesh).indices.length / 3)
+    expect(panels.mesh.indices.length / 3 + (value(evaluate(`add /geo/b building\nset kind ${kind}\nset seed 2\nset detail panels`)).contexts.geo[0].outputs.glass as unknown as Mesh).indices.length / 3)
       .toBeGreaterThanOrEqual((pieces.length - 6) * 2);
   }
 });
@@ -510,21 +510,21 @@ const triangles = (mesh: Mesh) => mesh.indices.length / 3;
 const painted = (mesh: Mesh, [r, g, b]: number[]) => mesh.colors.filter((c, i) => i % 3 === 0 && Math.abs(c - r) < 1e-6 && Math.abs(mesh.colors[i + 1] - g) < 1e-6 && Math.abs(mesh.colors[i + 2] - b) < 1e-6).length;
 
 test('a bracket hangs below its top and stands out, scrolled or plain', () => {
-  const scrolled = part('geo:bracket', 'set width 0.1', 'set height 0.5', 'set out 0.3');
+  const scrolled = part('c3d::bracket', 'set width 0.1', 'set height 0.5', 'set out 0.3');
   expect(extent(scrolled, 0)).toEqual([0, 0.1]);
   expect(extent(scrolled, 1)).toEqual([0, 0.5]);
   expect(extent(scrolled, 2)).toEqual([0, 0.3]);
   // It is deepest at its head.
   const deepest = scrolled.positions.findIndex((z, i) => i % 3 === 2 && Math.abs(z - 0.3) < 1e-9);
   expect(round(scrolled.positions[deepest - 1])).toBe(0.5);
-  const plain = part('geo:bracket', 'set width 0.1', 'set height 0.5', 'set out 0.3', 'set scroll 0');
+  const plain = part('c3d::bracket', 'set width 0.1', 'set height 0.5', 'set out 0.3', 'set scroll 0');
   // Two blocks, without the faces against the wall and under the shelf.
   expect(triangles(plain)).toBe(16);
   expect(triangles(scrolled)).toBeGreaterThan(16);
 });
 
 test('a cornice takes its brackets singly or in pairs, and a motif in its frieze', () => {
-  const size = (...props: string[]) => triangles(part('geo:cornice', 'set width 4', 'set height 1', ...props));
+  const size = (...props: string[]) => triangles(part('c3d::cornice', 'set width 4', 'set height 1', ...props));
   expect(size('set pairs 1')).toBeGreaterThan(size());
   expect(size('set brackets 0')).toBeLessThan(size());
   expect(size('set dentils 0')).toBeLessThan(size());
@@ -532,92 +532,92 @@ test('a cornice takes its brackets singly or in pairs, and a motif in its frieze
   expect(size('set frieze "plain"')).toBeLessThan(size());
   expect(size('set frieze "swags"')).toBeGreaterThan(size('set frieze "plain"'));
   // Brackets, panels and small blocks can each have a colour of their own.
-  const mesh = part('geo:cornice', 'set color "#ffffff"', 'set bracketColor "#ff0000"', 'set accentColor "#00ff00"', 'set dentilColor "#0000ff"');
+  const mesh = part('c3d::cornice', 'set color "#ffffff"', 'set bracketColor "#ff0000"', 'set accentColor "#00ff00"', 'set dentilColor "#0000ff"');
   for (const tone of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) expect(painted(mesh, tone)).toBeGreaterThan(0);
   expect(extent(mesh, 0)).toEqual([0, 4]);
-  expect(partMessage('geo:cornice', 'set frieze "roses"')).toContain('frieze must be one of plain, panels, discs, swags, dentils, scallops, diamonds');
+  expect(partMessage('c3d::cornice', 'set frieze "roses"')).toContain('frieze must be one of plain, panels, discs, swags, dentils, scallops, diamonds');
 });
 
 test('a frieze repeats its motif along the band', () => {
-  const count = (spacing: number) => painted(part('geo:frieze', 'set width 4', 'set height 0.4', 'set motif "diamonds"', `set spacing ${spacing}`, 'set motifColor "#ff0000"'), [1, 0, 0]);
+  const count = (spacing: number) => painted(part('c3d::frieze', 'set width 4', 'set height 0.4', 'set motif "diamonds"', `set spacing ${spacing}`, 'set motifColor "#ff0000"'), [1, 0, 0]);
   // A diamond has four corners; there are as many as fit.
   expect(count(0.5)).toBe(8 * 4);
   expect(count(1)).toBe(4 * 4);
   for (const motif of ['plain', 'panels', 'discs', 'swags', 'dentils', 'scallops', 'diamonds']) {
-    const mesh = part('geo:frieze', 'set width 3', 'set height 0.5', `set motif "${motif}"`);
+    const mesh = part('c3d::frieze', 'set width 3', 'set height 0.5', `set motif "${motif}"`);
     expect(extent(mesh, 0)).toEqual([0, 3]);
     expect(extent(mesh, 1)).toEqual([0, 0.5]);
   }
-  expect(partMessage('geo:frieze', 'set motif "roses"')).toContain('motif must be one of');
+  expect(partMessage('c3d::frieze', 'set motif "roses"')).toContain('motif must be one of');
 });
 
 test('a balustrade has a post at each end and balusters between two rails', () => {
-  const mesh = part('geo:balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.2', 'set color "#ff0000"', 'set railColor "#00ff00"');
-  const bare = part('geo:balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.2', 'set posts 0');
-  const sparse = part('geo:balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.4', 'set posts 0');
+  const mesh = part('c3d::balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.2', 'set color "#ff0000"', 'set railColor "#00ff00"');
+  const bare = part('c3d::balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.2', 'set posts 0');
+  const sparse = part('c3d::balustrade', 'set width 2', 'set height 0.9', 'set spacing 0.4', 'set posts 0');
   expect(extent(mesh, 0).map(x => Number(x.toFixed(2)))).toEqual([-0.04, 2.04]);
   expect(triangles(bare)).toBeLessThan(triangles(mesh));
   expect(triangles(sparse)).toBeLessThan(triangles(bare));
   // Square balusters are lighter than turned ones.
-  expect(triangles(part('geo:balustrade', 'set kind "square"'))).toBeLessThan(triangles(part('geo:balustrade')));
-  expect(partMessage('geo:balustrade', 'set kind "wavy"')).toContain('kind must be one of turned, square, spindle');
+  expect(triangles(part('c3d::balustrade', 'set kind "square"'))).toBeLessThan(triangles(part('c3d::balustrade')));
+  expect(partMessage('c3d::balustrade', 'set kind "wavy"')).toContain('kind must be one of turned, square, spindle');
 });
 
 test('a column stands the height of its piece on a base and under a capital', () => {
   for (const capital of ['plain', 'doric', 'ionic', 'corinthian']) {
-    const mesh = part('geo:column', 'set width 0.4', 'set height 3', `set capital "${capital}"`, 'set capitalColor "#ff0000"');
+    const mesh = part('c3d::column', 'set width 0.4', 'set height 3', `set capital "${capital}"`, 'set capitalColor "#ff0000"');
     expect(extent(mesh, 1).map(round)).toEqual([0, 3]);
     expect(painted(mesh, [1, 0, 0])).toBeGreaterThan(0);
     // The base fills the piece's width, and the column stands clear of the wall.
     expect(extent(mesh, 0).map(round)[0]).toBeLessThanOrEqual(0.001);
     expect(extent(mesh, 2)[0]).toBeGreaterThanOrEqual(-0.2);
   }
-  const plain = part('geo:column', 'set color "#808080"'), fluted = part('geo:column', 'set color "#808080"', 'set flutes 1');
+  const plain = part('c3d::column', 'set color "#808080"'), fluted = part('c3d::column', 'set color "#808080"', 'set flutes 1');
   // Flutes are stripes of shade.
   expect(new Set(fluted.colors.map(c => c.toFixed(4))).size).toBeGreaterThan(new Set(plain.colors.map(c => c.toFixed(4))).size);
-  expect(partMessage('geo:column', 'set capital "tuscan"')).toContain('capital must be one of plain, doric, ionic, corinthian');
+  expect(partMessage('c3d::column', 'set capital "tuscan"')).toContain('capital must be one of plain, doric, ionic, corinthian');
 });
 
 test('shingles come in rows of shaped butts, odd rows in a second colour', () => {
-  const mesh = part('geo:shingles', 'set width 2', 'set height 1', 'set size 0.2', 'set color "#ff0000"', 'set altColor "#00ff00"');
+  const mesh = part('c3d::shingles', 'set width 2', 'set height 1', 'set size 0.2', 'set color "#ff0000"', 'set altColor "#00ff00"');
   expect(extent(mesh, 0)).toEqual([0, 2]);
   expect(extent(mesh, 1)).toEqual([0, 1]);
   expect(painted(mesh, [1, 0, 0])).toBeGreaterThan(0);
   expect(painted(mesh, [0, 1, 0])).toBeGreaterThan(0);
-  const size = (pattern: string) => triangles(part('geo:shingles', `set pattern "${pattern}"`));
+  const size = (pattern: string) => triangles(part('c3d::shingles', `set pattern "${pattern}"`));
   expect(size('fishscale')).toBeGreaterThan(size('diamond'));
   expect(size('diamond')).toBeGreaterThan(size('square'));
   // A whole wall of them never runs away: the shingles are made bigger.
-  expect(triangles(part('geo:shingles', 'set width 60', 'set height 40', 'set size 0.1'))).toBeLessThan(40000);
-  expect(partMessage('geo:shingles', 'set pattern "feather"')).toContain('pattern must be one of fishscale, diamond, square, sawtooth, hexagon');
+  expect(triangles(part('c3d::shingles', 'set width 60', 'set height 40', 'set size 0.1'))).toBeLessThan(40000);
+  expect(partMessage('c3d::shingles', 'set pattern "feather"')).toContain('pattern must be one of fishscale, diamond, square, sawtooth, hexagon');
 });
 
 test('a pediment is as high as its pitch makes it, with a sunburst, a window and a finial as asked', () => {
   const plain = ['set width 6', 'set pitch 45', 'set finial 0', 'set barge 0', 'set sunburst 0', 'set window 0'];
-  const bare = part('geo:pediment', ...plain, 'set field "plain"');
+  const bare = part('c3d::pediment', ...plain, 'set field "plain"');
   // 6 wide at 45 degrees: 3 high.
   expect(extent(bare, 1).map(round)).toEqual([0, 3]);
   expect(triangles(bare)).toBe(1);
-  expect(triangles(part('geo:pediment', ...plain))).toBeGreaterThan(100);
-  const sun = part('geo:pediment', ...plain.filter(line => !line.includes('sunburst')), 'set field "plain"', 'set sunburst 0.5', 'set sunColor "#ff0000"', 'set sunAltColor "#0000ff"');
+  expect(triangles(part('c3d::pediment', ...plain))).toBeGreaterThan(100);
+  const sun = part('c3d::pediment', ...plain.filter(line => !line.includes('sunburst')), 'set field "plain"', 'set sunburst 0.5', 'set sunColor "#ff0000"', 'set sunAltColor "#0000ff"');
   expect(painted(sun, [1, 0, 0])).toBe(6 * 3);
   expect(painted(sun, [0, 0, 1])).toBe(6 * 3);
-  const spiked = part('geo:pediment', ...plain.filter(line => !line.includes('finial')), 'set field "plain"', 'set finial 1');
+  const spiked = part('c3d::pediment', ...plain.filter(line => !line.includes('finial')), 'set field "plain"', 'set finial 1');
   expect(extent(spiked, 1)[1]).toBeGreaterThan(3.9);
   // Boards along the slopes reach past the wall each side, by the eave.
-  const boarded = part('geo:pediment', ...plain.filter(line => !line.includes('barge')), 'set field "plain"', 'set eave 0.5', 'set scrolls 0');
+  const boarded = part('c3d::pediment', ...plain.filter(line => !line.includes('barge')), 'set field "plain"', 'set eave 0.5', 'set scrolls 0');
   expect(extent(boarded, 0).map(round)).toEqual([-0.5, 6.5]);
   // The window has glass, which comes out on its own.
-  const outputs = value(evaluate('add /geo/p geo:pediment\nset width 7\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p pediment\nset width 7\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
   expect((outputs.glass as unknown as Mesh).indices.length).toBeGreaterThan(0);
   // Too narrow a gable for its window has none.
-  const narrow = value(evaluate('add /geo/p geo:pediment\nset width 2')).contexts.geo[0].outputs;
+  const narrow = value(evaluate('add /geo/p pediment\nset width 2')).contexts.geo[0].outputs;
   expect((narrow.glass as unknown as Mesh).indices).toHaveLength(0);
-  expect(partMessage('geo:pediment', 'set field "tiles"')).toContain('field must be one of shingles, boards, plain');
+  expect(partMessage('c3d::pediment', 'set field "tiles"')).toContain('field must be one of shingles, boards, plain');
 });
 
 test('a turret is a round drum under a pointed roof, with windows facing out', () => {
-  const outputs = value(evaluate('add /geo/p geo:turret\nset width 2\nset height 6\nset cone 3\nset finial 0')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p turret\nset width 2\nset height 6\nset cone 3\nset finial 0')).contexts.geo[0].outputs;
   const mesh = outputs.geometry as unknown as Mesh, glass = outputs.glass as unknown as Mesh;
   expect(extent(mesh, 1).map(round)).toEqual([0, 9]);
   // Its roof flares past the drum.
@@ -625,37 +625,37 @@ test('a turret is a round drum under a pointed roof, with windows facing out', (
   // Two storeys of three windows, each two triangles, all facing out of the wall.
   expect(glass.indices).toHaveLength(2 * 3 * 2 * 3);
   expect(glass.normals.filter((_, i) => i % 3 === 2).every(z => z > 0)).toBe(true);
-  expect(triangles(part('geo:turret', 'set windows 0', 'set bands 0'))).toBeLessThan(triangles(part('geo:turret')));
+  expect(triangles(part('c3d::turret', 'set windows 0', 'set bands 0'))).toBeLessThan(triangles(part('c3d::turret')));
 });
 
 test('a window takes sashes of their own colour, a keystone, slim columns, and a casing that follows its arch', () => {
-  const size = (...props: string[]) => triangles(part('geo:window', ...props));
+  const size = (...props: string[]) => triangles(part('c3d::window', ...props));
   expect(size('set keystone 0.2')).toBeGreaterThan(size());
   expect(size('set colonnettes 0.1')).toBeGreaterThan(size());
   expect(size('set hood 0.2', 'set scroll 1')).toBeGreaterThan(size('set hood 0.2'));
-  const sashed = part('geo:window', 'set sashColor "#ff0000"', 'set frameColor "#ffffff"');
+  const sashed = part('c3d::window', 'set sashColor "#ff0000"', 'set frameColor "#ffffff"');
   expect(painted(sashed, [1, 0, 0])).toBeGreaterThan(0);
-  expect(painted(part('geo:window', 'set frameColor "#ffffff"'), [1, 0, 0])).toBe(0);
+  expect(painted(part('c3d::window', 'set frameColor "#ffffff"'), [1, 0, 0])).toBe(0);
   // Over an arch the casing rises with it: above the top of the opening by the casing's width.
-  const arched = part('geo:window', 'set width 1', 'set height 2', 'set arch 1', 'set trim 0.1', 'set sill 0');
+  const arched = part('c3d::window', 'set width 1', 'set height 2', 'set arch 1', 'set trim 0.1', 'set sill 0');
   expect(round(extent(arched, 1)[1])).toBe(2.1);
 });
 
 test('a panel takes a motif, steps take balusters, and a porch an arch, round columns or a balustrade', () => {
   const size = (type: string, ...props: string[]) => triangles(part(type, ...props));
   for (const motif of ['diamond', 'sunburst', 'disc', 'cross']) {
-    expect(painted(part('geo:panel', `set motif "${motif}"`, 'set motifColor "#ff0000"'), [1, 0, 0])).toBeGreaterThan(0);
+    expect(painted(part('c3d::wallPanel', `set motif "${motif}"`, 'set motifColor "#ff0000"'), [1, 0, 0])).toBeGreaterThan(0);
   }
-  expect(partMessage('geo:panel', 'set motif "star"')).toContain('motif must be one of plain, diamond, sunburst, disc, cross');
-  expect(size('geo:stairs', 'set balusters 1')).toBeGreaterThan(size('geo:stairs') * 2);
-  expect(size('geo:portico', 'set arch 1')).toBeGreaterThan(size('geo:portico'));
-  expect(size('geo:portico', 'set round 1')).toBeGreaterThan(size('geo:portico'));
-  expect(size('geo:portico', 'set spindles 0.3')).toBeGreaterThan(size('geo:portico'));
+  expect(partMessage('c3d::wallPanel', 'set motif "star"')).toContain('motif must be one of plain, diamond, sunburst, disc, cross');
+  expect(size('c3d::stairs', 'set balusters 1')).toBeGreaterThan(size('c3d::stairs') * 2);
+  expect(size('c3d::portico', 'set arch 1')).toBeGreaterThan(size('c3d::portico'));
+  expect(size('c3d::portico', 'set round 1')).toBeGreaterThan(size('c3d::portico'));
+  expect(size('c3d::portico', 'set spindles 0.3')).toBeGreaterThan(size('c3d::portico'));
   // A balustrade stands on a flat top only, above the porch.
-  const flat = part('geo:portico', 'set height 3', 'set pediment 0'), railed = part('geo:portico', 'set height 3', 'set pediment 0', 'set balcony 0.8');
+  const flat = part('c3d::portico', 'set height 3', 'set pediment 0'), railed = part('c3d::portico', 'set height 3', 'set pediment 0', 'set balcony 0.8');
   expect(round(extent(flat, 1)[1])).toBe(3);
   expect(extent(railed, 1)[1]).toBeGreaterThan(3.8);
-  expect(size('geo:portico', 'set balcony 0.8')).toBe(size('geo:portico'));
+  expect(size('c3d::portico', 'set balcony 0.8')).toBe(size('c3d::portico'));
 });
 
 test('a building is painted by name, and any part of it can be changed', () => {
@@ -670,7 +670,7 @@ test('a building is painted by name, and any part of it can be changed', () => {
   // One colour of a scheme can still be changed.
   expect(painted(build('set kind victorian', 'set seed 3', 'set paint "teal"', 'set colors {"Wall": "#ff0000"}').mesh, [1, 0, 0])).toBeGreaterThan(0);
   const fails = (...props: string[]) => {
-    const result = evaluate(['add /geo/b geo:building', ...props].join('\n'));
+    const result = evaluate(['add /geo/b building', ...props].join('\n'));
     return 'diagnostics' in result ? result.diagnostics[0].message : '';
   };
   expect(fails('set kind victorian', 'set paint "tartan"')).toContain('paint must be one of teal, sage, terracotta');
@@ -709,9 +709,9 @@ test('the San Francisco kinds take their ornament as options', () => {
 
 test('a wall can be one flat piece with an image that repeats, in place of a strip for every board', () => {
   type Imaged = Mesh & { uvs: number[]; image: { width: number; height: number; pixels: number[]; repeat: boolean } };
-  const boards = part('geo:siding', 'set width 2', 'set height 1.9', 'set board 0.19', 'set surface "image"', 'set color "#ff0000"', 'set lineColor "#000000"') as Imaged;
+  const boards = part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19', 'set surface "image"', 'set color "#ff0000"', 'set lineColor "#000000"') as Imaged;
   expect(triangles(boards)).toBe(2);
-  expect(triangles(part('geo:siding', 'set width 2', 'set height 1.9', 'set board 0.19'))).toBe(40);
+  expect(triangles(part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19'))).toBe(40);
   // The image repeats once for each board up the wall, and its first rows are the line under a board.
   expect(boards.uvs.map(round)).toEqual([0, 0, 2, 0, 2, 10, 0, 10]);
   expect(boards.image.repeat).toBe(true);
@@ -721,10 +721,10 @@ test('a wall can be one flat piece with an image that repeats, in place of a str
   // The piece is white: the image has the colours.
   expect(boards.colors.every(c => c === 1)).toBe(true);
   // A piece that starts higher up starts further up the image, so boards stay in line from piece to piece.
-  const raised = part('geo:siding', 'set width 2', 'set height 1.9', 'set board 0.19', 'set surface "image"', 'set offset 0.38') as Imaged;
+  const raised = part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19', 'set surface "image"', 'set offset 0.38') as Imaged;
   expect(raised.uvs.map(round)).toEqual([0, 2, 2, 2, 2, 12, 0, 12]);
   // Brick: four courses up the image and four bricks along it, with upright joints.
-  const brick = part('geo:siding', 'set width 0.88', 'set height 0.4', 'set board 0.1', 'set bond 0.22', 'set surface "image"', 'set color "#ff0000"', 'set lineColor "#ffffff"') as Imaged;
+  const brick = part('c3d::siding', 'set width 0.88', 'set height 0.4', 'set board 0.1', 'set bond 0.22', 'set surface "image"', 'set color "#ff0000"', 'set lineColor "#ffffff"') as Imaged;
   expect(brick.uvs.map(round)).toEqual([0, 0, 1, 0, 1, 1, 0, 1]);
   expect([brick.image.width, brick.image.height]).toEqual([128, 64]);
   const pixel = (x: number, y: number) => brick.image.pixels.slice((y * 128 + x) * 4, (y * 128 + x) * 4 + 3);
@@ -732,12 +732,12 @@ test('a wall can be one flat piece with an image that repeats, in place of a str
   expect(pixel(0, 8)).toEqual([255, 255, 255]);
   expect(pixel(16, 8)[1]).toBe(0);
   expect(pixel(16, 24)).toEqual([255, 255, 255]);
-  expect(partMessage('geo:siding', 'set surface "paint"')).toContain('surface must be one of mesh, image');
+  expect(partMessage('c3d::siding', 'set surface "paint"')).toContain('surface must be one of mesh, image');
 });
 
 test('a building with image walls is the same building in far fewer triangles', () => {
   type Merged = { kind: string; geometries: (Mesh & { image?: unknown; uvs?: number[] })[] };
-  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind georgian', 'set seed 1', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b building', 'set kind georgian', 'set seed 1', ...props].join('\n'))).contexts.geo[0].outputs;
   const plain = outputs(), imaged = outputs('set surfaces "image"');
   const merged = imaged.geometry as unknown as Merged;
   expect(merged.kind).toBe('merge');
@@ -750,7 +750,7 @@ test('a building with image walls is the same building in far fewer triangles', 
   expect(imaged.glass).toEqual(plain.glass);
   // Lighter levels have no parts, so no images either.
   expect((outputs('set surfaces "image"', 'set detail panels').geometry as unknown as Merged).kind).toBeUndefined();
-  const bad = evaluate('add /geo/b geo:building\nset surfaces "paint"');
+  const bad = evaluate('add /geo/b building\nset surfaces "paint"');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('surfaces must be mesh or image');
 });
 
@@ -763,7 +763,7 @@ test('pieces pushed out of a wall leave out the face against it', () => {
 test('with instances on, a part put in many places is made once and placed', () => {
   type Placed = { kind: string; matrices: number[]; geometry: Mesh };
   type Merged = { kind: string; geometries: (Mesh | Placed)[] };
-  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind edwardian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
   const plain = outputs(), light = outputs('set instances "on"');
   const merged = light.geometry as unknown as Merged;
   expect(merged.kind).toBe('merge');
@@ -797,13 +797,13 @@ test('with instances on, a part put in many places is made once and placed', () 
   // The glass and the points are the same.
   expect((light.glass as unknown as Mesh).indices).toHaveLength((plain.glass as unknown as Mesh).indices.length);
   expect(light.points).toEqual(plain.points);
-  const bad = evaluate('add /geo/b geo:building\nset instances "many"');
+  const bad = evaluate('add /geo/b building\nset instances "many"');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('instances must be on or off');
 });
 
 test('detail lod gives every level, each from its distance', () => {
   type Levels = { kind: string; levels: { distance: number; geometry: Mesh | null }[] };
-  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind victorian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b building', 'set kind victorian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
   const lod = outputs('set detail lod'), geometry = lod.geometry as unknown as Levels, glass = lod.glass as unknown as Levels;
   expect(geometry.kind).toBe('lod');
   expect(geometry.levels.map(level => level.distance)).toEqual([0, 80, 400]);
@@ -815,7 +815,7 @@ test('detail lod gives every level, each from its distance', () => {
   expect(glass.levels[2].geometry).toBeNull();
   expect(lod.points).toEqual(outputs().points);
   expect((outputs('set detail lod', 'set near 30', 'set far 90').geometry as unknown as Levels).levels.map(level => level.distance)).toEqual([0, 30, 90]);
-  const bad = evaluate('add /geo/b geo:building\nset detail lod\nset near 100\nset far 50');
+  const bad = evaluate('add /geo/b building\nset detail lod\nset near 100\nset far 50');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('near must be more than 0 and far more than near');
 });
 
@@ -859,7 +859,7 @@ test('slope tilts the top of a solid', () => {
 
 test('a roof takes dormers: windows in small gabled boxes on its slopes', () => {
   const roof = (...props: string[]) => {
-    const outputs = value(evaluate(['add /geo/p geo:roof', 'set width 18', 'set depth 9', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p roof', 'set width 18', 'set depth 9', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh };
   };
   for (const kind of ['hip', 'gable', 'mansard']) {
@@ -883,13 +883,13 @@ test('a roof takes dormers: windows in small gabled boxes on its slopes', () => 
   expect(roof('set kind hip', 'set pitch 8', 'set dormers 2').mesh).toEqual(roof('set kind hip', 'set pitch 8').mesh);
   // The other kinds of roof have none.
   expect(roof('set kind flat', 'set dormers 2').mesh).toEqual(roof('set kind flat').mesh);
-  const bad = evaluate('add /geo/p geo:roof\nset dormers -1');
+  const bad = evaluate('add /geo/p roof\nset dormers -1');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('dormers must be a number from 0 to 40');
 });
 
 test('a storefront has show windows, a set-back door and an awning', () => {
   const shop = (...props: string[]) => {
-    const outputs = value(evaluate(['add /geo/p geo:storefront', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p storefront', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh };
   };
   const plain = shop();
@@ -910,13 +910,13 @@ test('a storefront has show windows, a set-back door and an awning', () => {
   // An awning reaches out over the pavement.
   expect(round(extent(shop('set awning 1.2').mesh, 2)[1])).toBe(1.2);
   expect(triangles(shop('set bays 4').mesh)).toBeGreaterThan(triangles(shop('set bays 1').mesh));
-  const bad = evaluate('add /geo/p geo:storefront\nset color "nope"');
+  const bad = evaluate('add /geo/p storefront\nset color "nope"');
   expect('diagnostics' in bad).toBe(true);
 });
 
 test('kinds take the new parts as options: a shop, dormers, raked fins', () => {
   const made = (kind: string, params: Record<string, number>) => {
-    const outputs = value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 3', 'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 3', 'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
   // A shop takes the place of the garage, and its awning reaches further out than the bay does.
@@ -1033,7 +1033,7 @@ test('the skeleton stops part way, takes holes, and lets edges stand still', () 
 
 test('a roof covers any outline: hip, gable, mansard, shed and flat', () => {
   const roof = (points: Pt[], ...props: string[]) => {
-    const outputs = value(evaluate(['add /geo/p geo:roof', 'set footprint ' + JSON.stringify(points), 'set overhang 0', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p roof', 'set footprint ' + JSON.stringify(points), 'set overhang 0', ...props].join('\n'))).contexts.geo[0].outputs;
     return outputs.geometry as unknown as Mesh;
   };
   /** The ground a mesh covers, from above: of its faces that look up. */
@@ -1082,7 +1082,7 @@ test('a roof covers any outline: hip, gable, mansard, shed and flat', () => {
   expect(extent(roof(outlines.U, 'set kind flat', 'set parapet 0.6'), 2)).toEqual([0, 0.6]);
   expect(triangles(roof(outlines.U, 'set kind flat', 'set parapet 0'))).toBe(6);
   for (const [points, wrong] of [[[[0, 0], [4, 0]], 'three or more'], [[[0, 0], [4, 0], [1, 3], [3, 3]], 'crosses itself'], [[[0, 0], [1, 1], [2, 2]], 'encloses no area']] as const) {
-    const bad = evaluate('add /geo/p geo:roof\nset footprint ' + JSON.stringify(points));
+    const bad = evaluate('add /geo/p roof\nset footprint ' + JSON.stringify(points));
     expect('diagnostics' in bad && bad.diagnostics[0].message).toContain(wrong);
   }
 });
@@ -1109,7 +1109,7 @@ test('a lot can be any outline: a wall for each edge, and a top with its shape',
   expect([fronts('facing'), fronts('all'), fronts('one')]).toEqual([3, 8, 1]);
   // A roof on the top is made to the outline; the walls can be split as any wall is.
   const house = grow(['Lot = extrude(6) Mass', 'Mass = comp { side: Wall | top: Roof }', 'Wall = split(y) { ~3: Floor * }', 'Floor = split(x) { ~2: Bay * }'], ...lot,
-    'set parts {"Roof": {"type": "geo:roof", "kind": "hip", "pitch": 30, "overhang": 0}}');
+    'set parts {"Roof": {"type": "c3d::roof", "kind": "hip", "pitch": 30, "overhang": 0}}');
   // Bays about two wide: as many as fit each wall, to the nearest whole one, on each of two floors.
   expect(house.points.filter(point => point.symbol === 'Bay')).toHaveLength(2 * [10, 4, 6, 5, 4, 9].reduce((sum, wall) => sum + Math.round(wall / 2), 0));
   expect(extent(house.mesh, 1)[1]).toBeCloseTo(6 + 2 * Math.tan(30 * Math.PI / 180), 5);
@@ -1159,7 +1159,7 @@ test('inset draws a shape in from its edges', () => {
 test('a building of a kind stands on a footprint, wired in or written out', () => {
   const corners = [[0, 0], [30, 0], [30, 12], [18, 12], [18, 24], [0, 24]];
   const made = (...props: string[]) => {
-    const outputs = value(evaluate(['add /geo/b geo:building', 'set kind warehouse', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b building', 'set kind warehouse', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
   const plain = made(), shaped = made('set footprint ' + JSON.stringify(corners), 'set fronts all');
@@ -1175,14 +1175,14 @@ test('a building of a kind stands on a footprint, wired in or written out', () =
   // With every wall a front there are more pieces than on the plain lot, whose sides are plainer.
   expect(shaped.points.length).toBeGreaterThan(plain.points.length);
   // Wired from a footprint node it is the same as written out.
-  const wired = value(evaluate(['add /geo/lot geo:footprint', 'set plan L', 'set width 30', 'set depth 24', 'set wingWidth 18', 'set wingDepth 12',
-    'add /geo/b geo:building', 'set kind warehouse', 'set seed 2', 'set fronts all', 'connect /geo/lot/footprint /geo/b/footprint'].join('\n'))).contexts.geo;
+  const wired = value(evaluate(['add /geo/lot footprint', 'set plan L', 'set width 30', 'set depth 24', 'set wingWidth 18', 'set wingDepth 12',
+    'add /geo/b building', 'set kind warehouse', 'set seed 2', 'set fronts all', 'connect /geo/lot/footprint /geo/b/footprint'].join('\n'))).contexts.geo;
   const building = wired.find(node => node.path === '/geo/b')!.outputs.geometry as unknown as Mesh;
   expect(triangles(building)).toBe(triangles(shaped.mesh));
   // Every kind stands on an outline without complaint, at every level of detail.
   for (const kind of Object.keys(buildingKinds)) {
     for (const detail of ['full', 'panels', 'mass']) {
-      const result = evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set footprint ' + JSON.stringify(corners), 'set detail ' + detail].join('\n'));
+      const result = evaluate(['add /geo/b building', 'set kind ' + kind, 'set footprint ' + JSON.stringify(corners), 'set detail ' + detail].join('\n'));
       expect([kind, detail, 'diagnostics' in result ? result.diagnostics[0].message : '']).toEqual([kind, detail, '']);
     }
   }
@@ -1282,7 +1282,7 @@ test('a footprint can have courtyards: walls that face into each, and a top that
 });
 
 test('a shed roof over an outline hangs past the walls, and into a courtyard, by its overhang', () => {
-  const roof = (loops: Pt[][], over: number) => value(evaluate(['add /geo/p geo:roof', 'set kind shed', 'set pitch 20', 'set color "#ff0000"',
+  const roof = (loops: Pt[][], over: number) => value(evaluate(['add /geo/p roof', 'set kind shed', 'set pitch 20', 'set color "#ff0000"',
     'set footprint ' + JSON.stringify(loops), 'set overhang ' + over].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
   const ell: Pt[] = [[0, 0], [10, 0], [10, 6], [6, 6], [6, 10], [0, 10]], yard: Pt[][] = [[[0, 0], [12, 0], [12, 10], [0, 10]], [[4, 3], [4, 7], [8, 7], [8, 3]]];
   const around = (loop: Pt[]) => loop.reduce((sum, a, i) => sum + Math.hypot(loop[(i + 1) % loop.length][0] - a[0], loop[(i + 1) % loop.length][1] - a[1]), 0);
@@ -1312,7 +1312,7 @@ test('a shed roof over an outline hangs past the walls, and into a courtyard, by
 });
 
 test('a deck stands against a wall: a floor on posts, a railing with a gap for its steps', () => {
-  const deck = (...props: string[]) => part('geo:deck', ...props);
+  const deck = (...props: string[]) => part('c3d::deck', ...props);
   const box = (mesh: Mesh) => [0, 1, 2].map(axis => extent(mesh, axis).map(round));
   // As it comes: 4 wide, its floor 2.6 up and 2.6 out, the rail 1 above that, and posts to the ground.
   const plain = deck();
@@ -1353,11 +1353,11 @@ test('a deck stands against a wall: a floor on posts, a railing with a gap for i
   expect(painted(deck('set color "#ff0000"', 'set frameColor "#00ff00"'), [1, 0, 0])).toBeGreaterThan(0);
   // More posts on a longer deck; and a wrong choice is refused by name.
   expect(triangles(deck('set width 12'))).toBeGreaterThan(triangles(plain));
-  expect(message(['Lot = Part'], 'set parts {"Part": {"type": "geo:deck", "stairs": "back"}}')).toContain('stairs must be one of none, front, left, right');
+  expect(message(['Lot = Part'], 'set parts {"Part": {"type": "c3d::deck", "stairs": "back"}}')).toContain('stairs must be one of none, front, left, right');
 });
 
 test('a fence runs along its piece on posts, of four kinds, with a gate', () => {
-  const fence = (...props: string[]) => part('geo:fence', ...props);
+  const fence = (...props: string[]) => part('c3d::fence', ...props);
   const plain = fence();
   // As it comes: pickets 6 long and 1.1 high, the posts a little higher, thin, and standing on the ground.
   expect(extent(plain, 0).map(round)).toEqual([0, 6]);
@@ -1389,11 +1389,11 @@ test('a fence runs along its piece on posts, of four kinds, with a gate', () => 
   expect(painted(gated, [0, 1, 0])).toBeGreaterThan(0);
   // A gate wider than the fence has room for is fitted to it, and a wrong kind is refused by name.
   expect(extent(fence('set width 2', 'set gate 5'), 0).map(round)).toEqual([0, 2]);
-  expect(message(['Lot = extrude(1) Mass', 'Mass = comp { front: Part }'], 'set parts {"Part": {"type": "geo:fence", "kind": "hedge"}}')).toContain('kind must be one of picket, board, rail, iron');
+  expect(message(['Lot = extrude(1) Mass', 'Mass = comp { front: Part }'], 'set parts {"Part": {"type": "c3d::fence", "kind": "hedge"}}')).toContain('kind must be one of picket, board, rail, iron');
 });
 
 test('the flats can have a deck at the back, as an option', () => {
-  const flats = (params: string) => value(evaluate(['add /geo/b geo:building', 'set kind "contemporary"', 'set seed 2', 'set params ' + params].join('\n')))
+  const flats = (params: string) => value(evaluate(['add /geo/b building', 'set kind "contemporary"', 'set seed 2', 'set params ' + params].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   const without = flats('{}'), decked = flats('{"deck": 1}');
   // The deck stands out behind the building, which is otherwise the same size, and down to the ground.
@@ -1405,7 +1405,7 @@ test('the flats can have a deck at the back, as an option', () => {
 });
 
 test('a roof over an outline has dormers on the slopes that look out, where there is room', () => {
-  const roof = (shape: string, ...props: string[]) => value(evaluate(['add /geo/p geo:roof', shape, 'set overhang 0', 'set pitch 40', ...props].join('\n')))
+  const roof = (shape: string, ...props: string[]) => value(evaluate(['add /geo/p roof', shape, 'set overhang 0', 'set pitch 40', ...props].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   const outline = (loops: Pt[] | Pt[][]) => 'set footprint ' + JSON.stringify(loops);
   const added = (shape: string, kind: string, count: number, ...props: string[]) =>
@@ -1444,7 +1444,7 @@ test('a roof over an outline has dormers on the slopes that look out, where ther
 });
 
 test('a roof leaves a courtyard open, and a building of any kind stands round one', () => {
-  const roof = (loops: Pt[][], ...props: string[]) => value(evaluate(['add /geo/p geo:roof', 'set footprint ' + JSON.stringify(loops), 'set overhang 0', ...props].join('\n')))
+  const roof = (loops: Pt[][], ...props: string[]) => value(evaluate(['add /geo/p roof', 'set footprint ' + JSON.stringify(loops), 'set overhang 0', ...props].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   /** The ground the faces that look up cover, and whether any of them lies over a court. */
   const over = (mesh: Mesh, loops: Pt[][], tone?: number[]) => {
@@ -1475,7 +1475,7 @@ test('a roof leaves a courtyard open, and a building of any kind stands round on
   // Every kind, at every level of detail.
   for (const kind of Object.keys(buildingKinds)) {
     for (const detail of ['full', 'panels', 'mass']) {
-      const outputs = value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set detail ' + detail,
+      const outputs = value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 2', 'set detail ' + detail,
         'set footprint ' + JSON.stringify([[[0, 0], [36, 0], [36, 30], [0, 30]], [[12, 10], [24, 10], [24, 20], [12, 20]]])].join('\n'))).contexts.geo[0].outputs;
       expect([kind, detail, (outputs.geometry as unknown as Mesh).indices.length > 0]).toEqual([kind, detail, true]);
     }
@@ -1486,8 +1486,8 @@ test('the courtyards example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/courtyards.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'courtyards.c3d', text }, { contexts })), 0)).contexts.geo;
   // Two kinds round courtyards, and one set of rules under four roofs.
-  expect(geo.filter(entry => entry.type === 'geo:building')).toHaveLength(2);
-  const roofed = geo.filter(entry => entry.type === 'geo:grammar');
+  expect(geo.filter(entry => entry.type === 'c3d::building')).toHaveLength(2);
+  const roofed = geo.filter(entry => entry.type === 'c3d::buildingGrammar');
   expect(roofed).toHaveLength(4);
   for (const entry of roofed) {
     // An arcade round the court: its four walls, two floors, each wall cut into arches with glass in them.
@@ -1541,7 +1541,7 @@ test('what a kind stands on its roof stays on the roof, whatever the lot', () =>
     for (const [kind, symbols] of Object.entries(standing)) {
       // A tower needs a bigger lot to keep its crown: each setback draws it in from every edge.
       const loops = plain.map(loop => loop.map(([x, z]): Pt => (kind === 'tower' ? [x * 3, z * 3] : [x, z])));
-      const points = (value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
+      const points = (value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 2', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
         .filter(point => symbols.includes(point.symbol) && point.position[1] > 5);
       // They are there, and the middle of each is over the lot and over no courtyard.
       expect([name, kind, points.length >= symbols.length]).toEqual([name, kind, true]);

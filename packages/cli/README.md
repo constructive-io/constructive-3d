@@ -212,7 +212,7 @@ export default function crates(base, { kit }) {
   const kinds = { small: { about: 'A small crate.', numbers: { size: 0.4 } } };
   const colors = { color: '#9a7b4f' };
   return withNodes(base, partNodeTypes([{
-    type: 'geo:crate', group: 'boxes', about: 'A wooden crate.', kinds, colors,
+    type: 'own::crate', group: 'boxes', about: 'A wooden crate.', kinds, colors,
     make: (props, node) => {
       const { read, tone, mesh } = setUp(props, node, kinds, colors, 'invalid-crate');
       const size = read('size', 0.1, 5);
@@ -226,7 +226,13 @@ export default function crates(base, { kit }) {
 While `view` is open, saving the module draws the scene again with it. A module that cannot be read, or that
 adds a node type that is already there, is reported where the picture would be. The module is code and runs
 with your permissions: use only ones you trust. The tool never loads one that was not named on its command
-line. `--use` needs the Three.js viewer (not `--blocks`). [`starter/own`](../../starter/own) is a worked example.
+line. `--use` works with `photo`, with the Blocks viewer (`--blocks`) and with
+`constructive-3d-blender` as well. A module that also exports `library = { name, version }` has that release recorded
+with each of its nodes in a saved scene.
+
+A scene itself names libraries, never files: `use @constructive-3d/buildings`. The tool allows the asset packages, which
+are installed already, so a `use` of one states what the scene depends on, and a `use` of anything else is an error
+that says what to install. See [node types](../../docs/SPEC.md#node-types). [`starter/own`](../../starter/own) is a worked example.
 
 ### Streamed geometry in the Three.js viewer
 
@@ -237,9 +243,9 @@ constructive-3d view scene.c3d --builders ./builders.mjs
 The trusted host module must be a self-contained ES module (bundle any
 dependencies) that can load in both Node and the browser. Its default export
 is an array of `{ type, props?, build }` registrations. For example, register
-`type: 'geo:buildings'` with `props: [{ name: 'height', type: 'number' }]`
+`type: 'own::buildings'` with `props: [{ name: 'height', type: 'number' }]`
 and a `build(tile, { origin, props })` function returning an
-`Object3D` or a promise for one. In your scene, wire a `source:tiles`
+`Object3D` or a promise for one. In your scene, wire a `tileSource`
 node's `source` output to the builder's `source` input. The CLI uses the
 registrations to compile the scene and the viewer uses the same registrations
 to load its graph and build visible tiles. Reloading the scene aborts old

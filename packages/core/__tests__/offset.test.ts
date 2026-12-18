@@ -10,7 +10,7 @@ function value<T>(result: Result<T>): T {
 
 function offset(vertices: unknown, distance = 1, miterLimit = 4) {
   const scene = value(compileScene({ path: 'offset.c3d', text: [
-    'add /geo/edge geo:offset',
+    'add /geo/edge offset',
     'set curve ' + JSON.stringify({ kind: 'curve', id: 'edge', vertices }),
     'set distance ' + distance,
     'set miterLimit ' + miterLimit,
@@ -54,16 +54,16 @@ test('drops consecutive XZ duplicates and bevels a reversal without losing path 
 
 test('passes the offset feature with metadata to drape and freezes both outputs', () => {
   const scene = value(compileScene({ path: 'offset.c3d', text: [
-    'add /geo/ground geo:heightfield',
+    'add /geo/ground heightfield',
     'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[4,4],"heights":[7,7,7,7]}',
-    'add /geo/edge geo:offset',
+    'add /geo/edge offset',
     'set curve {"kind":"curve","id":"edge","vertices":[[0,0,2],[4,0,2]]}',
     'set distance -1',
     'add channel',
     'name width',
     'expr /ch/width "1"',
     'connect /ch/width/value /geo/edge/distance',
-    'add /geo/draped geo:drape',
+    'add /geo/draped drape',
     'connect /geo/ground/heightfield /geo/draped/heightfield',
     'connect /geo/edge/curve /geo/draped/feature',
   ].join('\n') }));

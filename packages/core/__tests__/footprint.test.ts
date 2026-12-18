@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...props: string[]) => value(compileScene({
-  path: 'footprint.c3d', text: ['add /geo/plan geo:footprint', ...props].join('\n'),
+  path: 'footprint.c3d', text: ['add /geo/plan footprint', ...props].join('\n'),
 }));
 
 test.each([
@@ -18,7 +18,7 @@ test.each([
   [['set plan L', 'set width 12', 'set depth 8'], [[0, 0], [12, 0], [12, 4], [6, 4], [6, 8], [0, 8]]],
   [['set plan L', 'set width 12', 'set depth 8', 'set wingWidth 5', 'set wingDepth 3'],
     [[0, 0], [12, 0], [12, 3], [5, 3], [5, 8], [0, 8]]],
-])('geo:footprint with %j emits an implicit ring and an explicitly closed planar curve', (props, footprint) => {
+])('footprint with %j emits an implicit ring and an explicitly closed planar curve', (props, footprint) => {
   const frame = value(evaluateFrame(compile(...props), 0));
   expect(frame.contexts.geo[0].outputs).toEqual({
     footprint,
@@ -32,7 +32,7 @@ test.each([
   ['set depth -1', 'depth'],
   ['set wingWidth 1', 'wingWidth'],
   ['set wingDepth 0', 'wingDepth'],
-])('geo:footprint rejects %s at evaluation', (prop, name) => {
+])('footprint rejects %s at evaluation', (prop, name) => {
   expect(evaluateFrame(compile('set plan L', prop), 0)).toMatchObject({
     diagnostics: [{ code: 'invalid-geometry', message: expect.stringContaining('/geo/plan: ' + name) }],
   });

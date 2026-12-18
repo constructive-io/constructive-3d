@@ -1,7 +1,7 @@
 import type { PatternKinds } from './pattern.js';
 
 /**
- * The clouds `geo:clouds` knows by name. Each is a pattern, as a texture is: its `alpha` is where there is cloud,
+ * The clouds `clouds` knows by name. Each is a pattern, as a texture is: its `alpha` is where there is cloud,
  * and its colour how bright the cloud is there, seen from below (thick cloud is grey under its middle and white at
  * its edges). A tile is several kilometres across. Every one has the numbers `coverage` (how much of the sky it
  * fills) and `softness` (how far its edges fade), which the node sets.

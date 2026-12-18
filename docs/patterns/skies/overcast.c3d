@@ -9,7 +9,7 @@ world haze density 0.0004
 world haze height 600
 world haze color 0.38 0.4 0.42
 
-add /geo/sky-overcast geo:clouds
+add /geo/sky-overcast clouds
 set kind overcast
 add geo
 name sky-overcast

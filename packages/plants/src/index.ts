@@ -1,6 +1,5 @@
 import {
-  BUILTIN_CONTEXTS, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, type ExtensionPropDefinition, freeze,
-} from '@constructive-3d/core';
+  BUILTIN_CONTEXTS, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, type ExtensionPropDefinition, freeze, fromLibrary, type OperatorLibrary, operatorLibrary, operatorNamed } from '@constructive-3d/core';
 
 import { type BarkPattern } from './bark-image.js';
 import { type PlantCatalog, plantCatalog } from './catalog.js';
@@ -14,6 +13,9 @@ import {
 } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
 
+import { libraryRelease } from './library.js';
+
+export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/plants';
 export { barkImage, type BarkLook, type BarkPattern, barkPatterns } from './bark-image.js';
 export { type CatalogPlant, type CatalogPlanting, type CatalogPlantPart, type PlantCatalog, plantCatalogMarkdown, type PlantPicture, type PlantShown } from './catalog.js';
@@ -40,19 +42,18 @@ export interface PlantsOptions {
 }
 
 /**
- * The plant nodes: `geo:tube`, `geo:leaf`, `geo:flower`, `geo:fruit`, `geo:stamp` and `geo:plant`, and the planting
- * that covers ground: `geo:lawn`, `geo:hedge` and `geo:bed`.
+ * The plant nodes: `branchTube`, `leaf`, `flower`, `fruit`, `plantStamp` and `plant`, and the planting
+ * that covers ground: `lawn`, `hedge` and `plantBed`.
  * `others` are the node types a stamp or a plant may also make copies of, besides these and Constructive3D's own.
  */
 export function plantNodeTypes(options: PlantsOptions = {}, others: readonly ExtensionNodeType[] = []): ExtensionNodeType[] {
   const kinds: PlantKinds = options.kinds ? { ...plantKinds, ...options.kinds } : plantKinds;
   const lawns = { ...lawnKinds, ...options.lawns }, hedges = { ...hedgeKinds, ...options.hedges }, beds = { ...bedKinds, ...options.beds };
   const builtin = BUILTIN_CONTEXTS.find(context => context.name === 'geo')!.nodeTypes;
-  const lookup = (type: string) => nodes.find(node => node.type === type) ?? others.find(node => node.type === type)
-    ?? builtin.find(node => node.type === type);
+  const lookup = (type: string) => operatorNamed(nodes, type) ?? operatorNamed(others, type) ?? operatorNamed(builtin, type);
   const nodes: ExtensionNodeType[] = [
     {
-      type: 'geo:tube', inputs: ports('object', 'paths'), outputs: ports('object', 'geometry'),
+      type: 'c3d::branchTube', inputs: ports('object', 'paths'), outputs: ports('object', 'geometry'),
       props: [{ name: 'paths', type: 'object' }, ...numeric({ radius: 1, sides: 6, bark: 0, ridges: 0, seed: 0 }),
         { name: 'detail', type: 'string', default: 'mesh' }, { name: 'pattern', type: 'string', default: 'furrowed' },
         { name: 'color', type: 'string' }, { name: 'barkColor', type: 'string' }],
@@ -63,7 +64,7 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       }, path) }) }),
     },
     {
-      type: 'geo:leaf', inputs: [], outputs: ports('object', 'geometry'),
+      type: 'c3d::leaf', inputs: [], outputs: ports('object', 'geometry'),
       props: [...numeric(leafDefaults), { name: 'shape', type: 'string', default: 'lance' }, { name: 'color', type: 'string' },
         { name: 'tipColor', type: 'string' }, { name: 'ribColor', type: 'string' }, { name: 'edgeColor', type: 'string' },
         { name: 'veinColor', type: 'string' }, { name: 'detail', type: 'string', default: 'mesh' },
@@ -71,41 +72,41 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       evaluate: ({ path, props }) => ({ geometry: freeze({ ...leafMesh(props, path) }) }),
     },
     {
-      type: 'geo:flower', inputs: [], outputs: ports('object', 'geometry'),
+      type: 'c3d::flower', inputs: [], outputs: ports('object', 'geometry'),
       props: [...numeric(flowerDefaults), { name: 'shape', type: 'string', default: 'spoon' }, { name: 'color', type: 'string' },
         { name: 'tipColor', type: 'string' }, { name: 'edgeColor', type: 'string' }, { name: 'centerColor', type: 'string' }],
       evaluate: ({ path, props }) => ({ geometry: freeze({ ...flowerMesh(props, path) }) }),
     },
     {
-      type: 'geo:fruit', inputs: [], outputs: ports('object', 'geometry'),
+      type: 'c3d::fruit', inputs: [], outputs: ports('object', 'geometry'),
       props: [...numeric(fruitDefaults), { name: 'color', type: 'string' }, { name: 'tipColor', type: 'string' }],
       evaluate: ({ path, props }) => ({ geometry: freeze({ ...fruitMesh(props, path) }) }),
     },
     {
-      type: 'geo:stamp', inputs: ports('object', 'points'), outputs: ports('object', 'geometry'),
+      type: 'c3d::plantStamp', inputs: ports('object', 'points'), outputs: ports('object', 'geometry'),
       props: [{ name: 'type', type: 'string', required: true }, { name: 'props', type: 'object' }, { name: 'bind', type: 'object' },
         { name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }],
       evaluate: context => ({ geometry: freeze(evaluateStamp(context, lookup)) }),
     },
     {
-      type: 'geo:plant', inputs: [], outputs: ports('object', 'geometry', 'stems', 'leaves', 'points', 'polylines'),
+      type: 'c3d::plant', inputs: [], outputs: ports('object', 'geometry', 'stems', 'leaves', 'points', 'polylines'),
       props: [{ name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' },
         { name: 'height', type: 'number' }, { name: 'spread', type: 'number' }, { name: 'age', type: 'number' },
         { name: 'thickness', type: 'number' }, { name: 'seed', type: 'number', default: 1 }, { name: 'detail', type: 'string' }],
       evaluate: context => evaluatePlant(context, lookup, kinds),
     },
     {
-      type: 'geo:lawn', inputs: [], outputs: ports('object', 'geometry'),
+      type: 'c3d::lawn', inputs: [], outputs: ports('object', 'geometry'),
       props: [{ name: 'kind', type: 'string', default: 'lawn' }, ...numeric(lawnDefaults), { name: 'outline', type: 'object' }, ...ports('string', ...lawnColors)],
       evaluate: ({ path, props }) => freeze(lawnOf(props, path, lawns)),
     },
     {
-      type: 'geo:hedge', inputs: [], outputs: ports('object', 'geometry'),
+      type: 'c3d::hedge', inputs: [], outputs: ports('object', 'geometry'),
       props: [{ name: 'kind', type: 'string', default: 'box' }, ...numeric(hedgeDefaults), { name: 'path', type: 'object' }, ...ports('string', ...hedgeColors)],
       evaluate: ({ path, props }) => freeze(hedgeOf(props, path, hedges)),
     },
     {
-      type: 'geo:bed', inputs: [], outputs: ports('object', 'geometry', 'points'),
+      type: 'c3d::plantBed', inputs: [], outputs: ports('object', 'geometry', 'points'),
       props: [{ name: 'kind', type: 'string', default: 'border' }, ...numeric(bedDefaults), { name: 'outline', type: 'object' }, { name: 'plants', type: 'object' },
         { name: 'detail', type: 'string' }, ...ports('string', ...bedColors)],
       evaluate: context => freeze(bedOf(context.props, context.path, own => evaluatePlant({ ...context, props: { seed: 1, ...own }, inputs: {} }, lookup, kinds).geometry, beds)),
@@ -125,13 +126,14 @@ export function plants(
 ): readonly ExtensionContextDefinition[] {
   const geo = base.find(context => context.name === 'geo' && context.stage === 'geo');
   const nodes = plantNodeTypes(options, geo?.nodeTypes ?? []);
-  const taken = geo?.nodeTypes.find(node => nodes.some(own => own.type === node.type));
-  if (taken) throw new Error('Duplicate node type: ' + taken.type);
   const extended: ExtensionContextDefinition = geo
     ? { ...geo, nodeTypes: [...geo.nodeTypes, ...nodes] }
     : { name: 'geo', stage: 'geo', nodeTypes: nodes };
-  return geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended];
+  return fromLibrary(libraryRelease, base, geo ? base.map(context => (context === geo ? extended : context)) : [...base, extended]);
 }
+
+/** The package as a library a host allows, for a scene's `use @constructive-3d/plants`. */
+export const plantsLibrary: OperatorLibrary = operatorLibrary(libraryRelease.name, libraryRelease.version, base => plants(base));
 
 /**
  * The catalogue of the plants and parts the package makes, as data: each kind with what it is, its numbers and

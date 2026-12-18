@@ -18,7 +18,7 @@ position -10 7 98
 camera lookat 0 5.5 0
 fovy 36
 
-add /geo/ground geo:box
+add /geo/ground box
 set width 180
 set height 0.1
 set depth 160
@@ -28,7 +28,7 @@ position 0 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-add /geo/b0 geo:building
+add /geo/b0 building
 set kind italianate
 set seed 1
 set width 8
@@ -46,7 +46,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b0/glass /obj/g0/geometry
 
-add /geo/b1 geo:building
+add /geo/b1 building
 set kind italianate
 set seed 2
 set width 8
@@ -64,7 +64,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b1/glass /obj/g1/geometry
 
-add /geo/b2 geo:building
+add /geo/b2 building
 set kind italianate
 set seed 3
 set width 8
@@ -82,7 +82,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b2/glass /obj/g2/geometry
 
-add /geo/b3 geo:building
+add /geo/b3 building
 set kind victorian
 set seed 4
 set width 8
@@ -100,7 +100,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b3/glass /obj/g3/geometry
 
-add /geo/b4 geo:building
+add /geo/b4 building
 set kind victorian
 set seed 5
 set width 8
@@ -119,7 +119,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b4/glass /obj/g4/geometry
 
-add /geo/b5 geo:building
+add /geo/b5 building
 set kind victorian
 set seed 6
 set width 8
@@ -137,7 +137,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b5/glass /obj/g5/geometry
 
-add /geo/b6 geo:building
+add /geo/b6 building
 set kind queenanne
 set seed 4
 set width 8
@@ -155,7 +155,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b6/glass /obj/g6/geometry
 
-add /geo/b7 geo:building
+add /geo/b7 building
 set kind queenanne
 set seed 5
 set width 8
@@ -174,7 +174,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b7/glass /obj/g7/geometry
 
-add /geo/b8 geo:building
+add /geo/b8 building
 set kind queenanne
 set seed 6
 set width 8
@@ -192,7 +192,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b8/glass /obj/g8/geometry
 
-add /geo/b9 geo:building
+add /geo/b9 building
 set kind queenanne
 set seed 7
 set width 8
@@ -211,7 +211,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b9/glass /obj/g9/geometry
 
-add /geo/b10 geo:building
+add /geo/b10 building
 set kind edwardian
 set seed 1
 set width 8
@@ -229,7 +229,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b10/glass /obj/g10/geometry
 
-add /geo/b11 geo:building
+add /geo/b11 building
 set kind edwardian
 set seed 2
 set width 8
@@ -247,7 +247,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b11/glass /obj/g11/geometry
 
-add /geo/b12 geo:building
+add /geo/b12 building
 set kind edwardian
 set seed 3
 set width 8

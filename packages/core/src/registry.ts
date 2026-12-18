@@ -1,3 +1,5 @@
+import { parseTypeReference } from '@constructive-3d/parser';
+
 import { architecturalDefaults, architecturalGeometry, isArchitecturalPrimitive } from './architectural-geometry.js';
 import { randomAttributes, setAttributes } from './attributes.js';
 import { channelOperators } from './ch-operators.js';
@@ -8,6 +10,7 @@ import { lsystem } from './lsystem.js';
 import { projectMesh } from './mesh-projection.js';
 import { displaceMeshWithNoise, noiseDefaults, type NoiseDisplacementOptions, type NoiseMesh,sampleNoise2D } from './noise.js';
 import { offsetCurve, offsetDefaults } from './offset.js';
+import { CORE_NAMESPACE, normalizeNodeType, OperatorIndex } from './operators.js';
 import { evaluateCopy, evaluatePlace } from './place.js';
 import { tintMesh } from './point-cloud.js';
 import { filterPoints } from './point-filter.js';
@@ -31,7 +34,7 @@ interface BuiltinNodeType extends ExtensionNodeType {
 }
 
 const audioSource = (type: 'file' | 'mic'): BuiltinNodeType => ({
-  type: 'audio:' + type,
+  type,
   inputs: [],
   outputs: [...ports('object', 'signal'), ...ports('number', 'rms', 'peak')],
   props: type === 'file' ? [{ name: 'asset', type: 'string', required: true }, ...numeric({ gain: 1 })]
@@ -47,7 +50,7 @@ const audioSource = (type: 'file' | 'mic'): BuiltinNodeType => ({
 const audio: BuiltinNodeType[] = [
   audioSource('file'), audioSource('mic'),
   {
-    type: 'audio:fft',
+    type: 'c3d::fft',
     inputs: ports('object', 'signal'),
     outputs: [...ports('number', 'bass', 'mid', 'high', 'centroid', 'flux'), ...ports('object', 'spectrum')],
     props: numeric({ fftSize: 2048, smoothing: 0.8 }),
@@ -57,7 +60,7 @@ const audio: BuiltinNodeType[] = [
     }),
   },
   {
-    type: 'audio:envelope',
+    type: 'c3d::envelope',
     inputs: ports('number', 'value'), outputs: ports('number', 'value'),
     props: numeric({ attack: 0.01, release: 0.1 }),
     evaluate: ({ inputs }, data) => ({ value: data?.rms ?? inputs.value ?? 0 }),
@@ -74,7 +77,7 @@ const openingsDefaults = {
 const architecture = Object.keys(architecturalDefaults).filter(isArchitecturalPrimitive).map<BuiltinNodeType>(primitive => {
   const defaults = architecturalDefaults[primitive];
   return {
-    type: 'geo:' + primitive, inputs: [], outputs: ports('object', 'geometry'), props: numeric(defaults),
+    type: primitive, inputs: [], outputs: ports('object', 'geometry'), props: numeric(defaults),
     evaluate: ({ path, props }) => ({
       geometry: { ...architecturalGeometry(primitive, Object.keys(defaults).map(name => props[name] as number), path) },
     }),
@@ -110,12 +113,12 @@ function terrainDrape(field: Heightfield, source: DrapeFeature, props: ContextVa
 
 const geo: BuiltinNodeType[] = [
   {
-    type: 'source:tiles', inputs: [], outputs: ports('object', 'source'),
+    type: 'tileSource', inputs: [], outputs: ports('object', 'source'),
     props: [{ name: 'config', type: 'object', required: true }],
     evaluate: ({ props }) => ({ source: props.config }),
   },
   {
-    type: 'geo:sweep', inputs: ports('object', 'path', 'profile'), outputs: ports('object', 'geometry'),
+    type: 'c3d::sweep', inputs: ports('object', 'path', 'profile'), outputs: ports('object', 'geometry'),
     props: [{ name: 'path', type: 'object' }, { name: 'profile', type: 'object' },
       { name: 'closed', type: 'boolean' }, { name: 'profileClosed', type: 'boolean', default: true }],
     evaluate: ({ path, props, inputs }) => ({
@@ -124,16 +127,16 @@ const geo: BuiltinNodeType[] = [
     }),
   },
   {
-    type: 'geo:box', inputs: [], outputs: ports('object', 'geometry'), props: numeric({ width: 1, height: 1, depth: 1 }),
+    type: 'c3d::box', inputs: [], outputs: ports('object', 'geometry'), props: numeric({ width: 1, height: 1, depth: 1 }),
     evaluate: ({ props }) => ({ geometry: { primitive: 'box', args: [props.width, props.height, props.depth] } }),
   },
   {
-    type: 'geo:sphere', inputs: [], outputs: ports('object', 'geometry'), props: numeric({ radius: 1, segments: 32 }),
+    type: 'c3d::sphere', inputs: [], outputs: ports('object', 'geometry'), props: numeric({ radius: 1, segments: 32 }),
     evaluate: ({ props }) => ({ geometry: { primitive: 'sphere', args: [props.radius, props.radius, props.segments] } }),
   },
   ...architecture,
   {
-    type: 'geo:transform',
+    type: 'c3d::transform',
     inputs: [...ports('object', 'geometry'), ...ports('number', ...Object.keys(geoTransformDefaults))],
     outputs: ports('object', 'geometry'), props: [],
     evaluate: ({ inputs }) => {
@@ -147,7 +150,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:merge', inputs: ports('object', 'a', 'b', 'items'), outputs: ports('object', 'geometry'), props: [],
+    type: 'c3d::merge', inputs: ports('object', 'a', 'b', 'items'), outputs: ports('object', 'geometry'), props: [],
     evaluate: ({ path, inputs }) => {
       const geometries = [inputs.a, inputs.b].filter(value => value !== undefined);
       const { items } = inputs;
@@ -165,14 +168,14 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:difference', inputs: ports('object', 'base', 'cutters'), outputs: ports('object', 'geometry'), props: [],
+    type: 'c3d::difference', inputs: ports('object', 'base', 'cutters'), outputs: ports('object', 'geometry'), props: [],
     evaluate: ({ path, inputs }) => {
       if (!inputs.base || !inputs.cutters) fail('invalid-geometry', path + ': difference requires base and cutters inputs');
       return { geometry: { kind: 'difference', base: inputs.base, cutters: inputs.cutters } };
     },
   },
   {
-    type: 'geo:openings', inputs: ports('object', 'base', 'cutters'), outputs: ports('object', 'geometry'),
+    type: 'c3d::openings', inputs: ports('object', 'base', 'cutters'), outputs: ports('object', 'geometry'),
     props: [...numeric(openingsDefaults), { name: 'depth', type: 'number' }, { name: 'mode', type: 'string', default: 'cut' }],
     evaluate: ({ path, props, inputs }) => {
       if (!inputs.base) fail('invalid-geometry', path + ': openings requires a base input');
@@ -195,7 +198,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:footprint', inputs: [], outputs: ports('object', 'geometry', 'footprint'),
+    type: 'c3d::footprint', inputs: [], outputs: ports('object', 'geometry', 'footprint'),
     props: [{ name: 'plan', type: 'string', default: 'rect' }, ...numeric({ width: 1, depth: 1 }),
       { name: 'wingWidth', type: 'number' }, { name: 'wingDepth', type: 'number' }],
     evaluate: ({ path, props }) => {
@@ -220,7 +223,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:extrude', inputs: [...ports('number', 'base'), ...ports('object', 'footprint')], outputs: ports('object', 'geometry'),
+    type: 'c3d::extrude', inputs: [...ports('number', 'base'), ...ports('object', 'footprint')], outputs: ports('object', 'geometry'),
     props: [{ name: 'footprint', type: 'object' }, ...numeric({ height: 1, base: 0 }), { name: 'roof', type: 'string' }],
     evaluate: ({ path, props, inputs }) => {
       const footprint = inputs.footprint ?? props.footprint;
@@ -243,21 +246,21 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:stack', inputs: [...ports('number', 'base'), ...ports('object', 'footprint')], outputs: ports('object', 'geometry'),
+    type: 'c3d::stack', inputs: [...ports('number', 'base'), ...ports('object', 'footprint')], outputs: ports('object', 'geometry'),
     props: [{ name: 'footprint', type: 'object' }, { name: 'storeys', type: 'object', required: true },
       ...numeric({ base: 0 }), { name: 'roof', type: 'string' }],
     evaluate: ({ path, props, inputs }) => ({ geometry: stackGeometry(inputs.footprint ?? props.footprint, props.storeys,
       finite((inputs.base ?? props.base) as number, path + '/base'), props.roof, path) }),
   },
   {
-    type: 'geo:lsystem', inputs: [], outputs: ports('object', 'geometry', 'polylines', 'polygons', 'footprint', 'points'),
+    type: 'c3d::lsystem', inputs: [], outputs: ports('object', 'geometry', 'polylines', 'polygons', 'footprint', 'points'),
     props: [{ name: 'axiom', type: 'string', required: true }, { name: 'rules', type: 'object', default: [] },
       { name: 'seed', type: 'number', required: true }, ...numeric({ generations: 1, angle: 90, step: 1 }),
       { name: 'marks', type: 'string', default: '' }, { name: 'tropism', type: 'object' }, { name: 'bend', type: 'number', default: 0 }],
     evaluate: lsystem,
   },
   {
-    type: 'geo:mesh', inputs: [], outputs: ports('object', 'geometry'),
+    type: 'c3d::mesh', inputs: [], outputs: ports('object', 'geometry'),
     props: [{ name: 'positions', type: 'object', required: true }, { name: 'indices', type: 'object' }, { name: 'uvs', type: 'object' },
       { name: 'normals', type: 'object' }, { name: 'smooth', type: 'boolean' }, { name: 'colors', type: 'object' }],
     evaluate: ({ path, props }) => {
@@ -291,7 +294,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:terraform', inputs: ports('object', 'grid', 'edits'), outputs: ports('object', 'grid'),
+    type: 'c3d::terraform', inputs: ports('object', 'grid', 'edits'), outputs: ports('object', 'grid'),
     props: [{ name: 'grid', type: 'object' }, { name: 'edits', type: 'object', default: [] }],
     evaluate: ({ props, inputs }) => {
       const grid = (inputs.grid ?? props.grid) as unknown as HeightGrid;
@@ -310,7 +313,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:heightfield', inputs: ports('object', 'grid'), outputs: ports('object', 'heightfield', 'geometry'),
+    type: 'c3d::heightfield', inputs: ports('object', 'grid'), outputs: ports('object', 'heightfield', 'geometry'),
     props: [{ name: 'grid', type: 'object' }],
     evaluate: ({ path, props, inputs }) => {
       const grid = inputs.grid ?? props.grid;
@@ -324,7 +327,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:height-sample', inputs: [...ports('object', 'heightfield'), ...ports('number', 'x', 'z')],
+    type: 'c3d::heightSample', inputs: [...ports('object', 'heightfield'), ...ports('number', 'x', 'z')],
     outputs: ports('number', 'height'), props: numeric({ x: 0, z: 0 }),
     evaluate: ({ path, props, inputs }) => {
       const field = terrainField(inputs.heightfield, path);
@@ -335,7 +338,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:drape', inputs: ports('object', 'heightfield', 'feature', 'points'),
+    type: 'c3d::drape', inputs: ports('object', 'heightfield', 'feature', 'points'),
     outputs: ports('object', 'feature', 'geometry', 'points'),
     props: [{ name: 'feature', type: 'object' }, { name: 'points', type: 'object' },
       ...drapeProps, ...numeric({ footprintRadius: 0 })],
@@ -352,7 +355,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:projection-map', inputs: ports('object', 'heightfield', 'target', 'drawing'), outputs: ports('object', 'feature', 'geometry'),
+    type: 'c3d::projectionMap', inputs: ports('object', 'heightfield', 'target', 'drawing'), outputs: ports('object', 'feature', 'geometry'),
     props: [{ name: 'drawing', type: 'object' }, { name: 'plane', type: 'object' }, ...drapeProps],
     evaluate: ({ path, props, inputs }) => {
       const { target, heightfield } = inputs;
@@ -366,7 +369,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:project', inputs: ports('object', 'target', 'drawing'), outputs: ports('object', 'feature', 'geometry'),
+    type: 'c3d::project', inputs: ports('object', 'target', 'drawing'), outputs: ports('object', 'feature', 'geometry'),
     props: [{ name: 'drawing', type: 'object' }, { name: 'plane', type: 'object', required: true }, ...drapeProps],
     evaluate: ({ path, props, inputs }) => {
       const { target } = inputs;
@@ -383,7 +386,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:offset', inputs: [...ports('object', 'curve'), ...ports('number', 'distance')],
+    type: 'c3d::offset', inputs: [...ports('object', 'curve'), ...ports('number', 'distance')],
     outputs: ports('object', 'curve', 'geometry'),
     props: [{ name: 'curve', type: 'object' }, ...numeric(offsetDefaults)],
     evaluate: ({ path, props, inputs }) => {
@@ -393,7 +396,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:noise',
+    type: 'c3d::noise',
     inputs: [...ports('object', 'geometry'), ...ports('number', ...Object.keys(noiseNumbers)), ...ports('string', 'algorithm', 'axis')],
     outputs: [...ports('number', 'value'), ...ports('object', 'geometry')],
     props: [...numeric(noiseNumbers), { name: 'algorithm', type: 'string', default: algorithm },
@@ -409,24 +412,24 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry'),
+    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry'),
     props: [{ name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }, { name: 'instances', type: 'string', default: 'off' }],
     evaluate: context => ({ geometry: evaluateCopy(context) }),
   },
   {
-    type: 'geo:place', inputs: ports('object', 'geometry', 'point'), outputs: ports('object', 'geometry'),
+    type: 'c3d::place', inputs: ports('object', 'geometry', 'point'), outputs: ports('object', 'geometry'),
     props: [{ name: 'point', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }],
     evaluate: context => ({ geometry: evaluatePlace(context) }),
   },
   {
-    type: 'geo:resample', inputs: [...ports('object', 'curve'), ...ports('number', 'phase')], outputs: ports('object', 'geometry', 'points'),
+    type: 'c3d::resample', inputs: [...ports('object', 'curve'), ...ports('number', 'phase')], outputs: ports('object', 'geometry', 'points'),
     props: [{ name: 'curve', type: 'object' }, { name: 'length', type: 'number' }, { name: 'count', type: 'number' },
       { name: 'loop', type: 'boolean', default: false }, ...numeric({ phase: 0 })],
     evaluate: ({ path, props, inputs }) => resampleCurve(inputs.curve ?? props.curve, props.length as number | undefined,
       props.count as number | undefined, path, props.loop === true, (inputs.phase ?? props.phase ?? 0) as number),
   },
   {
-    type: 'geo:point-tint', inputs: [...ports('object', 'geometry', 'points'), ...ports('number', 'radius')],
+    type: 'c3d::pointTint', inputs: [...ports('object', 'geometry', 'points'), ...ports('number', 'radius')],
     outputs: ports('object', 'geometry'),
     props: [{ name: 'points', type: 'object' }, { name: 'baseColor', type: 'object', default: [1, 1, 1] }, ...numeric({ radius: 1 })],
     evaluate: ({ path, props, inputs }) => ({
@@ -434,7 +437,7 @@ const geo: BuiltinNodeType[] = [
     }),
   },
   {
-    type: 'geo:jitter', inputs: [...ports('object', 'points'), ...ports('number', ...Object.keys(jitterDefaults))],
+    type: 'c3d::jitter', inputs: [...ports('object', 'points'), ...ports('number', ...Object.keys(jitterDefaults))],
     outputs: ports('object', 'points', 'geometry'),
     props: [{ name: 'seed', type: 'number', required: true }, { name: 'points', type: 'object' }, ...numeric(jitterDefaults)],
     evaluate: ({ path, props, inputs }) => {
@@ -443,18 +446,18 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'geo:attribute-random', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
+    type: 'c3d::attributeRandom', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
     props: [{ name: 'seed', type: 'number', required: true }, { name: 'points', type: 'object' },
       { name: 'attributes', type: 'object', required: true }],
     evaluate: randomAttributes,
   },
   {
-    type: 'geo:attribute-set', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
+    type: 'c3d::attributeSet', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
     props: [{ name: 'points', type: 'object' }, { name: 'attributes', type: 'object', required: true }],
     evaluate: setAttributes,
   },
   {
-    type: 'geo:point-filter', inputs: ports('object', 'points', 'obstacle'), outputs: ports('object', 'points'),
+    type: 'c3d::pointFilter', inputs: ports('object', 'points', 'obstacle'), outputs: ports('object', 'points'),
     props: [{ name: 'points', type: 'object' }, { name: 'obstacle', type: 'object' },
       ...numeric({ clearance: 0, overlapRadius: 0 })],
     evaluate: ({ path, props, inputs }) => ({
@@ -465,7 +468,7 @@ const geo: BuiltinNodeType[] = [
 ];
 
 const img: BuiltinNodeType[] = (['image', 'video', 'sequence'] as const).map<BuiltinNodeType>(kind => ({
-  type: 'img:' + kind,
+  type: kind,
   inputs: [],
   outputs: ports('object', 'media'),
   props: [{ name: 'asset', type: 'string', required: true },
@@ -474,7 +477,7 @@ const img: BuiltinNodeType[] = (['image', 'video', 'sequence'] as const).map<Bui
 }));
 
 const projector: BuiltinNodeType = {
-  type: 'obj:projector',
+  type: 'c3d::projector',
   inputs: [...ports('object', 'source'), ...ports('number', ...Object.keys(projectorDefaults))],
   outputs: ports('object', 'projector'),
   props: numeric(projectorDefaults),
@@ -489,18 +492,23 @@ export interface ContextDefinition {
   readonly nodeTypes: readonly ExtensionNodeType[];
 }
 
+const builtin = (name: string, nodeTypes: readonly ExtensionNodeType[]) => nodeTypes.map(node => normalizeNodeType(name, node, true));
+const builtinGeoTypes = builtin('geo', geo);
+
 export const BUILTIN_CONTEXTS: readonly ContextDefinition[] = freeze([
-  { name: 'audio', stage: 'audio', nodeTypes: audio },
+  { name: 'audio', stage: 'audio', nodeTypes: builtin('audio', audio) },
   { name: 'ch', stage: 'ch', nodeTypes: channelOperators },
-  { name: 'geo', stage: 'geo', nodeTypes: geo },
-  { name: 'img', stage: 'img', nodeTypes: img },
-  { name: 'obj', stage: 'obj', nodeTypes: [projector] },
+  { name: 'geo', stage: 'geo', nodeTypes: builtinGeoTypes },
+  { name: 'img', stage: 'img', nodeTypes: builtin('img', img) },
+  { name: 'obj', stage: 'obj', nodeTypes: builtin('obj', [projector]) },
   { name: 'sim', stage: 'reserved', nodeTypes: [] },
 ]);
 
 export interface ContextRegistry {
   readonly contexts: readonly ContextDefinition[];
   readonly get: (name: string) => ContextDefinition | undefined;
+  /** Every operator by identity, and the resolver compiling, loading and completion share. */
+  readonly operators: OperatorIndex;
 }
 
 export function createContextRegistry(extensions: readonly ExtensionContextDefinition[] = []): ContextRegistry {
@@ -520,11 +528,12 @@ export function createContextRegistry(extensions: readonly ExtensionContextDefin
     }
     const augmentations = new Map<string, NonNullable<ExtensionContextDefinition['augmentNodeTypes']>[number]>();
     for (const augmentation of context.augmentNodeTypes ?? []) {
-      if (!augmentsGeo || !builtinGeo.nodeTypes.some(node => node.type === augmentation.type)
-          || augmentations.has(augmentation.type)) {
+      const reference = parseTypeReference(augmentation.type);
+      const type = reference && (reference.namespace ?? CORE_NAMESPACE) + '::' + reference.name;
+      if (!augmentsGeo || !builtinGeo.nodeTypes.some(node => node.type === type) || augmentations.has(type)) {
         fail('invalid-extension-definition', 'Cannot augment node type: ' + augmentation.type);
       }
-      augmentations.set(augmentation.type, augmentation);
+      augmentations.set(type, augmentation);
     }
     const builtins = augmentsGeo ? builtinGeo.nodeTypes.map(node => {
       const extra = augmentations.get(node.type);
@@ -535,10 +544,12 @@ export function createContextRegistry(extensions: readonly ExtensionContextDefin
         tileSourcePorts: extra.tileSourcePorts ?? node.tileSourcePorts,
       };
     }) : [];
-    const nodeTypes = [...builtins, ...context.nodeTypes];
+    const nodeTypes = [...builtins, ...context.nodeTypes.map(node => normalizeNodeType(context.name, node))];
     contexts.set(context.name, Object.freeze({ ...context, nodeTypes: Object.freeze(nodeTypes) }));
   }
-  return Object.freeze({ contexts: Object.freeze([...contexts.values()]), get: (name: string) => contexts.get(name) });
+  const all = Object.freeze([...contexts.values()]);
+  const operators = new OperatorIndex(all, name => name === 'ch');
+  return Object.freeze({ contexts: all, get: (name: string) => contexts.get(name), operators });
 }
 
 export function allowedSource(target: ContextStage, source: ContextStage): boolean {

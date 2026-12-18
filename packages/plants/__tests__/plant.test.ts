@@ -26,7 +26,7 @@ const codes = (text: string) => {
   return 'diagnostics' in result ? result.diagnostics.map(diagnostic => diagnostic.code) : [];
 };
 const round = (n: number) => Number(n.toFixed(6)) || 0;
-const lsystem = (...props: string[]) => node('/geo/l', ['add /geo/l geo:lsystem', 'set seed 1', ...props].join('\n'));
+const lsystem = (...props: string[]) => node('/geo/l', ['add /geo/l lsystem', 'set seed 1', ...props].join('\n'));
 const extent = (mesh: Mesh) => {
   let top = 0, reach = 0;
   for (let i = 0; i < mesh.positions.length; i += 3) {
@@ -66,15 +66,15 @@ test('/ and \\ roll the turtle about the way it faces', () => {
 });
 
 test('bad radii and marks are refused', () => {
-  const bad = (...props: string[]) => codes(['add /geo/l geo:lsystem', 'set seed 1', ...props].join('\n'));
+  const bad = (...props: string[]) => codes(['add /geo/l lsystem', 'set seed 1', ...props].join('\n'));
   expect(bad('set axiom "!F"')).toEqual(['invalid-geometry']);
   expect(bad('set axiom "!(0)F"')).toEqual(['invalid-geometry']);
   expect(bad('set axiom F', 'set marks F')).toEqual(['invalid-geometry']);
 });
 
 test('a tube follows each curve at its radii and closes the far end', () => {
-  const tube = node('/geo/t', ['add /geo/l geo:lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(2)!(0.25)F(2)"',
-    'add /geo/t geo:tube', 'set sides 4', 'set radius 2', 'connect /geo/l/polylines /geo/t/paths'].join('\n')).geometry as Mesh;
+  const tube = node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(2)!(0.25)F(2)"',
+    'add /geo/t branchTube', 'set sides 4', 'set radius 2', 'connect /geo/l/polylines /geo/t/paths'].join('\n')).geometry as Mesh;
   // Each ring repeats its first corner, so a texture can wrap round the stem.
   expect(tube.positions).toHaveLength(3 * 5 * 3);
   expect((tube as Mesh & { uvs: number[] }).uvs).toHaveLength(2 * 5 * 3);
@@ -86,31 +86,31 @@ test('a tube follows each curve at its radii and closes the far end', () => {
 });
 
 test('a leaf grows along +X, is two-sided, and takes a colour', () => {
-  const leaf = node('/geo/leaf', 'add /geo/leaf geo:leaf\nset length 2\nset width 0.5\nset arch 0\nset fold 0\nset color "#ffffff"').geometry as Mesh;
+  const leaf = node('/geo/leaf', 'add /geo/leaf leaf\nset length 2\nset width 0.5\nset arch 0\nset fold 0\nset color "#ffffff"').geometry as Mesh;
   const xs = leaf.positions.filter((_, i) => i % 3 === 0), ys = leaf.positions.filter((_, i) => i % 3 === 1);
   expect([Math.min(...xs), Math.max(...xs)].map(round)).toEqual([0, 2]);
   expect(ys.every(y => Math.abs(y) < 1e-9)).toBe(true);
   expect(leaf.indices.length % 6).toBe(0);
   expect(leaf.colors!.slice(0, 3)).toEqual([1, 1, 1]);
-  expect(codes('add /geo/leaf geo:leaf\nset shape square')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset shape square')).toEqual(['invalid-geometry']);
 });
 
 test('a stamp makes its node afresh at each point, with parameters taken from the point', () => {
-  const scene = (extra: string) => ['add /geo/l geo:lsystem', 'set seed 1', 'set axiom "F(1)K(1)F(1)K(3)F(1)K(1)"', 'set marks K',
-    'add /geo/s geo:stamp', 'set type geo:leaf', 'set props {"arch": 0, "fold": 0}', extra,
+  const scene = (extra: string) => ['add /geo/l lsystem', 'set seed 1', 'set axiom "F(1)K(1)F(1)K(3)F(1)K(1)"', 'set marks K',
+    'add /geo/s plantStamp', 'set type leaf', 'set props {"arch": 0, "fold": 0}', extra,
     'connect /geo/l/points /geo/s/points'].join('\n');
   const stamped = node('/geo/s', scene('set bind {"length": "value"}')).geometry as Mesh;
-  const one = node('/geo/leaf', 'add /geo/leaf geo:leaf').geometry as Mesh;
+  const one = node('/geo/leaf', 'add /geo/leaf leaf').geometry as Mesh;
   expect(stamped.primitive).toBe('mesh');
   expect(stamped.positions).toHaveLength(one.positions.length * 3);
   const xs = stamped.positions.filter((_, i) => i % 3 === 0);
   // The middle leaf starts at x = 2 and is three long.
   expect(round(Math.max(...xs))).toBe(5);
-  expect(codes(scene('set type geo:stamp'))).toEqual(['invalid-stamp']);
+  expect(codes(scene('set type plantStamp'))).toEqual(['invalid-stamp']);
 });
 
 test('a plant of a built-in kind stands as tall and as wide as it is told', () => {
-  const plant = (...props: string[]) => node('/geo/p', ['add /geo/p geo:plant', ...props].join('\n'));
+  const plant = (...props: string[]) => node('/geo/p', ['add /geo/p plant', ...props].join('\n'));
   for (const kind of ['tree', 'oak', 'conifer', 'palm', 'shrub', 'willow', 'blossom', 'citrus', 'flower', 'bamboo', 'tropical']) {
     const { stems, leaves, points } = plant('set kind ' + kind, 'set height 2.5', 'set spread 1.5', 'set seed 2');
     const { top, reach } = extent(stems as unknown as Mesh);
@@ -124,8 +124,8 @@ test('a plant of a built-in kind stands as tall and as wide as it is told', () =
   const first = plant('set kind tree', 'set seed 1').stems as unknown as Mesh;
   expect(plant('set kind tree', 'set seed 1').stems).toEqual(first);
   expect(plant('set kind tree', 'set seed 2').stems).not.toEqual(first);
-  expect(codes('add /geo/p geo:plant\nset kind cactus')).toEqual(['invalid-plant']);
-  expect(codes('add /geo/p geo:plant\nset kind tree\nset params {"petals": 3}')).toEqual(['invalid-plant']);
+  expect(codes('add /geo/p plant\nset kind cactus')).toEqual(['invalid-plant']);
+  expect(codes('add /geo/p plant\nset kind tree\nset params {"petals": 3}')).toEqual(['invalid-plant']);
 });
 
 test('a plant can be defined in the scene, and can carry plants at its marks', () => {
@@ -133,9 +133,9 @@ test('a plant can be defined in the scene, and can carry plants at its marks', (
   const definition = {
     fit: false, params: { fronds: { default: 3, min: 1, max: 5 } }, derive: { rise: 'fronds/10' },
     skeleton: { axiom: '^(90)!(0.05)F(${rise})C(${fronds})', rules: ['C(n) ? n > 0 = [&(90)R]/(120)C(n-1)'], generations: 6 },
-    leaves: { R: { type: 'geo:plant', definition: frond } },
+    leaves: { R: { type: 'c3d::plant', definition: frond } },
   };
-  const scene = (extra = '') => `add /geo/p geo:plant\nset definition ${JSON.stringify(definition)}\n${extra}`;
+  const scene = (extra = '') => `add /geo/p plant\nset definition ${JSON.stringify(definition)}\n${extra}`;
   const { points, leaves, stems } = node('/geo/p', scene());
   expect((points as Mark[]).map(mark => mark.symbol)).toEqual(['R', 'R', 'R']);
   expect(extent(stems as unknown as Mesh).top).toBeCloseTo(0.3);
@@ -151,7 +151,7 @@ test('a plant can be defined in the scene, and can carry plants at its marks', (
 test('the plants example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/plants.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'plants.c3d', text }, { contexts })), 0)).contexts.geo;
-  expect(geo.filter(entry => entry.type === 'geo:plant')).toHaveLength(14);
+  expect(geo.filter(entry => entry.type === 'c3d::plant')).toHaveLength(14);
 });
 
 test('a tropism bends each step toward its pull, and not at all when the turtle already faces it', () => {
@@ -163,12 +163,12 @@ test('a tropism bends each step toward its pull, and not at all when the turtle 
   expect(round(drooped[2])).toBe(0);
   expect(end('set bend 20', 'set tropism [0, 1, 0]')[1]).toBeCloseTo(-drooped[1]);
   expect(end('set bend 20', 'set tropism [1, 0, 0]').map(round)).toEqual([4, 0, 0]);
-  expect(codes('add /geo/l geo:lsystem\nset seed 1\nset axiom F\nset bend 5\nset tropism [0, 0, 0]')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/l lsystem\nset seed 1\nset axiom F\nset bend 5\nset tropism [0, 0, 0]')).toEqual(['invalid-geometry']);
 });
 
 test('bark roughens a tube and cuts long stretches into shorter rings', () => {
-  const tube = (extra: string) => node('/geo/t', ['add /geo/l geo:lsystem', 'set seed 1', 'set axiom "^(90)F(2)F(2)"',
-    'add /geo/t geo:tube', 'set sides 12', 'set radius 0.2', extra, 'connect /geo/l/polylines /geo/t/paths'].join('\n')).geometry as Mesh;
+  const tube = (extra: string) => node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)F(2)F(2)"',
+    'add /geo/t branchTube', 'set sides 12', 'set radius 0.2', extra, 'connect /geo/l/polylines /geo/t/paths'].join('\n')).geometry as Mesh;
   const smooth = tube('set bark 0'), rough = tube('set bark 0.3\nset ridges 4');
   expect(smooth.positions).toHaveLength(3 * 13 * 3);
   expect(rough.positions.length).toBeGreaterThan(smooth.positions.length);
@@ -179,7 +179,7 @@ test('bark roughens a tube and cuts long stretches into shorter rings', () => {
 });
 
 test('lobes, veins and an edge colour add detail to a leaf', () => {
-  const leaf = (extra = '') => node('/geo/leaf', 'add /geo/leaf geo:leaf\nset arch 0\nset fold 0\n' + extra).geometry as Mesh;
+  const leaf = (extra = '') => node('/geo/leaf', 'add /geo/leaf leaf\nset arch 0\nset fold 0\n' + extra).geometry as Mesh;
   const plain = leaf(), split = leaf('set lobes 3\nset lobeDepth 0.8');
   expect(plain.positions).toHaveLength(3 * 3 * 6);
   expect(split.positions.length).toBeGreaterThan(plain.positions.length);
@@ -188,29 +188,29 @@ test('lobes, veins and an edge colour add detail to a leaf', () => {
   const edge = widths(split).filter((_, i) => i % 3 === 0).slice(2, -2);
   expect(edge.some((w, i) => i > 0 && i < edge.length - 1 && w < edge[i - 1] && w < edge[i + 1])).toBe(true);
   expect(leaf('set veins 4\nset ribColor "#ffffff"').positions).toHaveLength(3 * 5 * 9);
-  expect(codes('add /geo/leaf geo:leaf\nset lobes 99')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset lobes 99')).toEqual(['invalid-geometry']);
 });
 
 test('a flower opens round +X and a fruit hangs below its stem', () => {
-  const flower = node('/geo/f', 'add /geo/f geo:flower\nset petals 6\nset length 1\nset open 90\nset curl 0\nset center 0').geometry as Mesh;
+  const flower = node('/geo/f', 'add /geo/f flower\nset petals 6\nset length 1\nset open 90\nset curl 0\nset center 0').geometry as Mesh;
   const ys = flower.positions.filter((_, i) => i % 3 === 1), zs = flower.positions.filter((_, i) => i % 3 === 2);
   expect(Math.max(...ys)).toBeCloseTo(1, 1);
   expect(Math.min(...ys)).toBeCloseTo(-1, 1);
   expect(Math.max(...zs)).toBeGreaterThan(0.8);
-  const more = node('/geo/f', 'add /geo/f geo:flower\nset petals 6\nset layers 2').geometry as Mesh;
+  const more = node('/geo/f', 'add /geo/f flower\nset petals 6\nset layers 2').geometry as Mesh;
   expect(more.positions.length).toBeGreaterThan(flower.positions.length);
-  const fruit = node('/geo/q', 'add /geo/q geo:fruit\nset size 0.2\nset length 1.5\nset stalk 0.05').geometry as Mesh;
+  const fruit = node('/geo/q', 'add /geo/q fruit\nset size 0.2\nset length 1.5\nset stalk 0.05').geometry as Mesh;
   const down = fruit.positions.filter((_, i) => i % 3 === 1);
   expect(Math.max(...down)).toBeCloseTo(-0.05);
   expect(Math.min(...down)).toBeCloseTo(-0.35);
-  expect(codes('add /geo/f geo:flower\nset petals 0')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/f flower\nset petals 0')).toEqual(['invalid-geometry']);
 });
 
 test('grass is all leaves, and a weeping tree hangs below its boughs', () => {
-  const grass = node('/geo/p', 'add /geo/p geo:plant\nset kind grass\nset height 0.5');
+  const grass = node('/geo/p', 'add /geo/p plant\nset kind grass\nset height 0.5');
   expect((grass.stems as unknown as Mesh).positions).toHaveLength(0);
   expect(extent(grass.leaves as unknown as Mesh).top).toBeGreaterThan(0.3);
-  const willow = node('/geo/p', 'add /geo/p geo:plant\nset kind willow').points as Mark[];
+  const willow = node('/geo/p', 'add /geo/p plant\nset kind willow').points as Mark[];
   // Most leaves on the withes point downward.
   expect(willow.filter(mark => mark.tangent[1] < 0).length).toBeGreaterThan(willow.length / 2);
 });
@@ -218,7 +218,7 @@ test('grass is all leaves, and a weeping tree hangs below its boughs', () => {
 type Image = { width: number; height: number; pixels: number[] };
 
 test('a leaf can be drawn from a generated image on a plain strip', () => {
-  const leaf = (extra = '') => node('/geo/leaf', 'add /geo/leaf geo:leaf\nset detail image\nset segments 4\n' + extra).geometry as Mesh & { image: Image; uvs: number[] };
+  const leaf = (extra = '') => node('/geo/leaf', 'add /geo/leaf leaf\nset detail image\nset segments 4\n' + extra).geometry as Mesh & { image: Image; uvs: number[] };
   const plain = leaf();
   expect(plain.positions).toHaveLength(3 * 3 * 5);
   expect(plain.indices).toHaveLength(3 * 2 * 2 * 4);
@@ -240,18 +240,18 @@ test('a leaf can be drawn from a generated image on a plain strip', () => {
   expect(covered(leaf('set shape heart\nset width 0.8\nset holes 0.8').image))
     .toBeLessThan(covered(leaf('set shape heart\nset width 0.8').image));
   for (const venation of ['palmate', 'parallel', 'open', 'none']) expect(covered(leaf('set venation ' + venation).image)).toBeGreaterThan(2000);
-  expect(codes('add /geo/leaf geo:leaf\nset detail image\nset venation spiral')).toEqual(['invalid-geometry']);
-  expect(codes('add /geo/leaf geo:leaf\nset detail photo')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset detail image\nset venation spiral')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset detail photo')).toEqual(['invalid-geometry']);
 });
 
 test('a plant drawn with leaf images uses far fewer triangles, and its leaves share one image', () => {
-  const plant = (detail: string) => node('/geo/p', `add /geo/p geo:plant\nset kind tree\nset detail ${detail}`).leaves as unknown as Mesh & { image?: Image };
+  const plant = (detail: string) => node('/geo/p', `add /geo/p plant\nset kind tree\nset detail ${detail}`).leaves as unknown as Mesh & { image?: Image };
   const mesh = plant('mesh'), image = plant('image');
   expect(mesh.image).toBeUndefined();
   expect(image.image!.pixels).toHaveLength(128 * 256 * 4);
   expect(image.indices.length * 4).toBeLessThan(mesh.indices.length);
   // A blossom tree has leaves drawn with an image and flowers that are not: two meshes.
-  const mixed = node('/geo/p', 'add /geo/p geo:plant\nset kind blossom\nset detail image').leaves as unknown as { kind: string; geometries: Mesh[] };
+  const mixed = node('/geo/p', 'add /geo/p plant\nset kind blossom\nset detail image').leaves as unknown as { kind: string; geometries: Mesh[] };
   expect(mixed.kind).toBe('merge');
   expect(mixed.geometries).toHaveLength(2);
 });
@@ -259,13 +259,13 @@ test('a plant drawn with leaf images uses far fewer triangles, and its leaves sh
 test('the leaves example evaluates', () => {
   const text = readFileSync(resolve(__dirname, '../../../docs/examples/leaves.c3d'), 'utf8');
   const geo = value(evaluateFrame(value(compileScene({ path: 'leaves.c3d', text }, { contexts })), 0)).contexts.geo;
-  expect(geo.filter(entry => entry.type === 'geo:leaf')).toHaveLength(7);
+  expect(geo.filter(entry => entry.type === 'c3d::leaf')).toHaveLength(7);
 });
 
 type Lines = { vertices: number[][]; radii: number[] }[];
 
 test('stem widths follow Leonardo\'s rule, and thicken toward the ground when both ends are given', () => {
-  const lines = (stems: object) => node('/geo/p', `add /geo/p geo:plant\nset definition ${JSON.stringify({
+  const lines = (stems: object) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
     fit: false, skeleton: { axiom: '^(90)F[+F[+F][-F]][-F]', rules: [], generations: 0, angle: 30, step: 1 }, stems,
   })}`).polylines as unknown as Lines;
   // Three end shoots of width w: the fork below two of them is w * 2^(1/2), the trunk w * 3^(1/2).
@@ -284,15 +284,15 @@ test('stem widths follow Leonardo\'s rule, and thicken toward the ground when bo
   expect(both[2].radii[1]).toBeCloseTo(0.01);
   expect(both[0].radii[1]).toBeLessThan(both[0].radii[0]);
   expect(both[1].radii[0] ** 2 + both[4].radii[0] ** 2).toBeCloseTo(both[0].radii[1] ** 2);
-  expect(codes(`add /geo/p geo:plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0 }, stems: { exponent: 9, base: 1 } })}`))
+  expect(codes(`add /geo/p plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0 }, stems: { exponent: 9, base: 1 } })}`))
     .toEqual(['invalid-plant']);
-  expect(codes(`add /geo/p geo:plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0 }, stems: { exponent: 2 } })}`))
+  expect(codes(`add /geo/p plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0 }, stems: { exponent: 2 } })}`))
     .toEqual(['invalid-plant']);
 });
 
 test('a plant sags under its own weight: thin stems hang, thick ones hold, upright ones stand', () => {
   const grow = (axiom: string, sag: number, stems: object = { radius: 1 }) => {
-    const outputs = node('/geo/p', `add /geo/p geo:plant\nset definition ${JSON.stringify({
+    const outputs = node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
       fit: false, skeleton: { axiom, rules: [], generations: 0, angle: 30, step: 1, sag }, stems, leaves: { L: { length: 0.2 } },
     })}`);
     return { lines: outputs.polylines as unknown as Lines, marks: outputs.points as unknown as { position: number[]; tangent: number[] }[] };
@@ -322,12 +322,12 @@ test('a plant sags under its own weight: thin stems hang, thick ones hold, uprig
   expect(fall(1)).toBeGreaterThan(fall(0) * 5);
   // Straight up: nothing to bend it.
   expect(end(grow('^(90)!(0.05)FFFF', 50).lines).map(round)).toEqual([0, 4, 0]);
-  expect(codes(`add /geo/p geo:plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0, sag: -1 } })}`)).toEqual(['invalid-plant']);
+  expect(codes(`add /geo/p plant\nset definition ${JSON.stringify({ skeleton: { axiom: 'F', rules: [], generations: 0, sag: -1 } })}`)).toEqual(['invalid-plant']);
 });
 
 test('bark can be drawn from a repeating image on a plain tube', () => {
-  const tube = (extra: string) => node('/geo/t', ['add /geo/l geo:lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(6)!(0.25)F(6)"',
-    'add /geo/t geo:tube', 'set sides 8', 'set bark 0.6', extra, 'connect /geo/l/polylines /geo/t/paths'].join('\n'))
+  const tube = (extra: string) => node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(6)!(0.25)F(6)"',
+    'add /geo/t branchTube', 'set sides 8', 'set bark 0.6', extra, 'connect /geo/l/polylines /geo/t/paths'].join('\n'))
     .geometry as Mesh & { uvs: number[]; colors?: number[]; image?: Image & { repeat?: boolean } };
   const shaped = tube(''), drawn = tube('set detail image\nset color "#806040"');
   expect(shaped.image).toBeUndefined();
@@ -354,14 +354,14 @@ test('bark can be drawn from a repeating image on a plain tube', () => {
   const images = ['furrowed', 'plates', 'bands', 'smooth'].map(pattern => tube(`set detail image\nset pattern ${pattern}`).image);
   expect(new Set(images).size).toBe(4);
   expect(tube('set detail image\nset pattern plates').image).toBe(images[1]);
-  expect(codes(['add /geo/t geo:tube', 'set paths []', 'set detail image', 'set bark 0.5', 'set pattern stripes'].join('\n'))).toEqual(['invalid-geometry']);
+  expect(codes(['add /geo/t branchTube', 'set paths []', 'set detail image', 'set bark 0.5', 'set pattern stripes'].join('\n'))).toEqual(['invalid-geometry']);
   // A plant told to use images does so for its bark as well as its leaves.
-  const stems = node('/geo/p', 'add /geo/p geo:plant\nset kind tree\nset detail image').stems as unknown as { image?: Image };
+  const stems = node('/geo/p', 'add /geo/p plant\nset kind tree\nset detail image').stems as unknown as { image?: Image };
   expect(stems.image!.pixels).toHaveLength(128 * 256 * 4);
 });
 
 test('a crown is grown into its shape by competing for space', () => {
-  const grow = (crown: object, extra = '') => node('/geo/p', `add /geo/p geo:plant\nset definition ${JSON.stringify({
+  const grow = (crown: object, extra = '') => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
     fit: false, params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: { points: 150, ...crown } },
     stems: { exponent: 2.3, tip: 0.01 }, leaves: { L: { length: 0.2 } },
   })}\n${extra}`);
@@ -401,7 +401,7 @@ test('a crown is grown into its shape by competing for space', () => {
   // The seed scatters the points: the same seed gives the same tree.
   expect(grow({ shape: 'round', trunk: 0.25 }).polylines).toEqual(round.polylines);
   expect(grow({ shape: 'round', trunk: 0.25 }, 'set seed 9').polylines).not.toEqual(round.polylines);
-  const bad = (crown: object, stems: object = { exponent: 2.3, tip: 0.01 }) => codes(`add /geo/p geo:plant\nset definition ${JSON.stringify({
+  const bad = (crown: object, stems: object = { exponent: 2.3, tip: 0.01 }) => codes(`add /geo/p plant\nset definition ${JSON.stringify({
     params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown }, stems })}`);
   expect(bad({ shape: 'cube' })).toEqual(['invalid-plant']);
   expect(bad({ points: 0 })).toEqual(['invalid-plant']);
@@ -411,20 +411,20 @@ test('a crown is grown into its shape by competing for space', () => {
 
 test('the nodes are installed beside a host\'s own, and a host can add kinds', () => {
   // Without the package a scene has no plant node.
-  expect(compileScene({ path: 'p.c3d', text: 'add /geo/p geo:plant\nset kind tree' })).toHaveProperty('diagnostics');
+  expect(compileScene({ path: 'p.c3d', text: 'add /geo/p plant\nset kind tree' })).toHaveProperty('diagnostics');
   // A host's other geometry nodes stay, and can be stamped.
-  const dot = { type: 'host:dot', inputs: [], outputs: [{ name: 'geometry', type: 'object' as const }], props: [],
+  const dot = { type: 'host::dot', inputs: [], outputs: [{ name: 'geometry', type: 'object' as const }], props: [],
     evaluate: () => ({ geometry: { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] } }) };
   const withHost = plants([{ name: 'geo', stage: 'geo', nodeTypes: [dot] }]);
   expect(withHost).toHaveLength(1);
-  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host:dot', 'geo:tube', 'geo:leaf', 'geo:flower', 'geo:fruit', 'geo:stamp', 'geo:plant', 'geo:lawn', 'geo:hedge', 'geo:bed']);
+  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host::dot', 'c3d::branchTube', 'c3d::leaf', 'c3d::flower', 'c3d::fruit', 'c3d::plantStamp', 'c3d::plant', 'c3d::lawn', 'c3d::hedge', 'c3d::plantBed']);
   const stamped = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text:
-    'add /geo/s geo:stamp\nset type host:dot\nset points [{"position": [0, 0, 0]}, {"position": [5, 0, 0]}]' }, { contexts: withHost })), 0));
+    'add /geo/s plantStamp\nset type host::dot\nset points [{"position": [0, 0, 0]}, {"position": [5, 0, 0]}]' }, { contexts: withHost })), 0));
   expect((stamped.contexts.geo[0].outputs.geometry as unknown as Mesh).positions).toHaveLength(18);
-  expect(() => plants(withHost)).toThrow('Duplicate node type: geo:tube');
+  expect(() => plants(withHost)).toThrow('Duplicate node type: c3d::branchTube is already installed');
   // A kind of the host's own, by name.
   const mine = plants([], { kinds: { reed: { ...plantKinds.grass } } });
-  const grown = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/p geo:plant\nset kind reed' }, { contexts: mine })), 0));
+  const grown = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/p plant\nset kind reed' }, { contexts: mine })), 0));
   expect((grown.contexts.geo[0].outputs.leaves as unknown as Mesh).indices.length).toBeGreaterThan(0);
-  expect(codes('add /geo/p geo:plant\nset kind reed')).toEqual(['invalid-plant']);
+  expect(codes('add /geo/p plant\nset kind reed')).toEqual(['invalid-plant']);
 });

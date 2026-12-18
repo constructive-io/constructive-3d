@@ -1,4 +1,4 @@
-// A package of this project's own: one node, geo:crate, with two kinds.
+// A package of this project's own: one node, crate, with two kinds.
 // Use it with: constructive-3d view own/crates.c3d --use own/crates.mjs
 //
 // The module imports nothing. It is given Constructive3D's kit, which is what every asset package is written with, so the
@@ -28,7 +28,7 @@ export default function crates(base, { kit }) {
   }
 
   return withNodes(base, partNodeTypes([{
-    type: 'geo:crate', group: 'boxes', about: 'A wooden crate, standing on the ground about the origin.',
+    type: 'own::crate', group: 'boxes', about: 'A wooden crate, standing on the ground about the origin.',
     kinds, choices: { lid: ['shut', 'open'] }, colors,
     make: (props, node) => ({ geometry: crate(props, node) }),
   }]));

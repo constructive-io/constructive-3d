@@ -42,57 +42,57 @@ export interface CatalogNetwork {
 
 const across = 'set width 2.6\n', yellow = 'set color yellow\n';
 const views: Readonly<Record<string, View>> = {
-  'geo:road': {
+  'c3d::road': {
     gap: 22, eye: [0, 52, 92], look: [0, 0, 3], fovy: 31, turn: 90, per: 5, ground: 'concrete', size: [1200, 520],
     set: 'set length 44\nset crosswalks start\nset stops start\nset covers 20\nset drains 22\nset wear 0.35\n',
   },
-  'geo:line': {
+  'c3d::roadLine': {
     gap: 1.7, eye: [0, 13, 27], look: [0, 0, 1], fovy: 26, turn: 90, ground: 'asphalt', set: 'set length 30\n',
     sets: { double: yellow, 'solid-dashed': yellow, 'dashed-solid': yellow, 'double-dashed': yellow },
   },
-  'geo:marking': {
+  'c3d::roadMarking': {
     gap: 3.1, eye: [0, 13, 15.5], look: [0, 0, 0.6], fovy: 29, turn: 90, per: 9, ground: 'asphalt',
     sets: { 'stop-bar': across, yield: across, zebra: across, ladder: across, lines: across, hatch: 'set length 5\nset width 1\n' },
   },
-  'geo:cover': { gap: 1.6, eye: [0, 4.2, 5.2], look: [0, 0, 0.3], fovy: 31, ground: 'asphalt' },
-  'geo:patch': { gap: 2.8, eye: [0, 7, 9], look: [0, 0, 0.4], fovy: 28, turn: 90, ground: 'asphalt', sets: { trench: 'set length 5\n', crack: 'set length 4\n' } },
-  'geo:bench': { gap: 2.9, eye: [0.9, 2.4, 8], look: [0, 0.3, 0], fovy: 30, turn: -18 },
-  'geo:lamp': { gap: 3, eye: [0, 5, 20.5], look: [0, 4.9, 0], fovy: 30, turn: 90 },
-  'geo:signal': { gap: 5, eye: [-1.5, 3.6, 13.5], look: [-1.5, 3.3, 0], fovy: 30, turn: -90 },
-  'geo:bollard': { gap: 1.3, eye: [0.6, 1.2, 4.6], look: [0, 0.4, 0], fovy: 26 },
-  'geo:bin': { gap: 1.5, eye: [0.6, 1.5, 4.6], look: [0, 0.5, 0], fovy: 26, turn: -15 },
-  'geo:hydrant': { gap: 1.2, eye: [0.5, 0.9, 2.6], look: [0, 0.36, 0], fovy: 30, turn: 25 },
-  'geo:bike-rack': { gap: 2.6, eye: [1, 1.7, 6.2], look: [0, 0.4, 0], fovy: 26, turn: -25 },
-  'geo:planter': { gap: 2.8, eye: [0.8, 2.6, 8.6], look: [0, 0.2, 0], fovy: 28, turn: -15 },
-  'geo:meter': { gap: 1.2, eye: [0.4, 1.3, 3.8], look: [0, 0.72, 0], fovy: 28, turn: 15 },
-  'geo:mailbox': { gap: 1.5, eye: [1.2, 1.4, 3.6], look: [0, 0.62, 0], fovy: 30, turn: 20 },
-  'geo:tree-grate': { gap: 2, eye: [0.8, 1.6, 2.6], look: [0, 0, 0], fovy: 34 },
-  'geo:sign': { gap: 1.5, eye: [0.2, 2.5, 8.2], look: [0, 2.45, 0], fovy: 22, turn: 8, per: 5, size: [1200, 330] },
-  'geo:shelter': { gap: 6, eye: [1, 2.6, 13], look: [0, 1.3, 0], fovy: 30, turn: 22 },
-  'geo:pole': { gap: 9, eye: [3, 6, 34], look: [0, 5.6, 0], fovy: 26, turn: 62, size: [1200, 520], set: 'set span 8\n' },
-  'geo:cone': { gap: 1.3, eye: [0.4, 1.1, 4.6], look: [0, 0.45, 0], fovy: 28, turn: 20, ground: 'asphalt' },
-  'geo:barrier': { gap: 4.2, eye: [1, 2.4, 13.5], look: [0, 0.75, 0], fovy: 30, turn: 24, ground: 'asphalt' },
-  'geo:newsbox': { gap: 2.1, eye: [0.5, 1.3, 5.2], look: [0, 0.62, 0], fovy: 30, turn: 18 },
+  'c3d::utilityCover': { gap: 1.6, eye: [0, 4.2, 5.2], look: [0, 0, 0.3], fovy: 31, ground: 'asphalt' },
+  'c3d::roadPatch': { gap: 2.8, eye: [0, 7, 9], look: [0, 0, 0.4], fovy: 28, turn: 90, ground: 'asphalt', sets: { trench: 'set length 5\n', crack: 'set length 4\n' } },
+  'c3d::bench': { gap: 2.9, eye: [0.9, 2.4, 8], look: [0, 0.3, 0], fovy: 30, turn: -18 },
+  'c3d::streetLamp': { gap: 3, eye: [0, 5, 20.5], look: [0, 4.9, 0], fovy: 30, turn: 90 },
+  'c3d::trafficSignal': { gap: 5, eye: [-1.5, 3.6, 13.5], look: [-1.5, 3.3, 0], fovy: 30, turn: -90 },
+  'c3d::bollard': { gap: 1.3, eye: [0.6, 1.2, 4.6], look: [0, 0.4, 0], fovy: 26 },
+  'c3d::litterBin': { gap: 1.5, eye: [0.6, 1.5, 4.6], look: [0, 0.5, 0], fovy: 26, turn: -15 },
+  'c3d::hydrant': { gap: 1.2, eye: [0.5, 0.9, 2.6], look: [0, 0.36, 0], fovy: 30, turn: 25 },
+  'c3d::bikeRack': { gap: 2.6, eye: [1, 1.7, 6.2], look: [0, 0.4, 0], fovy: 26, turn: -25 },
+  'c3d::planter': { gap: 2.8, eye: [0.8, 2.6, 8.6], look: [0, 0.2, 0], fovy: 28, turn: -15 },
+  'c3d::parkingMeter': { gap: 1.2, eye: [0.4, 1.3, 3.8], look: [0, 0.72, 0], fovy: 28, turn: 15 },
+  'c3d::mailbox': { gap: 1.5, eye: [1.2, 1.4, 3.6], look: [0, 0.62, 0], fovy: 30, turn: 20 },
+  'c3d::treeGrate': { gap: 2, eye: [0.8, 1.6, 2.6], look: [0, 0, 0], fovy: 34 },
+  'c3d::streetSign': { gap: 1.5, eye: [0.2, 2.5, 8.2], look: [0, 2.45, 0], fovy: 22, turn: 8, per: 5, size: [1200, 330] },
+  'c3d::busShelter': { gap: 6, eye: [1, 2.6, 13], look: [0, 1.3, 0], fovy: 30, turn: 22 },
+  'c3d::utilityPole': { gap: 9, eye: [3, 6, 34], look: [0, 5.6, 0], fovy: 26, turn: 62, size: [1200, 520], set: 'set span 8\n' },
+  'c3d::trafficCone': { gap: 1.3, eye: [0.4, 1.1, 4.6], look: [0, 0.45, 0], fovy: 28, turn: 20, ground: 'asphalt' },
+  'c3d::barrier': { gap: 4.2, eye: [1, 2.4, 13.5], look: [0, 0.75, 0], fovy: 30, turn: 24, ground: 'asphalt' },
+  'c3d::newsbox': { gap: 2.1, eye: [0.5, 1.3, 5.2], look: [0, 0.62, 0], fovy: 30, turn: 18 },
 };
 
 
 function partPictures(part: StreetPart): StreetPicture[] {
-  const name = part.type.slice(4), lit = Boolean(part.gives && 'lantern' in part.gives);
+  const name = part.type.split('::')[1], lit = Boolean(part.gives && 'lantern' in part.gives);
   if (part.kinds) {
     const view = views[part.type] ?? { gap: 2, eye: [0, 1.5, 6], look: [0, 0.5, 0], fovy: 30 };
     const pictures = rows(name, Object.keys(part.kinds), view.per ?? 99, (called, labels) => row(called, part.type, { ...view, ...labels.map(label => view.rows?.[label]).find(Boolean) }, labels, kind => `set kind ${kind}\n`, part.type, lit));
     return pictures;
   }
   // The ground parts: a short length of each, seen from the road side.
-  const more = part.type === 'geo:sidewalk' ? 'set length 24\nset pits 8\nset drives [-7]\nset zones [[-1, 5, "red"], [5, 10, "yellow"]]\n' : 'set length 24\n';
+  const more = part.type === 'c3d::sidewalk' ? 'set length 24\nset pits 8\nset drives [-7]\nset zones [[-1, 5, "red"], [5, 10, "yellow"]]\n' : 'set length 24\n';
   const pictures: StreetPicture[] = [{
     name, labels: [name], size: [1200, 420],
     scene: `${header('15:30', [-9.5, 2.8, -4.2], [-1, 0, 1.6], 44, 'asphalt', `${part.type}.`)}\nadd /geo/part ${part.type}\n${more}add geo\nname part\nconnect /geo/part/geometry /obj/part/geometry\n`,
   }];
   // And each thing it has a choice of that changes how it looks.
   const shown: Readonly<Record<string, View & { choice: string }>> = {
-    'geo:sidewalk': { choice: 'paving', gap: 3.5, eye: [0, 6.6, -7], look: [0, 0, 1.2], fovy: 36, per: 5, ground: 'asphalt', set: 'set length 3\nset width 2.4\n' },
-    'geo:curb': { choice: 'paint', gap: 2.4, eye: [0, 3.4, -8.5], look: [0, 0, -0.4], fovy: 32, ground: 'asphalt', set: 'set length 2\n' },
+    'c3d::sidewalk': { choice: 'paving', gap: 3.5, eye: [0, 6.6, -7], look: [0, 0, 1.2], fovy: 36, per: 5, ground: 'asphalt', set: 'set length 3\nset width 2.4\n' },
+    'c3d::curb': { choice: 'paint', gap: 2.4, eye: [0, 3.4, -8.5], look: [0, 0, -0.4], fovy: 32, ground: 'asphalt', set: 'set length 2\n' },
   };
   const view = shown[part.type];
   if (view) pictures.push(...rows(`${name}-${view.choice}`, part.choices?.[view.choice] ?? [], view.per ?? 99, (called, labels) => row(called, part.type, view, labels, choice => `set ${view.choice} ${choice}\n`, `${part.type}, by ${view.choice}`)));
@@ -113,7 +113,7 @@ const streetViews: Readonly<Record<string, { eye: readonly number[]; look: reado
 function streetPicture(name: string, label: string, when = '15:30'): StreetPicture {
   const kind = name.replace(/^street-/, '').replace(/-at-night$/, ''), view = streetViews[kind] ?? streetViews.residential, night = when > '20:30' || when < '05:00';
   let scene = `${header(when, view.eye, view.look, 46, view.ground, `${label}.`)}
-add /geo/street geo:street
+add /geo/street street
 set kind ${kind}
 set length 90
 add geo
@@ -127,7 +127,7 @@ connect /geo/street/lanterns /obj/lanterns/geometry
   // After dark, a light at every lamp.
   if (night) scene += '\nadd light\nname lights\nlight point\nlight intensity 60\nconnect /geo/street/lamps /obj/lights/points\n';
   // A tree of one kind, copied to every place the street has for one.
-  if (view.tree) scene += `\nadd /geo/tree geo:plant\n${view.tree}set seed 4\nadd /geo/trees geo:copy\nset orient none\nset instances on\nconnect /geo/street/trees /geo/trees/points\nconnect /geo/tree/geometry /geo/trees/geometry\nadd geo\nname trees\nconnect /geo/trees/geometry /obj/trees/geometry\n`;
+  if (view.tree) scene += `\nadd /geo/tree plant\n${view.tree}set seed 4\nadd /geo/trees copy\nset orient none\nset instances on\nconnect /geo/street/trees /geo/trees/points\nconnect /geo/tree/geometry /geo/trees/geometry\nadd geo\nname trees\nconnect /geo/trees/geometry /obj/trees/geometry\n`;
   return { name, labels: [label], scene, size: [1200, 460] };
 }
 
@@ -144,9 +144,9 @@ const triangles = (value: unknown): { made: number; drawn: number; things: numbe
 };
 
 const shown = (name: string, at = ''): string => `add geo\nname ${name}\n${at}connect /geo/${name}/geometry /obj/${name}/geometry\nadd geo\nname ${name}-lit\n${at}emission 1.6 1.5 1.2 1\nconnect /geo/${name}/lanterns /obj/${name}-lit/geometry\n`;
-const crossroads = 'add /geo/corner geo:junction\nset street main\nset cross residential\nset length 30\nset control signals\n';
-const town = 'add /geo/town geo:grid\nset columns 3\nset rows 2\nset width 96\nset depth 60\nset control stop\n';
-const houses = `add /geo/houses geo:row
+const crossroads = 'add /geo/corner junction\nset street main\nset cross residential\nset length 30\nset control signals\n';
+const town = 'add /geo/town streetGrid\nset columns 3\nset rows 2\nset width 96\nset depth 60\nset control stop\n';
+const houses = `add /geo/houses buildingRow
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -155,11 +155,11 @@ add geo
 name glass
 roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
-add /geo/tree geo:plant
+add /geo/tree plant
 set kind tree
 set height 7
 set spread 5
-add /geo/trees geo:copy
+add /geo/trees copy
 set orient none
 set instances on
 connect /geo/town/trees /geo/trees/points
@@ -189,7 +189,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
   };
   const kindly = Object.keys(junctionKinds);
   return [{
-    type: 'geo:junction',
+    type: 'c3d::junction',
     about: 'Where streets meet, about the origin: the asphalt where the roads cross, a sidewalk corner with a rounded curb between each two ways in, a crossing over each, and a pad of studs where a crossing meets a corner. With `length`, a street stands on each way in: `street` along x, `cross` along z.',
     example: crossroads + shown('corner'),
     settings: [
@@ -203,31 +203,31 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
     ],
     weight: weigh(junctionOf({ street: 'main', cross: 'residential', length: 30, control: 'signals' }, 'catalog', kinds, standing(parts))),
     pictures: [
-      { name: 'junction', labels: ['a main street crossed by a residential one, with signals'], size: [1200, 560], scene: `${header('15:30', [-30, 17, 26], [0, 0, 1], 40, 'concrete', 'geo:junction.')}\n${crossroads}${shown('corner')}` },
+      { name: 'junction', labels: ['a main street crossed by a residential one, with signals'], size: [1200, 560], scene: `${header('15:30', [-30, 17, 26], [0, 0, 1], 40, 'concrete', 'c3d::junction.')}\n${crossroads}${shown('corner')}` },
       {
         name: 'junction-rails', labels: ['a streetcar street crossed by a cable car line: the rails of each run on across'], size: [1200, 560],
-        scene: `${header('15:30', [-26, 15, 23], [0, 0, 1], 40, 'concrete', 'geo:junction: rails.')}\nadd /geo/corner geo:junction\nset street streetcar\nset cross cable\nset length 30\nset control signals\nset traffic 1\n${shown('corner')}`,
+        scene: `${header('15:30', [-26, 15, 23], [0, 0, 1], 40, 'concrete', 'c3d::junction: rails.')}\nadd /geo/corner junction\nset street streetcar\nset cross cable\nset length 30\nset control signals\nset traffic 1\n${shown('corner')}`,
       },
       {
         name: 'junction-kinds', labels: kindly, size: [1200, 400],
-        scene: header('15:30', [0, 84, 70], [0, 0, 2], 30, 'concrete', `geo:junction: ${kindly.join(', ')}, from left to right.`)
-          + kindly.map((kind, i) => `\nadd /geo/${kind} geo:junction\nset kind ${kind}\nset length 16\nset control stop\n${shown(kind, `position ${(i - (kindly.length - 1) / 2) * 54} 0 0\n`)}`).join(''),
+        scene: header('15:30', [0, 84, 70], [0, 0, 2], 30, 'concrete', `junction: ${kindly.join(', ')}, from left to right.`)
+          + kindly.map((kind, i) => `\nadd /geo/${kind} junction\nset kind ${kind}\nset length 16\nset control stop\n${shown(kind, `position ${(i - (kindly.length - 1) / 2) * 54} 0 0\n`)}`).join(''),
       },
     ],
   }, {
-    type: 'geo:grid',
+    type: 'c3d::streetGrid',
     about: 'Blocks of streets, about the origin: streets of one kind along x and of another along z, a junction wherever two meet, and the ground of each block between. Every street along x is one street drawn at all its places, and so is every junction of one shape, so a large grid is made as little as a small one.',
     example: town + shown('town') + houses,
     settings: settings(gridDefaults, gridNotes, gridChoices, said),
     kinds: [],
     gives: [
-      { name: 'lots', note: 'Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `geo:row` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `geo:copy` with `orient horizontal` stands any one thing on each.' },
+      { name: 'lots', note: 'Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each.' },
       { name: 'blocks', note: 'The middle of each block.' }, { name: 'lanterns', note: 'The lit part of every lamp and signal.' },
       { name: 'trees', note: 'A place for a tree in every pit.' }, { name: 'lamps', note: 'Where every light is, with its colour.' },
     ],
     weight: weigh(gridOf({ columns: 3, rows: 2, width: 96, depth: 60, control: 'stop' }, 'catalog', kinds, standing(parts))),
-    pictures: [{ name: 'grid', labels: ['three blocks by two, with a row of houses on its lots'], size: [1200, 620], scene: `${header('15:30', [-170, 120, 215], [-6, 0, 18], 36, 'concrete', 'geo:grid.')}\n${town}${shown('town')}${houses}` },
-      { name: 'grid-street', labels: ['the same grid from one of its streets'], size: [1200, 560], scene: `${header('16:40', [-23.5, 2.6, 2.6], [4, 6.4, -14], 58, 'concrete', 'geo:grid, from the street.')}\n${town}${shown('town')}${houses}` }],
+    pictures: [{ name: 'grid', labels: ['three blocks by two, with a row of houses on its lots'], size: [1200, 620], scene: `${header('15:30', [-170, 120, 215], [-6, 0, 18], 36, 'concrete', 'c3d::streetGrid.')}\n${town}${shown('town')}${houses}` },
+      { name: 'grid-street', labels: ['the same grid from one of its streets'], size: [1200, 560], scene: `${header('16:40', [-23.5, 2.6, 2.6], [4, 6.4, -14], 58, 'concrete', 'c3d::streetGrid, from the street.')}\n${town}${shown('town')}${houses}` }],
   }];
 }
 
@@ -263,15 +263,15 @@ scene units, which are metres.
 
 - [A street in three lines](#a-street-in-three-lines): ${catalog.streets.map(street => `[\`${street.name}\`](#${street.name})`).join(', ')}
 - [Changing a street](#changing-a-street), [a road by its lanes](#a-road-by-its-lanes), [lit lanterns](#lit-lanterns), [trees](#trees)
-- [Where streets meet](#where-streets-meet): ${catalog.networks.map(one => `[\`${one.type}\`](#${one.type.replace(':', '')})`).join(', ')}
-- [The ground](#the-ground): ${ground.map(part => `[\`${part.type}\`](#${part.type.replace(':', '')})`).join(', ')}
-- [Paint, covers and wear](#paint-covers-and-wear): ${lying.map(part => `[\`${part.type}\`](#${part.type.replace(':', '')})`).join(', ')}
-- [What stands in a street](#what-stands-in-a-street): ${furniture.map(part => `[\`${part.type}\`](#${part.type.replace(':', '')})`).join(', ')}
+- [Where streets meet](#where-streets-meet): ${catalog.networks.map(one => `[\`${one.type}\`](#${one.type.replaceAll(':', '')})`).join(', ')}
+- [The ground](#the-ground): ${ground.map(part => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join(', ')}
+- [Paint, covers and wear](#paint-covers-and-wear): ${lying.map(part => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join(', ')}
+- [What stands in a street](#what-stands-in-a-street): ${furniture.map(part => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join(', ')}
 - [A kind of your own](#a-kind-of-your-own), [cars, motorcycles and trams](#cars-motorcycles-and-trams), [people](#people)
 
 ## A street in three lines
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     set length 90
     add geo
@@ -285,7 +285,7 @@ The street runs along x with the middle of its road at z = 0.
 | \`kind\` | \`residential\` | ${list(catalog.streets.map(street => street.name))}, or \`definition\` for a street of your own. |
 | \`length\` | 60 | How long it is. |
 | \`trees\` | the kind's own | How far apart its tree pits are. 0: none. |
-| \`road\`, \`walk\` | | Settings for its [\`geo:road\`](#georoad) and for the [\`geo:sidewalk\`](#geosidewalk) each side, laid over the kind's own. |
+| \`road\`, \`walk\` | | Settings for its [\`road\`](#georoad) and for the [\`sidewalk\`](#geosidewalk) each side, laid over the kind's own. |
 | \`furniture\` | | A list to stand along it in place of the kind's own. |
 | \`far\` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | \`cars\`, \`traffic\`, \`people\` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
@@ -310,7 +310,7 @@ for a tree in every pit; and \`lamps\`, where every light is.
 
 A setting of the road or the sidewalk is laid over the kind's own:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind residential
     set road {"width": 9, "parking": 0, "centre": "dashed"}
     set walk {"width": 4, "strip": 1.2, "drives": [-12, 4, 20]}
@@ -321,9 +321,9 @@ A street of your own is a \`definition\`: a \`road\`, a \`walk\` (left out: no s
 how far \`back\` from the face of the curb, and which way it faces (\`road\`, \`walk\`, \`along\`, or \`traffic\`: toward
 those who drive on its side). \`from end\` measures \`start\` from the end traffic on its side leaves by: a stop sign.
 
-    add /geo/street geo:street
+    add /geo/street street
     set length 40
-    set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "geo:lamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "geo:bollard", "every": 2, "back": 0.3}]}
+    set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "c3d::streetLamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "c3d::bollard", "every": 2, "back": 0.3}]}
 
 ## A road by its lanes
 
@@ -333,13 +333,13 @@ kind. The lines between lanes follow from the lanes: yellow between opposite way
 go the same way, an unbroken white line beside a bike lane or a bus lane. Where another line is wanted, name it
 between the two lanes: its paint, then [its kind](#geoline).
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     set road {"section": ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]}
 
 The same goes for a road on its own, and \`covers\`, \`drains\` and \`wear\` put iron and age into it:
 
-    add /geo/road geo:road
+    add /geo/road road
     set section ["white solid", "shoulder", "drive back", "yellow double", "drive", "drive", "white solid"]
     set length 60
     set covers 25
@@ -350,7 +350,7 @@ The same goes for a road on its own, and \`covers\`, \`drains\` and \`wear\` put
 A lamp's post and its lantern come out apart, so that a scene can make the lantern glow. On a street, every
 lantern is in \`lanterns\`:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     add geo
     name street
@@ -365,7 +365,7 @@ lantern is in \`lanterns\`:
 \`lamps\` are the places of the lights themselves, each with the colour of its lantern. One light of the scene,
 given them as its \`points\`, shines at every one:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind main
     add geo
     name street
@@ -380,12 +380,12 @@ given them as its \`points\`, shines at every one:
 
 \`trees\` is a place for a tree in every pit. With \`@constructive-3d/plants\`, one tree drawn at each:
 
-    add /geo/street geo:street
+    add /geo/street street
     set kind residential
-    add /geo/tree geo:plant
+    add /geo/tree plant
     set kind tree
     set height 7
-    add /geo/trees geo:copy
+    add /geo/trees copy
     set orient none
     set instances on
     connect /geo/street/trees /geo/trees/points
@@ -403,6 +403,6 @@ given them as its \`points\`, shines at every one:
     + (one.kinds.length ? `| Kind | What it is | Its ways in |\n| --- | --- | --- |\n${one.kinds.map(kind => `| \`${kind.name}\` | ${kind.about} | ${list(kind.arms)} |\n`).join('')}\n` : '')
     + `Besides \`geometry\` it gives ${one.gives.map(give => `\`${give.name}\`: ${give.note}`).join(' ')}\n\n`
     + `The one pictured first stands ${one.weight.things.toLocaleString('en-US')} things. It is made as ${Math.round(one.weight.made).toLocaleString('en-US')} triangles, which draw as ${Math.round(one.weight.drawn).toLocaleString('en-US')}.\n\n`).join('')}`;
-  page += `## The ground\n\n${ground.map(described).join('')}## Paint, covers and wear\n\nWhat lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.\n\n    add /geo/words geo:marking\n    set kind word\n    set text "SLOW SCHOOL"\n    set color yellow\n    add geo\n    name words\n    connect /geo/words/geometry /obj/words/geometry\n\nA paint is one of \`${paintNames}\`, or any colour.\n\n${lying.map(described).join('')}## What stands in a street\n\nEach stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.\n\n    add /geo/seat geo:bench\n    set kind park\n    set length 2.4\n    add geo\n    name seat\n    connect /geo/seat/geometry /obj/seat/geometry\n\n${furniture.map(described).join('')}## A kind of your own\n\nEach thing that stands in a street, and each cover and patch, takes a \`definition\`: a kind written in the scene. Laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\`, \`colors\` and \`words\`. A setting of the node is laid over it in turn.\n\n    add /geo/seat geo:bench\n    set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}\n\nA program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a \`definition\` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.\n\n## Cars, motorcycles and trams\n\nA street parks cars and motorcycles along its curbs and drives cars in its lanes: \`cars\` and \`traffic\`, each from 0, none, to 1, every space full. In a lane with \`tracks\` or a \`cable\` it runs trams. The vehicles are nodes of their own, \`geo:car\`, \`geo:motorcycle\` and \`geo:tram\`, from \`@constructive-3d/vehicles\`: every kind of each is on [the vehicles page](../vehicles/README.md).\n\n## People\n\nA street has people on its sidewalks: \`people\`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a \`geo:person\` from \`@constructive-3d/people\`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).\n`;
+  page += `## The ground\n\n${ground.map(described).join('')}## Paint, covers and wear\n\nWhat lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.\n\n    add /geo/words roadMarking\n    set kind word\n    set text "SLOW SCHOOL"\n    set color yellow\n    add geo\n    name words\n    connect /geo/words/geometry /obj/words/geometry\n\nA paint is one of \`${paintNames}\`, or any colour.\n\n${lying.map(described).join('')}## What stands in a street\n\nEach stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.\n\n    add /geo/seat bench\n    set kind park\n    set length 2.4\n    add geo\n    name seat\n    connect /geo/seat/geometry /obj/seat/geometry\n\n${furniture.map(described).join('')}## A kind of your own\n\nEach thing that stands in a street, and each cover and patch, takes a \`definition\`: a kind written in the scene. Laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\`, \`colors\` and \`words\`. A setting of the node is laid over it in turn.\n\n    add /geo/seat bench\n    set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}\n\nA program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a \`definition\` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.\n\n## Cars, motorcycles and trams\n\nA street parks cars and motorcycles along its curbs and drives cars in its lanes: \`cars\` and \`traffic\`, each from 0, none, to 1, every space full. In a lane with \`tracks\` or a \`cable\` it runs trams. The vehicles are nodes of their own, \`car\`, \`motorcycle\` and \`tram\`, from \`@constructive-3d/vehicles\`: every kind of each is on [the vehicles page](../vehicles/README.md).\n\n## People\n\nA street has people on its sidewalks: \`people\`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a \`person\` from \`@constructive-3d/people\`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).\n`;
   return page.trimEnd() + '\n';
 }
