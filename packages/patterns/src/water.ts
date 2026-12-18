@@ -207,6 +207,9 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
   // the length the squares stop at (\`square\`), and as roughness (\`unbuilt\`).
   const square = math.max(width / across, depth / along), groups = math.min(1, math.max(0, chosen.groups ?? 0.6));
   const built = waves.map(wave => ({ ...wave, height: wave.height * (1 - smooth(0.2, 0.3, square / wave.length)) })).filter(wave => wave.height > 0);
+  // What it mirrors: the sky, from the light the scene is lit by; or the scene, which a renderer then draws a second time.
+  const mirror = props.mirror ?? 'sky';
+  if (mirror !== 'sky' && mirror !== 'scene') return invalid('mirror must be one of sky, scene');
   // With a shore, one edge of the water is a beach: the bed rises to it, and the waves come in over the bed.
   const side = props.shore ?? 'none';
   if (typeof side !== 'string' || !(shoreSides as readonly string[]).includes(side)) return invalid('shore must be one of ' + shoreSides.join(', '));
@@ -243,6 +246,7 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
       // has broken; and for the whole of it the bed's slope, how far the swash runs, the waves' period, the way the
       // shore lies in x and z, and the colour of the bed.
       ...(shore && { shore: shelving, beach: [shore.slope, +shore.swash.toFixed(4), +shore.period.toFixed(4), ...shore.to], bed: [1, 3, 5].map(at => +((parseInt((chosen.bed ?? '#c9b383').slice(at, at + 2), 16) / 255) ** 2.2).toFixed(4)) }),
+      ...(mirror === 'scene' && { mirror }),
       roughness: mean, water: true, level, square: +square.toFixed(6), slope: +steepness(built, calm).toFixed(6),
       // What was too short to build is not seen as shape anywhere, and is only ever a rougher mirror.
       unbuilt: +math.sqrt(math.max(0, steepness(waves, calm) ** 2 - steepness(built, calm) ** 2)).toFixed(6), toward: +((((flow.toward + wind) % 360) + 360) % 360).toFixed(3), spread: math.min(1, math.max(0, chosen.spread ?? 0.5)), swell: +(built.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (sea ? sea.chop : chosen.chop ?? 0.5) * math.min(calm, 2))), ...((sea ? sea.foam : chosen.foam) && { foam: math.min(1, (sea ? sea.foam : chosen.foam!) * math.min(calm, 2)) }),
@@ -260,7 +264,7 @@ export function waterNodeTypes(kinds: WaterKinds = waterKinds): ExtensionNodeTyp
   return [{
     type: 'c3d::water', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image', 'normal'].map(output => ({ name: output, type: 'object' as const })),
     props: [
-      { name: 'kind', type: 'string', default: 'lake' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' }, { name: 'shore', type: 'string', default: 'none' },
+      { name: 'kind', type: 'string', default: 'lake' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' }, { name: 'shore', type: 'string', default: 'none' }, { name: 'mirror', type: 'string', default: 'sky' },
       ...Object.entries(waterDefaults).map(([name, value]) => ({ name, type: 'number' as const, default: value })),
     ],
     evaluate: ({ path, props, inputs }) => evaluateWater(path, props, typeof inputs.time === 'number' ? inputs.time : 0, kinds),

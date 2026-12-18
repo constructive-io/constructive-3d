@@ -158,7 +158,8 @@ the screen, so it is a level of detail: a far house at `fine` costs what a plain
 A street at `fine` knows its cars are paint and its people are not walls. Clouds and water have no `realism`: they
 are drawn in ways of their own already. Water has settings of its own for what it is doing: `windSpeed` and `fetch` raise
 the sea that wind would, and `shore` makes one edge of it a beach, where the waves shorten, turn, grow and break and
-the swash runs up the sand ([patterns](patterns/README.md#a-shore)). It shows in the Constructive3D viewer and `render`; other renderers draw
+the swash runs up the sand ([patterns](patterns/README.md#a-shore)). And `mirror scene` has it mirror what stands on and over it, houses and
+lamps and boats, where left alone it mirrors the sky. It shows in the Constructive3D viewer and `render`; other renderers draw
 `fine` as `plain`.
 
 A package of your own gets it the same way (`tools.kit.withRealism`, or `realistic` for one node), and can say what

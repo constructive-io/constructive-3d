@@ -11,6 +11,7 @@ import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
+import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -972,7 +973,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).mirror];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -1001,6 +1002,9 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
           Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined),
         vertexColors ? withImage(materials.color(), value) : material));
+        // Water that mirrors the scene draws the scene's mirror image for itself, each frame, before it is drawn.
+        const { water, mirror, level } = value as Record<string, unknown>;
+        if (water === true && mirror === 'scene') waterMirror(mesh, typeof level === 'number' ? level : 0);
         if (rounded(value)) roundNormals(mesh.geometry);
         if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
         // Glass that is seen through lets the sun in: it casts no shadow on the seats behind it.
