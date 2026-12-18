@@ -108,8 +108,7 @@ export function showcase(name: string, labels: readonly string[], things: readon
   }
   const size: [number, number] = [1200, Math.round(1200 / aspect / 2) * 2];
   const eye = middle.map((v, axis) => +(v + away[axis] * distance).toFixed(3)), span = Math.ceil(Math.max(all[3] - all[0], all[5] - all[2], distance) * 6);
-  const scene = `c3d 2
-world origin 37.7749 -122.4194 10
+  const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${/^\d\d:\d\d$/.test(options.at ?? '') ? options.at : '10:30'}:00-07:00
 world sky on

@@ -1,10 +1,10 @@
-define-repeat.c3d:6	add	cube
-define-repeat.c3d:4	name	m$i
-define-repeat.c3d:8	name	c0
-define-repeat.c3d:6	add	cube
-define-repeat.c3d:4	name	m$i
-define-repeat.c3d:8	name	c1
-define-repeat.c3d:11	name	t0$i
+define-repeat.c3d:5	add	cube
+define-repeat.c3d:3	name	m$i
+define-repeat.c3d:7	name	c0
+define-repeat.c3d:5	add	cube
+define-repeat.c3d:3	name	m$i
+define-repeat.c3d:7	name	c1
+define-repeat.c3d:10	name	t0$i
 --- stderr
-define-repeat.c3d:3: define: 'mark' is defined already
+define-repeat.c3d:2: define: 'mark' is defined already
 --- exit 2

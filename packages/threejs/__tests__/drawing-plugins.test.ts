@@ -84,7 +84,6 @@ function mockRenderer(width = 800, height = 600) {
 }
 
 const architecturalScene = [
-  'c3d 2',
   'world origin 37.7749 -122.4194 0',
   'world datetime 2026-06-21T12:00:00-07:00',
   'world sky on',
@@ -479,8 +478,7 @@ test('createOutlinePlugin leaves scene materials untouched if resolveId throws m
 });
 
 test('removing authoredLights override keeps light-off objects hidden and refits shadows on paused redraw', () => {
-  const sceneText = `c3d 2
-add cube
+  const sceneText = `add cube
 name block
 
 add light

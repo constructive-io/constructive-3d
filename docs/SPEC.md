@@ -28,10 +28,7 @@ not stop a command or subcommand from recognizing it as a keyword.
 
 ### Text expansion
 
-Expansion happens before compilation. Omit the header in new scenes.
-The compiler accepts `c3d 1` or `c3d 2` as the first nonblank,
-noncomment line for compatibility. Neither changes the language used to
-compile the main file or an included file.
+Expansion happens before compilation.
 
 - `include FILE` inserts FILE's lines at that point in the same scene scope.
   Relative include paths are resolved from the file containing the directive.
@@ -1244,7 +1241,7 @@ local and world matrices, scalar parameters, and the applicable geometry,
 visibility, camera, light, beam, and material data. A frame number must be a
 nonnegative safe integer and, if length is supplied, less than that length.
 
-Store current scene compiler fixtures under `conformance/v2/`. Use
+Store scene compiler fixtures under `conformance/compiler/`. Use
 `cases/<case>.c3d` and adjacent input assets; put expected snapshots or
 diagnostics in `expected/<case>.json`. A fixture specifies its FPS and
 requested frames or relies on defaults documented with the case.

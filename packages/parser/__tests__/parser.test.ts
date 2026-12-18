@@ -25,7 +25,7 @@ test('long lines are not split, including after multibyte input', () => {
 
 test('an unclosed curve is reported at its opener in an included file', () => {
   const files = new Map([
-    ['main', 'c3d 2\ninclude parts/curve\n1 2\n'],
+    ['main', 'include parts/curve\n1 2\n'],
     ['parts/curve', 'begin draw\n1\n'],
   ]);
   expect(check('main', {
@@ -36,10 +36,10 @@ test('an unclosed curve is reported at its opener in an included file', () => {
   })).toStrictEqual([{ file: 'parts/curve', line: 1, message: 'begin with no end' }]);
 });
 
-test('includes keep literal paths, their own version, and the shared definitions', () => {
+test('includes keep literal paths and share definitions', () => {
   const files = new Map([
-    ['scenes/main', 'c3d 2\ninclude ../part\ninclude /legacy\n'],
-    ['scenes/../part', 'c3d 2\ndefine moveBox X\nm $X 0 0\nend\n'],
+    ['scenes/main', 'include ../part\ninclude /legacy\n'],
+    ['scenes/../part', 'define moveBox X\nm $X 0 0\nend\n'],
     ['/legacy', 'moveBox 5\n'],
   ]);
   const result = expand('scenes/main', {
@@ -49,7 +49,7 @@ test('includes keep literal paths, their own version, and the shared definitions
     },
   });
   expect(result).toStrictEqual({
-    lines: [{ file: 'scenes/../part', line: 3, words: ['m', '5', '0', '0'] }],
+    lines: [{ file: 'scenes/../part', line: 2, words: ['m', '5', '0', '0'] }],
     problems: [],
   });
 });
@@ -59,11 +59,19 @@ test('include recursion stops at the native depth limit', () => {
   const { problems } = expand('loop', {
     readFile() {
       reads++;
-      return Buffer.from('c3d 2\ninclude loop\n');
+      return Buffer.from('include loop\n');
     },
   });
   expect(reads).toBe(18);
-  expect(problems).toStrictEqual([{ file: 'loop', line: 2, message: 'include: more than 16 deep; does a file include itself?' }]);
+  expect(problems).toStrictEqual([{ file: 'loop', line: 1, message: 'include: more than 16 deep; does a file include itself?' }]);
+});
+
+test('c3d can be used as a macro name', () => {
+  const source = scene('define c3d X\nadd cube\nm $X 0 0\nend\nc3d 3');
+  const { lines, problems } = expand('s', source);
+  expect(problems).toEqual([]);
+  expect(lines.map(({ words }) => words)).toEqual([['add', 'cube'], ['m', '3', '0', '0']]);
+  expect(check('s', source)).toEqual([]);
 });
 
 test('imports are located commands, not textual expansion', () => {
@@ -93,7 +101,7 @@ test('reports malformed, scheduled, and shadowed imports', () => {
 
 test('macro parameter replacement is literal and re-scans for later parameters', () => {
   const result = expand('s', scene(
-    'c3d 2\ndefine x A BBB\nname $BBB\nname $A\nend\nx final $A\nx $& $BBB\n',
+    'define x A BBB\nname $BBB\nname $A\nend\nx final $A\nx $& $BBB\n',
   ));
   expect(result.lines.map(({ words }) => words)).toStrictEqual([
     ['name', 'final'], ['name', 'final'], ['name', '$BBB'], ['name', '$&'],
@@ -118,7 +126,7 @@ test('the Node reader opens literal include path bytes', () => {
   const dir = mkdtempSync(join(tmpdir(), 'parser-'));
   try {
     const file = join(dir, 'main');
-    writeFileSync(file, 'c3d 2\ninclude modèle\n');
+    writeFileSync(file, 'include modèle\n');
     writeFileSync(join(dir, 'modèle'), 'add cube\n');
     const result = expandFromDisk(Buffer.from(file).toString('latin1'));
     expect(result.problems).toStrictEqual([]);
@@ -137,9 +145,9 @@ test('the Node reader reports overlong root and include paths as missing files',
       stdout: '', stderr: `${longPath}: no such scene\n`, exitCode: 2,
     });
     const file = join(dir, 'main');
-    writeFileSync(file, `c3d 2\ninclude ${missing}\n`);
+    writeFileSync(file, `include ${missing}\n`);
     expect(expandFromDisk(file).problems).toStrictEqual([
-      { file, line: 2, message: `include: no file '${dir}/${missing}'` },
+      { file, line: 1, message: `include: no file '${dir}/${missing}'` },
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -186,13 +194,13 @@ test('command diagnostics use canonical names and the most advanced failed form'
 });
 
 test.each(['hold', 'clamp', 'cycle', 'wrap'])('rejects %s as a timed edit modifier', mode => {
-  expect(check('s', scene(`c3d 2\nat 1 diffuse 1 0 0 1 ${mode}`))).toStrictEqual([
-    { file: 's', line: 2, message: `at 1: '${mode}' is a channel extend mode; timed property edits already persist until changed` },
+  expect(check('s', scene(`at 1 diffuse 1 0 0 1 ${mode}`))).toStrictEqual([
+    { file: 's', line: 1, message: `at 1: '${mode}' is a channel extend mode; timed property edits already persist until changed` },
   ]);
 });
 
 test('accepts plain timed edits and extend mode words as names', () => {
-  expect(check('s', scene('c3d 2\nat 1 s hold\nat 1 diffuse 1 0 0 1'))).toStrictEqual([]);
+  expect(check('s', scene('at 1 s hold\nat 1 diffuse 1 0 0 1'))).toStrictEqual([]);
 });
 
 test.each(['ch(1)', "chf('x')", "cht('x')", '$F', '/obj/cube', String.raw`models\ch(1)`])(

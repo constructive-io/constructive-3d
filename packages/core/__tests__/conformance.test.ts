@@ -1,11 +1,12 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync,readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+
 import schema from '@fbp/spec/graph.schema.json';
 import Ajv from 'ajv';
-import { compileScene, evaluateFrame, fromStorageGraph, hashStorageGraph, serializeStorageGraph, toStorageGraph,
-  type CompiledScene, type CompileOptions, type Diagnostic, type Result } from '../dist/index.js';
 
-const fixtures = resolve(__dirname, '../../../conformance/v2');
+import {   type CompiledScene, type CompileOptions, compileScene, type Diagnostic, evaluateFrame, fromStorageGraph, hashStorageGraph, type Result,serializeStorageGraph, toStorageGraph } from '../dist/index.js';
+
+const fixtures = resolve(__dirname, '../../../conformance/compiler');
 const cases = join(fixtures, 'cases');
 const expected = join(fixtures, 'expected');
 const caseNames = readdirSync(cases).filter(file => file.endsWith('.c3d')).map(file => file.slice(0, -'.c3d'.length));

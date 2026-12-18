@@ -59,7 +59,6 @@ test('plugin helpers merge overrides, detect pipeline/reversedDepth, and validat
 
 test('plugin overrides suppress default @world sky, lights, haze, and tone mapping without clobbering plugin environment', () => {
   const scene = compiled([
-    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T18:00:00-07:00',
     'world sky on',
@@ -101,7 +100,6 @@ test('plugin overrides suppress default @world sky, lights, haze, and tone mappi
 
 test('partial sky override keeps @world sun and ambient lights while suppressing default sky and environment', () => {
   const scene = compiled([
-    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sky on',
@@ -154,7 +152,6 @@ test('onMaterial hook replaces materials without disposing plugin-owned shared m
 
 test('shared HDR + float depth pipeline runs passes in stage order with ping-pong HDR buffers and Fly-for-Fog flow', () => {
   const scene = compiled([
-    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T19:55:00-07:00',
     'add cube',
@@ -408,7 +405,6 @@ test('falls back to UnsignedByteType render targets when half-float color buffer
 
 test('custom non-WebGL FrameRenderer does not suppress default @world sky/lights via plugin overrides', () => {
   const scene = compiled([
-    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sky on',
@@ -433,7 +429,6 @@ test('custom non-WebGL FrameRenderer does not suppress default @world sky/lights
 
 test('unsubscribing a lights override restores both @world sun and hemisphere ambient fill', () => {
   const scene = compiled([
-    'c3d 2',
     'world origin 37.7749 -122.4194 0',
     'world datetime 2026-07-25T12:00:00-07:00',
     'world sun on',

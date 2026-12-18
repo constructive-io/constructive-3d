@@ -12,7 +12,8 @@ not install the CLI.
 
 ## Write a scene
 
-Write a UTF-8 `.c3d` file with one command per line.
+Write a UTF-8 `.c3d` file with one command per line. Start with a command,
+a directive such as `include`, or a `#` comment.
 
 1. **Create, name, and wire.** Use `add /ctx/name [ctx:][ns::]name[::ver]`
    to create an operator instance and `set` to configure it. Use `add geo` and `name NAME`

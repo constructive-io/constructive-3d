@@ -3,7 +3,7 @@ import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const fixtures = resolve(__dirname, '../../../conformance/v2');
+const fixtures = resolve(__dirname, '../../../conformance/compiler');
 const cli = resolve(__dirname, '../dist/cli.js');
 
 function run(command: string, scene: string, ...args: string[]) {
@@ -56,7 +56,7 @@ test('--use adds a project\'s own asset package to check, eval and render', () =
   const directory = mkdtempSync(join(tmpdir(), 'constructive-3d-use-'));
   try {
     const bad = join(directory, 'bad.mjs'), far = join(directory, 'far.c3d'), none = join(directory, 'none.mjs');
-    writeFileSync(far, 'c3d 2\nadd /geo/c crate\nset size 9\n');
+    writeFileSync(far, 'add /geo/c crate\nset size 9\n');
     expect(spawnSync(process.execPath, [cli, 'eval', far, '--use', module, '--frame', '0'], { encoding: 'utf8' }).stderr).toContain('[invalid-crate] /geo/c: size must be');
     // Two packages are laid one over the other, in the order given.
     writeFileSync(bad, 'export default (base, { kit }) => kit.withNodes(base, [{ type: "own::crate", inputs: [], outputs: [], evaluate: () => ({}) }]);');

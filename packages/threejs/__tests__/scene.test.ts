@@ -7,7 +7,7 @@ import {
 } from 'three';
 import { Constructive3DThreeScene } from '../dist/index.js';
 
-const fixtures = join(__dirname, '../../../conformance/v2');
+const fixtures = join(__dirname, '../../../conformance/compiler');
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));

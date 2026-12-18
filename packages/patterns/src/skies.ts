@@ -8,8 +8,7 @@ const number = (value: number): string => String(+value.toFixed(6));
  */
 export function skyScene(name: string, sky: SkyDefinition): string {
   const { sun = 1, light = 1, haze, clouds = [] } = sky;
-  let text = `c3d 2
-# ${name}: ${sky.about ?? 'a sky.'}
+  let text = `# ${name}: ${sky.about ?? 'a sky.'}
 world sky on
 world sky lighting on
 world sun on

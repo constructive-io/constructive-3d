@@ -1,4 +1,4 @@
 --- stderr
-define-repeat.c3d:3: define: 'mark' is defined already
+define-repeat.c3d:2: define: 'mark' is defined already
 define-repeat.c3d: 1 problem
 --- exit 2

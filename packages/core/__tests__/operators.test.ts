@@ -24,7 +24,7 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const compile = (text: string, options: Parameters<typeof compileScene>[1] = {}) => compileScene({ path: 'scene.c3d', text: 'c3d 2\n' + text }, options);
+const compile = (text: string, options: Parameters<typeof compileScene>[1] = {}) => compileScene({ path: 'scene.c3d', text }, options);
 const refused = (text: string, options?: Parameters<typeof compileScene>[1]) => {
   const result = compile(text, options);
   if (!('diagnostics' in result)) throw new Error('Expected a diagnostic for: ' + text);
@@ -189,7 +189,7 @@ describe('use LIBRARY', () => {
   });
 
   test('a scene that imports another names the libraries the imported scene uses', () => {
-    const files: Record<string, string> = { 'part.c3d': 'c3d 2\nuse @acme/kit\nadd /geo/l lamp\n' };
+    const files: Record<string, string> = { 'part.c3d': 'use @acme/kit\nadd /geo/l lamp\n' };
     const options = { libraries: [acme], readFile: (file: string) => files[file] };
     expect(refused('import part.c3d as part', options)).toContain('[missing-library] The imported scene uses @acme/kit: add use @acme/kit to this scene as well');
     expect(added(value(compile('use @acme/kit\nimport part.c3d as part', options)))[0].type).toBe('acme::lamp');

@@ -9,7 +9,7 @@ const files = new Map([
   ['main.c3d', new TextEncoder().encode('include part.c3d\n')],
   ['part.c3d', new TextEncoder().encode('add cube\nname box\n')],
 ]);
-const options = { readFile: (path: string) => files.get(path) ?? null, expandDirectives: true };
+const options = { readFile: (path: string) => files.get(path) ?? null };
 
 const { lines, problems } = expand('main.c3d', options);
 const { stdout, stderr, exitCode } = formatCheck('main.c3d', check('main.c3d', options));

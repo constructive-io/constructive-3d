@@ -10,7 +10,7 @@ function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
   return result.value;
 }
-const header = 'c3d 2\nworld origin 37.7749 -122.4194 10\nworld datetime 2026-06-18T16:30:00-07:00\n';
+const header = 'world origin 37.7749 -122.4194 10\nworld datetime 2026-06-18T16:30:00-07:00\n';
 const compiled = (text: string, read = withSkies()) => value(compileScene({ path: '/scenes/s.c3d', text }, { contexts, readFile: read }));
 const built = (text: string) => {
   const scene = compiled(text), frame = value(evaluateFrame(scene, 0));
@@ -58,9 +58,9 @@ test('the time of day stays the scene\'s own, and a line after the include chang
 });
 
 test('a host reads a scene\'s files through withSkies: its own file first, then the sky of that name', () => {
-  const read = withSkies((file: string) => file === '/scenes/skies/fair.c3d' ? 'c3d 2\nworld sun intensity 0.3\n' : file === '/scenes/notes.txt' ? 'notes' : null);
+  const read = withSkies((file: string) => file === '/scenes/skies/fair.c3d' ? 'world sun intensity 0.3\n' : file === '/scenes/notes.txt' ? 'notes' : null);
   // A file that is there is the one used: a scene keeps its own copy of a sky.
-  expect(read('/scenes/skies/fair.c3d')).toBe('c3d 2\nworld sun intensity 0.3\n');
+  expect(read('/scenes/skies/fair.c3d')).toBe('world sun intensity 0.3\n');
   expect(compiled(`${header}include skies/fair.c3d\n`, read).world!.sunIntensity).toBe(0.3);
   expect(read('/scenes/notes.txt')).toBe('notes');
   // One that is not is the sky of that name, from whatever folder it is asked for.
@@ -79,9 +79,9 @@ test('a host reads a scene\'s files through withSkies: its own file first, then 
   expect(withSkies()('/scenes/skies/smog.c3d')).toBeNull();
 });
 
-test('a sky written out is a whole scene file: a version line, the weather as world lines, then its cloud', () => {
+test('a sky written out is a whole scene file: the weather as world lines, then its cloud', () => {
   const text = skyScene('hazy', skyKinds.hazy).split('\n');
-  expect(text.slice(0, 2)).toEqual(['c3d 2', '# hazy: ' + skyKinds.hazy.about]);
+  expect(text.slice(0, 2)).toEqual(['# hazy: ' + skyKinds.hazy.about, 'world sky on']);
   expect(text).toEqual(expect.arrayContaining([
     'world sun intensity 0.75', 'world sky intensity 1.1', 'world haze density 0.0012', 'world haze height 400', 'world haze color 0.86 0.87 0.88',
     'add /geo/sky-hazy clouds', 'set kind cirrus', 'set coverage 0.55', 'set opacity 0.8', 'name sky-hazy', 'connect /geo/sky-hazy/geometry /obj/sky-hazy/geometry',

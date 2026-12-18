@@ -19,8 +19,7 @@ test('one call installs every package, each of its nodes once', () => {
 });
 
 test('a scene uses a node of every package with nothing to import, and a sky by name', () => {
-  const text = `c3d 2
-include skies/fair.c3d
+  const text = `include skies/fair.c3d
 add /geo/street street
 add /geo/cab car
 add /geo/tree plant
@@ -51,7 +50,7 @@ connect /geo/house/geometry /obj/house/geometry
 test('a host adds kinds of its own to any asset that has kinds, and a scene asks for them by name or writes a definition', () => {
   const contexts = assets([], { kinds: { 'c3d::car': { patrol: { from: 'sedan', choices: { top: 'sign' }, colors: { color: '#101820' } } }, 'c3d::person': { guard: { from: 'professional', choices: { hat: 'cap' } } }, 'c3d::bench': { long: { from: 'park', numbers: { length: 4 } } } } });
   const outputs = (text: string) => {
-    const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts });
+    const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
     const frame = evaluateFrame(compiled.value, 0);
     if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
@@ -79,7 +78,7 @@ test('the guide to digital assets: every scene on it builds, and it lists every 
   const scenes = [...guide.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /'));
   expect(scenes.length).toBeGreaterThanOrEqual(4);
   for (const text of scenes) {
-    const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts });
+    const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts });
     if ('diagnostics' in compiled) throw new Error(text + JSON.stringify(compiled.diagnostics));
     const frame = evaluateFrame(compiled.value, 0);
     expect([text, 'diagnostics' in frame ? frame.diagnostics : []]).toEqual([text, []]);
@@ -107,7 +106,7 @@ test('every node of every package is on its package\'s page and in the specifica
     const scenes = [...section.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /')).slice(0, count);
     expect(scenes).toHaveLength(count);
     for (const text of scenes) {
-      const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts: assets() });
+      const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts: assets() });
       if ('diagnostics' in compiled) throw new Error(text + JSON.stringify(compiled.diagnostics));
       const frame = evaluateFrame(compiled.value, 0);
       expect([text, 'diagnostics' in frame ? frame.diagnostics : []]).toEqual([text, []]);

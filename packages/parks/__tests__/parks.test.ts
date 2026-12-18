@@ -58,7 +58,7 @@ test('play: swings by the seat and by how far they have swung, slides by their h
   const still = make('c3d::swings', { color: '#ff0000' }), swung = make('c3d::swings', { color: '#ff0000', swing: 40 });
   expect(span(swung, 2)[1]).toBeGreaterThan(span(still, 2)[1] + 0.3);
   expect(parkNodeTypes().find(node => node.type === 'c3d::swings')!.inputs).toEqual([{ name: 'swing', type: 'number' }]);
-  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/s swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'add /geo/s swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
   const at = (frame: number) => JSON.stringify(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry);
   expect(at(0)).not.toBe(at(8));
   expect(triangles(make('c3d::swings', { seat: 'bucket' }))).toBeGreaterThan(triangles(make('c3d::swings')));
@@ -134,14 +134,14 @@ test('squares: a fountain gives its stone and water apart, a monument carries a 
 });
 
 test('in a scene: a kind by name, a definition, a host\'s kind, and what is wrong as an invalid-park error', () => {
-  const made = build('c3d 2\nadd /geo/a fountain\nset kind tiered\nadd /geo/b monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
+  const made = build('add /geo/a fountain\nset kind tiered\nadd /geo/b monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
   const [fountain, monument] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made; water?: Made });
   expect(triangles(fountain.water!)).toBeGreaterThan(40);
   // A figure that waves reaches a little above its own height.
   expect(Math.abs(span(monument.geometry, 1)[1] - 40)).toBeLessThan(1);
-  expect(refused('c3d 2\nadd /geo/s slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
+  expect(refused('add /geo/s slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
   const mine = parks([], { kinds: { 'c3d::fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } });
-  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/p fountain\nset kind pond\n' }, { contexts: mine })), 0));
+  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'add /geo/p fountain\nset kind pond\n' }, { contexts: mine })), 0));
   expect(span(pond.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-8, 8].map(x => expect.closeTo(x, 6)));
 });
 

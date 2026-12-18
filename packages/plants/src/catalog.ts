@@ -149,8 +149,7 @@ const plantingSpecs: readonly { type: string; about: string; defaults: Readonly<
     },
   },
 ];
-const gardenScene = `c3d 2
-world origin 37.7749 -122.4194 10
+const gardenScene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T15:30:00-07:00
 world sky on

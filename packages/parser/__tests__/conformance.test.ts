@@ -19,7 +19,7 @@ const stateDiagnostics = new Set([
   "check.c3d:5: s: nothing is named 'nobody'",
   'check.c3d:6: up: the current object is not a camera (s Cam0)',
   "check.c3d:8: name: 'box' is taken",
-  "repeat.c3d:7: name: 'inner1' is taken",
+  "repeat.c3d:6: name: 'inner1' is taken",
   "words.c3d:8: file: no file 'my models/ship.obj' (read from the folder constructive-3d started in)",
   `words.c3d:10: s: nothing is named 'a"b'`,
 ]);

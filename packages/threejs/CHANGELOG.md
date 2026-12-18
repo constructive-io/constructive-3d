@@ -160,10 +160,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core:** projection maps (geo:projection-map) (#96) ([4fd34b3](https://github.com/constructive-io/constructive-3d/commit/4fd34b39ab908b7ed422900bc6e3b164803ce32c))
 * **core:** terrain heightfields and draping (#93) ([8140ea9](https://github.com/constructive-io/constructive-3d/commit/8140ea9aa684a348fcdd65b9c78e4158915a99a1))
 * path-following camera (`camera follow`) and `constructive-3d render` snapshots (#88) ([445b5ac](https://github.com/constructive-io/constructive-3d/commit/445b5ac85777629bc6d76c64260d907677641b54))
-* **spec2:** add seeded geo:copy to points (#105) ([df5a12f](https://github.com/constructive-io/constructive-3d/commit/df5a12f24ca1a6222691fde6d291e5c9f6cf07e3))
-* **spec2:** gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
-* **spec2:** geo:difference boolean subtract and closed geo:extrude (#98) ([792af8a](https://github.com/constructive-io/constructive-3d/commit/792af8aeb097a58665d62ccf6e47de97e451f87b))
-* **spec2:** geo:openings windows per wall facet (cut or inset) (#106) ([dd5ac40](https://github.com/constructive-io/constructive-3d/commit/dd5ac40b4d060a8474cdc45afad89e15e5cd962f))
+* add seeded geo:copy to points (#105) ([df5a12f](https://github.com/constructive-io/constructive-3d/commit/df5a12f24ca1a6222691fde6d291e5c9f6cf07e3))
+* gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
+* geo:difference boolean subtract and closed geo:extrude (#98) ([792af8a](https://github.com/constructive-io/constructive-3d/commit/792af8aeb097a58665d62ccf6e47de97e451f87b))
+* geo:openings windows per wall facet (cut or inset) (#106) ([dd5ac40](https://github.com/constructive-io/constructive-3d/commit/dd5ac40b4d060a8474cdc45afad89e15e5cd962f))
 * **threejs:** opt-in ambient occlusion on fill light, shadow quality option (#109) ([9ceee86](https://github.com/constructive-io/constructive-3d/commit/9ceee869474c63b99f68d613c180ae664843a8b5))
 * **threejs:** render shared lights, shadows, emission and scene AO (#113) ([9a61511](https://github.com/constructive-io/constructive-3d/commit/9a615117de52aafe03a0544e1a7144e8b7fa3414))
 * **threejs:** render world haze and shadow-casting beam lights (#121) ([5ef3334](https://github.com/constructive-io/constructive-3d/commit/5ef3334362ec8fd8c2230a6aed20475b8d106913))
@@ -238,7 +238,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **spec2:** gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
+* gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
 
 
 
