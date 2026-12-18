@@ -15,6 +15,7 @@ import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import type { CloudSheet } from './atmosphere.js';
 import { type EnvironmentLoader, Constructive3DWorld } from './world.js';
 import { waterFrame } from './water-surface.js';
+import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
 
 type Surface = Mesh<BufferGeometry, SurfaceMaterial> | Line<BufferGeometry, LineBasicMaterial>;
 type RenderObject = Surface | AuthoredLight | Group | PerspectiveCamera | BeamMesh;
@@ -315,6 +316,11 @@ export class Constructive3DThreeScene {
     const sunLit = snapshot.world && this.world.sun.visible ? this.world.sun.intensity : 0;
     waterFrame.sunColor.value.set(this.world.sun.color.r * sunLit, this.world.sun.color.g * sunLit, this.world.sun.color.b * sunLit);
     const atmosphere = snapshot.world && !overrideSky ? this.world.atmosphere : undefined;
+    // Windows are lit by the hour: how dark it is out, and how late.
+    const sunUp = snapshot.world?.sun?.elevation;
+    windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, 0);
+    if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b).multiplyScalar(3);
+    else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, above: this.world.skyAbove } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,

@@ -6,8 +6,8 @@ view transform agx
 display none
 
 # A town from outlines. cityBlocks stands a building on every outline in `lots`, as map data has them: each a
-# footprint, with its height where that is known. windowLighting lights some of their windows.
-# Try: another seed on /geo/blocks, set towers ["contemporary"], set kinds ["georgian"], set share 0.7 on /geo/lit,
+# footprint, with its height where that is known. Their windows are lit by the hour.
+# Try: another seed on /geo/blocks, set towers ["contemporary"], set kinds ["georgian"], set lights 0.9 on /geo/blocks,
 # an earlier hour in `world datetime`.
 
 s Cam0
@@ -26,6 +26,7 @@ position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
 add /geo/blocks cityBlocks
+set realism fine
 set seed 3
 # Every part of a building near the camera, flat panels for the rest: only the one that is needed is made.
 set detail auto
@@ -37,20 +38,9 @@ name blocks
 roughness 0.85
 connect /geo/blocks/geometry /obj/blocks/geometry
 
-add /geo/lit windowLighting
-set share 0.4
-set cool 0.35
-connect /geo/blocks/glass /geo/lit/glass
+# The windows light themselves after dark, each room at its own moment of dusk.
+# Try: set lights 0.9 on the node the glass comes from, or a later hour in world datetime.
 add geo
-name windows-warm
-emission 1.7 0.95 0.35 1
-connect /geo/lit/warm /obj/windows-warm/geometry
-add geo
-name windows-cool
-emission 0.6 0.9 1.5 1
-connect /geo/lit/cool /obj/windows-cool/geometry
-add geo
-name windows-dark
+name glass
 roughness 0.08
-metalness 0.35
-connect /geo/lit/dark /obj/windows-dark/geometry
+connect /geo/blocks/glass /obj/glass/geometry

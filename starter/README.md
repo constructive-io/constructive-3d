@@ -67,8 +67,8 @@ connect /geo/houses/geometry /obj/houses/geometry
 - `add geo` adds an **object** to draw, and `connect` gives it the node's geometry.
 
 Some nodes give more than geometry. A street gives the places of its trees and its lamps, so the scene can stand
-any tree it likes at each and light each one. A row of houses gives its glass apart, so glass can shine, and
-`windowLighting` turns that glass into lit windows and dark ones for a street after dark. The scenes show each of these
+any tree it likes at each and light each one. A row of houses gives its glass apart, so glass can shine: its
+windows light themselves after dark, and with `realism fine` there is a room behind each. The scenes show each of these
 once.
 
 ## What there is to build with
@@ -82,7 +82,7 @@ Each package has a page that shows every kind it has, with pictures and every se
 | `@constructive-3d/people` | `person`; eight kinds of person, eleven poses, and their clothes, hair, hats, bags and what they carry | [people](../docs/people/README.md) |
 | `@constructive-3d/structures` | `bridge`, `viaduct`; three kinds of suspension bridge, and viaducts on piers or arches for a road, a railway or a path | [structures](../docs/structures/README.md) |
 | `@constructive-3d/parks` | `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza` | [parks](../docs/parks/README.md) |
-| `@constructive-3d/buildings` | `building`, `buildingRow`, `cityBlocks` (a building on every outline of a list), `windowLighting` (lit windows); nine kinds of building, and their windows, doors, roofs and ornament as nodes of their own | [buildings](../docs/buildings/README.md) |
+| `@constructive-3d/buildings` | `building`, `buildingRow`, `cityBlocks` (a building on every outline of a list), `windowLighting` (windows lit by hand); nine kinds of building, and their windows, doors, roofs and ornament as nodes of their own | [buildings](../docs/buildings/README.md) |
 | `@constructive-3d/plants` | `plant`, `lawn`, `hedge`, `plantBed`; trees, palms, shrubs, flowers, grass | [plants](../docs/plants/README.md) |
 | `@constructive-3d/patterns` | `surfacePattern`, `water`, `clouds`, and skies by name (`include skies/fair.c3d`) | [patterns](../docs/patterns/README.md) |
 

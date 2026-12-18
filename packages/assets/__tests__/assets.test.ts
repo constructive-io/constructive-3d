@@ -149,7 +149,15 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
     'add geo', 'name glass', 'connect /geo/row/glass /obj/glass/geometry', 'add /geo/car car', ...realism, 'add geo', 'name car', 'connect /geo/car/geometry /obj/car/geometry'];
   const geometry = (frame: ReturnType<typeof made>, name: string) => frame.objects.find(object => object.path === '/obj/' + name)!.proceduralGeometry;
   const plain = made(scene([])), fine = made(scene(['set realism fine']));
-  for (const name of ['row', 'glass', 'car']) expect(new Set(marks(geometry(plain, name)))).toEqual(new Set(['plain:']));
+  for (const name of ['row', 'car']) expect(new Set(marks(geometry(plain, name)))).toEqual(new Set(['plain:']));
+  // Glass says that it is glass at either level, so that windows can be lit after dark; and how many, where the building says.
+  expect(new Set(marks(geometry(plain, 'glass')))).toEqual(new Set(['plain:glass']));
+  const lights = (frame: ReturnType<typeof made>) => { const found = new Set<unknown>(); JSON.stringify(geometry(frame, 'glass'), (key, value) => { if (key === 'lights') found.add(value); return key === 'positions' || key === 'indices' || key === 'normals' || key === 'colors' || key === 'matrices' ? undefined : value; }); return [...found]; };
+  expect(lights(plain)).toEqual([]);
+  expect(lights(made(scene([]).map(line => line === 'add /geo/row buildingRow' ? line + '\nset lights 0.9' : line).join('\n').split('\n')))).toEqual([0.9]);
+  const dim = compileScene({ path: '/s/s.c3d', text: 'add /geo/row buildingRow\nset lights 2\nadd geo\nconnect /geo/row/glass /obj/geo1/geometry' }, { contexts: assets() });
+  const refused = 'diagnostics' in dim ? dim : evaluateFrame(dim.value, 0);
+  expect(JSON.stringify('diagnostics' in refused ? refused.diagnostics : [])).toMatch(/invalid-realism.*\/geo\/row: lights must be a number from 0 to 1/);
   expect(new Set(marks(geometry(fine, 'row')))).toEqual(new Set(['fine:']));
   expect(new Set(marks(geometry(fine, 'glass')))).toEqual(new Set(['fine:glass']));
   expect(new Set(marks(geometry(fine, 'car')))).toEqual(new Set(['fine:paint']));

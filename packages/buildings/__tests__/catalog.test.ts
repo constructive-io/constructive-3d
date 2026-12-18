@@ -92,8 +92,8 @@ test('a row is in the catalogue with every setting its node takes', () => {
 test('every picture the page shows is there', () => {
   const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
   const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));
-  // Two more than the catalogue's own: the pictures of blocks and of lit windows.
-  expect(shown.length).toBe(pictures.length + catalog.paints.length + 2);
+  // Four more than the catalogue's own: the pictures of blocks, of windows by night and by day, and of lit windows.
+  expect(shown.length).toBe(pictures.length + catalog.paints.length + 4);
   expect(shown.filter(link => link.endsWith('/blocks.jpg'))).toHaveLength(1);
   expect(shown.filter(link => link.endsWith('/lit.jpg'))).toHaveLength(1);
   expect(missingPictures(shown)).toEqual([]);
