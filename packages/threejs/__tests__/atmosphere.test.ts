@@ -1,4 +1,4 @@
-import { atmosphereLight, clearAir, skyPicture, sunAt, transmittance } from '../src/atmosphere';
+import { atmosphereLight, clearAir, cloudedPicture, type CloudSheet, skyPicture, sunAt, transmittance } from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
   Array.from(picture.data.slice((y * picture.width + x) * 4, (y * picture.width + x) * 4 + 3));
@@ -59,4 +59,35 @@ test('more dust whitens the sky, and a ground colour fills the lower half', () =
   expect(at(ground, 10, 0)).toEqual([0.5, 0.25, 0.125]);
   expect(at(ground, 40, 15)).toEqual([0.5, 0.25, 0.125]);
   expect(at(clear, 10, 0)[1]).toBeLessThan(clear.horizon[1] * 0.6);
+});
+
+test('clouds are put into the picture the scene is lit by: where they are, as thick as they are, hazed with distance', () => {
+  const picture = skyPicture([0.3, 0.8, 0.2], clearAir, undefined, 64, 32), sun: [number, number, number] = [1.6, 1.5, 1.3], above: [number, number, number] = [0.3, 0.4, 0.6];
+  // A sheet 2 km up and 40 km across, white, solid over its +x half and clear over the other.
+  const size = 16, pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) pixels.set([255, 255, 255, x >= size / 2 ? 255 : 0], (y * size + x) * 4);
+  const sheet: CloudSheet = { image: { width: size, height: size, pixels }, height: 2000, origin: [0.5, 0.5], per: [1 / 40000, 1 / 40000], opacity: 1, veil: 0 };
+  const clouded = cloudedPicture(picture, [sheet], [0.3, 0.8, 0.2], sun, above);
+  const pixel = (data: Float32Array, azimuth: number, elevation: number) => {
+    const x = Math.floor((azimuth / 360 + 0.5) * 64), y = Math.floor((elevation / 180 + 0.5) * 32);
+    return Array.from(data.slice((y * 64 + x) * 4, (y * 64 + x) * 4 + 3));
+  };
+  // High toward +x there is cloud: brighter than the blue it covers, and nearly white.
+  const cloud = pixel(clouded, 5, 60), sky = pixel(picture.data, 5, 60);
+  expect(cloud[2]).not.toBeCloseTo(sky[2], 2);
+  expect(cloud[0] / cloud[2]).toBeGreaterThan(sky[0] / sky[2] * 1.5);
+  // High toward -x there is none: the sky is as it was. Nor below the horizon, nor past the sheet's edge.
+  expect(pixel(clouded, 175, 60)).toEqual(pixel(picture.data, 175, 60));
+  expect(pixel(clouded, 5, -30)).toEqual(pixel(picture.data, 5, -30));
+  expect(pixel(clouded, 5, 3)).toEqual(pixel(picture.data, 5, 3));
+  // Half as solid a sheet covers half as much; a sheet lit by less is darker.
+  const thin = cloudedPicture(picture, [{ ...sheet, opacity: 0.5 }], [0.3, 0.8, 0.2], sun, above);
+  expect(pixel(thin, 5, 60)[0]).toBeCloseTo((cloud[0] + sky[0]) / 2, 3);
+  expect(pixel(cloudedPicture(picture, [sheet], [0.3, 0.8, 0.2], [0.1, 0.1, 0.1], [0.05, 0.05, 0.05]), 5, 60)[0]).toBeLessThan(cloud[0] / 3);
+  // A sheet whose image repeats has no edge, and near the horizon is the colour of the haze there.
+  const endless = cloudedPicture(picture, [{ ...sheet, image: { width: size, height: size, pixels: pixels.map((value, i) => i % 4 === 3 ? 255 : value), repeat: true } }], [0.3, 0.8, 0.2], sun, above);
+  const hazeRow = Math.floor((Math.asin(0.02) / Math.PI + 0.5) * 32), far = pixel(endless, 5, 2), haze = Array.from(picture.data.slice((hazeRow * 64 + 32) * 4, (hazeRow * 64 + 32) * 4 + 3));
+  expect(Math.abs(far[2] - haze[2])).toBeLessThan(Math.abs(pixel(endless, 5, 60)[2] - haze[2]));
+  // With no clouds it is the sky's picture.
+  expect(Array.from(cloudedPicture(picture, [], [0.3, 0.8, 0.2], sun, above))).toEqual(Array.from(picture.data));
 });

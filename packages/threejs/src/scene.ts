@@ -12,6 +12,7 @@ import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthored
 import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
+import type { CloudSheet } from './atmosphere.js';
 import { type EnvironmentLoader, Constructive3DWorld } from './world.js';
 import { waterFrame } from './water-surface.js';
 
@@ -288,6 +289,9 @@ export class Constructive3DThreeScene {
     this.cameraPaths = snapshot.cameras.map(camera => camera.path);
     const { sky: overrideSky, lights: overrideLights, haze: overrideHaze } = this.pluginOverrides;
     if (snapshot.world && !(overrideSky && overrideLights) && !this.world.group.parent) this.scene.add(this.world.group);
+    // Under a computed sky, its clouds are part of what lights the scene and of what its water mirrors.
+    const [sheets, sheetsKey] = snapshot.world?.environment?.kind === 'nishita' && !overrideSky ? cloudSheets(snapshot) : [[], ''];
+    this.world.setClouds(sheets, sheetsKey);
     this.world.apply(snapshot.world);
     if (overrideSky) {
       this.world.sky.visible = false;
@@ -517,3 +521,48 @@ export class Constructive3DThreeScene {
     this.textures.dispose();
   }
 }
+
+const sheetOf = new WeakMap<object, CloudSheet | null>(), imageNames = new WeakMap<object, number>();
+let imagesNamed = 0;
+/** A part drawn in the sky, as the sheet of cloud it is: how high, and where its image lies over the scene. */
+function cloudSheet(part: Record<string, unknown>): CloudSheet | null {
+  let sheet = sheetOf.get(part);
+  if (sheet !== undefined) return sheet;
+  const { positions, uvs, image, opacity, horizon } = part as { positions?: number[]; uvs?: number[]; image?: CloudSheet['image']; opacity?: unknown; horizon?: unknown };
+  sheet = null;
+  if (Array.isArray(positions) && Array.isArray(uvs) && image && typeof image === 'object' && image.pixels) {
+    // How far the image moves for a step across the sheet, from two corners that differ along one axis each.
+    let perX = 0, perZ = 0;
+    for (let i = 1; i < positions.length / 3 && !(perX && perZ); i++) {
+      const dx = positions[i * 3] - positions[0], dz = positions[i * 3 + 2] - positions[2];
+      if (!perX && Math.abs(dx) > 1e-6 && Math.abs(dz) < 1e-6) perX = (uvs[i * 2] - uvs[0]) / dx;
+      if (!perZ && Math.abs(dz) > 1e-6 && Math.abs(dx) < 1e-6) perZ = (uvs[i * 2 + 1] - uvs[1]) / dz;
+    }
+    if (perX && perZ) {
+      sheet = { image, height: Math.abs(positions[1]), origin: [uvs[0] - positions[0] * perX, uvs[1] - positions[2] * perZ], per: [perX, perZ],
+        opacity: typeof opacity === 'number' ? opacity : 1, veil: Array.isArray(horizon) && typeof horizon[3] === 'number' ? horizon[3] : 0 };
+    }
+  }
+  sheetOf.set(part, sheet);
+  return sheet;
+}
+/** The sheets of cloud in a frame, lowest last so that it is laid over the higher, and a key that changes when they do. */
+function cloudSheets(snapshot: FrameSnapshot): [CloudSheet[], string] {
+  const sheets: CloudSheet[] = [];
+  const look = (value: unknown, depth: number): void => {
+    if (typeof value !== 'object' || value === null || depth > 3) return;
+    const part = value as Record<string, unknown>;
+    if (part.sky === true && part.primitive === 'mesh') {
+      const sheet = cloudSheet(part);
+      if (sheet) sheets.push(sheet);
+    } else if (part.kind === 'merge' && Array.isArray(part.geometries)) for (const one of part.geometries) look(one, depth + 1);
+  };
+  for (const object of snapshot.objects) if (object.proceduralGeometry) look(object.proceduralGeometry, 0);
+  sheets.sort((a, b) => b.height - a.height);
+  const name = (image: object): number => {
+    if (!imageNames.has(image)) imageNames.set(image, ++imagesNamed);
+    return imageNames.get(image)!;
+  };
+  return [sheets, sheets.map(sheet => [name(sheet.image), sheet.height, sheet.opacity, sheet.veil].join(' ')).join('|')];
+}
+
