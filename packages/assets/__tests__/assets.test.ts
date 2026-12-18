@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
-import { assetPackages, assets, withSkies } from '../dist/index.js';
+import { assetPackages, assets, usedTools, withSkies } from '../dist/index.js';
 
 test('one call installs every package, each of its nodes once', () => {
   const geo = assets().find(context => context.name === 'geo')!, types = geo.nodeTypes.map(node => node.type);
@@ -127,4 +127,40 @@ test('every package has a name, a line about it and a page that is there, and th
     expect(readFileSync(resolve(root, one.page), 'utf8').length).toBeGreaterThan(500);
     expect(readme).toContain(`| \`${one.name}\` | ${one.about} |`);
   }
+});
+
+test('every asset takes realism: at fine its geometry is marked for the renderer, glass as glass and a car as paint', () => {
+  const made = (lines: string[]) => {
+    const compiled = compileScene({ path: '/s/s.c3d', text: lines.join('\n') }, { contexts: assets(), readFile: withSkies() });
+    if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+    const frame = evaluateFrame(compiled.value, 0);
+    if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
+    return frame.value;
+  };
+  const marks = (value: unknown, found: string[] = []): string[] => {
+    if (Array.isArray(value)) { if (typeof value[0] === 'object') value.forEach(one => marks(one, found)); return found; }
+    if (typeof value !== 'object' || value === null) return found;
+    const one = value as Record<string, unknown>;
+    if (typeof one.primitive === 'string' || typeof one.kind === 'string') found.push(`${one.detail ?? 'plain'}:${one.surface ?? ''}`);
+    for (const part of Object.values(one)) if (typeof part === 'object') marks(part, found);
+    return found;
+  };
+  const scene = (realism: string[]) => ['add /geo/row buildingRow', 'set count 2', ...realism, 'add geo', 'name row', 'connect /geo/row/geometry /obj/row/geometry',
+    'add geo', 'name glass', 'connect /geo/row/glass /obj/glass/geometry', 'add /geo/car car', ...realism, 'add geo', 'name car', 'connect /geo/car/geometry /obj/car/geometry'];
+  const geometry = (frame: ReturnType<typeof made>, name: string) => frame.objects.find(object => object.path === '/obj/' + name)!.proceduralGeometry;
+  const plain = made(scene([])), fine = made(scene(['set realism fine']));
+  for (const name of ['row', 'glass', 'car']) expect(new Set(marks(geometry(plain, name)))).toEqual(new Set(['plain:']));
+  expect(new Set(marks(geometry(fine, 'row')))).toEqual(new Set(['fine:']));
+  expect(new Set(marks(geometry(fine, 'glass')))).toEqual(new Set(['fine:glass']));
+  expect(new Set(marks(geometry(fine, 'car')))).toEqual(new Set(['fine:paint']));
+  // The same geometry is marked once: a renderer knows it again.
+  const plainRow = geometry(plain, 'row'), { withDetail } = usedTools.kit;
+  expect(withDetail(plainRow)).toBe(withDetail(plainRow));
+  expect(withDetail(plainRow)).not.toBe(withDetail(plainRow, 'paint'));
+  // Any other word is an error that names the node; clouds and water do not take it.
+  const wrong = compileScene({ path: '/s/s.c3d', text: 'add /geo/car car\nset realism shiny\nadd geo\nconnect /geo/car/geometry /obj/geo1/geometry' }, { contexts: assets() });
+  const failed = 'diagnostics' in wrong ? wrong : evaluateFrame(wrong.value, 0);
+  expect(JSON.stringify('diagnostics' in failed ? failed.diagnostics : [])).toMatch(/invalid-realism.*\/geo\/car: realism must be one of plain, fine/);
+  const geo = assets().find(context => context.name === 'geo')!, takes = (type: string) => geo.nodeTypes.find(node => node.type === type)!.props.some(prop => prop.name === 'realism');
+  expect(['c3d::street', 'c3d::plant', 'c3d::person', 'c3d::water', 'c3d::clouds'].map(takes)).toEqual([true, true, true, false, false]);
 });

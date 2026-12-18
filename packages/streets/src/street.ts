@@ -441,12 +441,14 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     if (still && !madeBefore.has(key)) madeBefore.set(key, carOf(key, 0));
     return still ? madeBefore.get(key)! : carOf(key, time);
   };
+  // Each says what it is made of, for a renderer that draws a fine surface: a car is paint, a person is not a wall.
+  const of = (geometry: unknown, surface: string): Made => Object.freeze({ ...(geometry as object), surface }) as unknown as Made;
   const carOf = (key: string, time: number): Made => {
     const [name, paint, pose] = key.split(' ');
-    if (name.startsWith('person:')) return part('c3d::person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry as Made;
-    if (name.startsWith('tram:')) return part('c3d::tram').make({ kind: name.slice(5) }, node).geometry as Made;
-    if (name.startsWith('moto:')) return part('c3d::motorcycle').make({ kind: name.slice(5) }, node).geometry as Made;
-    return part('c3d::car').make({ kind: name, ...(+paint >= 0 && { color: carPaints[+paint] }) }, node).geometry as Made;
+    if (name.startsWith('person:')) return of(part('c3d::person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry, 'soft');
+    if (name.startsWith('tram:')) return of(part('c3d::tram').make({ kind: name.slice(5) }, node).geometry, 'paint');
+    if (name.startsWith('moto:')) return of(part('c3d::motorcycle').make({ kind: name.slice(5) }, node).geometry, 'paint');
+    return of(part('c3d::car').make({ kind: name, ...(+paint >= 0 && { color: carPaints[+paint] }) }, node).geometry, 'paint');
   };
   // A street of a junction has what is strung along it from the junction too, which knows which way each street lies.
   const strings = (flip: boolean, lead: number): Strung[] => strung.flatMap(one => one(flip, lead));

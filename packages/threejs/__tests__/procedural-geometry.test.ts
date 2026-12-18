@@ -576,3 +576,37 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(plain.ior).toBeCloseTo(1.333, 6);
   adapter.dispose();
 });
+
+test('a part marked fine is drawn with the detail of a real surface, each kind of surface with a material of its own', () => {
+  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const { surfaceDetail } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const part = (more: Record<string, unknown>) => ({ primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], ...more });
+  const merged = { kind: 'merge', geometries: [part({}), part({ detail: 'fine' }), part({ detail: 'fine', surface: 'glass' }), part({ detail: 'fine', surface: 'paint' }), part({ detail: 'fine', surface: 'soft' })] };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
+  const meshes: InstanceType<typeof Mesh>[] = [];
+  adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
+  const kinds = meshes.map(mesh => (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).userData.constructive3dDetail ?? 'plain');
+  expect(kinds).toEqual(['plain', 'fine', 'glass', 'paint', 'plain']);
+  // The plain part and the soft one are drawn with the object's own material; the others each with one made from it.
+  expect(meshes[0].material).toBe(meshes[4].material);
+  expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(4);
+  // The detail is written into the material's shader, and comes off again.
+  // Paint is under a clear coat, and has it taken off again with the detail.
+  const car = new MeshPhysicalMaterial(), off = surfaceDetail(car, { surface: 'paint' });
+  expect(car.clearcoat).toBe(1);
+  off();
+  expect(car.clearcoat).toBe(0);
+  const plain = new MeshPhysicalMaterial(), shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' });
+  const remove = surfaceDetail(plain), with_ = shader();
+  plain.onBeforeCompile(with_ as never, undefined as never);
+  expect(with_.fragmentShader).toMatch(/c3dDetailLeaf/);
+  expect(with_.vertexShader).toMatch(/c3dDetailSway/);
+  remove();
+  const without = shader();
+  plain.onBeforeCompile(without as never, undefined as never);
+  expect(without.fragmentShader).not.toMatch(/c3dDetail/);
+  adapter.dispose();
+});
