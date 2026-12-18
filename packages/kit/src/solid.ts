@@ -162,6 +162,69 @@ export function loftPoints(rings: P[][], compact = false): Solid {
   }
   return orient({ positions, indices });
 }
+
+const between = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const apart = (a: P, b: P): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** The corner at `b`, coming from `a` and going on to `c`, as `steps + 1` points of a curve that leaves each side `fa` and `fc` of the way along it. */
+const turned = (a: P, b: P, c: P, fa: number, fc: number, steps: number): P[] => {
+  const from = between(b, a, fa), to = between(b, c, fc);
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const t = k / steps;
+    return between(between(from, b, t), between(b, to, t), t);
+  });
+};
+
+/**
+ * A closed ring of points with every corner turned over `radius`: each corner becomes `steps + 1` points of a curve
+ * that leaves its two sides `radius` from the corner, or half-way along a side shorter than twice that. What is
+ * straight stays straight and as long as it can, so a shape keeps its size. The ring has `steps + 1` times the points.
+ */
+export function roundedRing(ring: P[], radius: number, steps = 3): P[] {
+  const n = ring.length;
+  return ring.flatMap((b, i) => {
+    const a = ring[(i + n - 1) % n], c = ring[(i + 1) % n];
+    return turned(a, b, c, Math.min(0.5, radius / (apart(a, b) || 1)), Math.min(0.5, radius / (apart(b, c) || 1)), steps);
+  });
+}
+
+export interface RoundedLoftOptions {
+  /** The radius the edges that run the length of the shape are turned over. Default 0.045. */
+  radius?: number;
+  /** The radius the shape is turned over where it bends from one ring to the next, and at its ends. Default 0.07. */
+  along?: number;
+  /** How many faces each turned edge is made of. Default 3. */
+  steps?: number;
+  /** Whether the edge round each end is turned too: the first end, the last. Default both. */
+  ends?: readonly [boolean, boolean];
+}
+
+/**
+ * `loftPoints` with its edges turned: a shape built of flat faces made round by building it of more of them. The
+ * corners of every ring are turned (`roundedRing`), the shape is turned the same way where it bends from one ring
+ * to the next, and the edge round each end is turned into the end's face. This is what `realism fine` means for the
+ * body of a thing: the same shape, of the same size, with nothing on it sharp.
+ */
+export function roundedLoft(rings: P[][], { radius = 0.045, along = 0.07, steps = 3, ends = [true, true] }: RoundedLoftOptions = {}): Solid {
+  let rows = rings.map(ring => roundedRing(ring, radius, steps));
+  // An end is given a smaller ring inside it, in its own plane, for the edge to turn toward.
+  const inset = (ring: P[]): P[] => {
+    const middle = [0, 1, 2].map(k => ring.reduce((sum, p) => sum + p[k], 0) / ring.length);
+    const reach = ring.reduce((sum, p) => sum + apart(p, middle), 0) / ring.length;
+    return ring.map(p => between(p, middle, Math.min(0.5, 2 * along / (reach || 1))));
+  };
+  if (ends[0]) rows = [inset(rows[0]), ...rows];
+  if (ends[1]) rows = [...rows, inset(rows[rows.length - 1])];
+  const span = (a: P[], b: P[]): number => a.reduce((sum, p, j) => sum + apart(p, b[j]), 0) / a.length;
+  const out: P[][] = [rows[0]];
+  for (let i = 1; i < rows.length - 1; i++) {
+    const fa = Math.min(0.5, along / (span(rows[i - 1], rows[i]) || 1)), fc = Math.min(0.5, along / (span(rows[i], rows[i + 1]) || 1));
+    const arcs = rows[i].map((b, j) => turned(rows[i - 1][j], b, rows[i + 1][j], fa, fc, steps));
+    for (let k = 0; k <= steps; k++) out.push(arcs.map(arc => arc[k]));
+  }
+  out.push(rows[rows.length - 1]);
+  return loftPoints(out);
+}
+
 export const box = (w: number, h: number, d: number, center: P, rotate?: P): Solid => transformMesh(facetedBox(w, h, d), { translate: center, rotate });
 export const compactBox = (w: number, h: number, d: number, translate: P, rotate?: P): Solid => transformMesh(loftPoints([-h / 2, h / 2].map(y => [
   [w / 2, y, d / 2], [-w / 2, y, d / 2], [-w / 2, y, -d / 2], [w / 2, y, -d / 2],
