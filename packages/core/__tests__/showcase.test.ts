@@ -77,4 +77,11 @@ test('a showcase can turn its things, rest them on the ground, and be taken from
   expect(scene).toContain('world datetime 2026-06-18T10:30:00-07:00');
   expect(showcase('planks', ['one'], [plank], 0.5, { at: '13:00' }).scene).toContain('world datetime 2026-06-18T13:00:00-07:00');
   expect(showcase('planks', ['one'], [plank], 0.5, { at: 'noon\nadd box' }).scene).toContain('world datetime 2026-06-18T10:30:00-07:00');
+  // Told the library its things are from, the scene says so first, and names its nodes as a scene written by hand does.
+  const shown = showcase('planks', ['one'], [{ ...plank, type: 'c3d::plank' }], 0.5, { library: '@example/planks' }).scene;
+  expect(shown.startsWith('use @example/planks\n\nworld origin')).toBe(true);
+  expect(shown).toContain('\nadd /geo/a0 plank\n');
+  expect(shown).not.toContain('c3d::');
+  expect(scene).toContain('\nadd /geo/a0 c3d::box\n');
+  expect(scene.startsWith('world origin')).toBe(true);
 });
