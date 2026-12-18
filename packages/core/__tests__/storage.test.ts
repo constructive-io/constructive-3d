@@ -5,7 +5,6 @@ import {
   compileScene, evaluateFrame, fromStorageGraph, hashStorageGraph, type Result, serializeStorageGraph, type StorageGraph,
   toStorageGraph,
 } from '../dist/index.js';
-import schema from './fbp-graph.schema.json';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -52,8 +51,6 @@ test('stores named scenes, routes typed subnet dataflow, and keeps timed binding
     'add null', 'name child', 'parent child hero',
   ].join('\n') }));
   const storage = toStorageGraph(scene);
-  const validate = new Ajv().addKeyword('x-spec-rules').compile(schema);
-  expect(validate(storage)).toBe(true);
   const validatePublished = new Ajv({ allErrors: true }).addKeyword('x-spec-rules').compile(publishedSchema);
   if (!validatePublished(storage)) throw new Error(JSON.stringify(validatePublished.errors));
   const channels = storage.nodes.find(node => node.name === 'ch');
@@ -244,7 +241,7 @@ test('canonicalizes definition graphs recursively without sorting property value
   const original = graph(false);
   const reordered = graph(true);
   expect(reordered).not.toEqual(original);
-  const validate = new Ajv().addKeyword('x-spec-rules').compile(schema);
+  const validate = new Ajv().addKeyword('x-spec-rules').compile(publishedSchema);
   expect(validate(reordered)).toBe(true);
   const serialized = serializeStorageGraph(original);
   expect(serializeStorageGraph(reordered)).toBe(serialized);
@@ -252,7 +249,7 @@ test('canonicalizes definition graphs recursively without sorting property value
   expect(await hashStorageGraph(reordered)).toBe(await hashStorageGraph(original));
 });
 
-test.each(['root', 'nested'])('canonicalizes %s definitions with an omitted category', async scope => {
+test.each(['root', 'nested'])('canonicalizes legacy %s definitions with an omitted category', async scope => {
   const definitions = [
     { context: 'constructive-3d', category: 'scene', name: 'categorized' },
     { context: 'constructive-3d', name: 'uncategorized' },
@@ -265,8 +262,11 @@ test.each(['root', 'nested'])('canonicalizes %s definitions with an omitted cate
   }));
   const original = graph(definitions);
   const reordered = graph([...definitions].reverse());
-  const validate = new Ajv().addKeyword('x-spec-rules').compile(schema);
-  expect(validate(original)).toBe(true);
+  const validate = new Ajv().addKeyword('x-spec-rules').compile(publishedSchema);
+  expect(validate(original)).toBe(false);
+  expect(validate.errors).toEqual(expect.arrayContaining([
+    expect.objectContaining({ keyword: 'required', params: { missingProperty: 'category' } }),
+  ]));
   const serialized = serializeStorageGraph(original);
   expect(serializeStorageGraph(reordered)).toBe(serialized);
   expect(serialized).toContain('"context":"constructive-3d","name":"uncategorized"');
@@ -410,7 +410,7 @@ test('loads subnets without optional child or edge arrays', () => {
     ...stored, nodes: stored.nodes.map(node => node.name === 'ch' ? { name: node.name, type: node.type }
       : node.name === 'obj' ? { name: node.name, type: node.type, nodes: node.nodes } : node),
   };
-  const validate = new Ajv().addKeyword('x-spec-rules').compile(schema);
+  const validate = new Ajv().addKeyword('x-spec-rules').compile(publishedSchema);
   expect(validate(compact)).toBe(true);
   expect(value(fromStorageGraph(compact))).toEqual(scene);
 });

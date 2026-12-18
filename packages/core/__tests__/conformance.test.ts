@@ -1,9 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import schema from '@fbp/spec/graph.schema.json';
 import Ajv from 'ajv';
 import { compileScene, evaluateFrame, fromStorageGraph, hashStorageGraph, serializeStorageGraph, toStorageGraph,
   type CompiledScene, type CompileOptions, type Diagnostic, type Result } from '../dist/index.js';
-import schema from './fbp-graph.schema.json';
 
 const fixtures = resolve(__dirname, '../../../conformance/v2');
 const cases = join(fixtures, 'cases');
