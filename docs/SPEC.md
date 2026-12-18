@@ -565,7 +565,7 @@ is a brightness multiplier and not a photometric unit.
 ## 2. Storing the graph
 
 A Constructive3D scene is stored as a graph in the
-[`@fbp/spec` storage schema](https://github.com/constructive-io/fbp/tree/main/packages/spec#storage-schema).
+[`@fbp/spec` 2.2.x storage schema](https://github.com/constructive-io/fbp/tree/main/packages/spec#storage-schema).
 `CompiledScene.graph` remains the typed execution graph for existing callers.
 To save and load a compiled scene:
 
@@ -612,17 +612,24 @@ the root connection. The loader rejects expression reads and dependency
 links that disagree. Matching port types alone is not enough: the resolved
 source must also be valid for the destination or read, such as a `/geo`
 output for an object's geometry input or a ramp output for `chramp()`.
-`ref: true` is only for property-to-property references,
-not port connections. Dependencies between members of the same node stay
-on that node. Transform parenting is a separate relationship, not containment.
+FBP property references go inside the property's value, for example
+`value: {ref: "./target.focus"}`. The path can be absolute or relative to the
+scope of the node holding the property; the optional `.focus` suffix selects a
+property on the target node. To store reference-shaped data verbatim, use
+`value: {literal: {ref: "body"}}`. A literal is unwrapped only once, so it also
+preserves data shaped like `{literal: ...}`. These wrappers are for property
+values, not port connections. Dependencies between members of the same node
+stay on that node. Transform parenting is a separate relationship, not containment.
 
 `serializeStorageGraph` emits canonical JSON with object keys ordered by
 UTF-8 bytes and nodes, props, edges, and declarations sorted in every scope,
 including graphs nested inside definitions.
 Order is preserved inside property values, such as sample arrays and timed
-events. `hashStorageGraph` returns the lowercase SHA-256 hex digest using Web
-Crypto. Reordering graph entries does not change it. These storage rules do
-not add any scene text syntax.
+events. `hashStorageGraph` returns the lowercase SHA-256 hex digest of that
+canonical JSON's UTF-8 bytes using Web Crypto. Reordering graph entries does not
+change it. This Constructive3D scene hash is intentionally separate from FBP's
+tree hash (`@fbp/spec`'s `hashOf`); using the same storage schema does not make
+the digests interchangeable. These storage rules do not add any scene text syntax.
 
 ### Stored graph edits
 
