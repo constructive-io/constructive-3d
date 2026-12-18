@@ -9,6 +9,16 @@ datasets and can be used on their own or together.
 | [`constructive-3d-public-data`](constructive-3d-public-data/SKILL.md) | Catalog public endpoints and choose bounded readers for geometry, GeoJSON, elevation and other data. |
 | [`constructive-3d-city-gis`](constructive-3d-city-gis/SKILL.md) | Build a Constructive3D city view from those layers, preview it in Three.js, and bake a Cycles render. |
 
+## Scene authoring
+
+Declare host-provided operator libraries with `use @constructive-3d/<pkg>`
+and bind a qualified operator to a scene-local short name with
+`use ns::name as alias`. Add typed nodes with
+`add /ctx/name [ctx:][ns::]name[::ver]`, using camelCase operator names
+such as `buildingRow`, `heightSample`, and `tileSource`.
+The [scene skill](constructive-3d-scenes/SKILL.md) explains how these forms
+resolve and shows how to check a working scene.
+
 ## Install in another repository
 
 Run from the downstream repository root and select the skills and agents
