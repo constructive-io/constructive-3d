@@ -57,6 +57,8 @@ export interface WaterSurface {
   readonly slope?: number;
   /** How steep the waves are that were too short to build: they are drawn as roughness everywhere. */
   readonly unbuilt?: number;
+  /** How hard it is raining on it, 0 (not at all) to 1 (a downpour): rings where the drops fall. */
+  readonly rain?: number;
   /**
    * A shore along one edge. The mesh then carries \`c3dShore\` at each corner: how deep the water is there (less than
    * 0 up the beach) and how much of its waves has broken. This is the bed's slope, how far the swash runs up the
@@ -95,6 +97,33 @@ float c3dWaterNoise(vec2 p) {
  * so it is also worked out for level water (the angle of a pixel, times the distance squared, over the eye's height
  * above the water), and the larger is taken.
  */
+/**
+ * Rain: how the rings of the drops that have fallen near a place tilt the surface there.
+ *
+ * A drop sets off waves of every length. The slowest waves water has are 1.7 centimetres long and travel at 23
+ * centimetres a second: shorter ones are drawn by surface tension and longer ones by gravity, and both are
+ * quicker. So nothing spreads slower than that, the ring a drop makes is a packet a few centimetres long that
+ * runs out at about 30 centimetres a second, and it is calm again inside. Its height falls as its
+ * circumference grows, and it is gone in a second or so (the ripples of capillary-gravity waves; Lamb,
+ * Hydrodynamics, 1932). Drops fall on a grid of squares, one square in every so many at a time, each at a
+ * place and a moment of its own; two grids of different sizes are laid over each other so that neither shows.
+ */
+vec2 c3dWaterRings(vec2 p, float t, float rain) {
+  vec2 tilt = vec2(0.0);
+  for (int layer = 0; layer < 2; layer++) {
+    float size = layer == 0 ? 0.74 : 1.07, lasts = layer == 0 ? 1.25 : 1.6;
+    vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p / size + float(layer) * 17.3, cell = floor(q);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 c = cell + vec2(float(i), float(j));
+      float beat = t / lasts + c3dWaterHash(c + 0.37) * 7.0, turn = floor(beat), age = fract(beat);
+      if (c3dWaterHash(c * 1.7 + turn * 0.61) > rain) continue;
+      vec2 d = (q - c - vec2(c3dWaterHash(c + turn * 0.13 + 1.1), c3dWaterHash(c.yx + turn * 0.29 + 5.3))) * size;
+      float r = length(d), front = 0.3 * age * lasts + 0.012, x = r - front;
+      tilt += d / max(r, 1e-3) * sin(x * 125.0) * exp(-x * x * 420.0) * (1.0 - age) * (1.0 - age) * 0.5 / sqrt(front * 30.0);
+    }
+  }
+  return tilt;
+}
 float c3dWaterFootprint() {
   float lying = max(length(dFdx(c3dWaterAt.xz)), length(dFdy(c3dWaterAt.xz)));
   if (isOrthographic) return lying;
@@ -151,7 +180,7 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
   const kind = { value: new Vector4(Math.min(1, Math.max(0, surface.chop)), Math.min(1, Math.max(0, surface.foam)), surface.level ?? 0, Math.max(0, surface.swell ?? 0)) };
   // A compass bearing: north is -z and east is +x.
   const bearing = (surface.toward ?? 90) * Math.PI / 180;
-  const wind = { value: new Vector4(Math.sin(bearing), -Math.cos(bearing), Math.min(1, Math.max(0, surface.spread ?? 0.5)), 0) };
+  const wind = { value: new Vector4(Math.sin(bearing), -Math.cos(bearing), Math.min(1, Math.max(0, surface.spread ?? 0.5)), Math.min(1, Math.max(0, surface.rain ?? 0))) };
   const built = { value: new Vector3(Math.max(1e-3, surface.square ?? 1), Math.max(0, surface.slope ?? 0), Math.max(0, surface.unbuilt ?? 0)) };
   const beach = surface.shore, bed = beach?.bed ?? [0.585, 0.447, 0.228];
   const shore = { value: new Vector4(beach?.slope ?? 0, beach?.swash ?? 0, beach && beach.period > 0 ? Math.PI * 2 / beach.period : 0, beach ? 1 : 0) };
@@ -258,6 +287,8 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
           + c3dWaterNoise(c3dWaterAt.xz * 0.11 - vec2(0.0, c3dWaterTime * 0.03)) * 0.35);
         // Very shallow water cannot carry ripples of any size, and sand has none.
         c3dWaterTilt *= c3dWaterChop * c3dWaterGust * (1.0 - 0.8 * c3dWaterShoal) * (1.0 - c3dWaterSand);
+        // Rain: the rings of its drops, as far off as a ring is still a few pixels across.
+        if (c3dWaterWind.w > 0.0 && c3dWaterPixel < 0.07) c3dWaterTilt += c3dWaterRings(c3dWaterAt.xz, c3dWaterTime, c3dWaterWind.w) * (1.0 - smoothstep(0.025, 0.07, c3dWaterPixel)) * (1.0 - c3dWaterSand);
         normal = normalize(normal - (viewMatrix * vec4(c3dWaterTilt.x, 0.0, c3dWaterTilt.y, 0.0)).xyz * c3dWaterFace);
         // A wave turned away from the eye would mirror what is under the horizon, and nothing is: over water that is
         // more water, as bright as the sky just above it. So such a face is turned toward the eye until what it
@@ -310,7 +341,9 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
           // rough as one whose alpha squared is 2s more (alpha is roughness squared).
           float level = smoothstep(0.4, 1.6, pixel / c3dWaterBuilt.x);
           // Waves too short to have been built at all are that everywhere.
-          roughnessFactor = clamp(pow(pow(roughnessFactor, 4.0) + 2.0 * (c3dWaterBuilt.y * c3dWaterBuilt.y * level + c3dWaterBuilt.z * c3dWaterBuilt.z), 0.25), 0.0, 1.0);
+          // And rain's rings, further off than they can be drawn: water in rain is dull, a mirror gone matt.
+          float rained = c3dWaterWind.w * 0.004 * smoothstep(0.025, 0.07, pixel);
+          roughnessFactor = clamp(pow(pow(roughnessFactor, 4.0) + 2.0 * (c3dWaterBuilt.y * c3dWaterBuilt.y * level + c3dWaterBuilt.z * c3dWaterBuilt.z + rained), 0.25), 0.0, 1.0);
           // Foam scatters light every way. Sand the water has just left has a film on it still, and mirrors the sky.
           roughnessFactor = mix(mix(roughnessFactor, 0.3, c3dWaterSand), 0.9, c3dWaterWhite);
         }`)

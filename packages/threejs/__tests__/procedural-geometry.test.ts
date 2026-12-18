@@ -635,6 +635,17 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(reads.fragmentShader).toMatch(/radiance = mix\(radiance, seen\.rgb \+ radiance \* \(1\.0 - seen\.a\), kept\)/);
   // With nothing to draw into (the scene is being drawn for its depth alone) it does nothing.
   expect(() => mirrored.onBeforeRender({} as never, { overrideMaterial: {} } as never, {} as never, mirrored.geometry, mirrored.material as never, undefined as never)).not.toThrow();
+  // Rain: the mesh says how hard, and the material draws the rings of its drops. With none it draws none.
+  expect(wind[3]).toBe(0);
+  const raining = { ...sheet, image: { ...image }, rain: 0.6 };
+  adapter.applyFrameSnapshot({ ...regular, time: 2.5, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: raining as unknown as ContextValue } : object) });
+  const rained = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <normal_fragment_maps>' };
+  ((adapter.getObject(path).children[0] as InstanceType<typeof Mesh>).material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(rained as never, undefined as never);
+  expect((rained.uniforms.c3dWaterWind.value as { toArray(): number[] }).toArray()[3]).toBe(0.6);
+  expect(rained.fragmentShader).toMatch(/c3dWaterTilt \+= c3dWaterRings\(c3dWaterAt\.xz, c3dWaterTime, c3dWaterWind\.w\)/);
+  // A function is written before what calls it, and after what it calls: a shader that does not compile draws nothing.
+  expect(rained.fragmentShader.indexOf('float c3dWaterHash(')).toBeLessThan(rained.fragmentShader.indexOf('vec2 c3dWaterRings('));
+  expect(rained.fragmentShader.indexOf('vec2 c3dWaterRings(')).toBeLessThan(rained.fragmentShader.indexOf('c3dWaterTilt += c3dWaterRings('));
   adapter.dispose();
 });
 

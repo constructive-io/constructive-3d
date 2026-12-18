@@ -264,7 +264,7 @@ test('every scene written out in the catalogue page and the README is one that b
   const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
   // A wall of brick, a pattern written out, a sky of cloud and a bay of water, in both; and on the page the nine
   // layers of cloud in the skies, each as its sky's file writes it.
-  expect(scenes).toHaveLength(21);
+  expect(scenes).toHaveLength(22);
   for (const text of scenes) expect([text, build(text).length > 0]).toEqual([text, true]);
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);
@@ -274,7 +274,7 @@ test('every scene written out in the catalogue page and the README is one that b
 
 describe('the catalogue', () => {
   const docs = resolve(__dirname, '../../../docs/patterns'), catalog = patternsCatalog(), pictures = [...catalog.pictures, catalog.changed];
-  const skies = [...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.waterWinds.map(one => one.picture), ...(catalog.shore ? [catalog.shore] : []), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
+  const skies = [...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.waterWinds.map(one => one.picture), ...(catalog.shore ? [catalog.shore] : []), ...(catalog.rain ? [catalog.rain] : []), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
 
   test('the page is what the package writes', () => {
     // Out of step? `node scripts/catalog.mts` writes it again.
