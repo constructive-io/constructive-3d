@@ -1,4 +1,4 @@
-import { chamferedRectRing, facetedBox, facetedDome, facetedPrism, loftPoints, loftRings, type Made, made, Mesh, type Part, type PartKinds, partNodeTypes, type Props, setUp, signedMeshVolume, strut, tube, withKinds, withNodes } from '../dist';
+import { chamferedRectRing, facetedBox, facetedDome, facetedPrism, loftPoints, loftRings, type Made, made, Mesh, type Part, type PartKinds, partNodeTypes, type Props, roundedLoft, roundedRing, setUp, signedMeshVolume, strut, tube, withKinds, withNodes } from '../dist';
 
 const crateKinds: PartKinds = {
   small: { about: 'A small crate.', numbers: { size: 0.4 } },
@@ -122,4 +122,29 @@ test('solids: closed and wound outward, whatever they are made from', () => {
   // Flat-shaded: no corner is shared between triangles that face different ways, so every index is used once.
   const box = facetedBox(1, 1, 1);
   expect(new Set(box.indices).size).toBe(box.positions.length / 3);
+});
+
+test('a lofted shape has its edges turned by being built of more faces, and keeps its size', () => {
+  const square = (z: number, half: number) => [[-half, -half, z], [half, -half, z], [half, half, z], [-half, half, z]];
+  // A ring: four points for each corner, none of them at the corner, the sides still reaching as far as they did.
+  const ring = roundedRing(square(0, 1), 0.2, 3);
+  expect(ring).toHaveLength(16);
+  expect(Math.max(...ring.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))))).toBeCloseTo(1, 9);
+  expect(Math.max(...ring.map(p => Math.hypot(p[0], p[1])))).toBeLessThan(Math.SQRT2 - 0.05);
+  // The curve leaves each side 0.2 from the corner; on a side shorter than twice the radius, half-way along it.
+  expect(ring.some(p => Math.abs(p[0] - 0.8) < 1e-9 && Math.abs(p[1] + 1) < 1e-9)).toBe(true);
+  expect(roundedRing(square(0, 0.1), 0.2, 3).some(p => Math.abs(p[0]) < 1e-9 && Math.abs(p[1] + 0.1) < 1e-9)).toBe(true);
+
+  // A box two long: as wide, as tall and as long as before, a little less in it, and sound.
+  const plain = loftPoints([square(0, 1), square(2, 1)]), round = roundedLoft([square(0, 1), square(2, 1)], { radius: 0.2, along: 0.2 });
+  for (const axis of [0, 1, 2]) expect(span(round, axis)).toBeCloseTo(span(plain, axis), 9);
+  expect(signedMeshVolume(round)).toBeGreaterThan(7);
+  expect(signedMeshVolume(round)).toBeLessThan(signedMeshVolume(plain) - 0.1);
+  expect(round.positions.length).toBeGreaterThan(plain.positions.length * 4);
+  // An end left square keeps its whole face: more in it than with both turned.
+  const open = roundedLoft([square(0, 1), square(2, 1)], { radius: 0.2, along: 0.2, ends: [true, false] });
+  expect(signedMeshVolume(open)).toBeGreaterThan(signedMeshVolume(round));
+  // A bend along its length is turned too: three rings become more.
+  const bent = roundedLoft([square(0, 1), square(1, 1), square(2, 0.5)], { ends: [false, false] });
+  expect(bent.positions.length / 3).toBe(16 * 6 + 2);
 });
