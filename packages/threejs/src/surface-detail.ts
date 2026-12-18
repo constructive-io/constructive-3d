@@ -27,6 +27,7 @@ const declarations = /* glsl */`
 uniform float c3dDetailTime;
 uniform vec3 c3dDetailSun;
 uniform vec3 c3dDetailSunColor;
+uniform float c3dDetailWet;
 varying vec3 c3dDetailAt;
 varying vec3 c3dDetailFacing;
 float c3dDetailHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -38,6 +39,9 @@ float c3dDetailNoise(vec2 p) {
 float c3dDetailTar = 0.0;
 /** How worn the road is here, 0 to 1: where tyres have polished it. */
 float c3dDetailWorn = 0.0;
+/** How wet this is, 0 to 1, and how much of it is standing water. Only what lies flat is wet. */
+float c3dDetailDamp = 0.0;
+float c3dDetailPool = 0.0;
 /** How much a colour lying flat is asphalt: dark and without a colour of its own. Paint on a road is neither. */
 float c3dDetailRoad(vec3 c, vec3 facing) {
   float most = max(c.r, max(c.g, c.b)), least = min(c.r, min(c.g, c.b));
@@ -113,7 +117,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   }
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor });
+    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -176,6 +180,14 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
             road *= 1.0 - 0.6 * crack;
             plain = mix(plain, road, c3dDetailTar);
           }
+          // After rain (\`world wet\`) what lies flat is wet: darker, with a sheen, and a mirror where water stands in
+          // its hollows. The wetter it is, the more of it is under water. Grass does not show it.
+          if (c3dDetailWet > 0.0) {
+            float hollow = c3dDetailNoise(flat2 * 0.23 + 71.0) * 0.65 + c3dDetailNoise(flat2 * 0.9 + 12.0) * 0.35;
+            c3dDetailDamp = smoothstep(0.8, 0.97, c3dDetailFacing.y) * (1.0 - leaf) * c3dDetailWet;
+            c3dDetailPool = c3dDetailDamp * smoothstep(0.66 - 0.28 * c3dDetailWet, 0.74 - 0.28 * c3dDetailWet, hollow);
+            plain *= 1.0 - 0.42 * c3dDetailDamp;
+          }
           // A leaf: dark in its clumps and light at their edges, lighter on top than underneath, and never one green.
           float clump = c3dDetailNoise(c3dDetailAt.xz * 1.9 + c3dDetailAt.y * 0.8) * 0.6 + c3dDetailNoise(c3dDetailAt.xy * 6.3 + c3dDetailAt.z * 2.1) * 0.4;
           vec3 leafy = diffuseColor.rgb * (0.62 + 0.76 * clump) * (0.84 + 0.3 * max(c3dDetailFacing.y, 0.0));
@@ -200,7 +212,11 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           vec3 r1 = cross(dpdy, normal), r2 = cross(normal, dpdx);
           float det = dot(dpdx, r1);
           vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-          normal = normalize(abs(det) * normal - slope * 0.004);
+          // Standing water is flat, whatever is under it. A wet road is not: it rises and falls a little over a step
+          // or two, which is what draws a lamp's light out along it.
+          float lie = c3dDetailNoise(flat2 * 2.3 + 6.0) * (1.0 - smoothstep(0.08, 0.3, pixel)) * c3dDetailDamp * (1.0 - c3dDetailPool);
+          vec3 swell = sign(det) * (dFdx(lie) * r1 + dFdy(lie) * r2);
+          normal = normalize(abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) - swell * 0.03);
         }`;
     const emissive = glass || paint ? '' : /* glsl */`
         {
@@ -212,7 +228,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = glass || paint ? '' : /* glsl */`
-        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));`;
+        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
+        // Wet, it has a film of water over it; under standing water it is a mirror.
+        roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)

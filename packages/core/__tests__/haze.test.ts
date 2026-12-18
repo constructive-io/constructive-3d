@@ -22,6 +22,18 @@ test('world haze fields with defaults reach every frame', () => {
     .toEqual({ density: 0.01, color: [0.9, 0.95, 1], anisotropy: -0.2, height: 30 });
 });
 
+test('world wet says how wet the ground is: it reaches every frame, survives storage, and is left out when dry', () => {
+  expect(frame(0, 'world wet 0.6').world?.wet).toBe(0.6);
+  expect(frame(5, 'world wet 0.6', 'world wet 1').world?.wet).toBe(1);
+  expect(frame(0, 'world wet 0').world?.wet).toBeUndefined();
+  expect(frame(0, 'world sky on').world?.wet).toBeUndefined();
+  const scene = value(compile('world wet 0.4'));
+  expect(value(fromStorageGraph(toStorageGraph(scene))).world?.wet).toBe(0.4);
+  expect(code('world wet 1.5')).toBe('invalid-operands');
+  expect(code('world wet -0.1')).toBe('invalid-operands');
+  expect(code('world wet')).not.toBeUndefined();
+});
+
 test('haze survives storage', () => {
   const scene = value(compile('world haze density 0.02', 'world haze color 1 0.9 0.8'));
   const loaded = value(fromStorageGraph(toStorageGraph(scene)));

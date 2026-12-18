@@ -328,6 +328,7 @@ Setup accepts:
 | `world timescale N` | world seconds per scene second (default 1; 60 runs a minute per second) |
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
+| `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands; one that does not is right to draw it dry |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
 | `world environment intensity N` | scale environment illumination and reflections, `N >= 0` (default 1); 0 leaves the visible background unchanged |
@@ -2634,8 +2635,8 @@ the parts of a merge, what is repeated, each level of detail. A part can also
 say what it is made of with `surface`: `glass` (an output named `glass` is
 marked so), `paint` (vehicles) or `soft` (people: left as they are). A
 renderer may draw such a part with the detail of a real surface: weathering,
-grain, a road's stones, cracks and wear, leaves that move and let light
-through, glass that mirrors, paint under a clear coat. A part that is `paint` or `soft` and brings no normals may be
+grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
+move and let light through, glass that mirrors, paint under a clear coat. A part that is `paint` or `soft` and brings no normals may be
 drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
 edges turned over a small radius. It adds no geometry and should fade out with
 distance, so it is a level of detail. An asset may also be built differently

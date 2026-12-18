@@ -127,7 +127,7 @@ export function checkOrigin(origin: GeoOrigin, source?: SourceLocation): void {
 }
 
 export function worldSnapshot(world: WorldSettings, time: number): WorldSnapshot {
-  const { origin, datetime, timezone, timescale, sky, skyLighting = false, sun: sunLight, skyLightIntensity = 1, sunIntensity = 1, haze, environment } = world;
+  const { origin, datetime, timezone, timescale, sky, skyLighting = false, sun: sunLight, skyLightIntensity = 1, sunIntensity = 1, haze, wet, environment } = world;
   const epochMs = datetime === undefined ? undefined : parseDatetime(datetime) + time * 1000 * timescale;
   const sun = origin && epochMs !== undefined ? solarPosition(epochMs, origin.lat, origin.lon)
     : environment?.kind === 'nishita' ? environmentSun(environment.elevation, environment.rotation) : undefined;
@@ -136,6 +136,7 @@ export function worldSnapshot(world: WorldSettings, time: number): WorldSnapshot
     ...(epochMs !== undefined && { time: new Date(epochMs).toISOString(), epochMs }),
     ...(sun && { sun }), daylight: sun ? daylight(sun.elevation) : 1, sky, skyLighting, sunLight, skyLightIntensity, sunIntensity,
     ...(haze && { haze }),
+    ...(wet !== undefined && wet > 0 && { wet }),
     ...(environment && { environment }),
   };
 }
@@ -181,6 +182,7 @@ export function checkWorld(world: WorldSettings, source?: SourceLocation): void 
       fail('invalid-operands', 'world haze needs density >= 0, height >= 0, anisotropy in (-1, 1) and color >= 0', source);
     }
   }
+  if (world.wet !== undefined && !(world.wet >= 0 && world.wet <= 1)) fail('invalid-operands', 'world wet must be from 0 to 1', source);
   if (typeof world.sky !== 'boolean' || typeof world.sun !== 'boolean') fail('invalid-operands', 'world sky and sun must be on or off', source);
   if (world.skyLighting !== undefined && typeof world.skyLighting !== 'boolean') fail('invalid-operands', 'world sky lighting must be on or off', source);
   if (world.environment !== undefined) checkEnvironment(world.environment, source);

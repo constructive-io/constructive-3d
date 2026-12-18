@@ -310,6 +310,7 @@ export class Constructive3DThreeScene {
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
     // Water moves with the scene's time and glitters under its sun.
     waterFrame.time.value = snapshot.time ?? 0;
+    waterFrame.wet.value = snapshot.world?.wet ?? 0;
     waterFrame.sun.value.copy(this.world.sun.position).sub(this.world.sun.target.position).normalize();
     const sunLit = snapshot.world && this.world.sun.visible ? this.world.sun.intensity : 0;
     waterFrame.sunColor.value.set(this.world.sun.color.r * sunLit, this.world.sun.color.g * sunLit, this.world.sun.color.b * sunLit);
