@@ -21,6 +21,8 @@ export const waterFrame = {
   sun: { value: new Vector3(0, 1, 0) },
   /** The sun's colour times its strength. */
   sunColor: { value: new Vector3(1, 1, 1) },
+  /** How wet the ground is, 0 to 1 (\`world wet\`): read by what is drawn as a fine surface. */
+  wet: { value: 0 },
 };
 
 export interface WaterSurface {

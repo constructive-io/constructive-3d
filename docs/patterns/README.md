@@ -13,7 +13,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
-- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`mist`](#sky-mist), [`storm`](#sky-storm)
+- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain)
 
 ## Using one
 
@@ -1454,20 +1454,21 @@ name, so the file need not be there. To change a sky, write `world` lines after 
 kind wins), set its clouds (they are `/geo/sky-NAME`, or `/geo/sky-NAME-1` and `-2` where there are two layers),
 or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that is there is used first.
 
-| Sky | Sun | Light of the sky | Haze | Cloud |
-| --- | ---: | ---: | --- | --- |
-| [`clear`](#sky-clear) | 1 | 1 | none | none |
-| [`fair`](#sky-fair) | 1 | 1 | none | `cumulus` 0.35, `cirrus` 0.35 |
-| [`hazy`](#sky-hazy) | 0.75 | 1.1 | 0.0012 a unit, thinning over 400 | `cirrus` 0.55 |
-| [`mackerel`](#sky-mackerel) | 0.85 | 1 | none | `altocumulus` 0.6 |
-| [`broken`](#sky-broken) | 0.55 | 0.95 | none | `stratocumulus` 0.7 |
-| [`overcast`](#sky-overcast) | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | `overcast` |
-| [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | `cirrus` 0.3 |
-| [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | `stratus` 0.9 |
-| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | `overcast`, `stratocumulus` 0.6 |
+| Sky | Sun | Light of the sky | Haze | Wet | Cloud |
+| --- | ---: | ---: | --- | ---: | --- |
+| [`clear`](#sky-clear) | 1 | 1 | none | 0 | none |
+| [`fair`](#sky-fair) | 1 | 1 | none | 0 | `cumulus` 0.35, `cirrus` 0.35 |
+| [`hazy`](#sky-hazy) | 0.75 | 1.1 | 0.0012 a unit, thinning over 400 | 0 | `cirrus` 0.55 |
+| [`mackerel`](#sky-mackerel) | 0.85 | 1 | none | 0 | `altocumulus` 0.6 |
+| [`broken`](#sky-broken) | 0.55 | 0.95 | none | 0 | `stratocumulus` 0.7 |
+| [`overcast`](#sky-overcast) | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | 0 | `overcast` |
+| [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | 0 | `cirrus` 0.3 |
+| [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | 0 | `stratus` 0.9 |
+| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | 0 | `overcast`, `stratocumulus` 0.6 |
+| [`rain`](#sky-rain) | 0.6 | 0.95 | none | 1 | `stratocumulus` 0.62 |
 
-Sun and light multiply the scene's own (`world sun intensity`, `world sky intensity`); the number after a cloud is
-its coverage.
+Sun and light multiply the scene's own (`world sun intensity`, `world sky intensity`); wet is `world wet`, how wet
+the ground is, which shows on what is drawn at `realism fine`; the number after a cloud is its coverage.
 
 ### Sky: `clear`
 
@@ -1487,6 +1488,7 @@ Not a cloud: a strong sun, hard shadows and clear air to the horizon. [`skies/cl
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world wet 0
 
 ### Sky: `fair`
 
@@ -1506,6 +1508,7 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world wet 0
     
     add /geo/sky-fair-1 clouds
     set kind cumulus
@@ -1540,6 +1543,7 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world haze density 0.0012
     world haze height 400
     world haze color 0.86 0.87 0.88
+    world wet 0
     
     add /geo/sky-hazy clouds
     set kind cirrus
@@ -1567,6 +1571,7 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world wet 0
     
     add /geo/sky-mackerel clouds
     set kind altocumulus
@@ -1593,6 +1598,7 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world wet 0
     
     add /geo/sky-broken clouds
     set kind stratocumulus
@@ -1619,6 +1625,7 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world haze density 0.0004
     world haze height 600
     world haze color 0.38 0.4 0.42
+    world wet 0
     
     add /geo/sky-overcast clouds
     set kind overcast
@@ -1644,6 +1651,7 @@ A low fog lying on the ground under a clear sky: the street is in it, and roofs 
     world haze density 0.05
     world haze height 9
     world haze color 1 1 1
+    world wet 0
     
     add /geo/sky-fog clouds
     set kind cirrus
@@ -1671,6 +1679,7 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world haze density 0.012
     world haze height 60
     world haze color 0.36 0.38 0.4
+    world wet 0
     
     add /geo/sky-mist clouds
     set kind stratus
@@ -1697,6 +1706,7 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world haze density 0.0008
     world haze height 500
     world haze color 0.1 0.11 0.13
+    world wet 0
     
     add /geo/sky-storm-1 clouds
     set kind overcast
@@ -1714,6 +1724,34 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     add geo
     name sky-storm-2
     connect /geo/sky-storm-2/geometry /obj/sky-storm-2/geometry
+
+### Sky: `rain`
+
+![rain](../gallery/catalog/patterns/sky-rain.jpg)
+
+After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them. [`skies/rain.c3d`](skies/rain.c3d):
+
+    # rain: After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them.
+    world sky on
+    world sky lighting on
+    world sun on
+    world sun intensity 0.6
+    world sky intensity 0.95
+    world environment nishita
+    world environment intensity 0.95
+    world environment dust 0.6
+    world haze density 0
+    world haze height 0
+    world haze color 1 1 1
+    world wet 1
+    
+    add /geo/sky-rain clouds
+    set kind stratocumulus
+    set coverage 0.62
+    set colors {"lit":"#e6e8ec","base":"#6f7580"}
+    add geo
+    name sky-rain
+    connect /geo/sky-rain/geometry /obj/sky-rain/geometry
 
 ### At other times of day
 

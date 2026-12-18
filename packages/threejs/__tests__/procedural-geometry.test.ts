@@ -618,6 +618,10 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // Grain 4 cm across is gone before a pixel is 2 cm: drawn any smaller it is static, and crawls as the camera moves.
   expect(with_.fragmentShader).toMatch(/grain \* 0\.07 \* \(1\.0 - smoothstep\(0\.004, 0\.016, pixel\)\)/);
   expect(with_.fragmentShader).toMatch(/c3dDetailNoise\(flat2 \* 61\.0\) \* 0\.4 \* \(1\.0 - smoothstep\(0\.0015, 0\.006, pixel\)\)/);
+  // After rain (\`world wet\`) what lies flat is darker, has a sheen, and is a mirror where water stands.
+  expect(with_.uniforms.c3dDetailWet).toBe((jest.requireActual('../dist/index.js') as typeof import('../src/index')).waterFrame.wet);
+  expect(with_.fragmentShader).toMatch(/c3dDetailDamp = smoothstep\(0\.8, 0\.97, c3dDetailFacing\.y\) \* \(1\.0 - leaf\) \* c3dDetailWet/);
+  expect(with_.fragmentShader).toMatch(/0\.08, c3dDetailPool\)/);
   // Paint is not a road: its roughness is left to its clear coat.
   const painted = shader();
   surfaceDetail(car, { surface: 'paint' });
