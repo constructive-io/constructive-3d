@@ -200,3 +200,42 @@ test('a wind raises a sea: its waves, roughness and foam are worked out from how
   expect(sea({ windSpeed: 3 }).chop).toBeLessThan(sea({}).chop);
   expect(refused('add /geo/w water\nset windSpeed 50')).toContain('windSpeed must be a number from 0 to 40');
 });
+
+test('a shore: waves shorten, turn to the beach, grow and break as the bed rises, and the swash has its reach', () => {
+  const { shoreAt, shoreOf } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // One swell 60 long and 0.5 high, running south-east onto a beach along the south edge of 400 by 400 of water.
+  const swell = [{ length: 60, height: 0.5, toward: 135 }], shore = shoreOf(swell, 'south', 400, 400, 0.03);
+  expect(shore.to).toEqual([0, 1]);
+  // The swash runs sqrt(H L) up the beach, H being twice the height: sqrt(1 x 60).
+  expect(shore.swash).toBeCloseTo(Math.sqrt(60), 6);
+  expect(shore.period).toBeCloseTo(2 * Math.PI / Math.sqrt(9.81 * 2 * Math.PI / 60), 6);
+  const [train] = shore.trains, last = train.k.length - 1;
+  // Far out it is nearly the wave it was (it feels a bed twelve deep a little); coming in it shortens, and the part of it along the shore does not change, so it turns.
+  expect(train.k[last] / train.k0).toBeGreaterThanOrEqual(1);
+  expect(train.k[last] / train.k0).toBeLessThan(1.12);
+  expect(train.k[8]).toBeGreaterThan(train.k[last] * 2);
+  expect(Math.abs(train.toward[8]) / train.k[8]).toBeGreaterThan(0.95);
+  expect(Math.abs(train.toward[last]) / train.k[last]).toBeLessThan(0.8);
+  // It grows before it breaks.
+  expect(Math.max(...train.grown)).toBeGreaterThan(1.15);
+  // Deep water: nothing has broken and the depth is the slope times the distance out from the waterline.
+  const out = shoreAt(shore, 0, -150, 0);
+  expect(out.broken).toBe(0);
+  expect(out.depth).toBeCloseTo(0.03 * (350 - shore.swash), 6);
+  // In the shallows it has broken, and the surface stands no higher than the depth lets it.
+  const inshore = shoreAt(shore, 0, 200 - shore.swash - 8, 0);
+  expect(inshore.depth).toBeCloseTo(0.24, 6);
+  expect(inshore.broken).toBeGreaterThan(0.5);
+  for (let time = 0; time < 7; time += 0.7) expect(Math.abs(shoreAt(shore, 0, 200 - shore.swash - 8, time).position[1])).toBeLessThanOrEqual(0.39 * 0.24 + 1e-9);
+  // Up the beach the surface is level and the depth is less than nothing.
+  const beach = shoreAt(shore, 10, 199, 3);
+  expect([beach.position, beach.normal, beach.depth < 0, beach.broken]).toEqual([[10, 0, 199], [0, 1, 0], true, 0]);
+  // On the node: the mesh says how deep each corner is and how much has broken, and where the shore lies.
+  const sea = made({ kind: 'sea', width: 400, depth: 400, shore: 'south', slope: 0.03 }) as unknown as { positions: number[]; shore: number[]; beach: number[]; bed: number[] };
+  expect(sea.shore.length).toBe(sea.positions.length / 3 * 2);
+  expect(sea.beach.slice(0, 1).concat(sea.beach.slice(3))).toEqual([0.03, 0, 1]);
+  expect(sea.bed).toHaveLength(3);
+  expect(Math.max(...sea.shore.filter((_, i) => i % 2 === 1))).toBeGreaterThan(0.5);
+  expect((made({ kind: 'sea' }) as unknown as { shore?: number[] }).shore).toBeUndefined();
+  expect(refused('add /geo/w water\nset shore up')).toContain('shore must be one of none, north, south, east, west');
+});

@@ -126,12 +126,17 @@ export const patternKinds: PatternKinds = {
   sand: {
     about: 'Sand blown into ripples: pale, with long low ridges that wander, and darker in the hollows.',
     size: 3,
-    params: { ripples: { default: 9, min: 1, max: 40 } },
-    notes: { ripples: 'How many ripples cross a tile.' },
+    params: { ripples: { default: 9, min: 1, max: 40 }, rippled: { default: 1, min: 0, max: 1 } },
+    notes: { ripples: 'How many ripples cross a tile.', rippled: 'How strongly it is rippled: 1 is sand the wind has worked, 0 sand trodden or washed smooth.' },
     colors: { hollow: '#b79a6c', sand: '#d6bd8c', crest: '#e8d6ab' },
-    let: { w: 'fbm(@u * 3, @v * 3, 4, 0.5, 0, 3)', r: '0.5 + 0.5 * sin((@v * max(1, round(@ripples)) + @w * 1.4) * $TAU)', s: 'noise2(@u * 120, @v * 120, 4, 120)' },
-    color: { ramp: '@r * 0.8 + 0.1 + @s * 0.08', stops: [[0, '@hollow'], [0.5, '@sand'], [1, '@crest']] },
-    height: '@r * 0.02', roughness: '0.97',
+    let: {
+      w: 'fbm(@u * 3, @v * 3, 4, 0.5, 0, 3)', r: '0.5 + 0.5 * sin((@v * max(1, round(@ripples)) + @w * 1.4) * $TAU)', s: 'noise2(@u * 120, @v * 120, 4, 120)',
+      // Ripples do not cover sand evenly: they are sharp where the wind has had the sand to itself and fade out
+      // between, and the sand under them is lighter and darker in drifts.
+      a: '@rippled * (0.3 + 0.7 * smoothstep(0.35, 0.7, fbm(@u * 2, @v * 2, 3, 0.5, 5, 2)))',
+    },
+    color: { ramp: '0.5 + (@r - 0.5) * 0.8 * @a + (@w - 0.5) * 0.3 + @s * 0.08', stops: [[0, '@hollow'], [0.5, '@sand'], [1, '@crest']] },
+    height: '@r * 0.02 * @a', roughness: '0.97',
   },
   grass: {
     about: 'A mown lawn seen from standing height: greens in soft patches, with fine blades of lighter and darker green.',
@@ -168,6 +173,96 @@ export const patternKinds: PatternKinds = {
     },
     color: { mix: ['@shade', { mix: ['@warp', '@weft'], by: '@over' }], by: '0.35 + 0.65 * @round + @fuzz * 0.1' },
     height: '@round * 0.0006', roughness: '0.98',
+  },
+  rock: {
+    about: 'A face of rock: split by cracks into blocks, no two of one grey, rough all over, with lichen growing on it in patches.',
+    size: 3,
+    params: { blocks: { default: 4, min: 1, max: 20 }, growth: { default: 0.35, min: 0, max: 1 } },
+    notes: { blocks: 'How many blocks the cracks split a tile into, each way.', growth: 'How much of it lichen has taken.' },
+    colors: { dark: '#4d4a45', rock: '#7d7a72', light: '#a5a195', lichen: '#8d8f4e' },
+    let: {
+      n: 'max(1, round(@blocks))',
+      // The blocks are pulled about, so that they are large in one place and small in another.
+      px: '@u * @n + fbm(@u * 2, @v * 2, 2, 0.5, 21, 2) * 0.9', py: '@v * @n + fbm(@u * 2, @v * 2, 2, 0.5, 22, 2) * 0.9',
+      crack: 'smoothstep(0, 0.07, worley2(@px, @py, 3, @n))', id: 'cell(@px, @py, 3, @n)',
+      rough: 'ridged(@u * 8, @v * 8, 5, 0.55, 4, 8)', grain: 'fbm(@u * 32, @v * 32, 3, 0.5, 6, 32)',
+      moss: 'smoothstep(0.55, 0.75, 0.5 + fbm(@u * 3, @v * 3, 4, 0.5, 15, 3)) * @growth',
+    },
+    color: { mix: [{ ramp: '0.45 + (@id - 0.5) * 0.5 + (@rough - 0.5) * 0.5 + @grain * 0.2 - (1 - @crack) * 0.6', stops: [[0, '@dark'], [0.5, '@rock'], [1, '@light']] }, '@lichen'], by: '@moss * 0.7' },
+    height: '@crack * 0.03 + @rough * 0.04 + (@id - 0.5) * 0.03', roughness: '0.93',
+  },
+  bark: {
+    about: 'The bark of a tree: ridges that run up the trunk, parting and joining, with deep furrows between them.',
+    size: 0.8,
+    params: { ridges: { default: 7, min: 1, max: 40 } },
+    notes: { ridges: 'How many ridges a tile holds across.' },
+    colors: { furrow: '#2a211a', bark: '#5a4636', light: '#857059' },
+    let: {
+      n: 'max(1, round(@ridges))', w: 'fbm(@u * 3, @v * 2, 3, 0.5, 2, 3, 2)',
+      ridge: 'ridged(@u * @n + @w * 1.2, @v * 2, 4, 0.55, 5, @n, 2)', flake: 'fbm(@u * @n * 2, @v * 10, 3, 0.5, 8, @n * 2, 10)',
+    },
+    color: { ramp: '@ridge * 0.9 + @flake * 0.15', stops: [[0, '@furrow'], [0.5, '@bark'], [1, '@light']] },
+    height: '@ridge * 0.012', roughness: '0.96',
+  },
+  gravel: {
+    about: 'Loose gravel: small stones of many greys and browns lying on one another, dark in the gaps between them.',
+    size: 1,
+    params: { stones: { default: 28, min: 2, max: 120 } },
+    notes: { stones: 'How many stones a tile holds each way.' },
+    colors: { gap: '#3a352e', stone: '#8c857a', light: '#b9b2a4', warm: '#9a7a58' },
+    let: {
+      n: 'max(2, round(@stones))', d: 'worley(@u * @n, @v * @n, 1, @n)', id: 'cell(@u * @n, @v * @n, 1, @n)',
+      top: '1 - smoothstep(0, 0.5, @d)',
+    },
+    color: { mix: [{ ramp: '@id * 0.75 + 0.15 - smoothstep(0.25, 0.55, @d) * 0.6', stops: [[0, '@gap'], [0.5, '@stone'], [1, '@light']] }, '@warm'], by: 'step(0.7, rand(@id * 91 + 3)) * 0.5 * @top' },
+    height: '@top * 0.012', roughness: '0.9',
+  },
+  cobbles: {
+    about: 'Setts: small squared stones laid in rows, rounded on top and worn smooth there, with sand in the joints.',
+    size: 2.4,
+    params: { across: { default: 16, min: 1, max: 80 }, rows: { default: 24, min: 2, max: 160 }, vary: { default: 0.45, min: 0, max: 1 } },
+    notes: { across: 'How many setts a tile holds along a row.', rows: 'How many rows a tile holds (an even number).', vary: 'How much one sett differs from the next.' },
+    colors: { dark: '#55524d', stone: '#7b7870', light: '#9c988c', sand: '#6a5d48' },
+    let: {
+      n: 'max(1, round(@across))', m: '2 * max(1, round(@rows / 2))', l: '@size / @n', h: '@size / @m',
+      d: 'brick(@x, @y, @l, @h, 0.014)', face: 'smoothstep(0, 0.006, @d)', top: 'smoothstep(0, 0.035, @d)',
+      id: 'rand(brickid(@x, @y, @l, @h, 0, @n, @m) * 91.7 + 3)', grain: 'fbm(@u * 96, @v * 96, 3, 0.5, 0, 96)',
+      // Stone came from the quarry a cartload at a time, and a stretch of road is of one cartload: its tone drifts
+      // over many setts as well as from one to the next.
+      load: 'fbm(@u * 3, @v * 3, 2, 0.5, 9, 3)',
+    },
+    color: { mix: ['@sand', { ramp: '0.4 + (@id - 0.5) * @vary + (@load - 0.5) * 0.22 + @grain * 0.2 + @top * 0.15', stops: [[0, '@dark'], [0.5, '@stone'], [1, '@light']] }], by: '@face' },
+    height: '@top * 0.014 + @grain * 0.0006', roughness: '0.88 - 0.28 * @top',
+  },
+  siding: {
+    about: 'Painted weatherboard: boards lapped one over the next, each casting a line of shadow on the one below, the paint gone a little chalky and the grain showing through it.',
+    size: 1.2,
+    params: { boards: { default: 8, min: 1, max: 40 }, wear: { default: 0.3, min: 0, max: 1 } },
+    notes: { boards: 'How many boards a tile holds, one above another.', wear: 'How much the grain shows through the paint.' },
+    colors: { shade: '#8f8a7c', paint: '#d9d4c4', light: '#ece8da' },
+    let: {
+      n: 'max(1, round(@boards))', row: 'floor(@v * @n)', f: 'fract(@v * @n)',
+      grain: 'fbm(@u * 2, @v * @n * 4, 3, 0.5, @row * 7, 2, @n * 4)', chalk: 'fbm(@u * 5, @v * 5, 3, 0.5, 3, 5)',
+    },
+    color: { ramp: '0.6 + @grain * 0.25 * @wear + @chalk * 0.2 - smoothstep(0.88, 1, @f) * 0.7 + rand(@row + @seed) * 0.08', stops: [[0, '@shade'], [0.6, '@paint'], [1, '@light']] },
+    height: '(1 - @f) * 0.012 + @grain * 0.0004 * @wear', roughness: '0.7',
+  },
+  earth: {
+    about: 'The floor of a wood: dark soil with last year\'s leaves lying on it, brown and ochre.',
+    size: 2,
+    params: { leaves: { default: 0.65, min: 0, max: 1 } },
+    notes: { leaves: 'How much of the soil has a leaf on it.' },
+    colors: { soil: '#2c241b', loam: '#4a3b2a', brown: '#6b4a26', leaf: '#a0763a', ochre: '#c2a05a' },
+    let: {
+      s: 'fbm(@u * 6, @v * 6, 5, 0.55, 1, 6)', d: 'worley(@u * 17, @v * 17, 4, 17)', id: 'cell(@u * 17, @v * 17, 4, 17)',
+      // Leaves drift: they lie thick in one place and leave the soil bare in the next. No two are of a size, and
+      // none is round: each has a ragged edge, and most are half under another or half rotted away.
+      drift: 'fbm(@u * 3, @v * 3, 3, 0.5, 21, 3)', ragged: 'fbm(@u * 40, @v * 40, 3, 0.55, 13, 40)',
+      r: '0.1 + 0.3 * rand(@id * 13 + 2)',
+      lying: '(1 - smoothstep(@r - 0.05, @r + 0.05, @d + (@ragged - 0.5) * 0.3)) * step(1 - @leaves * (0.35 + 1.2 * @drift), @id)', tone: 'rand(@id * 57 + 1)',
+    },
+    color: { mix: [{ ramp: '0.5 + @s * 0.6', stops: [[0, '@soil'], [1, '@loam']] }, { ramp: '@tone * 0.8 + @ragged * 0.3 - 0.05', stops: [[0, '@loam'], [0.3, '@brown'], [0.7, '@leaf'], [1, '@ochre']] }], by: '@lying * (0.55 + 0.45 * @tone)' },
+    height: '@lying * 0.004 + @s * 0.004', roughness: '0.95',
   },
   checker: {
     about: 'Squares of two colours: the plainest pattern there is, and the one to start a new pattern from.',

@@ -104,6 +104,11 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
   for (const [kind, { numbers }] of Object.entries(carKinds)) {
     const { geometry, glass } = car({ kind });
     sound(geometry);
+    // What is not paint says what it is, corner by corner: chrome 1, a lamp's lens 2, a coloured lens 3, rubber 4.
+    const { finishes } = geometry as Made & { finishes: number[] };
+    expect(finishes).toHaveLength(geometry.positions.length / 3);
+    expect([...new Set(finishes)].sort()).toEqual(expect.arrayContaining([0, 4]));
+    expect(finishes.every(one => [0, 1, 2, 3, 4].includes(one))).toBe(true);
     // As long as it says and its bumpers more, on its wheels, as tall as it says and what it carries on its roof, as wide and its mirrors.
     for (const end of span(geometry, 0)) {
       expect(Math.abs(end)).toBeGreaterThanOrEqual(numbers.length / 2);

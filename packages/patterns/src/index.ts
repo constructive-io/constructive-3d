@@ -22,7 +22,7 @@ export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
 export { type SkyClouds, type SkyDefinition, type SkyKinds, skyKinds } from './sky-kinds.js';
 export { type SeaState, seaState } from './sea-state.js';
-export { waterDefaults, waveAt } from './water.js';
+export { type Shore, shoreAt, shoreOf, shoreSides, waterDefaults, waveAt } from './water.js';
 export { type WaterDefinition, type WaterKinds, waterKinds, type Wave } from './water-kinds.js';
 
 export interface PatternsOptions {
