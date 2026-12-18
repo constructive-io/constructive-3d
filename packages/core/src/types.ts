@@ -118,6 +118,7 @@ export interface CompiledScene {
     readonly backgroundColor?: Vec3;
     readonly display?: 'none';
     readonly transform?: DisplayTransform;
+    readonly look?: DisplayLook;
   };
   readonly world?: WorldSettings;
   readonly ambientOcclusion?: AmbientOcclusionSettings;
@@ -321,6 +322,8 @@ export interface ObjectSnapshot {
 }
 
 export type DisplayTransform = 'standard' | 'agx';
+/** How the finished picture is graded: `film`, as a camera and a colourist would. Without one it is left as drawn. */
+export type DisplayLook = 'film';
 
 export interface FrameSnapshot {
   readonly frame: number;
@@ -333,6 +336,7 @@ export interface FrameSnapshot {
   readonly contexts?: Readonly<Record<string, readonly ContextNodeSnapshot[]>>;
   readonly world?: WorldSnapshot;
   readonly displayTransform?: DisplayTransform;
+  readonly displayLook?: DisplayLook;
   readonly ambientOcclusion?: AmbientOcclusionSettings;
   readonly pathTracing?: PathTracingSettings;
 }
