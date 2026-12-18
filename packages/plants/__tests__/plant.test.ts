@@ -244,6 +244,45 @@ test('a leaf can be drawn from a generated image on a plain strip', () => {
   expect(codes('add /geo/leaf leaf\nset detail photo')).toEqual(['invalid-geometry']);
 });
 
+test('a spray is a twig of leaves drawn as one image, and a tuft is several leaves at a mark', () => {
+  const leaf = (extra = '') => node('/geo/leaf', 'add /geo/leaf leaf\nset length 0.2\nset width 0.1\n' + extra).geometry as Mesh & { image?: Image; uvs?: number[] };
+  const one = leaf('set detail image'), spray = leaf('set spray 9');
+  // A spray is an image whatever `detail` says: a strip of two rows, 2.2 leaves long and as wide as its leaves reach.
+  expect(spray.indices).toHaveLength(3 * 2 * 2 * 2);
+  const size = extent(spray), image = spray.image as Image & { proportion: number };
+  expect(size.reach).toBeGreaterThan(0.36);
+  expect(size.reach).toBeLessThan(0.48);
+  expect(image.proportion).toBeGreaterThan(0.4);
+  expect(image.proportion).toBeLessThan(0.9);
+  expect([image.width, image.height]).toEqual([Math.round(512 * image.proportion / 2) * 2, 512]);
+  expect(leaf('set spray 9\nset sprayLength 3').image).toBe(image);
+  expect(leaf('set spray 5').image).not.toBe(image);
+  // Leaves cover less of a spray than a leaf covers of its own image, and what lies between them is leaf-coloured
+  // though it is not drawn, so a far spray does not go dark at its edges.
+  const share = (picture: Image) => picture.pixels.filter((value, i) => i % 4 === 3 && value).length / (picture.width * picture.height);
+  expect(share(image)).toBeGreaterThan(0.15);
+  expect(share(image)).toBeLessThan(share(one.image!));
+  const corner = image.pixels.slice(0, 4);
+  expect(corner[3]).toBe(0);
+  expect(corner[1]).toBeGreaterThan(corner[0]);
+  expect(corner[1]).toBeGreaterThan(corner[2]);
+  // The twig runs up the middle from the bottom edge.
+  const middle = (image.width / 2) * 4 + 8 * image.width * 4;
+  expect(image.pixels[middle + 3]).toBe(255);
+  expect(codes('add /geo/leaf leaf\nset spray 1')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset spray 40')).toEqual(['invalid-geometry']);
+  expect(codes('add /geo/leaf leaf\nset spray 6\nset sprayLength 0')).toEqual(['invalid-geometry']);
+
+  // In a plant: `tuft` leaves at each mark, each leaning its own way, and `fine` kept for `realism fine`.
+  const grown = (more: string) => node('/geo/p', `add /geo/p plant\nset definition {"skeleton": {"axiom": "^(90)F[+(40)L]F[-(40)L]FL", "generations": 1}, "leaves": {"L": {"length": 0.3, "width": 0.15${more}}}}`).leaves as unknown as Mesh & { image?: Image };
+  const single = grown(''), tufted = grown(', "tuft": 3'), kept = grown(', "fine": {"spray": 9, "tuft": 3}');
+  expect(tufted.indices).toHaveLength(single.indices.length * 3);
+  expect(kept.indices).toEqual(single.indices);
+  expect(kept.image).toBeUndefined();
+  expect(grown(', "spray": 7, "tuft": 2').indices).toHaveLength(3 * 8 * 3 * 2);
+  expect(codes('add /geo/p plant\nset definition {"skeleton": {"axiom": "FL"}, "leaves": {"L": {"tuft": 0}}}')).toEqual(['invalid-plant']);
+});
+
 test('a plant drawn with leaf images uses far fewer triangles, and its leaves share one image', () => {
   const plant = (detail: string) => node('/geo/p', `add /geo/p plant\nset kind tree\nset detail ${detail}`).leaves as unknown as Mesh & { image?: Image };
   const mesh = plant('mesh'), image = plant('image');

@@ -67,7 +67,7 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       type: 'c3d::leaf', inputs: [], outputs: ports('object', 'geometry'),
       props: [...numeric(leafDefaults), { name: 'shape', type: 'string', default: 'lance' }, { name: 'color', type: 'string' },
         { name: 'tipColor', type: 'string' }, { name: 'ribColor', type: 'string' }, { name: 'edgeColor', type: 'string' },
-        { name: 'veinColor', type: 'string' }, { name: 'detail', type: 'string', default: 'mesh' },
+        { name: 'veinColor', type: 'string' }, { name: 'twigColor', type: 'string' }, { name: 'detail', type: 'string', default: 'mesh' },
         { name: 'venation', type: 'string', default: 'pinnate' }, { name: 'seed', type: 'number', default: 0 }],
       evaluate: ({ path, props }) => ({ geometry: freeze({ ...leafMesh(props, path) }) }),
     },
