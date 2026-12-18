@@ -385,6 +385,12 @@ sun behind it, lights it with the sun as it is at the cloud's height and with
 the sky above, and fades it into the haze at the horizon with distance. The
 image's own colours stay its kind's: white cumulus, the slate of a storm.
 
+The clouds are also put into the picture the scene is lit by and mirrors
+(`Constructive3DWorld.lit`), lit the same way. So water, window glass and car
+paint show the clouds over them, and the light of an overcast sky is grey.
+The picture drawn behind the scene has no clouds in it: there they are drawn
+themselves.
+
 A mesh marked `water` (a `water` surface) is drawn as water. Its geometry is
 its long waves and its image its colour; the renderer adds what is too small
 or too quick to build. Ripples at three sizes travel with the scene's time and

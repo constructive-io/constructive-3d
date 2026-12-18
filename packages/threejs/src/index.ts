@@ -1,6 +1,6 @@
 export const name = '@constructive-3d/threejs';
 export {
-  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, type SkyPicture, skyPicture, sunAt, transmittance,
+  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, type SkyPicture, cloudedPicture, type CloudSheet, skyPicture, sunAt, transmittance,
 } from './atmosphere.js';
 export type {
   AnalyserLike, RecordedChannelTable, WebAudioConnectOptions, WebAudioMicrophoneOptions, WebAudioSourceOptions,
