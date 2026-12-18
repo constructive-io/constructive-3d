@@ -1992,9 +1992,9 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
 
 ![nimbus](../gallery/catalog/patterns/clouds-nimbus.jpg)
 
-Rain cloud: a deep, dark layer with a ragged underside, a little lighter where it thins.
+Rain cloud: a deep, dark layer, its underside lighter where it thins and darker in broad masses, with ragged scud under it.
 
-It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile of it is 12000 across. Colours: `lit` #8b9099, `base` #3d4149.
+It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile of it is 12000 across. Colours: `lit` #a9adb5, `base` #2b2e35.
 
 <details><summary>Its definition</summary>
 
@@ -2014,20 +2014,21 @@ It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile o
     }
   },
   "colors": {
-    "lit": "#8b9099",
-    "base": "#3d4149"
+    "lit": "#a9adb5",
+    "base": "#2b2e35"
   },
   "let": {
     "d": "0.5 + 0.5 * fbm(@u * 4, @v * 4, 5, 0.55, 3, 4)",
-    "low": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 12, 2)",
-    "edge": "0.85 - @coverage * 0.75"
+    "edge": "0.85 - @coverage * 0.75",
+    "thick": "smoothstep(0.34, 0.66, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 12, 3))",
+    "scud": "smoothstep(0.5, 0.78, 0.5 + 0.5 * fbm(@u * 7, @v * 7, 5, 0.6, 21, 7))"
   },
   "color": {
     "mix": [
       "@lit",
       "@base"
     ],
-    "by": "smoothstep(0.2, 0.8, @d * 0.6 + @low * 0.4)"
+    "by": "smoothstep(0, 1, 0.08 + @thick * 0.62 + @scud * 0.36)"
   },
   "alpha": "smoothstep(@edge - @softness * 0.5, @edge, @d)"
 }

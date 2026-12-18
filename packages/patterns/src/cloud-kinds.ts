@@ -108,12 +108,19 @@ export const cloudKinds: PatternKinds = {
     alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
   },
   nimbus: {
-    about: 'Rain cloud: a deep, dark layer with a ragged underside, a little lighter where it thins.',
+    // What is seen of a rain cloud is its underside, and all the light there has come down through the cloud: it
+    // is darker where the cloud over it is thicker, in masses some kilometres across, and darker again where
+    // scud, ragged shreds of cloud in the wet air under the base, hangs below it.
+    about: 'Rain cloud: a deep, dark layer, its underside lighter where it thins and darker in broad masses, with ragged scud under it.',
     size: 12000,
     params: { coverage: { default: 0.95, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
-    colors: { lit: '#8b9099', base: '#3d4149' },
-    let: { d: '0.5 + 0.5 * fbm(@u * 4, @v * 4, 5, 0.55, 3, 4)', low: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 12, 2)', edge: '0.85 - @coverage * 0.75' },
-    color: { mix: ['@lit', '@base'], by: 'smoothstep(0.2, 0.8, @d * 0.6 + @low * 0.4)' },
+    colors: { lit: '#a9adb5', base: '#2b2e35' },
+    let: {
+      d: '0.5 + 0.5 * fbm(@u * 4, @v * 4, 5, 0.55, 3, 4)', edge: '0.85 - @coverage * 0.75',
+      thick: 'smoothstep(0.34, 0.66, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 12, 3))',
+      scud: 'smoothstep(0.5, 0.78, 0.5 + 0.5 * fbm(@u * 7, @v * 7, 5, 0.6, 21, 7))',
+    },
+    color: { mix: ['@lit', '@base'], by: 'smoothstep(0, 1, 0.08 + @thick * 0.62 + @scud * 0.36)' },
     alpha: 'smoothstep(@edge - @softness * 0.5, @edge, @d)',
   },
 };
