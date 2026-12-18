@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/blender",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Render Constructive3D scenes headless with Blender Cycles.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/blender",

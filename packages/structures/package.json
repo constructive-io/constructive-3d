@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/structures",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "Structures for Constructive3D scenes: suspension bridges and viaducts by kind, with every span, height and colour a setting.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/structures",

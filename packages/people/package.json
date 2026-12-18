@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/people",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "People for Constructive3D scenes: low-poly figures by kind, with builds, clothes, hair, hats, bags, things to carry and poses as settings.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/people",

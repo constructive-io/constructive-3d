@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/threejs",
-  "version": "0.28.1",
+  "version": "0.29.0",
   "description": "A Three.js renderer for Constructive3D scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/threejs",

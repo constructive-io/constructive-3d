@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/geojson",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "Fetch GeoJSON at load time and resample it for Constructive3D scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/geojson",

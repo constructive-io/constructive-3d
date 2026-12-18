@@ -1,6 +1,6 @@
 {
   "name": "constructive-3d",
-  "version": "0.21.1",
+  "version": "0.22.0",
   "description": "Command-line tools for Constructive3D: check, evaluate and view scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/cli",
