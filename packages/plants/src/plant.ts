@@ -461,6 +461,14 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   let thickest = 0;
   for (const curve of curves) for (const r of curve.radii ?? [1]) thickest = math.max(thickest, r);
   const full = sides;
+  // What is at every point of every curve, and how thick: a stem that leaves another starts at one of its points,
+  // and its collar is never wider than the wood it leaves.
+  const joints = new Map<string, [number, number][]>(), joint = (p: Vec3): string => p.map(part => math.round(part * 1e4)).join(' ');
+  if (collar) curves.forEach((curve, which) => curve.vertices.forEach((p, i) => {
+    const key = joint(p);
+    if (!joints.has(key)) joints.set(key, []);
+    joints.get(key)!.push([which, (curve.radii?.[i] ?? 1) * radius]);
+  }));
   curves.forEach((curve, which) => {
     let widest = 0;
     for (const r of curve.radii ?? [1]) widest = math.max(widest, r);
@@ -477,6 +485,10 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       sizes.push((curve.radii?.[i] ?? 1) * radius);
     });
     if (centers.length < 2) return;
+    // Its collar: as asked, and no wider than nine tenths of the stem it leaves. A limb as thick as its trunk has none.
+    let left = 0;
+    for (const [other, r] of joints.get(joint(curve.vertices[0])) ?? []) if (other !== which) left = math.max(left, r);
+    const collared = which > 0 && collar ? (left > 0 ? math.max(0, math.min(collar, 0.9 * left / sizes[0] - 1)) : collar) : 0;
     if (bark) {
       // Bark needs rings close enough together to show: long stretches of thick wood are cut into shorter ones.
       for (let k = centers.length - 2; k >= 0; k--) {
@@ -510,7 +522,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const thick = sizes[k] >= thin;
       const tone = color && (thick || !thinColor ? color : thinColor);
       // The first stem spreads where it meets the ground; every other is wider where it leaves its parent.
-      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collar ? collar * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
+      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collared ? collared * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
       for (let j = 0; j <= sides; j++) {
         const a = 2 * math.PI * j / sides, c = math.cos(a), s = math.sin(a);
         const out: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];

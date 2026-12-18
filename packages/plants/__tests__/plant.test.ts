@@ -596,6 +596,11 @@ test('a stem is wider where it leaves the one it grew from', () => {
   expect(wide(collared, 4)).toBeGreaterThan(0.1 + 1e-4);
   expect(wide(collared, 4)).toBeLessThan(wide(collared, 3) * 0.8);
   expect(wide(collared, 6)).toBeCloseTo(0.1, 4);
+  // A collar is never wider than the wood it leaves: a limb nearly as thick as its trunk has little, and a fork none.
+  const fork = (r: number) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', 'set collar 0.5',
+    `set paths [{"vertices": [[0, 0, 0], [0, 2, 0], [0, 4, 0]], "radii": [0.4, 0.4, 0.4]}, {"vertices": [[0, 2, 0], [0.6, 2.3, 0], [3, 3.5, 0]], "radii": [${r}, ${r}, ${r}]}]`].join('\n')).geometry as Mesh;
+  expect(wide(fork(0.3), 3)).toBeCloseTo(0.36, 6);
+  expect(wide(fork(0.4), 3)).toBeCloseTo(0.4, 6);
   expect(codes('add /geo/t branchTube\nset paths []\nset collar 1.5')).toEqual(['invalid-geometry']);
   // A plant's stems take it as `stems.collar`.
   const grow = (stems: object) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({

@@ -2134,8 +2134,9 @@ most at the ground, and greener on one side. Both are 0 unless set, and
 
 `collar` (0 to 1) is how much wider a stem is where it leaves the one it
 grew from, as a share of its width: the collar of wood a tree lays down
-round the foot of every branch. It is gone within a few widths, and the
-first curve, which grew from nothing, has none.
+round the foot of every branch. It is gone within a few widths, and is
+never wider than nine tenths of the stem it leaves, so a limb as thick as
+its trunk has none. The first curve, which grew from nothing, has none.
 
 `pattern` is one of:
 
