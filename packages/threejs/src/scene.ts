@@ -463,13 +463,36 @@ export class Constructive3DThreeScene {
   refitShadows(): void {
     const sunShadow = this.shadows && this.world.group.visible && this.world.sun.visible;
     const bounds = sunShadow || (this.shadows && this.lights.some(([light, sample]) => light.visible && sample.shadow?.enabled))
-      ? this.bounds() : undefined;
+      ? this.shadowBounds() : undefined;
     if (sunShadow && bounds) this.world.fitShadow(bounds);
     const sphere = bounds && !bounds.isEmpty() ? bounds.getBoundingSphere(new Sphere()) : undefined;
     for (const [light, sample] of this.lights) applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize);
   }
 
-  /** World-space bounds of the visible meshes, which the sun's shadow camera covers. */
+  /**
+   * World-space bounds of what casts a shadow, which the sun's shadow camera covers. A sheet of cloud or a sea
+   * casts none, and is left out: counted in, it would spread the shadow map over miles and leave no shadow at all
+   * under a car. Where nothing casts one, the bounds of everything.
+   */
+  shadowBounds(): Box3 {
+    const box = new Box3();
+    const grow = (object: Object3D): void => {
+      if (!object.visible) return;
+      if (object instanceof Mesh) {
+        if (object.castShadow) box.expandByObject(object);
+        return;
+      }
+      for (const child of object.children) grow(child);
+    };
+    for (const { object, type } of this.entries.values()) {
+      if (type !== 'beam' && (object instanceof Mesh || object instanceof Group)) grow(object);
+    }
+    // What a host asked to have counted in is counted in whole.
+    for (const object of this.boundsObjects) if (object.visible && object.parent) box.expandByObject(object);
+    return box.isEmpty() ? this.bounds() : box;
+  }
+
+  /** World-space bounds of the visible meshes. */
   bounds(): Box3 {
     const box = new Box3();
     for (const { object, type } of this.entries.values()) {
