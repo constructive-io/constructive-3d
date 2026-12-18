@@ -606,6 +606,20 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   const plain = new MeshPhysicalMaterial();
   expect(waterSurface(waterSurface(plain, { chop: 2, foam: -1 }), { chop: 0, foam: 0 })).toBe(plain);
   expect(plain.ior).toBeCloseTo(1.333, 6);
+  // With a shore the mesh says how deep each corner is and how much has broken there, and the material where the
+  // beach lies, how far the swash runs and what the bed is.
+  const beach = { ...sheet, image: { ...image }, shore: [4, 0, 0.3, 0.6, -0.1, 0], beach: [0.04, 3.5, 5, 0, 1], bed: [0.6, 0.45, 0.2] };
+  adapter.applyFrameSnapshot({ ...regular, time: 2.5, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: beach as unknown as ContextValue } : object) });
+  const shelving = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, program = { ...shader, uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <project_vertex>',
+    fragmentShader: '#include <common>\n#include <map_fragment>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' };
+  expect(Array.from(shelving.geometry.getAttribute('c3dShore').array)).toEqual([4, 0, 0.3, 0.6, -0.1, 0].map(Math.fround));
+  (shelving.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(program as never, undefined as never);
+  expect((program.uniforms.c3dWaterShore.value as { toArray(): number[] }).toArray().map(one => +one.toFixed(4))).toEqual([0.04, 3.5, +(Math.PI * 2 / 5).toFixed(4), 1]);
+  expect((program.uniforms.c3dWaterBed.value as { toArray(): number[] }).toArray().map(one => +one.toFixed(2))).toEqual([0.6, 0.45, 0.2]);
+  expect(program.vertexShader).toMatch(/c3dWaterShelf = c3dShore;/);
+  expect(program.fragmentShader).toMatch(/if \(c3dWaterShore\.w > 0\.0\)/);
+  // Water with no shore has none drawn.
+  expect((shader.uniforms.c3dWaterShore.value as { toArray(): number[] }).toArray()[3]).toBe(0);
   adapter.dispose();
 });
 
@@ -656,11 +670,15 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(with_.uniforms.c3dDetailWet).toBe((jest.requireActual('../dist/index.js') as typeof import('../src/index')).waterFrame.wet);
   expect(with_.fragmentShader).toMatch(/c3dDetailDamp = smoothstep\(0\.8, 0\.97, c3dDetailFacing\.y\) \* \(1\.0 - leaf\) \* c3dDetailWet/);
   expect(with_.fragmentShader).toMatch(/0\.08, c3dDetailPool\)/);
-  // Paint is not a road: its roughness is left to its clear coat.
+  // Paint is not a road: its roughness is left to its clear coat. What is on a car and is not paint has a finish of
+  // its own, marked at each corner (\`c3dFinish\`): chrome is a mirror, a lamp's lens is glass, a tyre is rubber
+  // with no clear coat over it.
   const painted = shader();
   surfaceDetail(car, { surface: 'paint' });
   car.onBeforeCompile(painted as never, undefined as never);
-  expect(painted.fragmentShader).not.toMatch(/roughnessFactor = mix/);
+  expect(painted.fragmentShader).not.toMatch(/c3dDetailTar \*/);
+  expect(painted.vertexShader).toMatch(/attribute float c3dFinish;/);
+  expect(painted.fragmentShader).toMatch(/roughnessFactor = mix\(mix\(mix\(roughnessFactor, 0\.07, c3dDetailChrome\), 0\.14, c3dDetailLens\), 0\.93, c3dDetailRubber\)/);
   remove();
   const without = shader();
   plain.onBeforeCompile(without as never, undefined as never);
