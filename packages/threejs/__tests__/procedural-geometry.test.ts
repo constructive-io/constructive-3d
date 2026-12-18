@@ -598,6 +598,8 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
     (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(program as never, undefined as never);
     expect(program.uniforms.constructive3dHazeDensity).toBeDefined();
     expect(program.fragmentShader).toContain('hazeOpticalDepth');
+    // One of many copies is hazed where it stands, which is where its own matrix puts it.
+    expect(program.vertexShader).toMatch(/constructive3dHazeAt = instanceMatrix \* constructive3dHazeAt;[\s\S]*constructive3dWorldPosition = \(modelMatrix \* constructive3dHazeAt\)\.xyz/);
   }
   // The detail is written into the material's shader, and comes off again.
   // Paint is under a clear coat, and has it taken off again with the detail.
