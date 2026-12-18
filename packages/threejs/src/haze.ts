@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from '@constructive-3d/core';
+import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
 import { FogExp2, type Material, type Scene } from 'three';
 
 export const hazeOpticalDepth = /* glsl */ `
@@ -13,17 +13,29 @@ float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
 }
 `;
 
+/** Clear air: how much it scatters in a metre at the ground (a hill pales by a third in ten kilometres), and the height over which it thins. */
+export const AIR_DENSITY = 4e-5, AIR_HEIGHT = 1500;
+
 export class Constructive3DHaze {
   private readonly fog = new FogExp2(0xffffff, 0);
   private readonly density = { value: 0 };
   private readonly height = { value: 0 };
 
-  apply(scene: Scene, world?: WorldSnapshot): void {
-    const haze = world?.haze;
+  /**
+   * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
+   * into the sky's own colour: the scene's haze takes its brightness from the sky and keeps only its tint, and a
+   * scene with no haze still has the air itself, which pales a hill a few kilometres off and hides one at fifty.
+   */
+  apply(scene: Scene, world?: WorldSnapshot, air?: { readonly horizon: Vec3; readonly dust: number }): void {
+    const set = world?.haze && world.haze.density > 0 ? world.haze : undefined;
+    const haze = set ?? (air && world ? { density: AIR_DENSITY * Math.max(air.dust, 0.05), height: AIR_HEIGHT, color: [1, 1, 1] as Vec3 } : undefined);
     this.density.value = haze?.density ?? 0;
     this.height.value = haze?.height ?? 0;
     if (haze && haze.density > 0) {
-      this.fog.color.setRGB(...haze.color);
+      if (air) {
+        const peak = Math.max(...haze.color, 1e-6);
+        this.fog.color.setRGB(air.horizon[0] * haze.color[0] / peak, air.horizon[1] * haze.color[1] / peak, air.horizon[2] * haze.color[2] / peak);
+      } else this.fog.color.setRGB(...haze.color);
       this.fog.density = haze.density;
       scene.fog = this.fog;
     } else if (scene.fog === this.fog) {
