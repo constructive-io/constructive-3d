@@ -33,6 +33,26 @@ float c3dDetailNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(c3dDetailHash(i), c3dDetailHash(i + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(i + vec2(0.0, 1.0)), c3dDetailHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+/** How much of a road this is, worked out from its colour before anything is laid over it: see \`c3dDetailRoad\`. */
+float c3dDetailTar = 0.0;
+/** How worn the road is here, 0 to 1: where tyres have polished it. */
+float c3dDetailWorn = 0.0;
+/** How much a colour lying flat is asphalt: dark and without a colour of its own. Paint on a road is neither. */
+float c3dDetailRoad(vec3 c, vec3 facing) {
+  float most = max(c.r, max(c.g, c.b)), least = min(c.r, min(c.g, c.b));
+  return smoothstep(0.85, 0.97, facing.y) * (1.0 - smoothstep(0.1, 0.2, most)) * (1.0 - smoothstep(0.015, 0.05, most - least));
+}
+/** How far a point is from the nearest edge between the cells of a scatter of points, one to a square: the lines an old road cracks along. */
+float c3dDetailCells(vec2 p) {
+  vec2 cell = floor(p), within = fract(p);
+  float first = 8.0, second = 8.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 other = vec2(float(i), float(j)), at = other + vec2(c3dDetailHash(cell + other), c3dDetailHash(cell + other + 19.0)) - within;
+    float d = dot(at, at);
+    if (d < first) { second = first; first = d; } else if (d < second) second = d;
+  }
+  return sqrt(second) - sqrt(first);
+}
 /** How green a colour is: 1 for a leaf or a blade of grass, 0 for bark, a wall or a road. */
 float c3dDetailLeaf(vec3 c) { return smoothstep(0.02, 0.12, c.g - max(c.r * 1.06, c.b * 1.15)); }
 /** Where a point is on its own surface, flat: across and up a wall, or along the ground. */
@@ -138,6 +158,21 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // Rain runs down a wall and leaves it streaked.
           float streak = smoothstep(0.55, 0.95, c3dDetailNoise(vec2(flat2.x * 2.3, flat2.y * 0.22 + 5.0))) * wall * (1.0 - smoothstep(0.03, 0.2, pixel));
           vec3 plain = diffuseColor.rgb * (1.0 + worn) * (1.0 - 0.13 * streak);
+          // A road: stones paler than the tar that holds them, laid at different times so no two stretches are one
+          // grey, polished where tyres run, and cracked where it has been left.
+          c3dDetailTar = c3dDetailRoad(diffuseColor.rgb, c3dDetailFacing);
+          if (c3dDetailTar > 0.0) {
+            float near = 1.0 - smoothstep(0.008, 0.04, pixel);
+            float stone = c3dDetailHash(floor(flat2 * 70.0)) * 0.6 + c3dDetailHash(floor(flat2 * 31.0) + 9.0) * 0.4;
+            float laid = c3dDetailNoise(flat2 * 0.11 + 31.0), age = smoothstep(0.35, 0.65, laid);
+            c3dDetailWorn = smoothstep(0.3, 0.8, c3dDetailNoise(flat2 * 0.21 + 3.0) * 0.65 + c3dDetailNoise(flat2 * 0.8) * 0.35);
+            // Cracks run from one weak place to the next, a step or two apart, and gather where the road is old.
+            vec2 bent = flat2 + (vec2(c3dDetailNoise(flat2 * 1.7), c3dDetailNoise(flat2 * 1.7 + 8.0)) - 0.5) * 0.5;
+            float crack = (1.0 - smoothstep(0.0, 0.016 + pixel * 0.6, c3dDetailCells(bent * 0.62))) * smoothstep(0.5, 0.8, c3dDetailNoise(flat2 * 0.13 + 60.0)) * (1.0 - smoothstep(0.08, 0.4, pixel));
+            vec3 road = diffuseColor.rgb * mix(0.78, 1.45, age) * (1.0 + (stone * stone * 1.5 - 0.3) * near) * (1.0 + 0.22 * mottle) * (1.0 + 0.12 * c3dDetailWorn);
+            road *= 1.0 - 0.6 * crack;
+            plain = mix(plain, road, c3dDetailTar);
+          }
           // A leaf: dark in its clumps and light at their edges, lighter on top than underneath, and never one green.
           float clump = c3dDetailNoise(c3dDetailAt.xz * 1.9 + c3dDetailAt.y * 0.8) * 0.6 + c3dDetailNoise(c3dDetailAt.xy * 6.3 + c3dDetailAt.z * 2.1) * 0.4;
           vec3 leafy = diffuseColor.rgb * (0.62 + 0.76 * clump) * (0.84 + 0.3 * max(c3dDetailFacing.y, 0.0));
@@ -170,8 +205,12 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           float through = pow(max(dot(-view, sun), 0.0), 2.0) * c3dDetailLeaf(diffuseColor.rgb);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.0, 0.45) * c3dDetailSunColor * through * 0.3;
         }`;
+    // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
+    const roughness = glass || paint ? '' : /* glsl */`
+        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);

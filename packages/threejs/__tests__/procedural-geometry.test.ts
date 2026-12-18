@@ -606,11 +606,20 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   off();
   expect(car.clearcoat).toBe(0);
   const plain = new MeshPhysicalMaterial(), shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
-    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' });
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' });
   const remove = surfaceDetail(plain), with_ = shader();
   plain.onBeforeCompile(with_ as never, undefined as never);
   expect(with_.fragmentShader).toMatch(/c3dDetailLeaf/);
   expect(with_.vertexShader).toMatch(/c3dDetailSway/);
+  // A road is known by its colour, is given its stones, its cracks and its wear, and takes a sheen where it is worn.
+  expect(with_.fragmentShader).toMatch(/c3dDetailTar = c3dDetailRoad\(diffuseColor\.rgb, c3dDetailFacing\)/);
+  expect(with_.fragmentShader).toMatch(/c3dDetailCells/);
+  expect(with_.fragmentShader).toMatch(/#include <roughnessmap_fragment>\s+roughnessFactor = mix\(roughnessFactor, min\(roughnessFactor, 0\.6\), c3dDetailTar/);
+  // Paint is not a road: its roughness is left to its clear coat.
+  const painted = shader();
+  surfaceDetail(car, { surface: 'paint' });
+  car.onBeforeCompile(painted as never, undefined as never);
+  expect(painted.fragmentShader).not.toMatch(/roughnessFactor = mix/);
   remove();
   const without = shader();
   plain.onBeforeCompile(without as never, undefined as never);
