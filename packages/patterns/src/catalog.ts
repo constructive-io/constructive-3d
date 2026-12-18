@@ -377,10 +377,33 @@ the sky as sharply as the kind says.
 | \`level\` | 0 | How high its surface lies. |
 | \`calm\` | 1 | Multiplies the height of every wave: 0 is flat, 2 is rough. |
 | \`wind\` | 0 | Turns the waves and the flow by so many degrees. |
-| \`cuts\` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave shorter than two of the squares it is cut into is not built (it would come out as blotches): on a wide water only the long waves are, and the rest is left to the ripples a renderer draws. |
+| \`cuts\` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | \`seed\`, \`resolution\`, \`params\`, \`colors\` | | As for a pattern. A kind's colours are \`deep\` and \`shallow\`. |
 
 The waves run with the node's \`time\` input. The edge of the water stays at its level, to meet a bank.
+
+### How the water is worked out
+
+Water waves add. The surface is the sum of trains of waves, each of one length, and on deep water a train whose
+crests are L apart runs at the speed sqrt(g L / 2 pi): long waves outrun short ones, which is why a sea never looks
+the same twice (the linear theory of waves; Tessendorf, *Simulating Ocean Water*, 2001). Each train here is
+trochoidal: the water is drawn toward the crest as well as lifted, so crests are narrow and troughs wide (Gerstner).
+
+A train is not one height from edge to edge. Real waves come in groups, and a group travels at half the speed of the
+waves in it, so waves are born at the back of a group, run through it and die at its front. A kind's \`groups\`
+(0 to 1) says how much its waves do this. It is what keeps crests from running in ruled lines.
+
+The long waves are built into the surface. What is too short to build is drawn by the renderer as ripples, and they
+are the same thing at a smaller size: packets of ripples that bear a little off the wind, most of them near it and
+the short ones straying furthest (\`spread\`: 0 is all one way, 1 from every side), each there in about half of
+all places and absent between, so that which ripples cross differs from place to place. Gusts ruffle the water in
+patches and leave it slick between. Nothing is laid over the water in tiles, so nothing in it repeats.
+
+What is too small for a pixel is not drawn, or it would flicker as the eye moves. Its effect on the light is kept, as
+roughness: the slopes of a sea are spread about the mean in a bell curve (Cox and Munk, 1954), and many slopes too
+small to see are a rougher mirror (Bruneton, Neyret and Holzschuch, *Real-time Realistic Ocean Lighting*, 2010).
+That is why far water is a soft band of the sky's colour and the sun's road on it is long and unbroken.
+
 
 `;
   for (const water of catalog.waters) {

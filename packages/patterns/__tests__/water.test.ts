@@ -80,19 +80,45 @@ test('c3d::water gives a surface of its size at its level, cut to follow the wav
   expect(reach(made({ kind: 'sea', width: 400, depth: 400, calm: 2 }))).toBeGreaterThan(reach(made({ kind: 'sea', width: 400, depth: 400 })) * 1.5);
 });
 
+test('waves come in groups: higher in some places than others, and the groups travel at half the waves\' speed', () => {
+  const wave = [{ length: 10, height: 0.5, toward: 90, steep: 0 }], speed = Math.sqrt(9.81 * 10 / (2 * Math.PI));
+  // The highest the water gets within one wave of a place.
+  const crest = (x: number, z: number, time: number, groups: number) => Math.max(...Array.from({ length: 41 }, (_, i) => waveAt(wave, x + i * 0.25, z, time, 1, 0, groups).position[1]));
+  // With no groups every crest is the wave's height; with them crests differ from place to place, by up to 0.8 of it.
+  const plain = Array.from({ length: 30 }, (_, i) => crest(i * 37, i * 53, 0, 0)), grouped = Array.from({ length: 30 }, (_, i) => crest(i * 37, i * 53, 0, 1));
+  expect(Math.max(...plain) - Math.min(...plain)).toBeLessThan(0.01);
+  expect(Math.max(...grouped) - Math.min(...grouped)).toBeGreaterThan(0.25);
+  expect(Math.max(...grouped)).toBeLessThanOrEqual(0.5 * 1.8 + 1e-9);
+  expect(Math.min(...grouped)).toBeGreaterThanOrEqual(0.5 * 0.2 - 0.02);
+  // A group is where it was, half a wave's travel on.
+  for (const x of [3, 120, 777]) expect(Math.abs(crest(x + speed * 0.5 * 8, 40, 8, 1) - crest(x, 40, 0, 1))).toBeLessThan(0.09);
+  // And not where it would be had it kept up with the waves.
+  expect([3, 120, 777].some(x => Math.abs(crest(x + speed * 8, 40, 8, 1) - crest(x, 40, 0, 1)) > 0.09)).toBe(true);
+  // The node says which way its ripples run and how widely they spread, for a renderer.
+  const sea = made({ kind: 'sea', wind: 30 }) as Surface & { toward: number; spread: number };
+  expect([sea.toward, sea.spread]).toEqual([120, 0.45]);
+  expect((made({ kind: 'harbour' }) as Surface & { spread: number }).spread).toBe(1);
+});
+
 test('a wave too short for the squares the water is cut into is not built, and a longer one is', () => {
   const spread = (surface: Surface) => Math.max(...heights(surface)) - Math.min(...heights(surface));
-  // A harbour's waves are 2 to 7.5 long. Cut into squares of 0.6 they are all there; in squares of 37 none is, and
+  type Built = Surface & { swell: number; square: number; slope: number; unbuilt: number };
+  // A harbour's waves are 2 to 7.5 long. Cut into squares of 0.3 they are all there; in squares of 37 none is, and
   // the water is level (a renderer's ripples are what is seen at that size).
-  expect(spread(made({ kind: 'harbour', width: 40, depth: 40, cuts: 64 }))).toBeGreaterThan(0.2);
-  const wide = made({ kind: 'harbour', width: 6000, depth: 6000, cuts: 160 }) as Surface & { swell: number };
-  expect(spread(wide)).toBe(0);
-  expect(wide.swell).toBe(0);
-  // The open sea's long swell (46 and 27) is built in squares of 8, and its short waves are left out: lower than
-  // the whole sea, but not level.
-  const whole = spread(made({ kind: 'sea', width: 200, depth: 200, cuts: 200 })), far = spread(made({ kind: 'sea', width: 1600, depth: 1600, cuts: 200 }));
-  expect(far).toBeGreaterThan(0.8);
-  expect(far).toBeLessThan(whole);
+  const near = made({ kind: 'harbour', width: 40, depth: 40, cuts: 128 }) as Built;
+  expect(spread(near)).toBeGreaterThan(0.2);
+  expect([near.square, near.unbuilt]).toEqual([0.3125, 0]);
+  const wide = made({ kind: 'harbour', width: 6000, depth: 6000, cuts: 160 }) as Built;
+  expect([spread(wide), wide.swell, wide.slope, wide.square]).toEqual([0, 0, 0, 37.5]);
+  // What was not built is told to the renderer as how steep it was: all of it here, which is what the near water has as built.
+  expect(wide.unbuilt).toBeCloseTo(near.slope, 6);
+  // The open sea's long swell (46 and 27) is built in squares of 5; its shorter waves are left out.
+  const whole = made({ kind: 'sea', width: 200, depth: 200, cuts: 200 }) as Built, far = made({ kind: 'sea', width: 1000, depth: 1000, cuts: 200 }) as Built;
+  expect(spread(far)).toBeGreaterThan(0.8);
+  // `swell` is the height of all that was built: 1.63 for the whole sea, 1.22 for the two long swells.
+  expect(whole.swell).toBeCloseTo(1.63, 6);
+  expect(far.swell).toBeCloseTo(1.22, 6);
+  expect(far.slope ** 2 + far.unbuilt ** 2).toBeCloseTo(whole.slope ** 2, 5);
 });
 
 test('the water moves with time: its waves run and its ripples slide, on the one image', () => {
