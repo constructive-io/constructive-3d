@@ -8,6 +8,7 @@ import {
 
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
+import { surfaceDetail } from './surface-detail.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -111,6 +112,28 @@ function imageTexture(image: { width: number; height: number; pixels: number[]; 
   return texture;
 }
 
+const details = new WeakMap<Material, Map<string, Material>>();
+/**
+ * A part that says `detail: 'fine'` is drawn with the detail of a real surface (`surfaceDetail`), as its `surface`
+ * where it names one (`glass`, `paint`; `soft` is left alone). It is drawn with a material of its own, made from the
+ * object's the first time, since the parts of one object can be of different surfaces: the paint of a car and the
+ * road it stands on. Water has its own treatment.
+ */
+function detailed<T extends Material>(material: T, part: unknown): T {
+  const { detail, surface, water } = (part ?? {}) as Record<string, unknown>;
+  if (detail !== 'fine' || water === true || surface === 'soft') return material;
+  const kind = surface === 'glass' || surface === 'paint' ? surface : 'fine';
+  let made = details.get(material);
+  if (!made) details.set(material, made = new Map());
+  let own = made.get(kind);
+  if (!own) {
+    own = material.clone();
+    surfaceDetail(own, kind === 'fine' ? {} : { surface: kind });
+    made.set(kind, own);
+  }
+  return own as T;
+}
+
 /**
  * A mesh can carry an image made by the scene itself (`{ width, height, pixels }`, RGBA bytes): its colours, and where
  * it is see-through. The image multiplies the mesh's colours; both faces are drawn. With it can come `normalImage`
@@ -118,7 +141,7 @@ function imageTexture(image: { width: number; height: number; pixels: number[]; 
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
   const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell } = (part ?? {}) as Record<string, unknown>;
-  if (!isImage(image)) return material;
+  if (!isImage(image)) return detailed(material, part);
   let made = imageMaterials.get(image);
   if (!made) imageMaterials.set(image, made = new WeakMap());
   let own = made.get(material);
@@ -143,7 +166,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
       ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }) });
     made.set(material, own);
   }
-  return own as T;
+  return detailed(own as T, part);
 }
 
 const skyVertex = /* glsl */`

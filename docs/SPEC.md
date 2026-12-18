@@ -2590,6 +2590,20 @@ sends it the same way. The viewer mirrors the sky in the water; Cycles
 mirrors the scene. The water is opaque, and does not know the ground
 under it.
 
+#### Realism
+
+Every asset node takes `realism` (`plain`, the default, or `fine`). At `fine`
+each geometry the node gives carries `detail: "fine"`, on every part of it:
+the parts of a merge, what is repeated, each level of detail. A part can also
+say what it is made of with `surface`: `glass` (an output named `glass` is
+marked so), `paint` (vehicles) or `soft` (people: left as they are). A
+renderer may draw such a part with the detail of a real surface: weathering,
+grain, leaves that move and let light through, glass that mirrors, paint under
+a clear coat. It adds no geometry and should fade out with distance, so it is
+a level of detail. A renderer that does not know `detail` draws the part as it
+is. `realism` with any other word is an `invalid-realism` error. `clouds` and
+`water` do not take it.
+
 #### Kinds and definitions
 
 The nodes of the asset packages (streets, vehicles, people, buildings,

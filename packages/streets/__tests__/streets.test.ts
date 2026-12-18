@@ -545,7 +545,8 @@ test('rails: a lane with tracks or a cable in it, and a street runs the cars tha
   const cable = moving('cable');
   expect(cable.length).toBeGreaterThan(4);
   expect(cable.every(one => one.long > 8 && Math.abs(one.z) === 1.65 && one.way === Math.sign(one.z))).toBe(true);
-  expect(cable[0].geometry).toEqual(make('c3d::tram', { kind: 'cablecar' }).geometry);
+  // It is the tram itself, and says what it is made of, for a renderer that draws a fine surface.
+  expect(cable[0].geometry).toEqual({ ...make('c3d::tram', { kind: 'cablecar' }).geometry, surface: 'paint' });
   const mixed = moving('streetcar');
   expect(mixed.filter(one => Math.abs(one.z) === 1.65).every(one => one.long > 13.9)).toBe(true);
   expect(mixed.filter(one => Math.abs(one.z) === 4.95).every(one => one.long < 7.2)).toBe(true);

@@ -1,0 +1,158 @@
+/**
+ * What `realism fine` adds to a surface: detail too small to build, drawn by the material.
+ *
+ * An asset is shapes with a colour for each. Up close that reads as a model, because nothing real is one colour:
+ * a wall is weathered in patches and streaked where rain runs down it, paint and stone have a grain, and light
+ * catches that grain unevenly. Leaves are darker in their clumps and lighter on top, they move in the wind, and
+ * with the sun behind them they glow, because a leaf lets light through. Window glass is dark with the room behind
+ * it, mirrors the sky, and no two panes sit quite in one plane, so each mirrors a different piece of it.
+ *
+ * None of it is an image: it is worked out from where the surface is. And all of it fades out as the surface gets
+ * small on the screen, so a far house costs what a plain one does: it is a level of detail, not a second model.
+ *
+ * It is a patch on the scene's own material, so the surface is lit, shadowed and fogged as before.
+ */
+import { type Material, MeshPhysicalMaterial } from 'three';
+
+import { patchMaterialShader } from './material-shader.js';
+import { waterFrame } from './water-surface.js';
+
+export interface SurfaceDetail {
+  /** `glass`: window glass, dark, a mirror, each pane a little out of true. `paint`: the paint of a car, smooth under a clear coat. */
+  readonly surface?: 'glass' | 'paint';
+}
+
+const declarations = /* glsl */`
+uniform float c3dDetailTime;
+uniform vec3 c3dDetailSun;
+uniform vec3 c3dDetailSunColor;
+varying vec3 c3dDetailAt;
+varying vec3 c3dDetailFacing;
+float c3dDetailHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float c3dDetailNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(c3dDetailHash(i), c3dDetailHash(i + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(i + vec2(0.0, 1.0)), c3dDetailHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+/** How green a colour is: 1 for a leaf or a blade of grass, 0 for bark, a wall or a road. */
+float c3dDetailLeaf(vec3 c) { return smoothstep(0.02, 0.12, c.g - max(c.r * 1.06, c.b * 1.15)); }
+/** Where a point is on its own surface, flat: across and up a wall, or along the ground. */
+vec2 c3dDetailFlat(vec3 at, vec3 facing) {
+  vec3 a = abs(facing);
+  return a.y > 0.7 ? at.xz : (a.x > a.z ? at.zy : at.xy);
+}`;
+
+const vertex = /* glsl */`
+uniform float c3dDetailTime;
+varying vec3 c3dDetailAt;
+varying vec3 c3dDetailFacing;`;
+
+/** Gives `material` the detail of a real surface, in place. Returns what takes it off again; doing it twice is harmless. */
+export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): () => void {
+  const glass = detail.surface === 'glass', paint = detail.surface === 'paint';
+  if (glass && material instanceof MeshPhysicalMaterial) {
+    material.roughness = Math.min(material.roughness, 0.06);
+    material.metalness = 0;
+  }
+  const before = material instanceof MeshPhysicalMaterial ? { roughness: material.roughness, clearcoat: material.clearcoat, clearcoatRoughness: material.clearcoatRoughness } : undefined;
+  if (paint && material instanceof MeshPhysicalMaterial) {
+    // Paint under a clear coat: the coat mirrors, the colour under it does not.
+    material.clearcoat = 1;
+    material.clearcoatRoughness = 0.05;
+  }
+  material.userData.constructive3dDetail = detail.surface ?? 'fine';
+  const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
+    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + vertex)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_COLOR
+        {
+          // Leaves move: a slow lean with the wind and a quicker shiver, more the higher up the plant they are.
+          float c3dDetailGreen = smoothstep(0.02, 0.12, color.g - max(color.r * 1.06, color.b * 1.15));
+          float c3dDetailSway = c3dDetailGreen * min(max(position.y, 0.0), 12.0) * 0.012;
+          transformed.x += (sin(c3dDetailTime * 0.9 + position.z * 0.31) + 0.35 * sin(c3dDetailTime * 3.7 + position.x * 2.1 + position.y * 1.7)) * c3dDetailSway;
+          transformed.z += (cos(c3dDetailTime * 0.7 + position.x * 0.27) + 0.35 * sin(c3dDetailTime * 4.1 + position.z * 1.9)) * c3dDetailSway * 0.7;
+        }
+        #endif`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        {
+          vec4 c3dDetailWorld = vec4(transformed, 1.0);
+          vec3 c3dDetailNormal = objectNormal;
+          #ifdef USE_INSTANCING
+            c3dDetailWorld = instanceMatrix * c3dDetailWorld;
+            c3dDetailNormal = mat3(instanceMatrix) * c3dDetailNormal;
+          #endif
+          c3dDetailAt = (modelMatrix * c3dDetailWorld).xyz;
+          c3dDetailFacing = normalize(mat3(modelMatrix) * c3dDetailNormal);
+        }`);
+    const color = paint ? /* glsl */`
+        {
+          // Paint is one colour, but not quite even: a little deeper here and there, as a polished panel is.
+          diffuseColor.rgb *= 0.94 + 0.12 * c3dDetailNoise(c3dDetailAt.xz * 1.3 + c3dDetailAt.y);
+        }` : glass ? /* glsl */`
+        {
+          // Glass is as dark as the room behind it, and rooms differ: curtains drawn in one, a pale wall in another.
+          vec2 pane = floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) / vec2(1.15, 1.7));
+          float room = c3dDetailHash(pane + 3.0);
+          diffuseColor.rgb *= mix(0.12, 0.5, room * room);
+        }` : /* glsl */`
+        {
+          float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
+          vec2 flat2 = c3dDetailFlat(c3dDetailAt, c3dDetailFacing);
+          float leaf = c3dDetailLeaf(diffuseColor.rgb), wall = 1.0 - smoothstep(0.5, 0.8, abs(c3dDetailFacing.y));
+          // Weathering in patches a few steps across, a mottle a hand across and a grain finer than that. Each is
+          // left out once it is smaller than a pixel.
+          float patches = c3dDetailNoise(flat2 * 0.33 + 17.0) - 0.5, mottle = c3dDetailNoise(flat2 * 2.9) - 0.5, grain = c3dDetailNoise(flat2 * 23.0) - 0.5;
+          float worn = patches * mix(0.34, 0.2, wall) * (1.0 - smoothstep(0.5, 2.0, pixel)) + mottle * 0.12 * (1.0 - smoothstep(0.05, 0.25, pixel)) + grain * 0.1 * (1.0 - smoothstep(0.008, 0.035, pixel));
+          // Rain runs down a wall and leaves it streaked.
+          float streak = smoothstep(0.55, 0.95, c3dDetailNoise(vec2(flat2.x * 2.3, flat2.y * 0.22 + 5.0))) * wall * (1.0 - smoothstep(0.03, 0.2, pixel));
+          vec3 plain = diffuseColor.rgb * (1.0 + worn) * (1.0 - 0.13 * streak);
+          // A leaf: dark in its clumps and light at their edges, lighter on top than underneath, and never one green.
+          float clump = c3dDetailNoise(c3dDetailAt.xz * 1.9 + c3dDetailAt.y * 0.8) * 0.6 + c3dDetailNoise(c3dDetailAt.xy * 6.3 + c3dDetailAt.z * 2.1) * 0.4;
+          vec3 leafy = diffuseColor.rgb * (0.62 + 0.76 * clump) * (0.84 + 0.3 * max(c3dDetailFacing.y, 0.0));
+          leafy = mix(leafy, leafy * vec3(1.22, 1.08, 0.62), smoothstep(0.55, 0.95, c3dDetailNoise(c3dDetailAt.xz * 0.6 + 40.0)) * 0.5);
+          diffuseColor.rgb = mix(plain, leafy, leaf * (1.0 - smoothstep(0.3, 1.5, pixel)));
+        }`;
+    const normal = paint ? '' : glass ? /* glsl */`
+        {
+          // No two panes sit quite in one plane, so each mirrors a different piece of the sky.
+          vec2 pane = floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) / vec2(1.15, 1.7));
+          vec3 lean = vec3(c3dDetailHash(pane) - 0.5, c3dDetailHash(pane + 7.0) - 0.5, 0.0) * 0.05;
+          normal = normalize(normal + lean);
+        }` : /* glsl */`
+        {
+          // The grain as relief: light catches it unevenly.
+          float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
+          vec2 flat2 = c3dDetailFlat(c3dDetailAt, c3dDetailFacing);
+          float height = (c3dDetailNoise(flat2 * 23.0) * 0.6 + c3dDetailNoise(flat2 * 61.0) * 0.4) * (1.0 - smoothstep(0.006, 0.03, pixel));
+          vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
+          vec3 r1 = cross(dpdy, normal), r2 = cross(normal, dpdx);
+          float det = dot(dpdx, r1);
+          vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
+          normal = normalize(abs(det) * normal - slope * 0.012);
+        }`;
+    const emissive = glass || paint ? '' : /* glsl */`
+        {
+          // A leaf lets light through: with the sun behind it, it glows.
+          vec3 view = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+          vec3 sun = normalize((viewMatrix * vec4(c3dDetailSun, 0.0)).xyz);
+          float through = pow(max(dot(-view, sun), 0.0), 2.0) * c3dDetailLeaf(diffuseColor.rgb);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.0, 0.45) * c3dDetailSunColor * through * 0.3;
+        }`;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + declarations)
+      .replace('#include <color_fragment>', '#include <color_fragment>' + color)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
+    // Tyres, trim and dark glass have no clear coat: only what is painted a colour does.
+    if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        #ifdef USE_CLEARCOAT
+          material.clearcoat *= smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+        #endif`);
+  });
+  return () => {
+    remove();
+    if (before && material instanceof MeshPhysicalMaterial) Object.assign(material, before);
+    delete material.userData.constructive3dDetail;
+  };
+}

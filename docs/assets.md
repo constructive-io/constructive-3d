@@ -128,6 +128,27 @@ gives the places of its trees and its lamps for this.
 From far off, less is drawn: `far` on a street, a junction or a grid leaves out what is small, and `detail` on a
 row of houses draws them as panels or plain masses.
 
+## How real it looks: `realism`
+
+Every asset takes `realism`: `plain` (as it comes) or `fine`.
+
+    add /geo/row buildingRow
+    set realism fine
+
+`plain` is shapes with a colour each. `fine` lays the detail of real surfaces over them, drawn by the renderer and
+not built: walls weathered in patches and streaked where rain runs down them, a grain that catches the light,
+lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
+glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
+a clear coat. None of it is an image and none of it adds geometry. All of it fades out as the thing gets small on
+the screen, so it is a level of detail: a far house at `fine` costs what a plain one does.
+
+A street at `fine` knows its cars are paint and its people are not walls. Clouds and water have no `realism`: they
+are drawn in ways of their own already. It shows in the Constructive3D viewer and `render`; other renderers draw
+`fine` as `plain`.
+
+A package of your own gets it the same way (`tools.kit.withRealism`, or `realistic` for one node), and can say what
+a part is made of by giving its geometry a `surface`: `glass`, `paint`, or `soft` for cloth and skin.
+
 ## A package of your own
 
 A package is a list of parts, each written as data: its kinds, its choices, its colours, and one function that
