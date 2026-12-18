@@ -1,0 +1,404 @@
+/**
+ * Windows: the glass of a building, drawn with a room behind it.
+ *
+ * A window is not a dark rectangle. By day it is a mirror of the sky at a glancing angle and a view into a dim room
+ * head on, with curtains or a blind just behind the glass in full daylight. After dark it is the other way about: the
+ * room is the brightest thing in the street, and what shows is its lamp, its walls and the cloth across it.
+ *
+ * The room is not built. Each pane knows which window it belongs to (`windowRooms`), and for every pixel the line of
+ * sight is followed through the glass into a box behind it, to the wall, floor or ceiling it meets: interior mapping
+ * (van Dongen, *Interior Mapping*, CGI 2008). That place is lit as a room is: by its lamp, falling off with the
+ * square of the distance and with the angle it strikes at, plus what comes back off the other walls; and by day by
+ * the sky through the window, which is a patch of light of the window's size. Glass passes less and mirrors more
+ * the more it is seen aslant (Fresnel, by Schlick's approximation); the mirror is the material's own.
+ *
+ * Lights come on by themselves. Each room has an hour of dusk at which it is lit, and fewer are lit the later it
+ * gets; `lights` on a building says how many are lit in the evening.
+ *
+ * A window too small to see into is drawn as the one colour all of that comes to, so there is nothing to shimmer.
+ * Glass that is not marked `detail: 'fine'` is a flat pane, dark by day and lit at night: the cheap level of the same.
+ */
+import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+
+import { patchMaterialShader } from './material-shader.js';
+
+/** What every window reads each frame: the scene keeps it up to date. */
+export const windowFrame = {
+  /** How dark it is out, 0 (day) to 1 (night); how many of the evening's lights are still on at this hour; the time; unused. */
+  night: { value: new Vector4(0, 1, 0, 0) },
+  /** The light of the sky, which lights a room by day. */
+  sky: { value: new Vector3(0.6, 0.72, 0.95) },
+};
+
+/** How many of the lights of an evening are on at an hour of the clock: all of them until ten, few by two, some before dawn. */
+export function lightsAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24, between = (a: number, b: number, from: number, to: number) => from + (to - from) * Math.min(1, Math.max(0, (h - a) / (b - a)));
+  if (h >= 16 && h < 22) return 1;
+  if (h >= 22) return between(22, 24.5, 1, 0.3);
+  if (h < 0.5) return between(-2, 0.5, 1, 0.3);
+  if (h < 2) return between(0.5, 2, 0.3, 0.1);
+  if (h < 5) return 0.1;
+  if (h < 7) return between(5, 7, 0.1, 0.4);
+  return 0.4;
+}
+
+/**
+ * The hour of the clock where a scene is: by its time zone, or failing that by its longitude, fifteen degrees to the
+ * hour. With neither, or no time, it is taken to be evening.
+ */
+export function hourAt(world?: { readonly epochMs?: number; readonly timezone?: string; readonly origin?: { readonly lon: number } }): number {
+  if (world?.epochMs === undefined) return 20;
+  if (world.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: world.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(world.epochMs));
+      const part = (type: string): number => +(parts.find(one => one.type === type)?.value ?? 0);
+      return part('hour') % 24 + part('minute') / 60;
+    } catch { /* A zone this machine does not know: by the longitude. */ }
+  }
+  const hours = world.epochMs / 3600000 + (world.origin?.lon ?? 0) / 15;
+  return ((hours % 24) + 24) % 24;
+}
+
+/** How dark it is out for a sun so many degrees above the horizon: lights begin to come on with the sun still up, and all are on by the end of dusk. */
+export const darkAt = (elevation: number): number => Math.min(1, Math.max(0, (6 - elevation) / 12));
+
+/**
+ * Says of each pane of glass which window it is part of: `c3dRoom`, the middle of the window, and `c3dPane`, half its
+ * width and height. Triangles that share corners are a pane; panes in one plane with less than a hand's width of
+ * frame between them are a window, so the two sashes of a window, or its small panes, have one room behind them.
+ */
+export function windowRooms(geometry: BufferGeometry): void {
+  const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
+  if (!position || !normal || geometry.getAttribute('c3dRoom')) return;
+  const count = position.count, index = geometry.getIndex();
+  const corner = (i: number): number => (index ? index.getX(i) : i), triangles = (index ? index.count : count) / 3;
+  const parent = Int32Array.from({ length: count }, (_, i) => i);
+  const find = (i: number): number => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const join = (a: number, b: number): void => { const ra = find(a), rb = find(b); if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb); };
+  // Corners at one place that face one way are one corner.
+  const places = new Map<string, number>();
+  for (let i = 0; i < count; i++) {
+    const key = `${Math.round(position.getX(i) * 500)} ${Math.round(position.getY(i) * 500)} ${Math.round(position.getZ(i) * 500)} ${Math.round(normal.getX(i) * 8)} ${Math.round(normal.getY(i) * 8)} ${Math.round(normal.getZ(i) * 8)}`;
+    const first = places.get(key);
+    if (first === undefined) places.set(key, i);
+    else join(first, i);
+  }
+  for (let t = 0; t < triangles; t++) { join(corner(t * 3), corner(t * 3 + 1)); join(corner(t * 3), corner(t * 3 + 2)); }
+  // Each pane: which way it faces, and how far it reaches across, up and out, in a frame that stands upright.
+  type Pane = { way: [number, number, number]; across: [number, number, number]; up: [number, number, number]; low: [number, number, number]; high: [number, number, number]; root: number };
+  const panes = new Map<number, Pane>();
+  for (let i = 0; i < count; i++) {
+    const root = find(i);
+    let pane = panes.get(root);
+    if (!pane) {
+      const way: [number, number, number] = [normal.getX(root), normal.getY(root), normal.getZ(root)], long = Math.hypot(...way) || 1;
+      for (let k = 0; k < 3; k++) way[k] /= long;
+      // Across: level, along the wall. A pane that lies flat has no wall to be along, and takes x.
+      let across: [number, number, number] = [way[2], 0, -way[0]];
+      const wide = Math.hypot(...across);
+      across = wide > 0.05 ? [across[0] / wide, 0, across[2] / wide] : [1, 0, 0];
+      const up: [number, number, number] = [way[1] * across[2] - way[2] * across[1], way[2] * across[0] - way[0] * across[2], way[0] * across[1] - way[1] * across[0]];
+      panes.set(root, pane = { way, across, up, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], root });
+    }
+    const at = [position.getX(i), position.getY(i), position.getZ(i)];
+    const along = [pane.across, pane.up, pane.way].map(axis => axis[0] * at[0] + axis[1] * at[1] + axis[2] * at[2]);
+    for (let k = 0; k < 3; k++) { pane.low[k] = Math.min(pane.low[k], along[k]); pane.high[k] = Math.max(pane.high[k], along[k]); }
+  }
+  // Windows: panes facing one way, in one plane, close together. Found by squares of two metres in their own plane.
+  const gap = 0.22, square = 2, cells = new Map<string, Pane[]>(), window = new Map<number, number>();
+  for (const pane of panes.values()) window.set(pane.root, pane.root);
+  const whole = (root: number): number => { let at = root; while (window.get(at) !== at) at = window.get(at)!; window.set(root, at); return at; };
+  for (const pane of panes.values()) {
+    const facing = `${Math.round(pane.way[0] * 12)} ${Math.round(pane.way[1] * 12)} ${Math.round(pane.way[2] * 12)} ${Math.round(pane.low[2] / 0.3)}`;
+    for (let x = Math.floor((pane.low[0] - gap) / square); x <= Math.floor((pane.high[0] + gap) / square); x++) {
+      for (let y = Math.floor((pane.low[1] - gap) / square); y <= Math.floor((pane.high[1] + gap) / square); y++) {
+        const key = `${facing} ${x} ${y}`, others = cells.get(key);
+        if (!others) { cells.set(key, [pane]); continue; }
+        for (const other of others) {
+          const near = pane.way[0] * other.way[0] + pane.way[1] * other.way[1] + pane.way[2] * other.way[2] > 0.985 && Math.abs(pane.low[2] - other.low[2]) < 0.06
+            && pane.low[0] - other.high[0] < gap && other.low[0] - pane.high[0] < gap && pane.low[1] - other.high[1] < gap && other.low[1] - pane.high[1] < gap;
+          if (near) { const a = whole(pane.root), b = whole(other.root); if (a !== b) window.set(Math.max(a, b), Math.min(a, b)); }
+        }
+        others.push(pane);
+      }
+    }
+  }
+  // Each window: its middle and half its size, in the frame of its first pane.
+  const rooms = new Map<number, { frame: Pane; low: [number, number, number]; high: [number, number, number] }>();
+  for (const pane of panes.values()) {
+    const root = whole(pane.root);
+    let room = rooms.get(root);
+    if (!room) rooms.set(root, room = { frame: panes.get(root)!, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity] });
+    for (let k = 0; k < 3; k++) { room.low[k] = Math.min(room.low[k], pane.low[k]); room.high[k] = Math.max(room.high[k], pane.high[k]); }
+  }
+  const middle = new Float32Array(count * 3), half = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const room = rooms.get(whole(find(i)))!, { across, up, way } = room.frame;
+    const mid = [0, 1, 2].map(k => (room.low[k] + room.high[k]) / 2);
+    for (let k = 0; k < 3; k++) middle[i * 3 + k] = across[k] * mid[0] + up[k] * mid[1] + way[k] * mid[2];
+    half[i * 2] = (room.high[0] - room.low[0]) / 2;
+    half[i * 2 + 1] = (room.high[1] - room.low[1]) / 2;
+  }
+  geometry.setAttribute('c3dRoom', new Float32BufferAttribute(middle, 3));
+  geometry.setAttribute('c3dPane', new Float32BufferAttribute(half, 2));
+}
+
+const vertex = /* glsl */`
+  attribute vec3 c3dRoom;
+  attribute vec2 c3dPane;
+  varying vec3 c3dWinAt;
+  varying vec3 c3dWinMid;
+  varying vec3 c3dWinFace;
+  varying vec2 c3dWinHalf;`;
+
+const project = /* glsl */`
+  {
+    vec4 c3dWinPlace = vec4(transformed, 1.0), c3dWinMiddle = vec4(c3dRoom, 1.0);
+    vec3 c3dWinWay = objectNormal;
+    #ifdef USE_INSTANCING
+      c3dWinPlace = instanceMatrix * c3dWinPlace;
+      c3dWinMiddle = instanceMatrix * c3dWinMiddle;
+      c3dWinWay = mat3(instanceMatrix) * c3dWinWay;
+    #endif
+    c3dWinAt = (modelMatrix * c3dWinPlace).xyz;
+    c3dWinMid = (modelMatrix * c3dWinMiddle).xyz;
+    c3dWinFace = normalize(mat3(modelMatrix) * c3dWinWay);
+    c3dWinHalf = c3dPane;
+  }`;
+
+const declarations = /* glsl */`
+  uniform vec4 c3dWindowNight;
+  uniform vec3 c3dWindowSky;
+  uniform float c3dWindowLights;
+  varying vec3 c3dWinAt;
+  varying vec3 c3dWinMid;
+  varying vec3 c3dWinFace;
+  varying vec2 c3dWinHalf;
+  vec3 c3dWinGlow = vec3(0.0);
+  float c3dWinHash(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+  // The paint of a room: whites and creams mostly, now and then a colour.
+  vec3 c3dWinWall(float h) {
+    if (h < 0.3) return vec3(0.82, 0.8, 0.74);
+    if (h < 0.5) return vec3(0.8, 0.72, 0.58);
+    if (h < 0.62) return vec3(0.62, 0.7, 0.66);
+    if (h < 0.74) return vec3(0.6, 0.67, 0.76);
+    if (h < 0.86) return vec3(0.76, 0.58, 0.46);
+    if (h < 0.94) return vec3(0.7, 0.66, 0.5);
+    return vec3(0.52, 0.3, 0.26);
+  }
+  // Cloth at a window: white and cream mostly.
+  vec3 c3dWinCloth(float h) {
+    if (h < 0.34) return vec3(0.88, 0.86, 0.8);
+    if (h < 0.54) return vec3(0.8, 0.72, 0.58);
+    if (h < 0.66) return vec3(0.62, 0.42, 0.36);
+    if (h < 0.78) return vec3(0.42, 0.52, 0.46);
+    if (h < 0.9) return vec3(0.34, 0.4, 0.56);
+    return vec3(0.7, 0.56, 0.3);
+  }
+  // A lamp: mostly the warm light of a bulb, some whiter, a few the cold white of a tube, and here and there a screen.
+  vec3 c3dWinLamp(float h) {
+    if (h < 0.5) return vec3(1.0, 0.63, 0.3);
+    if (h < 0.78) return vec3(1.0, 0.76, 0.48);
+    if (h < 0.9) return vec3(0.82, 0.9, 1.0);
+    return vec3(0.42, 0.58, 1.0);
+  }`;
+
+const flat = /* glsl */`
+  {
+    // A flat pane: dark by day, and after dark the colour of the lamp behind it, a little brighter toward its top.
+    vec3 key = floor(c3dWinMid * 3.0 + 0.5);
+    float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0);
+    float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x) * step(0.001, c3dWinHalf.x);
+    float rise = clamp((c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05), -1.0, 1.0);
+    c3dWinGlow = lit * c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * (1.05 + 0.25 * rise);
+    diffuseColor.rgb *= 1.0 - 0.8 * lit;
+  }`;
+
+const room = /* glsl */`
+  {
+    vec3 c3dN = normalize(c3dWinFace);
+    vec3 c3dEye = isOrthographic ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : normalize(cameraPosition - c3dWinAt);
+    if (dot(c3dN, c3dEye) < 0.0) c3dN = -c3dN;
+    vec3 key = floor(c3dWinMid * 3.0 + 0.5);
+    float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0), h5 = c3dWinHash(key + 101.0), h6 = c3dWinHash(key + 139.0);
+    float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x);
+    vec3 lamp = c3dWinLamp(h3);
+    // A screen is dimmer than a lamp, and never still.
+    float screen = step(0.9, h3);
+    float power = mix(0.62 + 0.5 * h4, 0.3 + 0.12 * sin(c3dWindowNight.z * 7.0 + h1 * 40.0) * sin(c3dWindowNight.z * 2.3 + h2 * 9.0), screen);
+    vec3 wall = c3dWinWall(h5);
+    float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
+    // How much of the room can be made out: none of it once the window is a few pixels across.
+    float seen = 1.0 - smoothstep(0.1, 0.4, pixel / max(min(c3dWinHalf.x, c3dWinHalf.y), 0.05));
+    // What a room comes to, taken all together.
+    float opening = 4.0 * c3dWinHalf.x * c3dWinHalf.y;
+    vec3 mean = wall * (lit * lamp * power * 0.4 + c3dWindowSky * opening * 0.02);
+    float through = 0.9;
+    vec3 inside = mean;
+    float cover = 0.0, sheer = 0.0, pleat = 1.0;
+    vec3 cloth = c3dWinCloth(h6);
+    if (abs(c3dN.y) < 0.7 && c3dWinHalf.x > 0.0) {
+      // The window's own frame: across it, up it, and into the room.
+      vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), c3dN)), up = cross(c3dN, across);
+      vec3 from = c3dWinAt - c3dWinMid;
+      vec3 o = vec3(dot(from, across), dot(from, up), 0.0);
+      vec3 d = vec3(-dot(c3dEye, across), -dot(c3dEye, up), max(dot(c3dEye, c3dN), 0.03));
+      // Glass passes less the more it is seen aslant.
+      through = (1.0 - (0.04 + 0.96 * pow(1.0 - d.z, 5.0))) * 0.92;
+      // The room: wider than its window, which is not in the middle of its wall; a sill's height of wall under the
+      // window, unless the glass comes down to the floor as a door's or a shop's does.
+      float tall = step(1.05, c3dWinHalf.y);
+      float low = -c3dWinHalf.y - mix(0.5 + 0.4 * h4, 0.06, tall), high = max(c3dWinHalf.y + 0.25, low + 2.5 + 0.5 * h2);
+      float wide = max(c3dWinHalf.x * 2.0 + 1.4, 3.0 + 2.4 * h3), slide = (h4 - 0.5) * (wide - c3dWinHalf.x * 2.0 - 0.5);
+      float left = slide - wide * 0.5, right = slide + wide * 0.5, deep = 3.0 + 2.6 * h2;
+      float tx = ((d.x > 0.0 ? right : left) - o.x) / (abs(d.x) > 1e-4 ? d.x : 1e-4);
+      float ty = ((d.y > 0.0 ? high : low) - o.y) / (abs(d.y) > 1e-4 ? d.y : 1e-4);
+      float tz = deep / d.z, far = min(tz, min(tx, ty));
+      vec3 q = o + d * far, facing, tone;
+      float skirt = 1.0 - step(low + 0.11, q.y);
+      if (far == tz) {
+        // The far wall: a door, a picture, a cupboard.
+        facing = vec3(0.0, 0.0, -1.0);
+        tone = wall;
+        float doorAt = left + wide * (0.18 + 0.64 * h6);
+        float door = step(abs(q.x - doorAt), 0.41) * step(q.y, low + 2.03);
+        float panel = step(abs(q.x - doorAt), 0.33) * step(low + 0.2, q.y) * step(q.y, low + 1.93) * step(0.06, abs(q.y - low - 1.0));
+        vec2 hung = vec2(left + wide * fract(h6 + 0.42 + 0.2 * h1), low + 1.55 + 0.2 * h5), size = vec2(0.26 + 0.24 * h1, 0.2 + 0.2 * h2);
+        vec2 off = abs(q.xy - hung);
+        float frame = step(off.x, size.x + 0.035) * step(off.y, size.y + 0.035), canvas = step(off.x, size.x) * step(off.y, size.y);
+        float chestAt = left + wide * fract(h6 + 0.74), chest = step(abs(q.x - chestAt), 0.5 + 0.3 * h2) * step(q.y, low + 0.75 + 0.5 * h1);
+        tone = mix(tone, vec3(0.9), skirt);
+        tone = mix(tone, mix(vec3(0.34, 0.24, 0.16), vec3(0.2, 0.2, 0.22), step(0.5, h2)), chest * (1.0 - door));
+        tone = mix(tone, vec3(0.16, 0.12, 0.1), frame * (1.0 - door));
+        // A picture: two quiet colours, the lower the darker, as land under a sky is.
+        vec3 paint = (0.42 + 0.16 * cos(6.2832 * (h1 * 3.0 + vec3(0.0, 0.33, 0.67)))) * mix(0.62, 1.12, step(hung.y - size.y * (0.5 - h2), q.y));
+        tone = mix(tone, paint, canvas * (1.0 - door));
+        tone = mix(tone, mix(vec3(0.86), vec3(0.42, 0.28, 0.18), step(0.55, h5)) * (0.86 + 0.14 * panel), door);
+      } else if (far == tx) {
+        facing = vec3(-sign(d.x), 0.0, 0.0);
+        tone = mix(wall * 0.97, vec3(0.9), skirt);
+        // Shelves on one of the side walls, with what is kept on them.
+        float shelves = step(0.55, fract(h1 * 7.0 + step(0.0, d.x) * 0.5)) * step(abs(q.z - deep * 0.6), 0.7) * step(low + 0.3, q.y) * step(q.y, low + 1.95);
+        float board = step(fract((q.y - low) / 0.36), 0.12);
+        vec3 kept = 0.3 + 0.1 * cos(6.2832 * (floor(q.z / 0.07) * 0.37 + floor((q.y - low) / 0.36) * 0.21 + vec3(0.0, 0.3, 0.6))) + 0.12 * fract(sin(floor(q.z / 0.07) * 91.7 + h1 * 40.0) * 43758.5453);
+        tone = mix(tone, mix(kept, vec3(0.3, 0.22, 0.15), board), shelves);
+      } else if (d.y > 0.0) {
+        facing = vec3(0.0, -1.0, 0.0);
+        tone = vec3(0.86, 0.85, 0.82);
+      } else {
+        // The floor: boards running away from the window, or a carpet.
+        facing = vec3(0.0, 1.0, 0.0);
+        float board = floor(q.x / 0.13);
+        vec3 wood = mix(vec3(0.42, 0.28, 0.16), vec3(0.56, 0.4, 0.25), fract(sin(board * 12.9898 + h1 * 78.0) * 43758.5453)) * (0.92 + 0.08 * step(0.06, fract(q.x / 0.13)));
+        float rug = step(abs(q.x - (left + right) * 0.5), wide * 0.3) * step(abs(q.z - deep * 0.55), deep * 0.28);
+        tone = mix(wood, mix(vec3(0.5, 0.46, 0.4), cloth * 0.8, rug), step(0.5, h5) * max(rug, step(0.8, h5)));
+      }
+      // The lamp: hung from the ceiling, or standing by a wall.
+      float standing = step(0.55, h5);
+      vec3 lampAt = vec3(left + wide * mix(0.35 + 0.3 * h6, 0.12 + 0.76 * step(0.5, h6), standing), mix(high - 0.5, low + 1.4, standing), deep * (0.38 + 0.3 * h1));
+      vec3 toLamp = lampAt - q;
+      float span = dot(toLamp, toLamp);
+      // Its light falls off with the square of the distance and with the angle it strikes at; the rest of the room's
+      // light has come off the other walls and is everywhere alike.
+      float direct = max(dot(facing, toLamp) * inversesqrt(span), 0.0) / max(span, 0.5);
+      float shone = lit * power * (direct * 1.15 + 0.17);
+      // By day the window is the lamp: a patch of sky of its own size.
+      float reach = dot(q, q);
+      float day = opening * (max(dot(facing, -q) * inversesqrt(max(reach, 1e-4)), 0.0) * q.z * inversesqrt(max(reach, 1e-4)) / (reach + opening) * 0.9 + 0.012);
+      inside = tone * (lamp * shone + c3dWindowSky * day);
+      // The lamp itself, where it is in sight: a shade, brightest in its middle.
+      float along = dot(lampAt - o, d);
+      float miss = length(lampAt - o - d * along);
+      if (along > 0.0 && along < far) inside = mix(inside, lamp * power * mix(2.6, 1.2, screen) * (1.0 - 0.5 * miss / 0.155), lit * (1.0 - smoothstep(0.13, 0.155, miss)) * (1.0 - screen));
+      // A screen is a bright rectangle low on a wall.
+      if (far == tz) {
+        vec2 off = abs(q.xy - vec2(left + wide * (0.3 + 0.4 * h4), low + 1.0));
+        inside = mix(inside, lamp * (1.4 + 0.9 * sin(c3dWindowNight.z * 5.0 + h1 * 30.0 + q.x * 3.0)), lit * screen * step(off.x, 0.55) * step(off.y, 0.32));
+      }
+      inside = mix(mean, inside, seen);
+      // Cloth, a hand's width behind the glass.
+      vec2 c = (o.xy + d.xy / d.z * 0.09) / max(c3dWinHalf, vec2(0.05));
+      float hung = h6 * 0.999 + lit * 0.12 * step(h6, 0.24);
+      // Folds: no two the same width, and none of them quite straight.
+      float run = c.x * c3dWinHalf.x * (30.0 + 20.0 * h2);
+      float folds = 0.87 + 0.09 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.04 * cos(run * 2.3 + h1 * 9.0);
+      float fine = 1.0 - smoothstep(0.012, 0.05, pixel);
+      if (hung < 0.24) {
+        // Nothing at the window.
+      } else if (hung < 0.56) {
+        // Curtains drawn back to each side and gathered at a tie.
+        // Widest at the tie, a third of the way up; closing toward the rail, and hanging straight below.
+        float above = max(c.y + 0.3, 0.0);
+        float gap = clamp(0.42 + 0.32 * h1 - 0.26 * above * above - 0.05 * min(c.y + 0.3, 0.0), 0.14, 0.92);
+        cover = smoothstep(gap - 0.03, gap + 0.03, abs(c.x));
+        pleat = mix(1.0, folds, fine);
+      } else if (hung < 0.7) {
+        // Curtains drawn.
+        cover = 1.0;
+        pleat = mix(1.0, folds, fine) * (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.04, abs(c.x - (h1 - 0.5) * 0.2))) * fine);
+      } else if (hung < 0.86) {
+        // A blind, pulled part of the way down: one sheet, or slats.
+        float down = 1.0 - 2.0 * (0.25 + 0.7 * h1);
+        cover = step(down, c.y);
+        cloth = mix(vec3(0.88, 0.86, 0.8), cloth, 0.3);
+        float slat = fract(c.y * c3dWinHalf.y / 0.05);
+        pleat = mix(1.0, mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 0.5, slat), fine), step(0.5, h2));
+      } else {
+        // Net: white, and half seen through.
+        cover = 1.0;
+        sheer = 1.0;
+        cloth = vec3(0.9, 0.9, 0.88);
+        pleat = mix(1.0, 0.86 + 0.14 * folds, fine);
+      }
+    }
+    float hides = cover * mix(1.0, 0.55, sheer);
+    // The cloth is lit from outside as anything in the street is; glass itself has no colour of its own.
+    diffuseColor.rgb = cloth * pleat * hides * through;
+    // The room, where it shows; and after dark its light coming through the cloth.
+    vec3 shows = lit * lamp * power * cloth * pleat * mix(0.34, 0.8, sheer);
+    c3dWinGlow = (inside * (1.0 - hides) + shows * hides) * through;
+  }`;
+
+const emissive = /* glsl */`
+  totalEmissiveRadiance += c3dWinGlow;`;
+
+export interface WindowGlass {
+  /** Whether the room is drawn. Without it the pane is flat: dark by day, lit at night. */
+  readonly fine?: boolean;
+  /** How many of the windows are lit in the evening, from 0 to 1. */
+  readonly lights?: number;
+}
+
+/** How many windows are lit in the evening where a building does not say. */
+export const windowLights = 0.62;
+
+/** Makes `material` window glass, in place. Returns what takes it off again; doing it twice is harmless. */
+export function windowGlass(material: Material, options: WindowGlass = {}): () => void {
+  const fine = options.fine === true, lights = { value: options.lights ?? windowLights };
+  const before = material instanceof MeshStandardMaterial ? { roughness: material.roughness, metalness: material.metalness } : undefined;
+  if (fine && material instanceof MeshStandardMaterial) {
+    // Glass is smooth and is not a metal: it mirrors a little head on and wholly at a glancing angle.
+    material.roughness = Math.min(material.roughness, 0.05);
+    material.metalness = 0;
+  }
+  material.userData.constructive3dDetail = fine ? 'window' : 'pane';
+  const remove = patchMaterialShader(material, 'constructive-3d-window-' + (fine ? 'fine' : 'plain'), shader => {
+    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + vertex)
+      .replace('#include <project_vertex>', '#include <project_vertex>' + project);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + declarations)
+      .replace('#include <color_fragment>', '#include <color_fragment>' + (fine ? room : flat))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
+  });
+  return () => {
+    remove();
+    if (fine && before && material instanceof MeshStandardMaterial) Object.assign(material, before);
+    delete material.userData.constructive3dDetail;
+  };
+}

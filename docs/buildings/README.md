@@ -528,7 +528,68 @@ outline can name its own `kind` and `seed`.
 A building is chosen by where its outline is and by `seed`, so it stays the same building when outlines are added
 or taken away. Its glass goes to `windowLighting` like any other.
 
+## Windows
+
+A building's glass is its `glass` output, drawn as an object of its own, and it is drawn as windows. Nothing is
+wired for it: after dark the lights come on by themselves.
+
+![Houses after dark: lamps, walls, curtains and blinds seen through their windows](../gallery/catalog/buildings/windows-night.jpg)
+
+![The same houses by day: the sky in the glass, curtains behind it, dim rooms beyond](../gallery/catalog/buildings/windows-day.jpg)
+
+    add /geo/row buildingRow
+    set realism fine
+    add geo
+    name row
+    connect /geo/row/geometry /obj/row/geometry
+    add geo
+    name glass
+    roughness 0.08
+    connect /geo/row/glass /obj/glass/geometry
+
+| Setting | As it comes | Meaning |
+| --- | --- | --- |
+| `realism` | `plain` | `plain`: each pane is flat, dark by day and the colour of a lamp where its window is lit. `fine`: there is a room behind each window. |
+| `lights` | 0.62 | How many of the windows are lit in the evening, from 0, none at any hour, to 1. |
+
+Every node with a `glass` output takes both: `building`, `buildingRow`, `cityBlocks`, `buildingGrammar`, and
+the parts.
+
+### How the windows are worked out
+
+A window is not a dark rectangle. By day it is a mirror of the sky seen aslant and a view into a dim room seen head
+on, with curtains just behind the glass in full daylight. After dark it is the other way about: the room is the
+brightest thing in the street.
+
+*The room is not built.* Panes in one plane with less than a hand's width of frame between them are one window, so
+the two sashes of a window have one room behind them. For each pixel the line of sight is followed through the
+glass into a box behind it, to whichever of its far wall, side walls, floor or ceiling it meets first (van Dongen,
+*Interior Mapping*, 2008). The room is wider than its window and the window is not in the middle of its wall, so
+moving past a house shows more of one side wall and then the other. Rooms differ: in size, in the paint of their
+walls, a door, a picture and a cupboard on the far wall, shelves on a side wall, boards or a carpet.
+
+*It is lit as a room is.* The lamp, hung from the ceiling or standing by a wall, lights each place by the square
+of its distance and by the angle its light strikes at, and the rest of the light has come off the other walls and
+is everywhere alike; so there is a pool of light near the lamp and the corners are dim. By day the window is the
+lamp: a patch of sky of the window's own size. Most lamps are the warm light of a bulb, some whiter, a few the
+cold white of a tube, and here and there a room is lit by a screen, which is never still.
+
+*Cloth.* A quarter of windows have nothing at them; the rest have curtains tied back, curtains drawn, a blind
+part of the way down, in one sheet or in slats, or net. Cloth is lit from outside like anything in the street,
+and after dark the room's light comes through it.
+
+*Glass.* It passes less and mirrors more the more it is seen aslant (Fresnel's law, by Schlick's approximation).
+
+*The hour.* Each room has its own moment of dusk, from a sun six degrees up to one six degrees down, so a street
+lights up a window at a time. All of an evening's lights are on until ten by the scene's own clock, three in ten
+by half past midnight, one in ten from two until five, and more again before dawn.
+
+*Far off.* A window a few pixels across is drawn as the one colour its room comes to, so there is nothing to
+shimmer, and that is all a `plain` window ever is.
+
 ## Lit windows
+
+`windowLighting` is for choosing by hand: which windows are lit does not then go by the hour.
 
 `windowLighting` takes glass, of a building, a row or any part that gives it, and gives it back as windows that are lit and
 windows that are dark. The lit ones come as `warm` and `cool` (and both together as `lit`), to draw with an

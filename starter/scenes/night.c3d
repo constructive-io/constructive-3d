@@ -5,10 +5,10 @@ include skies/fair.c3d
 view transform agx
 display none
 
-# The same main street after dark: its lanterns glow, a light is set at every lamp, and some of the windows
-# of the houses along it are lit.
-# Try: an earlier hour in `world datetime`, light intensity 120, set share 0.8 (more windows lit),
-# set cool 0.6 (more of them the white of a screen), another seed on /geo/lit.
+# The same main street after dark: its lanterns glow, a light is set at every lamp, and the windows of the
+# houses along it are lit, each with a room behind it.
+# Try: an earlier hour in `world datetime` (fewer windows are lit at dusk), light intensity 120,
+# set lights 0.9 on /geo/houses (more windows lit).
 
 s Cam0
 position -41 2.6 2.6
@@ -45,6 +45,7 @@ connect /geo/street/lamps /obj/lights/points
 
 # A row of houses stands along x, its fronts to +z. This one faces the street from its far side.
 add /geo/houses buildingRow
+set realism fine
 set count 14
 set seed 9
 add geo
@@ -53,23 +54,10 @@ position 0 0 -11.5
 roughness 0.85
 connect /geo/houses/geometry /obj/houses/geometry
 
-# windowLighting takes the glass of the row and gives it back as lit windows, warm and cool, and dark ones.
-add /geo/lit windowLighting
-set share 0.45
-connect /geo/houses/glass /geo/lit/glass
+# The windows light themselves after dark, each room at its own moment of dusk.
+# Try: set lights 0.9 on the node the glass comes from, or a later hour in world datetime.
 add geo
-name windows-warm
-position 0 0 -11.5
-emission 1.7 0.95 0.35 1
-connect /geo/lit/warm /obj/windows-warm/geometry
-add geo
-name windows-cool
-position 0 0 -11.5
-emission 0.6 0.9 1.5 1
-connect /geo/lit/cool /obj/windows-cool/geometry
-add geo
-name windows-dark
+name glass
 position 0 0 -11.5
 roughness 0.08
-metalness 0.35
-connect /geo/lit/dark /obj/windows-dark/geometry
+connect /geo/houses/glass /obj/glass/geometry
