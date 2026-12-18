@@ -135,6 +135,10 @@ Every asset takes `realism`: `plain` (as it comes) or `fine`.
     add /geo/row buildingRow
     set realism fine
 
+| `plain` | `fine` |
+|---|---|
+| ![The scene as it comes](gallery/readme/realism-plain.jpg) | ![The same scene at realism fine](gallery/readme/realism-fine.jpg) |
+
 `plain` is shapes with a colour each. `fine` lays the detail of real surfaces over them, drawn by the renderer and
 not built: walls weathered in patches and streaked where rain runs down them, a grain that catches the light,
 lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
