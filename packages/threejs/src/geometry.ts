@@ -10,7 +10,7 @@ import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/
 import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { surfaceDetail } from './surface-detail.js';
-import { windowGlass, windowRooms } from './window-glass.js';
+import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -147,15 +147,18 @@ function detailed<T extends Material>(material: T, part: unknown): T {
   const { detail, surface, water, lights } = (part ?? {}) as Record<string, unknown>;
   // The glass of a building is a window at either level: a room behind it at `fine`, a pane that is lit after dark without.
   const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined;
-  if (!window && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${detail === 'fine'} ${share ?? ''}` : surface === 'clear' ? 'glass' : surface === 'paint' ? surface : 'fine';
+  // The glass of a car is seen through at either level too.
+  const clear = surface === 'clear' && water !== true;
+  if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
+  const kind = window ? `window ${detail === 'fine'} ${share ?? ''}` : clear ? 'clear' : surface === 'paint' ? surface : 'fine';
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
   if (!own) {
     own = copied(material);
     if (window) windowGlass(own, { fine: detail === 'fine', ...(share !== undefined && { lights: share }) });
-    else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'glass' | 'paint' });
+    else if (clear) clearGlass(own);
+    else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'paint' });
     made.set(kind, own);
   }
   return own as T;
@@ -709,6 +712,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
             const one = meshes[level];
             if (!one) return void lod.addLevel(new Group(), step.distance);
             const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, one.material as Material, members.length));
+            mesh.castShadow = one.castShadow;
             members.forEach((i, n) => {
               matrix.fromArray(places, i);
               matrix.elements[12] -= middle[0];
@@ -740,6 +744,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         return;
       }
       const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, one.material as Material, matrices.length / 16));
+      mesh.castShadow = one.castShadow;
       const matrix = new Matrix4();
       for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, matrix.fromArray(matrices as number[], i * 16));
       mesh.instanceMatrix.needsUpdate = true;
@@ -867,6 +872,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         vertexColors ? withImage(materials.color(), value) : material));
         if (rounded(value)) roundNormals(mesh.geometry);
         if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
+        // Glass that is seen through lets the sun in: it casts no shadow on the seats behind it.
+        if ((value as Record<string, unknown>).surface === 'clear') mesh.castShadow = false;
         // Water takes the shadow of what stands over it, and casts none: its own waves would only blotch it.
         if ((value as Record<string, unknown>).water === true) mesh.castShadow = false;
         mesh.userData = { primitive, key, flags };

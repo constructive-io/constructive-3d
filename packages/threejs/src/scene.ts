@@ -319,7 +319,7 @@ export class Constructive3DThreeScene {
     // Windows are lit by the hour: how dark it is out, and how late.
     const sunUp = snapshot.world?.sun?.elevation;
     windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, 0);
-    if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b).multiplyScalar(3);
+    if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, above: this.world.skyAbove } }) };

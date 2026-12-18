@@ -142,7 +142,7 @@ const everywhere = (places: readonly number[][], matrices: readonly number[]): n
 const moved = (place: readonly number[], [x, y, z]: Vec3): Vec3 => [place[0] * x + place[8] * z + place[12], y + place[13], place[2] * x + place[10] * z + place[14]];
 
 export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0 };
-export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'] } as const;
+export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], glass: ['clear', 'tinted'] } as const;
 export const junctionNotes: Readonly<Record<string, string>> = {
   length: 'How long the street on each way in along x is. 0: the junction alone, for streets of the scene to meet at.',
   crossLength: 'How long the street on each way in along z is. -1: as long as `length`.',
@@ -179,7 +179,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const corner = number('corner', 0.3, 20), crosswalk = number('crosswalk', 1, 10), trees = number('trees', -1, 500), far = number('far', 0, 100000), seed = number('seed', -2147483648, 2147483647);
   const cars = number('cars', -1, 1), traffic = number('traffic', -1, 1), people = number('people', -1, 1), time = number('time', -1e7, 1e7);
   // A street that comes to a junction paints no crossing of its own, and stops where it is told to.
-  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
+  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
   const along = built(street, 2), over = built(cross, 2), walk = along.walk ?? over.walk ?? {};
   const paving = pavingKinds[typeof walk.paving === 'string' && Object.hasOwn(pavingKinds, walk.paving) ? walk.paving : 'slabs'];
   const tone = (from: Props, name: string, otherwise: string): Rgb => colorOf(from, name, otherwise, invalid);
@@ -240,8 +240,16 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
       // Each stretch of street has cars of its own: the same few cars, standing at other places.
       places.forEach((place, index) => {
         for (const [key, matrices] of one.fleet(index * 2 + (lies ? 1 : 2), time)) {
-          if (!fleet.has(key)) fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
-          for (let i = 0; i < matrices.length; i += 16) fleet.get(key)!.matrices.push(...after(place, matrices, i));
+          const glass = one.glass(key);
+          if (!fleet.has(key)) {
+            fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
+            if (glass) fleet.set(key + ' glass', { geometry: glass, tall: false, matrices: [] });
+          }
+          for (let i = 0; i < matrices.length; i += 16) {
+            const placed = after(place, matrices, i);
+            fleet.get(key)!.matrices.push(...placed);
+            if (glass) fleet.get(key + ' glass')!.matrices.push(...placed);
+          }
         }
       });
       for (const place of places) {

@@ -184,6 +184,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
     ...Object.entries(choices).map(([name, from]) => ({ name, value: '`' + from[0] + '`', note: `${said[name]} One of ${list(from)}.` })),
   ];
   const said = {
+    glass: 'The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside.',
     crossing: 'The crossings over each way in.', control: 'What stops traffic: a stop sign on each way in, or signals, green along x and red along z.',
     edges: 'Whether the streets run on past the outermost junctions, or stop at them.', fronts: 'Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x.', ground: 'Whether the ground of each block is drawn, level with the sidewalks.',
   };
@@ -289,6 +290,7 @@ The street runs along x with the middle of its road at z = 0.
 | \`furniture\` | | A list to stand along it in place of the kind's own. |
 | \`far\` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | \`cars\`, \`traffic\`, \`people\` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
+| \`glass\` | \`clear\` | The windows of its cars: \`clear\`, seen through, with the seats behind them and someone at the wheel of what drives; or \`tinted\`, dark, with nothing drawn inside. |
 | \`time\` | 0 | How many seconds have gone by. Those who walk have walked on, in step, and what drives has driven on, each along the street and round again from its other end. An expression drives it: \`expr /geo/street/time "$T"\`. The street itself is built once; only its people and cars are placed again at each frame. |
 | \`seed\` | 0 | Another shading of the paving, and other cars and people. |
 

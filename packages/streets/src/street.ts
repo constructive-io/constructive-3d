@@ -226,6 +226,8 @@ export interface BuiltStreet {
   fleet: (salt: number, time?: number) => Map<string, number[]>;
   /** The car of a name `fleet` gave, and the person: at `time`, in the step of its walk it has got to. */
   car: (key: string, time?: number) => Made;
+  /** The windows of the car of that name, where they are clear glass and so a mesh of their own, drawn where the car is. */
+  glass: (key: string) => Made | undefined;
   /**
    * What is strung along it (poles and their wires), for a street that is a way in to a junction: `lead` is how far
    * before its start the middle of the junction is, and `flip` stands what is on one side on the other.
@@ -417,7 +419,9 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     }
     if (!(parked > 0 || busy > 0)) return out;
     const { lanes, stalls, from: a, to: b } = ways ??= roadTraffic(road, node);
-    const put = (variant: readonly [string, number], x: number, z: number, way: number, gone = 0): void => {
+    // What drives has someone at the wheel, except what drives itself.
+    const driven = (variant: readonly [string, number]): readonly (string | number)[] => (variant[0] === 'robotaxi' || variant[0].includes(':') ? variant : [...variant, 'driven']);
+    const put = (variant: readonly (string | number)[], x: number, z: number, way: number, gone = 0): void => {
       const key = variant.join(' ');
       if (!out.has(key)) out.set(key, []);
       out.get(key)!.push(way, 0, 0, 0, 0, 1, 0, 0, 0, 0, way, 0, gone ? round(x + way * gone, a, b) : x, 0, z, 1);
@@ -429,7 +433,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       const rails = lane.type === 'drive' && (lane.kind === 'tracks' || lane.kind === 'cable'), bus = lane.type === 'bus' || rails, every = rails ? 70 : bus ? 40 : 16;
       if (!(lane.way && (lane.type === 'drive' || bus) && busy > 0)) return;
       for (let x = a + every / 2, i = 0; x < b - every / 2 + 1e-9; x += every, i++) {
-        if (chance(i, 94 + l, from) < busy * (bus ? 0.6 : 1)) put(rails ? [lane.kind === 'cable' ? 'tram:cablecar' : 'tram:streetcar', -1] : bus ? ['bus', -1] : movingCars[Math.floor(chance(i, 95 + l, from) * movingCars.length)], x + (chance(i, 96 + l, from) - 0.5) * (every - (rails ? 24 : bus ? 13 : 6)), (lane.z0 + lane.z1) / 2, lane.way, (rails ? speeds.tram : bus ? speeds.bus : speeds.car) * time);
+        if (chance(i, 94 + l, from) < busy * (bus ? 0.6 : 1)) put(rails ? [lane.kind === 'cable' ? 'tram:cablecar' : 'tram:streetcar', -1] : bus ? ['bus', -1, 'driven'] : driven(movingCars[Math.floor(chance(i, 95 + l, from) * movingCars.length)]), x + (chance(i, 96 + l, from) - 0.5) * (every - (rails ? 24 : bus ? 13 : 6)), (lane.z0 + lane.z1) / 2, lane.way, (rails ? speeds.tram : bus ? speeds.bus : speeds.car) * time);
       }
     });
     return out;
@@ -445,13 +449,24 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   // At `realism fine` what is round on a car is rounder.
   const fine = props.realism === 'fine' ? { realism: 'fine' } : {};
   const of = (geometry: unknown, surface: string): Made => Object.freeze({ ...(geometry as object), surface }) as unknown as Made;
+  // Cars have glass that is seen through, their seats behind it, unless the street says `glass tinted`.
+  const panes = props.glass ?? 'clear';
+  if (panes !== 'clear' && panes !== 'tinted') return fail('invalid-street', `${node}: glass must be one of clear, tinted`);
+  const windows = new Map<string, Made>();
   const carOf = (key: string, time: number): Made => {
     const [name, paint, pose] = key.split(' ');
     if (name.startsWith('person:')) return of(part('c3d::person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry, 'soft');
     if (name.startsWith('tram:')) return of(part('c3d::tram').make({ kind: name.slice(5) }, node).geometry, 'paint');
     if (name.startsWith('moto:')) return of(part('c3d::motorcycle').make({ kind: name.slice(5), ...fine }, node).geometry, 'paint');
-    return of(part('c3d::car').make({ kind: name, ...fine, ...(+paint >= 0 && { color: carPaints[+paint] }) }, node).geometry, 'paint');
+    // Who is aboard is the same each time for the same car: its driver, and sometimes one more.
+    let sum = 0;
+    for (const letter of key) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
+    const built = part('c3d::car').make({ kind: name, ...fine, ...(+paint >= 0 && { color: carPaints[+paint] }), ...(panes === 'clear' && { glass: 'clear' }),
+      ...(pose === 'driven' && { people: sum % 3 ? 1 : 2, seed: sum % 1000 }) }, node) as { geometry: Made; glass?: Made };
+    if (panes === 'clear' && built.glass && (built.glass as unknown as { positions: number[] }).positions.length) windows.set(key, of(built.glass, 'clear'));
+    return of(built.geometry, 'paint');
   };
+  const glass = (key: string): Made | undefined => { car(key); return windows.get(key); };
   // A street of a junction has what is strung along it from the junction too, which knows which way each street lies.
   const strings = (flip: boolean, lead: number): Strung[] => strung.flatMap(one => one(flip, lead));
   if (once) {
@@ -461,7 +476,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       lamps.points.push(...one.lights);
     }
   }
-  return { ground: made(all), standing, lanterns, trees: places, lamps, road, ...(walked && { walk }), width, far, fleet, car, strings };
+  return { ground: made(all), standing, lanterns, trees: places, lamps, road, ...(walked && { walk }), width, far, fleet, car, glass, strings };
 }
 
 /**
@@ -473,7 +488,9 @@ export function streetOf(props: Props, node: string, kinds: StreetKinds = street
   const time = props.time ?? 0;
   if (typeof time !== 'number' || !Number.isFinite(time)) return fail('invalid-street', `${node}: time must be a number of seconds`);
   // Its cars and its people, where they are at `time`.
-  const standing = [...built.standing, ...[...built.fleet(0, time)].map(([key, matrices]) => ({ geometry: built.car(key, time), matrices, tall: false }))];
+  const fleet = [...built.fleet(0, time)];
+  const standing = [...built.standing, ...fleet.map(([key, matrices]) => ({ geometry: built.car(key, time), matrices, tall: false })),
+    ...fleet.flatMap(([key, matrices]) => { const glass = built.glass(key); return glass ? [{ geometry: glass, matrices, tall: false }] : []; })];
   const drawn = (which: readonly Drawn[]): unknown[] => which.map(({ geometry, matrices }) => ({ kind: 'instances', matrices, geometry }));
   const full = { kind: 'merge', geometries: [ground, ...drawn(standing)] };
   return {
