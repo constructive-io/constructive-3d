@@ -400,6 +400,11 @@ export interface TubeOptions {
    */
   readonly buttresses?: readonly { readonly angle: number; readonly weight: number }[];
   /**
+   * How much wider a stem is where it leaves the one it grew from, as a share of its width: the collar of wood a
+   * tree lays down round the foot of every branch. It is gone within a few widths. Left out or 0, none.
+   */
+  readonly collar?: number;
+  /**
    * For bark drawn as an image: how much bark one image is across, in the units the stems are measured in. A stem
    * that is more than that round carries the image twice round, or three times, so that a ridge of bark is as wide
    * on the trunk as on a bough. Left out or 0, every stem carries the image once round, whatever its width.
@@ -433,7 +438,7 @@ export function tubeColors(props: Readonly<Record<string, unknown>>, node: strin
 }
 
 export function tubeMesh(paths: unknown, options: TubeOptions, node: string): PlantMesh {
-  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [], span = 0, damp = 0, resolution = 128 } = options;
+  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [], span = 0, damp = 0, resolution = 128, collar = 0 } = options;
   // A buttress is as wide as there is room for between it and the next.
   const narrow = math.max(2, buttresses.length * buttresses.length * 0.55);
   // Drawn as an image, bark costs no triangles: the stem stays a plain tube and the image carries the cracks.
@@ -445,6 +450,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   if (!Number.isInteger(sides) || sides < 3 || sides > 64) return invalid('sides must be a whole number from 3 to 64');
   if (!((options.bark ?? 0) >= 0 && (options.bark ?? 0) <= 1) || !(ridges >= 0) || !(flare >= 0)) return invalid('bark is from 0 to 1; ridges and flare cannot be negative');
   if (detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
+  if (!(collar >= 0 && collar <= 1)) return invalid('collar is from 0 to 1');
   if (!(span >= 0) || !(damp >= 0) || !Number.isInteger(resolution) || resolution < 16 || resolution > 512) return invalid('span and damp cannot be negative; resolution is a whole number from 16 to 512');
   if (!barkPatterns.includes(pattern)) return invalid('pattern must be one of ' + barkPatterns.join(', '));
   const tall = 2;
@@ -455,6 +461,14 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   let thickest = 0;
   for (const curve of curves) for (const r of curve.radii ?? [1]) thickest = math.max(thickest, r);
   const full = sides;
+  // What is at every point of every curve, and how thick: a stem that leaves another starts at one of its points,
+  // and its collar is never wider than the wood it leaves.
+  const joints = new Map<string, [number, number][]>(), joint = (p: Vec3): string => p.map(part => math.round(part * 1e4)).join(' ');
+  if (collar) curves.forEach((curve, which) => curve.vertices.forEach((p, i) => {
+    const key = joint(p);
+    if (!joints.has(key)) joints.set(key, []);
+    joints.get(key)!.push([which, (curve.radii?.[i] ?? 1) * radius]);
+  }));
   curves.forEach((curve, which) => {
     let widest = 0;
     for (const r of curve.radii ?? [1]) widest = math.max(widest, r);
@@ -471,6 +485,10 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       sizes.push((curve.radii?.[i] ?? 1) * radius);
     });
     if (centers.length < 2) return;
+    // Its collar: as asked, and no wider than nine tenths of the stem it leaves. A limb as thick as its trunk has none.
+    let left = 0;
+    for (const [other, r] of joints.get(joint(curve.vertices[0])) ?? []) if (other !== which) left = math.max(left, r);
+    const collared = which > 0 && collar ? (left > 0 ? math.max(0, math.min(collar, 0.9 * left / sizes[0] - 1)) : collar) : 0;
     if (bark) {
       // Bark needs rings close enough together to show: long stretches of thick wood are cut into shorter ones.
       for (let k = centers.length - 2; k >= 0; k--) {
@@ -503,7 +521,8 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const v = cross(tangent, u);
       const thick = sizes[k] >= thin;
       const tone = color && (thick || !thinColor ? color : thinColor);
-      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : 0;
+      // The first stem spreads where it meets the ground; every other is wider where it leaves its parent.
+      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collared ? collared * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
       for (let j = 0; j <= sides; j++) {
         const a = 2 * math.PI * j / sides, c = math.cos(a), s = math.sin(a);
         const out: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
@@ -515,7 +534,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
         }
         // Where the trunk meets the ground it spreads: evenly, or as buttresses, each running down into a root.
         let wider = swell;
-        if (swell && buttresses.length) {
+        if (swell && which === 0 && buttresses.length) {
           const about = math.atan2(out[2], out[0]);
           let most = 0;
           for (const one of buttresses) most = math.max(most, one.weight * math.max(0, math.cos(about - one.angle)) ** narrow);
@@ -1040,6 +1059,7 @@ export function evaluatePlant(
     // Seen close (`realism fine`), bark is drawn: an image can hold cracks finer than any tube has sides for.
     detail: (stems.detail ?? detail ?? (props.realism === 'fine' && barked > 0 ? 'image' : 'mesh')) as string, seed: typeof seed === 'number' ? seed : 0,
     span: numberOf(stems.span ?? 0, names, 'stems.span', invalid), damp: numberOf(stems.damp ?? 0, names, 'stems.damp', invalid),
+    collar: numberOf(stems.collar ?? 0, names, 'stems.collar', invalid),
     ...(props.realism === 'fine' && { resolution: 512 }),
     ...(stems.pattern !== undefined && { pattern: stems.pattern as BarkPattern }),
   }, path + '/stems');

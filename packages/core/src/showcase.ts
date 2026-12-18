@@ -58,6 +58,12 @@ export interface ShowcaseOptions {
   readonly rest?: boolean;
   /** Turn each thing about the upright axis by so many degrees: for things made facing along the row. */
   readonly turn?: number;
+  /**
+   * The library the things are from, such as `@constructive-3d/plants`. The scene then says so in a `use` line of
+   * its own and names its nodes as a scene written by hand does, without the `c3d::`: it is a scene to read and to
+   * start from, and runs wherever the library is installed.
+   */
+  readonly library?: string;
   /** The time of day, as `HH:MM`: 10:30 as it comes. Near 13:00 the sun is overhead, for things that lie flat. */
   readonly at?: string;
 }
@@ -80,7 +86,7 @@ export function showcase(name: string, labels: readonly string[], things: readon
   const all: Bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   things.forEach((thing, i) => {
     const box = boxes[i], move = x - box[0], lift = options.rest ? 0.01 - box[1] : 0, place = `position ${+move.toFixed(3)} ${+lift.toFixed(3)} 0\n${turn ? `rotate ${turn} 0 1 0\n` : ''}`;
-    body += `\nadd /geo/a${i} ${thing.type}\n${settings(thing.props)}add geo\nname a${i}\n${place}roughness 0.85\nconnect /geo/a${i}/geometry /obj/a${i}/geometry\n`;
+    body += `\nadd /geo/a${i} ${options.library ? thing.type.replace(/^c3d::/, '') : thing.type}\n${settings(thing.props)}add geo\nname a${i}\n${place}roughness 0.85\nconnect /geo/a${i}/geometry /obj/a${i}/geometry\n`;
     if (thing.glass) body += `add geo\nname g${i}\n${place}roughness 0.08\nmetalness 0.35\nconnect /geo/a${i}/glass /obj/g${i}/geometry\n`;
     for (let axis = 0; axis < 3; axis++) {
       all[axis] = Math.min(all[axis], box[axis] + [move, lift, 0][axis]);
@@ -135,6 +141,6 @@ position ${+((all[0] + all[3]) / 2).toFixed(3)} -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 ${body}`;
-  return { scene, size };
+  return { scene: options.library ? `use ${options.library}\n\n${scene}` : scene, size };
 }
 

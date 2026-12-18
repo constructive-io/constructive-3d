@@ -1626,7 +1626,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `extrude` | `footprint` (object), `height` (1), `base` (0), `roof` (string) | `footprint` (object), `base` (override props) | `geometry` (object) |
 | `stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
 | `lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
-| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `span` (0), `damp` (0), `resolution` (128), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
+| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `span` (0), `damp` (0), `resolution` (128), `collar` (0), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
 | `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1); `spray` (0), `sprayLength` (2.2), `twigColor` | — | `geometry` (object) |
 | `flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
 | `fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
@@ -2081,7 +2081,9 @@ The scenes of a catalogue are written by `showcase()` of `@constructive-3d/core`
 given the things to show, it stands them in a row on the ground and
 sets a camera back so that the row just fills the picture, and gives the
 size to render the picture at (`constructive-3d render --size`). It can turn the
-things, rest them on the ground, and be taken from another side.
+things, rest them on the ground, and be taken from another side. Given
+the `library` the things are from, the scene says so in a `use` line and
+names its nodes without the `c3d::`, as a scene written by hand does.
 `measureGeometry()` gives the box round any geometry value and its
 triangles, as drawn and as stored.
 
@@ -2129,6 +2131,12 @@ carries the image once round whatever its width. `damp` is how high the
 wet of the ground stands in the wood: below it thick stems are darker,
 most at the ground, and greener on one side. Both are 0 unless set, and
 `damp` applies to bark cut into the mesh as well.
+
+`collar` (0 to 1) is how much wider a stem is where it leaves the one it
+grew from, as a share of its width: the collar of wood a tree lays down
+round the foot of every branch. It is gone within a few widths, and is
+never wider than nine tenths of the stem it leaves, so a limb as thick as
+its trunk has none. The first curve, which grew from nothing, has none.
 
 `pattern` is one of:
 
@@ -2286,7 +2294,7 @@ A definition is an object:
 | `params` | The numbers that can be set: `{"height": {"default": 6, "min": 0.5, "max": 40}}`, or just a number. |
 | `derive` | Numbers worked out from the parameters, in order: `{"leaf": "clamp(height*0.05, 0.03, 0.5)"}`. |
 | `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
-| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems, with `pattern`, `span` and `damp` as on `branchTube`; at `realism fine` bark is drawn as an image (512 across) unless `stems.detail` or the plant's `detail` says otherwise; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
+| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems, with `pattern`, `span`, `damp` and `collar` as on `branchTube`; at `realism fine` bark is drawn as an image (512 across) unless `stems.detail` or the plant's `detail` says otherwise; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
 | `leaves` | One entry per marked letter, holding `leaf`'s parameters. |
 | `fit` | `true` (the default) stretches the skeleton to stand `height` tall and `spread` wide when the definition has both parameters. |
 

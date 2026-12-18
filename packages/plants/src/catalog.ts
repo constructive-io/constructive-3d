@@ -157,6 +157,9 @@ const plantingSpecs: readonly { type: string; about: string; defaults: Readonly<
     },
   },
 ];
+/** The library these scenes say they use. */
+const library = '@constructive-3d/plants';
+
 /** The nodes of a sward: land with a path and a worn place on it, and the grass planted by what that land is. */
 const swardNodes = `add /geo/hills relief
 set width 30
@@ -179,7 +182,9 @@ add /geo/grass sward
 set height 0.09
 connect /geo/land/land /geo/grass/land
 `;
-const swardScene = `world origin 37.7749 -122.4194 10
+const swardScene = `use ${library}
+
+world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T16:30:00-07:00
 world sky on
@@ -209,7 +214,9 @@ const standNodes = `add /geo/trees stand
 set kind oak
 set points [[-13, 0, -2], [-3, 0, 3], [8, 0, -1], [19, 0, 4], [-9, 0, -19], [5, 0, -22], [17, 0, -17]]
 `;
-const standScene = `world origin 37.7749 -122.4194 10
+const standScene = `use ${library}
+
+world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T16:30:00-07:00
 world sky on
@@ -239,7 +246,9 @@ ${standNodes}add geo
 name trees
 connect /geo/trees/geometry /obj/trees/geometry
 `;
-const gardenScene = `world origin 37.7749 -122.4194 10
+const gardenScene = `use ${library}
+
+world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T15:30:00-07:00
 world sky on
@@ -313,7 +322,7 @@ function pictures(name: string, shown: readonly PlantShown[], type: string, eval
     const some = shown.slice(i, i + each), title = shown.length > each ? `${name}-${i / each + 1}` : name;
     const things = some.map(one => ({ type, props: one.props, outputs: { geometry: evaluate(type, { ...one.props }).geometry } as ContextValues }));
     const widest = Math.max(...things.map(thing => { const { box } = measureGeometry(thing.outputs.geometry); return Math.max(box[3] - box[0], options?.turn ? box[5] - box[2] : 0); }));
-    out.push({ name: title, shown: some, ...showcase(title, some.map(one => one.label), things, gap([widest]), options) });
+    out.push({ name: title, shown: some, ...showcase(title, some.map(one => one.label), things, gap([widest]), { ...options, library }) });
   }
   return out;
 }
@@ -446,7 +455,7 @@ A kind is a **definition**: the numbers that can be set, a skeleton of stems tha
 
 [The specification](../SPEC.md#plants) says what each part of a definition means. A program that reads scenes adds definitions by name, and they are then kinds like the ones above: \`plants(contexts, { kinds: { reed: { ... } } })\`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
 
-Two more nodes are what a plant is made with, for a plant put together by hand. \`branchTube\` wraps a tube round each curve of its \`paths\`, at \`radius\`, with \`sides\` sides; \`bark\` (0 to 1) cuts furrows that deep and \`ridges\` is how many run round the stem, in \`barkColor\`. With \`detail image\` the bark is drawn instead, as an image of its shade and one of how it stands, \`resolution\` pixels across: ridges of their own height and tone, cracks that gape along the stem, and each ridge split and flaking. \`span\` is how much bark one image is across, so that a ridge is as wide on a trunk as on a bough, and \`damp\` is how high the wet of the ground darkens the wood. \`plantStamp\` makes a node of \`type\` at every point: \`props\` are the settings every copy shares, \`bind\` takes a setting from each point, and \`orient\` is how each copy is turned.
+Two more nodes are what a plant is made with, for a plant put together by hand. \`branchTube\` wraps a tube round each curve of its \`paths\`, at \`radius\`, with \`sides\` sides; \`bark\` (0 to 1) cuts furrows that deep and \`ridges\` is how many run round the stem, in \`barkColor\`. With \`detail image\` the bark is drawn instead, as an image of its shade and one of how it stands, \`resolution\` pixels across: ridges of their own height and tone, cracks that gape along the stem, and each ridge split and flaking. \`span\` is how much bark one image is across, so that a ridge is as wide on a trunk as on a bough, and \`damp\` is how high the wet of the ground darkens the wood. \`collar\` widens every stem where it leaves the one it grew from. \`plantStamp\` makes a node of \`type\` at every point: \`props\` are the settings every copy shares, \`bind\` takes a setting from each point, and \`orient\` is how each copy is turned.
 
     add /geo/shoots lsystem
     set axiom "^(90)!(0.06)A(6)"

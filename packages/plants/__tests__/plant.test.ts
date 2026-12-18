@@ -578,6 +578,40 @@ test('a crown can be uneven and open, on a trunk that bends, and is then no ball
   expect(ends({ smooth: 0.8 })).toEqual(ends({}));
 });
 
+test('a stem is wider where it leaves the one it grew from', () => {
+  // A trunk, and a bough of a quarter its width that leaves it half way up.
+  const tube = (extra: string) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', extra,
+    'set paths [{"vertices": [[0, 0, 0], [0, 2, 0], [0, 4, 0]], "radii": [0.4, 0.4, 0.4]}, {"vertices": [[0, 2, 0], [0.6, 2.3, 0], [1.2, 2.6, 0], [3, 3.5, 0]], "radii": [0.1, 0.1, 0.1, 0.1]}]'].join('\n')).geometry as Mesh;
+  const plain = tube(''), collared = tube('set collar 0.5');
+  // How wide a ring is: its first corner's distance from the middle of the ring.
+  const wide = (mesh: Mesh, ring: number) => {
+    const at = (corner: number) => [0, 1, 2].map(c => mesh.positions[(ring * 9 + corner) * 3 + c]);
+    return Math.hypot(...at(0).map((v, c) => v - at(4)[c])) / 2;
+  };
+  // The trunk is three rings, the bough the four after them. The bough's foot is half as wide again, the next ring
+  // less so, and by its end it is the width it was. The trunk is as it was: it left nothing.
+  for (const ring of [0, 1, 2]) expect(wide(collared, ring)).toBeCloseTo(wide(plain, ring), 9);
+  expect(wide(plain, 3)).toBeCloseTo(0.1, 6);
+  expect(wide(collared, 3)).toBeCloseTo(0.15, 6);
+  expect(wide(collared, 4)).toBeGreaterThan(0.1 + 1e-4);
+  expect(wide(collared, 4)).toBeLessThan(wide(collared, 3) * 0.8);
+  expect(wide(collared, 6)).toBeCloseTo(0.1, 4);
+  // A collar is never wider than the wood it leaves: a limb nearly as thick as its trunk has little, and a fork none.
+  const fork = (r: number) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', 'set collar 0.5',
+    `set paths [{"vertices": [[0, 0, 0], [0, 2, 0], [0, 4, 0]], "radii": [0.4, 0.4, 0.4]}, {"vertices": [[0, 2, 0], [0.6, 2.3, 0], [3, 3.5, 0]], "radii": [${r}, ${r}, ${r}]}]`].join('\n')).geometry as Mesh;
+  expect(wide(fork(0.3), 3)).toBeCloseTo(0.36, 6);
+  expect(wide(fork(0.4), 3)).toBeCloseTo(0.4, 6);
+  expect(codes('add /geo/t branchTube\nset paths []\nset collar 1.5')).toEqual(['invalid-geometry']);
+  // A plant's stems take it as `stems.collar`.
+  const grow = (stems: object) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
+    fit: false, params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: { points: 200, trunk: 0.25 } },
+    stems: { exponent: 2.3, tip: 0.01, sides: 8, ...stems }, leaves: { L: { length: 0.2 } },
+  })}\nset seed 2`).stems as unknown as Mesh;
+  const bare = grow({}), given = grow({ collar: 0.5 });
+  expect(given.positions).toHaveLength(bare.positions.length);
+  expect(given.positions).not.toEqual(bare.positions);
+});
+
 test('a trunk can stand on buttresses, each running into a root that goes under the ground', () => {
   const grow = (stems: object, spread = 4) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
     fit: false, params: { height: 6, spread, thickness: 0.2 }, skeleton: { crown: { points: 200, trunk: 0.25 } },

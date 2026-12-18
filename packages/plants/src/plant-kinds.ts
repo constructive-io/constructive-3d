@@ -40,7 +40,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     derive: { leaf: 'clamp(height*0.05, 0.03, 0.6)' },
     skeleton: { crown: { shape: 'round', trunk: 0.22, points: 'age*350', step: 'height*0.022', lift: -0.05, uneven: 'uneven', open: 'open', bend: 'bend', smooth: 0.7 }, sag: 14 },
     stems: { radius: 1, exponent: 2.4, tip: 'thickness*0.035', sides: 18, color: '#9a8e7c', barkColor: '#574d42', bark: 0.3,
-      ridges: 12, flare: 0.75, roots: 6, rootReach: 7, span: 0.55, damp: 'thickness*1.1', thinColor: '#55602c', thin: 'thickness*0.07' },
+      ridges: 12, flare: 0.75, roots: 6, rootReach: 7, collar: 0.45, span: 0.55, damp: 'thickness*1.1', thinColor: '#55602c', thin: 'thickness*0.07' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.55', arch: 25, fold: 0.2, shape: 'ovate', segments: 3,
       color: '#2f6b2a', tipColor: '#4f8a34', veins: 5, vary: { length: 0.3, arch: 0.5, twist: 30, shade: 0.25 },
       // Seen close its leaves are a hand long, eleven to a spray, and there are more sprays to make up the cover.
