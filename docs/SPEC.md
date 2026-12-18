@@ -1633,7 +1633,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `plantStamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
 | `plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
 | `lawn`, `hedge`, `plantBed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `plantBed` also `points` |
-| `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
+| `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2417,14 +2417,18 @@ every machine, so every renderer draws the same surface.
 | `definition` | A pattern written in the scene, as below. It is used instead of `kind`. |
 | `params`, `colors` | Objects that change the pattern's numbers and colours by name. A number outside the range its pattern gives is brought to the nearest end. A name the pattern does not have is an error that lists those it has. |
 | `seed` (0) | A whole number: another of the same pattern. It is `@seed`, and is added to the seed of every noise. |
-| `resolution` (128) | The images are this many pixels each way: a whole number from 4 to 1024. |
+| `resolution` (128) | A tile of the image is this many pixels each way: a whole number from 4 to 1024. |
+| `tiles` (0) | How many tiles the image holds each way, no two alike: every noise in the pattern repeats over that many tiles and not over one, so a wide surface shows no repeat. 0 is as many as the surface is across, up to 8, and no more than keeps the image to 1024 pixels. 1 is the one tile, repeated. |
 | `size` | How far one tile of the image reaches, in scene units, in place of the pattern's own. |
 | `time` (0) | `@t`, for a pattern that changes. |
 | `width` (2), `depth` (2), `lie` (`flat`) | With nothing connected: the piece of surface the node makes, lying on the ground about the origin (`flat`) or standing on it facing +z (`upright`). |
 
 Its outputs are `image` (colours), `normal` (relief) and `roughness`,
 each `{ width, height, pixels, repeat: true }` with RGBA bytes row by row
-from the bottom, and `geometry`. A pattern with no `height` gives a level
+from the bottom, and `geometry`. An image's `pixels` are worked out when
+they are first read, and are not listed among what the image holds: a
+scene written out as text has each image's size and not its numbers, and
+a scene that is only checked makes no image at all. A pattern with no `height` gives a level
 `normal`, and one with no `roughness` a white one, each a single pixel.
 
 `geometry` is the geometry connected to the node's `geometry` input,

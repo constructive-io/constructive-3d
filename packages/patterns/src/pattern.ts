@@ -4,7 +4,7 @@ import { compileExpression, type ContextValues, fail, parseExpression, type Sour
  * A pattern: a few expressions over a place on a surface that give its colour there, and if wanted its height, its
  * roughness and how solid it is. The expressions are Constructive3D's own, with the functions for noise, cells and bricks.
  *
- * A place is `@u`, `@v` (0 to 1 across one tile) and `@x`, `@y` (the same in scene units: a tile is `@size`
+ * A place is `@u`, `@v` (0 to 1 across one tile, and on past 1 where an image holds several tiles) and `@x`, `@y` (the same in scene units: a tile is `@size`
  * across). `@t` is the time and `@seed` the seed, which is also added to the seed of every noise. Each of
  * `params` and each value named in `let` is read the same way, `@name`.
  */
@@ -42,11 +42,20 @@ export interface PatternDefinition {
   readonly alpha?: string;
 }
 
-/** An image: red, green, blue and alpha bytes, row by row from the bottom, that repeats in both directions. */
+/**
+ * An image: red, green, blue and alpha bytes, row by row from the bottom, that repeats in both directions. The pixels
+ * of an image a pattern made are worked out when first read, and are not written out with the image as text.
+ */
 export interface PatternImage { readonly width: number; readonly height: number; readonly pixels: readonly number[]; readonly repeat: true }
 export interface Baked { readonly image: PatternImage; readonly normal?: PatternImage; readonly roughness?: PatternImage; readonly size: number }
 export interface BakeOptions {
   readonly resolution?: number; readonly seed?: number; readonly time?: number; readonly size?: number;
+  /**
+   * How many tiles the image holds each way, 1 where left out. Every noise then repeats over that many tiles and not
+   * over one, so no two tiles of the image are alike: on a wide surface nothing is seen to repeat. The image is
+   * \`resolution\` pixels to a tile, and \`size\` times \`tiles\` across.
+   */
+  readonly tiles?: number;
   readonly params?: Readonly<Record<string, unknown>>; readonly colors?: Readonly<Record<string, unknown>>;
 }
 
@@ -60,8 +69,9 @@ export function bakePattern(definition: PatternDefinition, options: BakeOptions 
   const source: SourceLocation = { file: label, line: 1 };
   const invalid = (message: string): never => fail('invalid-pattern', `${label}: ${message}`);
   if (!isRecord(definition)) return invalid('a pattern is an object with a color');
-  const { resolution = 128, seed = 0, time = 0 } = options;
+  const { resolution = 128, seed = 0, time = 0, tiles = 1 } = options;
   if (!Number.isInteger(resolution) || resolution < 4 || resolution > 1024) return invalid('resolution must be a whole number from 4 to 1024');
+  if (!Number.isInteger(tiles) || tiles < 1 || tiles > 16 || resolution * tiles > 1024) return invalid('tiles must be a whole number from 1 to 16, and resolution times tiles at most 1024');
   if (!Number.isSafeInteger(seed)) return invalid('seed must be a whole number');
   if (!Number.isFinite(time)) return invalid('time must be a number');
   const size = options.size ?? definition.size ?? 1;
@@ -112,7 +122,7 @@ export function bakePattern(definition: PatternDefinition, options: BakeOptions 
     if (typeof text === 'number' && Number.isFinite(text)) return () => text;
     if (typeof text !== 'string') return invalid(`${what} must be an expression`);
     try {
-      return compileExpression(parseExpression(text, source, { attributes: true }), names, { seed, source });
+      return compileExpression(parseExpression(text, source, { attributes: true }), names, { seed, span: tiles, source });
     } catch (error) {
       return invalid(`${what}: ${(error as { message?: string }).message ?? error}`);
     }
@@ -174,42 +184,63 @@ export function bakePattern(definition: PatternDefinition, options: BakeOptions 
   const relief = definition.relief ?? 1;
   if (typeof relief !== 'number' || !Number.isFinite(relief)) return invalid('relief must be a number');
 
-  const n = resolution, pixels = new Array<number>(n * n * 4), out = [0, 0, 0];
-  const roughs = rough && new Array<number>(n * n * 4), heights = height && new Float64Array(n * n);
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      // A pixel is its middle.
-      at[0] = (i + 0.5) / n; at[1] = (j + 0.5) / n; at[2] = at[0] * size; at[3] = at[1] * size;
-      for (let k = 0; k < lets.length; k++) at[first + k] = lets[k](at);
-      color(out);
-      const p = (j * n + i) * 4, solid = alpha ? alpha(at) : 1;
-      if (!Number.isFinite(out[0] + out[1] + out[2] + solid)) return invalid(`no number at u ${at[0]}, v ${at[1]}: an expression divides by 0 or leaves what a function takes`);
-      pixels[p] = byte(out[0] / 255); pixels[p + 1] = byte(out[1] / 255); pixels[p + 2] = byte(out[2] / 255); pixels[p + 3] = byte(solid);
-      if (roughs && rough) {
-        const value = rough(at);
-        if (!Number.isFinite(value)) return invalid(`roughness is no number at u ${at[0]}, v ${at[1]}`);
-        roughs[p] = roughs[p + 1] = roughs[p + 2] = byte(value); roughs[p + 3] = 255;
-      }
-      if (heights && height) {
-        heights[j * n + i] = height(at);
-        if (!Number.isFinite(heights[j * n + i])) return invalid(`height is no number at u ${at[0]}, v ${at[1]}`);
-      }
-    }
-  }
-  let normal: number[] | undefined;
-  if (heights) {
-    // The slope at each pixel, from its neighbours either side, taking the image to repeat.
-    normal = new Array<number>(n * n * 4);
-    const step = size / n, h = (i: number, j: number) => heights[((j + n) % n) * n + (i + n) % n];
+  const n = resolution * tiles;
+  /** Works out every pixel. Done when a pixel is first asked for, and once: a scene that is only checked never does it. */
+  let done: { pixels: number[]; roughs?: number[]; normal?: number[] } | undefined;
+  const run = (): NonNullable<typeof done> => {
+    if (done) return done;
+    const pixels = new Array<number>(n * n * 4), out = [0, 0, 0];
+    const roughs = rough && new Array<number>(n * n * 4), heights = height && new Float64Array(n * n);
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
-        const dx = (h(i + 1, j) - h(i - 1, j)) / (2 * step) * relief, dy = (h(i, j + 1) - h(i, j - 1)) / (2 * step) * relief, length = Math.hypot(dx, dy, 1), p = (j * n + i) * 4;
-        normal[p] = byte(0.5 - dx / length / 2); normal[p + 1] = byte(0.5 - dy / length / 2); normal[p + 2] = byte(0.5 + 1 / length / 2); normal[p + 3] = 255;
+        // A pixel is its middle.
+        at[0] = (i + 0.5) / resolution; at[1] = (j + 0.5) / resolution; at[2] = at[0] * size; at[3] = at[1] * size;
+        for (let k = 0; k < lets.length; k++) at[first + k] = lets[k](at);
+        color(out);
+        const p = (j * n + i) * 4, solid = alpha ? alpha(at) : 1;
+        if (!Number.isFinite(out[0] + out[1] + out[2] + solid)) return invalid(`no number at u ${at[0]}, v ${at[1]}: an expression divides by 0 or leaves what a function takes`);
+        pixels[p] = byte(out[0] / 255); pixels[p + 1] = byte(out[1] / 255); pixels[p + 2] = byte(out[2] / 255); pixels[p + 3] = byte(solid);
+        if (roughs && rough) {
+          const value = rough(at);
+          if (!Number.isFinite(value)) return invalid(`roughness is no number at u ${at[0]}, v ${at[1]}`);
+          roughs[p] = roughs[p + 1] = roughs[p + 2] = byte(value); roughs[p + 3] = 255;
+        }
+        if (heights && height) {
+          heights[j * n + i] = height(at);
+          if (!Number.isFinite(heights[j * n + i])) return invalid(`height is no number at u ${at[0]}, v ${at[1]}`);
+        }
       }
     }
+    let normal: number[] | undefined;
+    if (heights) {
+      // The slope at each pixel, from its neighbours either side, taking the image to repeat.
+      normal = new Array<number>(n * n * 4);
+      const step = size / resolution, h = (i: number, j: number) => heights[((j + n) % n) * n + (i + n) % n];
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          const dx = (h(i + 1, j) - h(i - 1, j)) / (2 * step) * relief, dy = (h(i, j + 1) - h(i, j - 1)) / (2 * step) * relief, length = Math.hypot(dx, dy, 1), p = (j * n + i) * 4;
+          normal[p] = byte(0.5 - dx / length / 2); normal[p + 1] = byte(0.5 - dy / length / 2); normal[p + 2] = byte(0.5 + 1 / length / 2); normal[p + 3] = 255;
+        }
+      }
+    }
+    return done = { pixels: Object.freeze(pixels) as number[], ...(roughs && { roughs: Object.freeze(roughs) as number[] }), ...(normal && { normal: Object.freeze(normal) as number[] }) };
+  };
+  // A pattern that cannot be worked out is refused now, not when it is first drawn: it is tried at a few places, which
+  // finds an expression that is wrong everywhere. One wrong at a single pixel is found when the image is made.
+  for (const [u, v] of [[0.5, 0.5], [0.13, 0.71], [0.87, 0.29]]) {
+    at[0] = u * tiles; at[1] = v * tiles; at[2] = at[0] * size; at[3] = at[1] * size;
+    for (let k = 0; k < lets.length; k++) at[first + k] = lets[k](at);
+    const out = [0, 0, 0];
+    color(out);
+    if (!Number.isFinite(out[0] + out[1] + out[2] + (alpha ? alpha(at) : 1))) return invalid(`no number at u ${at[0]}, v ${at[1]}: an expression divides by 0 or leaves what a function takes`);
+    if (rough && !Number.isFinite(rough(at))) return invalid(`roughness is no number at u ${at[0]}, v ${at[1]}`);
+    if (height && !Number.isFinite(height(at))) return invalid(`height is no number at u ${at[0]}, v ${at[1]}`);
   }
-  const image = (bytes: number[]): PatternImage => ({ width: n, height: n, pixels: bytes, repeat: true });
-  return { image: image(pixels), ...(normal && { normal: image(normal) }), ...(roughs && { roughness: image(roughs) }), size };
+  // An image's pixels are not listed among what it holds: a scene written out as text has the image's size and not
+  // its millions of numbers, and whoever draws it asks for \`pixels\` and gets them.
+  const image = (bytes: () => number[]): PatternImage => Object.defineProperty({ width: n, height: n, repeat: true } as PatternImage, 'pixels', { get: bytes, enumerable: false });
+  // The size told is the whole image's, which is what a surface lays edge to edge.
+  return { image: image(() => run().pixels), ...(height && { normal: image(() => run().normal!) }), ...(rough && { roughness: image(() => run().roughs!) }), size: size * tiles };
 }
 
 export type PatternKinds = Readonly<Record<string, PatternDefinition>>;

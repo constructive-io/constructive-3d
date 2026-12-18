@@ -98,9 +98,9 @@ describe('toRenderScene', () => {
 
   it('sends the images a mesh carries, each once, and names them in its textures', () => {
     const text = camera + [
-      'add /geo/a surfacePattern', 'set kind brick', 'set resolution 8', 'add geo', 'name wall', 'roughness 0.8', 'connect /geo/a/geometry /obj/wall/geometry',
-      'add /geo/b surfacePattern', 'set kind brick', 'set resolution 8', 'set width 5', 'add geo', 'name floor', 'roughness 0.3', 'connect /geo/b/geometry /obj/floor/geometry',
-      'add /geo/c surfacePattern', 'set definition {"color": "#336699", "alpha": "step(0.5, @u)"}', 'set resolution 4', 'add geo', 'name leaf', 'roughness 0.3',
+      'add /geo/a surfacePattern', 'set kind brick', 'set resolution 8', 'set tiles 1', 'add geo', 'name wall', 'roughness 0.8', 'connect /geo/a/geometry /obj/wall/geometry',
+      'add /geo/b surfacePattern', 'set kind brick', 'set resolution 8', 'set tiles 1', 'set width 5', 'add geo', 'name floor', 'roughness 0.3', 'connect /geo/b/geometry /obj/floor/geometry',
+      'add /geo/c surfacePattern', 'set definition {"color": "#336699", "alpha": "step(0.5, @u)"}', 'set resolution 4', 'set tiles 1', 'add geo', 'name leaf', 'roughness 0.3',
       'connect /geo/c/geometry /obj/leaf/geometry',
       'add cube', 'name plain', 'texture builtin:brick',
     ].join('\n');
