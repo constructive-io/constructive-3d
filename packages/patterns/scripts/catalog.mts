@@ -26,7 +26,7 @@ writeFileSync(join(docs, 'README.md'), patternCatalogMarkdown(catalog));
 mkdirSync(join(docs, 'skies'), { recursive: true });
 for (const sky of catalog.skies) writeFileSync(join(docs, sky.file), sky.text);
 
-const pictures = [...catalog.pictures, catalog.changed, ...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
+const pictures = [...catalog.pictures, catalog.changed, ...catalog.clouds.map(cloud => cloud.picture), ...catalog.cloudsByDay, ...catalog.waters.map(water => water.picture), ...catalog.waterWinds.map(one => one.picture), ...catalog.skies.map(sky => sky.picture), ...catalog.skiesByDay];
 console.log(`docs/patterns/README.md: ${catalog.kinds.length} kinds, ${catalog.clouds.length} kinds of cloud, ${catalog.waters.length} kinds of water, ${catalog.skies.length} skies, ${pictures.length} pictures`);
 if (images) for (const picture of pictures) writeFileSync(join(images, picture.name + '.c3d'), picture.scene);
 else console.log('  gallery not found: pictures and scenes not written (set CONSTRUCTIVE3D_GALLERY)');

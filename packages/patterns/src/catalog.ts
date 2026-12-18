@@ -6,6 +6,7 @@ import type { PatternDefinition, PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
 import { skyFile, skyScene } from './skies.js';
 import { type SkyDefinition, type SkyKinds, skyKinds } from './sky-kinds.js';
+import { type SeaState, seaState } from './sea-state.js';
 import { type WaterKinds, waterKinds, type Wave } from './water-kinds.js';
 
 /**
@@ -47,6 +48,8 @@ export interface PatternCatalog {
     readonly name: string; readonly about: string; readonly waves: readonly Wave[]; readonly flow?: { readonly speed: number; readonly toward: number };
     readonly surface: CatalogPattern; readonly picture: PatternPicture;
   }[];
+  /** The sea under winds of several strengths: the wind, what it raises, and a picture. */
+  readonly waterWinds: readonly { readonly name: string; readonly speed: number; readonly sea: SeaState; readonly picture: PatternPicture }[];
   /** Every sky by name: what it is, what it sets, the file a scene includes it by, and a picture. */
   readonly skies: readonly { readonly name: string; readonly about: string; readonly sky: SkyDefinition; readonly file: string; readonly text: string; readonly picture: PatternPicture }[];
   /** A few skies at other times of day. */
@@ -222,6 +225,9 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     name, about: kind.about ?? '', waves: kind.waves ?? [], ...(kind.flow && { flow: kind.flow }), surface: described({ [name]: kind.surface })[0],
     picture: waterPicture('water-' + name, { label: name, props: { kind: name } }, waterViews[name] ?? 100),
   }));
+  const waterWinds = Object.hasOwn(waters, 'sea') ? ([['a light breeze', 3], ['a fresh breeze', 9], ['a gale', 18]] as const).map(([name, speed]) => ({
+    name, speed, sea: seaState(speed, 0, waters.sea.flow?.toward ?? 90), picture: waterPicture(`water-sea-wind-${speed}`, { label: `sea, ${name}`, props: { kind: 'sea', windSpeed: speed } }, 400),
+  })) : [];
   const clouds = described(skies).map(cloud => ({ ...cloud, height: cloudHeights[cloud.name] ?? 1500, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
   const cloudsByDay = [['dawn', '05:50'], ['noon', '13:00'], ['dusk', '20:25'], ['night', '23:00']].map(([label, when]) => skyPicture('clouds-at-' + label, { label: 'cumulus at ' + label, props: { kind: 'cumulus', coverage: 0.5 } }, when));
   const entries = described(kinds);
@@ -234,7 +240,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     { label: 'other colours', props: { kind: 'brick', colors: { dark: '#7d745f', brick: '#a39a80', light: '#c2b99c', mortar: '#5a564c' }, ...panel } },
     { label: 'all alike', props: { kind: 'brick', params: { vary: 0 }, colors: { mortar: '#e9e5da' }, ...panel } },
   ], evaluate);
-  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, skies: named, skiesByDay, functions };
+  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, skies: named, skiesByDay, functions };
 }
 
 /** A picture and, under it, what each thing in it is and the settings that make it. */
@@ -374,15 +380,30 @@ low. Billows push the skin out in one place and in at another, rounded with crea
 of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
 of Horizon Zero Dawn*, 2015).
 
+A heap is shaped by how far inside the cloud a place is, and that has to be smooth and round: it is the image
+blurred, by a true blur (a Gaussian) made once when the layer is, over a quarter of the layer's depth and over most
+of it. Read coarsely instead, an image is squares, and clouds shaped by squares have straight sides. A knob is drawn
+taller than it is broad, as rising air is: the skin of a cloud is pushed sideways far more easily than up, and knobs
+as low as they are broad are drawn out into shelves, one above another.
+
+*No two alike.* The image repeats, and looked along, toward the horizon, its repeats would stand in rows and a gap
+in it would be a lane of clear sky. Three things stop that. A place is read from the image a little way off, by an
+amount that wanders over two or three repeats. Over one stretch the image is read as it lies and over the next
+turned a third of a right angle. And a sky of heaps is not even: there is more cloud over one stretch of country
+than the next, by tens of kilometres, which is laid over all of it.
+
 *How much light reaches it.* The light has come through more cloud on its way from the sun, and is dimmer by Beer's
-law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun.
+law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun,
+in strides that differ from one place to the next: with the same strides everywhere each would leave the cloud at
+its own height, and the shade would come in terraces.
 Light scattered many times goes much further into a cloud than light scattered once, and the light of the whole sky
 soaks down with it, which is why the base of a thick cloud is grey and not black, and grey and not the sun's colour
 (Wrenninge, Kulla and Lundqvist, *Oz: The Great and Volumetric*, 2013). Drops throw light forward far more than
 back, so the thin edge of a cloud with the sun behind it is silver (Henyey and Greenstein's phase function).
 
 *How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
-would get through, the walk stops.
+would get through, the walk stops. Clear air is walked in long steps; where a step finds cloud it is taken back and
+the cloud is walked in steps a third as long, since the face of a cloud is where the length of a step would show.
 
 So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
 all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
@@ -418,6 +439,8 @@ the sky as sharply as the kind says.
 | \`level\` | 0 | How high its surface lies. |
 | \`calm\` | 1 | Multiplies the height of every wave: 0 is flat, 2 is rough. |
 | \`wind\` | 0 | Turns the waves and the flow by so many degrees. |
+| \`windSpeed\` | 0 | How hard the wind blows, in metres a second. Above 0 the kind's own waves are set aside for the sea that wind raises: its waves, how rough its ripples are and how much it breaks. 3 is a light breeze, 9 a fresh one, 18 a gale. |
+| \`fetch\` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
 | \`cuts\` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | \`seed\`, \`resolution\`, \`params\`, \`colors\` | | As for a pattern. A kind's colours are \`deep\` and \`shallow\`. |
 
@@ -451,6 +474,28 @@ That is why far water is a soft band of the sky's colour and the sun's road on i
     page += `### \`${water.name}\`\n\n![${water.name}](${images}/${water.picture.name}.jpg)\n\n${water.about}\n\n`
       + (water.waves.length ? '| Wave | Crest to crest | Height | Runs toward |\n| ---: | ---: | ---: | ---: |\n' + water.waves.map((wave, i) => `| ${i + 1} | ${wave.length} | ${wave.height} | ${wave.toward}° |\n`).join('') + '\n' : 'It has no waves.\n\n')
       + `Colours: ${water.surface.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.${water.flow ? ` Its ripples slide toward ${water.flow.toward}° at ${water.flow.speed} a second.` : ''}\n\n`;
+  }
+  if (catalog.waterWinds.length) {
+    page += `### The sea a wind raises
+
+With \`windSpeed\` the waves are not written out: they are the sea that a steady wind of that speed raises. How much
+energy the waves of each length carry is known from measurements at sea (Pierson and Moskowitz, 1964): a wind of U
+metres a second, blowing long and far enough, raises waves whose highest third average 0.21 U² / g from trough to
+crest, with the most energy in waves 7.2 U / g seconds apart. That spectrum is cut into bands and each band is one
+train of waves with the band's energy, the long ones running near the wind and the short ones well to either side.
+With a \`fetch\` the sea is young: shorter and steeper, its energy gathered about one length (JONSWAP; Hasselmann and
+others, 1973). Ripples roughen with the wind as Cox and Munk measured from the sun's glitter, and crests break as
+whitecaps were counted to (Monahan and O'Muircheartaigh, 1980): none in a light breeze, a few in a hundred of the
+surface in a gale.
+
+    add /geo/sea water
+    set kind sea
+    set windSpeed 9
+
+| Wind | Metres a second | Waves, trough to crest | Seconds apart | Crest to crest | Rough | Foam |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+${catalog.waterWinds.map(one => `| ${one.name} | ${one.speed} | ${one.sea.height} | ${one.sea.period} | ${one.sea.length} | ${one.sea.chop} | ${one.sea.foam} |\n`).join('')}
+${catalog.waterWinds.map(one => `![The sea in ${one.name}](${images}/${one.picture.name}.jpg)\n\n`).join('')}`;
   }
   page += `## Skies
 

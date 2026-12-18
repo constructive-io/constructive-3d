@@ -143,7 +143,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   // lots by squares of ground and shows each group at the level for its own distance.
   const output = (which: 'geometry' | 'glass'): ContextValue => {
     const mesh = (one: { variant: number; width: number; deep: number }, level: string): Mesh | null => {
-      const found = which === 'glass' && level === 'mass' ? undefined : build(one.variant, one.width, one.deep, level)[which] as unknown as Mesh | undefined;
+      const found = build(one.variant, one.width, one.deep, level)[which] as unknown as Mesh | undefined;
       return found?.indices?.length ? found : null;
     };
     return {

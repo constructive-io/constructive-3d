@@ -29,8 +29,9 @@ test('a row is a building on every lot, a few made and each drawn where it is gi
     expect(full).toBeGreaterThan(panels * 5);
     expect(mass).toBe(12);
   }
-  // Beyond `far` there is no glass.
-  expect(built.glass.geometries.every(one => one.levels![2].geometry === null && one.levels![0].geometry!.indices.length > 0)).toBe(true);
+  // Beyond `far` its glass is a sheet over each wall that says how far apart the windows are, for them to be drawn on.
+  expect(built.glass.geometries.every(one => (one.levels![2].geometry as unknown as { grid: number[] }).grid.length === 2 && (one.levels![0].geometry as unknown as { grid?: number[] }).grid === undefined
+    && one.levels![0].geometry!.indices.length > 0)).toBe(true);
   // Lots 8 wide, side by side along x about the origin, and no building is the same one as the one beside it.
   const stands = built.geometry.geometries.flatMap((one, which) => places(one).map(place => ({ x: place[12], z: place[14], which }))).sort((a, b) => a.x - b.x);
   expect(stands.map(each => +each.x.toFixed(6))).toEqual(Array.from({ length: 40 }, (_, i) => (i + 0.5 - 20) * 8));
@@ -54,7 +55,7 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
   // One level asked for: plain instances of that level.
   const panels = row({ detail: 'panels', kinds: ['edwardian'], variety: 3, count: 9 });
   expect(panels.geometry.geometries.map(one => [one.kind, one.levels, one.geometry!.indices.length < 1500])).toEqual(Array(3).fill(['instances', undefined, true]));
-  expect(row({ detail: 'mass', count: 3 }).glass.geometries).toEqual([]);
+  expect(row({ detail: 'mass', count: 3 }).glass.geometries.map(one => (one.geometry as unknown as { grid: number[] }).grid[0])).toEqual([3.4, 3.4, 3.4]);
   // Each building is a `building` of one of the kinds, as wide as its lot less the gap.
   const node = buildingNodeTypes().find(one => one.type === 'c3d::building')!;
   const alone = node.evaluate!({ path: '/geo/row', props: { kind: 'edwardian', seed: 1 * 131 + 1, width: 7.7, depth: 14, detail: 'panels', surfaces: 'mesh', instances: 'off', fronts: 'facing' }, inputs: {} } as never) as unknown as { geometry: Mesh };

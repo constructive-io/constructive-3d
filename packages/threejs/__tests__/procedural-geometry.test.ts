@@ -829,6 +829,15 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect([own.roughness, own.metalness]).toEqual([0.05, 0]);
   off();
   expect([own.roughness, own.metalness, own.userData.constructive3dDetail]).toEqual([0.4, 0.35, undefined]);
+  // A far wall says how far apart its windows are, and rows of them are drawn on it: a wall between them, lit or dark.
+  const wall = new MeshPhysicalMaterial({ roughness: 0.85 }), far = windowGlass(wall, { fine: true, grid: [3.4, 3.2] });
+  expect([wall.userData.constructive3dDetail, wall.roughness]).toEqual(['windows', 0.85]);
+  const drawn = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+  wall.onBeforeCompile(drawn as never, undefined as never);
+  expect((drawn.uniforms.c3dWindowGrid.value as { x: number; y: number }).y).toBe(3.2);
+  expect(drawn.fragmentShader).toContain('floor(2.0 * c3dWinHalf / c3dWindowGrid + 0.5)');
+  expect(drawn.fragmentShader).not.toContain('float tz = deep / d.z');
+  far();
 });
 
 test('the glass of a car is seen through: a tint that mirrors more the more it is seen aslant, and casts no shadow', () => {
