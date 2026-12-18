@@ -32,8 +32,19 @@ long on a short wall as on a long one.
     connect /geo/brick/geometry /obj/wall/geometry
 
 With nothing connected, the node gives a piece of surface `width` by `depth`, lying `flat` or standing
-`upright` (`lie`): a floor, a path, a panel. `resolution` is the size of the image (128; up to 1024), and
-`size` how far one tile of it reaches.
+`upright` (`lie`): a floor, a path, a panel. `resolution` is how many pixels a tile of the image is across
+(128), and `size` how far one tile reaches.
+
+### No repeats
+
+A pattern is written to repeat every tile, so that its image can be laid edge to edge. Laid over a quay or a wall
+many tiles wide, one tile repeated is seen at once: the same light stone, every two metres, in rows. So a surface
+wider than a tile is given an image of several tiles, no two alike: every noise in the pattern then repeats over
+all of them and not over one. `tiles` says how many each way; left at 0 it is as many as the surface is across, up
+to 8 (and no more than keeps the image to 1024 pixels). A kind can use the room: `stone` is weathered in patches
+wider than a tile, which only an image of several tiles shows.
+
+An image is worked out when it is first drawn. A scene that is only checked, or written out as text, makes none.
 
 ## Kinds
 
@@ -156,7 +167,7 @@ Colours: `dark` #6e3324, `brick` #99472f, `light` #b8674a, `mortar` #b9b2a4.
 
 ### `stone`
 
-Flagstones: irregular stones of several greys fitted together, with a dark joint between them.
+Flagstones: irregular stones of several greys fitted together, large and small, with a dark joint between them, and weathered lighter in some places than in others.
 
 A tile is 2 across. It gives its colours, its relief and its roughness.
 
@@ -164,6 +175,7 @@ A tile is 2 across. It gives its colours, its relief and its roughness.
 | --- | ---: | ---: | ---: | --- |
 | `stones` | 5 | 1 | 30 | How many stones a tile holds each way. |
 | `joint` | 0.06 | 0 | 0.3 | The width of a joint, as a share of a stone. |
+| `vary` | 0.75 | 0 | 1.5 | How much the stones differ in size: at 0 they are all much alike. |
 
 Colours: `dark` #6b665e, `stone` #8f8a80, `light` #aaa598, `joint` #4a463f.
 
@@ -182,6 +194,11 @@ Colours: `dark` #6b665e, `stone` #8f8a80, `light` #aaa598, `joint` #4a463f.
       "default": 0.06,
       "min": 0,
       "max": 0.3
+    },
+    "vary": {
+      "default": 0.75,
+      "min": 0,
+      "max": 1.5
     }
   },
   "colors": {
@@ -192,16 +209,19 @@ Colours: `dark` #6b665e, `stone` #8f8a80, `light` #aaa598, `joint` #4a463f.
   },
   "let": {
     "n": "max(1, round(@stones))",
-    "edge": "worley2(@u * @n, @v * @n, 0, @n)",
+    "px": "@u * @n + fbm(@u * 2, @v * 2, 2, 0.5, 11, 2) * @vary",
+    "py": "@v * @n + fbm(@u * 2, @v * 2, 2, 0.5, 12, 2) * @vary",
+    "edge": "worley2(@px, @py, 0, @n)",
     "face": "smoothstep(@joint * 0.5, @joint, @edge)",
-    "id": "cell(@u * @n, @v * @n, 0, @n)",
-    "grain": "fbm(@u * 24, @v * 24, 4, 0.55, 5, 24)"
+    "id": "cell(@px, @py, 0, @n)",
+    "grain": "fbm(@u * 24, @v * 24, 4, 0.55, 5, 24)",
+    "weather": "fbm(@u, @v, 3, 0.5, 9, 1)"
   },
   "color": {
     "mix": [
       "@joint",
       {
-        "ramp": "@id + @grain * 0.25",
+        "ramp": "0.5 + (@id - 0.5) * 0.75 + @grain * 0.25 + @weather * 0.45",
         "stops": [
           [
             0,

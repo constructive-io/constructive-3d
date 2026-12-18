@@ -283,8 +283,19 @@ long on a short wall as on a long one.
     connect /geo/brick/geometry /obj/wall/geometry
 
 With nothing connected, the node gives a piece of surface \`width\` by \`depth\`, lying \`flat\` or standing
-\`upright\` (\`lie\`): a floor, a path, a panel. \`resolution\` is the size of the image (128; up to 1024), and
-\`size\` how far one tile of it reaches.
+\`upright\` (\`lie\`): a floor, a path, a panel. \`resolution\` is how many pixels a tile of the image is across
+(128), and \`size\` how far one tile reaches.
+
+### No repeats
+
+A pattern is written to repeat every tile, so that its image can be laid edge to edge. Laid over a quay or a wall
+many tiles wide, one tile repeated is seen at once: the same light stone, every two metres, in rows. So a surface
+wider than a tile is given an image of several tiles, no two alike: every noise in the pattern then repeats over
+all of them and not over one. \`tiles\` says how many each way; left at 0 it is as many as the surface is across, up
+to 8 (and no more than keeps the image to 1024 pixels). A kind can use the room: \`stone\` is weathered in patches
+wider than a tile, which only an image of several tiles shows.
+
+An image is worked out when it is first drawn. A scene that is only checked, or written out as text, makes none.
 
 ## Kinds
 

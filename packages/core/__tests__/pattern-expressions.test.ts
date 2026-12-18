@@ -113,3 +113,17 @@ test('a 256 by 256 image of a pattern is quick to make', () => {
   expect(Number.isFinite(sum)).toBe(true);
   expect(Date.now() - started).toBeLessThan(3000);
 });
+
+test('span multiplies the period of every noise: what repeated every tile repeats every so many', () => {
+  const text = 'fbm(@x * 4, @y * 4, 3, 0.5, 0, 4) + cell(@x * 5, @y * 5, 1, 5) + noise2(@x * 3, @y * 3, 2, 3)';
+  const one = compile(text), three = compileExpression(parseExpression(text, source, { attributes: true }), ['@x', '@y'], { span: 3, source });
+  const at = (made: (values: ArrayLike<number>) => number, x: number, y: number) => made([x, y]);
+  // As written it is the same one tile along; over a span of three it is not, and is the same three along.
+  expect(at(one, 0.37, 0.21)).toBeCloseTo(at(one, 1.37, 0.21), 12);
+  expect(at(three, 0.37, 0.21)).not.toBeCloseTo(at(three, 1.37, 0.21), 3);
+  expect(at(three, 0.37, 0.21)).toBeCloseTo(at(three, 3.37, 0.21), 12);
+  expect(at(three, 0.37, 0.21)).toBeCloseTo(at(three, 0.37, 3.21), 12);
+  // A noise written with no period has none still.
+  const free = compileExpression(parseExpression('noise2(@x, @y)', source, { attributes: true }), ['@x', '@y'], { span: 3, source });
+  expect(at(free, 0.4, 0.2)).toBeCloseTo(at(compile('noise2(@x, @y)'), 0.4, 0.2), 12);
+});

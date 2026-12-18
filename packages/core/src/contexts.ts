@@ -40,6 +40,21 @@ export function matches(value: unknown, type: GraphPort['type']): boolean {
 
 const geometryCopies = new WeakMap<object, ContextValue>();
 
+/**
+ * What a value works out only when it is asked (an image's pixels, say) is a property it does not list, with a
+ * function behind it. A copy has the same: asked, the original answers. So a scene can carry an image a thousand
+ * pixels across and be checked, copied and written out as text without one pixel being worked out.
+ */
+function later<T extends object>(from: object, copy: T): T {
+  const names = Object.getOwnPropertyNames(from);
+  if (names.length === Object.keys(from).length) return copy;
+  for (const name of names) {
+    const own = Object.getOwnPropertyDescriptor(from, name)!;
+    if (!own.enumerable && own.get) Object.defineProperty(copy, name, { get: own.get, enumerable: false });
+  }
+  return copy;
+}
+
 export function copyValue(value: unknown, invalid: () => never, geometry = false): ContextValue {
   const active = new Set<object>();
   const memo = new Map<object, ContextValue>();
@@ -51,8 +66,7 @@ export function copyValue(value: unknown, invalid: () => never, geometry = false
     const cached = memo.get(item) ?? (geometry ? geometryCopies.get(item) : undefined);
     if (cached !== undefined) return cached;
     active.add(item);
-    const result = freeze(Array.isArray(item) ? Array.from(item, visit)
-      : Object.fromEntries(Object.entries(item).map(([key, child]) => [key, visit(child)])));
+    const result = freeze(Array.isArray(item) ? Array.from(item, visit) : later(item, Object.fromEntries(Object.entries(item).map(([key, child]) => [key, visit(child)]))));
     active.delete(item);
     memo.set(item, result);
     if (geometry) {

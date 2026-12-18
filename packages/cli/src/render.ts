@@ -11,12 +11,23 @@ import { pathToFileURL } from 'node:url';
 import type { Diagnostic, FrameSnapshot, Result } from '@constructive-3d/core';
 
 import { assetIn, environmentTypes, imageTypes, sendVideo, videoTypes } from './assets.js';
+import { packImages } from './pack-images.js';
 import type { PhotoFit } from './photo-fit.js';
 import type { RenderData } from './render-data.js';
 import { viewerDirectory } from './view.js';
 
 const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
 const renderAssets = new Map([...imageTypes, ...environmentTypes, ...videoTypes]);
+
+/**
+ * What the page that draws a frame needs of it. A frame also carries what every geometry node made, and the page
+ * reads none of that: each object has its own geometry already. Left in, every mesh and every image would be sent twice or more.
+ */
+function lean(frame: FrameSnapshot): FrameSnapshot {
+  if (!frame.contexts?.geo) return frame;
+  const { geo: _geo, ...contexts } = frame.contexts;
+  return { ...frame, contexts };
+}
 
 function checkOutput(output: string): void {
   let entries: string[];
@@ -78,7 +89,7 @@ export async function renderPngs(
             finish(result.diagnostics);
             return;
           }
-          return send(200, 'application/json', JSON.stringify(result.value));
+          return send(200, 'application/json', JSON.stringify(packImages(lean(result.value))));
         } catch (error) {
           send(500);
           fail(error instanceof Error ? error : new Error(String(error)));

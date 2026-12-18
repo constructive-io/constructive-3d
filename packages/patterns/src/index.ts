@@ -43,6 +43,26 @@ const made = new WeakMap<PatternKinds, Map<string, ContextValues>>();
 // And its images are a function of fewer: two surfaces of one pattern share them.
 const bakes = new WeakMap<PatternKinds, Map<string, Baked>>();
 
+/** How far a geometry reaches along its longest side, as near as can be told without placing it: 0 where it cannot. */
+function extent(value: unknown): number {
+  if (!isRecord(value)) return 0;
+  const { kind, primitive, args, geometries, geometry, levels, positions } = value;
+  if (kind === 'merge' && Array.isArray(geometries)) return Math.max(0, ...geometries.map(extent));
+  if (kind === 'instances' || kind === 'transform') return extent(geometry);
+  if (kind === 'lod' && Array.isArray(levels)) return Math.max(0, ...levels.map(level => (isRecord(level) ? extent(level.geometry) : 0)));
+  if (primitive === 'box' && Array.isArray(args)) return Math.max(0, ...(args as number[]).slice(0, 3).filter(Number.isFinite));
+  if (primitive !== 'mesh' || !Array.isArray(positions)) return 0;
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (let at = 0; at + 2 < positions.length; at += 3) {
+    for (let axis = 0; axis < 3; axis++) {
+      const value = positions[at + axis] as number;
+      if (value < low[axis]) low[axis] = value;
+      if (value > high[axis]) high[axis] = value;
+    }
+  }
+  return Math.max(0, high[0] - low[0], high[1] - low[1], high[2] - low[2]);
+}
+
 function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds, worn?: unknown): ContextValues {
   const invalid = (message: string): never => fail('invalid-pattern', `${path}: ${message}`);
   let before = made.get(kinds);
@@ -57,14 +77,21 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
   if (lie !== 'flat' && lie !== 'upright') return invalid('lie must be flat or upright');
   let kept = bakes.get(kinds);
   if (!kept) bakes.set(kinds, kept = new Map());
-  const which = JSON.stringify([kind, definition, seed, resolution, time, props.size, props.params, props.colors]);
+  // A surface wider than one tile is given an image of several tiles, no two alike, so that nothing on it is seen
+  // to repeat: as many as it is across, up to eight, and no more than keeps the image to 1024 pixels.
+  const tile = typeof props.size === 'number' ? props.size : typeof chosen.size === 'number' ? chosen.size : 1;
+  const most = Math.max(1, Math.min(8, Math.floor(1024 / (typeof resolution === 'number' && resolution >= 4 ? resolution : 128))));
+  const reach = worn !== undefined && worn !== null ? extent(worn) : Math.max(width, depth);
+  if (props.tiles !== undefined && (typeof props.tiles !== 'number' || !Number.isInteger(props.tiles) || props.tiles < 0)) return invalid('tiles must be a whole number, or 0 for as many as the surface is across');
+  const tiles = props.tiles ? props.tiles as number : Math.max(1, Math.min(most, tile > 0 ? Math.ceil(reach / tile - 1e-9) : 1));
+  const which = JSON.stringify([kind, definition, seed, resolution, time, props.size, props.params, props.colors, tiles]);
   let baked = kept.get(which);
   if (!baked) {
     baked = bakePattern(chosen as unknown as PatternDefinition, {
-      resolution: resolution as number, seed: seed as number, time: time as number, ...(props.size !== undefined && { size: props.size as number }),
+      resolution: resolution as number, seed: seed as number, time: time as number, tiles, ...(props.size !== undefined && { size: props.size as number }),
       ...(props.params !== undefined && { params: props.params as Record<string, unknown> }), ...(props.colors !== undefined && { colors: props.colors as Record<string, unknown> }),
     }, path);
-    if (kept.size >= 32) kept.delete(kept.keys().next().value!);
+    if (kept.size >= 16) kept.delete(kept.keys().next().value!);
     kept.set(which, baked);
   }
   // A pattern with no relief gives a flat one, and with no roughness of its own leaves the surface's as it is.
@@ -102,6 +129,7 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
       { name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' },
       { name: 'seed', type: 'number', default: 0 }, { name: 'resolution', type: 'number', default: 128 }, { name: 'size', type: 'number' },
       { name: 'time', type: 'number', default: 0 }, { name: 'width', type: 'number', default: 2 }, { name: 'depth', type: 'number', default: 2 },
+      { name: 'tiles', type: 'number', default: 0 },
       { name: 'lie', type: 'string', default: 'flat' },
     ],
     evaluate: ({ path, props, inputs }) => evaluatePattern(path, props, kinds, inputs.geometry),
