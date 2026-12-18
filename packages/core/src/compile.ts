@@ -307,6 +307,7 @@ function compile(
   let backgroundColor: Vec3 | undefined;
   let display: 'none' | undefined;
   let transform: NonNullable<CompiledScene['view']>['transform'];
+  let look: NonNullable<CompiledScene['view']>['look'];
   let worldUsed = false, latlonUsed = false, sky = true, sun = true, timescale = 1;
   let skyLighting: boolean | undefined;
   let skyLightIntensity: number | undefined, sunIntensity: number | undefined;
@@ -454,7 +455,11 @@ function compile(
         checkArity(command, args, [2], source);
         if (args[1] !== 'standard' && args[1] !== 'agx') fail('invalid-operands', 'Expected view transform standard|agx', source);
         transform = args[1];
-      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B or view transform standard|agx', source);
+      } else if (args[0] === 'look') {
+        checkArity(command, args, [2], source);
+        if (args[1] !== 'none' && args[1] !== 'film') fail('invalid-operands', 'Expected view look none|film', source);
+        look = args[1] === 'none' ? undefined : args[1];
+      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B, view transform standard|agx or view look none|film', source);
     } else if (command === 'world') {
       const [key, ...values] = args;
       if (key === 'origin') {
@@ -889,11 +894,12 @@ function compile(
   }
   return finishScene({
     fps, frameCount: options.frameCount, ranges,
-    ...((viewCamera || backgroundColor || display || transform) && { view: {
+    ...((viewCamera || backgroundColor || display || transform || look) && { view: {
       ...(viewCamera && { camera: objectPath(viewCamera) }),
       ...(backgroundColor && { backgroundColor }),
       ...(display && { display }),
       ...(transform && { transform }),
+      ...(look && { look }),
     } }),
     ...(worldUsed && { world: worldSettings() }),
     ...(ambientOcclusion && { ambientOcclusion: freeze(ambientOcclusion) }),

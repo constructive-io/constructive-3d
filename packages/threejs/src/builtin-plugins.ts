@@ -2,7 +2,7 @@ import type { Vec3 } from '@constructive-3d/core';
 import {
   BackSide, Color, type IUniform, type Material, Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial,
   OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, type Texture,
-  type TextureDataType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget,
+  type TextureDataType, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 
 import { hazeOpticalDepth } from './haze.js';
@@ -441,6 +441,135 @@ export function createDepthFogPlugin(options: DepthFogPluginOptions = {}): Const
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Film look
+
+export interface FilmLookPluginOptions {
+  /** How much the picture's tones are spread about middle grey: 1 leaves them. Default 1.14. */
+  readonly contrast?: number;
+  /** How much dull colours are deepened; vivid ones are left nearly alone. Default 0.3. */
+  readonly vibrance?: number;
+  /** How far the light is warmed and the shadows cooled when the sun is low, 0 to 1. Default 1. */
+  readonly tone?: number;
+  /** How much the corners are darkened, 0 to 1. Default 0.35. */
+  readonly vignette?: number;
+  /** How much each pixel is pushed away from its neighbours, 0 to 1. Default 0.3. */
+  readonly sharpen?: number;
+  /** How low the sun is, 0 (high) to 1 (on the horizon): asked for each frame. Default: no low sun. */
+  readonly golden?: () => number;
+  /**
+   * How far the exposure follows what is in view, 0 (not at all) to 1 (every view comes out a middle grey).
+   * Default 0.6: enough to open up a shaded street and close down into the sun.
+   */
+  readonly meter?: number;
+  /** The most the exposure may open, as a factor: asked for each frame, so night need not come out as day. Default 1.7. */
+  readonly open?: () => number;
+}
+
+/** The light meter: each of its few pixels is the mean of the log of the light over its part of the picture. */
+const filmMeter = /* glsl */ `
+uniform sampler2D tColor;
+varying vec2 vUv;
+void main() {
+  float sum = 0.0;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+    vec3 c = texture2D(tColor, vUv + (vec2(float(x), float(y)) - 1.5) / 32.0).rgb;
+    sum += log(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+  }
+  gl_FragColor = vec4(sum / 16.0, 0.0, 0.0, 1.0);
+}`;
+
+const filmLook = /* glsl */ `
+uniform sampler2D tColor;
+uniform vec2 texel;
+uniform vec4 look;
+uniform float sharpen;
+uniform float golden;
+uniform sampler2D tMeter;
+uniform vec2 meter;
+varying vec2 vUv;
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+void main() {
+  vec4 base = texture2D(tColor, vUv);
+  vec3 c = base.rgb;
+  // The exposure: the meter read the picture's light, weighted to its middle as a camera's is. It is moved part
+  // of the way toward making that a middle grey.
+  float seen = 0.0, weight = 0.0;
+  for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
+    vec2 at = (vec2(float(x), float(y)) + 0.5) / 8.0;
+    float w = 1.0 - 0.6 * smoothstep(0.2, 0.7, length(at - 0.5));
+    seen += texture2D(tMeter, at).r * w;
+    weight += w;
+  }
+  // Sharpen: each pixel is pushed away from the mean of its four neighbours, by no more than a share of itself, so
+  // a lamp against the night does not ring.
+  vec3 around = (texture2D(tColor, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(texel.x, 0.0)).rgb
+    + texture2D(tColor, vUv + vec2(0.0, texel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, texel.y)).rgb) * 0.25;
+  c = max(c + clamp(c - around, -0.5 * c, 0.5 * c) * sharpen, 0.0);
+  c *= clamp(pow(0.18 / exp(seen / weight), meter.x), 0.6, meter.y);
+  // Contrast about middle grey, in light: what is darker than a grey card goes darker, what is brighter, brighter.
+  float l = max(dot(c, LUMA), 1e-5), spread = 0.18 * pow(l / 0.18, look.x);
+  c *= spread / l;
+  l = spread;
+  // Dull colours gain more than vivid ones, so nothing turns to paint.
+  float peak = max(c.r, max(c.g, c.b)), vivid = peak > 0.0 ? (peak - min(c.r, min(c.g, c.b))) / peak : 0.0;
+  c = max(mix(vec3(l), c, 1.0 + look.y * (1.0 - vivid)), 0.0);
+  // Low sun: warm where it is bright, cool where it is not.
+  float bright = smoothstep(0.18, 1.2, l), dark = 1.0 - smoothstep(0.0, 0.14, l), low = golden * look.z;
+  c *= mix(vec3(1.0), vec3(1.08, 1.0, 0.88), bright * low) * mix(vec3(1.0), vec3(0.92, 1.0, 1.12), dark * low);
+  // The corners fall away, as through a lens.
+  vec2 q = vUv - 0.5;
+  c *= 1.0 - dot(q, q) * look.w;
+  gl_FragColor = vec4(c, base.a);
+}`;
+
+/**
+ * What a camera and a colourist do to a picture, done to the scene's light before the display transform: a little
+ * more contrast, dull colours deepened, light warmed and shadow cooled when the sun is low, the corners darkened,
+ * edges sharpened. It follows the grade of Fly for Fog by William Chen. A scene asks for it with `view look film`.
+ */
+export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
+  const { contrast = 1.14, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open } = options;
+  check('Film look contrast', contrast, 0.5, 2);
+  check('Film look vibrance', vibrance, 0, 1);
+  check('Film look tone', tone, 0, 1);
+  check('Film look vignette', vignette, 0, 1);
+  check('Film look sharpen', sharpen, 0, 1);
+  check('Film look meter', meter, 0, 1);
+  const quad = new Fullscreen();
+  const metering = quad.material(filmMeter, { tColor: { value: null } });
+  let read: WebGLRenderTarget | undefined;
+  const material = quad.material(filmLook, {
+    tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
+    sharpen: { value: sharpen }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector2(meter, 1.7) },
+  });
+  return {
+    name: 'constructive-3d-film-look',
+    needsHdr: true,
+    passes: [{
+      name: 'constructive-3d-film-look',
+      stage: 'hdr',
+      writesHdr: true,
+      render({ renderer, hdrIn, hdrOut }) {
+        read ??= new WebGLRenderTarget(8, 8, { type: hdrIn.texture.type, depthBuffer: false });
+        metering.uniforms.tColor.value = hdrIn.texture;
+        quad.render(renderer, metering, read);
+        material.uniforms.tMeter.value = read.texture;
+        material.uniforms.meter.value.y = Math.max(1, open?.() ?? 1.7);
+        material.uniforms.tColor.value = hdrIn.texture;
+        material.uniforms.texel.value.set(1 / hdrIn.width, 1 / hdrIn.height);
+        material.uniforms.golden.value = Math.min(1, Math.max(0, golden?.() ?? 0));
+        quad.render(renderer, material, hdrOut);
+      },
+    }],
+    dispose() {
+      read?.dispose();
+      metering.dispose();
+      material.dispose();
+      quad.dispose();
+    },
+  };
+}
+
 // Bloom
 
 export interface BloomPluginOptions {
