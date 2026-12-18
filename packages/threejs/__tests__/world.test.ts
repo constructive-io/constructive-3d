@@ -100,7 +100,7 @@ test('converts authored ground fragments to output color space in Standard and A
   const settings = ['world environment nishita', 'world environment ground 0.5 0.25 0.125'];
   expect(material.fragmentShader).toMatch(/bool useGround = hasGround && h < 0\.0;/);
   expect(material.fragmentShader).toMatch(/if \(transformSky\) \{\s*#include <tonemapping_fragment>\s*\}/);
-  expect(material.fragmentShader).toMatch(/if \(transformSky \|\| useGround\) \{\s*#include <colorspace_fragment>\s*\}/);
+  expect(material.fragmentShader).toMatch(/if \(transformSky \|\| useGround \|\| computed\) \{\s*#include <colorspace_fragment>\s*\}/);
   for (const transform of [undefined, 'standard', 'agx']) {
     adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...settings, ...(transform ? ['view transform ' + transform] : [])), 0)));
     expect(material.uniforms.transformSky.value).toBe(transform === 'agx');

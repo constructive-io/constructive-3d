@@ -60,15 +60,15 @@ test('c3d::clouds gives a level sheet at the height of its kind, marked for the 
   expect(sheet.sky).toBe(true);
   expect(sheet.positions).toHaveLength(25 * 25 * 3);
   expect(sheet.indices).toHaveLength(24 * 24 * 6);
-  // Cumulus floats at 1500 and the sheet reaches 14 heights each way.
+  // Cumulus floats at 1500 and the sheet reaches 40 heights each way.
   expect(new Set(sheet.positions.filter((_, i) => i % 3 === 1))).toEqual(new Set([1500]));
-  expect([Math.min(...sheet.positions), Math.max(...sheet.positions)]).toEqual([-21000, 21000]);
+  expect([Math.min(...sheet.positions), Math.max(...sheet.positions)]).toEqual([-60000, 60000]);
   expect(made({ kind: 'cirrus' }).positions[1]).toBe(9000);
   expect(made({ kind: 'cirrus', height: 6000, reach: 5 }).positions.slice(0, 3)).toEqual([-30000, 6000, -30000]);
   // A cloud is laid at its true size: one tile of cumulus is 6000 across, and twice that at scale 2.
   const span = (one: Sheet) => Math.max(...one.uvs.filter((_, i) => i % 2 === 0)) - Math.min(...one.uvs.filter((_, i) => i % 2 === 0));
-  expect(span(sheet)).toBeCloseTo(42000 / 6000, 9);
-  expect(span(made({ scale: 2 }))).toBeCloseTo(42000 / 12000, 9);
+  expect(span(sheet)).toBeCloseTo(120000 / 6000, 9);
+  expect(span(made({ scale: 2 }))).toBeCloseTo(120000 / 12000, 9);
   // Settings reach the pattern: more coverage, another seed, other colours.
   expect(cover(made({ coverage: 0.9 }).image)).toBeGreaterThan(cover(sheet.image));
   expect(made({ seed: 3 }).image.pixels).not.toEqual(sheet.image.pixels);
