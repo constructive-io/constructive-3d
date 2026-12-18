@@ -4,6 +4,9 @@ world sky lighting on
 world sun on
 world sun intensity 0.75
 world sky intensity 1.1
+world environment nishita
+world environment intensity 1.1
+world environment dust 5
 world haze density 0.0012
 world haze height 400
 world haze color 0.86 0.87 0.88

@@ -1480,6 +1480,9 @@ Not a cloud: a strong sun, hard shadows and clear air to the horizon. [`skies/cl
     world sun on
     world sun intensity 1
     world sky intensity 1
+    world environment nishita
+    world environment intensity 1
+    world environment dust 1
     world haze density 0
     world haze height 0
     world haze color 1 1 1
@@ -1496,6 +1499,9 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world sun on
     world sun intensity 1
     world sky intensity 1
+    world environment nishita
+    world environment intensity 1
+    world environment dust 1
     world haze density 0
     world haze height 0
     world haze color 1 1 1
@@ -1527,6 +1533,9 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world sun on
     world sun intensity 0.75
     world sky intensity 1.1
+    world environment nishita
+    world environment intensity 1.1
+    world environment dust 5
     world haze density 0.0012
     world haze height 400
     world haze color 0.86 0.87 0.88
@@ -1551,6 +1560,9 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world sun on
     world sun intensity 0.85
     world sky intensity 1
+    world environment nishita
+    world environment intensity 1
+    world environment dust 1
     world haze density 0
     world haze height 0
     world haze color 1 1 1
@@ -1574,6 +1586,9 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world sun on
     world sun intensity 0.55
     world sky intensity 0.95
+    world environment nishita
+    world environment intensity 0.95
+    world environment dust 1.5
     world haze density 0
     world haze height 0
     world haze color 1 1 1
@@ -1597,6 +1612,9 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world sun on
     world sun intensity 0.12
     world sky intensity 0.85
+    world environment nishita
+    world environment intensity 0.85
+    world environment dust 3
     world haze density 0.0004
     world haze height 600
     world haze color 0.38 0.4 0.42
@@ -1619,6 +1637,9 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world sun on
     world sun intensity 0.18
     world sky intensity 0.8
+    world environment nishita
+    world environment intensity 0.8
+    world environment dust 8
     world haze density 0.012
     world haze height 60
     world haze color 0.36 0.38 0.4
@@ -1642,6 +1663,9 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world sun on
     world sun intensity 0.05
     world sky intensity 0.5
+    world environment nishita
+    world environment intensity 0.5
+    world environment dust 3
     world haze density 0.0008
     world haze height 500
     world haze color 0.1 0.11 0.13

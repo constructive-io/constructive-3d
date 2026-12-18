@@ -21,6 +21,8 @@ export interface SkyDefinition {
   readonly sun?: number;
   /** Multiplies the light that comes from the sky itself. */
   readonly light?: number;
+  /** How much dust and haze is in the air the sky's colour is worked out from, as a multiple of a clear day's. More whitens the sky and widens the glow round the sun. */
+  readonly dust?: number;
   /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, and its colour. None: clear air. */
   readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number] };
   /** Its layers of cloud, lowest first. */
@@ -41,7 +43,7 @@ export const skyKinds: SkyKinds = {
   },
   hazy: {
     about: 'Warm, still air: the distance pales into haze, the sun is softened and the sky is milky with high cloud.',
-    sun: 0.75, light: 1.1, haze: { density: 0.0012, height: 400, color: [0.86, 0.87, 0.88] },
+    sun: 0.75, light: 1.1, dust: 5, haze: { density: 0.0012, height: 400, color: [0.86, 0.87, 0.88] },
     clouds: [{ kind: 'cirrus', coverage: 0.55, opacity: 0.8 }],
   },
   mackerel: {
@@ -51,22 +53,22 @@ export const skyKinds: SkyKinds = {
   },
   broken: {
     about: 'More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in and out.',
-    sun: 0.55, light: 0.95,
+    sun: 0.55, light: 0.95, dust: 1.5,
     clouds: [{ kind: 'stratocumulus', coverage: 0.7 }],
   },
   overcast: {
     about: 'Grey from edge to edge: flat, even light with barely a shadow.',
-    sun: 0.12, light: 0.85, haze: { density: 0.0004, height: 600, color: [0.38, 0.4, 0.42] },
+    sun: 0.12, light: 0.85, dust: 3, haze: { density: 0.0004, height: 600, color: [0.38, 0.4, 0.42] },
     clouds: [{ kind: 'overcast' }],
   },
   mist: {
     about: 'Low cloud down to the rooftops and mist under it: things a street away are pale, and further off are gone.',
-    sun: 0.18, light: 0.8, haze: { density: 0.012, height: 60, color: [0.36, 0.38, 0.4] },
+    sun: 0.18, light: 0.8, dust: 8, haze: { density: 0.012, height: 60, color: [0.36, 0.38, 0.4] },
     clouds: [{ kind: 'stratus', coverage: 0.9 }],
   },
   storm: {
     about: 'Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk.',
-    sun: 0.05, light: 0.5, haze: { density: 0.0008, height: 500, color: [0.1, 0.11, 0.13] },
+    sun: 0.05, light: 0.5, dust: 3, haze: { density: 0.0008, height: 500, color: [0.1, 0.11, 0.13] },
     clouds: [{ kind: 'overcast', colors: { lit: '#767b84', base: '#3a3e46' } }, { kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } }],
   },
 };
