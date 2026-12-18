@@ -673,6 +673,16 @@ test('the sun\'s shadow covers what casts one: a sea or a sheet of cloud is not 
   const sea = { kind: 'merge', geometries: [flat(60000, { water: true, chop: 0.5, foam: 0 })] };
   adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: sea as unknown as ContextValue } : object) });
   expect(wide(adapter.shadowBounds())).toBeGreaterThan(100000);
+  // Flat ground at the feet of what stands on it is not counted in either, however wide; a flat thing overhead is.
+  const plane = (half: number, y: number) => ({ primitive: 'mesh', positions: [-half, y, -half, half, y, -half, half, y, half, -half, y, half], indices: [0, 2, 1, 0, 3, 2], colors: Array.from({ length: 12 }, () => 1) });
+  const show = (...geometries: unknown[]) => adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: { kind: 'merge', geometries } as unknown as ContextValue } : object) });
+  show(flat(2, {}), plane(300, 0));
+  expect(wide(adapter.shadowBounds())).toBeLessThan(10);
+  show(flat(2, {}), plane(300, 0), plane(20, 3));
+  expect(wide(adapter.shadowBounds())).toBeCloseTo(40, 6);
+  // Ground alone is still what the shadow covers.
+  show(plane(300, 0));
+  expect(wide(adapter.shadowBounds())).toBeCloseTo(600, 6);
   adapter.dispose();
 });
 
