@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/streets",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "The ground between buildings for Constructive3D scenes: roads, curbs and sidewalks, benches, lamps and the rest of a street's furniture, and whole streets by kind.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/streets",

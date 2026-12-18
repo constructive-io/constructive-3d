@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/patterns",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "description": "Textures, clouds, water and skies for Constructive3D scenes written as expressions: brick, stone, wood, marble, a sky of cumulus, a harbour, an overcast day, and your own.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/patterns",
