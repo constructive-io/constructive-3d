@@ -17,11 +17,17 @@ Give a city repository its own skill for local endpoints, fields and quirks
 beside the installed skills. The [San Francisco guide](../readme.md#credits) is a
 worked example; none of the generic skills requires its datasets.
 
-With the scene skill, the agent writes plain-text scene files. For example,
-ask: “Create a scene with a sphere moving sideways, render it at 320×240, and
-show me the first, middle, and last frames.” The agent can validate the scene
-with `constructive-3d check` and render frames into a fresh output directory.
+With the scene skill, the agent writes plain-text `.c3d` files. Declare
+host-provided operator libraries with `use @constructive-3d/<pkg>` and bind
+a qualified operator to a scene-local short name with
+`use ns::name as alias`. Create operator instances with
+`add /ctx/name [ctx:][ns::]name[::ver]`, using camelCase operator names
+such as `buildingRow`.
+The scene skill shows a complete example and how to validate it with
+`constructive-3d check`. For a rendering task, ask: “Create a scene with a
+sphere moving sideways, render it at 320×240, and show me the first, middle,
+and last frames.”
 
 Skills are instructions; they do not install a runtime or add an API.
-See the [Constructive3D specification](SPEC.md) and
+See the [Constructive3D specification](SPEC.md), [command syntax](commands.md), and
 [CLI rendering guide](../packages/cli/README.md#render) for details.
