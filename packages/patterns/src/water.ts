@@ -10,6 +10,8 @@ const math = Math;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const bakes = new WeakMap<WaterKinds, Map<string, Baked>>();
 const gravity = 9.81;
+/** 0 below `from`, 1 above `to`, and a smooth rise between. */
+const smooth = (from: number, to: number, value: number): number => { const t = math.min(1, math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 
 /** Where a corner of the level surface is carried by the waves at a time, and which way the surface faces there. */
 export function waveAt(waves: readonly Wave[], x: number, z: number, time: number, calm = 1, turn = 0): { position: [number, number, number]; normal: [number, number, number] } {
@@ -63,13 +65,19 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
   const flow = chosen.flow ?? { speed: 0, toward: 0 }, bearing = (flow.toward + wind) * math.PI / 180;
   const slideX = math.sin(bearing) * flow.speed * time, slideZ = -math.cos(bearing) * flow.speed * time;
   const across = math.max(1, math.round(cuts * math.min(1, width / depth))), along = math.max(1, math.round(cuts * math.min(1, depth / width)));
+  // The surface is built of squares, and a wave shorter than two of them cannot be built: its crests would fall
+  // between the corners and come out as blotches. A wave is built in full where four squares or more span it, less as
+  // it shortens, and not at all under two. What is left out is too small to see as shape at that size of water, and
+  // is still there as the ripples a renderer draws.
+  const square = math.max(width / across, depth / along);
+  const built = waves.map(wave => ({ ...wave, height: wave.height * (1 - smooth(0.25, 0.5, square / wave.length)) })).filter(wave => wave.height > 0);
   const positions: number[] = [], normals: number[] = [], uvs: number[] = [], colors: number[] = [], indices: number[] = [];
   for (let j = 0; j <= along; j++) {
     for (let i = 0; i <= across; i++) {
       const x = (i / across - 0.5) * width, z = (j / along - 0.5) * depth;
       // The edge stays where it is, so the water meets its banks: the waves grow over the first cut in from it.
-      const edge = (i === 0 || j === 0 || i === across || j === along) && waves.length ? 0 : 1;
-      const { position, normal } = waveAt(waves, x, z, time, calm * edge, wind);
+      const edge = (i === 0 || j === 0 || i === across || j === along) && built.length ? 0 : 1;
+      const { position, normal } = waveAt(built, x, z, time, calm * edge, wind);
       positions.push(position[0], level + position[1], position[2]);
       normals.push(...normal);
       uvs.push((x - slideX) / baked.size, -(z - slideZ) / baked.size);
@@ -87,7 +95,7 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
     geometry: {
       primitive: 'mesh', positions, indices, normals, colors, uvs, smooth: true, image: baked.image, ...(baked.normal && { normalImage: baked.normal }),
       // How sharply it mirrors: a number, since the whole surface is one.
-      roughness: mean, water: true, level, swell: +(waves.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (chosen.chop ?? 0.5) * math.min(calm, 2))), ...(chosen.foam && { foam: math.min(1, chosen.foam * math.min(calm, 2)) }),
+      roughness: mean, water: true, level, swell: +(built.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (chosen.chop ?? 0.5) * math.min(calm, 2))), ...(chosen.foam && { foam: math.min(1, chosen.foam * math.min(calm, 2)) }),
     },
     // Water with no ripples gives a level relief, as a pattern with none does.
     image: baked.image, normal: baked.normal ?? { width: 1, height: 1, pixels: [128, 128, 255, 255], repeat: true },

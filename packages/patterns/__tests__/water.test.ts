@@ -80,6 +80,21 @@ test('c3d::water gives a surface of its size at its level, cut to follow the wav
   expect(reach(made({ kind: 'sea', width: 400, depth: 400, calm: 2 }))).toBeGreaterThan(reach(made({ kind: 'sea', width: 400, depth: 400 })) * 1.5);
 });
 
+test('a wave too short for the squares the water is cut into is not built, and a longer one is', () => {
+  const spread = (surface: Surface) => Math.max(...heights(surface)) - Math.min(...heights(surface));
+  // A harbour's waves are 2 to 7.5 long. Cut into squares of 0.6 they are all there; in squares of 37 none is, and
+  // the water is level (a renderer's ripples are what is seen at that size).
+  expect(spread(made({ kind: 'harbour', width: 40, depth: 40, cuts: 64 }))).toBeGreaterThan(0.2);
+  const wide = made({ kind: 'harbour', width: 6000, depth: 6000, cuts: 160 }) as Surface & { swell: number };
+  expect(spread(wide)).toBe(0);
+  expect(wide.swell).toBe(0);
+  // The open sea's long swell (46 and 27) is built in squares of 8, and its short waves are left out: lower than
+  // the whole sea, but not level.
+  const whole = spread(made({ kind: 'sea', width: 200, depth: 200, cuts: 200 })), far = spread(made({ kind: 'sea', width: 1600, depth: 1600, cuts: 200 }));
+  expect(far).toBeGreaterThan(0.8);
+  expect(far).toBeLessThan(whole);
+});
+
 test('the water moves with time: its waves run and its ripples slide, on the one image', () => {
   const now = made({ kind: 'river', width: 60, depth: 60 }, 0), later = made({ kind: 'river', width: 60, depth: 60 }, 2);
   expect(later.image).toBe(now.image);
