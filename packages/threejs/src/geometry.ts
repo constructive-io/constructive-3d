@@ -8,6 +8,7 @@ import {
 
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
+import { roundNormals } from './rounded-normals.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
@@ -110,6 +111,15 @@ function imageTexture(image: { width: number; height: number; pixels: number[]; 
     imageTextures.set(image, texture);
   }
   return texture;
+}
+
+/**
+ * Whether a part is drawn rounded: a fine one that is paint or soft, so a car or a person, which are built of flat
+ * faces and are not flat. A part that brings its own normals keeps them.
+ */
+function rounded(part: unknown): boolean {
+  const { detail, surface, normals } = (part ?? {}) as Record<string, unknown>;
+  return detail === 'fine' && (surface === 'paint' || surface === 'soft') && !Array.isArray(normals);
 }
 
 const details = new WeakMap<Material, Map<string, Material>>();
@@ -695,7 +705,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
       const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
-      const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : smooth === true;
+      const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
           && sameNumbers(previous.userData.key, key)) {
         if (inSky) return previous;
@@ -720,6 +730,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         const mesh = shadowed(new Mesh(createMeshGeometry(positions, Array.isArray(indices) ? indices : undefined,
           Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors),
         vertexColors ? withImage(materials.color(), value) : material));
+        if (rounded(value)) roundNormals(mesh.geometry);
         // Water takes the shadow of what stands over it, and casts none: its own waves would only blotch it.
         if ((value as Record<string, unknown>).water === true) mesh.castShadow = false;
         mesh.userData = { primitive, key, flags };

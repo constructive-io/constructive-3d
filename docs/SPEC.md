@@ -2599,8 +2599,11 @@ say what it is made of with `surface`: `glass` (an output named `glass` is
 marked so), `paint` (vehicles) or `soft` (people: left as they are). A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, leaves that move and let light through, glass that mirrors, paint under
-a clear coat. It adds no geometry and should fade out with distance, so it is
-a level of detail. A renderer that does not know `detail` draws the part as it
+a clear coat. A part that is `paint` or `soft` and brings no normals may be
+drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
+edges turned over a small radius. It adds no geometry and should fade out with
+distance, so it is a level of detail. An asset may also build what is round
+with more sides at `fine` (vehicles do, for wheels). A renderer that does not know `detail` draws the part as it
 is. `realism` with any other word is an `invalid-realism` error. `clouds` and
 `water` do not take it.
 

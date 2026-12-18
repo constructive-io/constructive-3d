@@ -47,6 +47,37 @@ uniform float c3dDetailTime;
 varying vec3 c3dDetailAt;
 varying vec3 c3dDetailFacing;`;
 
+/** What paint adds: the edges of a pressed panel, turned over a radius (see `roundNormals`). */
+const turned = {
+  vertex: /* glsl */`
+attribute vec3 c3dRound;
+attribute vec3 c3dEdge;
+varying vec3 c3dDetailRound;
+varying vec3 c3dDetailEdge;`,
+  project: /* glsl */`
+        {
+          vec3 c3dDetailTurn = c3dRound;
+          #ifdef USE_INSTANCING
+            c3dDetailTurn = mat3(instanceMatrix) * c3dDetailTurn;
+          #endif
+          c3dDetailRound = normalMatrix * c3dDetailTurn;
+          c3dDetailEdge = c3dEdge;
+        }`,
+  fragment: /* glsl */`
+varying vec3 c3dDetailRound;
+varying vec3 c3dDetailEdge;`,
+  normal: /* glsl */`
+        // A mesh that was not given its edges has none to turn.
+        if (dot(c3dDetailRound, c3dDetailRound) > 0.25) {
+          // Within a finger's width of a sharp edge the panel turns over it, and the turn catches the light. Left
+          // out once it is finer than a pixel.
+          float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
+          float near = min(c3dDetailEdge.x, min(c3dDetailEdge.y, c3dDetailEdge.z));
+          float turn = (1.0 - smoothstep(0.0, 0.028, near)) * (1.0 - smoothstep(0.02, 0.09, pixel));
+          normal = normalize(mix(normal, normalize(c3dDetailRound), turn));
+        }`,
+};
+
 /** Gives `material` the detail of a real surface, in place. Returns what takes it off again; doing it twice is harmless. */
 export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): () => void {
   const glass = detail.surface === 'glass', paint = detail.surface === 'paint';
@@ -64,7 +95,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
     Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + vertex)
+      .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : ''))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_COLOR
         {
@@ -85,7 +116,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           #endif
           c3dDetailAt = (modelMatrix * c3dDetailWorld).xyz;
           c3dDetailFacing = normalize(mat3(modelMatrix) * c3dDetailNormal);
-        }`);
+        }` + (paint ? turned.project : ''));
     const color = paint ? /* glsl */`
         {
           // Paint is one colour, but not quite even: a little deeper here and there, as a polished panel is.
@@ -114,7 +145,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           leafy = mix(leafy, leafy * vec3(1.22, 1.08, 0.62), smoothstep(0.55, 0.95, c3dDetailNoise(c3dDetailAt.xz * 0.6 + 40.0)) * 0.5);
           diffuseColor.rgb = mix(plain, leafy, leaf * (1.0 - smoothstep(0.3, 1.5, pixel)));
         }`;
-    const normal = paint ? '' : glass ? /* glsl */`
+    const normal = paint ? turned.normal : glass ? /* glsl */`
         {
           // No two panes sit quite in one plane, so each mirrors a different piece of the sky.
           vec2 pane = floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) / vec2(1.15, 1.7));
@@ -141,7 +172,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.0, 0.45) * c3dDetailSunColor * through * 0.3;
         }`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + declarations)
+      .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : ''))
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
