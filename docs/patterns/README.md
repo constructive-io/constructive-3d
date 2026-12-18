@@ -1352,7 +1352,7 @@ the sky as sharply as the kind says.
 | `level` | 0 | How high its surface lies. |
 | `calm` | 1 | Multiplies the height of every wave: 0 is flat, 2 is rough. |
 | `wind` | 0 | Turns the waves and the flow by so many degrees. |
-| `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. |
+| `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave shorter than two of the squares it is cut into is not built (it would come out as blotches): on a wide water only the long waves are, and the rest is left to the ripples a renderer draws. |
 | `seed`, `resolution`, `params`, `colors` | | As for a pattern. A kind's colours are `deep` and `shallow`. |
 
 The waves run with the node's `time` input. The edge of the water stays at its level, to meet a bank.
