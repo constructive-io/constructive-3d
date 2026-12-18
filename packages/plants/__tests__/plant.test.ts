@@ -399,6 +399,43 @@ test('bark can be drawn from a repeating image on a plain tube', () => {
   expect(stems.image!.pixels).toHaveLength(128 * 256 * 4);
 });
 
+test('drawn bark stands in relief, is as wide on a trunk as on a bough, and is darker where the ground wets it', () => {
+  const tube = (extra: string) => node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(6)!(0.125)F(6)"',
+    'add /geo/t branchTube', 'set sides 8', 'set bark 0.6', 'set detail image', 'set color "#806040"', extra, 'connect /geo/l/polylines /geo/t/paths'].join('\n'))
+    .geometry as Mesh & { uvs: number[]; colors: number[]; image: Image; normalImage: Image & { repeat?: boolean } };
+  const plain = tube('');
+  // With the shade goes how the bark stands, as slopes: an image of the same size, flat on the whole and not flat
+  // anywhere much, since bark is all cracks.
+  const slopes = plain.normalImage;
+  expect([slopes.width, slopes.height, slopes.pixels.length, slopes.repeat]).toEqual([128, 256, 128 * 256 * 4, true]);
+  const channel = (c: number) => slopes.pixels.filter((_, i) => i % 4 === c);
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  expect(Math.abs(mean(channel(0)) - 127.5)).toBeLessThan(3);
+  expect(Math.abs(mean(channel(1)) - 127.5)).toBeLessThan(3);
+  expect(Math.min(...channel(2))).toBeGreaterThan(127);
+  expect(channel(0).filter(value => Math.abs(value - 127.5) > 20).length).toBeGreaterThan(128 * 256 * 0.05);
+  // Open cracks run along the stem: the slopes across it are the steeper.
+  const steep = (values: number[]) => mean(values.map(value => Math.abs(value - 127.5)));
+  expect(steep(channel(0))).toBeGreaterThan(steep(channel(1)) * 1.5);
+  // A finer image is the same bark looked at closer.
+  expect(tube('set resolution 256').image.pixels).toHaveLength(256 * 512 * 4);
+  // `span` is how much bark one image is across. A stem 0.5 in radius is 3.14 round: with a span of 0.8 it carries
+  // the image four times round, where the 0.125 stem above it, 0.79 round, carries it once. So a ridge is as wide
+  // on the one as on the other, and both stretches carry the image at its own proportions.
+  const spanned = tube('set span 0.8');
+  const round = (ring: number) => spanned.uvs[(ring * 9 + 8) * 2], along = (mesh: typeof spanned, ring: number) => mesh.uvs[ring * 9 * 2 + 1];
+  expect(round(0)).toBe(4);
+  expect(Math.max(...plain.uvs.filter((_, i) => i % 2 === 0))).toBe(1);
+  expect(along(spanned, 1)).toBeCloseTo(along(plain, 1) * 4);
+  // `damp` is how high the wet of the ground stands in the wood: darker at the foot, and no different well above it.
+  const wet = tube('set damp 1.5'), light = (mesh: typeof wet, ring: number) => mesh.colors[ring * 9 * 3] + mesh.colors[ring * 9 * 3 + 1] + mesh.colors[ring * 9 * 3 + 2];
+  expect(light(wet, 0)).toBeLessThan(light(plain, 0) * 0.8);
+  expect(light(wet, 2)).toBeGreaterThan(light(plain, 2) * 0.98);
+  for (const refused of ['set span -1', 'set damp -1', 'set resolution 1000', 'set resolution 100.5']) {
+    expect(codes(['add /geo/t branchTube', 'set paths []', 'set detail image', 'set bark 0.5', refused].join('\n'))).toEqual(['invalid-geometry']);
+  }
+});
+
 test('a crown is grown into its shape by competing for space', () => {
   const grow = (crown: object, extra = '') => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
     fit: false, params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: { points: 150, ...crown } },

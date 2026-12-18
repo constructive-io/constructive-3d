@@ -1626,7 +1626,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `extrude` | `footprint` (object), `height` (1), `base` (0), `roof` (string) | `footprint` (object), `base` (override props) | `geometry` (object) |
 | `stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
 | `lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
-| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
+| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `span` (0), `damp` (0), `resolution` (128), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
 | `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1); `spray` (0), `sprayLength` (2.2), `twigColor` | — | `geometry` (object) |
 | `flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
 | `fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
@@ -2107,12 +2107,38 @@ white on the ridges, and in the cracks `barkColor` as a share of
 `color`. Across the image is once round the stem. Along it, the texture
 coordinate counts turns round the stem, not distance (a stretch of
 length `l` and mean radius `r` adds `l / (4 pi r)`), so the bark keeps
-its proportions as the stem narrows. `pattern` is one of:
+its proportions as the stem narrows.
+
+Bark is seen at three sizes at once. The largest is the stem's own
+shape, and is the mesh's. The image holds the other two: its ridges or
+plates, each of its own height and tone, with cracks between them that
+gape in one stretch and are tight in the next; and what a hand feels,
+which is each ridge split along its length into strips, flaking, and
+pitted. With the image goes `normalImage`, of the same size and
+repeating the same way: how the bark stands, as slopes, in the tangent
+space of the texture coordinates, so that light falls on it as on
+something cracked. `resolution` is the image's width in pixels (16 to
+512), its height being twice that.
+
+`span` is how much bark one image is across, in the units the stems are
+measured in. A stem that is more than that round carries the image
+twice round, or three times, so that a ridge of bark is as wide on a
+trunk as on a bough, as it is on a tree; at 0, the default, every stem
+carries the image once round whatever its width. `damp` is how high the
+wet of the ground stands in the wood: below it thick stems are darker,
+most at the ground, and greener on one side. Both are 0 unless set, and
+`damp` applies to bark cut into the mesh as well.
+
+`pattern` is one of:
 
 - `furrowed`: long ridges with cracks between, `ridges` of them round
   the stem. The cracks are the lines where two cells of a scattered
   grid meet (the second-nearest point's distance less the nearest's),
   with the grid pushed about by noise and a finer set of cracks inside.
+  Bark splits as a stem grows wider, so the cracks that gape are those
+  that run along it; where one ridge ends and another begins above it
+  the two are tight together. Long ridges break across into blocks here
+  and there.
 - `plates`: the same with cells nearer square, as on a pine.
 - `bands`: rings round the stem, as on a palm or bamboo.
 - `smooth`: plain bark with short marks across it, as on a birch or
@@ -2239,7 +2265,7 @@ A definition is an object:
 | `params` | The numbers that can be set: `{"height": {"default": 6, "min": 0.5, "max": 40}}`, or just a number. |
 | `derive` | Numbers worked out from the parameters, in order: `{"leaf": "clamp(height*0.05, 0.03, 0.5)"}`. |
 | `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
-| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
+| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems, with `pattern`, `span` and `damp` as on `branchTube`; at `realism fine` bark is drawn as an image (512 across) unless `stems.detail` or the plant's `detail` says otherwise; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
 | `leaves` | One entry per marked letter, holding `leaf`'s parameters. |
 | `fit` | `true` (the default) stretches the skeleton to stand `height` tall and `spread` wide when the definition has both parameters. |
 
