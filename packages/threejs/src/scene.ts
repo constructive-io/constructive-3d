@@ -312,7 +312,8 @@ export class Constructive3DThreeScene {
     const atmosphere = snapshot.world && !overrideSky ? this.world.atmosphere : undefined;
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, above: this.world.skyAbove } }) };
-    this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world);
+    this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
+      atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust });
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];
     for (const sample of snapshot.objects) {

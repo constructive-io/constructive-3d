@@ -385,6 +385,13 @@ and on water with `foam` the crests break white. `chop` (0 to 1) is how rough
 the ripples are, `level` and `swell` where the surface lies and how high its
 crests stand. Water takes shadows and casts none.
 
+Under a computed sky distance fades into the sky's own colour. A scene with no
+`world haze` still has the air: it pales a hill a few kilometres off and hides
+one at fifty, more with more `dust`. A `world haze` is as thick as it says, takes
+its brightness from the sky at the horizon and keeps only its tint. The
+Constructive3D viewer and `render` also let light brighter than the picture can
+hold glow (the sun, its path on water, a lit lamp) for such scenes.
+
 Cycles uses the Nishita sun disc instead of a second automatic sun light;
 `world sun off` disables the disc and `world sun intensity` scales it.
 A geographic sun overrides the manual azimuth and elevation, and Cycles
