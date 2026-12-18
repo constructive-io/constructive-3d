@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, measureGeometry, type Result } from '@constructive-3d/core';
+import { compileScene, evaluateFrame, type GroundMark, groundMarks, measureGeometry, type Result } from '@constructive-3d/core';
 
 import { bedKinds, bedMost, hedgeKinds, lawnKinds, lawnMost, plants, swardOf } from '../dist/index.js';
 
@@ -296,4 +296,62 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
   expect(() => swardOf({ far: 2 }, land, '/geo/s')).toThrow('near, middle and far must be in that order');
   expect(() => swardOf({ around: 'here' }, land, '/geo/s')).toThrow('around must be a place');
   expect(refused('c3d::sward')).toContain('land must be what a ground hands on');
+});
+
+test('a stand is one kind of tree at many places, and no two of them alike', () => {
+  type Tree = { kind: string; geometry: Mesh; matrices: number[] };
+  const points = [[0, 0, 0], [10, 0, 0], [20, 1, 5], [30, 0, 0], [40, 0, 0], [50, 0, 0]];
+  const stand = (...lines: string[]) => made<{ kind: string; geometries: Tree[]; marks: GroundMark[] }>('c3d::stand', `set points ${JSON.stringify(points)}`, ...lines);
+  const { geometry, points: stood } = stand('set sorts 3');
+  // Three trees are grown, each a mesh of wood and a mesh of leaves, and each is drawn at every place it stands.
+  expect(geometry.kind).toBe('merge');
+  expect(geometry.geometries).toHaveLength(6);
+  for (const one of geometry.geometries) { expect(one.kind).toBe('instances'); sound(one.geometry); }
+  const wood = geometry.geometries.filter((_, index) => index % 2 === 0), at = (one: Tree) => places(one as unknown as Instances);
+  // Every place has one tree, and no place two.
+  expect(wood.flatMap(at).map(p => p.join()).sort()).toEqual(points.map(p => p.join()).sort());
+  // No tree stands next in the list to itself.
+  const which = points.map(p => wood.findIndex(one => at(one).some(q => q.join() === p.join())));
+  for (let i = 1; i < which.length; i++) expect(which[i]).not.toBe(which[i - 1]);
+  // The trees differ: in build, and in height within what `vary` allows of an oak eight metres tall.
+  const tall = wood.map(one => span(one.geometry, 1)[1]);
+  expect(new Set(tall).size).toBe(3);
+  for (const height of tall) { expect(height).toBeGreaterThan(8 * 0.75 * 0.9); expect(height).toBeLessThan(8 * 1.25 * 1.1); }
+  expect(wood[0].geometry.positions).not.toEqual(wood[1].geometry.positions);
+  // Each is turned its own way and is a little larger or smaller again.
+  const turns = wood.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => Math.atan2(one.matrices[i * 16 + 8], one.matrices[i * 16]).toFixed(3)));
+  expect(new Set(turns).size).toBe(6);
+  for (const one of wood) for (let i = 0; i < one.matrices.length; i += 16) {
+    const size = Math.hypot(one.matrices[i], one.matrices[i + 2]);
+    expect(size).toBeGreaterThan(0.89);
+    expect(size).toBeLessThan(1.11);
+    expect(one.matrices[i + 5]).toBeCloseTo(size);
+  }
+  // What each tree does to the ground goes with it: shade, fallen leaves and bare earth at each of the six.
+  const marks = groundMarks(geometry);
+  expect(marks.map(mark => mark.field).sort()).toEqual([...Array(6).fill('litter'), ...Array(6).fill('roots'), ...Array(6).fill('shade')]);
+  expect(marks.filter(mark => mark.field === 'roots').map(mark => mark.at!.map(c => Math.round(c)).join()).sort()).toEqual(points.map(p => [p[0], p[2]].join()).sort());
+  expect(stood!.points.map(point => point.position)).toEqual(points);
+  expect(stood!.points[0].kind).toBe('oak');
+  // Its settings. One sort: one tree at every place, still turned. No varying: each of the kind's own height, still its own tree.
+  const one = stand('set sorts 1').geometry.geometries;
+  expect(one).toHaveLength(2);
+  expect(one[0].matrices).toHaveLength(6 * 16);
+  const level = stand('set sorts 3', 'set vary 0').geometry.geometries.filter((_, index) => index % 2 === 0);
+  const levelled = level.map(tree => span(tree.geometry, 1)[1]);
+  expect(Math.max(...levelled) - Math.min(...levelled)).toBeLessThan(0.3);
+  expect(Math.max(...tall) - Math.min(...tall)).toBeGreaterThan(0.5);
+  expect(level[0].geometry.positions).not.toEqual(level[1].geometry.positions);
+  const small = stand('set sorts 2', 'set kind conifer', 'set props {"height": 3}').geometry.geometries;
+  for (const tree of small.filter((_, index) => index % 2 === 0)) expect(span(tree.geometry, 1)[1]).toBeLessThan(3 * 1.25 * 1.1);
+  expect(stand('set sorts 3').geometry).toEqual(geometry);
+  expect(stand('set sorts 3', 'set seed 4').geometry).not.toEqual(geometry);
+  // Places as other nodes give them.
+  expect(made<{ geometries: Tree[] }>('c3d::stand', 'set points {"points": [{"position": [1, 0, 2]}, [5, 6]]}').geometry.geometries.flatMap(tree => places(tree as unknown as Instances)).map(p => p.join()))
+    .toEqual(expect.arrayContaining(['1,0,2', '5,0,6']));
+  expect(refused('c3d::stand')).toContain('points must be a list of places');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set kind cactus')).toContain('kind must be one of');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set sorts 0')).toContain('sorts must be a whole number from 1 to 12');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set vary 1')).toContain('vary must be a number from 0 to 0.6');
+  expect(refused('c3d::stand', 'set points [[0]]')).toContain('points[0] must be [x, z], [x, y, z] or have such a position');
 });

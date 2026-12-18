@@ -1,0 +1,100 @@
+import { type ContextValue, type ContextValues, fail, type GroundMark, groundMarks, placeMarks } from '@constructive-3d/core';
+
+import { type PlantKinds } from './plant.js';
+
+/**
+ * A stand: one kind of tree at many places, and no two of them alike.
+ *
+ * A tree copied to several places is seen at once for what it is: the same bough at the same angle on each. In a
+ * wood no two trees are one tree, and they differ in three ways that the eye reads apart. In build: each grew from
+ * its own seed, so its boughs go their own way. In size: one is taller, one broader, one both. And in how it
+ * stands: each is turned its own way about, so that even two of the same build show different sides.
+ *
+ * So a stand grows `sorts` trees of the kind, each from its own seed and of its own size (the kind's height and
+ * spread, or those given, both larger or smaller together by up to the share `vary`, and then one against the other
+ * by a third as much: a tree is big or small before it is tall or broad, and its trunk is as much thicker or
+ * thinner as it is larger or smaller), and stands one at every point: which, by the seed, and
+ * never the one its neighbour in the list is; turned by the seed; and a little larger or smaller again. What is
+ * stored is the few trees grown. What each tree does to the ground it stands on (its shade, its fallen leaves, the
+ * bare earth at its roots) goes with it to every place.
+ */
+export const standDefaults = { sorts: 5, vary: 0.25, seed: 1 };
+
+type Vec3 = [number, number, number];
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A number from 0 up to 1 that is the same every time for the same whole numbers. */
+function chance(a: number, b: number, seed: number): number {
+  let h = (Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(seed + 1, 1274126177)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** The places given: a list, or what `drape` and `scatter` give, each `[x, z]`, `[x, y, z]` or with a `position`. */
+function placesOf(value: unknown, invalid: (message: string) => never): Vec3[] {
+  const list = isRecord(value) ? value.points ?? value.samples : value;
+  if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as `points`');
+  if (list.length > 2000) return invalid('points: at most 2000 places');
+  return list.map((one, index) => {
+    const at = isRecord(one) ? one.position : one;
+    if (!Array.isArray(at) || (at.length !== 2 && at.length !== 3) || !at.every(Number.isFinite)) return invalid(`points[${index}] must be [x, z], [x, y, z] or have such a position`);
+    return (at.length === 2 ? [at[0], 0, at[1]] : at) as Vec3;
+  });
+}
+
+export function standOf(
+  props: Readonly<Record<string, unknown>>, given: unknown, node: string, kinds: PlantKinds, grow: (props: Record<string, ContextValue>) => ContextValue,
+): ContextValues {
+  const invalid = (message: string): never => fail('invalid-planting', `${node}: ${message}`);
+  const { kind = 'oak', detail, realism } = props, own = props.props ?? {};
+  if (typeof kind !== 'string' || !Object.hasOwn(kinds, kind)) return invalid('kind must be one of ' + Object.keys(kinds).join(', '));
+  if (!isRecord(own)) return invalid('props must be an object: settings for each tree');
+  const read = { ...standDefaults, ...props } as Record<string, unknown>;
+  for (const name of Object.keys(standDefaults)) if (typeof read[name] !== 'number' || !Number.isFinite(read[name])) return invalid(`${name} must be a number`);
+  const sorts = read.sorts as number, vary = read.vary as number, seed = read.seed as number;
+  if (!Number.isInteger(sorts) || sorts < 1 || sorts > 12) return invalid('sorts must be a whole number from 1 to 12');
+  if (!(vary >= 0 && vary <= 0.6)) return invalid('vary must be a number from 0 to 0.6');
+  if (!Number.isSafeInteger(seed)) return invalid('seed must be a whole number');
+  const places = placesOf(given ?? props.points, invalid);
+
+  // The trees grown: each from its own seed, and of its own height and spread, kept inside what the kind allows.
+  const params = (kinds[kind] as { params?: Record<string, { default: number; min: number; max: number }> }).params ?? {};
+  const sized = (name: string, sort: number, lean: number): Record<string, number> => {
+    const range = params[name], from = typeof own[name] === 'number' ? own[name] as number : range?.default;
+    if (from === undefined) return {};
+    const moved = from * (1 + vary * (chance(sort, 1, seed) * 2 - 1)) * (1 + lean * vary / 3 * (chance(sort, 2, seed) * 2 - 1));
+    return { [name]: range ? Math.min(range.max, Math.max(range.min, moved)) : moved };
+  };
+  const trees = Array.from({ length: Math.min(sorts, Math.max(1, places.length)) }, (_, sort) => grow({
+    ...(own as Record<string, ContextValue>), kind, seed: seed * 101 + sort * 7 + 1, ...sized('height', sort, 1), ...sized('spread', sort, -1), ...sized('thickness', sort, 0),
+    ...(detail !== undefined && { detail: detail as ContextValue }), ...(realism !== undefined && { realism: realism as ContextValue }),
+  }));
+
+  // Where each stands: which tree, by the seed, and never the one before it in the list; turned; a little larger or smaller.
+  const stands = trees.map((): number[] => []), marks: GroundMark[] = [], left = trees.map(tree => groundMarks(tree));
+  let last = -1;
+  places.forEach(([x, y, z], index) => {
+    let which = Math.floor(chance(index, 3, seed) * trees.length);
+    if (which === last && trees.length > 1) which = (which + 1 + Math.floor(chance(index, 4, seed) * (trees.length - 1))) % trees.length;
+    last = which;
+    const turn = chance(index, 5, seed) * Math.PI * 2, size = 1 + vary * 0.4 * (chance(index, 6, seed) * 2 - 1);
+    const c = Math.cos(turn) * size, s = Math.sin(turn) * size, matrix = [c, 0, -s, 0, 0, size, 0, 0, s, 0, c, 0, x, y, z, 1];
+    stands[which].push(...matrix);
+    marks.push(...placeMarks(left[which], matrix));
+  });
+  const standing: ContextValue[] = [];
+  trees.forEach((tree, which) => {
+    if (!stands[which].length) return;
+    // A tree is a mesh or several: each is drawn at every place the tree stands.
+    const gather = (value: unknown): void => {
+      const one = value as { kind?: unknown; geometries?: unknown[]; indices?: unknown[] } | null;
+      if (one && one.kind === 'merge' && Array.isArray(one.geometries)) one.geometries.forEach(gather);
+      else if (one && one.kind === undefined && Array.isArray(one.indices) && one.indices.length) standing.push({ kind: 'instances', geometry: one, matrices: stands[which] } as unknown as ContextValue);
+    };
+    gather(tree);
+  });
+  return {
+    geometry: { kind: 'merge', geometries: standing, ...(marks.length && { marks: marks as unknown as ContextValue }) } as unknown as ContextValue,
+    points: { points: places.map(position => ({ position, kind })) } as unknown as ContextValue,
+  };
+}

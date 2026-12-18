@@ -1633,6 +1633,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `plantStamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`) | `points` (object, overrides prop) | `geometry` (object) |
 | `plant` | `kind` (string) or `definition` (object), `height`, `spread`, `age`, `thickness` (numbers), `params` (object), `seed` (1), `detail` (`mesh` or `image`) | — | `geometry`, `stems`, `leaves`, `points`, `polylines` (objects) |
 | `lawn`, `hedge`, `plantBed` | `kind` (string), numbers that are the kind's when -1, colours (strings), `seed` (0), `far`; `outline` (object) on a lawn and a bed, `path` (object) on a hedge, `plants` (object) and `detail` (string) on a bed. From `@constructive-3d/plants`: see "Planting that covers ground" under Plants. | | `geometry` (object); `plantBed` also `points` |
+| `stand` | `kind` (`oak`), `sorts` (5), `vary` (0.25), `seed` (1), `points`, `props` (objects), `detail` (string). From `@constructive-3d/plants`: see "A stand of trees" under Plants. | `points` (object, overrides prop) | `geometry`, `points` (objects) |
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `ragged` (0), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (−1: the kind's own), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
@@ -2238,7 +2239,7 @@ A definition is an object:
 | `params` | The numbers that can be set: `{"height": {"default": 6, "min": 0.5, "max": 40}}`, or just a number. |
 | `derive` | Numbers worked out from the parameters, in order: `{"leaf": "clamp(height*0.05, 0.03, 0.5)"}`. |
 | `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
-| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems; `flare` widens the first stem where it meets the ground. `exponent`, `base` and `tip` set the widths by one law (below). |
+| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
 | `leaves` | One entry per marked letter, holding `leaf`'s parameters. |
 | `fit` | `true` (the default) stretches the skeleton to stand `height` tall and `spread` wide when the definition has both parameters. |
 
@@ -2276,9 +2277,10 @@ rules, `skeleton.crown` grows the skeleton into a shape (after Runions,
 Lane and Prusinkiewicz, 2007). Points are scattered through the shape.
 Each pulls on the nearest twig within `reach`; a twig with points
 pulling on it grows one `step` toward their average direction; a point
-is used up when a twig comes within `clear` of it. Growth stops when no
-point is left in reach. The branches fill the shape evenly and do not
-cross. The definition needs `height` and `spread` parameters and
+is used up when a twig comes within `clear` of it. When points are left
+and none is within reach of a twig, the twig nearest to one of them grows
+a step toward it, so that a bare bough goes out to foliage that stands
+apart. The branches fill the shape evenly and do not cross. The definition needs `height` and `spread` parameters and
 `stems.exponent`, since widths can only come from the law.
 
 | `crown` field | Meaning |
@@ -2291,6 +2293,13 @@ cross. The definition needs `height` and `spread` parameters and
 | `clear` | How near a twig comes before a point is used up (two steps). |
 | `lift` | Added to the upward pull at every step: above 0 the shoots reach up, below 0 they droop (0). |
 | `leaf` | The letter of the leaf entry put on the twigs (the first entry). |
+| `uneven` | How far from round the crown is, from 0 (the shape itself, the default) to 1. The outline goes out and in by one, two and three waves round it, each turning with height; its underside is raised on one side; its middle leans as it rises. Where, by the seed. |
+| `open` | How much of the crown is not foliage, from 0 (the default) to 0.8. The crown is grown full and then sheds what is in the shade: a twig goes where a leaf would have less light than the share `open` of the crown has, unless it carries wood that is in the light. Light is less the deeper in a place is and less in pockets, by a noise about a quarter of the crown across. What is left is bare boughs going out to a shell of foliage in masses, with gaps through it. |
+| `smooth` | How far the turns of each bough are eased, from 0 (as grown, every step one length: the default) to 1. |
+| `bend` | How far the trunk leans, as a share of the height, from 0 (straight, the default) to 0.5. It leans one way more and more and swings aside between, and the crown stands where the trunk arrives. |
+
+A crown with `uneven`, `open`, `bend` and `smooth` all 0 is the crown it
+is without them, point for point.
 
 Leaves stand in pairs along the last pieces of each twig that forks no
 further, each pair turned on from the last by 137.5 degrees. The plant's
@@ -2338,6 +2347,28 @@ See [the leaves example](examples/leaves.c3d) for seven leaves drawn
 from images, and [the plants example](examples/plants.c3d): the built-in kinds, a
 fern defined in the scene whose fronds are plants, the same pieces
 wired by hand, and a row with bark, hanging withes, blossom and fruit.
+
+**A stand of trees.** `stand` is one kind of tree at many places, and no
+two alike. It grows `sorts` trees of `kind` (1 to 12; no more than there
+are places), each from its own seed and of its own size: the kind's
+`height`, `spread` and `thickness`, or those in `props`, larger or smaller
+together by up to the share `vary` (0 to 0.6), and height against spread
+by a third as much again, kept inside what the kind allows. `props` are
+settings for every tree, as on `plant`. One tree stands at each of
+`points` (a list of `[x, z]` or `[x, y, z]`, or what `drape` and
+`scatter` give; at most 2000): which, by `seed`, and never the one before
+it in the list; turned by the seed; and scaled by up to four tenths of
+`vary` again. The geometry is a `merge` of `instances` values, one for
+each mesh of each tree, carrying every tree's ground marks moved to where
+it stands. `points` is given back as `{ "points": [...] }` of
+`{ "position", "kind" }`.
+
+    add /geo/places drape
+    set points [[-8, 0, 12], [9, 0, 4], [-2, 0, -15]]
+    connect /geo/hills/grid /geo/places/heightfield
+    add /geo/trees stand
+    set kind oak
+    connect /geo/places/points /geo/trees/points
 
 **Planting that covers ground.** `lawn`, `hedge` and `plantBed`,
 also from `@constructive-3d/plants`, are each one node. What repeats in them is

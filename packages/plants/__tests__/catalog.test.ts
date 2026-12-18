@@ -81,8 +81,8 @@ test('every picture is a scene that builds, with one thing for each label', () =
 test('every picture the page shows is there', () => {
   const page = readFileSync(resolve(docs, 'README.md'), 'utf8');
   const shown = [...page.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]).filter(link => link.startsWith(pictureBase));
-  // (And two more: the garden, and the sward on its ground.)
-  expect(shown.length).toBe(pictures.length + 2);
+  // (And three more: the garden, the stand of trees, and the sward on its ground.)
+  expect(shown.length).toBe(pictures.length + 3);
   expect(missingPictures(shown)).toEqual([]);
 });
 

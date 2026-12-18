@@ -448,6 +448,111 @@ test('a crown is grown into its shape by competing for space', () => {
   expect(bad({}, {})).toEqual(['invalid-plant']);
 });
 
+test('a crown can be uneven and open, on a trunk that bends, and is then no ball of leaves', () => {
+  const grow = (crown: object, seed = 1) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
+    fit: false, params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: { points: 300, trunk: 0.25, ...crown } },
+    stems: { exponent: 2.3, tip: 0.01 }, leaves: { L: { length: 0.2 } },
+  })}\nset seed ${seed}`);
+  const step = 6 * 0.035;
+  // How far the crown reaches in each of eight directions, and where its middle is.
+  const read = (crown: object, seed = 1) => {
+    const grown = grow(crown, seed), lines = grown.polylines as unknown as Lines, all = lines.flatMap(line => line.vertices).filter(p => p[1] > 2);
+    const reach = Array.from({ length: 8 }, () => 0);
+    for (const p of all) { const k = Math.floor((Math.atan2(p[2], p[0]) + Math.PI) / (Math.PI / 4)) % 8; reach[k] = Math.max(reach[k], Math.hypot(p[0], p[2])); }
+    const middle = [0, 2].map(c => all.reduce((sum, p) => sum + p[c], 0) / all.length);
+    return { lines, reach, off: Math.hypot(middle[0], middle[1]), marks: (grown.points as unknown as Mark[]).length, top: Math.max(...all.map(p => p[1])) };
+  };
+  for (const seed of [1, 2, 3, 9]) {
+    // The shape itself is the same all the way round, and stands over its trunk.
+    const even = read({}, seed);
+    expect(Math.min(...even.reach)).toBeGreaterThan(Math.max(...even.reach) * 0.7);
+    expect(even.off).toBeLessThan(0.2);
+    // Uneven: far out one way and close in another, and beyond the shape's own outline.
+    const uneven = read({ uneven: 1 }, seed);
+    expect(Math.min(...uneven.reach)).toBeLessThan(Math.max(...uneven.reach) * 0.6);
+    expect(Math.max(...uneven.reach)).toBeGreaterThan(2 + step);
+    expect(uneven.top).toBeLessThan(6 + step);
+    // Open: the same crown grown, with its shaded twigs shed: far fewer twigs and leaves, in the same shape.
+    const open = read({ open: 0.5 }, seed);
+    expect(open.marks).toBeLessThan(even.marks * 0.9);
+    expect(open.marks).toBeGreaterThan(even.marks * 0.3);
+    expect(Math.max(...open.reach)).toBeLessThan(2 + step);
+    // A bent trunk carries the crown aside with it.
+    const bent = read({ bend: 0.2 }, seed);
+    expect(bent.off).toBeGreaterThan(0.5);
+    expect(bent.lines[0].vertices[0]).toEqual([0, 0, 0]);
+    // Whatever it is, it is one tree: every line but the trunk starts where an earlier line ends.
+    for (const { lines } of [uneven, open, bent, read({ uneven: 0.7, open: 0.55, bend: 0.05 }, seed)]) {
+      const ends = new Set<string>();
+      lines.forEach((line, index) => {
+        if (index) expect(ends.has(line.vertices[0].join())).toBe(true);
+        ends.add(line.vertices.at(-1)!.join());
+      });
+    }
+  }
+  // With none of it a crown is the crown it was; and each is the same again for the same seed.
+  expect(grow({ uneven: 0, open: 0, bend: 0, smooth: 0 }).polylines).toEqual(grow({}).polylines);
+  expect(grow({ uneven: 0.7, open: 0.5, bend: 0.1 }).polylines).toEqual(grow({ uneven: 0.7, open: 0.5, bend: 0.1 }).polylines);
+  expect(grow({ uneven: 0.7 }).polylines).not.toEqual(grow({}).polylines);
+  const bad = (crown: object) => codes(`add /geo/p plant\nset definition ${JSON.stringify({
+    params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown }, stems: { exponent: 2.3, tip: 0.01 } })}`);
+  expect(bad({ uneven: 2 })).toEqual(['invalid-plant']);
+  expect(bad({ open: 0.9 })).toEqual(['invalid-plant']);
+  expect(bad({ bend: 1 })).toEqual(['invalid-plant']);
+  expect(bad({ smooth: 2 })).toEqual(['invalid-plant']);
+  // What an open crown keeps is what the full crown grew: every bough of it is a bough of the full one.
+  const places = (crown: object) => new Set((grow(crown).polylines as unknown as Lines).flatMap(line => line.vertices.map(p => p.join())));
+  const full = places({}), shed = places({ open: 0.7 });
+  expect(shed.size).toBeLessThan(full.size * 0.8);
+  for (const place of shed) expect(full.has(place)).toBe(true);
+  // Eased, a bough turns less from step to step, and forks and tips stay where they grew.
+  const turning = (crown: object) => {
+    let sum = 0, count = 0;
+    for (const { vertices } of grow(crown).polylines as unknown as Lines) for (let k = 1; k < vertices.length - 1; k++) {
+      const a = vertices[k].map((c, i) => c - vertices[k - 1][i]), b = vertices[k + 1].map((c, i) => c - vertices[k][i]);
+      sum += Math.acos(Math.min(1, (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b)))); count++;
+    }
+    return sum / count;
+  };
+  expect(turning({ smooth: 0.8 })).toBeLessThan(turning({}) * 0.6);
+  const ends = (crown: object) => (grow(crown).polylines as unknown as Lines).map(line => line.vertices.at(-1)!.join());
+  expect(ends({ smooth: 0.8 })).toEqual(ends({}));
+});
+
+test('a trunk can stand on buttresses, each running into a root that goes under the ground', () => {
+  const grow = (stems: object, spread = 4) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
+    fit: false, params: { height: 6, spread, thickness: 0.2 }, skeleton: { crown: { points: 200, trunk: 0.25 } },
+    stems: { exponent: 2.3, tip: 0.01, sides: 16, flare: 0.8, ...stems }, leaves: { L: { length: 0.2 } },
+  })}\nset seed 2`);
+  const plain = grow({}), rooted = grow({ roots: 5 });
+  const mesh = (plant: typeof plain) => plant.stems as unknown as Mesh;
+  // The trunk's first ring, where it meets the ground: round without roots, and far from round with them.
+  const foot = (one: Mesh) => Array.from({ length: 17 }, (_, j) => Math.hypot(one.positions[j * 3], one.positions[j * 3 + 2]));
+  expect(Math.max(...foot(mesh(plain))) - Math.min(...foot(mesh(plain)))).toBeLessThan(1e-6);
+  expect(Math.max(...foot(mesh(plain)))).toBeCloseTo(0.2 * 1.8);
+  expect(Math.max(...foot(mesh(rooted)))).toBeGreaterThan(Math.min(...foot(mesh(rooted))) * 1.6);
+  // Roots: wood near the ground well out beyond the trunk, and some of it under the ground.
+  const low = (one: Mesh) => { let far = 0, under = 0; for (let i = 0; i < one.positions.length; i += 3) { under = Math.min(under, one.positions[i + 1]); if (one.positions[i + 1] < 0.15) far = Math.max(far, Math.hypot(one.positions[i], one.positions[i + 2])); } return { far, under }; };
+  expect(low(mesh(plain))).toEqual({ far: expect.closeTo(0.36), under: 0 });
+  expect(low(mesh(rooted)).far).toBeGreaterThan(0.9);
+  expect(low(mesh(rooted)).under).toBeLessThan(-0.01);
+  // They reach no further than the crown allows: a narrow tree has short roots.
+  expect(low(mesh(grow({ roots: 5 }, 2))).far).toBeLessThan(low(mesh(rooted)).far);
+  expect(low(mesh(grow({ roots: 5, rootReach: 0 }))).under).toBe(0);
+  // The skeleton is what it was: roots are no part of what the tree is measured and leafed by.
+  expect(rooted.polylines).toEqual(plain.polylines);
+  expect(rooted.points).toEqual(plain.points);
+  // A trunk that is not round is lit by its own shape: every normal has a length, and those of its foot lean out.
+  const { normals, positions } = mesh(rooted);
+  for (let i = 0; i < normals!.length; i += 3) expect(Math.hypot(normals![i], normals![i + 1], normals![i + 2])).toBeCloseTo(1, 4);
+  for (let j = 0; j < 17; j++) expect(normals![j * 3] * positions[j * 3] + normals![j * 3 + 2] * positions[j * 3 + 2]).toBeGreaterThan(0);
+  expect(mesh(grow({ roots: 5 }))).toEqual(mesh(rooted));
+  const bad = (stems: object) => codes(`add /geo/p plant\nset definition ${JSON.stringify({
+    params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: {} }, stems: { exponent: 2.3, tip: 0.01, ...stems } })}`);
+  expect(bad({ roots: 13 })).toEqual(['invalid-plant']);
+  expect(bad({ roots: 4, rootReach: 40 })).toEqual(['invalid-plant']);
+});
+
 test('the nodes are installed beside a host\'s own, and a host can add kinds', () => {
   // Without the package a scene has no plant node.
   expect(compileScene({ path: 'p.c3d', text: 'add /geo/p plant\nset kind tree' })).toHaveProperty('diagnostics');
@@ -456,7 +561,7 @@ test('the nodes are installed beside a host\'s own, and a host can add kinds', (
     evaluate: () => ({ geometry: { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] } }) };
   const withHost = plants([{ name: 'geo', stage: 'geo', nodeTypes: [dot] }]);
   expect(withHost).toHaveLength(1);
-  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host::dot', 'c3d::branchTube', 'c3d::leaf', 'c3d::flower', 'c3d::fruit', 'c3d::plantStamp', 'c3d::plant', 'c3d::lawn', 'c3d::sward', 'c3d::hedge', 'c3d::plantBed']);
+  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host::dot', 'c3d::branchTube', 'c3d::leaf', 'c3d::flower', 'c3d::fruit', 'c3d::plantStamp', 'c3d::plant', 'c3d::lawn', 'c3d::sward', 'c3d::hedge', 'c3d::plantBed', 'c3d::stand']);
   const stamped = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text:
     'add /geo/s plantStamp\nset type host::dot\nset points [{"position": [0, 0, 0]}, {"position": [5, 0, 0]}]' }, { contexts: withHost })), 0));
   expect((stamped.contexts.geo[0].outputs.geometry as unknown as Mesh).positions).toHaveLength(18);

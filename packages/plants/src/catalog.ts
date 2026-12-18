@@ -6,6 +6,7 @@ import {
   bedDefaults, type BedKind, bedKinds, hedgeDefaults, type HedgeKind, hedgeKinds, lawnDefaults, type LawnKind, lawnKinds, swardDefaults,
 } from './grounds.js';
 import { venations } from './leaf-image.js';
+import { standDefaults } from './stand.js';
 import { flowerDefaults, fruitDefaults, leafDefaults, leafShapes, type PlantKinds } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
 
@@ -64,18 +65,23 @@ export interface PlantCatalog {
   readonly plantings: readonly CatalogPlanting[];
   /** A garden: a lawn, a hedge round it, beds and a tree, each a node. */
   readonly garden: PlantPicture;
+  /** A stand: one kind of tree at many places, each its own tree. */
+  readonly stand: PlantPicture;
   /** A sward: grass planted by what the ground under it is. The scene also needs `@constructive-3d/patterns`, for the ground. */
   readonly sward: PlantPicture;
   /** Choices that belong to no one part: the bark a stem can have, and the shapes a grown crown can fill. */
   readonly lists: readonly { readonly name: string; readonly where: string; readonly values: readonly string[] }[];
 }
 
-/** What the four numbers every kind takes change. */
+/** What the numbers a kind takes change: four that every kind has, and those of a crown grown into a shape. */
 const notes: Readonly<Record<string, string>> = {
   height: 'How tall it stands.',
   spread: 'How wide it reaches.',
   age: 'How far it has grown: more steps of growth, and so more boughs, fronds, canes or blades.',
   thickness: 'The radius of its trunk or stem at the ground.',
+  uneven: 'How far from round its crown is: further out on one side than another, lower on one side, leaning as it rises. 0: the shape itself.',
+  open: 'How much of its crown is gaps between its boughs. 0: foliage all through.',
+  bend: 'How far its trunk leans and swings on the way up, as a share of its height. 0: straight.',
 };
 
 const leaf = '#3f7a34', tip = '#6f9a3c';
@@ -197,6 +203,41 @@ connect /geo/land/geometry /obj/land/geometry
 add geo
 name grass
 connect /geo/grass/geometry /obj/grass/geometry
+`;
+/** The nodes of a stand: seven oaks, each its own tree. */
+const standNodes = `add /geo/trees stand
+set kind oak
+set points [[-13, 0, -2], [-3, 0, 3], [8, 0, -1], [19, 0, 4], [-9, 0, -19], [5, 0, -22], [17, 0, -17]]
+`;
+const standScene = `world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T16:30:00-07:00
+world sky on
+world sky lighting on
+world sky intensity 0.7
+world sun on
+view transform agx
+display none
+
+# A stand: one kind of tree at many places, and no two alike.
+
+s Cam0
+position 3 3.2 30
+camera lookat 3 4.4 0
+fovy 40
+zfar 6000
+
+add /geo/lawn lawn
+set width 90
+set depth 70
+set density 0
+add geo
+name lawn
+connect /geo/lawn/geometry /obj/lawn/geometry
+
+${standNodes}add geo
+name trees
+connect /geo/trees/geometry /obj/trees/geometry
 `;
 const gardenScene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
@@ -330,6 +371,7 @@ export function plantCatalog(
   return {
     kinds: entries, parts, plantings,
     garden: { name: 'planting-garden', shown: [{ label: 'a garden', props: {} }], scene: gardenScene, size: [1200, 520] },
+    stand: { name: 'planting-stand', shown: [{ label: 'a stand of oaks', props: {} }], scene: standScene, size: [1200, 520] },
     sward: { name: 'planting-sward', shown: [{ label: 'a sward', props: {} }], scene: swardScene, size: [1200, 520] },
     lists: [
       { name: 'Bark', where: '`pattern` of `branchTube`, and `stems.pattern` of a plant\'s definition', values: barkPatterns },
@@ -468,7 +510,29 @@ and many of one are \`copy\` with \`instances "on"\`: the plant once, drawn at e
       + `| ${planting.colors.map(color => '`' + color + '`').join(', ')} | the kind's | Colours, such as \`"#3f7a2c"\`. |\n\n`;
   }
   const lawns = catalog.plantings.find(planting => planting.type === 'c3d::lawn')?.kinds.map(kind => kind.name) ?? Object.keys(lawnKinds);
-  page += `### \`c3d::sward\`
+  page += `### \`c3d::stand\`
+
+![a stand of oaks](${images}/${catalog.stand.name}.jpg)
+
+One kind of tree at many places, and no two alike. A tree copied to several places is seen at once for what it is:
+the same bough at the same angle on each. A stand grows a few trees of the kind, each from its own seed and of its
+own size, and stands one at every point: never the one its neighbour in the list is, turned its own way, and a
+little larger or smaller again. What each tree does to the ground (shade, fallen leaves, bare earth at its roots)
+goes with it, so a \`ground\` of \`@constructive-3d/patterns\` answers to every tree of the stand.
+
+${standNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
+
+| Setting | As it comes | Meaning |
+| --- | ---: | --- |
+| \`kind\` | \`oak\` | Any kind of plant. |
+| \`sorts\` | ${standDefaults.sorts} | How many different trees are grown, from 1 to 12. Each is drawn at every place one of it stands. |
+| \`vary\` | ${standDefaults.vary} | How much the trees differ in size, as a share, from 0 to 0.6: larger or smaller together, and taller or broader by a third as much. |
+| \`seed\` | ${standDefaults.seed} | Another stand. |
+| \`points\` | | Where they stand: a list of \`[x, z]\` or \`[x, y, z]\`. As an input, what \`drape\` or \`scatter\` gives. |
+| \`props\` | | Settings for every tree, as on \`plant\`: \`{ "height": 12, "params": { "open": 0.7 } }\`. |
+| \`detail\` | | \`mesh\` or \`image\`, for every tree. |
+
+### \`c3d::sward\`
 
 ![a sward](${images}/${catalog.sward.name}.jpg)
 
