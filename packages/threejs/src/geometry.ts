@@ -11,6 +11,7 @@ import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
+import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 
@@ -172,7 +173,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
   if (!isImage(image)) return detailed(material, part);
   let made = imageMaterials.get(image);
@@ -197,7 +198,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
     if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
       ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }), ...(typeof toward === 'number' && { toward }), ...(typeof spread === 'number' && { spread }),
-      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }),
+      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }), ...(typeof rain === 'number' && { rain }),
       ...(numbers(beach, 5) && { shore: { slope: beach[0], swash: beach[1], period: beach[2], to: [beach[3], beach[4]], ...(numbers(bed, 3) && { bed: bed as [number, number, number] }) } }) });
     made.set(material, own);
   }
@@ -972,7 +973,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).mirror];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -1001,6 +1002,9 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
           Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined),
         vertexColors ? withImage(materials.color(), value) : material));
+        // Water that mirrors the scene draws the scene's mirror image for itself, each frame, before it is drawn.
+        const { water, mirror, level } = value as Record<string, unknown>;
+        if (water === true && mirror === 'scene') waterMirror(mesh, typeof level === 'number' ? level : 0);
         if (rounded(value)) roundNormals(mesh.geometry);
         if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
         // Glass that is seen through lets the sun in: it casts no shadow on the seats behind it.

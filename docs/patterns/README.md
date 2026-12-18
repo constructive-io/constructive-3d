@@ -1973,6 +1973,8 @@ the sky as sharply as the kind says.
 | `fetch` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
 | `shore` | `none` | `north`, `south`, `east` or `west`: that edge of the water is a beach. The bed rises to it, and the waves come in over the bed: see [A shore](#a-shore). |
 | `slope` | 0.03 | How steeply the bed rises to the shore: 0.03 is one in thirty-three, a flat sandy beach; 0.1 is steep shingle. |
+| `rain` | 0 | How hard it is raining on it, from 0 to 1: rings where the drops fall, and far off a duller mirror. See [Rain](#rain). |
+| `mirror` | `sky` | What the water mirrors. `sky`: the sky and its clouds, which costs nothing. `scene`: what stands on and over it as well (houses, lamps, boats, a bridge), each drawn out toward the eye by the ripples. The scene is then drawn twice a frame. |
 | `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | `seed`, `resolution`, `params`, `colors` | | As for a pattern. A kind's colours are `deep` and `shallow`. |
 
@@ -2139,6 +2141,21 @@ to the next; and the sand it has left is dark and mirrors the sky.
 The waves run the way the kind's water runs, turned by `wind`: turn them toward the beach. The sand of the beach is
 the scene's own. It should lie just under the water's level and stop near the waterline: the water does not hide
 ground that stands above its troughs.
+
+### Rain
+
+![A pond in the rain](../gallery/catalog/patterns/water-rain.jpg)
+
+With `rain` above 0, drops fall on the water. A drop sets off waves of every length, and the slowest waves water has
+are 1.7 centimetres long and travel at 23 centimetres a second: shorter ones are drawn by surface tension, longer
+ones by gravity, and both are quicker. So the ring a drop makes is a packet a few centimetres long that runs out at
+about 30 centimetres a second, calm again inside it, lower as it widens, and gone in a second or so. `rain` is how
+many of the places a drop can fall have one at a time: 0.2 is a shower, 1 a downpour. Further off than a ring can be
+seen the water is a duller mirror, as water in rain is.
+
+    add /geo/pond water
+    set kind pond
+    set rain 0.6
 
 ## Skies
 

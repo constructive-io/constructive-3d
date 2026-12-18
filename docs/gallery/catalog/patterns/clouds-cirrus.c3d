@@ -1,0 +1,32 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T15:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# clouds-cirrus: cirrus.
+
+s Cam0
+position 0 1.7 0
+camera lookat 0 42 -100
+fovy 62
+
+add /geo/ground box
+set width 4000
+set height 0.1
+set depth 4000
+add geo
+name ground
+position 0 -0.05 0
+diffuse 0.36 0.46 0.3 1
+connect /geo/ground/geometry /obj/ground/geometry
+
+add /geo/sky clouds
+set kind "cirrus"
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry

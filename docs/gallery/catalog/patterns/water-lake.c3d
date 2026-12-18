@@ -1,0 +1,32 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T16:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# water-lake: lake.
+
+s Cam0
+position 0 3.5999999999999996 20
+camera lookat 0 0 -16
+fovy 50
+zfar 6000
+
+add /geo/water water
+set kind "lake"
+set width 200
+set depth 200
+set cuts 160
+add geo
+name water
+connect /geo/water/geometry /obj/water/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry

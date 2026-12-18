@@ -1,0 +1,81 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T13:00:00-07:00
+world sky on
+world sky lighting on
+world sky intensity 0.7
+world sun on
+view transform agx
+display none
+
+# patterns-1, from left to right: brick; stone; concrete; plaster; wood.
+
+s Cam0
+position 6.6 6.313 3.242
+camera lookat 6.6 -0.026 0.073
+fovy 30
+
+add /geo/ground box
+set width 80
+set height 0.1
+set depth 80
+add geo
+name ground
+position 6.6 -0.05 0
+diffuse 0.62 0.6 0.55 1
+connect /geo/ground/geometry /obj/ground/geometry
+
+add /geo/a0 c3d::surfacePattern
+set kind "brick"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a0
+position 1.2 0.01 0
+roughness 0.85
+connect /geo/a0/geometry /obj/a0/geometry
+
+add /geo/a1 c3d::surfacePattern
+set kind "stone"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a1
+position 3.9 0.01 0
+roughness 0.85
+connect /geo/a1/geometry /obj/a1/geometry
+
+add /geo/a2 c3d::surfacePattern
+set kind "concrete"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a2
+position 6.6 0.01 0
+roughness 0.85
+connect /geo/a2/geometry /obj/a2/geometry
+
+add /geo/a3 c3d::surfacePattern
+set kind "plaster"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a3
+position 9.3 0.01 0
+roughness 0.85
+connect /geo/a3/geometry /obj/a3/geometry
+
+add /geo/a4 c3d::surfacePattern
+set kind "wood"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a4
+position 12 0.01 0
+roughness 0.85
+connect /geo/a4/geometry /obj/a4/geometry

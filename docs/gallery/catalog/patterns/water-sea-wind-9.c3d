@@ -1,0 +1,33 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T16:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# water-sea-wind-9: sea, a fresh breeze.
+
+s Cam0
+position 0 7.199999999999999 40
+camera lookat 0 0 -32
+fovy 50
+zfar 6000
+
+add /geo/water water
+set kind "sea"
+set windSpeed 9
+set width 400
+set depth 400
+set cuts 160
+add geo
+name water
+connect /geo/water/geometry /obj/water/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry

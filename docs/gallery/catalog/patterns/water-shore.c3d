@@ -1,0 +1,47 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T17:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# water-shore: sea, a shore to the south. The sand is the scene's: it lies just under the water's level and stops at the waterline.
+
+s Cam0
+position -38 7 118
+camera lookat 10 0 60
+fovy 45
+zfar 6000
+
+add /geo/sand surfacePattern
+set kind sand
+set params {"rippled": 0.35, "ripples": 14}
+set width 900
+set depth 252
+add geo
+name sand
+position 0 -0.05 220
+connect /geo/sand/geometry /obj/sand/geometry
+
+add /geo/water water
+set kind "sea"
+set windSpeed 7
+set wind 80
+set shore "south"
+set slope 0.04
+set width 600
+set depth 600
+set cuts 256
+add geo
+name water
+position 0 0 -200
+connect /geo/water/geometry /obj/water/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
