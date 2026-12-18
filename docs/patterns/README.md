@@ -1640,7 +1640,7 @@ specification under [Expressions](../SPEC.md#3-expressions).
 
 ## Ground that answers
 
-![A lawn with a path, a worn corner and fallen leaves](../gallery/catalog/patterns/ground.jpg)
+![Rolling ground with a path, a worn corner, fallen leaves and stones](../gallery/catalog/patterns/ground.jpg)
 
 A lawn with a strip of gravel laid on it is two pictures side by side. On real ground each thing leaves its trace:
 a path is trodden to earth along its sides, in lengths; the grass beside it is yellowed and has the path's stones
@@ -1652,6 +1652,9 @@ their geometry, and the ground works out from them what it is at every place: it
 surface or fallen leaves, and how well the cover grows. Where two kinds meet they are chosen grain by grain, the
 higher grain of each showing first, so that no edge is a line.
 
+    add /geo/hills relief
+    set width 60
+    set depth 90
     add /geo/walk path
     set points [[-3, 0, 30], [2, 0, -40]]
     set width 2.4
@@ -1668,13 +1671,22 @@ higher grain of each showing first, so that no edge is a line.
     add /geo/land ground
     set width 60
     set depth 90
+    set seed 4
     connect /geo/walk/geometry /geo/land/paths
     connect /geo/corner/geometry /geo/land/marks
     connect /geo/fall/geometry /geo/land/on
+    connect /geo/hills/grid /geo/land/relief
+    add /geo/stones strew
+    connect /geo/land/land /geo/stones/land
+    add /geo/leaves strew
+    set kind leaves
+    connect /geo/land/land /geo/leaves/land
 
 | Node | What it is | Settings |
 | --- | --- | --- |
-| `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (gravel): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none. |
+| `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. Input `relief` is a grid of heights for it to lie on. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (gravel): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none; `cell` (0.5): how fine its mesh is on a relief; `sink` (0.04): how far a path is trodden below its verges. |
+| `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest. |
+| `strew` | Small things lying where the land says they belong. Input `land`. | `kind`: `stones`, `leaves`, `twigs`; `density`, `size` (the kind's), `seed`, `far` (24): drawn no further off; `around`, `reach`: only so far about a place; `most` (60000); `colors`: a list, in place of the kind's. |
 | `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (gravel), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
 | `groundMark` | Any effect at a place, or along a line of places. | `field`: one of `shade`, `litter`, `roots`, `wear`, `surface`, `spill`; `points`, `radius` (1), `strength` (1), `soft` (0.6): how much of the radius it fades over. |
 
@@ -1693,6 +1705,52 @@ bare roots where it stands. The ground and what stands on it are placed together
 space. Any node can leave marks: a geometry with `marks`, a list of `{ field, at: [x, z] | line: [[x, z], …],
 radius, strength, soft }`. The `mask` output is the image the ground worked out (red: earth, green: path, blue:
 leaves, alpha: how well the cover grows, a half being as it is).
+
+### Ground that is not a plane
+
+No ground is flat at any size. `relief` is a grid of heights made of three sizes of wave: the lie of the land
+(`long`, tens of metres from crest to crest, `rise` high), the swell a mower rides over (`middle`, `roll`), and
+the unevenness underfoot (`short`, `rough`). Each is gradient noise in two octaves, turned to an angle of its own.
+Connect its `grid` to a ground's `relief` and the ground lies on it, and is shaped by what is on it as well as
+coloured: under a path it is smoothed over a few strides and sunk by `sink`, so a path is level across and a
+little below its verges; a worn place is a shallow hollow; the earth is heaped a little about a tree's foot.
+
+What stands on the ground is stood on the same heights with `drape`, which takes a grid as its `heightfield`:
+
+    add /geo/hills relief
+    add /geo/stand drape
+    set points [[-8, 0, 12], [9, 0, 4]]
+    connect /geo/hills/grid /geo/stand/heightfield
+    add /geo/post box
+    add /geo/posts copy
+    connect /geo/stand/points /geo/posts/points
+    connect /geo/post/geometry /geo/posts/geometry
+    add /geo/land ground
+    connect /geo/hills/grid /geo/land/relief
+
+The ground's `grid` output is its heights as it ended with them (a path sunk into them), for anything stood on
+it afterwards.
+
+### What lies and grows on it
+
+A ground hands on what it worked out as `land`: its rectangle, the image of what it is at every place, and its
+heights. Anything can read it, and so a new thing on the ground needs no change to the ground.
+
+`strew` reads it to lay small things down as shapes, not as an image: from a walker's height the eye expects a
+stone to stand up from a path and a leaf to lie on the grass.
+
+| Kind | What it is | Where it lies |
+| --- | --- | --- |
+| `stones` | Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass. 30 to the square metre where thickest, 3.4000000000000004 cm. | On a path, three in ten of what could; beside it wherever it has spilled. |
+| `leaves` | Fallen leaves, curled and lying every way: thick where they have drifted and one by one beyond. 46 to the square metre where thickest, 7.5 cm. | Where leaves have fallen: thick in the drifts, one by one beyond; fewer on a path. |
+| `twigs` | Twigs under trees: short dead sticks, some forked, lying among the leaves. 2.6 to the square metre where thickest, 24 cm. | Where leaves lie thick, off the path. |
+
+Each kind is a few shapes in a few colours, drawn at every place one lies and no further off than `far`. A host
+adds kinds with `patterns([], { strewn: { cones: { shape: 'stone', density: 3, size: 0.06, colors: [...], about: '...' } } })`.
+
+`sward`, from `@constructive-3d/plants`, reads the same land to plant the grass itself, blade by blade: none
+on a path, thin through bare earth, pale and short where the ground says its cover grows poorly. See
+[the plants catalogue](../plants/README.md#c3dsward).
 
 ## Clouds
 

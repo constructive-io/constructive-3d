@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, measureGeometry, type Result } from '@constructive-3d/core';
 
-import { bedKinds, bedMost, hedgeKinds, lawnKinds, lawnMost, plants } from '../dist/index.js';
+import { bedKinds, bedMost, hedgeKinds, lawnKinds, lawnMost, plants, swardOf } from '../dist/index.js';
 
 const contexts = plants();
 function value<T>(result: Result<T>): T {
@@ -208,4 +208,92 @@ test('the bushes are plants by name, each standing on the ground at its own size
     const one = measureGeometry(made('c3d::plant', `set kind ${kind}`).geometry).box, tall = measureGeometry(made('c3d::plant', `set kind ${kind}`, `set height ${height * 1.6}`).geometry).box;
     expect(tall[4]).toBeGreaterThan(one[4] * 1.3);
   }
+});
+
+test('a sward is grass planted by what the ground is: none on a path, thin through earth, pale where it grows poorly', () => {
+  // A land twenty metres square: a path down its middle, bare earth in one corner, poor growth along one side and
+  // good growth in another corner, and a slope of one in twenty from west to east.
+  const n = 80, pixels: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -10 + (i + 0.5) / n * 20, z = -10 + (j + 0.5) / n * 20;
+    pixels.push(x > 5 && z > 5 ? 255 : 0, Math.abs(x) < 1 ? 255 : 0, 0, x < -6 ? 40 : x > 6 && z < -6 ? 220 : 128);
+  }
+  const land = { rect: [-10, -10, 20, 20], mask: { width: n, height: n, pixels }, grid: { extent: [-10, -10, 10, 10], columns: 2, rows: 2, heights: [-0.5, 0.5, -0.5, 0.5] } };
+  type Blades = Mesh & { castShadow?: boolean };
+  type Sort = { kind: string; matrices: number[]; cell: number; levels: { distance: number; geometry: Blades | null }[] };
+  const sward = (props: Record<string, unknown> = {}, on: unknown = land) => (swardOf(props, on, '/geo/s').geometry as unknown as { kind: string; geometries: Sort[] }).geometries;
+  const sorts = sward(), at = (one: Sort) => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16 + 12, i * 16 + 15));
+  const all = sorts.flatMap(at);
+  // Sods a third of a metre across, edge to edge over the whole land but the path.
+  expect(all.length).toBeGreaterThan(2500);
+  expect(all.length).toBeLessThan(3300);
+  expect(all.filter(([x]) => Math.abs(x) < 0.6)).toEqual([]);
+  expect(new Set(all.map(([x, , z]) => x.toFixed(3) + ' ' + z.toFixed(3))).size).toBe(all.length);
+  // Each stands on the ground where it is.
+  for (const [x, y] of all) expect(y).toBeCloseTo(x * 0.05, 6);
+  // Through the bare earth: about one in three.
+  const inEarth = all.filter(([x, , z]) => x > 5.4 && z > 5.4).length, asMuchLawn = all.filter(([x, , z]) => x > 5.4 && z < -5.4).length;
+  expect(inEarth).toBeGreaterThan(asMuchLawn * 0.2);
+  expect(inEarth).toBeLessThan(asMuchLawn * 0.55);
+  const blades = (mesh: Mesh): number => mesh.indices.length / 3;
+  for (const sort of sorts) {
+    // Near, all its blades; from `near` a third as many; from `middle` a ninth; from `far`, nothing.
+    expect(sort.kind).toBe('instances');
+    expect(sort.levels.map(level => level.distance)).toEqual([0, 9, 22, 45]);
+    const [close, mid, off] = sort.levels.map(level => level.geometry);
+    expect(sort.levels[3].geometry).toBeNull();
+    for (const mesh of [close!, mid!, off!]) { sound(mesh); expect(mesh.castShadow).toBe(false); expect(span(mesh, 1)[0]).toBe(0); expect(span(mesh, 1)[1]).toBeLessThan(0.11); }
+    // A blade near is two sheets of three faces, one facing each way; further off, two of one face.
+    expect(close!.positions.length / 3 / (blades(close!) / 6)).toBe(10);
+    expect(mid!.positions.length / 3 / (blades(mid!) / 2)).toBe(6);
+    expect(Math.abs(blades(close!) / 6 / (blades(mid!) / 2) - 3)).toBeLessThan(0.2);
+    expect(Math.abs(blades(close!) / 6 / (blades(off!) / 2) - 9)).toBeLessThan(0.7);
+    // Its blades stand all over its square and no further.
+    expect(span(close!, 0)[0]).toBeGreaterThan(-0.21);
+    expect(span(close!, 0)[1]).toBeLessThan(0.21);
+    expect(span(close!, 0)[1] - span(close!, 0)[0]).toBeGreaterThan(0.3);
+  }
+  // The two sheets of a blade face opposite ways: the faces of a sod, summed, face nowhere.
+  const sum = [0, 0, 0], { positions: p, indices } = sorts[0].levels[0].geometry!;
+  for (let k = 0; k < indices.length; k += 3) {
+    const [a, b, c] = [indices[k] * 3, indices[k + 1] * 3, indices[k + 2] * 3], u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]], v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+    sum[0] += u[1] * v[2] - u[2] * v[1]; sum[1] += u[2] * v[0] - u[0] * v[2]; sum[2] += u[0] * v[1] - u[1] * v[0];
+  }
+  expect(Math.hypot(...sum)).toBeLessThan(1e-5);
+  // Whole sods are 173 blades (1500 to the square metre), thin ones three in ten of that.
+  const count = (sort: Sort): number => blades(sort.levels[0].geometry!) / 6;
+  expect([...new Set(sorts.map(count))].sort((a, b) => a - b)).toEqual([52, 173]);
+  // Where the land grows poorly the grass is thin, short and pale (redder for its green); where it grows well,
+  // whole, long and deep.
+  const tall = (sort: Sort): number => span(sort.levels[0].geometry!, 1)[1];
+  const warm = (sort: Sort): number => { const c = sort.levels[0].geometry!.colors; let r = 0, g = 0; for (let k = 0; k < c.length; k += 3) { r += c[k]; g += c[k + 1]; } return r / g; };
+  const standing = (inside: (x: number, z: number) => boolean) => {
+    let sods = 0, height = 0, red = 0, thin = 0;
+    for (const sort of sorts) for (const [x, , z] of at(sort)) if (inside(x, z)) { sods++; height += tall(sort); red += warm(sort); thin += count(sort) < 100 ? 1 : 0; }
+    return { sods, height: height / sods, red: red / sods, thin: thin / sods };
+  };
+  const poor = standing(x => x < -6.4), lush = standing((x, z) => x > 6.4 && z < -6.4), plain = standing((x, z) => x > 1.6 && x < 5 && z < 4);
+  expect(poor.height).toBeLessThan(plain.height);
+  expect(plain.height).toBeLessThan(lush.height);
+  expect(poor.red).toBeGreaterThan(plain.red * 1.15);
+  expect(lush.red).toBeLessThan(plain.red * 1.02);
+  expect(poor.thin).toBeGreaterThan(0.6);
+  expect(lush.thin).toBe(0);
+  expect(plain.thin).toBeLessThan(0.1);
+  // Its settings: longer grass, fewer blades, only about a place, never more sods than `most`; the same again the same.
+  expect(Math.max(...sward({ kind: 'meadow' }).map(tall))).toBeGreaterThan(0.4);
+  expect(Math.max(...sward({ blades: 100 }).map(count))).toBe(12);
+  expect(sward({ blades: 0 })).toEqual([]);
+  for (const [x, , z] of sward({ around: [4, 0, 4], reach: 3 }).flatMap(at)) expect(Math.hypot(x - 4, z - 4)).toBeLessThanOrEqual(3);
+  expect(sward({ most: 400 }).flatMap(at).length).toBeLessThanOrEqual(400);
+  expect(sward({ far: 22 })[0].levels.map(level => level.distance)).toEqual([0, 9, 22]);
+  expect(sward({ near: 0, middle: 0, far: 30 })[0].levels.map(level => level.distance)).toEqual([0, 30]);
+  expect(sward()).toEqual(sorts);
+  expect(sward({ seed: 3 })).not.toEqual(sorts);
+  // On flat land with no heights it stands at the level.
+  expect(sward({}, { rect: land.rect, mask: land.mask }).flatMap(at).every(([, y]) => y === 0)).toBe(true);
+  expect(() => swardOf({}, undefined, '/geo/s')).toThrow('land must be what a ground hands on');
+  expect(() => swardOf({ far: 2 }, land, '/geo/s')).toThrow('near, middle and far must be in that order');
+  expect(() => swardOf({ around: 'here' }, land, '/geo/s')).toThrow('around must be a place');
+  expect(refused('c3d::sward')).toContain('land must be what a ground hands on');
 });

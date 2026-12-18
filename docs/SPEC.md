@@ -1636,9 +1636,12 @@ for `add` and at evaluation for `/geo` nodes.
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `ragged` (0), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (−1: the kind's own), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
-| `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`gravel`), `response` (1). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks` (objects, optional) | `geometry`, `mask` (objects) |
+| `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`gravel`), `response` (1), `cell` (0.5), `sink` (0.04). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks`, `relief` (objects, optional) | `geometry`, `mask`, `land`, `grid` (objects) |
 | `path` | `points` (object), `width` (1.6), `kind` (`gravel`), `edge` (0.5), `verge` (1). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
+| `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
+| `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
+| `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `reach` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2552,6 +2555,81 @@ relief and its roughness, and where a layer shows, the cover's own detail
 
 `mask` is also an output of the node, for a scene or a host that wants to
 read what the ground decided.
+
+**Ground that is not a plane.** `relief` gives a grid of heights,
+`{ extent: [x0, z0, x1, z1], columns, rows, heights }` (row by row from
+−z, the form `drape` takes as its `heightfield`), `width` by `depth` about
+the origin with a height every `cell` metres (0.05 or more, and at most a
+million of them). It is three sizes of wave on one another, each gradient
+noise in two octaves turned to an angle of its own: `long` metres from
+crest to crest and `rise` above and below the level, `middle` and `roll`,
+`short` and `rough`. The heights are the same for the same `seed`.
+
+A ground with a grid connected to `relief` lies on it: its mesh is a grid
+of squares `cell` across (made coarser, if need be, to keep to 250,000
+squares), with normals from the heights, and it is shaped by its marks.
+Under a path the relief is smoothed over a few strides and sunk by `sink`
+metres, so a path is level across and lies below its verges; a worn place
+is hollowed by half of `sink`; about a tree's foot the earth is heaped by
+a little more than `sink`. Its `grid` output is the heights as they ended,
+for what is stood on it afterwards; with nothing connected to `relief`
+it is a level grid.
+
+**What a ground hands on.** The `land` output is
+`{ rect: [x, z, width, depth], mask, grid? }`: where the ground is in its
+own space, the mask described above, and its heights when it has a
+relief. Any node may read it (`landAt(land, x, z)` of
+`@constructive-3d/patterns` gives `earth`, `path`, `leaves` and `grows`
+from 0 to 1, `height`, and `on`, whether the place is on the land), so
+that what lies and grows on a ground follows from the ground and a new
+kind of thing needs no change to it. A consumer is placed where the
+ground is: it works in the ground's own space.
+
+`strew` lays small things on a land as shapes. Its kinds are `stones`
+(on a path, and wherever a path has spilled into its verge), `leaves`
+(where leaves have fallen: thick in the drifts, one by one beyond, fewer
+on a path) and `twigs` (where leaves lie thick, off the path). One may lie
+in each square of a grid of side 1 / √`density`, moved about in its
+square, and lies there with a chance that is how much the land has of
+what the kind follows; each lies on the land's height, turned and tipped
+by the seed. `density` (0 to 2000, to the square metre where thickest)
+and `size` (above 0, to 2 metres) are the kind's when -1; `colors` is a
+list of colours in place of the kind's. With `reach` above 0, only what
+is within `reach` of `around` (`[x, z]` or `[x, y, z]`) is laid. If more
+than `most` (1 to 400,000) would lie, that many are kept, from all over
+the land. The geometry is a `merge` of `instances` values, a few shapes
+in a few colours, each with levels: drawn to `far` metres and not beyond.
+
+`sward` plants grass on a land, blade by blade. Blades stand in sods:
+squares a third of a metre across laid edge to edge (larger, when the
+land would take more than `most` of them, 1 to 400,000), each with
+`blades` to the square metre, one in each square of a grid over the sod.
+A sod is whole where the land's cover is whole. Where the land is bare
+earth or under fallen leaves about one sod in three is planted, with three
+blades in ten; a sod that lies across the edge of such a place or the side
+of a path is thin as well, and may be left out; on a path there is none.
+Where `grows` is low the grass is short and pale, where high long and
+deep, and noise some strides across is added to `grows` so that a lawn is
+better in patches; from one state to the next the sods change one by one,
+so no patch has an edge. `kind` is a kind of lawn, for `height` and the
+colours (`color` at a blade's root, `tipColor`, and `straw` for a dead
+blade), each of which can be set.
+
+A sod has three levels of detail, by an `instances` value's `levels`:
+all its blades to `near` metres; a third as many, each twice as wide, to
+`middle`; a ninth, each wider again, to `far`; and nothing beyond, where
+the ground's own image is the grass. (A line of sight that meets grass
+at a low angle runs far through it before reaching earth, so far off few
+blades hide as much as many do close to.) `near`, `middle` and `far` must
+be in that order; equal distances leave a level out. `around` and `reach`
+are as on `strew`. A blade is two sheets a tenth of its width apart, one
+facing each way, both with a normal near the upright: a blade lit by its
+own two faces would be sunlit from one side and dark from the other. The
+meshes carry `castShadow: false`.
+
+**`castShadow`.** A mesh with the member `castShadow: false` takes shadow
+and casts none. It is for what is too fine for its shadow to be drawn as
+anything but noise, such as a blade of grass. A renderer may ignore it.
 
 #### Clouds
 

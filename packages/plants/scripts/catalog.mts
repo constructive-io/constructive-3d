@@ -23,7 +23,7 @@ const catalog = plantsCatalog();
 if (images) mkdirSync(images, { recursive: true });
 writeFileSync(join(docs, 'README.md'), plantCatalogMarkdown(catalog));
 
-const pictures = [...catalog.kinds, ...catalog.parts, ...catalog.plantings].flatMap(entry => entry.pictures).concat(catalog.garden);
+const pictures = [...catalog.kinds, ...catalog.parts, ...catalog.plantings].flatMap(entry => entry.pictures).concat(catalog.garden, catalog.sward);
 console.log(`docs/plants/README.md: ${catalog.kinds.length} kinds, ${catalog.parts.length} parts, ${pictures.length} pictures`);
 if (images) for (const picture of pictures) writeFileSync(join(images, picture.name + '.c3d'), picture.scene);
 else console.log('  gallery not found: pictures and scenes not written (set CONSTRUCTIVE3D_GALLERY)');

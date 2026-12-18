@@ -108,6 +108,27 @@ set depth 80
 connect /geo/walk/geometry /geo/land/paths
 ```
 
+Ground need not be a plane, and what lies on it need not be painted on it. `relief` is a grid of heights (the lie
+of the land, the swell of a lawn, the unevenness underfoot) for a ground to lie on: a path is then level across and
+trodden a little below its verges. A ground hands on what it worked out as `land`, and `strew` reads that to lay
+`stones`, `leaves` or `twigs` where they belong, each a shape and not a picture of one. `sward`, of
+`@constructive-3d/plants`, reads the same land to plant the grass itself.
+
+```
+add /geo/hills relief
+set width 60
+set depth 80
+add /geo/walk path
+set points [[0, 0, 30], [0, 0, -30]]
+add /geo/land ground
+set width 60
+set depth 80
+connect /geo/walk/geometry /geo/land/paths
+connect /geo/hills/grid /geo/land/relief
+add /geo/stones strew
+connect /geo/land/land /geo/stones/land
+```
+
 The [catalogue](../../docs/patterns/README.md#ground-that-answers) has every setting and every field.
 
 ## Skies

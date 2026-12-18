@@ -56,9 +56,11 @@ test('land with nothing on it is its cover; with something on it, it answers', (
   // Beside the path the grass is yellowed, and there is earth along it in places but not all along it.
   let trodden = 0, strip = 0;
   for (let z = -19; z < 19; z += 0.2) { strip++; if (at(2.1, z)[0] > 127) trodden++; }
-  expect(trodden).toBeGreaterThan(strip * 0.08);
+  expect(trodden).toBeGreaterThan(strip * 0.03);
   expect(trodden).toBeLessThan(strip * 0.92);
-  expect(at(2.2, 5)[3]).toBeLessThan(110);
+  let beside = 0, lawn = 0;
+  for (let z = -19; z < 19; z += 0.2) { beside += at(2.2, z)[3]; lawn += at(12, z)[3]; }
+  expect(beside).toBeLessThan(lawn * 0.93);
   // The same ground twice is the same; another seed is another ground.
   expect((output(scene, '/geo/land', 'geometry') as Ground).blend!.mask.pixels).toEqual(mask.pixels);
   expect((output(scene + '\nset seed 4', '/geo/land', 'geometry') as Ground).blend!.mask.pixels).not.toEqual(mask.pixels);

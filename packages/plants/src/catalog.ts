@@ -3,7 +3,7 @@ import { type ContextValues, measureGeometry, sceneValue, showcase, type Showcas
 import { barkPatterns } from './bark-image.js';
 import { crownShapes } from './crown.js';
 import {
-  bedDefaults, type BedKind, bedKinds, hedgeDefaults, type HedgeKind, hedgeKinds, lawnDefaults, type LawnKind, lawnKinds,
+  bedDefaults, type BedKind, bedKinds, hedgeDefaults, type HedgeKind, hedgeKinds, lawnDefaults, type LawnKind, lawnKinds, swardDefaults,
 } from './grounds.js';
 import { venations } from './leaf-image.js';
 import { flowerDefaults, fruitDefaults, leafDefaults, leafShapes, type PlantKinds } from './plant.js';
@@ -64,6 +64,8 @@ export interface PlantCatalog {
   readonly plantings: readonly CatalogPlanting[];
   /** A garden: a lawn, a hedge round it, beds and a tree, each a node. */
   readonly garden: PlantPicture;
+  /** A sward: grass planted by what the ground under it is. The scene also needs `@constructive-3d/patterns`, for the ground. */
+  readonly sward: PlantPicture;
   /** Choices that belong to no one part: the bark a stem can have, and the shapes a grown crown can fill. */
   readonly lists: readonly { readonly name: string; readonly where: string; readonly values: readonly string[] }[];
 }
@@ -149,6 +151,53 @@ const plantingSpecs: readonly { type: string; about: string; defaults: Readonly<
     },
   },
 ];
+/** The nodes of a sward: land with a path and a worn place on it, and the grass planted by what that land is. */
+const swardNodes = `add /geo/hills relief
+set width 30
+set depth 40
+add /geo/walk path
+set points [[-2, 0, 20], [1, 0, -20]]
+set width 1.8
+add /geo/corner groundMark
+set points [[3.2, 0, 9.5]]
+set radius 1.5
+set soft 0.9
+add /geo/land ground
+set width 30
+set depth 40
+set seed 4
+connect /geo/walk/geometry /geo/land/paths
+connect /geo/corner/geometry /geo/land/marks
+connect /geo/hills/grid /geo/land/relief
+add /geo/grass sward
+set height 0.09
+connect /geo/land/land /geo/grass/land
+`;
+const swardScene = `world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T16:30:00-07:00
+world sky on
+world sky lighting on
+world sky intensity 0.7
+world sun on
+view transform agx
+display none
+
+# A sward: grass planted by what the ground under it is. The ground is from @constructive-3d/patterns.
+
+s Cam0
+position 1.4 1.1 15.5
+camera lookat 0.6 0 9.5
+fovy 44
+zfar 6000
+
+${swardNodes}add geo
+name land
+connect /geo/land/geometry /obj/land/geometry
+add geo
+name grass
+connect /geo/grass/geometry /obj/grass/geometry
+`;
 const gardenScene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T15:30:00-07:00
@@ -281,6 +330,7 @@ export function plantCatalog(
   return {
     kinds: entries, parts, plantings,
     garden: { name: 'planting-garden', shown: [{ label: 'a garden', props: {} }], scene: gardenScene, size: [1200, 520] },
+    sward: { name: 'planting-sward', shown: [{ label: 'a sward', props: {} }], scene: swardScene, size: [1200, 520] },
     lists: [
       { name: 'Bark', where: '`pattern` of `branchTube`, and `stems.pattern` of a plant\'s definition', values: barkPatterns },
       { name: 'Crown shapes', where: '`skeleton.crown.shape` of a plant\'s definition, for a crown grown by competing for space', values: crownShapes },
@@ -417,7 +467,38 @@ and many of one are \`copy\` with \`instances "on"\`: the plant once, drawn at e
       + planting.others.map(other => `| \`${other.name}\` | | ${other.note} |\n`).join('')
       + `| ${planting.colors.map(color => '`' + color + '`').join(', ')} | the kind's | Colours, such as \`"#3f7a2c"\`. |\n\n`;
   }
-  page += `## How heavy each kind is
+  const lawns = catalog.plantings.find(planting => planting.type === 'c3d::lawn')?.kinds.map(kind => kind.name) ?? Object.keys(lawnKinds);
+  page += `### \`c3d::sward\`
+
+![a sward](${images}/${catalog.sward.name}.jpg)
+
+The grass itself, on ground that says what it is. A \`ground\` of \`@constructive-3d/patterns\` hands on what it
+worked out as \`land\`: where a path runs, where it is bare, where leaves lie, how well its cover grows, and its
+heights. \`sward\` plants by that. Blades stand in sods a third of a metre square, laid edge to edge: whole where
+the cover is whole, thin through bare earth and under leaves and along the side of a path, none on the path; pale
+and short where the cover grows poorly, deep and long where it grows well, in patches with no edge to them.
+
+${swardNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
+
+How many blades it takes depends on how the grass is seen. A line of sight that meets a lawn at a low angle runs a
+long way through the blades before it reaches the earth, so far off a few wide blades hide as much as very many
+narrow ones do close to. Near the eye a sod is all its blades; from \`near\` a third as many, each twice as wide;
+from \`middle\` a ninth; from \`far\` it is not drawn, and the ground's own image is the grass. A blade is two
+sheets a hair apart, one facing each way and each lit as the ground is, so a lawn is not half in its own shade;
+and grass takes shadow but casts none.
+
+| Setting | As it comes | Meaning |
+| --- | ---: | --- |
+| \`kind\` | \`${lawns[0]}\` | ${lawns.map(name => '\`' + name + '\`').join(', ')}: a kind of lawn, for its height and colours. |
+| \`height\` | the kind's | How tall the grass is, in metres. |
+| \`blades\` | ${swardDefaults.blades} | Blades to the square metre, near the eye. 0: none. |
+| \`near\`, \`middle\`, \`far\` | ${swardDefaults.near}, ${swardDefaults.middle}, ${swardDefaults.far} | How far off a sod is drawn with a third of its blades, with a ninth, and not at all. |
+| \`around\`, \`reach\` | | A place, \`[x, z]\` or \`[x, y, z]\`, and a distance: grass only so far about that place (where the eye is, on a large ground). \`reach\` 0: everywhere. |
+| \`most\` | ${swardDefaults.most} | The most sods: a larger ground is given larger ones. |
+| \`seed\` | 0 | Another sward. |
+| \`color\`, \`tipColor\`, \`straw\` | the kind's | Colours, such as \`"#3f7a2c"\`: a blade's root, its tip, and a dead blade. |
+
+## How heavy each kind is
 
 Triangles for seed 1. With \`detail "image"\` each leaf is a short strip with the leaf drawn on it, and bark is
 drawn on the stem.
