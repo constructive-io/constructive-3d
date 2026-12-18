@@ -87,7 +87,7 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
     geometry: {
       primitive: 'mesh', positions, indices, normals, colors, uvs, smooth: true, image: baked.image, ...(baked.normal && { normalImage: baked.normal }),
       // How sharply it mirrors: a number, since the whole surface is one.
-      roughness: mean, water: true,
+      roughness: mean, water: true, level, swell: +(waves.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (chosen.chop ?? 0.5) * math.min(calm, 2))), ...(chosen.foam && { foam: math.min(1, chosen.foam * math.min(calm, 2)) }),
     },
     // Water with no ripples gives a level relief, as a pattern with none does.
     image: baked.image, normal: baked.normal ?? { width: 1, height: 1, pixels: [128, 128, 255, 255], repeat: true },
