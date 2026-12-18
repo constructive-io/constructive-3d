@@ -28,7 +28,7 @@ export interface OperatorDefinition extends OperatorIdentity {
 /** What a scene's `use NS::NAME ...` lines bind: short names, and operators pinned to one library. */
 export interface OperatorBindings {
   readonly aliases: ReadonlyMap<string, { namespace: string; name: string; version?: number; library?: string }>;
-  readonly pins: ReadonlyMap<string, string>;
+  readonly pins: ReadonlyMap<string, { readonly library: string; readonly version?: number }>;
 }
 
 export const operatorId = ({ context, namespace, name, version }: OperatorIdentity): string =>
@@ -140,7 +140,6 @@ export class OperatorIndex {
     }
     const alias = reference.namespace ? undefined : bindings?.aliases.get(reference.name);
     const namespace = reference.namespace ?? alias?.namespace, name = alias?.name ?? reference.name;
-    const version = reference.version ?? alias?.version;
     const named = (this.contexts.get(context)?.get(name) ?? []).filter(held => namespace === undefined || held.namespace === namespace);
     const shown = formatTypeReference({ namespace, name });
     if (!named.length) {
@@ -153,9 +152,11 @@ export class OperatorIndex {
       fail('ambiguous-type', 'Ambiguous node type in /' + context + ': ' + name + ' is ' + owners.join(' or ') +
         '; write one of them, or bind the name with use ' + owners[0] + ' as ' + name, source);
     }
-    const library = alias?.library ?? bindings?.pins.get(owners[0]);
+    const pin = alias ? undefined : bindings?.pins.get(owners[0]);
+    const library = alias?.library ?? pin?.library;
     const offered = library === undefined ? named : named.filter(held => held.library?.name === library);
     if (!offered.length) return this.one(named, library, source);
+    const version = reference.version ?? alias?.version ?? pin?.version;
     const wanted = version ?? Math.max(...offered.map(held => held.version));
     const exact = offered.filter(held => held.version === wanted);
     if (!exact.length) {
@@ -231,7 +232,7 @@ export interface SceneUses {
 export function readUses(lines: readonly { readonly words: readonly string[]; readonly file: string; readonly line: number }[]): SceneUses {
   const libraries: { name: string; source: SourceLocation }[] = [];
   const aliases = new Map<string, { namespace: string; name: string; version?: number; library?: string }>();
-  const pins = new Map<string, string>();
+  const pins = new Map<string, { library: string; version?: number }>();
   for (const { words, file, line } of lines) {
     if (words[0] !== 'use') continue;
     const source = { file, line }, parsed = parseUse(words);
@@ -248,8 +249,11 @@ export function readUses(lines: readonly { readonly words: readonly string[]; re
       }
       aliases.set(alias, { namespace, name, ...(version && { version }), ...(library && { library }) });
     } else if (library !== undefined) {
-      if (pins.has(type) && pins.get(type) !== library) fail('duplicate-use', 'use: ' + type + ' is already pinned to ' + pins.get(type), source);
-      pins.set(type, library);
+      const held = pins.get(type);
+      if (held && (held.library !== library || held.version !== version)) {
+        fail('duplicate-use', 'use: ' + type + ' is already pinned to ' + formatTypeReference({ namespace, name, version: held.version }) + ' from ' + held.library, source);
+      }
+      pins.set(type, { library, ...(version && { version }) });
     }
   }
   return { libraries, bindings: { aliases, pins } };
