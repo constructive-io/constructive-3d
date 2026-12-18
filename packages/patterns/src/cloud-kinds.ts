@@ -75,6 +75,19 @@ export const cloudKinds: PatternKinds = {
     color: { mix: ['@lit', '@base'], by: 'smoothstep(0.25, 0.8, @d * 0.6 + @low * 0.4)' },
     alpha: 'mix(smoothstep(0.85 - @coverage * 0.7 - @softness, 0.85 - @coverage * 0.7, @d), 1, step(0.999, @coverage))',
   },
+  towering: {
+    about: 'Towering cumulus: a few great heaps far apart, each several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.',
+    size: 26000,
+    params: { coverage: { default: 0.3, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
+    colors: { lit: '#ffffff', base: '#7f8794' },
+    let: {
+      big: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.5, 4, 2)', puff: '1 - worley(@u * 3, @v * 3, 7, 3)',
+      d: '@big * 0.6 + @puff * 0.4 + 0.04 * fbm(@u * 16, @v * 16, 3, 0.5, 5, 16)', edge: '0.88 - @coverage * 0.6',
+      thick: 'smoothstep(@edge + 0.02, @edge + 0.16, @d)',
+    },
+    color: { mix: ['@lit', '@base'], by: '@thick * 0.9' },
+    alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
+  },
   puffs: {
     about: 'Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.',
     size: 5000,

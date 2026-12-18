@@ -495,6 +495,9 @@ back, so the thin edge of a cloud with the sun behind it is silver (Henyey and G
 *How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
 would get through, the walk stops. Clear air is walked in long steps; where a step finds cloud it is taken back and
 the cloud is walked in steps a third as long, since the face of a cloud is where the length of a step would show.
+A deeper layer is walked in more steps, up to twice and a half as many, so that a tower three kilometres tall has as
+firm an edge as a low heap. And a billow that would be smaller than a few pixels is left out, and its size's
+average put in its place: drawn, it would be a bristle on the cloud's edge that crawled as the eye moved.
 
 So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
 all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
