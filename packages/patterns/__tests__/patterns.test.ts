@@ -207,6 +207,34 @@ test('c3d::surfacePattern gives the images, and a piece of surface to see them o
   expect(refused('add /geo/p surfacePattern')).toContain('set kind to a built-in pattern, or definition to an object');
   expect(refused('add /geo/p surfacePattern\nset kind bricks')).toContain('kind must be one of brick, stone, concrete');
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset lie sideways')).toContain('lie must be flat or upright');
+  expect(refused('add /geo/p surfacePattern\nset kind brick\nset ragged 1.5')).toContain('ragged must be a number from 0 to half the lesser of width and depth');
+
+  // A ragged edge: whole inside its margin, and across it an outline that wanders, never past either side of it.
+  const [ruled, torn, other] = build('add /geo/a surfacePattern\nset kind sand\nset resolution 16\nset width 6\nset depth 4\nadd /geo/b surfacePattern\nset kind sand\nset resolution 16\nset width 6\nset depth 4\nset ragged 0.5\nadd /geo/c surfacePattern\nset kind sand\nset resolution 16\nset width 6\nset depth 4\nset ragged 0.5\nset seed 3')
+    .map(node => node.outputs.geometry as unknown as Mesh);
+  expect(ruled.positions).toHaveLength(12);
+  expect(torn.positions.length).toBeGreaterThan(600);
+  expect(torn.positions).not.toEqual(other.positions);
+  expect(torn.normals).toHaveLength(torn.positions.length);
+  expect(torn.uvs).toHaveLength(torn.positions.length / 3 * 2);
+  let area = 0, least = Infinity;
+  for (let i = 0; i < torn.indices!.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => torn.indices![i + k] * 3);
+    // Every triangle faces up: (b - a) x (c - a) has no part pointing down.
+    const up = (torn.positions[b + 2] - torn.positions[a + 2]) * (torn.positions[c] - torn.positions[a]) - (torn.positions[b] - torn.positions[a]) * (torn.positions[c + 2] - torn.positions[a + 2]);
+    least = Math.min(least, up);
+    area += up / 2;
+  }
+  expect(least).toBeGreaterThan(-1e-9);
+  // Less than the whole piece, more than its whole inside.
+  expect(area).toBeLessThan(6 * 4);
+  expect(area).toBeGreaterThan(5 * 3);
+  for (let i = 0; i < torn.positions.length; i += 3) {
+    expect(Math.abs(torn.positions[i])).toBeLessThanOrEqual(3 + 1e-9);
+    expect(Math.abs(torn.positions[i + 2])).toBeLessThanOrEqual(2 + 1e-9);
+    // A place on it has the place in the image it would have with a ruled edge.
+    expect(torn.uvs![i / 3 * 2]).toBeCloseTo((torn.positions[i] + 3) / (6 / ruled.uvs![2]));
+  }
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset tiles 1.5')).toContain('tiles must be a whole number');
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset tiles 40')).toContain('tiles must be a whole number from 1 to 16');
   expect(refused('add /geo/p surfacePattern\nset kind brick\nset params {"bond": 2}')).toContain("/geo/p: this pattern has no number 'bond'");
@@ -264,7 +292,7 @@ test('every scene written out in the catalogue page and the README is one that b
   const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
   // A wall of brick, a pattern written out, a sky of cloud and a bay of water, in both; and on the page the nine
   // layers of cloud in the skies, each as its sky's file writes it.
-  expect(scenes).toHaveLength(22);
+  expect(scenes).toHaveLength(23);
   for (const text of scenes) expect([text, build(text).length > 0]).toEqual([text, true]);
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);

@@ -383,6 +383,17 @@ With nothing connected, the node gives a piece of surface \`width\` by \`depth\`
 \`upright\` (\`lie\`): a floor, a path, a panel. \`resolution\` is how many pixels a tile of the image is across
 (128), and \`size\` how far one tile reaches.
 
+Ground does not meet other ground along a ruled line. \`ragged\` gives a flat piece an edge that wanders: it is
+how far in from the outline the edge may run, in metres. The piece is whole inside that margin, and across it the
+edge goes in and out in bays with a finer tooth on them, a different edge for every \`seed\`. Its corners are
+rounded by as much, so a piece that is nearly all margin is a patch of no particular shape.
+
+    add /geo/lawn surfacePattern
+    set kind grass
+    set width 12
+    set depth 8
+    set ragged 0.4
+
 ### No repeats
 
 A pattern is written to repeat every tile, so that its image can be laid edge to edge. Laid over a quay or a wall
