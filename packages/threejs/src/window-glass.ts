@@ -18,7 +18,7 @@
  * A window too small to see into is drawn as the one colour all of that comes to, so there is nothing to shimmer.
  * Glass that is not marked `detail: 'fine'` is a flat pane, dark by day and lit at night: the cheap level of the same.
  */
-import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 
 import { patchMaterialShader } from './material-shader.js';
 
@@ -174,7 +174,9 @@ const declarations = /* glsl */`
   varying vec3 c3dWinMid;
   varying vec3 c3dWinFace;
   varying vec2 c3dWinHalf;
+  uniform vec2 c3dWindowGrid;
   vec3 c3dWinGlow = vec3(0.0);
+  float c3dWinPane = 1.0;
   float c3dWinHash(vec3 p) {
     p = fract(p * vec3(0.1031, 0.1030, 0.0973));
     p += dot(p, p.yxz + 33.33);
@@ -216,6 +218,34 @@ const flat = /* glsl */`
     float rise = clamp((c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05), -1.0, 1.0);
     c3dWinGlow = lit * c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * (1.6 + 0.35 * rise);
     diffuseColor.rgb *= 1.0 - 0.8 * lit;
+  }`;
+
+const lattice = /* glsl */`
+  {
+    // A far wall: rows and columns of windows on a wall of its own colour, each window dark or lit.
+    vec3 c3dN = normalize(c3dWinFace);
+    vec3 across = abs(c3dN.y) < 0.7 ? normalize(cross(vec3(0.0, 1.0, 0.0), c3dN)) : vec3(1.0, 0.0, 0.0), up = cross(c3dN, across);
+    vec3 from = c3dWinAt - c3dWinMid;
+    vec2 at = vec2(dot(from, across), dot(from, up)) + c3dWinHalf;
+    // As many windows as fit, spread evenly from corner to corner and floor to roof.
+    vec2 size = 2.0 * c3dWinHalf / max(floor(2.0 * c3dWinHalf / c3dWindowGrid + 0.5), 1.0);
+    vec2 cell = floor(at / size), edge = abs(fract(at / size) - vec2(0.5, 0.55));
+    float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
+    vec2 soft = clamp(vec2(pixel) / size, 0.001, 0.5);
+    c3dWinPane = (1.0 - smoothstep(0.23 - soft.x, 0.23 + soft.x, edge.x)) * (1.0 - smoothstep(0.29 - soft.y, 0.29 + soft.y, edge.y)) * step(0.001, c3dWinHalf.x);
+    vec3 key = floor(c3dWinMid * 3.0 + 0.5) + vec3(cell.x, cell.y, cell.x * 7.0 + cell.y * 13.0);
+    float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0);
+    float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x);
+    vec3 glow = c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * 1.6;
+    // Windows smaller than a pixel are the light of all of them together: nothing twinkles.
+    float all = smoothstep(0.25, 0.5, max(soft.x, soft.y));
+    float share = c3dWindowLights * c3dWindowNight.y * smoothstep(0.1, 0.9, c3dWindowNight.x);
+    c3dWinGlow = mix(lit * glow, share * vec3(0.72, 0.45, 0.22), all) * c3dWinPane;
+    // By day a pane is dark with a little of the sky in it, and one in four has its curtains drawn.
+    float drawn = step(0.75, h2) * (1.0 - all) + 0.25 * all;
+    vec3 pane = mix(vec3(0.03, 0.04, 0.05), vec3(0.5, 0.47, 0.42) * (0.7 + 0.3 * h4), drawn * 0.7);
+    c3dWinGlow += c3dWindowSky * (0.05 + 0.05 * h3) * (1.0 - drawn * 0.7) * c3dWinPane;
+    diffuseColor.rgb = mix(diffuseColor.rgb, pane, c3dWinPane);
   }`;
 
 const room = /* glsl */`
@@ -374,6 +404,11 @@ export interface WindowGlass {
   readonly fine?: boolean;
   /** How many of the windows are lit in the evening, from 0 to 1. */
   readonly lights?: number;
+  /**
+   * For a far wall: how far apart its windows are, across and from floor to floor. The mesh is then a sheet over the
+   * wall, in the wall's colour, and rows of windows are drawn on it.
+   */
+  readonly grid?: readonly [number, number];
 }
 
 /** How many windows are lit in the evening where a building does not say. */
@@ -381,22 +416,25 @@ export const windowLights = 0.62;
 
 /** Makes `material` window glass, in place. Returns what takes it off again; doing it twice is harmless. */
 export function windowGlass(material: Material, options: WindowGlass = {}): () => void {
-  const fine = options.fine === true, lights = { value: options.lights ?? windowLights };
+  const far = options.grid !== undefined, fine = options.fine === true && !far, lights = { value: options.lights ?? windowLights };
+  const grid = { value: new Vector2(options.grid?.[0] ?? 3, options.grid?.[1] ?? 3) };
   const before = material instanceof MeshStandardMaterial ? { roughness: material.roughness, metalness: material.metalness } : undefined;
   if (fine && material instanceof MeshStandardMaterial) {
     // Glass is smooth and is not a metal: it mirrors a little head on and wholly at a glancing angle.
     material.roughness = Math.min(material.roughness, 0.05);
     material.metalness = 0;
   }
-  material.userData.constructive3dDetail = fine ? 'window' : 'pane';
-  const remove = patchMaterialShader(material, 'constructive-3d-window-' + (fine ? 'fine' : 'plain'), shader => {
-    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights });
+  material.userData.constructive3dDetail = far ? 'windows' : fine ? 'window' : 'pane';
+  const remove = patchMaterialShader(material, 'constructive-3d-window-' + (far ? 'far' : fine ? 'fine' : 'plain'), shader => {
+    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowGrid: grid });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex)
       .replace('#include <project_vertex>', '#include <project_vertex>' + project);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations)
-      .replace('#include <color_fragment>', '#include <color_fragment>' + (fine ? room : flat))
+      .replace('#include <color_fragment>', '#include <color_fragment>' + (far ? lattice : fine ? room : flat))
+      // A far wall is a wall between its windows, and rough as one.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (far ? '\n  roughnessFactor = mix(max(roughnessFactor, 0.8), 0.1, c3dWinPane);' : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
   });
   return () => {

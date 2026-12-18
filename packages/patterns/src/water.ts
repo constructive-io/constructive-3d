@@ -1,9 +1,10 @@
 import { type ContextValues, type ExtensionNodeType, fail, freeze } from '@constructive-3d/core';
 
 import { type Baked, bakePattern } from './pattern.js';
+import { seaState } from './sea-state.js';
 import { type WaterDefinition, type WaterKinds, waterKinds, type Wave } from './water-kinds.js';
 
-export const waterDefaults = { width: 40, depth: 40, level: 0, cuts: 64, calm: 1, seed: 0, resolution: 256, wind: 0 };
+export const waterDefaults = { width: 40, depth: 40, level: 0, cuts: 64, calm: 1, seed: 0, resolution: 256, wind: 0, windSpeed: 0, fetch: 0 };
 
 // Held once: looked up for every corner, the global is many times slower where globals are wrapped, as under a test runner.
 const math = Math;
@@ -69,7 +70,11 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
   const width = number('width', 0.01, 100000), depth = number('depth', 0.01, 100000), level = number('level', -100000, 100000), calm = number('calm', 0, 10);
   const cuts = math.round(number('cuts', 1, 256)), seed = number('seed', -2147483648, 2147483647), resolution = number('resolution', 4, 1024), wind = number('wind', -360, 720);
   if (!Number.isFinite(time)) return invalid('time must be a number');
-  const waves = chosen.waves ?? [];
+  // With a wind that blows (`windSpeed`), the waves, the roughness and the foam are the sea that wind raises, running
+  // the way the kind's water runs; without, they are the kind's own.
+  const blowing = number('windSpeed', 0, 40), fetch = number('fetch', 0, 1e7);
+  const sea = blowing > 0 ? seaState(blowing, fetch, isRecord(chosen.flow) && Number.isFinite(chosen.flow.toward) ? chosen.flow.toward : 90) : undefined;
+  const waves = sea ? sea.waves : chosen.waves ?? [];
   if (!Array.isArray(waves) || !waves.every(wave => isRecord(wave) && [wave.length, wave.height, wave.toward].every(Number.isFinite) && (wave.length as number) > 0 && (wave.height as number) >= 0)) {
     return invalid('waves must each have a length above 0, a height and a bearing they run toward');
   }
@@ -121,7 +126,7 @@ function evaluateWater(path: string, props: ContextValues, time: number, kinds: 
       // How sharply it mirrors: a number, since the whole surface is one.
       roughness: mean, water: true, level, square: +square.toFixed(6), slope: +steepness(built, calm).toFixed(6),
       // What was too short to build is not seen as shape anywhere, and is only ever a rougher mirror.
-      unbuilt: +math.sqrt(math.max(0, steepness(waves, calm) ** 2 - steepness(built, calm) ** 2)).toFixed(6), toward: +((((flow.toward + wind) % 360) + 360) % 360).toFixed(3), spread: math.min(1, math.max(0, chosen.spread ?? 0.5)), swell: +(built.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (chosen.chop ?? 0.5) * math.min(calm, 2))), ...(chosen.foam && { foam: math.min(1, chosen.foam * math.min(calm, 2)) }),
+      unbuilt: +math.sqrt(math.max(0, steepness(waves, calm) ** 2 - steepness(built, calm) ** 2)).toFixed(6), toward: +((((flow.toward + wind) % 360) + 360) % 360).toFixed(3), spread: math.min(1, math.max(0, chosen.spread ?? 0.5)), swell: +(built.reduce((sum, wave) => sum + wave.height, 0) * calm).toFixed(6), chop: math.min(1, math.max(0, (sea ? sea.chop : chosen.chop ?? 0.5) * math.min(calm, 2))), ...((sea ? sea.foam : chosen.foam) && { foam: math.min(1, (sea ? sea.foam : chosen.foam!) * math.min(calm, 2)) }),
     },
     // Water with no ripples gives a level relief, as a pattern with none does.
     image: baked.image, normal: baked.normal ?? { width: 1, height: 1, pixels: [128, 128, 255, 255], repeat: true },

@@ -578,6 +578,14 @@ by half past midnight, one in ten from two until five, and more again before daw
 *Far off.* A window a few pixels across is drawn as the one colour its room comes to, so there is nothing to
 shimmer, and that is all a \`plain\` window ever is.
 
+*Further off still.* A building drawn as one box (\`detail mass\`, or the far level of \`lod\`) has no panes at all.
+Its \`glass\` is then a sheet over each wall that says how far apart windows are, and rows of them are drawn on it:
+as many as fit the wall, dark by day with a little of the sky in them and some with curtains drawn, and lit after
+dark by the same clock as near windows, each with its own lamp. Smaller than a pixel, they are the light of all of
+them together, so a town on the far shore glows and does not twinkle.
+
+![A row and a tower drawn as boxes, after dark and by day: windows drawn on their walls](${images}/windows-far.jpg)
+
 ## Lit windows
 
 \`windowLighting\` is for choosing by hand: which windows are lit does not then go by the hour.
