@@ -13,8 +13,8 @@ world haze color 0.1 0.11 0.13
 world wet 0
 
 add /geo/sky-storm-1 clouds
-set kind overcast
-set colors {"lit":"#767b84","base":"#3a3e46"}
+set kind nimbus
+set height 1100
 add geo
 name sky-storm-1
 connect /geo/sky-storm-1/geometry /obj/sky-storm-1/geometry

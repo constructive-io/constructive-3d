@@ -436,6 +436,22 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(toSun[0]).toBeCloseTo(1 / 18, 6);
   expect(toSun[1]).toBeCloseTo(0, 6);
   expect(material.fragmentShader).toMatch(/if \(computed\) \{/);
+  // A sheet that says no depth is one: nothing is walked through.
+  expect((material.uniforms.volume.value as { toArray(): number[] }).toArray()[0]).toBe(0);
+  // One that says how deep is drawn as a volume: how deep, how heaped, how much light a metre stops (never so
+  // little that a thin layer is left clear, and more with `density`), and how far it has drifted.
+  const deepImage = { ...image, pixels: [...image.pixels] };
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: deepImage, depth: 500, heap: 1, drift: 40, density: 2 });
+  const deep = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, volume = deep.material as InstanceType<typeof ShaderMaterial>;
+  (deep.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  const [depth, heap, stops, drift] = (volume.uniforms.volume.value as { toArray(): number[] }).toArray();
+  expect([depth, heap, drift]).toEqual([500, 1, 40]);
+  expect(stops).toBeCloseTo(4.5 / 500 * 1.5 * 2, 9);
+  // The image moves 1/18 for a unit of x and back 1/18 for a unit of z, which is how a place in the layer is found on it.
+  const per = (volume.uniforms.perMetre.value as { toArray(): number[] }).toArray();
+  expect(per[0]).toBeCloseTo(1 / 18, 9);
+  expect(per[1]).toBeCloseTo(-1 / 18, 9);
+  for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)', 'exp(-od * 0.22)']) expect(volume.fragmentShader).toContain(part);
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
   draw(null, scene, camera);
   expect(material.uniforms.computed.value).toBe(false);
