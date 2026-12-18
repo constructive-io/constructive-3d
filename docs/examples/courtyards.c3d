@@ -19,7 +19,7 @@ position -40 92 132
 camera lookat 12 0 -6
 fovy 36
 
-node /geo/ground geo:box
+add /geo/ground geo:box
 set width 260
 set height 0.1
 set depth 220
@@ -29,7 +29,7 @@ position 0 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-node /geo/georgian geo:building
+add /geo/georgian geo:building
 set kind georgian
 set seed 3
 set floors 2
@@ -47,7 +47,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/georgian/glass /obj/georgianglass/geometry
 
-node /geo/warehouse geo:building
+add /geo/warehouse geo:building
 set kind warehouse
 set seed 2
 set floors 2
@@ -65,7 +65,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/warehouse/glass /obj/warehouseglass/geometry
 
-node /geo/r0 geo:grammar
+add /geo/r0 geo:grammar
 set rules ["Lot = extrude(7) Mass", "Mass = comp { side: Wall | court: Court | top: Roof }", "Wall = split(y) { ~3.5: Floor * }", "Floor = split(x) { ~2.6: Bay * }", "Bay = split(x) { ~1: Plain | 1.2: Hole | ~1: Plain }", "Hole = split(y) { 1: Plain | 1.6: Window | ~1: Plain }", "Court = split(y) { ~3.5: Gallery * }", "Gallery = split(x) { ~2.2: Arch * }", "Arch = split(x) { 0.3: Plain | ~1: Opening | 0.3: Plain }", "Opening = split(y) { ~1: Door | 0.5: Plain }"]
 set footprint [[[0, 0], [30, 0], [30, 26], [0, 26]], [[9, 8], [21, 8], [21, 18], [9, 18]]]
 set colors {"Plain": "#d8cdb8"}
@@ -82,7 +82,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/r0/glass /obj/r0glass/geometry
 
-node /geo/r1 geo:grammar
+add /geo/r1 geo:grammar
 set rules ["Lot = extrude(7) Mass", "Mass = comp { side: Wall | court: Court | top: Roof }", "Wall = split(y) { ~3.5: Floor * }", "Floor = split(x) { ~2.6: Bay * }", "Bay = split(x) { ~1: Plain | 1.2: Hole | ~1: Plain }", "Hole = split(y) { 1: Plain | 1.6: Window | ~1: Plain }", "Court = split(y) { ~3.5: Gallery * }", "Gallery = split(x) { ~2.2: Arch * }", "Arch = split(x) { 0.3: Plain | ~1: Opening | 0.3: Plain }", "Opening = split(y) { ~1: Door | 0.5: Plain }"]
 set footprint [[[0, 0], [30, 0], [30, 26], [0, 26]], [[9, 8], [21, 8], [21, 18], [9, 18]]]
 set colors {"Plain": "#d8cdb8"}
@@ -99,7 +99,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/r1/glass /obj/r1glass/geometry
 
-node /geo/r2 geo:grammar
+add /geo/r2 geo:grammar
 set rules ["Lot = extrude(7) Mass", "Mass = comp { side: Wall | court: Court | top: Roof }", "Wall = split(y) { ~3.5: Floor * }", "Floor = split(x) { ~2.6: Bay * }", "Bay = split(x) { ~1: Plain | 1.2: Hole | ~1: Plain }", "Hole = split(y) { 1: Plain | 1.6: Window | ~1: Plain }", "Court = split(y) { ~3.5: Gallery * }", "Gallery = split(x) { ~2.2: Arch * }", "Arch = split(x) { 0.3: Plain | ~1: Opening | 0.3: Plain }", "Opening = split(y) { ~1: Door | 0.5: Plain }"]
 set footprint [[[0, 0], [30, 0], [30, 26], [0, 26]], [[9, 8], [21, 8], [21, 18], [9, 18]]]
 set colors {"Plain": "#d8cdb8"}
@@ -116,7 +116,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/r2/glass /obj/r2glass/geometry
 
-node /geo/r3 geo:grammar
+add /geo/r3 geo:grammar
 set rules ["Lot = extrude(7) Mass", "Mass = comp { side: Wall | court: Court | top: Roof }", "Wall = split(y) { ~3.5: Floor * }", "Floor = split(x) { ~2.6: Bay * }", "Bay = split(x) { ~1: Plain | 1.2: Hole | ~1: Plain }", "Hole = split(y) { 1: Plain | 1.6: Window | ~1: Plain }", "Court = split(y) { ~3.5: Gallery * }", "Gallery = split(x) { ~2.2: Arch * }", "Arch = split(x) { 0.3: Plain | ~1: Opening | 0.3: Plain }", "Opening = split(y) { ~1: Door | 0.5: Plain }"]
 set footprint [[[0, 0], [30, 0], [30, 26], [0, 26]], [[9, 8], [21, 8], [21, 18], [9, 18]]]
 set colors {"Plain": "#d8cdb8"}

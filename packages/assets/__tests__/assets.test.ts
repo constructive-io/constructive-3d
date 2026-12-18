@@ -21,12 +21,12 @@ test('one call installs every package, each of its nodes once', () => {
 test('a scene uses a node of every package with nothing to import, and a sky by name', () => {
   const text = `c3d 2
 include skies/fair.c3d
-node /geo/street geo:street
-node /geo/cab geo:car
-node /geo/tree geo:plant
+add /geo/street geo:street
+add /geo/cab geo:car
+add /geo/tree geo:plant
 set kind oak
-node /geo/house geo:building
-node /geo/wall geo:pattern
+add /geo/house geo:building
+add /geo/wall geo:pattern
 set kind brick
 add geo
 name street
@@ -57,11 +57,11 @@ test('a host adds kinds of its own to any asset that has kinds, and a scene asks
     if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
     return frame.value.contexts.geo.map(node => node.outputs.geometry as unknown as { positions: number[] });
   };
-  const [patrol, written, guard, capped, long, park, street] = outputs(`node /geo/a geo:car\nset kind patrol
-node /geo/b geo:car\nset definition {"from": "sedan", "choices": {"top": "sign"}, "colors": {"color": "#101820"}}
-node /geo/c geo:person\nset kind guard\nnode /geo/d geo:person\nset kind professional\nset hat cap
-node /geo/e geo:bench\nset kind long\nnode /geo/f geo:bench\nset kind park
-node /geo/g geo:street\nset length 30\nset people 0\nset cars 0\nset definition {"road": {"width": 7}, "walk": {"width": 3}, "furniture": [{"type": "geo:bench", "props": {"kind": "long"}, "every": 10, "start": 5}]}\n`);
+  const [patrol, written, guard, capped, long, park, street] = outputs(`add /geo/a geo:car\nset kind patrol
+add /geo/b geo:car\nset definition {"from": "sedan", "choices": {"top": "sign"}, "colors": {"color": "#101820"}}
+add /geo/c geo:person\nset kind guard\nadd /geo/d geo:person\nset kind professional\nset hat cap
+add /geo/e geo:bench\nset kind long\nadd /geo/f geo:bench\nset kind park
+add /geo/g geo:street\nset length 30\nset people 0\nset cars 0\nset definition {"road": {"width": 7}, "walk": {"width": 3}, "furniture": [{"type": "geo:bench", "props": {"kind": "long"}, "every": 10, "start": 5}]}\n`);
   // A host's kind is the same thing as its definition written in the scene, and as the settings set one by one.
   expect(patrol).toEqual(written);
   expect(guard).toEqual(capped);
@@ -76,7 +76,7 @@ node /geo/g geo:street\nset length 30\nset people 0\nset cars 0\nset definition 
 test('the guide to digital assets: every scene on it builds, and it lists every package and every node that takes a definition', () => {
   const guide = readFileSync(resolve(__dirname, '../../../docs/assets.md'), 'utf8');
   const contexts = assets([], { kinds: { 'geo:car': { patrol: { from: 'sedan', choices: { top: 'sign' }, colors: { color: '#101820' } } }, 'geo:person': { guard: { from: 'professional', choices: { hat: 'cap' } } }, 'geo:bench': { long: { from: 'park', numbers: { length: 4 } } } } });
-  const scenes = [...guide.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node '));
+  const scenes = [...guide.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /'));
   expect(scenes.length).toBeGreaterThanOrEqual(4);
   for (const text of scenes) {
     const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts });
@@ -104,7 +104,7 @@ test('every node of every package is on its package\'s page and in the specifica
   const builds = (file: string, heading: string, count: number): void => {
     const page = readFileSync(resolve(root, file), 'utf8'), section = page.slice(page.indexOf(heading));
     expect(page).toContain(heading);
-    const scenes = [...section.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node ')).slice(0, count);
+    const scenes = [...section.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /')).slice(0, count);
     expect(scenes).toHaveLength(count);
     for (const text of scenes) {
       const compiled = compileScene({ path: '/s/s.c3d', text: 'c3d 2\n' + text }, { contexts: assets() });

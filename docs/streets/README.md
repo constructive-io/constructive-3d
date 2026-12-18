@@ -17,7 +17,7 @@ scene units, which are metres.
 
 ## A street in three lines
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     set length 90
     add geo
@@ -213,7 +213,7 @@ At 90 long it stands 23 things. It is made as 4,788 triangles, which draw as 12,
 
 A setting of the road or the sidewalk is laid over the kind's own:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind residential
     set road {"width": 9, "parking": 0, "centre": "dashed"}
     set walk {"width": 4, "strip": 1.2, "drives": [-12, 4, 20]}
@@ -224,7 +224,7 @@ A street of your own is a `definition`: a `road`, a `walk` (left out: no sidewal
 how far `back` from the face of the curb, and which way it faces (`road`, `walk`, `along`, or `traffic`: toward
 those who drive on its side). `from end` measures `start` from the end traffic on its side leaves by: a stop sign.
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set length 40
     set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "geo:lamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "geo:bollard", "every": 2, "back": 0.3}]}
 
@@ -236,13 +236,13 @@ kind. The lines between lanes follow from the lanes: yellow between opposite way
 go the same way, an unbroken white line beside a bike lane or a bus lane. Where another line is wanted, name it
 between the two lanes: its paint, then [its kind](#geoline).
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     set road {"section": ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]}
 
 The same goes for a road on its own, and `covers`, `drains` and `wear` put iron and age into it:
 
-    node /geo/road geo:road
+    add /geo/road geo:road
     set section ["white solid", "shoulder", "drive back", "yellow double", "drive", "drive", "white solid"]
     set length 60
     set covers 25
@@ -253,7 +253,7 @@ The same goes for a road on its own, and `covers`, `drains` and `wear` put iron 
 A lamp's post and its lantern come out apart, so that a scene can make the lantern glow. On a street, every
 lantern is in `lanterns`:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     add geo
     name street
@@ -268,7 +268,7 @@ lantern is in `lanterns`:
 `lamps` are the places of the lights themselves, each with the colour of its lantern. One light of the scene,
 given them as its `points`, shines at every one:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     add geo
     name street
@@ -283,12 +283,12 @@ given them as its `points`, shines at every one:
 
 `trees` is a place for a tree in every pit. With `@constructive-3d/plants`, one tree drawn at each:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind residential
-    node /geo/tree geo:plant
+    add /geo/tree geo:plant
     set kind tree
     set height 7
-    node /geo/trees geo:copy
+    add /geo/trees geo:copy
     set orient none
     set instances on
     connect /geo/street/trees /geo/trees/points
@@ -309,7 +309,7 @@ given them as its `points`, shines at every one:
 
 Where streets meet, about the origin: the asphalt where the roads cross, a sidewalk corner with a rounded curb between each two ways in, a crossing over each, and a pad of studs where a crossing meets a corner. With `length`, a street stands on each way in: `street` along x, `cross` along z.
 
-    node /geo/corner geo:junction
+    add /geo/corner geo:junction
     set street main
     set cross residential
     set length 30
@@ -360,7 +360,7 @@ The one pictured first stands 113 things. It is made as 47,272 triangles, which 
 
 Blocks of streets, about the origin: streets of one kind along x and of another along z, a junction wherever two meet, and the ground of each block between. Every street along x is one street drawn at all its places, and so is every junction of one shape, so a large grid is made as little as a small one.
 
-    node /geo/town geo:grid
+    add /geo/town geo:grid
     set columns 3
     set rows 2
     set width 96
@@ -373,7 +373,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
     name town-lit
     emission 1.6 1.5 1.2 1
     connect /geo/town/lanterns /obj/town-lit/geometry
-    node /geo/houses geo:row
+    add /geo/houses geo:row
     connect /geo/town/lots /geo/houses/points
     add geo
     name houses
@@ -382,11 +382,11 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
     name glass
     roughness 0.08
     connect /geo/houses/glass /obj/glass/geometry
-    node /geo/tree geo:plant
+    add /geo/tree geo:plant
     set kind tree
     set height 7
     set spread 5
-    node /geo/trees geo:copy
+    add /geo/trees geo:copy
     set orient none
     set instances on
     connect /geo/town/trees /geo/trees/points
@@ -560,7 +560,7 @@ Besides `geometry` it gives `trees`: A place for a tree in each pit, or along th
 
 What lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.
 
-    node /geo/words geo:marking
+    add /geo/words geo:marking
     set kind word
     set text "SLOW SCHOOL"
     set color yellow
@@ -666,7 +666,7 @@ Colours: `color` #2b2c2f, `sealColor` #141415, `rubbleColor` #6d6a64, `roadColor
 
 Each stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.
 
-    node /geo/seat geo:bench
+    add /geo/seat geo:bench
     set kind park
     set length 2.4
     add geo
@@ -976,7 +976,7 @@ Colours: `color` #2a5d9f, `color2` #c63a2e, `color3` #e0a62b, `glassColor` #b8c4
 
 Each thing that stands in a street, and each cover and patch, takes a `definition`: a kind written in the scene. Laid over the kind it is `from`, it says only what differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
 
-    node /geo/seat geo:bench
+    add /geo/seat geo:bench
     set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a `definition` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.

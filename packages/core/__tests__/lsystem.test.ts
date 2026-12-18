@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (text: string) => compileScene({ path: 'lsystem.c3d', text });
-const scene = (...props: string[]) => ['node /geo/trace geo:lsystem', ...props].join('\n');
+const scene = (...props: string[]) => ['add /geo/trace geo:lsystem', ...props].join('\n');
 const evaluate = (text: string) => evaluateFrame(value(compile(text)), 0);
 const outputs = (...props: string[]) => value(evaluate(scene(...props))).contexts.geo[0].outputs;
 type Curve = { primitive: string; vertices: number[][] };

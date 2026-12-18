@@ -18,7 +18,7 @@ position -6 7 70
 camera lookat 2 9 0
 fovy 40
 
-node /geo/ground geo:box
+add /geo/ground geo:box
 set width 180
 set height 0.1
 set depth 160
@@ -29,7 +29,7 @@ diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
 
-node /geo/b0 geo:building
+add /geo/b0 geo:building
 set kind victorian
 set seed 1
 add geo
@@ -45,7 +45,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b0/glass /obj/b0-glass/geometry
 
-node /geo/b1 geo:building
+add /geo/b1 geo:building
 set kind victorian
 set seed 2
 add geo
@@ -61,7 +61,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b1/glass /obj/b1-glass/geometry
 
-node /geo/b2 geo:building
+add /geo/b2 geo:building
 set kind victorian
 set seed 5
 add geo
@@ -77,7 +77,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b2/glass /obj/b2-glass/geometry
 
-node /geo/b3 geo:building
+add /geo/b3 geo:building
 set kind edwardian
 set seed 1
 add geo
@@ -93,7 +93,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b3/glass /obj/b3-glass/geometry
 
-node /geo/b4 geo:building
+add /geo/b4 geo:building
 set kind edwardian
 set seed 3
 add geo
@@ -109,7 +109,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b4/glass /obj/b4-glass/geometry
 
-node /geo/b5 geo:building
+add /geo/b5 geo:building
 set kind georgian
 set seed 2
 add geo
@@ -125,7 +125,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b5/glass /obj/b5-glass/geometry
 
-node /geo/b6 geo:building
+add /geo/b6 geo:building
 set kind modern
 set seed 1
 add geo
@@ -141,7 +141,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b6/glass /obj/b6-glass/geometry
 
-node /geo/b7 geo:building
+add /geo/b7 geo:building
 set kind modern
 set seed 2
 add geo
@@ -157,7 +157,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b7/glass /obj/b7-glass/geometry
 
-node /geo/b8 geo:building
+add /geo/b8 geo:building
 set kind contemporary
 set seed 1
 add geo
@@ -173,7 +173,7 @@ roughness 0.08
 metalness 0.35
 connect /geo/b8/glass /obj/b8-glass/geometry
 
-node /geo/b9 geo:building
+add /geo/b9 geo:building
 set kind warehouse
 set seed 2
 add geo
@@ -191,7 +191,7 @@ connect /geo/b9/glass /obj/b9-glass/geometry
 
 # Far enough away to be drawn without its parts.
 
-node /geo/tower geo:building
+add /geo/tower geo:building
 set kind tower
 set seed 1
 set floors 22

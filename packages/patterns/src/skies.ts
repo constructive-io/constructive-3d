@@ -22,7 +22,7 @@ world haze color ${(haze?.color ?? [1, 1, 1]).map(number).join(' ')}
   clouds.forEach((layer, index) => {
     const { kind, colors, ...settings } = layer, node = clouds.length > 1 ? `sky-${name}-${index + 1}` : `sky-${name}`;
     text += `
-node /geo/${node} geo:clouds
+add /geo/${node} geo:clouds
 set kind ${kind}
 ${Object.entries(settings).map(([key, value]) => `set ${key} ${number(value as number)}\n`).join('')}${colors ? `set colors ${JSON.stringify(colors)}\n` : ''}add geo
 name ${node}

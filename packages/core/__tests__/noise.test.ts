@@ -75,8 +75,8 @@ const graph = (lines: string[]) => value(evaluateFrame(value(compileScene({ path
 
 test('a standalone geo:noise samples driven coordinates and can drive another geometry node', () => {
   const snapshot = graph([
-    'node /geo/noise geo:noise', ...settings, 'set x 1', 'set z 0.72',
-    'expr /geo/noise/x "-$F / 10"', 'node /geo/move geo:transform', 'connect /geo/noise/value /geo/move/ty',
+    'add /geo/noise geo:noise', ...settings, 'set x 1', 'set z 0.72',
+    'expr /geo/noise/x "-$F / 10"', 'add /geo/move geo:transform', 'connect /geo/noise/value /geo/move/ty',
   ]);
   const sampled = sampleNoise2D(-0.3, 0.72, options);
   expect(snapshot.contexts.geo.find(node => node.path === '/geo/noise').outputs).toEqual({
@@ -87,7 +87,7 @@ test('a standalone geo:noise samples driven coordinates and can drive another ge
 
 test('ranges clamp undriven geo:noise settings without overriding drivers', () => {
   const [noise] = graph([
-    'node /geo/noise geo:noise', 'set x 0.31', 'set z 0.72', 'set amplitude 5', 'set frequency 5',
+    'add /geo/noise geo:noise', 'set x 0.31', 'set z 0.72', 'set amplitude 5', 'set frequency 5',
     'range /geo/noise/amplitude 0 2', 'range /geo/noise/persistence 0 0.25',
     'range /geo/noise/frequency 0.1 1 error', 'expr /geo/noise/frequency "0.5"',
   ]).contexts.geo;
@@ -98,10 +98,10 @@ test('ranges clamp undriven geo:noise settings without overriding drivers', () =
 
 test('geo:noise displaces a connected mesh and instances the result on a geometry object', () => {
   const snapshot = graph([
-    'add geo', 'node /geo/mesh geo:mesh',
+    'add geo', 'add /geo/mesh geo:mesh',
     `set positions ${JSON.stringify(positions)}`, `set indices ${JSON.stringify(mesh.indices)}`,
     `set normals ${JSON.stringify(mesh.normals)}`, `set uvs ${JSON.stringify(mesh.uvs)}`, 'set smooth true',
-    'node /geo/noise geo:noise', ...settings, 'set x 0.31', 'set z 0.72',
+    'add /geo/noise geo:noise', ...settings, 'set x 0.31', 'set z 0.72',
     'connect /geo/mesh/geometry /geo/noise/geometry', 'connect /geo/noise/geometry /obj/geo1/geometry',
   ]);
   const source = snapshot.contexts.geo.find(node => node.path === '/geo/mesh').outputs.geometry;
@@ -121,9 +121,9 @@ test('geo:noise reports invalid settings and non-mesh geometry at evaluation', (
     ['set amplitude -1', 'invalid-noise'],
     ['set octaves 0', 'invalid-noise'],
     ['set seed 0.5', 'invalid-noise'],
-    ['node /geo/box geo:box\nconnect /geo/box/geometry /geo/noise/geometry', 'invalid-geometry'],
+    ['add /geo/box geo:box\nconnect /geo/box/geometry /geo/noise/geometry', 'invalid-geometry'],
   ]) {
-    const text = `node /geo/noise geo:noise\n${commands}`;
+    const text = `add /geo/noise geo:noise\n${commands}`;
     const frame = evaluateFrame(value(compileScene({ path: 'noise.c3d', text })), 0);
     expect({ commands, frame }).toMatchObject({ commands, frame: { diagnostics: [{ code }] } });
   }

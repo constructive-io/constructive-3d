@@ -132,7 +132,7 @@ test('a figure is closed solids, each with a slot: glasses cover the eyes, and a
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-person error that names the node', () => {
-  const scene = (settings: string) => `c3d 2\nnode /geo/someone geo:person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nadd /geo/someone geo:person\n${settings}add geo\nname someone\nconnect /geo/someone/geometry /obj/someone/geometry\n`;
   const drawn = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(drawn('')).toBe(1);
   expect(drawn('set kind jogger\nset height 1.9\nset hat cap\nset color "#2f6fb0"\nset turns {"head": [0, 40, 0]}\n')).toBe(1);
@@ -178,7 +178,7 @@ test('walking: travel turns a stride and takes a person along a path and back, a
   expect(() => person({ path: [[1, 1], [1, 1]] })).toThrow('/geo/p: path must go somewhere');
 
   // In a scene `travel` is an input: an expression drives it, and the person is somewhere else at a later frame.
-  const text = 'c3d 2\nnode /geo/w geo:person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
+  const text = 'c3d 2\nadd /geo/w geo:person\nset pose walk\nset path [[0, 0], [20, 0]]\nexpr /geo/w/travel "$T * 1.5"\nadd geo\nname w\nconnect /geo/w/geometry /obj/w/geometry\n';
   const scene = value(compileScene({ path: '/s/s.c3d', text }, { contexts }));
   const where = (frame: number) => centre(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as Made)[0];
   expect(where(0)).toBeCloseTo(0, 0);
@@ -218,7 +218,7 @@ describe('the catalogue', () => {
       expect(picture.size[0]).toBe(1200);
     }
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
-    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node '));
+    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /'));
     expect(scenes.length).toBeGreaterThanOrEqual(4);
     for (const text of scenes) expect([text, build(text).contexts.geo.length > 0]).toEqual([text, true]);
   });

@@ -12,7 +12,7 @@ const scene = compileScene({ path: 'street.c3d', text }, { contexts: buildings()
 ```
 
 ```constructive-3d
-node /geo/house geo:building
+add /geo/house geo:building
 set kind victorian
 set seed 7
 ```

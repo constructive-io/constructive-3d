@@ -18,7 +18,7 @@ Every kind and part is pictured, with its numbers and choices, in [the catalogue
 `plantsCatalog()` gives the same as data, for a host that lists them.
 
 ```
-node /geo/tree geo:plant
+add /geo/tree geo:plant
 set kind oak
 set height 8
 set detail image

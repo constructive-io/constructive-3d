@@ -45,8 +45,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* /img media sources and obj:projector node (Spec 2) (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
-* add namespaced import PATH as NAME command to Spec 2 (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
+* /img media sources and obj:projector node (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
+* add namespaced `import PATH as NAME` to the scene compiler (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
 * below-horizon ground color for Nishita environments (#166) ([c4e95b0](https://github.com/constructive-io/constructive-3d/commit/c4e95b0c04f368f9021ab9cce15f58d41e85e0fb))
 * **blender:** render authored curves as Blender curves (#138) ([4d5fd79](https://github.com/constructive-io/constructive-3d/commit/4d5fd7917eb461f67db2392bf562864d962e9af1))
 * HDRI/Nishita world environment and Cycles path-tracing settings (#158) ([52ba278](https://github.com/constructive-io/constructive-3d/commit/52ba278752d00130c47bcfed742613cabd1b7710))

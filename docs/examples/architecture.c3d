@@ -19,7 +19,7 @@ name gabled-house
 position -4 2 0
 diffuse 0.94 0.71 0.42 1
 ambient 0.09 0.07 0.04 1
-node /geo/gabled-house geo:box
+add /geo/gabled-house geo:box
 set width 5
 set depth 6
 set height 4
@@ -36,7 +36,7 @@ name hipped-house
 position 4 2 0
 diffuse 0.65 0.79 0.67 1
 ambient 0.06 0.08 0.07 1
-node /geo/hipped-house geo:box
+add /geo/hipped-house geo:box
 set width 6
 set depth 5
 set height 4
@@ -53,7 +53,7 @@ name bay
 position -4 1.2 3
 diffuse 0.17 0.35 0.44 1
 ambient 0.02 0.04 0.05 1
-node /geo/bay geo:baywindow
+add /geo/bay geo:baywindow
 set width 3
 set depth 0.85
 set height 2.1

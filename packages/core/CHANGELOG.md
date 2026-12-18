@@ -45,8 +45,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* /img media sources and obj:projector node (Spec 2) (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
-* add namespaced import PATH as NAME command to Spec 2 (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
+* /img media sources and obj:projector node (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
+* add namespaced `import PATH as NAME` to the scene compiler (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
 * below-horizon ground color for Nishita environments (#166) ([c4e95b0](https://github.com/constructive-io/constructive-3d/commit/c4e95b0c04f368f9021ab9cce15f58d41e85e0fb))
 * **core:** accept geometry lists in geo:merge (#132) ([c07811a](https://github.com/constructive-io/constructive-3d/commit/c07811a41c88918feff8eddade0f8b3974d1edcc))
 * **core:** add geo:attribute-random and geo:attribute-set point nodes (#137) ([3225c24](https://github.com/constructive-io/constructive-3d/commit/3225c24c1551edfb2b32641a45e28975cda18f53))
@@ -83,13 +83,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* Add Spec 2 semantic material tags (`tag NAME ...`, `tag none`), carried on `MaterialSnapshot.tags` and editable in timed events ([#178](https://github.com/constructive-io/constructive-3d/pull/178), [#179](https://github.com/constructive-io/constructive-3d/pull/179)).
+* Add semantic material tags (`tag NAME ...`, `tag none`), carried on `MaterialSnapshot.tags` and editable in timed events ([#178](https://github.com/constructive-io/constructive-3d/pull/178), [#179](https://github.com/constructive-io/constructive-3d/pull/179)).
 
 # [0.20.0] (2026-12-07)
 
 ### Features
 
-* Add Spec 2 `/img` media sources, the independent `obj:projector` asset, and ray-grid hit and overspray inspection ([#172](https://github.com/constructive-io/constructive-3d/pull/172)).
+* Add `/img` media sources, the independent `obj:projector` asset, and ray-grid hit and overspray inspection ([#172](https://github.com/constructive-io/constructive-3d/pull/172)).
 
 # [0.19.0] (2026-12-07)
 
@@ -175,8 +175,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core:** add seeded geo:noise node and 2D noise helpers (#94) ([853f006](https://github.com/constructive-io/constructive-3d/commit/853f00673d97f9e34a23e453c1ad9a9ae21306c8))
 * **core:** project facade drawings onto massing (#99) ([93fd379](https://github.com/constructive-io/constructive-3d/commit/93fd379d17b345347bd3e01120e3cd5a2d38fe7f))
 * **core:** resolve host-registered geometry nodes in geo:copy (#111) ([090f6ef](https://github.com/constructive-io/constructive-3d/commit/090f6ef745b10c95ec707e3df97d22bbbaf8e35e))
-* **core:** Spec 2 projection maps (geo:projection-map) (#96) ([4fd34b3](https://github.com/constructive-io/constructive-3d/commit/4fd34b39ab908b7ed422900bc6e3b164803ce32c))
-* **core:** Spec 2 terrain heightfields and draping (#93) ([8140ea9](https://github.com/constructive-io/constructive-3d/commit/8140ea9aa684a348fcdd65b9c78e4158915a99a1))
+* **core:** projection maps (geo:projection-map) (#96) ([4fd34b3](https://github.com/constructive-io/constructive-3d/commit/4fd34b39ab908b7ed422900bc6e3b164803ce32c))
+* **core:** terrain heightfields and draping (#93) ([8140ea9](https://github.com/constructive-io/constructive-3d/commit/8140ea9aa684a348fcdd65b9c78e4158915a99a1))
 * **core:** stamp custom point attributes in geo:copy (#117) ([fab10d5](https://github.com/constructive-io/constructive-3d/commit/fab10d5b867e992a344d8dce5d5ef6a17aaee743))
 * path-following camera (`camera follow`) and `constructive-3d render` snapshots (#88) ([445b5ac](https://github.com/constructive-io/constructive-3d/commit/445b5ac85777629bc6d76c64260d907677641b54))
 * **spec2:** add seeded geo:copy to points (#105) ([df5a12f](https://github.com/constructive-io/constructive-3d/commit/df5a12f24ca1a6222691fde6d291e5c9f6cf07e3))
@@ -208,9 +208,9 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* Add shared Spec 2 lighting controls and ambient occlusion settings ([#108](https://github.com/constructive-io/constructive-3d/pull/108)).
+* Add shared lighting controls and ambient occlusion settings ([#108](https://github.com/constructive-io/constructive-3d/pull/108)).
 * Allow host-registered geometry node types in `geo:copy` inner graphs ([#111](https://github.com/constructive-io/constructive-3d/pull/111)).
-* Add Spec 2 world haze and beam light fields ([#114](https://github.com/constructive-io/constructive-3d/pull/114)).
+* Add world haze and beam light fields ([#114](https://github.com/constructive-io/constructive-3d/pull/114)).
 * Stamp custom per-point attributes in `geo:copy` inner graphs ([#117](https://github.com/constructive-io/constructive-3d/pull/117)).
 
 
@@ -289,7 +289,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Bug Fixes
 
 * **core:** canonically sort nested storage graphs before hashing (#62) ([4d15e38](https://github.com/constructive-io/constructive-3d/commit/4d15e389926c3b45c5f8917e53d766b79d432d5d))
-* **core:** read legacy Constructive3D storage node types (#68) ([6691def](https://github.com/constructive-io/constructive-3d/commit/6691defbb482fe5a86651e02cdd9a38870b430e3))
+* **core:** read Constructive3D storage node type identifiers (#68) ([6691def](https://github.com/constructive-io/constructive-3d/commit/6691defbb482fe5a86651e02cdd9a38870b430e3))
 * explain why timed edits do not take hold (#56) ([403e378](https://github.com/constructive-io/constructive-3d/commit/403e3787d496db67ee016cefafbe9d3af096abe5))
 
 
@@ -298,7 +298,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core,threejs:** add live Web Audio channel source (#47) ([8423a47](https://github.com/constructive-io/constructive-3d/commit/8423a4796c9d3ce68cf6598389d438552d5c5e0f))
 * **core:** add /ch limit, lag, spring, filter nodes and cycle/hold extend modes (#52) ([c514a92](https://github.com/constructive-io/constructive-3d/commit/c514a924d13b777ab981975ca0ed788bf9d162ab))
 * **core:** add declared safe param ranges, fit/math/chramp expressions, and fix test scene clipping (#51) ([d8cce35](https://github.com/constructive-io/constructive-3d/commit/d8cce353a5d52045460f2f09b4bb9dc76fd39cb2))
-* **core:** implement @constructive-3d/core Spec 2 evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** save and load scenes in the @fbp/spec storage schema (#54) ([30a2c8d](https://github.com/constructive-io/constructive-3d/commit/30a2c8d456745ff4d3040abecbfbc16e612af8c1))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * **react:** export constructive-3d:Scene block definitions and registry layer (#66) ([b33a76d](https://github.com/constructive-io/constructive-3d/commit/b33a76de404d6e687b3287d9356a5c5c98c12059))
@@ -338,7 +338,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Bug Fixes
 
 * **core:** canonically sort nested storage graphs before hashing (#62) ([4d15e38](https://github.com/constructive-io/constructive-3d/commit/4d15e389926c3b45c5f8917e53d766b79d432d5d))
-* **core:** read legacy Constructive3D storage node types (#68) ([6691def](https://github.com/constructive-io/constructive-3d/commit/6691defbb482fe5a86651e02cdd9a38870b430e3))
+* **core:** read Constructive3D storage node type identifiers (#68) ([6691def](https://github.com/constructive-io/constructive-3d/commit/6691defbb482fe5a86651e02cdd9a38870b430e3))
 * explain why timed edits do not take hold (#56) ([403e378](https://github.com/constructive-io/constructive-3d/commit/403e3787d496db67ee016cefafbe9d3af096abe5))
 
 
@@ -347,7 +347,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core,threejs:** add live Web Audio channel source (#47) ([8423a47](https://github.com/constructive-io/constructive-3d/commit/8423a4796c9d3ce68cf6598389d438552d5c5e0f))
 * **core:** add /ch limit, lag, spring, filter nodes and cycle/hold extend modes (#52) ([c514a92](https://github.com/constructive-io/constructive-3d/commit/c514a924d13b777ab981975ca0ed788bf9d162ab))
 * **core:** add declared safe param ranges, fit/math/chramp expressions, and fix test scene clipping (#51) ([d8cce35](https://github.com/constructive-io/constructive-3d/commit/d8cce353a5d52045460f2f09b4bb9dc76fd39cb2))
-* **core:** implement @constructive-3d/core Spec 2 evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** save and load scenes in the @fbp/spec storage schema (#54) ([30a2c8d](https://github.com/constructive-io/constructive-3d/commit/30a2c8d456745ff4d3040abecbfbc16e612af8c1))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * **react:** export constructive-3d:Scene block definitions and registry layer (#66) ([b33a76d](https://github.com/constructive-io/constructive-3d/commit/b33a76de404d6e687b3287d9356a5c5c98c12059))
@@ -409,7 +409,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Features
 
 * **core:** unified context registry, `/audio`, `/geo`, and plugin extension contexts (#48)
-* **core:** require `@constructive-3d/parser@^0.2.1` for Spec 2 string/headerless expansion
+* **core:** require `@constructive-3d/parser@^0.2.1` for string and headerless scene expansion
 
 
 
@@ -420,7 +420,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **core:** implement @constructive-3d/core Spec 2 evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 
 
 

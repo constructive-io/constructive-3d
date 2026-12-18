@@ -87,7 +87,7 @@ function partPictures(part: StreetPart): StreetPicture[] {
   const more = part.type === 'geo:sidewalk' ? 'set length 24\nset pits 8\nset drives [-7]\nset zones [[-1, 5, "red"], [5, 10, "yellow"]]\n' : 'set length 24\n';
   const pictures: StreetPicture[] = [{
     name, labels: [name], size: [1200, 420],
-    scene: `${header('15:30', [-9.5, 2.8, -4.2], [-1, 0, 1.6], 44, 'asphalt', `${part.type}.`)}\nnode /geo/part ${part.type}\n${more}add geo\nname part\nconnect /geo/part/geometry /obj/part/geometry\n`,
+    scene: `${header('15:30', [-9.5, 2.8, -4.2], [-1, 0, 1.6], 44, 'asphalt', `${part.type}.`)}\nadd /geo/part ${part.type}\n${more}add geo\nname part\nconnect /geo/part/geometry /obj/part/geometry\n`,
   }];
   // And each thing it has a choice of that changes how it looks.
   const shown: Readonly<Record<string, View & { choice: string }>> = {
@@ -113,7 +113,7 @@ const streetViews: Readonly<Record<string, { eye: readonly number[]; look: reado
 function streetPicture(name: string, label: string, when = '15:30'): StreetPicture {
   const kind = name.replace(/^street-/, '').replace(/-at-night$/, ''), view = streetViews[kind] ?? streetViews.residential, night = when > '20:30' || when < '05:00';
   let scene = `${header(when, view.eye, view.look, 46, view.ground, `${label}.`)}
-node /geo/street geo:street
+add /geo/street geo:street
 set kind ${kind}
 set length 90
 add geo
@@ -127,7 +127,7 @@ connect /geo/street/lanterns /obj/lanterns/geometry
   // After dark, a light at every lamp.
   if (night) scene += '\nadd light\nname lights\nlight point\nlight intensity 60\nconnect /geo/street/lamps /obj/lights/points\n';
   // A tree of one kind, copied to every place the street has for one.
-  if (view.tree) scene += `\nnode /geo/tree geo:plant\n${view.tree}set seed 4\nnode /geo/trees geo:copy\nset orient none\nset instances on\nconnect /geo/street/trees /geo/trees/points\nconnect /geo/tree/geometry /geo/trees/geometry\nadd geo\nname trees\nconnect /geo/trees/geometry /obj/trees/geometry\n`;
+  if (view.tree) scene += `\nadd /geo/tree geo:plant\n${view.tree}set seed 4\nadd /geo/trees geo:copy\nset orient none\nset instances on\nconnect /geo/street/trees /geo/trees/points\nconnect /geo/tree/geometry /geo/trees/geometry\nadd geo\nname trees\nconnect /geo/trees/geometry /obj/trees/geometry\n`;
   return { name, labels: [label], scene, size: [1200, 460] };
 }
 
@@ -144,9 +144,9 @@ const triangles = (value: unknown): { made: number; drawn: number; things: numbe
 };
 
 const shown = (name: string, at = ''): string => `add geo\nname ${name}\n${at}connect /geo/${name}/geometry /obj/${name}/geometry\nadd geo\nname ${name}-lit\n${at}emission 1.6 1.5 1.2 1\nconnect /geo/${name}/lanterns /obj/${name}-lit/geometry\n`;
-const crossroads = 'node /geo/corner geo:junction\nset street main\nset cross residential\nset length 30\nset control signals\n';
-const town = 'node /geo/town geo:grid\nset columns 3\nset rows 2\nset width 96\nset depth 60\nset control stop\n';
-const houses = `node /geo/houses geo:row
+const crossroads = 'add /geo/corner geo:junction\nset street main\nset cross residential\nset length 30\nset control signals\n';
+const town = 'add /geo/town geo:grid\nset columns 3\nset rows 2\nset width 96\nset depth 60\nset control stop\n';
+const houses = `add /geo/houses geo:row
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -155,11 +155,11 @@ add geo
 name glass
 roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
-node /geo/tree geo:plant
+add /geo/tree geo:plant
 set kind tree
 set height 7
 set spread 5
-node /geo/trees geo:copy
+add /geo/trees geo:copy
 set orient none
 set instances on
 connect /geo/town/trees /geo/trees/points
@@ -206,12 +206,12 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
       { name: 'junction', labels: ['a main street crossed by a residential one, with signals'], size: [1200, 560], scene: `${header('15:30', [-30, 17, 26], [0, 0, 1], 40, 'concrete', 'geo:junction.')}\n${crossroads}${shown('corner')}` },
       {
         name: 'junction-rails', labels: ['a streetcar street crossed by a cable car line: the rails of each run on across'], size: [1200, 560],
-        scene: `${header('15:30', [-26, 15, 23], [0, 0, 1], 40, 'concrete', 'geo:junction: rails.')}\nnode /geo/corner geo:junction\nset street streetcar\nset cross cable\nset length 30\nset control signals\nset traffic 1\n${shown('corner')}`,
+        scene: `${header('15:30', [-26, 15, 23], [0, 0, 1], 40, 'concrete', 'geo:junction: rails.')}\nadd /geo/corner geo:junction\nset street streetcar\nset cross cable\nset length 30\nset control signals\nset traffic 1\n${shown('corner')}`,
       },
       {
         name: 'junction-kinds', labels: kindly, size: [1200, 400],
         scene: header('15:30', [0, 84, 70], [0, 0, 2], 30, 'concrete', `geo:junction: ${kindly.join(', ')}, from left to right.`)
-          + kindly.map((kind, i) => `\nnode /geo/${kind} geo:junction\nset kind ${kind}\nset length 16\nset control stop\n${shown(kind, `position ${(i - (kindly.length - 1) / 2) * 54} 0 0\n`)}`).join(''),
+          + kindly.map((kind, i) => `\nadd /geo/${kind} geo:junction\nset kind ${kind}\nset length 16\nset control stop\n${shown(kind, `position ${(i - (kindly.length - 1) / 2) * 54} 0 0\n`)}`).join(''),
       },
     ],
   }, {
@@ -271,7 +271,7 @@ scene units, which are metres.
 
 ## A street in three lines
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     set length 90
     add geo
@@ -310,7 +310,7 @@ for a tree in every pit; and \`lamps\`, where every light is.
 
 A setting of the road or the sidewalk is laid over the kind's own:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind residential
     set road {"width": 9, "parking": 0, "centre": "dashed"}
     set walk {"width": 4, "strip": 1.2, "drives": [-12, 4, 20]}
@@ -321,7 +321,7 @@ A street of your own is a \`definition\`: a \`road\`, a \`walk\` (left out: no s
 how far \`back\` from the face of the curb, and which way it faces (\`road\`, \`walk\`, \`along\`, or \`traffic\`: toward
 those who drive on its side). \`from end\` measures \`start\` from the end traffic on its side leaves by: a stop sign.
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set length 40
     set definition {"road": {"width": 7, "parking": 0}, "walk": {"width": 2.4}, "furniture": [{"type": "geo:lamp", "props": {"kind": "crook"}, "every": 12, "start": 3, "sides": "alternate"}, {"type": "geo:bollard", "every": 2, "back": 0.3}]}
 
@@ -333,13 +333,13 @@ kind. The lines between lanes follow from the lanes: yellow between opposite way
 go the same way, an unbroken white line beside a bike lane or a bus lane. Where another line is wanted, name it
 between the two lanes: its paint, then [its kind](#geoline).
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     set road {"section": ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]}
 
 The same goes for a road on its own, and \`covers\`, \`drains\` and \`wear\` put iron and age into it:
 
-    node /geo/road geo:road
+    add /geo/road geo:road
     set section ["white solid", "shoulder", "drive back", "yellow double", "drive", "drive", "white solid"]
     set length 60
     set covers 25
@@ -350,7 +350,7 @@ The same goes for a road on its own, and \`covers\`, \`drains\` and \`wear\` put
 A lamp's post and its lantern come out apart, so that a scene can make the lantern glow. On a street, every
 lantern is in \`lanterns\`:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     add geo
     name street
@@ -365,7 +365,7 @@ lantern is in \`lanterns\`:
 \`lamps\` are the places of the lights themselves, each with the colour of its lantern. One light of the scene,
 given them as its \`points\`, shines at every one:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     add geo
     name street
@@ -380,12 +380,12 @@ given them as its \`points\`, shines at every one:
 
 \`trees\` is a place for a tree in every pit. With \`@constructive-3d/plants\`, one tree drawn at each:
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind residential
-    node /geo/tree geo:plant
+    add /geo/tree geo:plant
     set kind tree
     set height 7
-    node /geo/trees geo:copy
+    add /geo/trees geo:copy
     set orient none
     set instances on
     connect /geo/street/trees /geo/trees/points
@@ -403,6 +403,6 @@ given them as its \`points\`, shines at every one:
     + (one.kinds.length ? `| Kind | What it is | Its ways in |\n| --- | --- | --- |\n${one.kinds.map(kind => `| \`${kind.name}\` | ${kind.about} | ${list(kind.arms)} |\n`).join('')}\n` : '')
     + `Besides \`geometry\` it gives ${one.gives.map(give => `\`${give.name}\`: ${give.note}`).join(' ')}\n\n`
     + `The one pictured first stands ${one.weight.things.toLocaleString('en-US')} things. It is made as ${Math.round(one.weight.made).toLocaleString('en-US')} triangles, which draw as ${Math.round(one.weight.drawn).toLocaleString('en-US')}.\n\n`).join('')}`;
-  page += `## The ground\n\n${ground.map(described).join('')}## Paint, covers and wear\n\nWhat lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.\n\n    node /geo/words geo:marking\n    set kind word\n    set text "SLOW SCHOOL"\n    set color yellow\n    add geo\n    name words\n    connect /geo/words/geometry /obj/words/geometry\n\nA paint is one of \`${paintNames}\`, or any colour.\n\n${lying.map(described).join('')}## What stands in a street\n\nEach stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.\n\n    node /geo/seat geo:bench\n    set kind park\n    set length 2.4\n    add geo\n    name seat\n    connect /geo/seat/geometry /obj/seat/geometry\n\n${furniture.map(described).join('')}## A kind of your own\n\nEach thing that stands in a street, and each cover and patch, takes a \`definition\`: a kind written in the scene. Laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\`, \`colors\` and \`words\`. A setting of the node is laid over it in turn.\n\n    node /geo/seat geo:bench\n    set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}\n\nA program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a \`definition\` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.\n\n## Cars, motorcycles and trams\n\nA street parks cars and motorcycles along its curbs and drives cars in its lanes: \`cars\` and \`traffic\`, each from 0, none, to 1, every space full. In a lane with \`tracks\` or a \`cable\` it runs trams. The vehicles are nodes of their own, \`geo:car\`, \`geo:motorcycle\` and \`geo:tram\`, from \`@constructive-3d/vehicles\`: every kind of each is on [the vehicles page](../vehicles/README.md).\n\n## People\n\nA street has people on its sidewalks: \`people\`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a \`geo:person\` from \`@constructive-3d/people\`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).\n`;
+  page += `## The ground\n\n${ground.map(described).join('')}## Paint, covers and wear\n\nWhat lies on a road. A road paints its own lines and signs, and scatters its own covers and wear; these are the same things one at a time, to put where you want them. Each lies at the origin, just above y = 0.\n\n    add /geo/words geo:marking\n    set kind word\n    set text "SLOW SCHOOL"\n    set color yellow\n    add geo\n    name words\n    connect /geo/words/geometry /obj/words/geometry\n\nA paint is one of \`${paintNames}\`, or any colour.\n\n${lying.map(described).join('')}## What stands in a street\n\nEach stands at the origin on the ground at y = 0. A kind is the numbers it comes with; set any of them and yours is used.\n\n    add /geo/seat geo:bench\n    set kind park\n    set length 2.4\n    add geo\n    name seat\n    connect /geo/seat/geometry /obj/seat/geometry\n\n${furniture.map(described).join('')}## A kind of your own\n\nEach thing that stands in a street, and each cover and patch, takes a \`definition\`: a kind written in the scene. Laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\`, \`colors\` and \`words\`. A setting of the node is laid over it in turn.\n\n    add /geo/seat geo:bench\n    set definition {"from": "park", "numbers": {"length": 4}, "colors": {"color": "#2f5d3a"}}\n\nA program that reads scenes gives such definitions names, and they are then kinds like the ones on this page, for a street to stand along itself. A whole street has a \`definition\` of its own shape: see [changing a street](#changing-a-street). [Digital assets](../assets.md) says how all of it works.\n\n## Cars, motorcycles and trams\n\nA street parks cars and motorcycles along its curbs and drives cars in its lanes: \`cars\` and \`traffic\`, each from 0, none, to 1, every space full. In a lane with \`tracks\` or a \`cable\` it runs trams. The vehicles are nodes of their own, \`geo:car\`, \`geo:motorcycle\` and \`geo:tram\`, from \`@constructive-3d/vehicles\`: every kind of each is on [the vehicles page](../vehicles/README.md).\n\n## People\n\nA street has people on its sidewalks: \`people\`, from 0, none, to 1, crowded. A street with no sidewalk and no cars, a path or a quiet alley, has them on the road itself. Some walk one way or the other along the street and some stand. Each is a \`geo:person\` from \`@constructive-3d/people\`; a few different ones are made and each is drawn wherever one stands. Every kind is on [the people page](../people/README.md).\n`;
   return page.trimEnd() + '\n';
 }

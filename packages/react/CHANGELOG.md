@@ -107,7 +107,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* Use `@constructive-3d/core@^0.11.0` and `@constructive-3d/threejs@^0.12.0` to evaluate and render Spec 2 city-builder scenes.
+* Use `@constructive-3d/core@^0.11.0` and `@constructive-3d/threejs@^0.12.0` to evaluate and render city-builder scenes.
 
 
 

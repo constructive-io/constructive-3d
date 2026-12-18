@@ -59,7 +59,7 @@ function setup(options: Omit<ViewControlsOptions, 'scheduler'> = {}) {
 
 afterEach(() => { document.body.replaceChildren(); localStorage.clear(); });
 
-test('the native command table is exported, and vi is the default keymap', () => {
+test('the command table is exported, and vi is the default keymap', () => {
   expect(CONSTRUCTIVE3D_COMMANDS.find(row => row.name === 'm')).toMatchObject({ aliases: ['translate', 'mv'], edits: true });
   const { controls } = setup();
   expect(controls.preset).toBe('vi');
@@ -172,6 +172,7 @@ test('the palette filters, completes, runs viewer commands and keeps history', a
   expect(controls.getSelection()).toBe('/obj/geo2');
   expect((await palette.run('pinfo')).output?.[0]).toBe('name      /obj/geo2');
   expect(await palette.run('add cube')).toMatchObject({ ok: false });
+  expect(palette.filter('add')[0].reason).toBe('requires a scene editor');
   expect(palette.recall(1)).toBe('add cube');
   expect(new Constructive3DCommandPalette({ controls }).history).toEqual(['display wireframe', 's geo2', 'pinfo', 'add cube']);
 });
@@ -183,6 +184,23 @@ test('modeling commands go to the edit hook with the selection', async () => {
   controls.select('/obj/geo1');
   expect(await palette.run(':m 1 2 3')).toEqual({ ok: false, error: 'no such parent' });
   expect(edit).toHaveBeenCalledWith('m 1 2 3', '/obj/geo1');
+  edit.mockReturnValueOnce({ ok: true, error: '' });
+  expect(palette.filter('add')[0]).toMatchObject({ enabled: true });
+  expect(palette.suggestions('add ')).not.toContain('channel');
+  expect(await palette.run(':add cube')).toEqual({ ok: true });
+  expect(edit).toHaveBeenCalledWith('add cube', '/obj/geo1');
+});
+
+test('the palette lists supported viewer forms and rejects unavailable commands', async () => {
+  const { controls } = setup();
+  const palette = new Constructive3DCommandPalette({ controls, history: null });
+  expect(palette.entries().filter(entry => ['file', 'bezier', 'begin'].includes(entry.name))).toEqual([]);
+  expect(await palette.run('file mesh.obj')).toEqual({ ok: false, error: 'not a command: file' });
+  expect(await palette.run('load channel data.chan')).toEqual({ ok: false, error: 'load: not available in the viewer' });
+  expect(palette.suggestions('view ')).toEqual(['model', 'cam', 'camera']);
+  expect(await palette.run('view normals')).toEqual({ ok: false, error: 'Expected view model | (cam|camera) CAMERA' });
+  expect(palette.suggestions('display ')).not.toContain('ortho');
+  expect(await palette.run('display ortho')).toMatchObject({ ok: false, error: expect.stringMatching(/^Expected display /) });
 });
 
 test('the overlay opens the palette on :, runs Enter, and disposes cleanly', async () => {

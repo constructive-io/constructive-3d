@@ -47,8 +47,8 @@ test.each([
 });
 
 test.each(['gable', 'hip', 'baywindow'])('reuses the procedural %s mesh until its arguments change', (primitive) => {
-  const scene = compile(`add geo\nnode /geo/shape geo:${primitive}\nconnect /geo/shape/geometry /obj/geo1/geometry`);
-  const changed = compile(`add geo\nnode /geo/shape geo:${primitive}\nset width 6\nconnect /geo/shape/geometry /obj/geo1/geometry`);
+  const scene = compile(`add geo\nadd /geo/shape geo:${primitive}\nconnect /geo/shape/geometry /obj/geo1/geometry`);
+  const changed = compile(`add geo\nadd /geo/shape geo:${primitive}\nset width 6\nconnect /geo/shape/geometry /obj/geo1/geometry`);
   const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
   const group = adapter.getObject('/obj/geo1') as Group;

@@ -12,8 +12,8 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...lines: string[]) => compileScene({ path: 'copy.c3d', text: lines.join('\n') });
-const node = 'node /geo/copy geo:copy';
-const box = 'node /geo/box geo:box';
+const node = 'add /geo/copy geo:copy';
+const box = 'add /geo/box geo:box';
 const wire = 'connect /geo/box/geometry /geo/copy/geometry';
 const points = [[1, 2, 3], [4, 5, 6], [-5, 2, 1]];
 const set = (key: string, data: unknown) => 'set ' + key + ' ' + JSON.stringify(data);
@@ -113,8 +113,8 @@ test('per-point attributes drive the stamped geometry through core:forEach param
 
 test('accepts point wrappers from object wires', () => {
   const scene = value(compile(
-    box, 'node /geo/ground geo:heightfield', 'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0]}',
-    'node /geo/samples geo:drape', set('feature', { kind: 'point', position: [0, 0, 0], points }),
+    box, 'add /geo/ground geo:heightfield', 'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0]}',
+    'add /geo/samples geo:drape', set('feature', { kind: 'point', position: [0, 0, 0], points }),
     'connect /geo/ground/heightfield /geo/samples/heightfield',
     node, 'connect /geo/samples/feature /geo/copy/points', wire,
   ));
@@ -170,13 +170,13 @@ test('with instances on, each mesh is there once with a matrix for each point', 
     0, 0, -1, 0, 0, 2, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1,
   ]);
   // A merge of meshes is each of them at the same places; anything else is refused; no points, nothing.
-  const merged = ['node /geo/a geo:box', 'node /geo/b geo:box', 'node /geo/both geo:merge', 'connect /geo/a/geometry /geo/both/a', 'connect /geo/b/geometry /geo/both/b',
+  const merged = ['add /geo/a geo:box', 'add /geo/b geo:box', 'add /geo/both geo:merge', 'connect /geo/a/geometry /geo/both/a', 'connect /geo/b/geometry /geo/both/b',
     node, 'set instances on', 'connect /geo/both/geometry /geo/copy/geometry'];
   const two = geometry(evaluateFrame(value(compile(...merged, set('points', points))), 0)) as unknown as typeof output;
   expect(two.geometries.map(one => [one.kind, one.matrices.length])).toEqual([['instances', 48], ['instances', 48]]);
   expect(two.geometries[0].matrices).toBe(two.geometries[1].matrices);
   expect(geometry(evaluateFrame(value(compile(...merged, 'set points []')), 0))).toEqual({ kind: 'merge', geometries: [] });
-  const nested = ['node /geo/inner geo:copy', set('points', [[0, 0, 0]]), 'connect /geo/box/geometry /geo/inner/geometry', node, 'set instances on', set('points', points),
+  const nested = ['add /geo/inner geo:copy', set('points', [[0, 0, 0]]), 'connect /geo/box/geometry /geo/inner/geometry', node, 'set instances on', set('points', points),
     'connect /geo/inner/geometry /geo/copy/geometry'];
   expect(evaluateFrame(value(compile(box, ...nested)), 0)).toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining('geometry must be a mesh or a merge of meshes') }] });
 });
@@ -185,7 +185,7 @@ test('normalization shares plugin output branches but still rejects cycles', () 
   const leaf = { array: [1, 2, 3] };
   const cyclic: Record<string, unknown> = {};
   cyclic.self = cyclic;
-  const scene = value(compileScene({ path: 'dag.c3d', text: 'node /test/value test:value' }, { contexts: [{
+  const scene = value(compileScene({ path: 'dag.c3d', text: 'add /test/value test:value' }, { contexts: [{
     name: 'test', stage: 'evaluate', nodeTypes: [{
       type: 'test:value', inputs: [], props: [], outputs: [{ name: 'value', type: 'object' }],
       evaluate: ({ frame }) => ({ value: frame ? cyclic as ContextValue : { a: leaf, b: leaf } }),

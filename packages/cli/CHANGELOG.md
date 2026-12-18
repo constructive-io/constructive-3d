@@ -40,8 +40,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* /img media sources and obj:projector node (Spec 2) (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
-* add namespaced import PATH as NAME command to Spec 2 (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
+* /img media sources and obj:projector node (#172) ([5a1764e](https://github.com/constructive-io/constructive-3d/commit/5a1764ea25da4fa7a6d33071d5e86514b3971b4d))
+* add namespaced `import PATH as NAME` to the scene compiler (#167) ([1bd3ad9](https://github.com/constructive-io/constructive-3d/commit/1bd3ad97570a770018eca26bbdbf0f2831f659f5))
 * HDRI/Nishita world environment and Cycles path-tracing settings (#158) ([52ba278](https://github.com/constructive-io/constructive-3d/commit/52ba278752d00130c47bcfed742613cabd1b7710))
 * opt-in sky environment lighting and view transform (AgX) (#143) ([9e4585d](https://github.com/constructive-io/constructive-3d/commit/9e4585d4544f219a7152b5d4f9c374c44be44585))
 * **threejs:** vi keymap, modes, command palette and overlay (#141) ([0bf0124](https://github.com/constructive-io/constructive-3d/commit/0bf0124e63b02724c8586fb8ebaf34adbb152ca6))
@@ -142,7 +142,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **cli:** terrain, laser-free plate and simulated beams for `constructive-3d photo` (#126) ([3581466](https://github.com/constructive-io/constructive-3d/commit/3581466a99133925369a409d9277ce18ed321d92))
 * path-following camera (`camera follow`) and `constructive-3d render` snapshots (#88) ([445b5ac](https://github.com/constructive-io/constructive-3d/commit/445b5ac85777629bc6d76c64260d907677641b54))
 * **threejs:** opt-in ambient occlusion on fill light, shadow quality option (#109) ([9ceee86](https://github.com/constructive-io/constructive-3d/commit/9ceee869474c63b99f68d613c180ae664843a8b5))
-* **threejs:** render shared Spec 2 lights, shadows, emission and scene AO (#113) ([9a61511](https://github.com/constructive-io/constructive-3d/commit/9a615117de52aafe03a0544e1a7144e8b7fa3414))
+* **threejs:** render shared lights, shadows, emission and scene AO (#113) ([9a61511](https://github.com/constructive-io/constructive-3d/commit/9a615117de52aafe03a0544e1a7144e8b7fa3414))
 * **tiles:** stream source:tiles into registered builders from the CLI viewer (#125) ([9f26a14](https://github.com/constructive-io/constructive-3d/commit/9f26a140ef868baa949b3c1ce4323b974dedcc3e))
 * **tiles:** streamed Terrarium elevation source for any scene (#128) ([8c809ea](https://github.com/constructive-io/constructive-3d/commit/8c809eaea3e376617c50b1c7d41cf70f5dfed780))
 
@@ -164,7 +164,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* Use `@constructive-3d/core@^0.11.0` and `@constructive-3d/threejs@^0.12.0` to render Spec 2 city-builder scenes.
+* Use `@constructive-3d/core@^0.11.0` and `@constructive-3d/threejs@^0.12.0` to render city-builder scenes.
 
 
 
@@ -206,7 +206,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Features
 
 * **cli:** add constructive-3d view with Three.js and Blocks renderers (#71) ([44601be](https://github.com/constructive-io/constructive-3d/commit/44601be4f931fc9b474db253512c0a153d811ee5))
-* **cli:** check and eval Spec 2 scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
+* **cli:** check and eval scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
 * **react:** add camera and background props to constructive-3d:Scene; pass them from constructive-3d view --blocks (#74) ([0a1d3a5](https://github.com/constructive-io/constructive-3d/commit/0a1d3a58711d8514f24ab42bdbfdd1b41838ab33))
 * **threejs:** camera navigation controls; on by default in @constructive-3d/react and constructive-3d view (#77) ([f0bcd86](https://github.com/constructive-io/constructive-3d/commit/f0bcd868b084c133c8703076fd344bdbf7bdfa79))
 
@@ -253,7 +253,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **cli:** check and eval Spec 2 scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
+* **cli:** check and eval scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
 
 
 
@@ -304,7 +304,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **cli:** check and eval Spec 2 scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
+* **cli:** check and eval scenes via @constructive-3d/core (#42) ([79fc346](https://github.com/constructive-io/constructive-3d/commit/79fc3467f8246c4903fe51aeca509d405777c7bb))
 
 
 

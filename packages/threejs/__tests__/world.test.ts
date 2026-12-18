@@ -332,9 +332,9 @@ test('meshes default to flat normals and planar metre UVs', () => {
 
 test('procedural extrude and mesh descriptors render and are reused while unchanged', () => {
   const player = new Constructive3DPlayer(compiled('add geo', 'name city', 'texture builtin:brick',
-    'node /geo/b geo:extrude', 'set footprint [[0,0],[10,0],[10,-8],[0,-8]]', 'set height 24', 'set roof builtin:concrete',
-    'node /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0]',
-    'node /geo/all geo:merge', 'connect /geo/b/geometry /geo/all/a', 'connect /geo/m/geometry /geo/all/b',
+    'add /geo/b geo:extrude', 'set footprint [[0,0],[10,0],[10,-8],[0,-8]]', 'set height 24', 'set roof builtin:concrete',
+    'add /geo/m geo:mesh', 'set positions [0,0,0,1,0,0,0,1,0]',
+    'add /geo/all geo:merge', 'connect /geo/b/geometry /geo/all/a', 'connect /geo/m/geometry /geo/all/b',
     'connect /geo/all/geometry /obj/city/geometry'), { renderer: { render: jest.fn() } });
   value(player.seek(0));
   const root = player.adapter.getObject('/obj/city') as Group;
@@ -344,7 +344,7 @@ test('procedural extrude and mesh descriptors render and are reused while unchan
   expect(triangle.geometry.getAttribute('position').count).toBe(3);
   expect(walls.map.source).toBe(player.adapter.textures.get('builtin:brick', [1, 1]).source);
   expect(roof.map.source).toBe(player.adapter.textures.get('builtin:concrete', [1, 1]).source);
-  const plain = new Constructive3DPlayer(compiled('add geo', 'name slab', 'texture builtin:asphalt', 'node /geo/s geo:extrude',
+  const plain = new Constructive3DPlayer(compiled('add geo', 'name slab', 'texture builtin:asphalt', 'add /geo/s geo:extrude',
     'set footprint [[0,0],[10,0],[10,-8]]', 'connect /geo/s/geometry /obj/slab/geometry'), { renderer: { render: jest.fn() } });
   value(plain.seek(0));
   const slab = (plain.adapter.getObject('/obj/slab') as Group).children[0] as Mesh<never, MeshPhongMaterial[]>;
@@ -358,7 +358,7 @@ test('procedural extrude and mesh descriptors render and are reused while unchan
 
 test('geo:stack renders wall materials, slab lines, setback ledges and only one cap', () => {
   const player = new Constructive3DPlayer(compiled('add geo', 'name tower', 'texture builtin:brick',
-    'node /geo/tower geo:stack', 'set footprint [[0,0],[8,0],[8,4],[0,4]]', 'set base 2',
+    'add /geo/tower geo:stack', 'set footprint [[0,0],[8,0],[8,4],[0,4]]', 'set base 2',
     'set storeys [{"height":3},{"height":4,"inset":1,"material":"builtin:stone"},{"height":2}]',
     'set roof builtin:concrete', 'connect /geo/tower/geometry /obj/tower/geometry'), { renderer: { render: jest.fn() } });
   value(player.seek(0));

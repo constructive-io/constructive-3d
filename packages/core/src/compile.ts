@@ -15,7 +15,7 @@ import { mapContextAssetProp } from './scene-assets.js';
 import { bounceFields, checkPathTracing, clampFields } from './path-tracing.js';
 import { checkEnvironment, checkOrigin, checkTimezone, geodeticToScene, parseDatetime } from './world.js';
 import { rampStops } from './ramp.js';
-import { channelPath, checkArity, copyState, defaults, editCommands, isNumberLiteral, objectPath,
+import { channelPath, checkArity, copyState, defaults, editCommands, isNumberLiteral, lightDefaults, objectPath,
   plans, positionStep, propertyEdit, readFrame, readNumber, rotations, scales, translations,
   worldStep, type ActiveRange, type Channel, type ChannelPort, type ContextWire, type Driver, type Event, type Plan,
   type SceneObject } from './model.js';
@@ -351,7 +351,7 @@ function compile(
       contextWires.push(...mounted.contextWires);
       events.push(...mounted.events);
       current = mount;
-    } else if (command === 'node') {
+    } else if (command === 'add' && args[0]?.startsWith('/')) {
       checkArity(command, args, [2], source);
       const path = extensionAddress(args[0], source);
       if (path.split('/').length === 3 && aliasesUsed.has(memberOf(path))) {
@@ -734,8 +734,11 @@ function compile(
       const end = register ? 3 : 4;
       checkArity(command, args, [end, end + 1, end + 2, end + 3, end + 4, end + 6], source);
       const targetIndex = register ? 0 : 2;
-      const path = scalar(getObject(args[targetIndex], source), args[targetIndex + 1], source);
-      if (register && !/^(?:[tr][xyz]|(?:diff|spec|amb)[rgba]|shine|roughness|metalness|transmission|ior)$/.test(args[1])) {
+      const target = getObject(args[targetIndex], source);
+      const parameter = args[targetIndex + 1];
+      const path = scalar(target, parameter, source);
+      if (register && !/^(?:[tr][xyz]|(?:diff|spec|amb)[rgba]|shine|roughness|metalness|transmission|ior)$/.test(parameter) &&
+          !(target.kind === 'light' && Object.hasOwn(lightDefaults, parameter))) {
         fail('unsupported-parameter', 'register cannot write ' + path, source);
       }
       const input = register ? channelOutput(args[2].startsWith('/') ? args[2] : '/ch/' + args[2], source)

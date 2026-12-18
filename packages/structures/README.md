@@ -3,7 +3,7 @@
 Structures for Constructive3D scenes. A bridge or a viaduct is one node, built from a kind and a few numbers when the scene is
 read: nothing is a stored model.
 
-    node /geo/bridge geo:bridge
+    add /geo/bridge geo:bridge
     set kind suspension
     add geo
     name bridge

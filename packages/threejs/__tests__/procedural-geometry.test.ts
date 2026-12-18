@@ -14,9 +14,9 @@ const compiled = (text: string) => value(compileScene({ path: 'memory', text }))
 const path = '/obj/geo1';
 const procedural = [
   'add geo', 'position 4 0 0', 'diffuse 1 0.25 0.5 0.75',
-  'node /geo/box geo:box', 'set width 2', 'set height 3', 'set depth 4',
-  'node /geo/sphere geo:sphere', 'set radius 1.5', 'set segments 24',
-  'node /geo/move geo:transform', 'node /geo/together geo:merge',
+  'add /geo/box geo:box', 'set width 2', 'set height 3', 'set depth 4',
+  'add /geo/sphere geo:sphere', 'set radius 1.5', 'set segments 24',
+  'add /geo/move geo:transform', 'add /geo/together geo:merge',
   'connect /geo/sphere/geometry /geo/move/geometry',
   'add channel', 'expr /ch/ch1 "$F + 2"',
   'connect /ch/ch1 /geo/move/tx', 'expr /geo/move/sy "0.5"',
@@ -61,7 +61,7 @@ test('renders framed copies and clears rotation when an unframed copy reuses the
   const sample = { position: [2, 3, 4], tangent: [0, 1, 1], up: [0, 1, 0], scale: [2, 1, 3] };
   const frame = (point: object, orient = 'full') => value(evaluateFrame(compiled([
     'add geo', 'position 1 0 0',
-    'node /geo/block geo:box', 'node /geo/copies geo:copy',
+    'add /geo/block geo:box', 'add /geo/copies geo:copy',
     'set orient ' + orient, 'set points ' + JSON.stringify([point, [7, 8, 9]]),
     'connect /geo/block/geometry /geo/copies/geometry', 'connect /geo/copies/geometry /obj/geo1/geometry',
   ].join('\n')), 0));
@@ -180,16 +180,16 @@ test('cuts two oriented window openings into an extruded wall and reuses the sta
 
 test.each([false, true])('preserves the wall above overlapping floor-aligned doorways (reversed: %s)', reverse => {
   const scene = compiled([
-    'node /geo/wall geo:extrude', 'set footprint [[-3.5,-0.3],[3.5,-0.3],[3.5,0.3],[-3.5,0.3]]', 'set height 4',
+    'add /geo/wall geo:extrude', 'set footprint [[-3.5,-0.3],[3.5,-0.3],[3.5,0.3],[-3.5,0.3]]', 'set height 4',
     ...[[-0.15, 1, 2], [0.15, 1.25, 1.6]].flatMap(([x, width, depth], i) => [
-      `node /geo/box${i} geo:box`, `set width ${width}`, 'set height 1.4', `set depth ${depth}`,
-      `node /geo/door${i} geo:transform`, `connect /geo/box${i}/geometry /geo/door${i}/geometry`,
+      `add /geo/box${i} geo:box`, `set width ${width}`, 'set height 1.4', `set depth ${depth}`,
+      `add /geo/door${i} geo:transform`, `connect /geo/box${i}/geometry /geo/door${i}/geometry`,
       `expr /geo/door${i}/tx "${x}"`, `expr /geo/door${i}/ty "0.7"`,
     ]),
-    'node /geo/doors geo:merge',
+    'add /geo/doors geo:merge',
     `connect /geo/door${reverse ? 1 : 0}/geometry /geo/doors/a`,
     `connect /geo/door${reverse ? 0 : 1}/geometry /geo/doors/b`,
-    'node /geo/cut geo:difference', 'connect /geo/wall/geometry /geo/cut/base', 'connect /geo/doors/geometry /geo/cut/cutters',
+    'add /geo/cut geo:difference', 'connect /geo/wall/geometry /geo/cut/base', 'connect /geo/doors/geometry /geo/cut/cutters',
     'add geo', 'name wall', 'connect /geo/cut/geometry /obj/wall/geometry',
   ].join('\n'));
   const adapter = new Constructive3DThreeScene();
@@ -203,12 +203,12 @@ test.each([false, true])('preserves the wall above overlapping floor-aligned doo
 
 test('renders indexed terrain with normals, a draped line and a draped marker', () => {
   const scene = compiled([
-    'node /geo/hill geo:heightfield',
+    'add /geo/hill geo:heightfield',
     'set grid {"columns":3,"rows":3,"origin":[0,0],"spacing":[1,1],"heights":[0,0,0,0,8,0,0,0,0]}',
-    'node /geo/trail geo:drape',
+    'add /geo/trail geo:drape',
     'set feature {"kind":"curve","vertices":[[0,0,1],[2,0,1]]}',
     'connect /geo/hill/heightfield /geo/trail/heightfield',
-    'node /geo/marker geo:drape',
+    'add /geo/marker geo:drape',
     'set feature {"kind":"point","position":[1,0,1]}',
     'connect /geo/hill/heightfield /geo/marker/heightfield',
     'add geo', 'name hill', 'connect /geo/hill/geometry /obj/hill/geometry',
@@ -236,7 +236,7 @@ test('renders indexed terrain with normals, a draped line and a draped marker', 
 
 test('renders the sampled positions from geo:resample as points', () => {
   const scene = compiled([
-    'node /geo/sample geo:resample',
+    'add /geo/sample geo:resample',
     'set curve {"kind":"curve","vertices":[[0,0,0],[2,0,0],[2,0,6]]}',
     'set count 4',
     'add geo', 'name markers', 'connect /geo/sample/geometry /obj/markers/geometry',
@@ -252,7 +252,7 @@ test('renders the sampled positions from geo:resample as points', () => {
 test('adds authored emission to unlit curves and procedural points without changing opacity', () => {
   const scene = compiled([
     'add circle 1', 'diffuse 0.25 0.5 0.75 0.5', 'emission 0.5 0.25 0.5 1',
-    'node /geo/sample geo:resample',
+    'add /geo/sample geo:resample',
     'set curve {"kind":"curve","vertices":[[0,0,0],[2,0,0]]}', 'set count 2',
     'add geo', 'name markers', 'diffuse 0.25 0.5 0.75 0.5', 'emission 0.5 0.25 0.5 1',
     'connect /geo/sample/geometry /obj/markers/geometry',
@@ -271,7 +271,7 @@ test('adds authored emission to unlit curves and procedural points without chang
 
 test('terrain bounds ignore NoData sentinel heights and other unreferenced vertices', () => {
   const scene = compiled([
-    'node /geo/hill geo:heightfield',
+    'add /geo/hill geo:heightfield',
     'set grid {"columns":3,"rows":2,"origin":[0,0],"spacing":[1,1],"heights":[0,0,9000,-9999,0,-9999],'
       + '"noData":[false,false,false,true,false,true]}',
     'add geo', 'name hill', 'connect /geo/hill/geometry /obj/hill/geometry',
@@ -287,7 +287,7 @@ test('terrain bounds ignore NoData sentinel heights and other unreferenced verti
 test('renders a geo:sweep as one indexed mesh with normals and UVs', () => {
   const scene = compiled([
     'add geo', 'name rail',
-    'node /geo/rail geo:sweep',
+    'add /geo/rail geo:sweep',
     'set path [[0,0,0],[0,0,4],[1,1,5]]',
     'set profile [[-0.2,-0.1],[0.2,-0.1],[0.2,0.1],[-0.2,0.1]]',
     'connect /geo/rail/geometry /obj/rail/geometry',
@@ -311,10 +311,10 @@ test('rebasing a projected survey preserves sub-metre terrain and drape coordina
   const origin = toXZ(500000, 5000000);
   const [x, z] = toXZ(500000.25, 4999999.75);
   const scene = compiled([
-    'node /geo/hill geo:heightfield',
+    'add /geo/hill geo:heightfield',
     'set grid ' + JSON.stringify({ columns: 2, rows: 2, origin, spacing: [0.25, 0.25], heights: [0, 0, 2, 2] }),
     'add geo', 'name hill', 'connect /geo/hill/geometry /obj/hill/geometry',
-    'node /geo/trail geo:drape',
+    'add /geo/trail geo:drape',
     'set feature ' + JSON.stringify({ kind: 'curve', vertices: [[x, 0, 0], [x, 0, z]] }),
     'connect /geo/hill/heightfield /geo/trail/heightfield',
     'add geo', 'name trail', 'connect /geo/trail/geometry /obj/trail/geometry',
@@ -333,9 +333,9 @@ test('renders a noise-displaced mesh with normals recomputed from the displaced 
   const vertices = [0.31, 0, 0.72, -0.27, 0, 1.17, 2.61, 0, -0.63];
   const options = { seed: 571, frequency: 0.27, amplitude: 4.2 };
   const scene = compiled([
-    'add geo', 'node /geo/mesh geo:mesh', `set positions ${JSON.stringify(vertices)}`,
+    'add geo', 'add /geo/mesh geo:mesh', `set positions ${JSON.stringify(vertices)}`,
     'set indices [0,1,2]', 'set uvs [0,0,0,1,1,0]', 'set smooth true', 'set normals [0,1,0,0,1,0,0,1,0]',
-    'node /geo/noise geo:noise', ...Object.entries(options).map(([name, setting]) => `set ${name} ${setting}`),
+    'add /geo/noise geo:noise', ...Object.entries(options).map(([name, setting]) => `set ${name} ${setting}`),
     'connect /geo/mesh/geometry /geo/noise/geometry', 'connect /geo/noise/geometry /obj/geo1/geometry',
   ].join('\n'));
   const adapter = new Constructive3DThreeScene();

@@ -100,7 +100,7 @@ test('renders an authored scene with extension contexts supplied by the host', (
     nodeTypes: [{ type: 'fixture:driver', props: [], inputs: [], outputs: [{ name: 'value', type: 'number' }], evaluate }],
   }];
   const compiled = compileScene({
-    path: 'rig.c3d', text: 'add cube\nnode /rig/driver fixture:driver',
+    path: 'rig.c3d', text: 'add cube\nadd /rig/driver fixture:driver',
   }, { contexts });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const props = { definition: { graph: toStorageGraph(compiled.value) }, playing: false };
@@ -157,7 +157,7 @@ test('shows first-frame plugin diagnostics and recovers when the frame changes',
     }],
   }];
   const compiled = compileScene({
-    path: 'rig.c3d', text: 'add cube\nnode /rig/driver fixture:driver',
+    path: 'rig.c3d', text: 'add cube\nadd /rig/driver fixture:driver',
   }, { contexts });
   if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
   const Scene = createBlockRegistry({ contexts })['constructive-3d:Scene'];

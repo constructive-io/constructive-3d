@@ -1,3 +1,6 @@
+import { words } from '@constructive-3d/parser';
+
+import { validSegment } from './channels.js';
 import { compileScene, finishScene } from './compile.js';
 import { type Channel, channelPath, copyState, objectPath, type PathBinding, plans, propertyEdit, type SceneObject } from './model.js';
 import { cloneSubgraph } from './mount.js';
@@ -48,10 +51,10 @@ export function applySceneCommand(
   if ('diagnostics' in loaded) return loaded;
   const scene = loaded.value;
   const plan = plans.get(scene);
-  const [word, ...args] = line.trim().split(/\s+/);
-  const command = Object.hasOwn(aliases, word) ? aliases[word] : word;
   try {
-    if (!command) fail('invalid-operands', 'Expected a command');
+    const [word, ...args] = words(line);
+    if (!word) fail('invalid-operands', 'Expected a command', source);
+    const command = Object.hasOwn(aliases, word) ? aliases[word] : word;
     const names = new Set(plan.objects.map(object => object.name));
     const usedNamespace = (name: string) => plan.channels.some(channel => under(channel.name, name)) ||
       [...plan.extensions.nodes.keys()].some(path => under(path.slice(path.indexOf('/', 1) + 1), name));
@@ -118,10 +121,11 @@ export function applySceneCommand(
       return { value: { graph, selection: resolve(args[0]) } };
     }
     case 'add': {
+      if (args[0] === 'channel' || args[0]?.startsWith('/')) fail('invalid-operands', 'Editor add only creates objects', source);
       const added = compileScene({ path: '<edit>', text: line });
       if ('diagnostics' in added) return added;
-      const object = plans.get(added.value).objects.at(-1);
-      if (!object) fail('invalid-operands', 'add makes objects only', source);
+      const [, object] = plans.get(added.value).objects;
+      if (!object) fail('invalid-operands', 'Editor add only creates objects', source);
       object.id = nextId();
       object.name = nextName(object.kind);
       plan.objects.push(object);
@@ -172,7 +176,7 @@ export function applySceneCommand(
       return finish(to);
     }
     case 'name': {
-      if (args.length !== 1 || !/^[A-Za-z_][\w.-]*$/.test(args[0])) fail('invalid-name', 'Expected name NEWNAME', source);
+      if (args.length !== 1 || !validSegment(args[0])) fail('invalid-name', 'Expected name NEWNAME', source);
       const object = current();
       if (object.importRoot || object.name.includes('/')) fail('invalid-subject', 'Cannot rename an imported node', source);
       if (names.has(args[0]) && args[0] !== object.name) fail('duplicate-name', 'Name is already used: ' + args[0], source);

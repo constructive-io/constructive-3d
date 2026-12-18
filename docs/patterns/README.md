@@ -20,11 +20,11 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 A mesh or a box connected to the node comes out wearing the pattern, at its true size on every face: a brick is as
 long on a short wall as on a long one.
 
-    node /geo/wall geo:box
+    add /geo/wall geo:box
     set width 6
     set height 3
     set depth 0.3
-    node /geo/brick geo:pattern
+    add /geo/brick geo:pattern
     set kind brick
     connect /geo/wall/geometry /geo/brick/geometry
     add geo
@@ -979,7 +979,7 @@ Left to right:
 
 Set `definition` instead of `kind`. Open any definition above for a start: each is what a scene would write.
 
-    node /geo/veined geo:pattern
+    add /geo/veined geo:pattern
     set definition {"size": 2, "let": {"w": "fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)", "vein": "pow(abs(sin((@u * 2 + @v + @w) * $PI)), 0.35)"}, "color": {"ramp": "@vein", "stops": [[0, "#4c4b55"], [0.55, "#cdc8c0"], [1, "#f1eee7"]]}, "roughness": "0.12 + 0.25 * (1 - @vein)"}
 
 An expression reads the place (`@u`, `@v` from 0 to 1 across a tile; `@x`, `@y` the same in scene units),
@@ -1010,7 +1010,7 @@ specification under [Expressions](../SPEC.md#3-expressions).
 `geo:clouds` is a layer of cloud: a pattern again, whose `alpha` is where there is cloud. It is drawn in the sky,
 behind everything else, lit by the time of day, and casts no shadow.
 
-    node /geo/sky geo:clouds
+    add /geo/sky geo:clouds
     set kind cumulus
     set coverage 0.5
     add geo
@@ -1337,7 +1337,7 @@ The same clouds at dawn, noon, dusk and night: `set kind cumulus`, `set coverage
 `geo:water` is a surface of water: a kind's waves move it, and a pattern is its colour and its ripples. It mirrors
 the sky as sharply as the kind says.
 
-    node /geo/bay geo:water
+    add /geo/bay geo:water
     set kind harbour
     set width 200
     set depth 120
@@ -1500,14 +1500,14 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world haze height 0
     world haze color 1 1 1
     
-    node /geo/sky-fair-1 geo:clouds
+    add /geo/sky-fair-1 geo:clouds
     set kind cumulus
     set coverage 0.35
     add geo
     name sky-fair-1
     connect /geo/sky-fair-1/geometry /obj/sky-fair-1/geometry
     
-    node /geo/sky-fair-2 geo:clouds
+    add /geo/sky-fair-2 geo:clouds
     set kind cirrus
     set coverage 0.35
     set opacity 0.7
@@ -1531,7 +1531,7 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world haze height 400
     world haze color 0.86 0.87 0.88
     
-    node /geo/sky-hazy geo:clouds
+    add /geo/sky-hazy geo:clouds
     set kind cirrus
     set coverage 0.55
     set opacity 0.8
@@ -1555,7 +1555,7 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world haze height 0
     world haze color 1 1 1
     
-    node /geo/sky-mackerel geo:clouds
+    add /geo/sky-mackerel geo:clouds
     set kind altocumulus
     set coverage 0.6
     add geo
@@ -1578,7 +1578,7 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world haze height 0
     world haze color 1 1 1
     
-    node /geo/sky-broken geo:clouds
+    add /geo/sky-broken geo:clouds
     set kind stratocumulus
     set coverage 0.7
     add geo
@@ -1601,7 +1601,7 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world haze height 600
     world haze color 0.38 0.4 0.42
     
-    node /geo/sky-overcast geo:clouds
+    add /geo/sky-overcast geo:clouds
     set kind overcast
     add geo
     name sky-overcast
@@ -1623,7 +1623,7 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world haze height 60
     world haze color 0.36 0.38 0.4
     
-    node /geo/sky-mist geo:clouds
+    add /geo/sky-mist geo:clouds
     set kind stratus
     set coverage 0.9
     add geo
@@ -1646,14 +1646,14 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world haze height 500
     world haze color 0.1 0.11 0.13
     
-    node /geo/sky-storm-1 geo:clouds
+    add /geo/sky-storm-1 geo:clouds
     set kind overcast
     set colors {"lit":"#767b84","base":"#3a3e46"}
     add geo
     name sky-storm-1
     connect /geo/sky-storm-1/geometry /obj/sky-storm-1/geometry
     
-    node /geo/sky-storm-2 geo:clouds
+    add /geo/sky-storm-2 geo:clouds
     set kind stratocumulus
     set coverage 0.6
     set height 700

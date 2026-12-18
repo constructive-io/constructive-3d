@@ -14,7 +14,7 @@ which are metres. Everything stands on the ground, at y = 0.
 
 ## A playground in three lines
 
-    node /geo/play geo:playground
+    add /geo/play geo:playground
     set kind neighbourhood
     add geo
     name play
@@ -198,7 +198,7 @@ Colours: `color` #b9b2a4, `bandColor` #7d776c, `borderColor` #8f897d.
 `swing` is how far the seats of a `geo:swings` have swung, in degrees. It is an input as well as a setting, so an
 expression drives it through time:
 
-    node /geo/swings geo:swings
+    add /geo/swings geo:swings
     expr /geo/swings/swing "sin($T * 2.4) * 30"
     add geo
     name swings
@@ -209,7 +209,7 @@ expression drives it through time:
 A fountain gives its `stone` and its `water` apart as well as together, so a scene can draw them as two objects
 and make the water shine:
 
-    node /geo/fountain geo:fountain
+    add /geo/fountain geo:fountain
     add geo
     name stone
     connect /geo/fountain/stone /obj/stone/geometry
@@ -222,7 +222,7 @@ and make the water shine:
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices` and `colors`. A setting of the node is laid over that in turn.
 
-    node /geo/mine geo:monument
+    add /geo/mine geo:monument
     set definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}, "colors": {"bronze": "#6b5a2e"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

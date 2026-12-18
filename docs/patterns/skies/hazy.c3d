@@ -9,7 +9,7 @@ world haze density 0.0012
 world haze height 400
 world haze color 0.86 0.87 0.88
 
-node /geo/sky-hazy geo:clouds
+add /geo/sky-hazy geo:clouds
 set kind cirrus
 set coverage 0.55
 set opacity 0.8

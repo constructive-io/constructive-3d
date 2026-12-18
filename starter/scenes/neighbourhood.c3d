@@ -1,4 +1,3 @@
-c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T15:30:00-07:00
@@ -15,7 +14,7 @@ camera lookat -8 0 14
 fovy 36
 zfar 4000
 
-node /geo/ground geo:pattern
+add /geo/ground geo:pattern
 set kind concrete
 set width 600
 set depth 600
@@ -24,7 +23,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-node /geo/town geo:grid
+add /geo/town geo:grid
 set columns 3
 set rows 2
 set width 96
@@ -39,7 +38,7 @@ emission 1.6 1.5 1.2 1
 connect /geo/town/lanterns /obj/lanterns/geometry
 
 # The grid says where its lots are; a row builds on them.
-node /geo/houses geo:row
+add /geo/houses geo:row
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -51,11 +50,11 @@ roughness 0.08
 connect /geo/houses/glass /obj/glass/geometry
 
 # A street says where its trees stand; one tree is made and drawn at each place.
-node /geo/tree geo:plant
+add /geo/tree geo:plant
 set kind tree
 set height 7
 set spread 5
-node /geo/trees geo:copy
+add /geo/trees geo:copy
 set orient none
 set instances on
 connect /geo/town/trees /geo/trees/points

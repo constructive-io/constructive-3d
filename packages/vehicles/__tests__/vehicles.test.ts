@@ -62,7 +62,7 @@ test('people aboard: a driver first, as many as there are seats for, and only wh
       if (axis !== 1 || kind !== 'convertible') expect([kind, axis, span(full, axis)[1]]).toEqual([kind, axis, span(bare, axis)[1]]);
     }
   }
-  expect(refused('c3d 2\nnode /geo/c geo:car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
+  expect(refused('c3d 2\nadd /geo/c geo:car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
 });
 
 test('every vehicle is a node, and every kind of it is a sound mesh standing on the ground', () => {
@@ -88,7 +88,7 @@ test('every vehicle is a node, and every kind of it is a sound mesh standing on 
 });
 
 test('in a scene: a kind by name, changed, and what is wrong said as an invalid-vehicle error that names the node', () => {
-  const scene = (settings: string) => `c3d 2\nnode /geo/cab geo:car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
+  const scene = (settings: string) => `c3d 2\nadd /geo/cab geo:car\n${settings}add geo\nname cab\nconnect /geo/cab/geometry /obj/cab/geometry\n`;
   const cabs = (settings: string) => build(scene(settings)).objects.filter(one => one.kind === 'geo').length;
   expect(cabs('set kind taxi\n')).toBe(1);
   expect(cabs('set kind taxi\nset length 5.2\nset livery stripes\nset color "#2c4a78"\n')).toBe(1);
@@ -251,7 +251,7 @@ describe('the catalogue', () => {
       expect(picture.size[0]).toBe(1200);
     }
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
-    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node '));
+    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /'));
     expect(scenes.length).toBeGreaterThanOrEqual(4);
     for (const text of scenes) expect([text, build(text).contexts.geo.length > 0]).toEqual([text, true]);
   });

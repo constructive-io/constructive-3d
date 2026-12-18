@@ -6,8 +6,8 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...lines: string[]) => value(compileScene({ path: 'place.c3d', text: lines.join('\n') }));
-const box = 'node /geo/box geo:box';
-const place = 'node /geo/place geo:place';
+const box = 'add /geo/box geo:box';
+const place = 'add /geo/place geo:place';
 const wire = 'connect /geo/box/geometry /geo/place/geometry';
 const set = (key: string, data: unknown) => 'set ' + key + ' ' + JSON.stringify(data);
 const outputs = (scene: ReturnType<typeof compile>, path: string) =>
@@ -26,7 +26,7 @@ test.each(['full', 'horizontal', 'none'])('places a sample with scale and the %s
   const sample = { position: [1, 2, 3], tangent: [0, 1, 1], side: [-1, 0, 0], scale: 2 };
   const scene = compile(
     box, place, set('orient', orient), set('point', sample), wire,
-    'node /geo/copy geo:copy', set('orient', orient), set('points', [sample]),
+    'add /geo/copy geo:copy', set('orient', orient), set('points', [sample]),
     'connect /geo/box/geometry /geo/copy/geometry',
   );
   const placed = outputs(scene, '/geo/place').geometry as { rotate?: number[] };

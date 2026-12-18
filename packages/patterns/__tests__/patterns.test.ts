@@ -132,7 +132,7 @@ test('height becomes relief: flat where the surface is level, leaning away from 
 });
 
 test('geo:pattern gives the images, and a piece of surface to see them on', () => {
-  const [flat] = build('node /geo/p geo:pattern\nset kind stone\nset width 6\nset depth 4\nset resolution 32');
+  const [flat] = build('add /geo/p geo:pattern\nset kind stone\nset width 6\nset depth 4\nset resolution 32');
   const mesh = flat.outputs.geometry as unknown as Mesh;
   expect(mesh.positions).toEqual([-3, 0, 2, 3, 0, 2, 3, 0, -2, -3, 0, -2]);
   expect(mesh.normals.slice(0, 3)).toEqual([0, 1, 0]);
@@ -142,29 +142,29 @@ test('geo:pattern gives the images, and a piece of surface to see them on', () =
   expect(mesh.normalImage).toBe(flat.outputs.normal);
   expect(mesh.roughnessImage).toBe(flat.outputs.roughness);
   expect((flat.outputs.image as unknown as PatternImage).width).toBe(32);
-  const [upright] = build('node /geo/p geo:pattern\nset kind stone\nset lie upright\nset size 1\nset resolution 16');
+  const [upright] = build('add /geo/p geo:pattern\nset kind stone\nset lie upright\nset size 1\nset resolution 16');
   expect((upright.outputs.geometry as unknown as Mesh).positions).toEqual([-1, 0, 0, 1, 0, 0, 1, 2, 0, -1, 2, 0]);
   expect((upright.outputs.geometry as unknown as Mesh).uvs).toEqual([0, 0, 2, 0, 2, 2, 0, 2]);
   // A pattern with no relief or roughness still gives those outputs: level, and the surface's own.
-  const [checker] = build('node /geo/p geo:pattern\nset definition {"color": "#808080"}\nset resolution 8');
+  const [checker] = build('add /geo/p geo:pattern\nset definition {"color": "#808080"}\nset resolution 8');
   expect((checker.outputs.normal as unknown as PatternImage).pixels).toEqual([128, 128, 255, 255]);
   expect((checker.outputs.geometry as unknown as Mesh).normalImage).toBeUndefined();
   // The same settings give the same images, not new ones.
-  const twice = build('node /geo/a geo:pattern\nset kind sand\nset resolution 16\nnode /geo/b geo:pattern\nset kind sand\nset resolution 16');
+  const twice = build('add /geo/a geo:pattern\nset kind sand\nset resolution 16\nadd /geo/b geo:pattern\nset kind sand\nset resolution 16');
   expect(twice[0].outputs.image).toBe(twice[1].outputs.image);
   // Two surfaces of one pattern share its images, whatever their sizes.
-  const sized = build('node /geo/a geo:pattern\nset kind sand\nset resolution 16\nnode /geo/b geo:pattern\nset kind sand\nset resolution 16\nset width 9\nset lie upright');
+  const sized = build('add /geo/a geo:pattern\nset kind sand\nset resolution 16\nadd /geo/b geo:pattern\nset kind sand\nset resolution 16\nset width 9\nset lie upright');
   expect(sized[0].outputs.image).toBe(sized[1].outputs.image);
   expect(sized[0].outputs.geometry).not.toBe(sized[1].outputs.geometry);
 
-  expect(refused('node /geo/p geo:pattern')).toContain('set kind to a built-in pattern, or definition to an object');
-  expect(refused('node /geo/p geo:pattern\nset kind bricks')).toContain('kind must be one of brick, stone, concrete');
-  expect(refused('node /geo/p geo:pattern\nset kind brick\nset lie sideways')).toContain('lie must be flat or upright');
-  expect(refused('node /geo/p geo:pattern\nset kind brick\nset params {"bond": 2}')).toContain("/geo/p: this pattern has no number 'bond'");
+  expect(refused('add /geo/p geo:pattern')).toContain('set kind to a built-in pattern, or definition to an object');
+  expect(refused('add /geo/p geo:pattern\nset kind bricks')).toContain('kind must be one of brick, stone, concrete');
+  expect(refused('add /geo/p geo:pattern\nset kind brick\nset lie sideways')).toContain('lie must be flat or upright');
+  expect(refused('add /geo/p geo:pattern\nset kind brick\nset params {"bond": 2}')).toContain("/geo/p: this pattern has no number 'bond'");
 });
 
 test('a box or a mesh connected to it comes out wearing the pattern at its true size', () => {
-  const worn = build('node /geo/wall geo:box\nset width 6\nset height 3\nset depth 0.4\nnode /geo/brick geo:pattern\nset kind brick\nset resolution 16\nconnect /geo/wall/geometry /geo/brick/geometry').find(entry => entry.type === 'geo:pattern')!;
+  const worn = build('add /geo/wall geo:box\nset width 6\nset height 3\nset depth 0.4\nadd /geo/brick geo:pattern\nset kind brick\nset resolution 16\nconnect /geo/wall/geometry /geo/brick/geometry').find(entry => entry.type === 'geo:pattern')!;
   const mesh = worn.outputs.geometry as unknown as Mesh;
   // Six faces of two triangles, no corner shared.
   expect(mesh.indices).toEqual(Array.from({ length: 36 }, (_, i) => i));
@@ -186,16 +186,16 @@ test('a box or a mesh connected to it comes out wearing the pattern at its true 
     expect(turn).toBeGreaterThan(0);
   }
   // A mesh with colours of its own keeps them, to tint the image; several merged are each dressed.
-  const tinted = build(`node /geo/m geo:mesh\nset positions [0,0,0, 2,0,0, 2,2,0, 0,2,0]\nset indices [0,1,2, 0,2,3]\nset colors [1,0,0, 1,0,0, 0,1,0, 0,1,0]
-node /geo/b geo:box\nnode /geo/both geo:merge\nconnect /geo/m/geometry /geo/both/a\nconnect /geo/b/geometry /geo/both/b
-node /geo/p geo:pattern\nset kind plaster\nset resolution 8\nconnect /geo/both/geometry /geo/p/geometry`);
+  const tinted = build(`add /geo/m geo:mesh\nset positions [0,0,0, 2,0,0, 2,2,0, 0,2,0]\nset indices [0,1,2, 0,2,3]\nset colors [1,0,0, 1,0,0, 0,1,0, 0,1,0]
+add /geo/b geo:box\nadd /geo/both geo:merge\nconnect /geo/m/geometry /geo/both/a\nconnect /geo/b/geometry /geo/both/b
+add /geo/p geo:pattern\nset kind plaster\nset resolution 8\nconnect /geo/both/geometry /geo/p/geometry`);
   const merged = tinted.find(entry => entry.type === 'geo:pattern')!.outputs.geometry as unknown as { kind: string; geometries: Mesh[] };
   expect(merged.kind).toBe('merge');
   expect(merged.geometries.map(each => each.indices.length)).toEqual([6, 36]);
   expect(merged.geometries[0].colors.slice(0, 9)).toEqual([1, 0, 0, 1, 0, 0, 0, 1, 0]);
   expect(merged.geometries.every(each => each.image === merged.geometries[0].image)).toBe(true);
   // What has no faces of its own to lay an image on is refused by name.
-  expect(refused('node /geo/ball geo:sphere\nnode /geo/p geo:pattern\nset kind brick\nconnect /geo/ball/geometry /geo/p/geometry'))
+  expect(refused('add /geo/ball geo:sphere\nadd /geo/p geo:pattern\nset kind brick\nconnect /geo/ball/geometry /geo/p/geometry'))
     .toContain('/geo/p: a pattern goes on a mesh or a box, and the geometry given is a sphere');
 });
 
@@ -211,7 +211,7 @@ test('every scene written out in the catalogue page and the README is one that b
   // On the page a scene is an indented block; in the README it is a fenced one with no language.
   const indented = [...page.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, ''));
   const fenced = [...readme.matchAll(/^```\n([\s\S]*?)^```/gm)].map(match => match[1]);
-  const scenes = [...indented, ...fenced].filter(text => text.startsWith('node '));
+  const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
   // A wall of brick, a pattern written out, a sky of cloud and a bay of water, in both; and on the page the nine
   // layers of cloud in the skies, each as its sky's file writes it.
   expect(scenes).toHaveLength(17);
@@ -219,7 +219,7 @@ test('every scene written out in the catalogue page and the README is one that b
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);
   expect(settings).toHaveLength(1);
-  expect(build('node /geo/p geo:pattern\n' + settings[0]).length).toBe(1);
+  expect(build('add /geo/p geo:pattern\n' + settings[0]).length).toBe(1);
 });
 
 describe('the catalogue', () => {

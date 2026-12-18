@@ -18,8 +18,8 @@ test.each([
   const [width, depth, height, last] = args;
   const scene = value(compile([
     `add ${primitive}`, `add ${primitive} ${args.join(' ')}`,
-    'add geo', 'position 1 2 3', `node /geo/defaults geo:${primitive}`,
-    `node /geo/custom geo:${primitive}`, `set width ${width}`, `set depth ${depth}`,
+    'add geo', 'position 1 2 3', `add /geo/defaults geo:${primitive}`,
+    `add /geo/custom geo:${primitive}`, `set width ${width}`, `set depth ${depth}`,
     `set height ${height}`, `set ${detail} ${last}`,
     'connect /geo/custom/geometry /obj/geo3/geometry',
   ].join('\n')));
@@ -43,7 +43,7 @@ test.each([
 });
 
 test('validates dimensions authored as geometry node props', () => {
-  const scene = value(compile('node /geo/bay geo:baywindow\nset depth 2'));
+  const scene = value(compile('add /geo/bay geo:baywindow\nset depth 2'));
   expect(evaluateFrame(scene, 0)).toMatchObject({
     diagnostics: [{ code: 'invalid-geometry', message: '/geo/bay: front face must have positive width' }],
   });

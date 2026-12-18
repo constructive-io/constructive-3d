@@ -24,9 +24,9 @@ const views: Readonly<Record<string, { eye: readonly number[]; look: readonly nu
 function picture(name: string, type: string, labels: readonly string[], settings: string, note: string): StructurePicture {
   const view = views[name];
   let scene = sceneHeader('16:10', view.eye, view.look, view.fovy, view.water ? 'sand' : 'grass', note).replace('zfar 4000', 'zfar 20000').replaceAll('600', '6000');
-  if (view.water) scene = scene.replace('position 0 -0.03 0', 'position 0 -6 0') + '\nnode /geo/water geo:water\nset kind harbour\nset width 6000\nset depth 6000\nset cuts 160\nadd geo\nname water\nconnect /geo/water/geometry /obj/water/geometry\n';
+  if (view.water) scene = scene.replace('position 0 -0.03 0', 'position 0 -6 0') + '\nadd /geo/water geo:water\nset kind harbour\nset width 6000\nset depth 6000\nset cuts 160\nadd geo\nname water\nconnect /geo/water/geometry /obj/water/geometry\n';
   const node = name;
-  scene += `\nnode /geo/${node} ${type}\n${settings}add geo\nname ${node}\nconnect /geo/${node}/geometry /obj/${node}/geometry\n`;
+  scene += `\nadd /geo/${node} ${type}\n${settings}add geo\nname ${node}\nconnect /geo/${node}/geometry /obj/${node}/geometry\n`;
   return { name, labels, scene, size: [1200, 480] };
 }
 
@@ -60,7 +60,7 @@ ${catalog.parts.map(part => `- [\`${part.type}\`](#${part.type.replace(':', '')}
 
 ## A bridge in three lines
 
-    node /geo/bridge geo:bridge
+    add /geo/bridge geo:bridge
     set kind suspension
     add geo
     name bridge
@@ -74,7 +74,7 @@ ${catalog.parts.map(part => partMarkdown(part, images).replace(/^### /, '## ')).
 The top of a deck is at \`height\`, flat from end to end, so anything that stands on the ground stands on a deck when it
 is moved up by that much. A car on the \`suspension\` bridge, in its right-hand lane:
 
-    node /geo/car geo:car
+    add /geo/car geo:car
     add geo
     name car
     position 40 34 3.6
@@ -93,7 +93,7 @@ railings, lines on the road, sleepers. A \`grand\` bridge is about 17,000 triang
 
 A \`definition\` is a kind written in the scene: laid over the kind it is \`from\`, it says only what differs, as \`numbers\`, \`choices\` and \`colors\`. A setting of the node is laid over that in turn.
 
-    node /geo/mine geo:bridge
+    add /geo/mine geo:bridge
     set definition {"from": "suspension", "numbers": {"span": 240, "tower": 40, "crossbars": 2}, "choices": {"deck": "truss"}, "colors": {"color": "#2f5d50"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

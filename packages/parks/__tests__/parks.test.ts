@@ -58,7 +58,7 @@ test('play: swings by the seat and by how far they have swung, slides by their h
   const still = make('geo:swings', { color: '#ff0000' }), swung = make('geo:swings', { color: '#ff0000', swing: 40 });
   expect(span(swung, 2)[1]).toBeGreaterThan(span(still, 2)[1] + 0.3);
   expect(parkNodeTypes().find(node => node.type === 'geo:swings')!.inputs).toEqual([{ name: 'swing', type: 'number' }]);
-  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/s geo:swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/s geo:swings\nexpr /geo/s/swing "sin($T * 2.4) * 30"\n' }, { contexts }));
   const at = (frame: number) => JSON.stringify(value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry);
   expect(at(0)).not.toBe(at(8));
   expect(triangles(make('geo:swings', { seat: 'bucket' }))).toBeGreaterThan(triangles(make('geo:swings')));
@@ -134,14 +134,14 @@ test('squares: a fountain gives its stone and water apart, a monument carries a 
 });
 
 test('in a scene: a kind by name, a definition, a host\'s kind, and what is wrong as an invalid-park error', () => {
-  const made = build('c3d 2\nnode /geo/a geo:fountain\nset kind tiered\nnode /geo/b geo:monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
+  const made = build('c3d 2\nadd /geo/a geo:fountain\nset kind tiered\nadd /geo/b geo:monument\nset definition {"from": "column", "numbers": {"height": 40, "figure": 5}, "choices": {"pose": "wave"}}\n');
   const [fountain, monument] = [...made.contexts.geo!].sort((a, b) => (a.path < b.path ? -1 : 1)).map(node => node.outputs as unknown as { geometry: Made; water?: Made });
   expect(triangles(fountain.water!)).toBeGreaterThan(40);
   // A figure that waves reaches a little above its own height.
   expect(Math.abs(span(monument.geometry, 1)[1] - 40)).toBeLessThan(1);
-  expect(refused('c3d 2\nnode /geo/s geo:slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
+  expect(refused('c3d 2\nadd /geo/s geo:slide\nset height 40\n')).toMatchObject({ code: 'invalid-park', message: expect.stringContaining('/geo/s: height must be') });
   const mine = parks([], { kinds: { 'geo:fountain': { pond: { from: 'basin', numbers: { radius: 8, jets: 0 } } } } });
-  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/p geo:fountain\nset kind pond\n' }, { contexts: mine })), 0));
+  const pond = value(evaluateFrame(value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/p geo:fountain\nset kind pond\n' }, { contexts: mine })), 0));
   expect(span(pond.contexts.geo![0].outputs.geometry as unknown as Made, 0)).toEqual([-8, 8].map(x => expect.closeTo(x, 6)));
 });
 
@@ -174,7 +174,7 @@ describe('the catalogue', () => {
       expect(picture.size[0]).toBe(1200);
     }
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
-    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('node '));
+    const scenes = [page, readme].flatMap(text => [...text.matchAll(/(?:^ {4}\S.*\n)+/gm)]).map(match => match[0].replace(/^ {4}/gm, '')).filter(text => text.startsWith('add /'));
     expect(scenes.length).toBeGreaterThanOrEqual(5);
     for (const text of scenes) expect([text, build(text).contexts.geo!.length > 0]).toEqual([text, true]);
   });

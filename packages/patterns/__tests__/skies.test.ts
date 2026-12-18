@@ -84,12 +84,12 @@ test('a sky written out is a whole scene file: a version line, the weather as wo
   expect(text.slice(0, 2)).toEqual(['c3d 2', '# hazy: ' + skyKinds.hazy.about]);
   expect(text).toEqual(expect.arrayContaining([
     'world sun intensity 0.75', 'world sky intensity 1.1', 'world haze density 0.0012', 'world haze height 400', 'world haze color 0.86 0.87 0.88',
-    'node /geo/sky-hazy geo:clouds', 'set kind cirrus', 'set coverage 0.55', 'set opacity 0.8', 'name sky-hazy', 'connect /geo/sky-hazy/geometry /obj/sky-hazy/geometry',
+    'add /geo/sky-hazy geo:clouds', 'set kind cirrus', 'set coverage 0.55', 'set opacity 0.8', 'name sky-hazy', 'connect /geo/sky-hazy/geometry /obj/sky-hazy/geometry',
   ]));
   // Clear air is said too, so that a sky is the whole weather whatever came before it.
   expect(skyScene('clear', skyKinds.clear)).toContain('world haze density 0\n');
-  expect(skyScene('fair', skyKinds.fair)).toContain('node /geo/sky-fair-1 geo:clouds\nset kind cumulus\n');
-  expect(skyScene('fair', skyKinds.fair)).toContain('node /geo/sky-fair-2 geo:clouds\nset kind cirrus\n');
+  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-1 geo:clouds\nset kind cumulus\n');
+  expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-2 geo:clouds\nset kind cirrus\n');
   // The files in the documentation are these.
   const folder = resolve(__dirname, '../../../docs/patterns/skies');
   expect(readdirSync(folder).sort()).toEqual(names.map(name => name + '.c3d').sort());

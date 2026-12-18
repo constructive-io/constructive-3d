@@ -3,7 +3,7 @@
 Parks for Constructive3D scenes. A playground, a fountain, a monument, steps or a paved square is one node, built from a kind
 and a few numbers when the scene is read: nothing is a stored model.
 
-    node /geo/play geo:playground
+    add /geo/play geo:playground
     set kind neighbourhood
     add geo
     name play

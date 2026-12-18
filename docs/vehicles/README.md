@@ -16,7 +16,7 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 
 ## A car in three lines
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
     add geo
     name cab
@@ -24,7 +24,7 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 
 A kind is a whole vehicle. Anything about it can then be changed by name:
 
-    node /geo/mine geo:car
+    add /geo/mine geo:car
     set kind sedan
     set livery stripes
     set wheels wire
@@ -38,7 +38,7 @@ As it comes a car's glass is tinted and part of its `geometry`, and a closed car
 `set glass clear` the seats are drawn and the windows are the `glass` output, a mesh of their own in `clearColor`.
 Connect it to an object that is partly solid to see through them:
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
     set glass clear
     add geo
@@ -149,7 +149,7 @@ Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor`
 
 `people` on `geo:car` seats that many in it, the driver first, hands on the wheel: up to 4, or 2 in an open car, a van or a pickup. `seed` says who they are. They are `geo:person`s from `@constructive-3d/people`, part of the car's own mesh, and they are made only where they show: in an open car, or with `glass clear`.
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
     set glass clear
     set people 3
@@ -159,7 +159,7 @@ Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor`
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
 
-    node /geo/mine geo:car
+    add /geo/mine geo:car
     set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.

@@ -7,8 +7,12 @@ import { matches, signatures } from './signatures.js';
 
 const cannotSchedule = new Set(['at', 'strict', 'record', 'export']);
 const extendModes = new Set(['hold', 'cycle', 'clamp', 'wrap']);
+const declarationType = /^[a-zA-Z][a-zA-Z0-9_-]*:[a-zA-Z][a-zA-Z0-9_-]*$/;
 
 function checkCommand(command: CommandSpec, args: string[]): string | null {
+  if (command.name === 'add' && args[0]?.startsWith('/')) {
+    return args.length === 2 && declarationType.test(args[1]) ? null : 'Expected add /CTX/NAME category:type';
+  }
   if (!command.checked) return null;
   const forms = signatures.get(command);
   if (!forms) return null;

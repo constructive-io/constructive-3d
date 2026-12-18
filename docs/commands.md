@@ -1,6 +1,15 @@
 # Commands
 
-Command metadata for the legacy scene syntax, used by the TypeScript parser to validate scenes. See [the scene specification](SPEC.md) for the current language.
+Command table used by the TypeScript parser's syntax checker. It is not
+the scene compiler's command reference: for source authoring, see
+[the scene specification](SPEC.md). For example, the `load PATH` form
+listed here does not mount a scene in the compiler. Use `include FILE` for
+text expansion or `import PATH as NAME` to mount a scene, and
+`load channel FILE` for numeric samples.
+
+The checker also recognizes `add /CTX/NAME category:type` (including a
+quoted path). The scene compiler resolves the context and type and
+validates the declaration.
 
 How the arguments are written:
 

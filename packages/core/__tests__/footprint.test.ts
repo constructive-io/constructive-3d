@@ -9,7 +9,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...props: string[]) => value(compileScene({
-  path: 'footprint.c3d', text: ['node /geo/plan geo:footprint', ...props].join('\n'),
+  path: 'footprint.c3d', text: ['add /geo/plan geo:footprint', ...props].join('\n'),
 }));
 
 test.each([

@@ -7,7 +7,7 @@ Nothing here is a stored model. Each thing is a node that builds itself from a f
 ## A street
 
 ```
-node /geo/street geo:street
+add /geo/street geo:street
 set kind main
 set length 90
 add geo
@@ -20,7 +20,7 @@ The kinds are `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `s
 Besides `geometry` a street gives `lanterns` (the lit part of every lamp and signal, to make glow), `trees` (a place for a tree in every pit) and `lamps` (where every light is).
 
 ```
-node /geo/street geo:street
+add /geo/street geo:street
 set kind residential
 add geo
 name street
@@ -36,7 +36,7 @@ connect /geo/street/lanterns /obj/lanterns/geometry
 `geo:junction` is a crossroads (`cross`), a `tee` or a `bend`, with rounded curbs at its corners, a crossing over each way in, and stop signs or signals. With a `length` it has a street on each way in: `street` along x, `cross` along z.
 
 ```
-node /geo/corner geo:junction
+add /geo/corner geo:junction
 set street main
 set cross residential
 set length 30
@@ -49,14 +49,14 @@ connect /geo/corner/geometry /obj/corner/geometry
 `geo:grid` is blocks of streets with a junction wherever two meet. Its `lots` are places to build, each facing its street, and it gives `trees`, `lamps` and `lanterns` for all its streets together. Every junction of one shape and every street of one direction is made once and drawn at all its places, so a large grid is made as little as a small one.
 
 ```
-node /geo/town geo:grid
+add /geo/town geo:grid
 set columns 3
 set rows 2
 set control stop
 add geo
 name town
 connect /geo/town/geometry /obj/town/geometry
-node /geo/houses geo:row
+add /geo/houses geo:row
 connect /geo/town/lots /geo/houses/points
 add geo
 name houses
@@ -74,7 +74,7 @@ connect /geo/houses/glass /obj/glass/geometry
 A road is a kind, or a `section`: its lanes from the left curb to the right, each a few words. The lines between them follow from the lanes (yellow between opposite ways, white dashes between lanes that go the same way, an unbroken line beside a bike or bus lane), and a line named between two lanes is painted in place of the one they call for.
 
 ```
-node /geo/road geo:road
+add /geo/road geo:road
 set section ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]
 set length 60
 set crosswalks both
@@ -91,7 +91,7 @@ connect /geo/road/geometry /obj/road/geometry
 A light at every lamp of a street is one light of the scene, given the street's `lamps`:
 
 ```
-node /geo/street geo:street
+add /geo/street geo:street
 set kind main
 add geo
 name street
@@ -133,7 +133,7 @@ Each is a node of its own, standing at the origin on the ground:
 A kind is the numbers it comes with. Set any of them, or a colour, and yours is used:
 
 ```
-node /geo/light geo:lamp
+add /geo/light geo:lamp
 set kind twin
 set arms 3
 set height 5
@@ -150,10 +150,10 @@ connect /geo/light/lantern /obj/glow/geometry
 A sign says what you write on it (capital letters, figures and hyphens; a `/` starts a new line):
 
 ```
-node /geo/limit geo:sign
+add /geo/limit geo:sign
 set kind speed
 set text "SPEED/LIMIT/15"
-node /geo/corner geo:sign
+add /geo/corner geo:sign
 set kind name
 set text "HAIGHT ST"
 set cross "ASHBURY ST"
@@ -162,7 +162,7 @@ set cross "ASHBURY ST"
 Utility poles are joined by their wires. A street stands them evenly along its length, so the wires run the whole of it; in a `geo:junction` or a `geo:grid` they keep to one side of each street and cross every junction:
 
 ```
-node /geo/street geo:street
+add /geo/street geo:street
 set furniture [{"type": "geo:pole", "props": {"kind": "wood"}, "every": 30, "sides": "left"}]
 ```
 

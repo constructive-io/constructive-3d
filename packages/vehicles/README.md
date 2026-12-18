@@ -3,7 +3,7 @@
 Vehicles for Constructive3D scenes: cars, vans, a bus, motorcycles and trams. Each is a node with kinds, numbers, choices and
 colours, and nothing is a stored model.
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
     add geo
     name cab
