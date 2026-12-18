@@ -610,3 +610,45 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(without.fragmentShader).not.toMatch(/c3dDetail/);
   adapter.dispose();
 });
+
+test('a fine part that is paint or soft is drawn rounded: shallow joins share a normal, sharp edges are kept and known', () => {
+  const { BufferGeometry, Float32BufferAttribute } = jest.requireActual('three') as typeof import('three');
+  const { roundNormals } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // Two faces along the x axis meeting at `degrees`: one flat on the ground, one tilted up from it.
+  const folded = (degrees: number) => {
+    const a = degrees * Math.PI / 180, geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, Math.sin(a), Math.cos(a), 1, 0, 0], 3));
+    roundNormals(geometry);
+    const read = (name: string) => Array.from(geometry.getAttribute(name).array as Float32Array).map(value => +value.toFixed(3));
+    return { normal: read('normal'), round: read('c3dRound'), edge: read('c3dEdge') };
+  };
+  // At 20 degrees the corners they share have one normal, between the two faces; no edge is sharp.
+  const shallow = folded(20);
+  expect(shallow.normal.slice(0, 3)).toEqual(shallow.normal.slice(9, 12));
+  expect(shallow.normal[1]).toBeLessThan(1);
+  expect(shallow.normal.slice(6, 9)).toEqual([0, 1, 0]);
+  expect(Math.min(...shallow.edge)).toBe(1000);
+  // At 80 degrees each face keeps its own normal, and the edge between them is known to both: the corner across
+  // from it is as far from it as the face is high, the two on it are on it.
+  const sharp = folded(80);
+  expect(sharp.normal.slice(0, 9)).toEqual([0, 1, 0, 0, 1, 0, 0, 1, 0]);
+  expect(sharp.edge.slice(0, 9)).toEqual([1000, 1000, 0, 1000, 1000, 0, 1000, 1000, 1]);
+  // What the shape would face if that edge were turned: between the two, the same for both faces.
+  expect(sharp.round.slice(0, 3)).toEqual(sharp.round.slice(9, 12));
+  expect(sharp.round[1]).toBeGreaterThan(0.5);
+  expect(sharp.round[1]).toBeLessThan(1);
+
+  // In a scene: a part marked fine and paint gets them, a plain one does not, and changing the mark rebuilds it.
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const part = (more: Record<string, unknown>) => ({ primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], ...more });
+  const shown = (geometry: unknown) => {
+    adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: geometry as ContextValue } : object) });
+    return (adapter.getObject(path).children[0] as InstanceType<typeof Mesh>).geometry;
+  };
+  expect(shown(part({})).getAttribute('c3dRound')).toBeUndefined();
+  expect(shown(part({ detail: 'fine', surface: 'paint' })).getAttribute('c3dRound')).toBeDefined();
+  expect(shown(part({ detail: 'fine', surface: 'soft' })).getAttribute('c3dEdge')).toBeDefined();
+  expect(shown(part({ detail: 'fine' })).getAttribute('c3dRound')).toBeUndefined();
+  adapter.dispose();
+});

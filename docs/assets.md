@@ -139,7 +139,10 @@ Every asset takes `realism`: `plain` (as it comes) or `fine`.
 not built: walls weathered in patches and streaked where rain runs down them, a grain that catches the light,
 lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
 glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
-a clear coat. None of it is an image and none of it adds geometry. All of it fades out as the thing gets small on
+a clear coat. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
+runs across the join, and a sharp edge of a car is turned over a radius, so it catches the light as the edge of a
+pressed panel does. What is round on a car, its wheels, is built with twice the sides. Otherwise none of it is an
+image and none of it adds geometry. All of it fades out as the thing gets small on
 the screen, so it is a level of detail: a far house at `fine` costs what a plain one does.
 
 A street at `fine` knows its cars are paint and its people are not walls. Clouds and water have no `realism`: they

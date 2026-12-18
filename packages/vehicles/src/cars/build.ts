@@ -23,7 +23,8 @@ export interface Body {
   rearWheelScale?: number; wheelOutsetM?: number; rimRadiusM?: number; fascia?: string; noseM?: number; bed?: boolean;
   rakeDeg?: number; seatM?: number; barRiseM?: number;
 }
-export interface Spec { body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean }
+/** `round`: how many times the sides of what is round (a wheel, a rim), 1 as built or more for a finer one. */
+export interface Spec { round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean }
 /** Takes a solid, with the name of the colour it is painted in. */
 export type Add = (slot: string, mesh: Solid, part?: string) => void;
 /** The heights and stations a car is drawn between. */
@@ -44,14 +45,14 @@ const carHalfTrack = (body: Body, width = body.wheelWidthM): number => body.widt
 /* ---------- wheels ---------- */
 
 function buildWheel(add: Add, spec: Spec, { radius, width, side, hubOffset }: { radius: number; width: number; side: number; hubOffset?: number }): void {
-  const s = side || 1;
-  add('tire', xDisc(radius, width, 10, [0, 0, 0]));
+  const s = side || 1, more = spec.round ?? 1;
+  add('tire', xDisc(radius, width, 10 * more, [0, 0, 0]));
   const faces = side === 0 ? [-1, 1] : [s];
   for (const f of faces) {
     const x = f * (hubOffset ?? width / 2);
     if (spec.wheels === 'turbine') {
       const rim = spec.body.rimRadiusM ?? radius * 0.66;
-      add('trim', xDisc(rim, 0.016, 12, [x + f * 0.010, 0, 0]));
+      add('trim', xDisc(rim, 0.016, 12 * more, [x + f * 0.010, 0, 0]));
       const point = (r: number, a: number): P => [x + f * 0.022, r * Math.cos(a), r * Math.sin(a)];
       for (let i = 0; i < 10; i++) {
         const a = 2 * Math.PI * i / 10;
@@ -62,17 +63,17 @@ function buildWheel(add: Add, spec: Spec, { radius, width, side, hubOffset }: { 
           indices: [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0],
         }));
       }
-      add('chrome', xDisc(rim * 0.34, 0.02, 8, [x + f * 0.024, 0, 0]));
+      add('chrome', xDisc(rim * 0.34, 0.02, 8 * more, [x + f * 0.024, 0, 0]));
       continue;
     }
     if (spec.wheels === 'whitewall' || spec.wheels === 'wire') {
-      add('whitewall', xDisc(radius * 0.84, 0.014, 10, [x + f * 0.005, 0, 0]));
+      add('whitewall', xDisc(radius * 0.84, 0.014, 10 * more, [x + f * 0.005, 0, 0]));
     }
     const hubR = ({ steel: 0.56, wire: 0.66, mag: 0.68, whitewall: 0.58 } as Record<string, number>)[spec.wheels];
-    add(spec.wheels === 'wire' ? 'chrome' : 'hub', xDisc(spec.body.rimRadiusM ?? radius * hubR, 0.02, 8, [x + f * 0.014, 0, 0]));
+    add(spec.wheels === 'wire' ? 'chrome' : 'hub', xDisc(spec.body.rimRadiusM ?? radius * hubR, 0.02, 8 * more, [x + f * 0.014, 0, 0]));
     const capSlot = ({ steel: 'chrome', wire: 'accent', mag: 'trim', whitewall: 'chrome' } as Record<string, string>)[spec.wheels];
     const capR = ({ steel: 0.3, wire: 0.17, mag: 0.26, whitewall: 0.34 } as Record<string, number>)[spec.wheels];
-    add(capSlot, xDisc(radius * capR, 0.02, 6, [x + f * 0.026, 0, 0]));
+    add(capSlot, xDisc(radius * capR, 0.02, 6 * more, [x + f * 0.026, 0, 0]));
   }
 }
 

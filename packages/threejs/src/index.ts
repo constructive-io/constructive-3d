@@ -55,6 +55,7 @@ export { Constructive3DThreeScene } from './scene.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
+export { roundNormals } from './rounded-normals.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';
