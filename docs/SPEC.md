@@ -204,7 +204,7 @@ which it depends on, and may bind short names, with `use`:
 | `use NS::NAME[::VER] from LIBRARY` | Take that operator from this library, when two installed libraries provide the same one. `as ALIAS` may follow. |
 
 `use` holds for the whole scene wherever it is written, and cannot run in an `at`
-event. It names a library, never a file: a scene cannot make a host run code. The
+event. A scene that imports another says each `use LIBRARY` the imported scene does. It names a library, never a file: a scene cannot make a host run code. The
 host decides which libraries exist. It passes them as `CompileOptions.libraries`, and
 a `use` of any other is an error that says what to install. Every Constructive3D host
 (the command-line tool, the Three.js viewer, Blocks, the Blender exporter and photo
@@ -666,7 +666,7 @@ The operator a context node is an instance of is in the node's `/data`:
 `identity` is the whole name and the four fields beside it spell it out. `library` is
 the release the operator came from; it is absent for an operator the host added
 itself. The `/data` of `@scene` lists the releases the scene was resolved against, as
-`libraries: [{name, version}]`. Loading uses these and nothing else: no short name,
+`libraries: [{name, version}]`, in the order they were installed. Loading uses these and nothing else: no short name,
 alias or version is resolved again, so installing another library, or a higher
 version of an operator, does not change a saved scene. A library that is missing is
 an error that says what to install (`install @constructive-3d/buildings@^0.22.1`),

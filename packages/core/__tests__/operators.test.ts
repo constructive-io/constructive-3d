@@ -163,6 +163,28 @@ describe('use LIBRARY', () => {
     }
   });
 
+  test('a pin keeps the version it names', () => {
+    const later = operatorLibrary('@acme/kit', '1.9.0', adds('geo', node('acme::lamp', 'one'), node('acme::lamp::2', 'two')));
+    const use = 'use @acme/kit\n', options = { libraries: [later] };
+    expect(added(value(compile(use + 'use acme::lamp::1 from @acme/kit\nadd /geo/l lamp', options)))[0].version).toBe(1);
+    expect(added(value(compile(use + 'use acme::lamp::1 from @acme/kit\nadd /geo/l lamp::2', options)))[0].version).toBe(2);
+    expect(added(value(compile(use + 'use acme::lamp from @acme/kit\nadd /geo/l lamp', options)))[0].version).toBe(2);
+    expect(refused(use + 'use acme::lamp::1 from @acme/kit\nuse acme::lamp::2 from @acme/kit', options)).toContain('[duplicate-use]');
+  });
+
+  test('a saved scene lists its libraries in the order they were installed', () => {
+    const graph = toStorageGraph(value(compile('use @bolt/kit\nuse @acme/kit\nadd /geo/l acme::lamp', { libraries: [acme, bolt] })));
+    const scene = every(graph).find(one => one.name === '@scene')!;
+    expect((dataOf(scene) as { libraries?: { name: string }[] }).libraries?.map(one => one.name)).toEqual(['@bolt/kit', '@acme/kit']);
+  });
+
+  test('a scene that imports another names the libraries the imported scene uses', () => {
+    const files: Record<string, string> = { 'part.c3d': 'c3d 2\nuse @acme/kit\nadd /geo/l lamp\n' };
+    const options = { libraries: [acme], readFile: (file: string) => files[file] };
+    expect(refused('import part.c3d as part', options)).toContain('[missing-library] The imported scene uses @acme/kit: add use @acme/kit to this scene as well');
+    expect(added(value(compile('use @acme/kit\nimport part.c3d as part', options)))[0].type).toBe('acme::lamp');
+  });
+
   test('a library says what it provides without running an operator', () => {
     expect(bolt.provides).toEqual([
       { context: 'geo', namespace: 'bolt', name: 'lamp', version: 1 }, { context: 'geo', namespace: 'bolt', name: 'crate', version: 1 },
