@@ -152,9 +152,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           vec2 flat2 = c3dDetailFlat(c3dDetailAt, c3dDetailFacing);
           float leaf = c3dDetailLeaf(diffuseColor.rgb), wall = 1.0 - smoothstep(0.5, 0.8, abs(c3dDetailFacing.y));
           // Weathering in patches a few steps across, a mottle a hand across and a grain finer than that. Each is
-          // left out once it is smaller than a pixel.
+          // left out before it is as small as a pixel: drawn smaller than that it is static, and it crawls.
           float patches = c3dDetailNoise(flat2 * 0.33 + 17.0) - 0.5, mottle = c3dDetailNoise(flat2 * 2.9) - 0.5, grain = c3dDetailNoise(flat2 * 23.0) - 0.5;
-          float worn = patches * mix(0.34, 0.2, wall) * (1.0 - smoothstep(0.5, 2.0, pixel)) + mottle * 0.12 * (1.0 - smoothstep(0.05, 0.25, pixel)) + grain * 0.1 * (1.0 - smoothstep(0.008, 0.035, pixel));
+          float worn = patches * mix(0.34, 0.2, wall) * (1.0 - smoothstep(0.5, 2.0, pixel)) + mottle * 0.12 * (1.0 - smoothstep(0.05, 0.25, pixel)) + grain * 0.07 * (1.0 - smoothstep(0.004, 0.016, pixel));
           // Rain runs down a wall and leaves it streaked.
           float streak = smoothstep(0.55, 0.95, c3dDetailNoise(vec2(flat2.x * 2.3, flat2.y * 0.22 + 5.0))) * wall * (1.0 - smoothstep(0.03, 0.2, pixel));
           vec3 plain = diffuseColor.rgb * (1.0 + worn) * (1.0 - 0.13 * streak);
@@ -162,14 +162,16 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // grey, polished where tyres run, and cracked where it has been left.
           c3dDetailTar = c3dDetailRoad(diffuseColor.rgb, c3dDetailFacing);
           if (c3dDetailTar > 0.0) {
-            float near = 1.0 - smoothstep(0.008, 0.04, pixel);
-            float stone = c3dDetailHash(floor(flat2 * 70.0)) * 0.6 + c3dDetailHash(floor(flat2 * 31.0) + 9.0) * 0.4;
+            // Stones of two sizes, and the roughness they leave when they are too far off to tell apart.
+            float small = c3dDetailHash(floor(flat2 * 70.0)), large = c3dDetailHash(floor(flat2 * 31.0) + 9.0);
+            float stone = (small * small - 0.33) * 0.9 * (1.0 - smoothstep(0.004, 0.0143, pixel)) + (large * large - 0.33) * 0.6 * (1.0 - smoothstep(0.01, 0.032, pixel))
+              + (c3dDetailNoise(flat2 * 9.0 + 4.0) - 0.5) * 0.3 * (1.0 - smoothstep(0.03, 0.1, pixel));
             float laid = c3dDetailNoise(flat2 * 0.11 + 31.0), age = smoothstep(0.35, 0.65, laid);
             c3dDetailWorn = smoothstep(0.3, 0.8, c3dDetailNoise(flat2 * 0.21 + 3.0) * 0.65 + c3dDetailNoise(flat2 * 0.8) * 0.35);
             // Cracks run from one weak place to the next, a step or two apart, and gather where the road is old.
             vec2 bent = flat2 + (vec2(c3dDetailNoise(flat2 * 1.7), c3dDetailNoise(flat2 * 1.7 + 8.0)) - 0.5) * 0.5;
             float crack = (1.0 - smoothstep(0.0, 0.016 + pixel * 0.6, c3dDetailCells(bent * 0.62))) * smoothstep(0.5, 0.8, c3dDetailNoise(flat2 * 0.13 + 60.0)) * (1.0 - smoothstep(0.08, 0.4, pixel));
-            vec3 road = diffuseColor.rgb * mix(0.78, 1.45, age) * (1.0 + (stone * stone * 1.5 - 0.3) * near) * (1.0 + 0.22 * mottle) * (1.0 + 0.12 * c3dDetailWorn);
+            vec3 road = diffuseColor.rgb * mix(0.78, 1.45, age) * (1.0 + stone) * (1.0 + 0.22 * mottle) * (1.0 + 0.12 * c3dDetailWorn);
             road *= 1.0 - 0.6 * crack;
             plain = mix(plain, road, c3dDetailTar);
           }
@@ -190,12 +192,14 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // The grain as relief: light catches it unevenly.
           float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
           vec2 flat2 = c3dDetailFlat(c3dDetailAt, c3dDetailFacing);
-          float height = (c3dDetailNoise(flat2 * 23.0) * 0.6 + c3dDetailNoise(flat2 * 61.0) * 0.4) * (1.0 - smoothstep(0.006, 0.03, pixel));
+          // Each size of it is gone before it is a pixel across, or it would be static.
+          float height = c3dDetailNoise(flat2 * 23.0) * 0.6 * (1.0 - smoothstep(0.004, 0.016, pixel)) + c3dDetailNoise(flat2 * 61.0) * 0.4 * (1.0 - smoothstep(0.0015, 0.006, pixel))
+            + c3dDetailNoise(flat2 * 7.0 + 2.0) * 1.2 * (1.0 - smoothstep(0.02, 0.07, pixel));
           vec3 dpdx = dFdx(-vViewPosition), dpdy = dFdy(-vViewPosition);
           vec3 r1 = cross(dpdy, normal), r2 = cross(normal, dpdx);
           float det = dot(dpdx, r1);
           vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-          normal = normalize(abs(det) * normal - slope * 0.012);
+          normal = normalize(abs(det) * normal - slope * 0.004);
         }`;
     const emissive = glass || paint ? '' : /* glsl */`
         {

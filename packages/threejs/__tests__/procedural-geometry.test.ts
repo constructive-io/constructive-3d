@@ -615,6 +615,9 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(with_.fragmentShader).toMatch(/c3dDetailTar = c3dDetailRoad\(diffuseColor\.rgb, c3dDetailFacing\)/);
   expect(with_.fragmentShader).toMatch(/c3dDetailCells/);
   expect(with_.fragmentShader).toMatch(/#include <roughnessmap_fragment>\s+roughnessFactor = mix\(roughnessFactor, min\(roughnessFactor, 0\.6\), c3dDetailTar/);
+  // Grain 4 cm across is gone before a pixel is 2 cm: drawn any smaller it is static, and crawls as the camera moves.
+  expect(with_.fragmentShader).toMatch(/grain \* 0\.07 \* \(1\.0 - smoothstep\(0\.004, 0\.016, pixel\)\)/);
+  expect(with_.fragmentShader).toMatch(/c3dDetailNoise\(flat2 \* 61\.0\) \* 0\.4 \* \(1\.0 - smoothstep\(0\.0015, 0\.006, pixel\)\)/);
   // Paint is not a road: its roughness is left to its clear coat.
   const painted = shader();
   surfaceDetail(car, { surface: 'paint' });
