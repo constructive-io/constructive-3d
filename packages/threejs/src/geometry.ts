@@ -173,7 +173,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
   if (!isImage(image)) return detailed(material, part);
   let made = imageMaterials.get(image);
@@ -198,7 +198,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
     if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
       ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }), ...(typeof toward === 'number' && { toward }), ...(typeof spread === 'number' && { spread }),
-      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }),
+      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }), ...(typeof rain === 'number' && { rain }),
       ...(numbers(beach, 5) && { shore: { slope: beach[0], swash: beach[1], period: beach[2], to: [beach[3], beach[4]], ...(numbers(bed, 3) && { bed: bed as [number, number, number] }) } }) });
     made.set(material, own);
   }

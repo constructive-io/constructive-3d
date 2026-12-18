@@ -247,3 +247,9 @@ test('water mirrors the sky, or the scene where it is asked to', () => {
   expect((made({ kind: 'harbour', mirror: 'scene' }) as unknown as { mirror?: string }).mirror).toBe('scene');
   expect(refused('add /geo/w water\nset mirror glass')).toContain('mirror must be one of sky, scene');
 });
+
+test('rain on water: the mesh says how hard it rains, and says nothing when it does not', () => {
+  expect((made({ kind: 'pond' }) as unknown as { rain?: number }).rain).toBeUndefined();
+  expect((made({ kind: 'pond', rain: 0.6 }) as unknown as { rain?: number }).rain).toBe(0.6);
+  expect(refused('add /geo/w water\nset rain 2')).toContain('rain must be a number from 0 to 1');
+});

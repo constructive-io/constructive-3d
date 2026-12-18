@@ -52,6 +52,8 @@ export interface PatternCatalog {
   readonly waterWinds: readonly { readonly name: string; readonly speed: number; readonly sea: SeaState; readonly picture: PatternPicture }[];
   /** The sea coming in to a beach. */
   readonly shore?: PatternPicture;
+  /** A pond in the rain. */
+  readonly rain?: PatternPicture;
   /** Every sky by name: what it is, what it sets, the file a scene includes it by, and a picture. */
   readonly skies: readonly { readonly name: string; readonly about: string; readonly sky: SkyDefinition; readonly file: string; readonly text: string; readonly picture: PatternPicture }[];
   /** A few skies at other times of day. */
@@ -121,6 +123,44 @@ name clouds
 connect /geo/sky/geometry /obj/clouds/geometry
 `;
   return { name, shown: [shown], scene, size: [1200, 460] };
+}
+
+/** A pond in the rain, seen from its edge, close enough to see the rings. */
+function rainPicture(): PatternPicture {
+  const shown = { label: 'pond, in the rain', props: { kind: 'pond', rain: 0.6 } };
+  const scene = `world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T16:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# water-rain: ${shown.label}.
+
+s Cam0
+position 0 1.1 5
+camera lookat 0 0 -1
+fovy 46
+zfar 6000
+
+add /geo/water water
+${Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('')}set width 160
+set depth 160
+set cuts 96
+add geo
+name water
+connect /geo/water/geometry /obj/water/geometry
+
+add /geo/sky clouds
+set kind stratocumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
+`;
+  return { name: 'water-rain', shown: [shown], scene, size: [1200, 460] };
 }
 
 /** A beach: the sea coming in to a shore along its south edge, seen from the sand. */
@@ -291,7 +331,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     { label: 'other colours', props: { kind: 'brick', colors: { dark: '#7d745f', brick: '#a39a80', light: '#c2b99c', mortar: '#5a564c' }, ...panel } },
     { label: 'all alike', props: { kind: 'brick', params: { vary: 0 }, colors: { mortar: '#e9e5da' }, ...panel } },
   ], evaluate);
-  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, ...(Object.hasOwn(waters, 'sea') && { shore: shorePicture() }), skies: named, skiesByDay, functions };
+  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, ...(Object.hasOwn(waters, 'sea') && { shore: shorePicture() }), ...(Object.hasOwn(waters, 'pond') && { rain: rainPicture() }), skies: named, skiesByDay, functions };
 }
 
 /** A picture and, under it, what each thing in it is and the settings that make it. */
@@ -494,6 +534,7 @@ the sky as sharply as the kind says.
 | \`fetch\` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
 | \`shore\` | \`none\` | \`north\`, \`south\`, \`east\` or \`west\`: that edge of the water is a beach. The bed rises to it, and the waves come in over the bed: see [A shore](#a-shore). |
 | \`slope\` | 0.03 | How steeply the bed rises to the shore: 0.03 is one in thirty-three, a flat sandy beach; 0.1 is steep shingle. |
+| \`rain\` | 0 | How hard it is raining on it, from 0 to 1: rings where the drops fall, and far off a duller mirror. See [Rain](#rain). |
 | \`mirror\` | \`sky\` | What the water mirrors. \`sky\`: the sky and its clouds, which costs nothing. \`scene\`: what stands on and over it as well (houses, lamps, boats, a bridge), each drawn out toward the eye by the ripples. The scene is then drawn twice a frame. |
 | \`cuts\` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | \`seed\`, \`resolution\`, \`params\`, \`colors\` | | As for a pattern. A kind's colours are \`deep\` and \`shallow\`. |
@@ -581,6 +622,24 @@ to the next; and the sand it has left is dark and mirrors the sky.
 The waves run the way the kind's water runs, turned by \`wind\`: turn them toward the beach. The sand of the beach is
 the scene's own. It should lie just under the water's level and stop near the waterline: the water does not hide
 ground that stands above its troughs.
+
+`;
+  }
+  if (catalog.rain) {
+    page += `### Rain
+
+![A pond in the rain](${images}/${catalog.rain.name}.jpg)
+
+With \`rain\` above 0, drops fall on the water. A drop sets off waves of every length, and the slowest waves water has
+are 1.7 centimetres long and travel at 23 centimetres a second: shorter ones are drawn by surface tension, longer
+ones by gravity, and both are quicker. So the ring a drop makes is a packet a few centimetres long that runs out at
+about 30 centimetres a second, calm again inside it, lower as it widens, and gone in a second or so. \`rain\` is how
+many of the places a drop can fall have one at a time: 0.2 is a shower, 1 a downpour. Further off than a ring can be
+seen the water is a duller mirror, as water in rain is.
+
+    add /geo/pond water
+    set kind pond
+    set rain 0.6
 
 `;
   }

@@ -2605,6 +2605,7 @@ kind is pictured in [the catalogue](patterns/README.md#water).
 | `fetch` (0) | Metres of water the wind has crossed, for `windSpeed`. Above 0, and where it gives a higher peak than open sea would, the spectrum is JONSWAP's: peak at 22 (g / U) (g F / U²)^−0.33, raised 3.3 times, with 0.076 (g F / U²)^−0.22 for 0.0081. |
 | `shore` (`none`) | `north`, `south`, `east` or `west`: that edge of the water is a beach, and the waves come in to it over a bed that rises evenly to it. Any other word is an `invalid-water` error. |
 | `slope` (0.03) | How steeply the bed rises to the shore, from 0.002 to 1. |
+| `rain` (0) | How hard it is raining on the water, from 0 to 1. Above 0 the mesh carries `rain`, and a renderer may draw the rings of the drops. |
 | `mirror` (`sky`) | `sky` or `scene`: what the water mirrors. Any other word is an `invalid-water` error. |
 | `cuts` (64) | The surface is cut into this many squares along its longer side, from 1 to 256, and in proportion along the other. |
 | `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`, for the water's surface. A kind's colours are `deep` and `shallow`. |
