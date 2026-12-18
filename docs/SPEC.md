@@ -2502,7 +2502,7 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 | `scale` (1) | Multiplies the size of a tile of the pattern, from 0.05 to 20. |
 | `reach` (14) | The layer is a level square about the origin reaching this many heights each way, from 1 to 60. |
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
-| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 750, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
+| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
 | `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
 | `density` (1) | From 0.05 to 10: multiplies how much light a metre of the cloud stops. |
 | `opacity` (1) | From 0 to 1: multiplies how solid the cloud is. |
@@ -2599,6 +2599,8 @@ kind is pictured in [the catalogue](patterns/README.md#water).
 | `width` (40), `depth` (40), `level` (0) | A rectangle of water about the origin, with its surface at `level`. |
 | `calm` (1) | Multiplies the height of every wave, from 0 (level) to 10. |
 | `wind` (0) | Degrees added to the bearing of every wave and of the flow. |
+| `windSpeed` (0) | From 0 to 40, metres a second. Above 0 the kind's `waves`, `chop` and `foam` are set aside for those of the sea that wind raises, running toward the bearing of the kind's flow (90 where it has none): six trains whose amplitudes are the square roots of twice the energy of six bands of the Pierson–Moskowitz spectrum (peak at 0.877 g / U), each of the length deep water gives its frequency; `chop` is (0.003 + 0.00512 U) / 0.054, from 0.05 to 1; `foam` is the square root of 3.84e-6 U^3.41 / 0.04, at most 1, and none under 3.5. |
+| `fetch` (0) | Metres of water the wind has crossed, for `windSpeed`. Above 0, and where it gives a higher peak than open sea would, the spectrum is JONSWAP's: peak at 22 (g / U) (g F / U²)^−0.33, raised 3.3 times, with 0.076 (g F / U²)^−0.22 for 0.0081. |
 | `cuts` (64) | The surface is cut into this many squares along its longer side, from 1 to 256, and in proportion along the other. |
 | `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`, for the water's surface. A kind's colours are `deep` and `shallow`. |
 
@@ -3520,8 +3522,18 @@ script, a city importer) sets each one's distance.
 `detail lod` gives every level at once, for the renderer to change
 between as the camera moves: `geometry` is a `lod` value with `full`
 from 0, `panels` from `near` and `mass` from `far`, and `glass` is one
-with nothing beyond `far`. It is three times the work to make and is
+with the same three. It is three times the work to make and is
 only drawn by `@constructive-3d/threejs`.
+
+The `glass` of `mass` is not panes: it is a sheet over each wall more than
+2 wide and high, 0.05 out from it, in the wall's colour, and it carries
+`grid`, two numbers: how far apart windows are across (3.4) and from
+floor to floor (the height of the box over the nearest whole number of
+storeys of 3.2). A renderer draws rows of windows on it, as many as fit,
+spread evenly: each a dark pane on the wall's colour, lit or dark by the
+hour as a window is (see Realism), one in four with its curtains drawn by
+day, and where a window is under a pixel across, the light of all of them
+together.
 
 **Blocks.** `cityBlocks` stands a building on every outline in `lots`,
 a setting or an input: a list of at most 4000, each a footprint as
@@ -3619,8 +3631,8 @@ and an awning under every bay and the flats over it.
 
 Each different building is one `instances` value in `geometry` and one
 in `glass`, drawn at every lot it was given. With `detail lod` each has
-its three levels (`full`, `panels` from `near`, `mass` from `far`, and
-no glass beyond `far`), grouped by squares of ground `cell` wide; with
+its three levels (`full`, `panels` from `near`, `mass` from `far`, whose
+glass is windows drawn on a sheet), grouped by squares of ground `cell` wide; with
 another `detail` each is that one level. A row makes no more than 96
 different buildings: lots of many sizes each need their own.
 

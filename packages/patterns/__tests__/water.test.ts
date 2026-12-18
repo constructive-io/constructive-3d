@@ -167,3 +167,36 @@ test('the catalogue has every kind of water, each with a scene that builds', () 
     expect(build(one.picture.scene).filter(entry => entry.type === 'c3d::water')).toHaveLength(1);
   }
 });
+
+test('a wind raises a sea: its waves, roughness and foam are worked out from how hard it blows and how far', () => {
+  const { seaState } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // Open sea under ten metres a second: the highest third of the waves about 2.1 metres, 7.3 seconds and 83 metres apart.
+  const fresh = seaState(10);
+  expect(fresh.height).toBeGreaterThan(1.8);
+  expect(fresh.height).toBeLessThan(2.3);
+  expect(fresh.period).toBeCloseTo(7.3, 1);
+  expect(fresh.length).toBeCloseTo(83, 0);
+  expect(fresh.waves.length).toBe(6);
+  // Each train is as long as deep water makes a wave of its frequency, and the long ones run nearest the wind.
+  expect(fresh.waves[1].length).toBeCloseTo(fresh.length, 1);
+  expect(fresh.waves.map(wave => wave.length)).toEqual([...fresh.waves.map(wave => wave.length)].sort((a, b) => b - a));
+  const off = (toward: number) => Math.min(toward, 360 - toward);
+  expect(off(seaState(10, 0, 0).waves[0].toward)).toBeLessThan(off(seaState(10, 0, 0).waves[5].toward));
+  // More wind, more sea, by the square of the wind; rougher, and more of it breaking. A light breeze breaks nothing.
+  const light = seaState(3), gale = seaState(18);
+  expect(gale.height / fresh.height).toBeCloseTo(3.24, 1);
+  expect([light.foam, light.chop < fresh.chop, fresh.foam < gale.foam, gale.chop]).toEqual([0, true, true, 1]);
+  // A wind that has crossed only a kilometre of water raises a lower, shorter sea than the same wind at sea.
+  const young = seaState(10, 1000);
+  expect(young.height).toBeLessThan(fresh.height * 0.4);
+  expect(young.length).toBeLessThan(fresh.length * 0.3);
+  // With room enough it is the open sea, and never more.
+  expect(seaState(10, 1e7)).toEqual(fresh);
+  // On the node: the sea's own waves are set aside for the wind's.
+  const sea = (more: Record<string, unknown>) => made({ kind: 'sea', width: 400, depth: 400, ...more }) as { swell: number; chop: number; foam?: number; positions: number[] };
+  const rise = (surface: { positions: number[] }) => Math.max(...surface.positions.filter((_, i) => i % 3 === 1));
+  expect(rise(sea({ windSpeed: 18 }))).toBeGreaterThan(rise(sea({ windSpeed: 9 })) * 1.8);
+  expect(sea({ windSpeed: 3 }).foam).toBeUndefined();
+  expect(sea({ windSpeed: 3 }).chop).toBeLessThan(sea({}).chop);
+  expect(refused('add /geo/w water\nset windSpeed 50')).toContain('windSpeed must be a number from 0 to 40');
+});

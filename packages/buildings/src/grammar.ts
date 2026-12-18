@@ -578,8 +578,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     const levels = (pick: (level: ContextValues) => ContextValue | undefined) => ({
       kind: 'lod', levels: [{ distance: 0, geometry: pick(full) }, { distance: near, geometry: pick(panels) }, { distance: far, geometry: pick(mass) }],
     }) as unknown as ContextValue;
-    // The one box has no glass: beyond `far` nothing is drawn for it.
-    return freeze({ geometry: levels(level => level.geometry), glass: levels(level => (level === mass ? null : level.glass) as ContextValue), points: full.points });
+    return freeze({ geometry: levels(level => level.geometry), glass: levels(level => level.glass), points: full.points });
   }
   const props = levelOf(given, invalid);
   const key = JSON.stringify(props);
@@ -800,6 +799,18 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       for (const index of mesh.indices) indices.push(first + index);
     }
   }
+  let storey = 3.2;
+  // The sheets over the walls of the one box, a mesh of their own: the box itself is no bigger for them.
+  const sheet = { positions: [] as number[], indices: [] as number[], normals: [] as number[], colors: [] as number[] };
+  const over = (origin: Vec3, u: Vec3, v: Vec3, normal: Vec3, tone: Rgb) => {
+    const first = sheet.positions.length / 3;
+    for (const corner of [origin, add(origin, u), add(add(origin, u), v), add(origin, v)]) {
+      sheet.positions.push(...corner);
+      sheet.normals.push(...normal);
+      sheet.colors.push(...tone);
+    }
+    sheet.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  };
   if (detail === 'mass') {
     // The whole building as one box: the space its pieces take up, in the colour most of its walls have.
     const low: Vec3 = [Infinity, Infinity, Infinity], high: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -832,12 +843,20 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
         for (const loop of loops) {
           loop.forEach((p, i) => {
             const q = loop[(i + 1) % loop.length], length = Math.hypot(q[0] - p[0], q[1] - p[1]);
-            quad(corner(p, 0), [q[0] - p[0], 0, -(q[1] - p[1])], [0, tall, 0], [(q[1] - p[1]) / length, 0, (q[0] - p[0]) / length], tone);
+            const out: Vec3 = [(q[1] - p[1]) / length, 0, (q[0] - p[0]) / length];
+            quad(corner(p, 0), [q[0] - p[0], 0, -(q[1] - p[1])], [0, tall, 0], out, tone);
+            // Its windows, from this far, are a sheet over each wall for a renderer to draw rows of them on.
+            if (length > 2 && tall > 2) over(add(corner(p, 0), scaled(out, 0.05)), [q[0] - p[0], 0, -(q[1] - p[1])], [0, tall, 0], out, tone);
           });
         }
+        storey = tall / Math.max(1, Math.round(tall / 3.2));
       } else {
         const box: Scope = { origin: low, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], size: [high[0] - low[0], high[1] - low[1], high[2] - low[2]] };
-        for (const face of Object.values(facesOf(box))) quad(face.origin, scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, tone);
+        for (const face of Object.values(facesOf(box))) {
+          quad(face.origin, scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, tone);
+          if (Math.abs(face.z[1]) < 0.5 && face.size[0] > 2 && face.size[1] > 2) over(add(face.origin, scaled(face.z, 0.05)), scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, tone);
+        }
+        storey = box.size[1] / Math.max(1, Math.round(box.size[1] / 3.2));
       }
     }
   }
@@ -854,7 +873,9 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       ] }
       : { primitive: 'mesh', positions, indices, normals, colors: colours }) as unknown as ContextValue,
     // The glass of every window, as a mesh of its own, so a scene can give it a shine the walls do not have.
-    glass: glassOf({ primitive: 'mesh', positions, indices, normals, colors: colours, glass: panes }) as unknown as ContextValue,
+    // From far off (`mass`) it is a sheet over each wall, in the wall's colour, that says how far apart windows are
+    // (`grid`: across, and from floor to floor) for a renderer to draw them on.
+    glass: (sheet.indices.length ? { primitive: 'mesh', ...sheet, grid: [3.4, +storey.toFixed(3)] } : glassOf({ primitive: 'mesh', positions, indices, normals, colors: colours, glass: panes })) as unknown as ContextValue,
     // Each final piece, as somewhere to put a part: where it is, which way it faces, and how big it is.
     points: pieces.map(({ name, scope: at, index, count }) => ({
       position: at.origin, tangent: at.x, up: at.y, normal: at.z, size: at.size, symbol: name, value: at.size[0], index, count,

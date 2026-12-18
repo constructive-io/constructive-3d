@@ -1069,15 +1069,30 @@ low. Billows push the skin out in one place and in at another, rounded with crea
 of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
 of Horizon Zero Dawn*, 2015).
 
+A heap is shaped by how far inside the cloud a place is, and that has to be smooth and round: it is the image
+blurred, by a true blur (a Gaussian) made once when the layer is, over a quarter of the layer's depth and over most
+of it. Read coarsely instead, an image is squares, and clouds shaped by squares have straight sides. A knob is drawn
+taller than it is broad, as rising air is: the skin of a cloud is pushed sideways far more easily than up, and knobs
+as low as they are broad are drawn out into shelves, one above another.
+
+*No two alike.* The image repeats, and looked along, toward the horizon, its repeats would stand in rows and a gap
+in it would be a lane of clear sky. Three things stop that. A place is read from the image a little way off, by an
+amount that wanders over two or three repeats. Over one stretch the image is read as it lies and over the next
+turned a third of a right angle. And a sky of heaps is not even: there is more cloud over one stretch of country
+than the next, by tens of kilometres, which is laid over all of it.
+
 *How much light reaches it.* The light has come through more cloud on its way from the sun, and is dimmer by Beer's
-law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun.
+law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun,
+in strides that differ from one place to the next: with the same strides everywhere each would leave the cloud at
+its own height, and the shade would come in terraces.
 Light scattered many times goes much further into a cloud than light scattered once, and the light of the whole sky
 soaks down with it, which is why the base of a thick cloud is grey and not black, and grey and not the sun's colour
 (Wrenninge, Kulla and Lundqvist, *Oz: The Great and Volumetric*, 2013). Drops throw light forward far more than
 back, so the thin edge of a cloud with the sun behind it is silver (Henyey and Greenstein's phase function).
 
 *How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
-would get through, the walk stops.
+would get through, the walk stops. Clear air is walked in long steps; where a step finds cloud it is taken back and
+the cloud is walked in steps a third as long, since the face of a cloud is where the length of a step would show.
 
 So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
 all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
@@ -1088,7 +1103,7 @@ all through under a storm. A layer far off, or thinner than a pixel, costs no mo
 
 Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them.
 
-It floats at 1500, is 750 deep (heaped 1), covers 0.4 of the sky and a tile of it is 6000 across. Colours: `lit` #ffffff, `base` #9aa2b0.
+It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of it is 6000 across. Colours: `lit` #ffffff, `base` #9aa2b0.
 
 <details><summary>Its definition</summary>
 
@@ -1498,6 +1513,8 @@ the sky as sharply as the kind says.
 | `level` | 0 | How high its surface lies. |
 | `calm` | 1 | Multiplies the height of every wave: 0 is flat, 2 is rough. |
 | `wind` | 0 | Turns the waves and the flow by so many degrees. |
+| `windSpeed` | 0 | How hard the wind blows, in metres a second. Above 0 the kind's own waves are set aside for the sea that wind raises: its waves, how rough its ripples are and how much it breaks. 3 is a light breeze, 9 a fresh one, 18 a gale. |
+| `fetch` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
 | `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | `seed`, `resolution`, `params`, `colors` | | As for a pattern. A kind's colours are `deep` and `shallow`. |
 
@@ -1606,6 +1623,34 @@ Open sea: deep blue, in a long swell with smaller waves crossing it.
 | 5 | 5 | 0.07 | 150° |
 
 Colours: `deep` #0f2f4c, `shallow` #2b607c. Its ripples slide toward 90° at 0.6 a second.
+
+### The sea a wind raises
+
+With `windSpeed` the waves are not written out: they are the sea that a steady wind of that speed raises. How much
+energy the waves of each length carry is known from measurements at sea (Pierson and Moskowitz, 1964): a wind of U
+metres a second, blowing long and far enough, raises waves whose highest third average 0.21 U² / g from trough to
+crest, with the most energy in waves 7.2 U / g seconds apart. That spectrum is cut into bands and each band is one
+train of waves with the band's energy, the long ones running near the wind and the short ones well to either side.
+With a `fetch` the sea is young: shorter and steeper, its energy gathered about one length (JONSWAP; Hasselmann and
+others, 1973). Ripples roughen with the wind as Cox and Munk measured from the sun's glitter, and crests break as
+whitecaps were counted to (Monahan and O'Muircheartaigh, 1980): none in a light breeze, a few in a hundred of the
+surface in a gale.
+
+    add /geo/sea water
+    set kind sea
+    set windSpeed 9
+
+| Wind | Metres a second | Waves, trough to crest | Seconds apart | Crest to crest | Rough | Foam |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| a light breeze | 3 | 0.19 | 2.191 | 7.495 | 0.34 | 0 |
+| a fresh breeze | 9 | 1.713 | 6.573 | 67.452 | 0.909 | 0.415 |
+| a gale | 18 | 6.85 | 13.146 | 269.809 | 1 | 1 |
+
+![The sea in a light breeze](../gallery/catalog/patterns/water-sea-wind-3.jpg)
+
+![The sea in a fresh breeze](../gallery/catalog/patterns/water-sea-wind-9.jpg)
+
+![The sea in a gale](../gallery/catalog/patterns/water-sea-wind-18.jpg)
 
 ## Skies
 

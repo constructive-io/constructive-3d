@@ -587,6 +587,14 @@ by half past midnight, one in ten from two until five, and more again before daw
 *Far off.* A window a few pixels across is drawn as the one colour its room comes to, so there is nothing to
 shimmer, and that is all a `plain` window ever is.
 
+*Further off still.* A building drawn as one box (`detail mass`, or the far level of `lod`) has no panes at all.
+Its `glass` is then a sheet over each wall that says how far apart windows are, and rows of them are drawn on it:
+as many as fit the wall, dark by day with a little of the sky in them and some with curtains drawn, and lit after
+dark by the same clock as near windows, each with its own lamp. Smaller than a pixel, they are the light of all of
+them together, so a town on the far shore glows and does not twinkle.
+
+![A row and a tower drawn as boxes, after dark and by day: windows drawn on their walls](../gallery/catalog/buildings/windows-far.jpg)
+
 ## Lit windows
 
 `windowLighting` is for choosing by hand: which windows are lit does not then go by the hour.
@@ -1063,12 +1071,12 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 9,713 | 9,069 | 254 | 12 | 7,589 |
-| `victorian` | 11,577 | 10,587 | 322 | 12 | 10,941 |
-| `queenanne` | 14,507 | 13,975 | 334 | 12 | 14,189 |
-| `edwardian` | 6,046 | 5,128 | 384 | 12 | 4,214 |
-| `georgian` | 23,783 | 7,517 | 1,160 | 12 | 9,917 |
-| `modern` | 1,660 | 918 | 146 | 12 | 1,300 |
-| `contemporary` | 4,814 | 1,606 | 456 | 12 | 4,114 |
-| `warehouse` | 13,341 | 9,031 | 586 | 12 | 3,351 |
-| `tower` | 7,764 | 7,764 | 5,598 | 12 | 6,196 |
+| `italianate` | 9,713 | 9,069 | 254 | 20 | 7,589 |
+| `victorian` | 11,577 | 10,587 | 322 | 20 | 10,941 |
+| `queenanne` | 14,507 | 13,975 | 334 | 20 | 14,189 |
+| `edwardian` | 6,046 | 5,128 | 384 | 20 | 4,214 |
+| `georgian` | 23,783 | 7,517 | 1,160 | 20 | 9,917 |
+| `modern` | 1,660 | 918 | 146 | 20 | 1,300 |
+| `contemporary` | 4,814 | 1,606 | 456 | 20 | 4,114 |
+| `warehouse` | 13,341 | 9,031 | 586 | 20 | 3,351 |
+| `tower` | 7,764 | 7,764 | 5,598 | 20 | 6,196 |

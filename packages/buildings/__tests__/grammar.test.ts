@@ -472,7 +472,11 @@ describe.each(Object.keys(buildingKinds))('the %s kind holds up', kind => {
       expect(panels.glass.indices.length).toBeGreaterThan(0);
       expect(panels.mesh.indices.length).toBeLessThan(full.mesh.indices.length);
       expect(mass.mesh.indices).toHaveLength(36);
-      expect(mass.glass.indices).toHaveLength(0);
+      // From far off its glass is a sheet over each of its four walls, and says how far apart the windows on it are.
+      expect(mass.glass.indices).toHaveLength(24);
+      expect((mass.glass as unknown as { grid: number[] }).grid[0]).toBe(3.4);
+      expect((mass.glass as unknown as { grid: number[] }).grid[1]).toBeGreaterThan(2.4);
+      expect((full.glass as unknown as { grid?: number[] }).grid).toBeUndefined();
       // Nothing is below the ground, and the box of the far level holds the near one.
       const low = (mesh: Mesh, axis: number) => mesh.positions.reduce((least, v, i) => (i % 3 === axis && v < least ? v : least), Infinity);
       const high = (mesh: Mesh, axis: number) => mesh.positions.reduce((most, v, i) => (i % 3 === axis && v > most ? v : most), -Infinity);
@@ -810,9 +814,9 @@ test('detail lod gives every level, each from its distance', () => {
   // The levels are the ones the node makes when asked for each by name.
   for (const [i, detail] of ['full', 'panels', 'mass'].entries()) expect(geometry.levels[i].geometry).toEqual(outputs(`set detail ${detail}`).geometry);
   expect(triangles(geometry.levels[2].geometry!)).toBe(12);
-  // Glass has no third level: past the far distance none is drawn.
+  // Glass has its three levels too: past the far distance it is a sheet over each wall, for windows to be drawn on.
   expect(glass.levels[0].geometry).toEqual(outputs().glass);
-  expect(glass.levels[2].geometry).toBeNull();
+  expect(glass.levels[2].geometry).toEqual(outputs('set detail mass').glass);
   expect(lod.points).toEqual(outputs().points);
   expect((outputs('set detail lod', 'set near 30', 'set far 90').geometry as unknown as Levels).levels.map(level => level.distance)).toEqual([0, 30, 90]);
   const bad = evaluate('add /geo/b building\nset detail lod\nset near 100\nset far 50');
