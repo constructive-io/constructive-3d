@@ -8,25 +8,25 @@ world sun on
 view transform agx
 display none
 
-# patterns-5, from left to right: checker.
+# patterns-5, from left to right: litter; checker.
 
 s Cam0
-position 1.2 3.761 2.027
-camera lookat 1.2 -0.05 0.121
+position 2.55 3.761 2.027
+camera lookat 2.55 -0.05 0.121
 fovy 30
 
 add /geo/ground box
-set width 26
+set width 31
 set height 0.1
-set depth 26
+set depth 31
 add geo
 name ground
-position 1.2 -0.05 0
+position 2.55 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
 add /geo/a0 c3d::surfacePattern
-set kind "checker"
+set kind "litter"
 set width 2.4
 set depth 2.4
 set resolution 256
@@ -35,3 +35,14 @@ name a0
 position 1.2 0.01 0
 roughness 0.85
 connect /geo/a0/geometry /obj/a0/geometry
+
+add /geo/a1 c3d::surfacePattern
+set kind "checker"
+set width 2.4
+set depth 2.4
+set resolution 256
+add geo
+name a1
+position 3.9 0.01 0
+roughness 0.85
+connect /geo/a1/geometry /obj/a1/geometry

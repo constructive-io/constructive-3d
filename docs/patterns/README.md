@@ -1,6 +1,6 @@
 # Patterns: the catalogue
 
-Every texture `@constructive-3d/patterns` knows by name: 21 kinds. Each is a few expressions over a place on a
+Every texture `@constructive-3d/patterns` knows by name: 22 kinds. Each is a few expressions over a place on a
 surface, baked to images, and `surfacePattern` puts one on a mesh. A scene can change a kind's numbers and colours,
 or write a pattern of its own in the same words.
 
@@ -8,7 +8,7 @@ This page is written by the package from its own data (`patternsCatalog()`), so 
 `node packages/patterns/scripts/catalog.mts` writes it again, and `--render` makes the pictures. What a
 definition can hold is in the specification under [Patterns](../SPEC.md#patterns).
 
-- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`litter`](#litter), [`checker`](#checker)
+- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`granite`](#granite), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`litter`](#litter), [`checker`](#checker)
 - [Changing a kind](#changing-a-kind)
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`towering`](#towering), [`puffs`](#puffs), [`nimbus`](#nimbus)
@@ -89,21 +89,22 @@ Left to right:
 4. `rock`
 5. `bark`
 
-![gravel, cobbles, siding, earth, litter](../gallery/catalog/patterns/patterns-4.jpg)
+![gravel, granite, cobbles, siding, earth](../gallery/catalog/patterns/patterns-4.jpg)
 
 Left to right:
 
 1. `gravel`
-2. `cobbles`
-3. `siding`
-4. `earth`
-5. `litter`
+2. `granite`
+3. `cobbles`
+4. `siding`
+5. `earth`
 
-![checker](../gallery/catalog/patterns/patterns-5.jpg)
+![litter, checker](../gallery/catalog/patterns/patterns-5.jpg)
 
 Left to right:
 
-1. `checker`
+1. `litter`
+2. `checker`
 
 ### `brick`
 
@@ -1207,6 +1208,120 @@ Colours: `gap` #3a352e, `stone` #8c857a, `light` #b9b2a4, `warm` #9a7a58.
 
 </details>
 
+### `granite`
+
+A path of decomposed granite, rolled: fine tan grit packed firm, with the coarser pieces of the same rock lying in it and on it, a few as big as a thumbnail.
+
+A tile is 1.2 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `loose` | 0.5 | 0 | 1 | How much loose grit lies on the packed surface: 0 is swept and rolled hard, 1 freshly laid. |
+| `pieces` | 1 | 0 | 3 | How many of the coarser pieces show, as a share of what is usual. |
+
+Colours: `damp` #9c8560, `fines` #c4aa80, `pale` #dcc8a0, `stone` #cfc3ad, `quartz` #e8e2d4, `rust` #b07c52.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 1.2,
+  "params": {
+    "loose": {
+      "default": 0.5,
+      "min": 0,
+      "max": 1
+    },
+    "pieces": {
+      "default": 1,
+      "min": 0,
+      "max": 3
+    }
+  },
+  "colors": {
+    "damp": "#9c8560",
+    "fines": "#c4aa80",
+    "pale": "#dcc8a0",
+    "stone": "#cfc3ad",
+    "quartz": "#e8e2d4",
+    "rust": "#b07c52"
+  },
+  "let": {
+    "drift": "fbm(@u * 2, @v * 2, 4, 0.5, 0, 2)",
+    "patch": "fbm(@u * 7, @v * 7, 3, 0.5, 5, 7)",
+    "speck": "noise2(@u * 128, @v * 128, 1, 128)",
+    "fine": "noise2(@u * 53, @v * 53, 2, 53)",
+    "lying": "@loose * smoothstep(-0.2, 0.2, @patch + @drift * 0.4)",
+    "dm": "worley(@u * 64, @v * 64, 3, 64)",
+    "im": "cell(@u * 64, @v * 64, 3, 64)",
+    "rm": "0.18 + 0.2 * rand(@im * 13 + 2)",
+    "m": "(1 - smoothstep(@rm - 0.07, @rm + 0.03, @dm)) * step(1 - 0.42 * @pieces * (0.35 + 1.3 * @lying), @im)",
+    "dl": "worley(@u * 22, @v * 22, 7, 22)",
+    "il": "cell(@u * 22, @v * 22, 7, 22)",
+    "rl": "0.15 + 0.13 * rand(@il * 29 + 5)",
+    "l": "(1 - smoothstep(@rl - 0.05, @rl + 0.02, @dl)) * step(1 - 0.12 * @pieces, @il)",
+    "piece": "max(@m, @l)",
+    "big": "step(0.01, @l)",
+    "tone": "rand(@im * 57 + 1) * (1 - @big) + rand(@il * 57 + 1) * @big"
+  },
+  "color": {
+    "mix": [
+      {
+        "ramp": "0.47 + @drift * 0.55 + @speck * 0.09 + @fine * 0.07 + @lying * 0.16",
+        "stops": [
+          [
+            0,
+            "@damp"
+          ],
+          [
+            0.5,
+            "@fines"
+          ],
+          [
+            1,
+            "@pale"
+          ]
+        ]
+      },
+      {
+        "ramp": "@tone + @speck * 0.04",
+        "stops": [
+          [
+            0,
+            "@rust"
+          ],
+          [
+            0.12,
+            "@rust"
+          ],
+          [
+            0.2,
+            "@stone"
+          ],
+          [
+            0.8,
+            "@stone"
+          ],
+          [
+            0.9,
+            "@quartz"
+          ],
+          [
+            1,
+            "@quartz"
+          ]
+        ]
+      }
+    ],
+    "by": "@piece * 0.72"
+  },
+  "height": "@drift * 0.004 + @speck * 0.0004 + @lying * (0.5 + 0.5 * @fine) * 0.0012 + @m * 0.003 + @l * 0.007",
+  "roughness": "0.96 - 0.1 * @piece"
+}
+```
+
+</details>
+
 ### `cobbles`
 
 Setts: small squared stones laid in rows, rounded on top and worn smooth there, with sand in the joints.
@@ -1684,10 +1799,10 @@ higher grain of each showing first, so that no edge is a line.
 
 | Node | What it is | Settings |
 | --- | --- | --- |
-| `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. Input `relief` is a grid of heights for it to lie on. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (gravel): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none; `cell` (0.5): how fine its mesh is on a relief; `sink` (0.04): how far a path is trodden below its verges. |
+| `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. Input `relief` is a grid of heights for it to lie on. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (granite): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none; `cell` (0.5): how fine its mesh is on a relief; `sink` (0.04): how far a path is trodden below its verges. |
 | `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest. |
 | `strew` | Small things lying where the land says they belong. Input `land`. | `kind`: `stones`, `leaves`, `twigs`; `density`, `size` (the kind's), `seed`, `far` (24): drawn no further off; `around`, `reach`: only so far about a place; `most` (60000); `colors`: a list, in place of the kind's. |
-| `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (gravel), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
+| `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (granite), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
 | `groundMark` | Any effect at a place, or along a line of places. | `field`: one of `shade`, `litter`, `roots`, `wear`, `surface`, `spill`; `points`, `radius` (1), `strength` (1), `soft` (0.6): how much of the radius it fades over. |
 
 | Field | Left by | What the ground makes of it |
@@ -1741,7 +1856,7 @@ stone to stand up from a path and a leaf to lie on the grass.
 
 | Kind | What it is | Where it lies |
 | --- | --- | --- |
-| `stones` | Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass. 30 to the square metre where thickest, 3.4000000000000004 cm. | On a path, three in ten of what could; beside it wherever it has spilled. |
+| `stones` | Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass. 30 to the square metre where thickest, 3 cm. | On a path: few down its middle, where it is walked, and most along its edges; beside it wherever it has spilled. |
 | `leaves` | Fallen leaves, curled and lying every way: thick where they have drifted and one by one beyond. 46 to the square metre where thickest, 7.5 cm. | Where leaves have fallen: thick in the drifts, one by one beyond; fewer on a path. |
 | `twigs` | Twigs under trees: short dead sticks, some forked, lying among the leaves. 2.6 to the square metre where thickest, 24 cm. | Where leaves lie thick, off the path. |
 

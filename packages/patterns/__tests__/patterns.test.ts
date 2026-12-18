@@ -38,7 +38,7 @@ function steps(image: PatternImage): { inside: number; edge: number } {
 }
 
 test('every kind bakes to images that are the same every time and repeat with no seam', () => {
-  expect(names).toEqual(['brick', 'stone', 'concrete', 'plaster', 'wood', 'marble', 'tiles', 'shingles', 'asphalt', 'sand', 'grass', 'rust', 'fabric', 'rock', 'bark', 'gravel', 'cobbles', 'siding', 'earth', 'litter', 'checker']);
+  expect(names).toEqual(['brick', 'stone', 'concrete', 'plaster', 'wood', 'marble', 'tiles', 'shingles', 'asphalt', 'sand', 'grass', 'rust', 'fabric', 'rock', 'bark', 'gravel', 'granite', 'cobbles', 'siding', 'earth', 'litter', 'checker']);
   for (const name of names) {
     const baked = bakePattern(patternKinds[name], { resolution: 64 }, name);
     expect(baked.image.pixels).toHaveLength(64 * 64 * 4);

@@ -531,10 +531,10 @@ ${groundNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
 
 | Node | What it is | Settings |
 | --- | --- | --- |
-| \`ground\` | The land. Inputs \`on\`, \`paths\` and \`marks\` are all read for marks; the three names are for the scene's reader. Input \`relief\` is a grid of heights for it to lie on. | \`kind\` (grass), \`width\`, \`depth\`, \`seed\`, \`params\`, \`colors\` as on \`surfacePattern\`; \`bare\` (earth), \`litter\` (litter), \`path\` (gravel): the kinds laid over the cover; \`response\` (1): how much notice the ground takes, 0 for none; \`cell\` (0.5): how fine its mesh is on a relief; \`sink\` (0.04): how far a path is trodden below its verges. |
+| \`ground\` | The land. Inputs \`on\`, \`paths\` and \`marks\` are all read for marks; the three names are for the scene's reader. Input \`relief\` is a grid of heights for it to lie on. | \`kind\` (grass), \`width\`, \`depth\`, \`seed\`, \`params\`, \`colors\` as on \`surfacePattern\`; \`bare\` (earth), \`litter\` (litter), \`path\` (granite): the kinds laid over the cover; \`response\` (1): how much notice the ground takes, 0 for none; \`cell\` (0.5): how fine its mesh is on a relief; \`sink\` (0.04): how far a path is trodden below its verges. |
 | \`relief\` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output \`grid\`. | \`width\`, \`depth\`, \`seed\`, \`cell\` (0.5); \`rise\` (0.5), \`roll\` (0.08), \`rough\` (0.02): how far the long, the middle and the short waves go above and below the level; \`long\` (45), \`middle\` (6), \`short\` (0.9): from crest to crest. |
 | \`strew\` | Small things lying where the land says they belong. Input \`land\`. | \`kind\`: ${Object.keys(strewKinds).map(name => '\`' + name + '\`').join(', ')}; \`density\`, \`size\` (the kind's), \`seed\`, \`far\` (24): drawn no further off; \`around\`, \`reach\`: only so far about a place; \`most\` (60000); \`colors\`: a list, in place of the kind's. |
-| \`path\` | A path along \`points\`. It has no mesh: the ground it crosses draws it. | \`width\` (1.6), \`kind\` (gravel), \`edge\` (0.5): the strip its side wanders in; \`verge\` (1): how far beside it the ground is trodden and stones lie. |
+| \`path\` | A path along \`points\`. It has no mesh: the ground it crosses draws it. | \`width\` (1.6), \`kind\` (granite), \`edge\` (0.5): the strip its side wanders in; \`verge\` (1): how far beside it the ground is trodden and stones lie. |
 | \`groundMark\` | Any effect at a place, or along a line of places. | \`field\`: one of ${groundFields.map(name => '\`' + name + '\`').join(', ')}; \`points\`, \`radius\` (1), \`strength\` (1), \`soft\` (0.6): how much of the radius it fades over. |
 
 | Field | Left by | What the ground makes of it |
@@ -588,7 +588,7 @@ stone to stand up from a path and a leaf to lie on the grass.
 
 | Kind | What it is | Where it lies |
 | --- | --- | --- |
-${Object.entries(strewKinds).map(([name, kind]) => `| \`${name}\` | ${kind.about} ${kind.density} to the square metre where thickest, ${kind.size * 100} cm. | ${kind.shape === 'stone' ? 'On a path, three in ten of what could; beside it wherever it has spilled.' : kind.shape === 'twig' ? 'Where leaves lie thick, off the path.' : 'Where leaves have fallen: thick in the drifts, one by one beyond; fewer on a path.'} |
+${Object.entries(strewKinds).map(([name, kind]) => `| \`${name}\` | ${kind.about} ${kind.density} to the square metre where thickest, ${kind.size * 100} cm. | ${kind.shape === 'stone' ? 'On a path: few down its middle, where it is walked, and most along its edges; beside it wherever it has spilled.' : kind.shape === 'twig' ? 'Where leaves lie thick, off the path.' : 'Where leaves have fallen: thick in the drifts, one by one beyond; fewer on a path.'} |
 `).join('')}
 Each kind is a few shapes in a few colours, drawn at every place one lies and no further off than \`far\`. A host
 adds kinds with \`patterns([], { strewn: { cones: { shape: 'stone', density: 3, size: 0.06, colors: [...], about: '...' } } })\`.
