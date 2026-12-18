@@ -225,6 +225,69 @@ test('external bounds expand shadow fitting without changing the light direction
   adapter.dispose();
 });
 
+test('in a wide scene the sun\'s shadow map is laid about the eye, a texel fine, and moves by whole texels', () => {
+  const adapter = new Constructive3DThreeScene();
+  adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...sf('2026-06-21T15:00:00-07:00'), 'add cube'), 0)));
+  const { sun } = adapter.world, camera = sun.shadow.camera;
+  // A street of a scene: one map over all of it, as before, whoever looks.
+  const eye = new PerspectiveCamera();
+  eye.position.set(3, 2, 9);
+  eye.lookAt(3, 2, -100);
+  adapter.scene.onBeforeRender(undefined as never, adapter.scene, eye, undefined as never, undefined as never, undefined as never);
+  const small = camera.right;
+  expect(small).toBeLessThan(10);
+  // Open country, two kilometres across: a tower far off stands in the scene's bounds.
+  const far = new Mesh(new BoxGeometry(4, 60, 4), new MeshPhongMaterial());
+  far.position.set(900, 30, -1800);
+  adapter.scene.add(far);
+  const remove = adapter.addBoundsObject(far);
+  adapter.refitShadows();
+  // With no eye known, the map is still over everything.
+  expect(camera.right).toBeGreaterThan(900);
+  const direction = sun.position.clone().sub(sun.target.position).normalize();
+  adapter.scene.onBeforeRender(undefined as never, adapter.scene, eye, undefined as never, undefined as never, undefined as never);
+  // From an eye: a circle of the reach, which is three hundredths of a unit for each texel across the map (2048).
+  const reach = 2048 * 0.03, texel = 2 * reach / 2048;
+  expect(camera.right).toBeCloseTo(reach, 6);
+  expect(camera.left).toBeCloseTo(-reach, 6);
+  // Most of it before the eye: its middle is six tenths of the reach ahead, to within a texel each way.
+  expect(sun.target.position.distanceTo(eye.position.clone().add({ x: 0, y: 0, z: -reach * 0.6 } as never))).toBeLessThan(texel * 1.5 + 2);
+  expect(Math.abs(sun.target.position.z - (9 - reach * 0.6))).toBeLessThan(texel * 1.5);
+  // The light is where it was in the sky, and far enough back to be behind the tower.
+  expect(sun.position.clone().sub(sun.target.position).normalize().distanceTo(direction)).toBeCloseTo(0, 6);
+  expect(sun.position.distanceTo(sun.target.position)).toBeGreaterThan(1800);
+  expect(camera.far).toBeGreaterThan(sun.position.distanceTo(sun.target.position) + reach);
+  // A surface stands off from its own shadow by a length (a texel and a half), however deep the map is.
+  expect(sun.shadow.normalBias).toBeCloseTo(texel * 1.5, 6);
+  expect(-sun.shadow.bias * (camera.far - camera.near)).toBeCloseTo(texel * 1.5, 6);
+  // It moves by whole texels across the light: a step of the eye less than half a texel leaves it where it was.
+  const before = sun.target.position.clone();
+  eye.position.x += texel * 0.2;
+  eye.updateMatrixWorld();
+  adapter.scene.onBeforeRender(undefined as never, adapter.scene, eye, undefined as never, undefined as never, undefined as never);
+  const moved = sun.target.position.clone().sub(before);
+  expect(moved.length()).toBeLessThan(texel * 1.5);
+  // (Across the light: so many whole texels to the side and so many up. Along it, which changes nothing, as the eye went.)
+  const side = direction.clone().cross({ x: 0, y: 1, z: 0 } as never).normalize(), upward = side.clone().cross(direction).normalize();
+  for (const axis of [side, upward]) expect(Math.abs(moved.dot(axis) / texel - Math.round(moved.dot(axis) / texel))).toBeLessThan(1e-4);
+  expect(Math.abs(moved.dot(direction))).toBeLessThanOrEqual(texel * 0.2 + 1e-9);
+  // A host can ask for another reach, or for one map over the whole scene.
+  adapter.world.shadowReach = 200;
+  adapter.scene.onBeforeRender(undefined as never, adapter.scene, eye, undefined as never, undefined as never, undefined as never);
+  expect(camera.right).toBeCloseTo(200, 6);
+  adapter.world.shadowReach = 0;
+  adapter.scene.onBeforeRender(undefined as never, adapter.scene, eye, undefined as never, undefined as never, undefined as never);
+  expect(camera.right).toBeGreaterThan(900);
+  expect(() => new Constructive3DPresentation(adapter, { render: jest.fn() }, { shadowReach: -1 })).toThrow('Shadow reach must be 0 or more');
+  new Constructive3DPresentation(adapter, { render: jest.fn() }, { shadowReach: 80 }).dispose();
+  expect(adapter.world.shadowReach).toBe(80);
+  remove();
+  far.removeFromParent();
+  far.geometry.dispose();
+  far.material.dispose();
+  adapter.dispose();
+});
+
 test('builtin textures map onto materials with repeat, and hosts load other assets', () => {
   const loaded = new Texture();
   const loadTexture = jest.fn(() => loaded);

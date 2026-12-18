@@ -1,6 +1,6 @@
 import type { EnvironmentSettings, Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
-  BackSide, Box3, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
+  BackSide, Box3, type Camera, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
 } from 'three';
 
@@ -435,18 +435,58 @@ export class Constructive3DWorld {
     this.environment = undefined;
   }
 
-  /** Aims the sun's orthographic shadow camera at `bounds` along the current light direction. */
-  fitShadow(bounds: Box3): void {
+  /**
+   * How far from the eye the sun's shadows are drawn, in scene units, where the scene is wider than that: the
+   * shadow map is then laid over the ground before the eye and not over the whole scene. Left out, it is as far as
+   * keeps a texel of the map to six hundredths of a unit (123 for a map 4096 across); 0 is the whole scene always.
+   */
+  shadowReach?: number;
+
+  /**
+   * Aims the sun's orthographic shadow camera at `bounds` along the current light direction.
+   *
+   * One map over a whole scene is fine while the scene is a street. Over open country it is a texel to the metre,
+   * and the shadow of a tree is a grey smear with nothing in it. So where the scene is wider than `shadowReach`
+   * and the eye is known, the map covers a circle of that radius, most of it before the eye: what is near is
+   * shadowed leaf by leaf, and what is beyond it, which is small in the picture, casts none. Whatever stands
+   * between the sun and that circle still casts into it, however far off. The circle moves by whole texels, so a
+   * shadow's edge does not crawl as the eye moves.
+   */
+  fitShadow(bounds: Box3, eye?: Camera): void {
     if (bounds.isEmpty()) return;
-    const { center, radius } = bounds.getBoundingSphere(new Sphere());
+    const whole = bounds.getBoundingSphere(new Sphere()), { shadow } = this.sun;
     const direction = this.sun.position.clone().sub(this.sun.target.position).normalize();
-    const camera = this.sun.shadow.camera;
+    const reach = this.shadowReach ?? shadow.mapSize.x * 0.03;
+    let center = whole.center, radius = whole.radius, back = radius * 2;
+    if (eye && reach > 0 && whole.radius > reach) {
+      eye.updateWorldMatrix(true, false);
+      const at = new Vector3().setFromMatrixPosition(eye.matrixWorld), ahead = new Vector3(0, 0, -1).transformDirection(eye.matrixWorld);
+      ahead.y = 0;
+      if (ahead.lengthSq() > 1e-6) ahead.normalize();
+      radius = reach;
+      center = at.addScaledVector(ahead, reach * 0.6);
+      center.y = Math.min(bounds.max.y, Math.max(bounds.min.y, center.y));
+      // Moved to the nearest whole texel, each way across the light.
+      const right = new Vector3().crossVectors(Math.abs(direction.y) > 0.99 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0), direction).normalize();
+      const up = new Vector3().crossVectors(direction, right), texel = 2 * radius / shadow.mapSize.x;
+      center.addScaledVector(right, Math.round(center.dot(right) / texel) * texel - center.dot(right));
+      center.addScaledVector(up, Math.round(center.dot(up) / texel) * texel - center.dot(up));
+      // The light stands back far enough to be behind everything in the scene that could shade the circle.
+      back = whole.center.distanceTo(center) + whole.radius + radius;
+    }
+    const camera = shadow.camera;
     camera.left = camera.bottom = -radius;
     camera.right = camera.top = radius;
     camera.near = radius * 0.01;
-    camera.far = radius * 4;
+    camera.far = back + radius * 2;
     camera.updateProjectionMatrix();
-    this.sun.position.copy(direction).multiplyScalar(radius * 2).add(center);
+    // How far a surface is taken to stand off from its own shadow is a length, a texel and a half of the map (a
+    // surface aslant to the light is that much deeper from one texel to the next), and not a share of the map's
+    // depth: over a scene a kilometre deep a share of it is metres, and nothing low has a shadow at all.
+    const texel = 2 * radius / shadow.mapSize.x, off = Math.max(0.02, texel * 1.5);
+    shadow.bias = -off / (camera.far - camera.near);
+    shadow.normalBias = off;
+    this.sun.position.copy(direction).multiplyScalar(back).add(center);
     this.sun.target.position.copy(center);
     this.sun.updateMatrixWorld();
     this.sun.target.updateMatrixWorld();

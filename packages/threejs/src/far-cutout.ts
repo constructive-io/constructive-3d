@@ -1,4 +1,4 @@
-import type { Material } from 'three';
+import { type Material, ShaderChunk } from 'three';
 import { patchMaterialShader } from './material-shader.js';
 
 /**
@@ -14,9 +14,24 @@ import { patchMaterialShader } from './material-shader.js';
  * differs from pixel to pixel, evenly spread from 0 to 1: a place a third solid passes it at a third of its pixels
  * (Wyman and McGuire, Hashed Alpha Testing, 2017; the numbers are interleaved gradient noise, which has no clumps
  * for the eye to find). Read finely, the image is cut as it always was, and its outline is as sharp.
+ *
+ * A cut-out is a sheet, seen and lit from both sides, and it is one of many that cross: the leaves of a spray.
+ * Where a shadow is looked up, a solid thing's surface is moved a little along its normal first, out of its own
+ * shadow; a sheet whose normal points away from the light is moved behind itself by that, and half the leaves on
+ * the sunny side of a tree are dark. And a shadow map cannot tell a leaf from the leaf a finger's width in front
+ * of it: every spray shades itself, and the sunny side of the tree is as dark as the other. So under the sun a
+ * cut-out is looked up some way toward the light, \`sheetLift\` scene units: what is nearer than that does not
+ * shade it and what is further does. Sunlight goes about that far into a crown before the leaves have taken it
+ * all, so the outside of a tree is lit on its sunny side, to that depth, and the inside of it and its far side
+ * are in shade. (The way to the light is read from the shadow's own matrix, whose depth runs along it.)
  */
+export const sheetLift = 0.9;
 export function farCutout(material: Material): () => void {
   return patchMaterialShader(material, 'constructive-3d-far-cutout', shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_vertex>', ShaderChunk.shadowmap_vertex
+      .replace('transformNormalByInverseViewMatrix( transformedNormal, viewMatrix )', 'vec3( 0.0 )')
+      .replace('worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 )',
+        `worldPosition - vec4( normalize( vec3( directionalShadowMatrix[ i ][ 0 ][ 2 ], directionalShadowMatrix[ i ][ 1 ][ 2 ], directionalShadowMatrix[ i ][ 2 ][ 2 ] ) ) * ${sheetLift.toFixed(2)}, 0 )`));
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', /* glsl */`
       #if defined( USE_ALPHATEST ) && defined( USE_MAP ) && ! defined( ALPHA_TO_COVERAGE )
       {
