@@ -8,7 +8,7 @@ world sun on
 view transform agx
 display none
 
-# patterns-4, from left to right: gravel; cobbles; siding; earth; checker.
+# patterns-4, from left to right: gravel; cobbles; siding; earth; litter.
 
 s Cam0
 position 6.6 6.313 3.242
@@ -70,7 +70,7 @@ roughness 0.85
 connect /geo/a3/geometry /obj/a3/geometry
 
 add /geo/a4 c3d::surfacePattern
-set kind "checker"
+set kind "litter"
 set width 2.4
 set depth 2.4
 set resolution 256

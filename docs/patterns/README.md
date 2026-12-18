@@ -1,6 +1,6 @@
 # Patterns: the catalogue
 
-Every texture `@constructive-3d/patterns` knows by name: 20 kinds. Each is a few expressions over a place on a
+Every texture `@constructive-3d/patterns` knows by name: 21 kinds. Each is a few expressions over a place on a
 surface, baked to images, and `surfacePattern` puts one on a mesh. A scene can change a kind's numbers and colours,
 or write a pattern of its own in the same words.
 
@@ -8,7 +8,7 @@ This page is written by the package from its own data (`patternsCatalog()`), so 
 `node packages/patterns/scripts/catalog.mts` writes it again, and `--render` makes the pictures. What a
 definition can hold is in the specification under [Patterns](../SPEC.md#patterns).
 
-- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`checker`](#checker)
+- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`litter`](#litter), [`checker`](#checker)
 - [Changing a kind](#changing-a-kind)
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`towering`](#towering), [`puffs`](#puffs), [`nimbus`](#nimbus)
@@ -89,7 +89,7 @@ Left to right:
 4. `rock`
 5. `bark`
 
-![gravel, cobbles, siding, earth, checker](../gallery/catalog/patterns/patterns-4.jpg)
+![gravel, cobbles, siding, earth, litter](../gallery/catalog/patterns/patterns-4.jpg)
 
 Left to right:
 
@@ -97,7 +97,13 @@ Left to right:
 2. `cobbles`
 3. `siding`
 4. `earth`
-5. `checker`
+5. `litter`
+
+![checker](../gallery/catalog/patterns/patterns-5.jpg)
+
+Left to right:
+
+1. `checker`
 
 ### `brick`
 
@@ -1438,6 +1444,115 @@ Colours: `soil` #2c241b, `loam` #4a3b2a, `brown` #6b4a26, `leaf` #a0763a, `ochre
 
 </details>
 
+### `litter`
+
+Fallen leaves lying thick, this year's over last year's: ochre and brown, curled and half rotted, with dark earth in the gaps.
+
+A tile is 1.6 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `cover` | 0.85 | 0 | 1 | How much of the ground has a leaf on it. |
+
+Colours: `soil` #3a2e22, `old` #5d4526, `brown` #7d5a2e, `leaf` #a87c3e, `ochre` #c9a45c.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 1.6,
+  "params": {
+    "cover": {
+      "default": 0.85,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "colors": {
+    "soil": "#3a2e22",
+    "old": "#5d4526",
+    "brown": "#7d5a2e",
+    "leaf": "#a87c3e",
+    "ochre": "#c9a45c"
+  },
+  "let": {
+    "s": "fbm(@u * 6, @v * 6, 4, 0.55, 1, 6)",
+    "ragged": "fbm(@u * 36, @v * 36, 3, 0.55, 13, 36)",
+    "d1": "worley(@u * 13, @v * 13, 4, 13)",
+    "id1": "cell(@u * 13, @v * 13, 4, 13)",
+    "d2": "worley(@u * 19, @v * 19, 9, 19)",
+    "id2": "cell(@u * 19, @v * 19, 9, 19)",
+    "r1": "0.3 + 0.2 * rand(@id1 * 13 + 2)",
+    "r2": "0.26 + 0.2 * rand(@id2 * 7 + 5)",
+    "under": "(1 - smoothstep(@r1 - 0.05, @r1 + 0.05, @d1 + (@ragged - 0.5) * 0.3)) * step(1 - @cover, rand(@id1 * 3 + 1))",
+    "over": "(1 - smoothstep(@r2 - 0.05, @r2 + 0.05, @d2 + (@ragged - 0.5) * 0.3)) * step(1 - @cover * 0.8, rand(@id2 * 5 + 4))",
+    "t1": "rand(@id1 * 57 + 1)",
+    "t2": "rand(@id2 * 31 + 8)"
+  },
+  "color": {
+    "mix": [
+      {
+        "mix": [
+          {
+            "ramp": "0.5 + @s * 0.6",
+            "stops": [
+              [
+                0,
+                "@soil"
+              ],
+              [
+                1,
+                "@old"
+              ]
+            ]
+          },
+          {
+            "ramp": "@t1 * 0.7 + @ragged * 0.25",
+            "stops": [
+              [
+                0,
+                "@old"
+              ],
+              [
+                0.5,
+                "@brown"
+              ],
+              [
+                1,
+                "@leaf"
+              ]
+            ]
+          }
+        ],
+        "by": "@under"
+      },
+      {
+        "ramp": "@t2 * 0.8 + @ragged * 0.3",
+        "stops": [
+          [
+            0,
+            "@brown"
+          ],
+          [
+            0.5,
+            "@leaf"
+          ],
+          [
+            1,
+            "@ochre"
+          ]
+        ]
+      }
+    ],
+    "by": "@over"
+  },
+  "height": "@under * 0.004 + @over * 0.007 + @s * 0.003",
+  "roughness": "0.93"
+}
+```
+
+</details>
+
 ### `checker`
 
 Squares of two colours: the plainest pattern there is, and the one to start a new pattern from.
@@ -1522,6 +1637,62 @@ An expression reads the place (`@u`, `@v` from 0 to 1 across a tile; `@x`, `@y` 
 Each noise also takes a seed and a period. For a tile that repeats with no seam, give the period: the number of
 units the tile holds, as in `fbm(@u * 8, @v * 8, 5, 0.5, 0, 8)`. The whole list, with every argument, is in the
 specification under [Expressions](../SPEC.md#3-expressions).
+
+## Ground that answers
+
+![A lawn with a path, a worn corner and fallen leaves](../gallery/catalog/patterns/ground.jpg)
+
+A lawn with a strip of gravel laid on it is two pictures side by side. On real ground each thing leaves its trace:
+a path is trodden to earth along its sides, in lengths; the grass beside it is yellowed and has the path's stones
+in it; where feet cut a corner the grass is worn through with no edge at all; under a tree there is shade, bare
+earth among the roots, and the tree's own leaves.
+
+`ground` is land that reads what is on it. Things say what they do to the ground as **marks**, carried with
+their geometry, and the ground works out from them what it is at every place: its cover, bare earth, a path's
+surface or fallen leaves, and how well the cover grows. Where two kinds meet they are chosen grain by grain, the
+higher grain of each showing first, so that no edge is a line.
+
+    add /geo/walk path
+    set points [[-3, 0, 30], [2, 0, -40]]
+    set width 2.4
+    add /geo/corner groundMark
+    set points [[-6.5, 0, 9]]
+    set radius 2.4
+    set soft 0.9
+    add /geo/fall groundMark
+    set field litter
+    set points [[5, 0, 8], [8, 0, 3]]
+    set radius 4.5
+    set strength 0.72
+    set soft 1
+    add /geo/land ground
+    set width 60
+    set depth 90
+    connect /geo/walk/geometry /geo/land/paths
+    connect /geo/corner/geometry /geo/land/marks
+    connect /geo/fall/geometry /geo/land/on
+
+| Node | What it is | Settings |
+| --- | --- | --- |
+| `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (gravel): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none. |
+| `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (gravel), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
+| `groundMark` | Any effect at a place, or along a line of places. | `field`: one of `shade`, `litter`, `roots`, `wear`, `surface`, `spill`; `points`, `radius` (1), `strength` (1), `soft` (0.6): how much of the radius it fades over. |
+
+| Field | Left by | What the ground makes of it |
+| --- | --- | --- |
+| `shade` | a tree, as far as its crown | Deeper green; in the deepest of it the grass gives out, in patches. |
+| `litter` | a tree, a little wider than its crown | Fallen leaves, thick in drifts and one here and there beyond them. |
+| `roots` | a tree, close about its trunk | Bare earth. |
+| `wear` | `groundMark` | Thin yellowed grass, worn through to earth toward the middle. |
+| `surface` | `path` | The path's surface, its side wandering. |
+| `spill` | `path`, a verge wider than its surface | Earth trodden in lengths, yellowed grass, stones out in the grass. |
+
+A tree of `@constructive-3d/plants` leaves its marks by itself, and they go with it through `copy`,
+`merge` and `transform`: connect the trees to the ground's `on` and each has its shade, its leaves and its
+bare roots where it stands. The ground and what stands on it are placed together: marks are in the ground's own
+space. Any node can leave marks: a geometry with `marks`, a list of `{ field, at: [x, z] | line: [[x, z], …],
+radius, strength, soft }`. The `mask` output is the image the ground worked out (red: earth, green: path, blue:
+leaves, alpha: how well the cover grows, a half being as it is).
 
 ## Clouds
 

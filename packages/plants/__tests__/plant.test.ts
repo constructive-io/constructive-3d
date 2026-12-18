@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { compileScene, evaluateFrame, groundMarks, type Result } from '@constructive-3d/core';
 
 import { plantKinds, plants } from '../dist/index.js';
 
@@ -466,4 +466,30 @@ test('the nodes are installed beside a host\'s own, and a host can add kinds', (
   const grown = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/p plant\nset kind reed' }, { contexts: mine })), 0));
   expect((grown.contexts.geo[0].outputs.leaves as unknown as Mesh).indices.length).toBeGreaterThan(0);
   expect(codes('add /geo/p plant\nset kind reed')).toEqual(['invalid-plant']);
+});
+
+test('a tree says what it does to the ground under it, and a low plant says nothing', () => {
+  type Left = { field: string; at: number[]; radius: number; strength?: number };
+  const marks = (kind: string): Left[] => ((node('/geo/p', 'add /geo/p plant\nset kind ' + kind).geometry as unknown as { marks?: Left[] }).marks ?? []);
+  const oak = marks('oak');
+  expect(oak.map(mark => mark.field)).toEqual(['shade', 'litter', 'roots']);
+  // Shade as far as the crown reaches, leaves a little wider, bare earth close about the trunk.
+  expect(oak[0].radius).toBeGreaterThan(2);
+  expect(oak[1].radius).toBeGreaterThan(oak[0].radius);
+  expect(oak[2].radius).toBeLessThan(oak[0].radius / 2);
+  expect(oak[2].at).toEqual([0, 0]);
+  expect(marks('lavender')).toEqual([]);
+  expect(marks('flower')).toEqual([]);
+  // Copies of a tree each bring its marks to where they stand, drawn as meshes or as instances of one.
+  for (const instances of ['off', 'on']) {
+    const copied = node('/geo/c', ['add /geo/p plant', 'set kind oak', 'add /geo/c copy', 'set points [[-8, 0, 31], [9, 0, 19]]', 'set instances ' + instances, 'connect /geo/p/geometry /geo/c/geometry'].join('\n')).geometry;
+    const left = groundMarks(copied);
+    expect(left.map(mark => mark.field)).toEqual(['shade', 'litter', 'roots', 'shade', 'litter', 'roots']);
+    // (Its roots are at its foot; its shade is about the middle of its crown, which is not quite over its foot.)
+    expect(left[2].at).toEqual([-8, 31]);
+    expect(left[0].at![0]).toBeCloseTo(-8 + oak[0].at[0], 6);
+    expect(left[0].at![1]).toBeCloseTo(31 + oak[0].at[1], 6);
+    expect(left[5].at).toEqual([9, 19]);
+    expect(left[3].radius).toBeCloseTo(oak[0].radius, 9);
+  }
 });
