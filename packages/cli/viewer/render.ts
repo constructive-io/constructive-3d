@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, waterFrame } from '@constructive-3d/threejs';
+import { Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, waterFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import type { RenderData } from '../src/render-data.js';
@@ -27,7 +27,7 @@ export function finishing(nishita: boolean, look: string | undefined) {
   const day = (): number => { const sun = Math.max(waterFrame.sunColor.value.x, waterFrame.sunColor.value.y, waterFrame.sunColor.value.z), t = Math.min(1, Math.max(0, (sun - 0.05) / 0.55)); return t * t * (3 - 2 * t); };
   // After dark the exposure opens less and aims lower, so dusk is dusk and night does not come out looking like day.
   const open = (): number => 1.15 + 0.55 * day(), key = (): number => 0.075 + 0.105 * day();
-  return [...(nishita ? [createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open, key })] : [])];
+  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open, key })] : [])];
 }
 
 export async function capturePngs(): Promise<void> {
