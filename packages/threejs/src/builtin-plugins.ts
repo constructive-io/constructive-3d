@@ -558,7 +558,7 @@ export function createLightShaftsPlugin(options: LightShaftsPluginOptions = {}):
 // Film look
 
 export interface FilmLookPluginOptions {
-  /** How much the picture's tones are spread about middle grey: 1 leaves them. Default 1.14. */
+  /** How much the picture's tones are spread about middle grey: 1 leaves them. Default 1.3. */
   readonly contrast?: number;
   /** How much dull colours are deepened; vivid ones are left nearly alone. Default 0.3. */
   readonly vibrance?: number;
@@ -644,7 +644,7 @@ void main() {
  * edges sharpened. It follows the grade of Fly for Fog by William Chen. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.14, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open, key } = options;
+  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open, key } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);

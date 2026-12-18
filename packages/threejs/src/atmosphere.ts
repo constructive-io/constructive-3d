@@ -291,6 +291,9 @@ const smooth = (a: number, b: number, x: number): number => { const t = Math.min
  * thick, and by `above`, the sky over it; and it goes the colour of the horizon with distance. So a sky that is
  * overcast lights the street under it grey. The numbers are those of the renderer's cloud, without its fine billows.
  */
+/** How bright a cloud is as a light on the scene, against how bright it is drawn. */
+const CLOUD_LIGHT = 0.4;
+
 export function cloudedPicture(picture: SkyPicture, sheets: readonly CloudSheet[], direction: Vec3, sun: Vec3, above: Vec3): Float32Array {
   const { width, height } = picture, data = Float32Array.from(picture.data);
   if (!sheets.length) return data;
@@ -319,7 +322,11 @@ export function cloudedPicture(picture: SkyPicture, sheets: readonly CloudSheet[
           }
           const tau = amount * 5, through = 1 / (1 + tau * 0.55), lit = through * (1 - 0.45 * amount) * (1 - low) + Math.exp(-amount * 2.3) * low;
           const clear = Math.exp(-far / 60000), cover = Math.min(1, (1 - Math.exp(-tau * 1.4)) * smooth(0.012, 0.06, up) + veil) * sheet.opacity;
-          const tint = (k: number): number => (sun[k] * 0.8 * (0.22 + 0.78 * lit) + above[k] * (0.7 + 0.5 * through)) * (0.15 + 0.85 * own[k]);
+          // On the screen a cloud is drawn as white as the eye expects it, which is brighter than it is beside the
+          // ground under the same sun. As a light on the scene it is what it is: a white thing in that sun sends
+          // back a third of what falls on it toward any one eye. Left as drawn, a fair sky would out-shine the sun,
+          // and nothing under it would cast a shadow worth the name.
+          const tint = (k: number): number => (sun[k] * 0.8 * (0.22 + 0.78 * lit) + above[k] * (0.7 + 0.5 * through)) * (0.15 + 0.85 * own[k]) * CLOUD_LIGHT;
           red += (data[haze] * (1 - clear) + tint(0) * clear) * cover;
           green += (data[haze + 1] * (1 - clear) + tint(1) * clear) * cover;
           blue += (data[haze + 2] * (1 - clear) + tint(2) * clear) * cover;
