@@ -172,6 +172,11 @@ describe('use LIBRARY', () => {
     expect(added(value(compile(use + 'use acme::lamp::1 from @acme/kit\nadd /geo/l lamp::2', options)))[0].version).toBe(2);
     expect(added(value(compile(use + 'use acme::lamp from @acme/kit\nadd /geo/l lamp', options)))[0].version).toBe(2);
     expect(refused(use + 'use acme::lamp::1 from @acme/kit\nuse acme::lamp::2 from @acme/kit', options)).toContain('[duplicate-use]');
+    // An alias that names its own library takes nothing from a pin to another.
+    const fork = operatorLibrary('@fork/kit', '0.1.0', adds('geo', node('acme::lamp::2', 'fork'), node('acme::lamp::3', 'fork')));
+    const two = { libraries: [later, fork] }, uses = use + 'use @fork/kit\nuse acme::lamp::1 from @acme/kit\n';
+    expect(added(value(compile(uses + 'use acme::lamp from @fork/kit as bulb\nadd /geo/l bulb', two)))[0].version).toBe(3);
+    expect(added(value(compile(uses + 'use acme::lamp as bulb\nadd /geo/l bulb', two)))[0].version).toBe(1);
   });
 
   test('a saved scene lists its libraries in the order they were installed', () => {

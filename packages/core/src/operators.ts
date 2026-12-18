@@ -152,7 +152,7 @@ export class OperatorIndex {
       fail('ambiguous-type', 'Ambiguous node type in /' + context + ': ' + name + ' is ' + owners.join(' or ') +
         '; write one of them, or bind the name with use ' + owners[0] + ' as ' + name, source);
     }
-    const pin = bindings?.pins.get(owners[0]);
+    const held = bindings?.pins.get(owners[0]), pin = alias?.library && alias.library !== held?.library ? undefined : held;
     const library = alias?.library ?? pin?.library;
     const offered = library === undefined ? named : named.filter(held => held.library?.name === library);
     if (!offered.length) return this.one(named, library, source);
