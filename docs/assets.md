@@ -141,7 +141,9 @@ lawns and hedges that are never one green, leaves that move in the wind and glow
 glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
 a clear coat. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
 runs across the join, and a sharp edge of a car is turned over a radius, so it catches the light as the edge of a
-pressed panel does. What is round on a car, its wheels, is built with twice the sides. Otherwise none of it is an
+pressed panel does. What is round on a car, its wheels, is built with twice the sides. A tree (`plant` kinds `tree`,
+`oak`, `citrus`) comes into full leaf: at each shoot, sprays of small leaves drawn by the code as one image each, in
+place of a few large leaves built one by one, for fewer triangles than before. Otherwise none of it is an
 image and none of it adds geometry. All of it fades out as the thing gets small on
 the screen, so it is a level of detail: a far house at `fine` costs what a plain one does.
 

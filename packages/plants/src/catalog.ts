@@ -81,7 +81,7 @@ type PartSpec = { about: string; defaults: Readonly<Record<string, number>>; col
 const partSpecs: Readonly<Record<string, PartSpec>> = {
   'c3d::leaf': {
     about: 'One leaf: a blade of a given shape along a midrib, arched, folded and twisted, with lobes, teeth, a wavy edge, veins and holes. As a mesh the blade is built; as an image it is a short strip with the leaf drawn on it.',
-    defaults: leafDefaults, colors: ['color', 'tipColor', 'ribColor', 'edgeColor', 'veinColor'], choices: { shape: leafShapes, venation: venations, detail: ['mesh', 'image'] },
+    defaults: leafDefaults, colors: ['color', 'tipColor', 'ribColor', 'edgeColor', 'veinColor', 'twigColor'], choices: { shape: leafShapes, venation: venations, detail: ['mesh', 'image'] },
     view: { from: [0, 1, 0.45], rest: true },
     shown: [
       ...leafShapes.map((shape): [string, Values] => [shape, { shape, width: shape === 'needle' || shape === 'strap' || shape === 'sword' ? 0.14 : 0.5, arch: 8, color: leaf, tipColor: tip }]),

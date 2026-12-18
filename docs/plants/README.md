@@ -472,11 +472,11 @@ One leaf: a blade of a given shape along a midrib, arched, folded and twisted, w
 
 | Numbers | |
 | --- | --- |
-| As it comes | `length` 1, `width` 0.25, `arch` 30, `fold` 0.2, `twist` 0, `segments` 5, `stalk` 0, `shade` 1, `lobes` 0, `lobeDepth` 0.5, `wave` 0, `veins` 0, `teeth` 0, `toothDepth` 0.15, `holes` 0, `resolution` 128, `baseTaper` 0.6, `tipTaper` 1 |
+| As it comes | `length` 1, `width` 0.25, `arch` 30, `fold` 0.2, `twist` 0, `segments` 5, `stalk` 0, `shade` 1, `lobes` 0, `lobeDepth` 0.5, `wave` 0, `veins` 0, `teeth` 0, `toothDepth` 0.15, `holes` 0, `resolution` 128, `baseTaper` 0.6, `tipTaper` 1, `spray` 0, `sprayLength` 2.2 |
 | `shape` | `strap`, `sword`, `lance`, `ovate`, `heart`, `round`, `needle`, `spoon` |
 | `venation` | `pinnate`, `palmate`, `parallel`, `open`, `none` |
 | `detail` | `mesh`, `image` |
-| Colours | `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` |
+| Colours | `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor`, `twigColor` |
 
 ### `c3d::flower`
 
