@@ -21,16 +21,21 @@ export const patternKinds: PatternKinds = {
     height: '@face * 0.006 + @grain * 0.0008', roughness: '0.92 - 0.08 * @face',
   },
   stone: {
-    about: 'Flagstones: irregular stones of several greys fitted together, with a dark joint between them.',
+    about: 'Flagstones: irregular stones of several greys fitted together, large and small, with a dark joint between them, and weathered lighter in some places than in others.',
     size: 2,
-    params: { stones: { default: 5, min: 1, max: 30 }, joint: { default: 0.06, min: 0, max: 0.3 } },
-    notes: { stones: 'How many stones a tile holds each way.', joint: 'The width of a joint, as a share of a stone.' },
+    params: { stones: { default: 5, min: 1, max: 30 }, joint: { default: 0.06, min: 0, max: 0.3 }, vary: { default: 0.75, min: 0, max: 1.5 } },
+    notes: { stones: 'How many stones a tile holds each way.', joint: 'The width of a joint, as a share of a stone.', vary: 'How much the stones differ in size: at 0 they are all much alike.' },
     colors: { dark: '#6b665e', stone: '#8f8a80', light: '#aaa598', joint: '#4a463f' },
     let: {
-      n: 'max(1, round(@stones))', edge: 'worley2(@u * @n, @v * @n, 0, @n)', face: 'smoothstep(@joint * 0.5, @joint, @edge)',
-      id: 'cell(@u * @n, @v * @n, 0, @n)', grain: 'fbm(@u * 24, @v * 24, 4, 0.55, 5, 24)',
+      n: 'max(1, round(@stones))',
+      // The ground the stones are scattered on is pulled about, so that they crowd in one place and spread in another.
+      px: '@u * @n + fbm(@u * 2, @v * 2, 2, 0.5, 11, 2) * @vary', py: '@v * @n + fbm(@u * 2, @v * 2, 2, 0.5, 12, 2) * @vary',
+      edge: 'worley2(@px, @py, 0, @n)', face: 'smoothstep(@joint * 0.5, @joint, @edge)',
+      id: 'cell(@px, @py, 0, @n)', grain: 'fbm(@u * 24, @v * 24, 4, 0.55, 5, 24)',
+      // Weather: wide patches a little lighter or darker, which only an image of several tiles has room for.
+      weather: 'fbm(@u, @v, 3, 0.5, 9, 1)',
     },
-    color: { mix: ['@joint', { ramp: '@id + @grain * 0.25', stops: [[0, '@dark'], [0.5, '@stone'], [1, '@light']] }], by: '@face' },
+    color: { mix: ['@joint', { ramp: '0.5 + (@id - 0.5) * 0.75 + @grain * 0.25 + @weather * 0.45', stops: [[0, '@dark'], [0.5, '@stone'], [1, '@light']] }], by: '@face' },
     height: '@face * 0.012 + @grain * 0.002', roughness: '0.9 - 0.15 * @face',
   },
   concrete: {
