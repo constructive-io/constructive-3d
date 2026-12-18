@@ -22,7 +22,7 @@ import { isReliefGrid, reliefAt, type ReliefGrid } from './relief.js';
  * the earth is heaped a little about a tree's foot. What the ground worked out is handed on as `land` (its fields
  * as the image, and its heights), for whatever grows or lies on it to read: grass, stones, fallen leaves.
  */
-export const groundDefaults = { kind: 'grass', width: 40, depth: 40, seed: 0, resolution: 128, bare: 'earth', litter: 'litter', path: 'gravel', response: 1, cell: 0.5, sink: 0.04 } as const;
+export const groundDefaults = { kind: 'grass', width: 40, depth: 40, seed: 0, resolution: 128, bare: 'earth', litter: 'litter', path: 'granite', response: 1, cell: 0.5, sink: 0.04 } as const;
 
 /** What a ground hands on to whatever grows or lies on it: where it is, what it is at every place, and how high. */
 export interface Land {

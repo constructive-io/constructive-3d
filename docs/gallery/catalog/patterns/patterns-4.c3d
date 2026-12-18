@@ -8,7 +8,7 @@ world sun on
 view transform agx
 display none
 
-# patterns-4, from left to right: gravel; cobbles; siding; earth; litter.
+# patterns-4, from left to right: gravel; granite; cobbles; siding; earth.
 
 s Cam0
 position 6.6 6.313 3.242
@@ -37,7 +37,7 @@ roughness 0.85
 connect /geo/a0/geometry /obj/a0/geometry
 
 add /geo/a1 c3d::surfacePattern
-set kind "cobbles"
+set kind "granite"
 set width 2.4
 set depth 2.4
 set resolution 256
@@ -48,7 +48,7 @@ roughness 0.85
 connect /geo/a1/geometry /obj/a1/geometry
 
 add /geo/a2 c3d::surfacePattern
-set kind "siding"
+set kind "cobbles"
 set width 2.4
 set depth 2.4
 set resolution 256
@@ -59,7 +59,7 @@ roughness 0.85
 connect /geo/a2/geometry /obj/a2/geometry
 
 add /geo/a3 c3d::surfacePattern
-set kind "earth"
+set kind "siding"
 set width 2.4
 set depth 2.4
 set resolution 256
@@ -70,7 +70,7 @@ roughness 0.85
 connect /geo/a3/geometry /obj/a3/geometry
 
 add /geo/a4 c3d::surfacePattern
-set kind "litter"
+set kind "earth"
 set width 2.4
 set depth 2.4
 set resolution 256

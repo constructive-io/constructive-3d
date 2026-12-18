@@ -28,7 +28,7 @@ export interface StrewKind {
 export const strewKinds: Readonly<Record<string, StrewKind>> = {
   stones: {
     about: 'Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass.',
-    shape: 'stone', density: 30, size: 0.034, colors: ['#8d8a84', '#a39f97', '#77736c', '#b3aea3', '#6a6661', '#978f80'],
+    shape: 'stone', density: 30, size: 0.03, colors: ['#b0a48e', '#c2b69f', '#9a8e7a', '#d1c9b8', '#8d8474', '#a98a66'],
   },
   leaves: {
     about: 'Fallen leaves, curled and lying every way: thick where they have drifted and one by one beyond.',
@@ -143,7 +143,9 @@ function laid(x: number, y: number, z: number, turn: number, tip: number, size: 
 
 /** How thick a kind lies on a place of the land, from 0 to 1. */
 function lies(shape: StrewKind['shape'], here: ReturnType<typeof landAt>, luck: number): number {
-  if (shape === 'stone') return here.path >= 0.5 ? 0.3 : smooth(0.04, 0.5, here.path) * (0.4 + 0.6 * luck);
+  // A path is walked down its middle, and what is loose on it is kicked to its sides: few stones in the middle,
+  // most along the edge, and beside it wherever it has spilled.
+  if (shape === 'stone') return here.path >= 0.5 ? 0.1 + 0.5 * (1 - smooth(0.6, 0.97, here.path)) : smooth(0.04, 0.5, here.path) * (0.4 + 0.6 * luck);
   if (shape === 'twig') return here.path >= 0.5 ? 0 : smooth(0.2, 0.7, here.leaves);
   // Leaves: fewer on a path, which is swept and walked.
   return smooth(0.03, 0.62, here.leaves) * (here.path >= 0.5 ? 0.35 : 1);

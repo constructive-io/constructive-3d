@@ -227,6 +227,34 @@ export const patternKinds: PatternKinds = {
     color: { mix: [{ ramp: '@id * 0.75 + 0.15 - smoothstep(0.25, 0.55, @d) * 0.6', stops: [[0, '@gap'], [0.5, '@stone'], [1, '@light']] }, '@warm'], by: 'step(0.7, rand(@id * 91 + 3)) * 0.5 * @top' },
     height: '@top * 0.012', roughness: '0.9',
   },
+  granite: {
+    about: 'A path of decomposed granite, rolled: fine tan grit packed firm, with the coarser pieces of the same rock lying in it and on it, a few as big as a thumbnail.',
+    size: 1.2,
+    params: { loose: { default: 0.5, min: 0, max: 1 }, pieces: { default: 1, min: 0, max: 3 } },
+    notes: { loose: 'How much loose grit lies on the packed surface: 0 is swept and rolled hard, 1 freshly laid.', pieces: 'How many of the coarser pieces show, as a share of what is usual.' },
+    colors: { damp: '#9c8560', fines: '#c4aa80', pale: '#dcc8a0', stone: '#cfc3ad', quartz: '#e8e2d4', rust: '#b07c52' },
+    let: {
+      // A rolled path is mostly its fines, and the fines are not one colour: darker where it has held the wet, in
+      // stretches a stride long, paler where it has dried to dust, and speckled at the size of its own grit.
+      drift: 'fbm(@u * 2, @v * 2, 4, 0.5, 0, 2)', patch: 'fbm(@u * 7, @v * 7, 3, 0.5, 5, 7)',
+      speck: 'noise2(@u * 128, @v * 128, 1, 128)', fine: 'noise2(@u * 53, @v * 53, 2, 53)',
+      // Loose grit is not spread evenly on it: feet and rain gather it into patches.
+      lying: '@loose * smoothstep(-0.2, 0.2, @patch + @drift * 0.4)',
+      // The coarser pieces, of two sizes: many about a centimetre, more of them where the loose grit lies, and a few
+      // two or three across. Most cells of each grid hold none.
+      dm: 'worley(@u * 64, @v * 64, 3, 64)', im: 'cell(@u * 64, @v * 64, 3, 64)', rm: '0.18 + 0.2 * rand(@im * 13 + 2)',
+      m: '(1 - smoothstep(@rm - 0.07, @rm + 0.03, @dm)) * step(1 - 0.42 * @pieces * (0.35 + 1.3 * @lying), @im)',
+      dl: 'worley(@u * 22, @v * 22, 7, 22)', il: 'cell(@u * 22, @v * 22, 7, 22)', rl: '0.15 + 0.13 * rand(@il * 29 + 5)',
+      l: '(1 - smoothstep(@rl - 0.05, @rl + 0.02, @dl)) * step(1 - 0.12 * @pieces, @il)',
+      piece: 'max(@m, @l)', big: 'step(0.01, @l)', tone: 'rand(@im * 57 + 1) * (1 - @big) + rand(@il * 57 + 1) * @big',
+    },
+    // A piece is the rock the fines came from, and dusted with them: paler and greyer than the path, never dark.
+    color: { mix: [
+      { ramp: '0.47 + @drift * 0.55 + @speck * 0.09 + @fine * 0.07 + @lying * 0.16', stops: [[0, '@damp'], [0.5, '@fines'], [1, '@pale']] },
+      { ramp: '@tone + @speck * 0.04', stops: [[0, '@rust'], [0.12, '@rust'], [0.2, '@stone'], [0.8, '@stone'], [0.9, '@quartz'], [1, '@quartz']] },
+    ], by: '@piece * 0.72' },
+    height: '@drift * 0.004 + @speck * 0.0004 + @lying * (0.5 + 0.5 * @fine) * 0.0012 + @m * 0.003 + @l * 0.007', roughness: '0.96 - 0.1 * @piece',
+  },
   cobbles: {
     about: 'Setts: small squared stones laid in rows, rounded on top and worn smooth there, with sand in the joints.',
     size: 2.4,
