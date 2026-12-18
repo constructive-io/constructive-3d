@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/core",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "description": "A shared scene model for Constructive3D.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/core",

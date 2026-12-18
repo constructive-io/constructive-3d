@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/react",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "React components for Constructive3D scenes.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/react",
