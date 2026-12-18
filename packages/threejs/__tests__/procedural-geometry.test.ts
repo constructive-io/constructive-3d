@@ -652,3 +652,19 @@ test('a fine part that is paint or soft is drawn rounded: shallow joins share a 
   expect(shown(part({ detail: 'fine' })).getAttribute('c3dRound')).toBeUndefined();
   adapter.dispose();
 });
+
+test('the sun\'s shadow covers what casts one: a sea or a sheet of cloud is not counted in', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const flat = (half: number, more: Record<string, unknown>) => ({ primitive: 'mesh', positions: [-half, 0, -half, half, 0, -half, 0, 1, half], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], ...more });
+  const merged = { kind: 'merge', geometries: [flat(2, {}), flat(60000, { water: true, chop: 0.5, foam: 0 })] };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
+  const wide = (box: { min: { x: number }; max: { x: number } }) => box.max.x - box.min.x;
+  expect(wide(adapter.bounds())).toBeGreaterThan(100000);
+  expect(wide(adapter.shadowBounds())).toBeLessThan(10);
+  // Where nothing casts a shadow, it is everything.
+  const sea = { kind: 'merge', geometries: [flat(60000, { water: true, chop: 0.5, foam: 0 })] };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: sea as unknown as ContextValue } : object) });
+  expect(wide(adapter.shadowBounds())).toBeGreaterThan(100000);
+  adapter.dispose();
+});
