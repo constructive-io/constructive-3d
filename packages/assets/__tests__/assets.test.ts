@@ -188,6 +188,14 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
   expect(leafy.indices.length).toBeLessThan(bare.indices.length / 3);
   // Three sprays of eight triangles at every shoot.
   expect(leafy.indices.length % (3 * 8 * 3)).toBe(0);
+  // And its bark is drawn, finely, with how it stands; told how to be made, a plant is made that way.
+  const wood = (lines: string[]) => {
+    const built = made(['add /geo/tree plant', 'set kind tree', ...lines, 'add geo', 'name tree', 'connect /geo/tree/stems /obj/tree/geometry']);
+    return built.objects.find(object => object.path === '/obj/tree')!.proceduralGeometry as unknown as { image?: { width: number }; normalImage?: { width: number } };
+  };
+  expect(wood([]).image).toBeUndefined();
+  expect([wood(['set realism fine']).image!.width, wood(['set realism fine']).normalImage!.width]).toEqual([512, 512]);
+  expect(wood(['set realism fine', 'set detail mesh']).image).toBeUndefined();
 
   const wrong = compileScene({ path: '/s/s.c3d', text: 'add /geo/car car\nset realism shiny\nadd geo\nconnect /geo/car/geometry /obj/geo1/geometry' }, { contexts: assets() });
   const failed = 'diagnostics' in wrong ? wrong : evaluateFrame(wrong.value, 0);

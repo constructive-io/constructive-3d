@@ -18,7 +18,7 @@ import { libraryRelease } from './library.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/plants';
-export { barkImage, type BarkLook, type BarkPattern, barkPatterns } from './bark-image.js';
+export { barkImage, type BarkLook, type BarkPattern, barkPatterns, type BarkSurface, barkSurface } from './bark-image.js';
 export { type CatalogPlant, type CatalogPlanting, type CatalogPlantPart, type PlantCatalog, plantCatalogMarkdown, type PlantPicture, type PlantShown } from './catalog.js';
 export { type CrownOptions, type CrownShape, crownShapes, growCrown } from './crown.js';
 export {
@@ -57,12 +57,13 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
   const nodes: ExtensionNodeType[] = [
     {
       type: 'c3d::branchTube', inputs: ports('object', 'paths'), outputs: ports('object', 'geometry'),
-      props: [{ name: 'paths', type: 'object' }, ...numeric({ radius: 1, sides: 6, bark: 0, ridges: 0, seed: 0 }),
+      props: [{ name: 'paths', type: 'object' }, ...numeric({ radius: 1, sides: 6, bark: 0, ridges: 0, seed: 0, span: 0, damp: 0, resolution: 128 }),
         { name: 'detail', type: 'string', default: 'mesh' }, { name: 'pattern', type: 'string', default: 'furrowed' },
         { name: 'color', type: 'string' }, { name: 'barkColor', type: 'string' }],
       evaluate: ({ path, props, inputs }) => ({ geometry: freeze({ ...tubeMesh(inputs.paths ?? props.paths, {
         radius: props.radius as number, sides: props.sides as number, bark: props.bark as number, ridges: props.ridges as number,
         seed: props.seed as number, detail: props.detail as string, pattern: props.pattern as BarkPattern,
+        span: props.span as number, damp: props.damp as number, resolution: props.resolution as number,
         ...tubeColors(props, path),
       }, path) }) }),
     },

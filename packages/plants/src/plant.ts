@@ -3,7 +3,7 @@ import {
   isRecord, lsystem, type Orient, placement, seededRandom, type Vec3, vector,
 } from '@constructive-3d/core';
 
-import { barkImage, type BarkPattern, barkPatterns } from './bark-image.js';
+import { type BarkPattern, barkPatterns, barkSurface } from './bark-image.js';
 import { type CrownShape, crownShapes, growCrown } from './crown.js';
 import { type LeafImage, leafImage, sprayImage, type Venation, venations } from './leaf-image.js';
 import { plantKinds } from './plant-kinds.js';
@@ -20,6 +20,8 @@ export type PlantMesh = {
   primitive: 'mesh'; positions: number[]; indices: number[]; normals?: number[]; colors?: number[]; uvs?: number[];
   /** An image the mesh is drawn with: its colours, and where it is see-through. Both faces are then drawn. */
   image?: LeafImage;
+  /** With an image: how the surface stands, as slopes, for the light to fall on. */
+  normalImage?: LeafImage;
 };
 
 /** A number, or a string of arithmetic over the names. */
@@ -395,6 +397,19 @@ export interface TubeOptions {
    * and how far it stands out, from 0 to 1. With none the flare is the same all the way round.
    */
   readonly buttresses?: readonly { readonly angle: number; readonly weight: number }[];
+  /**
+   * For bark drawn as an image: how much bark one image is across, in the units the stems are measured in. A stem
+   * that is more than that round carries the image twice round, or three times, so that a ridge of bark is as wide
+   * on the trunk as on a bough. Left out or 0, every stem carries the image once round, whatever its width.
+   */
+  readonly span?: number;
+  /** For bark drawn as an image: its pixels across (128). */
+  readonly resolution?: number;
+  /**
+   * How high the wet of the ground stands in the wood: below it a stem is darker, and greener on one side, most at
+   * the ground and fading over this height. Left out or 0, none.
+   */
+  readonly damp?: number;
 }
 
 /** A fixed number from -1 to 1 for three whole numbers, so bark is the same every time. */
@@ -416,7 +431,7 @@ export function tubeColors(props: Readonly<Record<string, unknown>>, node: strin
 }
 
 export function tubeMesh(paths: unknown, options: TubeOptions, node: string): PlantMesh {
-  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [] } = options;
+  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [], span = 0, damp = 0, resolution = 128 } = options;
   // A buttress is as wide as there is room for between it and the next.
   const narrow = math.max(2, buttresses.length * buttresses.length * 0.55);
   // Drawn as an image, bark costs no triangles: the stem stays a plain tube and the image carries the cracks.
@@ -428,6 +443,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   if (!Number.isInteger(sides) || sides < 3 || sides > 64) return invalid('sides must be a whole number from 3 to 64');
   if (!((options.bark ?? 0) >= 0 && (options.bark ?? 0) <= 1) || !(ridges >= 0) || !(flare >= 0)) return invalid('bark is from 0 to 1; ridges and flare cannot be negative');
   if (detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
+  if (!(span >= 0) || !(damp >= 0) || !Number.isInteger(resolution) || resolution < 16 || resolution > 512) return invalid('span and damp cannot be negative; resolution is a whole number from 16 to 512');
   if (!barkPatterns.includes(pattern)) return invalid('pattern must be one of ' + barkPatterns.join(', '));
   const tall = 2;
   const barkColor = options.barkColor ?? (color && scaled(color, 0.55) as Rgb);
@@ -442,6 +458,8 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
     for (const r of curve.radii ?? [1]) widest = math.max(widest, r);
     const sides = widest < thickest * 0.2 ? math.max(3, math.ceil(full / 2)) : full;
     const stride = sides + 1;
+    // How many times round this stem the image of its bark goes.
+    const round = drawn && span > 0 ? math.max(1, math.round(2 * math.PI * widest * radius / span)) : 1;
     // Points that sit on top of the one before add nothing and have no direction.
     const centers: Vec3[] = [], sizes: number[] = [];
     curve.vertices.forEach((p, i) => {
@@ -505,9 +523,14 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
         if (shaped) shape.push(center[0] + out[0] * sizes[k] * (1 + wider), center[1] + out[1] * sizes[k] * (1 + wider), center[2] + out[2] * sizes[k] * (1 + wider));
         positions.push(center[0] + out[0] * r, center[1] + out[1] * r, center[2] + out[2] * r);
         normals.push(out[0], out[1], out[2]);
-        uvs.push(j / sides, drawn ? wound : travelled);
+        uvs.push(j / sides * round, drawn ? wound * round : travelled);
         if (tone) {
-          const shade = bark && thick && barkColor ? mix(tone, barkColor, math.max(0, math.min(1, furrow * 0.85 + rough * 0.15))) : tone;
+          let shade = bark && thick && barkColor ? mix(tone, barkColor, math.max(0, math.min(1, furrow * 0.85 + rough * 0.15))) : tone;
+          if (damp > 0 && thick) {
+            // Near the ground wood is darker with the wet, and on the side the wet lingers something green grows on it.
+            const wet = math.exp(-math.max(0, center[1] + out[1] * r) / damp), green = wet * math.max(0, math.cos(math.atan2(out[2], out[0]) - 2.2)) ** 2;
+            shade = mix(scaled(shade, 1 - 0.34 * wet) as Rgb, [shade[0] * 0.62, shade[1] * 0.78, shade[2] * 0.42], 0.6 * green);
+          }
           colors.push(shade[0], shade[1], shade[2]);
         }
       }
@@ -551,11 +574,11 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   if (!drawn) return { primitive: 'mesh', positions, indices, normals, uvs, ...(color && { colors }) };
   // The cracks are the bark colour over the stem's own, as a share of it.
   const base = options.color ?? [1, 1, 1], dark = options.barkColor ?? scaled(base, 0.55) as Rgb;
-  const image = barkImage({
-    pattern, ridges: ridges || 7, depth: options.bark!, seed: options.seed ?? 0, resolution: 128,
+  const { image, normalImage } = barkSurface({
+    pattern, ridges: ridges || 7, depth: options.bark!, seed: options.seed ?? 0, resolution,
     furrow: [0, 1, 2].map(c => math.min(1, dark[c] / math.max(base[c], 1e-6))) as [number, number, number],
   });
-  return { primitive: 'mesh', positions, indices, normals, uvs, colors, image };
+  return { primitive: 'mesh', positions, indices, normals, uvs, colors, image, normalImage };
 }
 
 // ---- Stamping: one node type made afresh at every point, each point free to set some of its parameters. ----
@@ -989,15 +1012,17 @@ export function evaluatePlant(
       const within = girth * (1 + flare * (0.3 + 1.7 * one.weight)) * 0.55;
       for (let k = 0; k <= pieces; k++) {
         const s = k / pieces, about = one.angle + veer * s * s + 0.2 * math.sin(s * 5 + wave) * s, out = within + length * s;
-        const r = math.max(girth * (0.34 * one.weight * (1 - s) ** 1.2 + 0.035), least);
-        // It leaves the trunk well out of the ground and has gone under it by its end.
-        vertices.push([foot[0] + math.cos(about) * out, foot[1] + r * (0.55 - 1.7 * s ** 1.4), foot[2] + math.sin(about) * out]);
+        const r = math.max(girth * (0.5 * one.weight * (1 - s) ** 1.6 + 0.03), least);
+        // It is a ridge in the ground more than a thing lying on it: half out where it leaves the trunk, and under
+        // by its end.
+        vertices.push([foot[0] + math.cos(about) * out, foot[1] + r * (0.25 - 2.6 * s ** 1.2), foot[2] + math.sin(about) * out]);
         radii.push(r);
       }
       roots.push({ primitive: 'curve', vertices, radii });
     }
   }
 
+  const barked = numberOf(stems.bark ?? 0, names, 'stems.bark', invalid);
   // Stems: one tube round every line of the skeleton.
   const stemMesh = tubeMesh(roots.length ? [...polylines, ...roots] : polylines, {
     ...(buttresses.length && { buttresses }),
@@ -1006,11 +1031,14 @@ export function evaluatePlant(
     color: rgb(stems.color ?? '#6f5a3c', 'stems.color', invalid),
     thinColor: rgb(stems.thinColor ?? stems.color ?? '#6f5a3c', 'stems.thinColor', invalid),
     thin: numberOf(stems.thin ?? 0, names, 'stems.thin', invalid),
-    bark: numberOf(stems.bark ?? 0, names, 'stems.bark', invalid),
+    bark: barked,
     ridges: math.round(numberOf(stems.ridges ?? 0, names, 'stems.ridges', invalid)),
     flare,
     ...(stems.barkColor !== undefined && { barkColor: rgb(stems.barkColor, 'stems.barkColor', invalid) }),
-    detail: (stems.detail ?? detail ?? 'mesh') as string, seed: typeof seed === 'number' ? seed : 0,
+    // Seen close (`realism fine`), bark is drawn: an image can hold cracks finer than any tube has sides for.
+    detail: (stems.detail ?? detail ?? (props.realism === 'fine' && barked > 0 ? 'image' : 'mesh')) as string, seed: typeof seed === 'number' ? seed : 0,
+    span: numberOf(stems.span ?? 0, names, 'stems.span', invalid), damp: numberOf(stems.damp ?? 0, names, 'stems.damp', invalid),
+    ...(props.realism === 'fine' && { resolution: 512 }),
     ...(stems.pattern !== undefined && { pattern: stems.pattern as BarkPattern }),
   }, path + '/stems');
 
