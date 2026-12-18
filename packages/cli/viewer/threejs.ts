@@ -1,14 +1,14 @@
 import { hostLibraries } from '@constructive-3d/assets';
 import { fromStorageGraph, type StorageGraph } from '@constructive-3d/core';
 import {
-  mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, type Constructive3DViewerState, createBloomPlugin,
+  mountConstructive3DOverlay, Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, type Constructive3DViewerState,
 } from '@constructive-3d/threejs';
 import { ElevationSources } from '@constructive-3d/tiles';
 import { TileBuilders } from '@constructive-3d/tiles/builders.js';
 import { attachTileBuilders } from '@constructive-3d/tiles/three.js';
 import { Color, WebGLRenderer } from 'three';
 
-import { capturePngs, skyBloom } from './render';
+import { capturePngs, finishing } from './render';
 import { addStyle, formatDiagnostics, onSceneChange, showDiagnostics } from './shared';
 
 type View = { camera?: string; backgroundColor?: [number, number, number] };
@@ -64,7 +64,7 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const help = (payload.controls === false ? [] : ['drag orbits', 'shift-drag pans', 'scroll zooms', 'right-drag + WASD flies', ': commands', '? keys'])
     .concat('space plays/pauses', '←/→ steps').join(' · ');
-  const glow = result.value.world?.environment?.kind === 'nishita' ? [createBloomPlugin(skyBloom)] : [];
+  const glow = finishing(result.value.world?.environment?.kind === 'nishita', result.value.view?.look);
   const player = new Constructive3DPlayer(result.value, {
     renderer, loop: true, camera: payload.view?.camera, plugins: glow,
     onFrame: ({ frame }) => {

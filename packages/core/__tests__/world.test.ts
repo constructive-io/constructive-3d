@@ -135,6 +135,16 @@ test('sky lighting is opt-in and survives storage independently of the display t
   expect(legacy.displayTransform).toBeUndefined();
 });
 
+test('view look film asks for the picture to be graded; none takes it back', () => {
+  const scene = value(compile('view look film'));
+  expect(scene.view?.look).toBe('film');
+  expect(value(evaluateFrame(scene, 0)).displayLook).toBe('film');
+  expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0)).displayLook).toBe('film');
+  const plain = value(compile('view look film', 'view look none'));
+  expect(plain.view).toBeUndefined();
+  expect(value(evaluateFrame(plain, 0)).displayLook).toBeUndefined();
+});
+
 test('display transform does not create a world', () => {
   const frame = value(evaluateFrame(value(compile('view transform standard')), 0));
   expect(frame.displayTransform).toBe('standard');
@@ -158,6 +168,8 @@ test.each([
   [['world sky maybe'], 'invalid-operands'],
   [['world sky lighting maybe'], 'invalid-operands'],
   [['view transform filmic'], 'invalid-operands'],
+  [['view look punchy'], 'invalid-operands'],
+  [['view look'], 'invalid-operands'],
   [[...sf, 'add cube', 'latlon 37.78 -122.41', 'world origin 37 -122'], 'world-origin-moved'],
   [['add camera', 'texture builtin:brick'], 'invalid-subject'],
   [['add cube', 'texture repeat 0 1'], 'invalid-operands'],
