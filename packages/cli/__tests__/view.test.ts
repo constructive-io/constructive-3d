@@ -443,10 +443,10 @@ test('refuses other hostnames and survives malformed requests', async () => {
 
 test('reports scene diagnostics instead of serving', () => {
   const path = join(directory, 'broken.c3d');
-  writeFileSync(path, 'c3d 2\nfrobnicate\n');
+  writeFileSync(path, 'frobnicate\n');
   const result = spawnSync(process.execPath, [cli, 'view', path, '--no-open'], { encoding: 'utf8', timeout: 10_000 });
   expect(result).toMatchObject({ status: 1, stdout: '' });
-  expect(result.stderr).toContain('broken.c3d:2:');
+  expect(result.stderr).toContain('broken.c3d:1:');
 });
 
 test.each([

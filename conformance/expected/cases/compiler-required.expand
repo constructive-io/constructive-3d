@@ -1,0 +1,27 @@
+compiler-required.c3d:2	name	hero
+compiler-required.c3d:3	add	cube
+compiler-required.c3d:4	name	box
+parts/compiler-required.c3d:1	add	cube
+compiler-required.c3d:14	add	sphere
+compiler-required.c3d:15	name	torch(1)
+compiler-required.c3d:16	diffuse	1	0	0	1
+compiler-required.c3d:21	path	box	box	0	0	0	-1	+2
+--- stderr
+compiler-required.c3d:1: add null requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:5: expr (an expression) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:6: parent requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:7: expr (an expression) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:8: '/ch/ramp' (a node path) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:9: '/obj/box' (a node path) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:10: load channel features.json (a JSON channel) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:11: ch() (a channel read) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:12: $FPS (an expression variable) requires the scene compiler (@constructive-3d/core)
+parts/compiler-required.c3d:2: parent requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:17: path (a non-integer frequency or position expression) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:18: path (a non-integer frequency or position expression) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:19: path (a non-integer shift) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:20: path (a non-integer frequency or position expression) requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:22: add gable requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:23: add hip requires the scene compiler (@constructive-3d/core)
+compiler-required.c3d:24: add baywindow requires the scene compiler (@constructive-3d/core)
+--- exit 2

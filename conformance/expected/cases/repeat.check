@@ -1,4 +1,4 @@
 --- stderr
-repeat.c3d:7: name: 'inner1' is taken
+repeat.c3d:6: name: 'inner1' is taken
 repeat.c3d: 1 problem
 --- exit 2

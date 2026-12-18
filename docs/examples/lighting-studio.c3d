@@ -1,4 +1,3 @@
-c3d 2
 # Studio lighting: a soft area key, a coloured rim spot, hemisphere fill and ambient occlusion.
 # Primitives are 10 units, so scale 0.1 makes a 1 m cube (corner at its position) and 0.06 a 0.6 m radius sphere.
 add camera

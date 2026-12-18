@@ -32,10 +32,10 @@ test('ref reads its first object and drives its second object', () => {
   expect(objects.find(object => object.path === '/obj/null2').parameters.ty).toBe(7);
 });
 
-test('leading legacy headers in root and include do not select expansion semantics', () => {
-  const scene = value(compileScene({ path: 'root.c3d', text: '# scene\nc3d 2\ninclude shared.c3d' }, {
+test('compiles repeat blocks from included scenes', () => {
+  const scene = value(compileScene({ path: 'root.c3d', text: '# scene\ninclude shared.c3d' }, {
     readFile: path => path === 'shared.c3d'
-      ? 'c3d 1\nrepeat 2\nadd null\nend'
+      ? 'repeat 2\nadd null\nend'
       : null,
   }));
   expect(value(evaluateFrame(scene, 0)).objects.map(object => object.path)).toEqual([

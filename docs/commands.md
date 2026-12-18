@@ -5,7 +5,8 @@ the scene compiler's command reference: for source authoring, see
 [the scene specification](SPEC.md). For example, the `load PATH` form
 listed here does not mount a scene in the compiler. Use `include FILE` for
 text expansion or `import PATH as NAME` to mount a scene, and
-`load channel FILE` for numeric samples.
+`load channel FILE` for numeric samples. The checker expands `include`,
+`repeat`, and `define` before checking command syntax.
 
 The checker also recognizes `add /CTX/NAME [CTX:][NS::]TYPE[::VER]` (including a
 quoted path), and `use LIBRARY` and `use NS::NAME[::VER] [from LIBRARY] [as ALIAS]`.

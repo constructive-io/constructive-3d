@@ -1,7 +1,7 @@
-strict-expansion.c3d:10	make_box
-strict-expansion.c3d:11	add	sphere
+strict-expansion.c3d:9	make_box
+strict-expansion.c3d:10	add	sphere
 --- stderr
-strict-expansion.c3d:2: repeat <times>, then lines, then end
-strict-expansion.c3d:7: repeat <times>, then lines, then end
-parts/unterminated.c3d:2: define with no end
+strict-expansion.c3d:1: repeat <times>, then lines, then end
+strict-expansion.c3d:6: repeat <times>, then lines, then end
+parts/unterminated.c3d:1: define with no end
 --- exit 2

@@ -1,9 +1,9 @@
-define.c3d:3	add	cube
-define.c3d:4	name	p
-define.c3d:5	m	1	2	0
-define.c3d:3	add	cube
-define.c3d:4	name	p b
-define.c3d:5	m	3	4	0
+define.c3d:2	add	cube
+define.c3d:3	name	p
+define.c3d:4	m	1	2	0
+define.c3d:2	add	cube
+define.c3d:3	name	p b
+define.c3d:4	m	3	4	0
 --- stderr
-define.c3d:12: box takes 3 arguments
+define.c3d:11: box takes 3 arguments
 --- exit 2

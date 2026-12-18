@@ -349,7 +349,7 @@ test('replaying a multi-stamp stroke matches live elevations exactly', () => {
   surface.dispose();
 });
 
-test('the Spec 2 example evaluates to edited terrain with a draped trail', () => {
+test('the terrain example evaluates to edited terrain with a draped trail', () => {
   const path = resolve(__dirname, '../../../docs/examples/terraform.c3d');
   const scene = value(compileScene({ path, text: readFileSync(path, 'utf8') }));
   const snapshot = value(evaluateFrame(scene, 0));

@@ -1,4 +1,3 @@
-c3d 2
 # The Constructive mark, as scenes/constructive.c3d draws it, written with a
 # command of its own: dropcube NAME X Y LAND makes a cube that waits out of
 # sight and lands at (X, Y) on frame LAND. With every LAND 0 it is the mark,

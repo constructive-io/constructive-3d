@@ -1,7 +1,6 @@
 # A waterfront at golden hour. The bay is tagged `water`, so a renderer's water
 # plugin finds it without knowing its name; physical sky, depth fog and bloom
 # plugins read the world sun, the haze and the glowing lamps.
-c3d 2
 world origin 37.7749 -122.4194 0
 world timezone America/Los_Angeles
 world datetime 2026-06-21T19:35:00-07:00

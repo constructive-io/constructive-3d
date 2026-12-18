@@ -15,7 +15,7 @@ function render(source: string, frame = 0) {
   return toRenderScene(compiled.value, snapshot.value);
 }
 
-const camera = 'c3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 0 0\nview camera eye\n';
+const camera = 'add camera\nname eye\nposition 0 2 8\ncamera lookat 0 0 0\nview camera eye\n';
 
 describe('toRenderScene', () => {
   it('defaults to a host camera after round-tripping a graph with imported cameras', () => {
@@ -139,7 +139,7 @@ describe('toRenderScene', () => {
   });
 
   it('sends cloud as a mesh for the sky, brought inside the reach of the camera along each line of sight', () => {
-    const text = 'c3d 2\nadd camera\nname eye\nposition 0 2 8\ncamera lookat 0 20 -50\nzfar 500\nview camera eye\n'
+    const text = 'add camera\nname eye\nposition 0 2 8\ncamera lookat 0 20 -50\nzfar 500\nview camera eye\n'
       + 'add /geo/sky clouds\nset kind cumulus\nset resolution 8\nset opacity 0.8\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry\nadd cube\nname box';
     const compiled = compileScene({ path: 'scene.c3d', text }, { contexts: patterns() });
     if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
@@ -373,7 +373,7 @@ test('instances with levels of their own: each group of places sends the level f
 
 test('of a thing with levels of detail, the level for the camera\'s distance is sent, and only that one', () => {
   const sent = (eye: string) => {
-    const text = ['c3d 2', 'add camera', 'name eye', `position ${eye}`, 'camera lookat 0 0 0', 'view camera eye',
+    const text = ['add camera', 'name eye', `position ${eye}`, 'camera lookat 0 0 0', 'view camera eye',
       'add /geo/s street', 'set length 24', 'set trees 0', 'set cars 0', 'set people 0', 'set far 50',
       'set furniture [{"type": "c3d::bench", "every": 10, "start": 2, "sides": "right", "back": 1}, {"type": "c3d::streetLamp", "every": 10, "start": 4, "sides": "right"}]',
       'add geo', 'name street', 'connect /geo/s/geometry /obj/street/geometry'].join('\n');

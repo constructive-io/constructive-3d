@@ -1,4 +1,3 @@
-c3d 2
 # A small city block anchored at a real latitude/longitude, with a sun, sky and textures.
 # +X is east, +Y is up, -Z is north; one unit is one metre.
 world origin 37.779488 -122.417547 16

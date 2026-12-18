@@ -149,25 +149,10 @@ export function expand(path: string, {
       return;
     }
     const source = parse(typeof bytes === 'string' ? bytes : byteString(bytes)).map((text, i) => ({ file, line: i + 1, text }));
-    let version = expandDirectives ? 2 : 1;
-    let start = 0;
-    for (const line of source) {
-      const tokens = words(line.text);
-      if (!tokens.length) continue;
-      if (tokens[0] === 'c3d') {
-        if (tokens.length === 2 && (tokens[1] === '1' || tokens[1] === '2')) {
-          if (!expandDirectives) version = Number(tokens[1]);
-        } else {
-          report(line, "this Constructive3D reads 'c3d 1' and 'c3d 2'");
-        }
-        start = line.line;
-      }
-      break;
-    }
-    expandLines(source, start, source.length, version, depth);
+    expandLines(source, 0, source.length, depth);
   }
 
-  function expandLines(source: SourceLine[], start: number, end: number, version: number, depth: number, index?: bigint): void {
+  function expandLines(source: SourceLine[], start: number, end: number, depth: number, index?: bigint): void {
     for (let at = start; at < end; at++) {
       const line = source[at];
       const text = index === undefined ? line.text : line.text.replaceAll('$i', String(index));
@@ -175,14 +160,14 @@ export function expand(path: string, {
       const tokens = lexed.map(({ text }) => text);
       const [first, argument] = tokens;
       const feature = expandDirectives ? null : compilerFeature(lexed);
-      if (version === 2 && first === 'include') {
+      if (first === 'include') {
         if (tokens.length !== 2) report(line, 'include <file>');
         else if (depth > 16) report(line, 'include: more than 16 deep; does a file include itself?');
         else {
           const folder = line.file.slice(0, line.file.lastIndexOf('/') + 1);
           expandFile(argument.startsWith('/') ? argument : folder + argument, depth + 1, line);
         }
-      } else if (version === 2 && first === 'repeat') {
+      } else if (first === 'repeat') {
         let times = tokens.length === 2 && isInteger(argument) ? BigInt(argument) : -1n;
         if (times < 0n || times > maxLong) {
           report(line, 'repeat <times>, then lines, then end');
@@ -191,15 +176,15 @@ export function expand(path: string, {
         const close = closing(source, at, end);
         if (close === end) report(line, 'repeat with no end');
         for (let i = 0n; at + 1 < close && i < times; i++) {
-          expandLines(source, at + 1, close, version, depth, i);
+          expandLines(source, at + 1, close, depth, i);
         }
         at = close;
-      } else if (version === 2 && first === 'define') {
+      } else if (first === 'define') {
         const close = closing(source, at, end);
         if (close === end) report(line, 'define with no end');
         if (tokens.length < 2) report(line, 'define <name> [<param> ...], then lines, then end');
         else if (findCommand(argument) || reservedCommands.includes(argument) || directives.has(argument) ||
-            argument === 'c3d' || (expandDirectives && (argument === 'import' || argument === 'use'))) {
+            (expandDirectives && (argument === 'import' || argument === 'use'))) {
           report(line, `define: '${argument}' is a command already`);
         } else if (defines.has(argument)) report(line, `define: '${argument}' is defined already`);
         else if (!plainName.test(argument)) report(line, `define: '${argument}' is not a plain name (letters, digits, _)`);
@@ -240,13 +225,9 @@ export function expand(path: string, {
         else {
           const body = substitute(definition, tokens.slice(1));
           calling.push(first);
-          expandLines(body, 0, body.length, version, depth);
+          expandLines(body, 0, body.length, depth);
           calling.pop();
         }
-      } else if (directives.has(first)) {
-        report(line, `${first} is version 2: put 'c3d 2' as the file's first line`);
-      } else if (first === 'c3d') {
-        report(line, "the version line ('c3d 2') comes first in a file");
       } else if (feature) {
         report(line, feature + compilerRequired);
       } else if (tokens.length) {

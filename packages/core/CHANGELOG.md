@@ -187,10 +187,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core:** terrain heightfields and draping (#93) ([8140ea9](https://github.com/constructive-io/constructive-3d/commit/8140ea9aa684a348fcdd65b9c78e4158915a99a1))
 * **core:** stamp custom point attributes in geo:copy (#117) ([fab10d5](https://github.com/constructive-io/constructive-3d/commit/fab10d5b867e992a344d8dce5d5ef6a17aaee743))
 * path-following camera (`camera follow`) and `constructive-3d render` snapshots (#88) ([445b5ac](https://github.com/constructive-io/constructive-3d/commit/445b5ac85777629bc6d76c64260d907677641b54))
-* **spec2:** add seeded geo:copy to points (#105) ([df5a12f](https://github.com/constructive-io/constructive-3d/commit/df5a12f24ca1a6222691fde6d291e5c9f6cf07e3))
-* **spec2:** gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
-* **spec2:** geo:difference boolean subtract and closed geo:extrude (#98) ([792af8a](https://github.com/constructive-io/constructive-3d/commit/792af8aeb097a58665d62ccf6e47de97e451f87b))
-* **spec2:** geo:openings windows per wall facet (cut or inset) (#106) ([dd5ac40](https://github.com/constructive-io/constructive-3d/commit/dd5ac40b4d060a8474cdc45afad89e15e5cd962f))
+* add seeded geo:copy to points (#105) ([df5a12f](https://github.com/constructive-io/constructive-3d/commit/df5a12f24ca1a6222691fde6d291e5c9f6cf07e3))
+* gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
+* geo:difference boolean subtract and closed geo:extrude (#98) ([792af8a](https://github.com/constructive-io/constructive-3d/commit/792af8aeb097a58665d62ccf6e47de97e451f87b))
+* geo:openings windows per wall facet (cut or inset) (#106) ([dd5ac40](https://github.com/constructive-io/constructive-3d/commit/dd5ac40b4d060a8474cdc45afad89e15e5cd962f))
 * **tiles:** add source:tiles node and bbox query driver (#123) ([f536d04](https://github.com/constructive-io/constructive-3d/commit/f536d043c2de06094a98c66796e043366582f36b))
 * **tiles:** stream source:tiles into registered builders from the CLI viewer (#125) ([9f26a14](https://github.com/constructive-io/constructive-3d/commit/9f26a140ef868baa949b3c1ce4323b974dedcc3e))
 
@@ -274,7 +274,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **spec2:** gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
+* gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
 
 
 
@@ -306,7 +306,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core,threejs:** add live Web Audio channel source (#47) ([8423a47](https://github.com/constructive-io/constructive-3d/commit/8423a4796c9d3ce68cf6598389d438552d5c5e0f))
 * **core:** add /ch limit, lag, spring, filter nodes and cycle/hold extend modes (#52) ([c514a92](https://github.com/constructive-io/constructive-3d/commit/c514a924d13b777ab981975ca0ed788bf9d162ab))
 * **core:** add declared safe param ranges, fit/math/chramp expressions, and fix test scene clipping (#51) ([d8cce35](https://github.com/constructive-io/constructive-3d/commit/d8cce353a5d52045460f2f09b4bb9dc76fd39cb2))
-* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and compiler conformance fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** save and load scenes in the @fbp/spec storage schema (#54) ([30a2c8d](https://github.com/constructive-io/constructive-3d/commit/30a2c8d456745ff4d3040abecbfbc16e612af8c1))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * **react:** export constructive-3d:Scene block definitions and registry layer (#66) ([b33a76d](https://github.com/constructive-io/constructive-3d/commit/b33a76de404d6e687b3287d9356a5c5c98c12059))
@@ -355,7 +355,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **core,threejs:** add live Web Audio channel source (#47) ([8423a47](https://github.com/constructive-io/constructive-3d/commit/8423a4796c9d3ce68cf6598389d438552d5c5e0f))
 * **core:** add /ch limit, lag, spring, filter nodes and cycle/hold extend modes (#52) ([c514a92](https://github.com/constructive-io/constructive-3d/commit/c514a924d13b777ab981975ca0ed788bf9d162ab))
 * **core:** add declared safe param ranges, fit/math/chramp expressions, and fix test scene clipping (#51) ([d8cce35](https://github.com/constructive-io/constructive-3d/commit/d8cce353a5d52045460f2f09b4bb9dc76fd39cb2))
-* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and compiler conformance fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** save and load scenes in the @fbp/spec storage schema (#54) ([30a2c8d](https://github.com/constructive-io/constructive-3d/commit/30a2c8d456745ff4d3040abecbfbc16e612af8c1))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * **react:** export constructive-3d:Scene block definitions and registry layer (#66) ([b33a76d](https://github.com/constructive-io/constructive-3d/commit/b33a76de404d6e687b3287d9356a5c5c98c12059))
@@ -428,7 +428,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and compiler conformance fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 
 
 

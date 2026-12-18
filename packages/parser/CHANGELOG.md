@@ -66,7 +66,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ### Features
 
 * path-following camera (`camera follow`) and `constructive-3d render` snapshots (#88) ([445b5ac](https://github.com/constructive-io/constructive-3d/commit/445b5ac85777629bc6d76c64260d907677641b54))
-* **spec2:** gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
+* gable, hip and baywindow architectural primitives (#86) ([f8711b3](https://github.com/constructive-io/constructive-3d/commit/f8711b3f61dcd7d4dc56163a619ae596b14f35ab))
 
 
 
@@ -107,7 +107,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and compiler conformance fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * report lines that require the scene compiler (#44) ([344fea7](https://github.com/constructive-io/constructive-3d/commit/344fea72952a8e81c4562c061c976545625b5cfc))
 
@@ -128,7 +128,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
-* **core:** implement @constructive-3d/core scene evaluator and conformance/v2 fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
+* **core:** implement @constructive-3d/core scene evaluator and compiler conformance fixtures (#40) ([ff2ab00](https://github.com/constructive-io/constructive-3d/commit/ff2ab00d08349fe9158385ca9f472d7bd51a5f59))
 * **core:** specify and implement unified context registry, /audio, /geo, and plugin extension contexts (#48) ([1abc97d](https://github.com/constructive-io/constructive-3d/commit/1abc97d6c2bb45d7ae1b01c9270e189e79047e2b))
 * report lines that require the scene compiler (#44) ([344fea7](https://github.com/constructive-io/constructive-3d/commit/344fea72952a8e81c4562c061c976545625b5cfc))
 

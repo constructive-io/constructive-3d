@@ -1,0 +1,6 @@
+parts/lights.c3d:1	add	light
+parts/lights.c3d:2	name	key
+parts/more.c3d:1	light	atten	1	0	0
+empty-repeat.c3d:4	add	cube
+--- stderr
+--- exit 0

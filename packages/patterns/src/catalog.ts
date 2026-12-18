@@ -83,8 +83,7 @@ const functions: PatternCatalog['functions'] = [
 /** A sky seen from the ground: someone standing in a field, looking up and ahead. */
 function skyPicture(name: string, shown: PatternShown, when = '15:30'): PatternPicture {
   const settings = Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('');
-  const scene = `c3d 2
-world origin 37.7749 -122.4194 10
+  const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
 world sky on
@@ -122,8 +121,7 @@ connect /geo/sky/geometry /obj/clouds/geometry
 function waterPicture(name: string, shown: PatternShown, across: number): PatternPicture {
   const settings = Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('');
   const eye = Math.max(1.5, across * 0.018);
-  const scene = `c3d 2
-world origin 37.7749 -122.4194 10
+  const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T16:30:00-07:00
 world sky on
@@ -171,8 +169,7 @@ name ${id}
 position ${at[0]} ${size[1] / 2} ${at[1]}
 connect /geo/${id}-wall/geometry /obj/${id}/geometry
 `;
-  const scene = `c3d 2
-world origin 37.7749 -122.4194 10
+  const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
 include ${skyFile(sky)}
@@ -413,7 +410,7 @@ its coverage.
 
 `;
   for (const sky of catalog.skies) {
-    const lines = sky.text.replace(/^c3d 2\n/, '').trimEnd().split('\n');
+    const lines = sky.text.trimEnd().split('\n');
     page += `### Sky: \`${sky.name}\`\n\n![${sky.name}](${images}/${sky.picture.name}.jpg)\n\n${sky.about} [\`${sky.file}\`](${sky.file}):\n\n${lines.map(line => '    ' + line).join('\n')}\n\n`;
   }
   page += `### At other times of day\n\n${catalog.skiesByDay.map(one => `![${one.shown[0].label}](${images}/${one.name}.jpg)\n`).join('\n')}`;

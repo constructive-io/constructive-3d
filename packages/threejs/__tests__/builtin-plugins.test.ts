@@ -57,7 +57,6 @@ function litShader(): WebGLProgramParametersWithUniforms {
 }
 
 const waterfront = [
-  'c3d 2',
   'world origin 37.7749 -122.4194 0',
   'world datetime 2026-06-21T19:35:00-07:00',
   'world sky on',

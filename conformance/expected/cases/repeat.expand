@@ -1,16 +1,16 @@
-parts/lights.c3d:2	add	light
-parts/lights.c3d:3	name	key
-parts/more.c3d:2	light	atten	1	0	0
-repeat.c3d:4	add	sphere	6
-repeat.c3d:5	name	ball0
-repeat.c3d:7	name	inner0
-repeat.c3d:7	name	inner1
-repeat.c3d:4	add	sphere	6
-repeat.c3d:5	name	ball1
-repeat.c3d:7	name	inner0
-repeat.c3d:7	name	inner1
-repeat.c3d:12	name	n0
-repeat.c3d:12	name	n0
-repeat.c3d:12	name	n1
+parts/lights.c3d:1	add	light
+parts/lights.c3d:2	name	key
+parts/more.c3d:1	light	atten	1	0	0
+repeat.c3d:3	add	sphere	6
+repeat.c3d:4	name	ball0
+repeat.c3d:6	name	inner0
+repeat.c3d:6	name	inner1
+repeat.c3d:3	add	sphere	6
+repeat.c3d:4	name	ball1
+repeat.c3d:6	name	inner0
+repeat.c3d:6	name	inner1
+repeat.c3d:11	name	n0
+repeat.c3d:11	name	n0
+repeat.c3d:11	name	n1
 --- stderr
 --- exit 0

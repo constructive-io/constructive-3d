@@ -305,7 +305,7 @@ test('through time: those who walk go along the street in step and traffic drive
   // As a node, time is an input an expression drives; a junction and a grid have it too.
   const nodes = streetNodeTypes();
   for (const type of ['c3d::street', 'c3d::junction', 'c3d::streetGrid']) expect([type, nodes.find(node => node.type === type)!.inputs]).toEqual([type, [{ name: 'time', type: 'number' }]]);
-  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/g streetGrid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'add /geo/g streetGrid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
   const grid = (frame: number) => JSON.stringify((value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as { geometries: Instances[] }).geometries.map(one => one.matrices ?? []));
   expect(grid(0)).not.toBe(grid(30));
   expect(grid(30)).toBe(grid(30));

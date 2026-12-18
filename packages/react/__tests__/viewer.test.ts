@@ -15,7 +15,7 @@ const { Constructive3DPlayer } = require('@constructive-3d/threejs') as typeof i
 const { compileScene, toStorageGraph } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');
 const { Constructive3DViewer, blockDefinitions, blockRegistry, createBlockRegistry } = require('../dist/index.js') as typeof import('../dist/index.js');
 
-const fixtures = join(__dirname, '../../../conformance/v2');
+const fixtures = join(__dirname, '../../../conformance/compiler');
 const source = (name: string) => ({
   path: name + '.c3d',
   text: readFileSync(join(fixtures, 'cases', name + '.c3d'), 'utf8'),
