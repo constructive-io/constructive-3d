@@ -1,0 +1,246 @@
+/**
+ * The colour of the air, worked out and not painted.
+ *
+ * Sunlight is followed through an atmosphere of the Earth's size. Air scatters it (Rayleigh: which is why noon is
+ * blue and dusk is red), haze scatters it (Mie: which is why there is a glow round the sun) and ozone takes some of
+ * the orange out of it (which is why the hour after sunset is blue). The answer for every direction is kept as one
+ * small picture, laid out the way an environment map is, so the dome that is seen, the light that falls on a wall and
+ * the mirror of a pond all read the same sky. The sun's own colour comes from the same air: white at noon, amber
+ * low down, gone below the horizon. So noon, dusk and night cannot disagree between them.
+ *
+ * It is worked out here on the processor, so that it needs no renderer and can be tested. The scattering
+ * coefficients are the Earth's.
+ */
+import type { Vec3 } from '@constructive-3d/core';
+
+/** What the air is made of, as `world environment nishita` gives it. */
+export interface AtmosphereSettings {
+  /** How much air there is, as a multiple of the Earth's. More is a deeper blue and a redder dusk. */
+  readonly air: number;
+  /** How much dust and haze, as a multiple of a clear day's. More is a whiter sky and a wider glow round the sun. */
+  readonly dust: number;
+  /** How much ozone, as a multiple of the Earth's. */
+  readonly ozone: number;
+  /** How high the viewer stands, in metres. */
+  readonly altitude: number;
+}
+
+/** The light a scene is lit by at a moment: the sun by day, the moon by night. */
+export interface AtmosphereLight {
+  /** Toward the light, a unit vector. By night this is the moon, opposite the sun and kept well up. */
+  readonly direction: Vec3;
+  /** Its colour, the brightest channel 1. */
+  readonly color: Vec3;
+  /** How strong it is, in the units a scene's sun is given in: about 1.8 at noon. */
+  readonly power: number;
+  /** The sun's own colour times its strength as it reaches the ground: zero once it has set. */
+  readonly sun: Vec3;
+  /** 0 by day, 1 in full night. */
+  readonly night: number;
+  /** 0 by day, 1 once lamps and windows are lit, which is at sunset and well before the stars. */
+  readonly lamps: number;
+  /** True when the light is the moon. */
+  readonly moon: boolean;
+}
+
+// The air, in kilometres. Scattering per kilometre at sea level for red, green and blue.
+const GROUND = 6360, TOP = 6460;
+const RAYLEIGH = [5.802e-3, 13.558e-3, 33.1e-3], RAYLEIGH_HEIGHT = 8;
+const MIE = 3.996e-3, MIE_EXTINCTION = 4.4e-3, MIE_HEIGHT = 1.2, MIE_G = 0.8;
+const OZONE = [0.65e-3, 1.881e-3, 0.085e-3];
+/** Sunlight above the air. With the gain below it makes the noon sun about 1.8 on the ground, as a scene's sun is. */
+const SUN = [5.6, 5.5, 5.35];
+/** From the model's units to a scene's: its noon sun is 4.9, a scene's is 1.8. */
+const UNIT = 1.8 / 4.9;
+/** A camera exposes for the ground and lets the sky run bright; this is that, for the sky's own radiance. */
+const SKY_GAIN = 2.6;
+const MOON = { color: [0.55, 0.68, 1] as const, power: 0.3 };
+
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+const smoothstep = (a: number, b: number, value: number): number => {
+  const t = clamp01((value - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/** The settings of the Earth on a clear day. */
+export const clearAir: AtmosphereSettings = { air: 1, dust: 1, ozone: 1, altitude: 0 };
+
+/**
+ * How much of each colour of sunlight is left after coming through the air to a point `altitude` kilometres up,
+ * from a sun whose angle above that point's horizon has the sine `sin`.
+ */
+export function transmittance(sin: number, air: AtmosphereSettings, altitude = 0.02): Vec3 {
+  const r0 = GROUND + altitude, b = r0 * sin, end = -b + Math.sqrt(Math.max(0, b * b - r0 * r0 + TOP * TOP)), steps = 48;
+  let ray = 0, mie = 0, ozone = 0;
+  for (let i = 0; i < steps; i++) {
+    const t = end * (i + 0.5) / steps, h = Math.sqrt(r0 * r0 + t * t + 2 * r0 * t * sin) - GROUND, dt = end / steps;
+    ray += Math.exp(-h / RAYLEIGH_HEIGHT) * dt;
+    mie += Math.exp(-h / MIE_HEIGHT) * dt;
+    ozone += Math.max(0, 1 - Math.abs(h - 25) / 15) * dt;
+  }
+  ray *= air.air;
+  mie *= air.dust;
+  ozone *= air.ozone;
+  return [0, 1, 2].map(c => Math.exp(-(RAYLEIGH[c] * ray + MIE_EXTINCTION * mie + OZONE[c] * ozone))) as unknown as Vec3;
+}
+
+/**
+ * The sun as it lights something `altitude` kilometres up, in a scene's units. Height sees over the curve of the
+ * Earth, so a cloud is lit after the ground is dark, and redder all the while.
+ */
+export function sunAt(sin: number, altitude: number, air: AtmosphereSettings = clearAir): Vec3 {
+  // Geometry says a cloud goes dark the moment the sun drops below its horizon. Light bent and scattered round the
+  // curve of the Earth keeps it glowing for some minutes more, and that afterglow is kept here.
+  const dip = Math.sqrt(1 - (GROUND / (GROUND + altitude)) ** 2);
+  const through = transmittance(Math.max(sin, -dip + 0.005), air, altitude), up = smoothstep(-dip - 0.05, -dip + 0.02, sin);
+  return [SUN[0] * through[0] * up * UNIT, SUN[1] * through[1] * up * UNIT, SUN[2] * through[2] * up * UNIT];
+}
+
+/** The light of the moment the sun is at `direction` (a unit vector toward it; y is up). */
+export function atmosphereLight(direction: Vec3, air: AtmosphereSettings = clearAir): AtmosphereLight {
+  const length = Math.hypot(...direction) || 1, [x, y, z] = [direction[0] / length, direction[1] / length, direction[2] / length];
+  const night = 1 - smoothstep(-0.26, -0.06, y), lamps = 1 - smoothstep(-0.1, 0.03, y);
+  const through = transmittance(Math.max(y, -0.08), air, 0.02 + air.altitude / 1000), up = smoothstep(-0.035, 0.03, y);
+  const sun: Vec3 = [SUN[0] * through[0] * up * UNIT, SUN[1] * through[1] * up * UNIT, SUN[2] * through[2] * up * UNIT];
+  const power = Math.max(...sun);
+  // The moon takes over as soon as the sun has set, so dusk is dim and never black.
+  if (power < 0.02 * UNIT) {
+    const my = Math.max(0.42, -y), ml = Math.hypot(x, my, z) || 1;
+    return { direction: [-x / ml, my / ml, -z / ml], color: [...MOON.color], power: MOON.power * smoothstep(0.25, 1, lamps), sun, night, lamps, moon: true };
+  }
+  // A sun on the horizon still lights from a little above it, so shadows are long and not endless.
+  const ly = Math.max(y, 0.05), ll = Math.hypot(x, ly, z) || 1;
+  return { direction: [x / ll, ly / ll, z / ll], color: [sun[0] / power, sun[1] / power, sun[2] / power], power, sun, night, lamps, moon: false };
+}
+
+/** How far along a ray from `r0` kilometres out, heading with sine `sin` above the horizon, a sphere of `radius` is. */
+const sphere = (r0: number, sin: number, radius: number, far: boolean): number => {
+  const b = r0 * sin, q = b * b - r0 * r0 + radius * radius;
+  if (q < 0) return -1;
+  return far ? -b + Math.sqrt(q) : -b - Math.sqrt(q);
+};
+
+/** A picture of the sky: `width` by `height` linear RGBA values, laid out as an equirectangular environment map. */
+export interface SkyPicture {
+  readonly width: number;
+  readonly height: number;
+  /** Four numbers a pixel, rows from straight down to straight up, columns round from -x through +z. */
+  readonly data: Float32Array;
+  /** The mean colour of the sky overhead, and at the horizon. */
+  readonly zenith: Vec3;
+  readonly horizon: Vec3;
+}
+
+/**
+ * The sky for a sun at `direction`, as a picture. `ground`, when given, is the colour of everything below the
+ * horizon; without it the lower half is the dull ground a street actually reflects, under a hazy horizon.
+ *
+ * The picture has no sun disc in it: the sun is a light of its own, and whoever draws the dome adds the disc.
+ */
+export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, ground?: Vec3, width = 256, height = 128): SkyPicture {
+  const length = Math.hypot(...direction) || 1, sx = direction[0] / length, sy = direction[1] / length, sz = direction[2] / length;
+  const eye = GROUND + 0.002 + Math.max(0, air.altitude) / 1000;
+  // How much sunlight reaches a point `h` kilometres up where the sun stands `mu` (a cosine) from straight overhead:
+  // worked out once for a grid of both, and read from it for every step of every line of sight.
+  const HS = 24, MS = 48, MU0 = -0.35, table = new Float32Array(HS * MS * 3);
+  for (let hi = 0; hi < HS; hi++) {
+    const h = (TOP - GROUND) * (hi / (HS - 1)) ** 2, r = GROUND + h;
+    for (let mi = 0; mi < MS; mi++) {
+      const mu = MU0 + (1 - MU0) * mi / (MS - 1), at = (hi * MS + mi) * 3;
+      // The Earth itself is in the way, softly: its shadow has an edge of bent light.
+      const near = sphere(r, mu, GROUND, false);
+      if (near > 0) continue;
+      const end = sphere(r, mu, TOP, true), steps = 8;
+      let ray = 0, mie = 0, ozone = 0;
+      for (let i = 0; i < steps; i++) {
+        const t = end * (i + 0.5) / steps, hh = Math.sqrt(r * r + t * t + 2 * r * t * mu) - GROUND, dt = end / steps;
+        ray += Math.exp(-hh / RAYLEIGH_HEIGHT) * dt;
+        mie += Math.exp(-hh / MIE_HEIGHT) * dt;
+        ozone += Math.max(0, 1 - Math.abs(hh - 25) / 15) * dt;
+      }
+      for (let c = 0; c < 3; c++) table[at + c] = Math.exp(-(RAYLEIGH[c] * ray * air.air + MIE_EXTINCTION * mie * air.dust + OZONE[c] * ozone * air.ozone));
+    }
+  }
+  const sunlight = (h: number, mu: number, out: number[]): void => {
+    const hf = Math.sqrt(clamp01(h / (TOP - GROUND))) * (HS - 1), mf = clamp01((mu - MU0) / (1 - MU0)) * (MS - 1);
+    const h0 = Math.min(HS - 2, Math.floor(hf)), m0 = Math.min(MS - 2, Math.floor(mf)), ht = hf - h0, mt = mf - m0;
+    for (let c = 0; c < 3; c++) {
+      const a = table[(h0 * MS + m0) * 3 + c], b = table[(h0 * MS + m0 + 1) * 3 + c], d = table[((h0 + 1) * MS + m0) * 3 + c], e = table[((h0 + 1) * MS + m0 + 1) * 3 + c];
+      out[c] = (a + (b - a) * mt) * (1 - ht) + (d + (e - d) * mt) * ht;
+    }
+  };
+
+  const data = new Float32Array(width * height * 4), sun = [0, 0, 0], light = [0, 0, 0];
+  // After sunset the high air is still lit, and light that has bounced about in it reaches the ground from
+  // everywhere. That second-hand light is what makes twilight pink and long instead of grey and short.
+  const dusk = 1 - smoothstep(0, 0.22, sy), night = 1 - smoothstep(-0.26, -0.06, sy);
+  const blue = smoothstep(-0.3, -0.03, sy) * (1 - smoothstep(-0.03, 0.1, sy));
+  // The sky is the same on either side of the sun, so half of it is worked out, by how far round from the sun a
+  // direction is, and each column of the picture reads from that half.
+  const sunFlat = Math.hypot(sx, sz), sunTurn = Math.atan2(sz, sx), K = Math.max(3, Math.floor(width / 2) + 1), half = new Float32Array(K * 3);
+  // Rows below the horizon repeat the row just under it: what is there is ground, drawn by whoever has one.
+  const lowest = Math.max(0, Math.floor(height * (0.5 - 6 / 180)));
+  const steps = 22;
+  for (let y = lowest; y < height; y++) {
+    const el = Math.PI * ((y + 0.5) / height - 0.5), sin = Math.sin(el), cos = Math.cos(el);
+    let end = sphere(eye, sin, TOP, true);
+    const floor = sphere(eye, sin, GROUND, false);
+    if (floor > 0) end = floor;
+    const up = Math.max(sin, 0), band = (sin - 0.13) / 0.1;
+    for (let k = 0; k < K; k++) {
+      // `along` is how far the direction leans toward the sun's side of the sky.
+      const along = cos * Math.cos(Math.PI * k / (K - 1)), mu = along * sunFlat + sin * sy, g = MIE_G;
+      const pr = 3 / (16 * Math.PI) * (1 + mu * mu);
+      const pm = 3 / (8 * Math.PI) * ((1 - g * g) * (1 + mu * mu)) / ((2 + g * g) * (1 + g * g - 2 * g * mu) ** 1.5);
+      let odR = 0, odM = 0, odO = 0;
+      light[0] = light[1] = light[2] = 0;
+      for (let i = 0; i < steps; i++) {
+        // Steps are short near the eye, where the air is thick, and long far away.
+        const a = i / steps, b = (i + 1) / steps, t0 = end * a * a, t1 = end * b * b, t = (t0 + t1) / 2, dt = t1 - t0;
+        // The point, and how the sun stands over it.
+        const flat = cos * t, py = eye + sin * t, r = Math.hypot(flat, py), h = r - GROUND;
+        const denR = Math.exp(-h / RAYLEIGH_HEIGHT) * air.air, denM = Math.exp(-h / MIE_HEIGHT) * air.dust, denO = Math.max(0, 1 - Math.abs(h - 25) / 15) * air.ozone;
+        odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
+        sunlight(Math.max(0, h), (along * t * sunFlat + py * sy) / r, sun);
+        const scatterR = denR * (pr + 0.028 + 0.05 * dusk), scatterM = MIE * denM * (pm + 0.02 + 0.03 * dusk);
+        for (let c = 0; c < 3; c++) {
+          const through = Math.exp(-(RAYLEIGH[c] * odR + MIE_EXTINCTION * odM + OZONE[c] * odO));
+          light[c] += through * sun[c] * (RAYLEIGH[c] * scatterR + scatterM) * dt;
+        }
+        odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
+      }
+      // Away from the sun, low in the sky: the band of rose that stands opposite a sun just set.
+      const rose = blue * Math.max(0, -Math.cos(Math.PI * k / (K - 1))) * Math.exp(-band * band);
+      // What is left when the sun is well down is the deep blue of a moonlit night; before that, the blue hour.
+      const dark = (0.4 + 0.6 * night) * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up);
+      half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT;
+      half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT;
+      half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT;
+    }
+    for (let x = 0; x < width; x++) {
+      let turn = Math.abs(((x + 0.5) / width - 0.5) * 2 * Math.PI - sunTurn);
+      if (turn > Math.PI) turn = 2 * Math.PI - turn;
+      const f = turn / Math.PI * (K - 1), k = Math.min(K - 2, Math.floor(f)), w = f - k, at = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) data[at + c] = half[k * 3 + c] * (1 - w) + half[(k + 1) * 3 + c] * w;
+      data[at + 3] = 1;
+    }
+  }
+  const mean = (row: number): Vec3 => {
+    const sum = [0, 0, 0];
+    for (let x = 0; x < width; x++) for (let c = 0; c < 3; c++) sum[c] += data[(row * width + x) * 4 + c];
+    return [sum[0] / width, sum[1] / width, sum[2] / width];
+  };
+  const zenith = mean(height - 4), horizon = mean(Math.min(height - 1, Math.ceil(height * (0.5 + 2.5 / 180))));
+  // Below the horizon. A ground of its own colour is that colour; otherwise it is the dull ground a street reflects.
+  const through = transmittance(Math.max(sy, -0.08), air, 0.02 + air.altitude / 1000), lit = smoothstep(-0.035, 0.03, sy) * Math.max(sy, 0) * 0.32 * UNIT;
+  const dull: Vec3 = [(horizon[0] * 0.5 + SUN[0] * through[0] * lit) * 0.22, (horizon[1] * 0.5 + SUN[1] * through[1] * lit) * 0.21, (horizon[2] * 0.5 + SUN[2] * through[2] * lit) * 0.2];
+  for (let y = 0; y < height / 2; y++) {
+    const sin = Math.sin(Math.PI * ((y + 0.5) / height - 0.5)), down = ground ? 1 : smoothstep(0.02, -0.12, sin), from = Math.max(y, lowest), target = ground ?? dull;
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4, source = (from * width + x) * 4;
+      for (let c = 0; c < 3; c++) data[at + c] = data[source + c] + (target[c] - data[source + c]) * down;
+      data[at + 3] = 1;
+    }
+  }
+  return { width, height, data, zenith, horizon };
+}
