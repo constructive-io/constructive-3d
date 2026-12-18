@@ -157,6 +157,12 @@ test('command signatures accept nested optionals, repeated choices, native numbe
   expect(findCommand('ZNEAR')).toBe(undefined);
 });
 
+test('register accepts light scalar parameters', () => {
+  const parameters = ['intensity', 'range', 'cone', 'penumbra', 'softness', 'width', 'height', 'groundr', 'groundg', 'groundb'];
+  const text = parameters.map(parameter => `register Lamp ${parameter} signal`).join('\n');
+  expect(check('s', scene(text))).toStrictEqual([]);
+});
+
 test('command diagnostics use canonical names and the most advanced failed form', () => {
   const text = [
     'translate 1', 'add sphere 1 2 3.5', 'm "1 " 2 3', 'reg box bad c', 'compute other',
