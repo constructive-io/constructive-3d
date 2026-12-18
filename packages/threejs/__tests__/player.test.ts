@@ -123,8 +123,8 @@ test('render hooks see the final camera projection on both frame draws and camer
 
 test('presents the first frame for a streamed built-in without its static geometry inputs', () => {
   const scene = compileScene({ path: 'memory', text: [
-    'node /geo/tiles source:tiles', 'set config {}',
-    'node /geo/streamed geo:difference', 'connect /geo/tiles/source /geo/streamed/source',
+    'add /geo/tiles source:tiles', 'set config {}',
+    'add /geo/streamed geo:difference', 'connect /geo/tiles/source /geo/streamed/source',
   ].join('\n') }, {
     contexts: [{ name: 'geo', stage: 'geo', nodeTypes: [],
       augmentNodeTypes: [{ type: 'geo:difference', inputs: [{ name: 'source', type: 'object' }] }] }],

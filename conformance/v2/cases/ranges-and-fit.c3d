@@ -1,7 +1,7 @@
 position 10 8 18
 camera lookat 0 2 0
 fovy 34
-node /ch/shape ch:ramp
+add /ch/shape ch:ramp
 set stops [{"pos":0,"value":0,"interp":"smooth"},{"pos":1,"value":1}]
 add channel
 name progress

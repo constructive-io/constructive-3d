@@ -1,4 +1,3 @@
-c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T20:52:00-07:00
@@ -17,7 +16,7 @@ camera lookat -4 10 6
 fovy 36
 zfar 4000
 
-node /geo/ground geo:pattern
+add /geo/ground geo:pattern
 set kind asphalt
 set width 800
 set depth 800
@@ -26,7 +25,7 @@ name ground
 position 0 -0.03 0
 connect /geo/ground/geometry /obj/ground/geometry
 
-node /geo/blocks geo:blocks
+add /geo/blocks geo:blocks
 set seed 3
 # Every part of a building near the camera, flat panels for the rest: only the one that is needed is made.
 set detail auto
@@ -38,7 +37,7 @@ name blocks
 roughness 0.85
 connect /geo/blocks/geometry /obj/blocks/geometry
 
-node /geo/lit geo:lit
+add /geo/lit geo:lit
 set share 0.4
 set cool 0.35
 connect /geo/blocks/glass /geo/lit/glass

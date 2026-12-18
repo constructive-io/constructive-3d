@@ -129,9 +129,9 @@ test('compiles a streamed scene with host builder definitions and serves the bro
   const module = "export default [{ type: 'geo:buildings', props: [{ name: 'height', type: 'number' }], build() {} }];";
   writeFileSync(plugin, module);
   writeFileSync(join(directory, 'orbit.c3d'), [
-    'node /geo/parcels source:tiles',
+    'add /geo/parcels source:tiles',
     'set config {"kind":"ogc-features","url":"https://example.com/acme/items","bounds":[-76,39,-74,41],"origin":{"lat":40,"lon":-75,"elevation":0}}',
-    'node /geo/buildings geo:buildings', 'set height 10',
+    'add /geo/buildings geo:buildings', 'set height 10',
     'connect /geo/parcels/source /geo/buildings/source',
   ].join('\n'));
   const url = await serve('--builders', plugin);
@@ -147,13 +147,13 @@ test('serves both named source edges for a --builders registration', async () =>
   const module = "export default [{ type: 'geo:buildings', sourcePorts: ['streets'], build() {} }];";
   writeFileSync(plugin, module);
   const source = (name: string) => [
-    'node /geo/' + name + ' source:tiles',
+    'add /geo/' + name + ' source:tiles',
     'set config ' + JSON.stringify({ kind: 'ogc-features', url: 'https://example.com/acme/' + name,
       bounds: [-76, 39, -74, 41], origin: { lat: 40, lon: -75, elevation: 0 } }),
   ];
   writeFileSync(join(directory, 'orbit.c3d'), [
     ...source('footprints'), ...source('streets'),
-    'node /geo/buildings geo:buildings',
+    'add /geo/buildings geo:buildings',
     'connect /geo/footprints/source /geo/buildings/source',
     'connect /geo/streets/source /geo/buildings/streets',
   ].join('\n'));
@@ -289,10 +289,10 @@ test('serves only referenced textures, including timed assets, and refreshes the
 
 test('serves declared projector images, byte ranges of MP4s, and only named sequence frames', async () => {
   writeFileSync(join(directory, 'orbit.c3d'), [
-    'node /img/still img:image', 'set asset still.png',
-    'node /img/clip img:video', 'set asset clip.mp4',
-    'node /img/slides img:sequence', 'set asset "slide-##.png"', 'set first 8', 'set count 2',
-    'node /obj/projector obj:projector', 'connect /img/clip/media /obj/projector/source',
+    'add /img/still img:image', 'set asset still.png',
+    'add /img/clip img:video', 'set asset clip.mp4',
+    'add /img/slides img:sequence', 'set asset "slide-##.png"', 'set first 8', 'set count 2',
+    'add /obj/projector obj:projector', 'connect /img/clip/media /obj/projector/source',
   ].join('\n'));
   for (const name of ['still.png', 'clip.mp4', 'private.mp4', 'slide-08.png', 'slide-09.png', 'slide-10.png']) {
     writeFileSync(join(directory, name), name);
@@ -313,7 +313,7 @@ test('serves declared projector images, byte ranges of MP4s, and only named sequ
 });
 
 test('streams an MP4 byte range beyond the 2 GiB Buffer limit', async () => {
-  writeFileSync(join(directory, 'orbit.c3d'), 'node /img/clip img:video\nset asset large.mp4\n');
+  writeFileSync(join(directory, 'orbit.c3d'), 'add /img/clip img:video\nset asset large.mp4\n');
   const start = 2 ** 31;
   const file = openSync(join(directory, 'large.mp4'), 'w');
   try {
@@ -339,13 +339,13 @@ test('serves rebased storey and roof textures from imported geometry', async () 
   writeFileSync(join(directory, 'orbit.c3d'), 'import parts/building.c3d as hall');
   writeFileSync(join(parts, 'building.c3d'), 'include details/geometry');
   writeFileSync(join(assets, 'geometry'), [
-    'node /geo/hall geo:stack',
+    'add /geo/hall geo:stack',
     'set footprint [[0,0],[4,0],[4,4],[0,4]]',
     'set storeys [{"height":4,"material":"wall.png"},{"height":3,"material":"builtin:brick"},{"height":2,"material":"https://example.test/wall.png"}]',
     'set roof "cap tile.png"',
     'add geo',
     'connect /geo/hall/geometry /obj/geo1/geometry',
-    'node /geo/annex geo:extrude',
+    'add /geo/annex geo:extrude',
     'set footprint [[0,0],[2,0],[2,2],[0,2]]',
     'set /geo/annex/roof annex.png',
     'add geo',

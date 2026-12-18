@@ -7,7 +7,7 @@ function value<T>(result: Result<T>): T {
 
 const projection = (target: string, surface: string[], drawing: object, ...settings: string[]) =>
   value(compileScene({ path: 'projection', text: [
-    ...surface, 'node /geo/map geo:projection-map', 'set drawing ' + JSON.stringify(drawing), ...settings,
+    ...surface, 'add /geo/map geo:projection-map', 'set drawing ' + JSON.stringify(drawing), ...settings,
     'connect /geo/' + target + '/geometry /geo/map/target',
   ].join('\n') }));
 
@@ -16,10 +16,10 @@ const feature = (scene: ReturnType<typeof projection>, frame = 0) =>
 
 test('finds the nearest forward hit, regardless of winding, on a merged and transformed target', () => {
   const surface = [
-    'node /geo/box geo:box', 'set height 4',
-    'node /geo/top geo:transform', 'connect /geo/box/geometry /geo/top/geometry',
+    'add /geo/box geo:box', 'set height 4',
+    'add /geo/top geo:transform', 'connect /geo/box/geometry /geo/top/geometry',
     'expr /geo/top/ty "$F + 4"',
-    'node /geo/target geo:merge', 'connect /geo/top/geometry /geo/target/a', 'connect /geo/box/geometry /geo/target/b',
+    'add /geo/target geo:merge', 'connect /geo/top/geometry /geo/target/a', 'connect /geo/box/geometry /geo/target/b',
   ];
   const drawing = { kind: 'point', position: [0, 0] };
   const scene = projection('target', surface, drawing, 'set offset 0.25');
@@ -31,7 +31,7 @@ test('finds the nearest forward hit, regardless of winding, on a merged and tran
 
 test('casts along a rotated plane normal against double-sided indexed triangles', () => {
   const scene = projection('wall', [
-    'node /geo/wall geo:mesh', 'set positions [4,0,0,4,2,0,4,2,2,4,0,2]', 'set indices [0,1,2,0,2,3]',
+    'add /geo/wall geo:mesh', 'set positions [4,0,0,4,2,0,4,2,2,4,0,2]', 'set indices [0,1,2,0,2,3]',
   ], { kind: 'point', id: 'wall', position: [1, 1] },
   'set plane {"origin":[0,0,0],"u":[0,1,0],"v":[0,0,1]}', 'set offset 0.25');
   expect(feature(scene)).toEqual({ kind: 'point', id: 'wall', position: [3.75, 1, 1] });
@@ -42,7 +42,7 @@ test('casts along a rotated plane normal against double-sided indexed triangles'
 });
 
 test.each([{ v: [0, 5, 15] }, { v: [0, -5, -15] }, { v: [0, 0, 0] }])('rejects a degenerate 3D plane axis $v', ({ v }) => {
-  const scene = projection('box', ['node /geo/box geo:box', 'set width 50'],
+  const scene = projection('box', ['add /geo/box geo:box', 'set width 50'],
     { kind: 'point', position: [0, 0] },
     'set plane ' + JSON.stringify({ origin: [-30, 0, 0], u: [0, 1, 3], v }));
   expect(evaluateFrame(scene, 0)).toMatchObject({ diagnostics: [{ code: 'invalid-geometry',
@@ -54,30 +54,30 @@ test.each([
   ['gable', ['set height 3'], [0, 3, 0]],
   ['extrude', ['set footprint [[-1,-1],[1,-1],[1,1],[-1,1]]', 'set base 3', 'set height 2'], [0, 5, 0]],
 ])('projects onto a %s primitive', (kind, settings, position) => {
-  const scene = projection('solid', ['node /geo/solid geo:' + kind, ...settings], { kind: 'point', position: [0, 0] });
+  const scene = projection('solid', ['add /geo/solid geo:' + kind, ...settings], { kind: 'point', position: [0, 0] });
   expect(feature(scene)).toEqual({ kind: 'point', position });
 });
 
 test('inserts a mesh crease into a path and rejects gaps even with no spacing set', () => {
   const drawing = { kind: 'curve', vertices: [[0, 0], [2, 0]] };
-  const roof = projection('mesh', ['node /geo/mesh geo:mesh',
+  const roof = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [0,0,-1,0,0,1,1,1,-1,1,1,1,2,0,-1,2,0,1]',
     'set indices [0,1,2,1,2,3,2,3,4,3,4,5]'], drawing);
   expect(feature(roof)).toMatchObject({ vertices: expect.arrayContaining([[0, 0, 0], [1, 1, 0], [2, 0, 0]]) });
-  const gap = projection('mesh', ['node /geo/mesh geo:mesh',
+  const gap = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [0,0,-1,0,0,1,0.5,0,0,2,0,-1,2,0,1,1.5,0,0]'], drawing);
   expect(evaluateFrame(gap, 0)).toMatchObject({ diagnostics: [{ code: 'missing-height' }] });
 });
 
 test('inserts the nearest-face switch inside overlapping projected triangles', () => {
-  const scene = projection('mesh', ['node /geo/mesh geo:mesh',
+  const scene = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [0,0,0,4,4,0,0,0,4,0,4,0,4,0,0,0,4,4]'],
   { kind: 'curve', vertices: [[0, 0], [4, 0]] });
   expect(feature(scene)).toMatchObject({ vertices: [[0, 4, 0], [2, 2, 0], [4, 4, 0]] });
 });
 
 test('inserts vertical steps where projection enters and leaves a raised platform', () => {
-  const scene = projection('mesh', ['node /geo/mesh geo:mesh',
+  const scene = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [0,0,-1,2,0,-1,2,0,1,0,0,1,0.75,2,-1,1.25,2,-1,1.25,2,1,0.75,2,1]',
     'set indices [0,1,2,0,2,3,4,5,6,4,6,7]'],
   { kind: 'curve', vertices: [[0, 0], [2, 0]] });
@@ -88,7 +88,7 @@ test('inserts vertical steps where projection enters and leaves a raised platfor
 });
 
 test('hits a triangle vertex at the bounds of an oblique projection', () => {
-  const scene = projection('mesh', ['node /geo/mesh geo:mesh',
+  const scene = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [-24,-36,60,-18,-35,63,-18,-30,66]'],
   { kind: 'point', position: [1, 0] },
   'set plane {"origin":[0,0,0],"u":[6,1,3],"v":[6,6,6]}');
@@ -96,7 +96,7 @@ test('hits a triangle vertex at the bounds of an oblique projection', () => {
 });
 
 test('changes depth at the facet endpoints when a path follows an oblique projected edge', () => {
-  const scene = projection('mesh', ['node /geo/mesh geo:mesh',
+  const scene = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [-12,-18,30,6,-5,45,0,-16,36,-144,-106,-30,36,-76,60,36,74,150]'],
   { kind: 'curve', vertices: [[0.875, 2.25], [2.875, -1.75]] },
   'set plane {"origin":[0,0,0],"u":[6,1,3],"v":[6,6,6]}');
@@ -111,7 +111,7 @@ test('changes depth at the facet endpoints when a path follows an oblique projec
 });
 
 test('ignores a triangle parallel to an oblique projection ray despite roundoff', () => {
-  const scene = projection('mesh', ['node /geo/mesh geo:mesh',
+  const scene = projection('mesh', ['add /geo/mesh geo:mesh',
     'set positions [78,-194,36,85,-191,37,117,-291,54]'],
   { kind: 'point', position: [1, 0] },
   'set plane {"origin":[0,0,0],"u":[7,3,1],"v":[1,3,14]}');
@@ -119,7 +119,7 @@ test('ignores a triangle parallel to an oblique projection ray despite roundoff'
 });
 
 test('keeps an isolated nearer hit whether or not its tip is a drawing vertex', () => {
-  const surface = ['node /geo/mesh geo:mesh',
+  const surface = ['add /geo/mesh geo:mesh',
     'set positions [0,0,-1,2,0,-1,2,0,1,0,0,1,1,2,0,1.5,2,1,0.5,2,1]',
     'set indices [0,1,2,0,2,3,4,5,6]'];
   const expected = { kind: 'curve', vertices: [[0, 0, 0], [1, 0, 0], [1, 2, 0], [1, 0, 0], [2, 0, 0]] };
@@ -128,7 +128,7 @@ test('keeps an isolated nearer hit whether or not its tip is a drawing vertex', 
   }
 });
 
-const opposingSteps = ['node /geo/mesh geo:mesh',
+const opposingSteps = ['add /geo/mesh geo:mesh',
   'set positions [0,0,-1,2,0,-1,2,0,2,0,0,2,0,2,-0.25,1,2,-0.25,1,2,0.25,0,2,0.25,1,2,0.75,2,2,0.75,2,2,1.25,1,2,1.25]',
   'set indices [0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11]'];
 
@@ -158,7 +158,7 @@ test('splits a ribbon step at the intersection of its opposing edge jumps', () =
 test('shares the crossing and all four seam edges with the strips after noise displacement', () => {
   const drawing = { kind: 'ribbon', sections: [[[0, 0], [0, 1]], [[2, 0], [2, 1]]] };
   const scene = projection('mesh', opposingSteps, drawing,
-    'node /geo/noise geo:noise', 'set amplitude 2', 'set frequency 0.7',
+    'add /geo/noise geo:noise', 'set amplitude 2', 'set frequency 0.7',
     'connect /geo/map/geometry /geo/noise/geometry');
   const { positions, indices } = value(evaluateFrame(scene, 0)).contexts.geo
     .find(node => node.path === '/geo/noise')!.outputs.geometry as { positions: number[]; indices: number[] };

@@ -66,7 +66,7 @@ function cyclorama() {
 }
 
 function emit(name, { positions, indices }, smooth = false) {
-  console.log(`node /geo/${name} geo:mesh`);
+  console.log(`add /geo/${name} geo:mesh`);
   console.log('set positions', JSON.stringify(round(positions)));
   console.log('set indices', JSON.stringify(indices));
   if (smooth) console.log('set smooth true');
@@ -95,5 +95,5 @@ const vertices = Array.from({ length: 480 }, (_, i) => {
   const radius = firRadius(y, a) + 0.137 + 0.021 * Math.sin(7 * t);
   return round([radius * Math.cos(a), y, radius * Math.sin(a)]);
 });
-console.log('node /geo/flow geo:resample');
+console.log('add /geo/flow geo:resample');
 console.log('set curve', JSON.stringify({ primitive: 'curve', vertices }));

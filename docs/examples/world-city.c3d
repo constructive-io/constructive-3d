@@ -17,7 +17,7 @@ view camera eye
 add geo
 name ground
 texture builtin:asphalt
-node /geo/ground geo:extrude
+add /geo/ground geo:extrude
 set footprint [[-200,200],[200,200],[200,-200],[-200,-200]]
 set height 0.1
 set base -0.1
@@ -26,7 +26,7 @@ connect /geo/ground/geometry /obj/ground/geometry
 add geo
 name tower
 texture builtin:windows
-node /geo/tower geo:extrude
+add /geo/tower geo:extrude
 set footprint [[-10,10],[10,10],[10,-10],[-10,-10]]
 set height 60
 set roof builtin:concrete
@@ -35,7 +35,7 @@ connect /geo/tower/geometry /obj/tower/geometry
 add geo
 name hall
 texture builtin:stone
-node /geo/hall geo:extrude
+add /geo/hall geo:extrude
 set footprint [[25,20],[70,20],[70,-15],[48,-30],[25,-15]]
 set height 18
 set roof builtin:concrete
@@ -44,7 +44,7 @@ connect /geo/hall/geometry /obj/hall/geometry
 add geo
 name row
 texture builtin:brick
-node /geo/row geo:extrude
+add /geo/row geo:extrude
 set footprint [[-60,40],[-25,40],[-25,15],[-60,15]]
 set height 12
 set roof builtin:stone

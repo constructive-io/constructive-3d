@@ -30,10 +30,10 @@ const unitRandom = (seed: number, index: number, name: string) => {
 };
 
 const random = (seed: number, attributes: unknown, extra: string[] = []) => [
-  'node /geo/sample geo:resample',
+  'add /geo/sample geo:resample',
   'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [40, 0, 0]] }),
   'set count 9',
-  'node /geo/lots geo:attribute-random',
+  'add /geo/lots geo:attribute-random',
   'set seed ' + seed,
   'set attributes ' + json(attributes),
   'connect /geo/sample/geometry /geo/lots/points',
@@ -66,7 +66,7 @@ test('geo:attribute-random writes seeded number, integer and weighted choice att
 
 test('geo:attribute-random keeps existing attributes and accepts sample arrays and wrappers', () => {
   const lines = (points: unknown) => [
-    'node /geo/lots geo:attribute-random', 'set seed -5', 'set points ' + json(points),
+    'add /geo/lots geo:attribute-random', 'set seed -5', 'set points ' + json(points),
     'set attributes ' + json([{ name: 'kind', type: 'choice', choices: [{ roof: 'gable' }] }]),
   ];
   const expected = [
@@ -85,7 +85,7 @@ test('geo:attribute-random keeps existing attributes and accepts sample arrays a
 
 test('geo:attribute-set writes constants and point expressions that read earlier attributes', () => {
   const lines = random(7, [{ name: 'floors', type: 'integer', min: 2, max: 4 }], [
-    'node /geo/set geo:attribute-set',
+    'add /geo/set geo:attribute-set',
     'set attributes ' + json([
       { name: 'zone', value: 'downtown' },
       { name: 'along', expression: '@index / (@total - 1)' },
@@ -121,8 +121,8 @@ test.each([
   ['geo:attribute-set', [{ name: 'a', expression: 'sin($T * 2)' }], '$T is not available'],
 ])('%s rejects %j', (type, attributes, message) => {
   const result = evaluateFrame(compile(
-    'node /geo/sample geo:resample', 'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [1, 0, 0]] }), 'set count 1',
-    'node /geo/node ' + type, ...(type === 'geo:attribute-random' ? ['set seed 1'] : []), 'set attributes ' + json(attributes), 'connect /geo/sample/geometry /geo/node/points',
+    'add /geo/sample geo:resample', 'set curve ' + json({ kind: 'curve', vertices: [[0, 0, 0], [1, 0, 0]] }), 'set count 1',
+    'add /geo/node ' + type, ...(type === 'geo:attribute-random' ? ['set seed 1'] : []), 'set attributes ' + json(attributes), 'connect /geo/sample/geometry /geo/node/points',
   ), 0);
   expect('diagnostics' in result && result.diagnostics[0]).toMatchObject({
     code: 'invalid-attribute', message: expect.stringContaining(message),

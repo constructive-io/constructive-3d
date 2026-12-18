@@ -21,10 +21,17 @@ or tabs. LF and CRLF line endings are accepted. Blank lines are ignored, and
 a leading colon is optional. A double-quoted word can contain spaces, for
 example `include "shared lights.c3d"`. A `#` at the start of a word begins
 a comment to the end of the line; a `#` within a word or quoted operand is literal.
+Write at most one leading colon and close every quote. The tokenizer also
+accepts repeated leading colons and treats the rest of a line after an
+unclosed quote as part of that word. Quoting groups an operand but does
+not stop a command or subcommand from recognizing it as a keyword.
 
 ### Text expansion
 
-Expansion happens before compilation. No header is required.
+Expansion happens before compilation. Omit the header in new scenes.
+The compiler accepts `c3d 1` or `c3d 2` as the first nonblank,
+noncomment line for compatibility. Neither changes the language used to
+compile the main file or an included file.
 
 - `include FILE` inserts FILE's lines at that point in the same scene scope.
   Relative include paths are resolved from the file containing the directive.
@@ -64,8 +71,9 @@ can report additional errors for values only known at runtime.
 
 ## 1. Contexts and names
 
-**`/obj`** is a network of scene objects: geometry, cameras,
-lights, beams, nulls (empty transforms), and curves. Adding a camera after a sphere
+**`/obj`** contains scene objects: geometry, cameras, lights, beams,
+nulls (empty transforms), and curves. It also contains `obj:projector`
+nodes, evaluated separately from ordinary objects. Adding a camera after a sphere
 does not attach it to the sphere. Selection and source order are conveniences
 for authoring, not graph edges. Parenting, constraints, and parameter reads
 are explicit relationships. In text, `parent CHILD PARENT` sets a transform
@@ -74,7 +82,8 @@ null; `add null` creates one explicitly.
 
 **`/ch`** is the network of time-varying numeric channels. A channel node may
 provide one or more named scalar output ports: file samples, procedural
-signals, math or filter results, or audio features.
+signals, math or filter results, or audio features. This context contains
+both ordinary channels and typed ramps and operators.
 `load channel FILE` reads a `.chan` file with one port, `value`, or a
 `.json` file with the named ports defined in §5. It makes the channel
 node current for `name`; its values are not object parameters.
@@ -86,6 +95,13 @@ define a simulator or an implicit feedback mechanism.
 video, or frame-sequence sources at scene time. **`/geo`** builds
 procedural geometry that `/obj` geometry objects can instance. Hosts can
 register additional contexts for plugin nodes (§7).
+
+A **context** locates a node's path. A **category** is the prefix of its
+registered `category:type` (for example, `source` in `source:tiles`). It
+does not have to match the context: `/geo/buildings-data` can have type
+`source:tiles`. A **stage** determines when evaluation runs; that source
+has stage `geo`. See the [context registry](#7-context-registry) for stage
+ordering and host extensions.
 
 | Form | Meaning |
 | --- | --- |
@@ -109,15 +125,56 @@ Explicit names are preserved and unique within their context. Unnamed
 nodes use a type prefix and a 1-based counter in creation order, skipping
 occupied names: `geo1`, `cam1`, `light1`, `beam1`, `null1`, `curve1`, `ch1`.
 Setup starts with the default camera `Cam0` current. It does not consume a
-counter. Creating an object or channel makes it current. `s NAME` (or
-`select NAME`) selects an existing node; an unqualified name that matches
-both contexts is ambiguous and must be written as an absolute path.
-`name NAME` renames the current node. Operands to `name` and `s` are literal
+counter. `select NAME` (or `s NAME`) selects an existing node; an unqualified
+name that matches both contexts is ambiguous and must be written as an absolute path.
+`name NAME` renames the current object or channel, but not an imported
+node or a registered context node. Operands to `name` and `select` are literal
 strings, never channel reads or expressions, whether quoted or unquoted.
-A slash-prefixed operand to `s` is still a literal string: `s /obj/Deck`
+A slash-prefixed operand to `select` is still a literal string: `select /obj/Deck`
 resolves to the object named `Deck`. Quoting does not change that lookup.
 For example, `name ch(1)` names the current node `ch(1)`. Dependency
 references bind to the final names at compilation.
+
+### Creating objects and typed nodes
+
+| Scene command | What it creates |
+| --- | --- |
+| `add KIND [OPERANDS …]` | One object with an automatic name, or one expression-backed channel with `add channel`. Simple kinds include `geo`, `null`, `curve`, `light`, `camera` (or `cam`), and `beam`. See [scene primitives](#scene-primitives) for geometry kinds and their operands. |
+| `add /CTX/NAME category:type` | One named node of a type registered in that context, including ramps, channel operators, and host types. An initial `/` in the first tokenized operand selects this form. |
+
+Both forms make the result current. Neither creates a parent or a wire.
+A typed geometry producer is not drawn by itself. In the ground example
+from [buildings.c3d](examples/buildings.c3d), `/geo/ground` produces geometry,
+`/obj/ground` owns placement and material, and `connect` wires the two:
+
+```constructive-3d
+add /geo/ground geo:box
+set width 60
+set height 0.1
+set depth 30
+add geo
+name ground
+position 0 -0.05 0
+diffuse 0.62 0.6 0.55 1
+connect /geo/ground/geometry /obj/ground/geometry
+```
+
+### Command surfaces
+
+| Surface | Use it for | Examples and limits |
+| --- | --- | --- |
+| `.c3d` source, compiled by `compileScene` or `constructive-3d check` | Authoring a full scene | Both `add` forms, textual expansion, scoped imports, channels, graph wiring, and timed events. |
+| Graph editor, `applySceneCommand` | Editing one command at a time on a stored graph | `add` creates objects only. `select` accepts object names and absolute channel or context paths; `name` renames ordinary objects only. See [stored graph edits](#stored-graph-edits). |
+| Three.js command palette | Controlling the viewport and forwarding edits when the host provides an editor hook | `camera lookat X Y Z` aims the viewport camera; `view camera NAME` switches the viewport to an existing scene camera. Neither authors a scene change here. Without an edit hook, `add` is unavailable. |
+
+The [`@constructive-3d/parser` checker](commands.md) checks a limited set of
+command signatures. It is not `constructive-3d check`, which compiles and
+validates the scene graph.
+
+In scene source, `camera lookat X Y Z` aims the current camera at a fixed
+point. `lookat SUBJECT TARGET [START END]` aims a named object at a live
+target each frame of the active range. `view camera NAME` selects the
+authored render camera without changing either pose or the current selection.
 
 ### Scene imports
 
@@ -130,9 +187,9 @@ local names with the calling scene.
 
 ```constructive-3d
 import "buildings/city hall.c3d" as east
-m 12 0 0
+translate 12 0 0
 import "buildings/city hall.c3d" as west
-m -12 0 0
+translate -12 0 0
 rotate 180 0 1 0
 ```
 
@@ -152,6 +209,10 @@ scene resolve from the file that authored them; built-in assets and URLs
 are unchanged. Saved graphs preserve the nested subnets and their boundary
 connections without requiring the original scene files to load them.
 
+Use `include FILE` to share authoring text in the same scope,
+`import PATH as NAME` to mount a separate scene, and `load channel FILE`
+to read numeric samples without compiling another scene.
+
 ### Scene view
 
 Setup accepts `view camera CAMERA` (also `view cam CAMERA`),
@@ -168,7 +229,7 @@ An authored camera with no transform starts at the origin, looking along
 local −Z with +Y up. Its default vertical field of view is 45 degrees, and
 its near and far clipping distances are 0.1 and 1000 meters.
 `add cam` (also `add camera`) creates a camera and makes it current. Use
-`s Cam0` to edit the default camera instead. On the current camera, set the
+`select Cam0` to edit the default camera instead. On the current camera, set the
 vertical field of view with `fovy DEG`, the clipping distances with `znear N`
 and `zfar N`, and the up direction for `camera lookat` with `up X Y Z`.
 
@@ -302,7 +363,7 @@ light and may appear in timed events:
 
 | Command | Meaning |
 | --- | --- |
-| `light point\|dir\|spot [DX DY DZ]\|area [W H]\|ambient\|hemisphere` | kind (default `point`); `spot` optionally aims along a direction, `area` optionally sets width and height in metres (default 1 1) |
+| `light point\|directional\|dir\|spot [DX DY DZ]\|area [W H]\|ambient\|hemisphere` | kind (default `point`); `dir` means `directional`, `spot` optionally aims along a direction, `area` optionally sets width and height in metres (default 1 1) |
 | `light on\|off` | enable or disable the light |
 | `light intensity N` | `N >= 0` (default 1), see units below |
 | `light range N` | point and spot: distance in metres beyond which a renderer may cut the light; 0 (default) is unlimited, falloff is inverse-square either way |
@@ -313,8 +374,10 @@ light and may appear in timed events:
 | `light softness N` | shadow softness, `N >= 0` (default 0, sharp): emitter radius in metres for point and spot, angular diameter in degrees for directional (the sun is about 0.53); area lights soften by their size |
 
 Light scalar ports are `intensity`, `range`, `cone`, `penumbra`,
-`softness`, `width`, `height` and `groundr groundg groundb`, so `expr`,
-references and channels animate them. Kinds and their units:
+`softness`, `width`, `height`, `groundr`, `groundg`, and `groundb`.
+They can be driven by `expr`, `ref`, or `register`: for example,
+`register Lamp intensity signal` drives the light `Lamp` from the channel
+`signal`. Kinds and their units:
 
 - `directional`: parallel light along −Z; intensity is irradiance on a
   surface facing it (a white sun at 1 lights a white diffuse surface to
@@ -354,7 +417,7 @@ add light
 name emitters
 light point
 light intensity 2
-node /geo/cloud geo:attribute-set
+add /geo/cloud geo:attribute-set
 set points [[-1,0,0],[1,0,0]]
 set attributes [{"name":"color","value":[0.3,0.6,1]}]
 connect /geo/cloud/points /obj/emitters/points
@@ -448,7 +511,10 @@ path tracer render the same scene fields.
 and `texture roughness ASSET` / `texture roughness none` assign or clear a
 tangent-space normal map and a linear roughness map (which multiplies the
 scalar roughness, defaulting to 1 when `roughness` is not authored). All
-are edit commands and work in timed events. The object's material snapshot
+are edit commands and work in timed events. Subcommand words are
+recognized after tokenization: `texture "repeat"` still means the `repeat`
+subcommand. Use a distinct path such as `texture ./repeat` for an asset
+named `repeat`. The object's material snapshot
 carries `texture`, `normalMap` and `roughnessMap` as `{ asset, repeat }`;
 the diffuse colour still multiplies `texture`. `builtin:NAME` names a procedural
 tile every renderer must provide: `asphalt`, `brick`, `concrete`, `grass`,
@@ -558,13 +624,20 @@ events. `hashStorageGraph` returns the lowercase SHA-256 hex digest using Web
 Crypto. Reordering graph entries does not change it. These storage rules do
 not add any scene text syntax.
 
+### Stored graph edits
+
 `applySceneCommand(graph, line, selection?, { contexts })` applies one
 modeling command to a stored graph and returns `{ graph, selection? }`
 without changing its input, so an editor can keep the old graph for undo.
-`selection` is the current node's path. It accepts `select` (`s`), `add`,
-`copy [NAME]` (`cp`), `name`, `delete [NAME]` (`rm`), the property edits
-of §1 on the current object, `set` on a context node, and `connect` to a
-projector's `source`. New objects get the next free default name. A copy
+`selection` is the current node's path. Commands use scene-style quoting,
+comments, and optional leading colons. `select` (`s`) takes a bare object
+name or an absolute object, channel, or context path. The editor accepts
+object shorthand `add`, `copy [NAME]` (`cp`), `name`, `delete [NAME]` (`rm`),
+supported object property edits such as `translate` and `diffuse`, `set`
+on a context node, and `connect` to a projector's `source`. Use scene source
+for `add channel` or `add /CTX/NAME category:type`. New objects get the next
+free default name. Object renames update dependent paths and the authored
+view camera; quote a name that contains spaces. A copy
 keeps the original's drivers, input wires and ranges; copying an import
 root copies its whole subgraph. Imported nodes cannot be renamed. `delete`
 refuses cameras, import roots, and any object that is a parent, path or
@@ -691,7 +764,7 @@ live sources have no off-time reads. Within a sampled channel expression,
 `$F`, `$T`, and implicit `ch()` use the queried sample time. In object
 expressions they use the current scene time.
 
-`node /ch/NAME ch:ramp` defines a scalar ramp. Use `set stops JSON` to
+`add /ch/NAME ch:ramp` defines a scalar ramp. Use `set stops JSON` to
 give it a nonempty array of `{"pos":0,"value":0,"interp":"linear"}` objects.
 Positions must be distinct and in [0, 1]; the evaluator sorts the stops.
 The left stop controls interpolation to the next: `linear` (default),
@@ -785,12 +858,13 @@ index `j` uses `j - N × floor(j/N)` in `wrap` or
 the last-to-first boundary. Sampling an empty table is invalid.
 `cycle` is an alias for `wrap`; `hold` is an alias for `clamp`.
 JSON tracks accept `boundary` or its alias `extend`.
-`set extend MODE` (or `set /ch/NAME/extend MODE`) overrides a loaded
+`set extend MODE` or `set boundary MODE` (also
+`set /ch/NAME/extend MODE` or `set /ch/NAME/boundary MODE`) overrides a loaded
 table's mode. On other deterministic channels it extends the scene frame
 domain: `hold` clamps to frame zero and, when known, the last frame;
 `cycle` wraps by the configured frame count, which is required.
 
-Create a channel operator with `node /ch/NAME TYPE`. Each has a numeric
+Create a channel operator with `add /ch/NAME TYPE`. Each has a numeric
 `value` input and output. Drive the input with `connect` or `expr` at
 `/ch/NAME/value` or `/ch/NAME/input/value`. Read the output as
 `ch('/ch/NAME')` or `ch('/ch/NAME/value')`. Use the explicit input path
@@ -857,7 +931,9 @@ Transform edits apply to the current object in command order:
 
 Use a right-handed coordinate system, Y up, with column vectors. Angles in
 scene parameters are degrees. Apply fixed-axis X, then Y, then Z rotations
-using the right-hand rule: `R = Rz × Ry × Rx`.
+using the right-hand rule: `R = Rz · Ry · Rx`. This object convention is
+intentionally different from `R = Rx · Ry · Rz` in a [procedural geometry
+descriptor](#built-in-nodes).
 Construct `M_local = T × R × S` and compose
 `M_world = M_parent × M_local` top down; a root's parent is identity.
 Serialize matrices column by column. A static affine `matrix` may be
@@ -1083,7 +1159,7 @@ local and world matrices, scalar parameters, and the applicable geometry,
 visibility, camera, light, beam, and material data. A frame number must be a
 nonnegative safe integer and, if length is supplied, less than that length.
 
-Store fixtures under `conformance/v2/`. Use
+Store current scene compiler fixtures under `conformance/v2/`. Use
 `cases/<case>.c3d` and adjacent input assets; put expected snapshots or
 diagnostics in `expected/<case>.json`. A fixture specifies its FPS and
 requested frames or relies on defaults documented with the case.
@@ -1123,6 +1199,11 @@ the slash), a `stage`, and a list of `nodeTypes`. The names `obj`, `ch`,
 `sim`, `audio`, and `img` are reserved. One `{ name: 'geo', stage: 'geo', nodeTypes }`
 entry can extend the built-in geometry context. It cannot replace built-in
 node types; the namespace prefix of a type need not match its context.
+Other host contexts must use the `evaluate` or `output` stage.
+The `geo` entry may also supply `augmentNodeTypes`, a list of entries keyed
+by built-in `type`. An entry can add `inputs` and `props` and specify
+`tileSourcePorts` for that type. This extends its interface without replacing
+its evaluator. Each built-in type may be augmented at most once.
 `BUILTIN_CONTEXTS` lists the built-ins, including the reserved `sim` entry.
 `createContextRegistry(extensions?)` provides the combined definitions by
 name. There is no fixed limit on the number of contexts.
@@ -1157,10 +1238,16 @@ with no outputs. All numbers in outputs must be finite.
 
 | Setup command | Meaning |
 | --- | --- |
-| `node /CTX/NAME TYPE` | Create a node in a registered context and make it current. |
+| `add /CTX/NAME category:type` | Create a node in a registered context and make it current. |
 | `set KEY VALUE` or `set /CTX/NAME/KEY VALUE` | Set a declared prop. Strings follow the scene word rules; object values use a JSON literal. A later setting overrides an earlier one. |
 | `connect SOURCE /CTX/NAME/INPUT` | Wire a typed output to an extension input of the same type. |
 | `expr /CTX/NAME/INPUT "EXPRESSION"` | Drive a numeric extension input with the expression grammar in §3. |
+
+Use `set` for a static property, `connect` for a typed wire from an existing
+output, and `expr` for a calculated numeric driver. When a type exposes a
+property and an input of the same name, its own contract decides how the
+two interact; for example, `geo:offset` uses the wired value over the
+static property when both are present.
 
 Use `select /CTX/NAME` to make an existing extension node current. Channel
 sources use `/ch/NAME/PORT` (or the sole-value shorthand). Object sources
@@ -1241,9 +1328,9 @@ and `connect /img/NAME/media /obj/NAME/source` to replace the source wire.
 | `range` | Positive maximum throw distance in metres (100), measured along each ray. |
 
 ```
-node /img/pattern img:video
+add /img/pattern img:video
 set asset pattern.mp4
-node /obj/projector obj:projector
+add /obj/projector obj:projector
 set ty 3
 set fovX 48
 set fovY 28
@@ -1281,7 +1368,7 @@ constructive-3d-blender projector.c3d --frame 12 -o projection.png
 output `source`. Compilation and evaluation do not fetch data:
 
 ```
-node /geo/buildings-data source:tiles
+add /geo/buildings-data source:tiles
 set config {"kind":"socrata","url":"https://example.com/resource/demo.geojson","bounds":[-75.1,40,-75,40.1],"origin":{"lat":40,"lon":-75,"elevation":0},"minZoom":12,"maxZoom":17,"idField":"id","geomField":"shape"}
 ```
 
@@ -1303,6 +1390,12 @@ extent is skipped. The primary query and requested zoom are unchanged.
 
 Create geometry with `add`, then use `name` to give it a stable reference
 and edit its transform and material while it is current.
+These shorthands create objects, not typed producers. `add cube` starts at
+a corner and is 10 metres on each side; `add sphere` defaults to radius
+10 metres. In contrast, the [typed primitives](#built-in-nodes) `geo:box`
+and `geo:sphere` default to 1 metre on each side and radius 1 metre,
+respectively. Object Euler angles compose as `Rz · Ry · Rx`; procedural
+descriptor angles compose as `Rx · Ry · Rz`.
 
 | Command | Geometry in local space |
 | --- | --- |
@@ -1314,7 +1407,8 @@ and edit its transform and material while it is current.
 | `add circleFace [RX [RY [DETAIL]]]`, `add ellipseFace [DETAIL]` or `add ellipseFace RX RY [DETAIL]` | Filled XY discs, with default radii 10 and 10 for a circle, 20 and 10 for an ellipse, and detail 32. |
 | `add ring [R [DETAIL]]` or `add ring RX RY DETAIL [WIDTH]` | An XY annulus, centered at the origin. Radius defaults to 10 and detail to 32. |
 
-Author a curve with `begin draw` (or `begin`), one XYZ vertex per line,
+`add curve` creates an empty curve object. To supply vertices, use
+`begin draw` (or `begin`), one XYZ vertex per line,
 then `end`. A vertex may be bare or prefixed with `point`, `vertex` or `v`.
 The curve becomes current and is not implicitly closed. Repeat the first
 vertex at the end if a closing segment is needed.
@@ -1331,6 +1425,13 @@ name Arc
 Use [profile sweep](#profile-sweep) and
 [footprint extrusion](#footprints-extruded-and-explicit-meshes) to build
 surfaces and [copy to points](#copy-to-points) to instance geometry along a curve.
+
+`add grid A B` is the two-operand XY plane form. One operand or three to
+five operands select the XZ grid form. Use whole-number grid counts and
+tessellation detail, and the operand counts shown above. Core passes
+ellipse and ring operands through without enforcing these limits;
+Three.js rounds detail down and clamps it to supported bounds, and ignores
+operands it does not use. Blender export uses the same geometry adapter.
 
 #### Architectural primitives
 
@@ -1439,7 +1540,10 @@ Geometry outputs are immutable descriptors: primitives carry `primitive`
 and `args`, transforms wrap a descriptor with `translate`, optional
 `rotate`, and `scale` vectors, and merges group descriptors in input order.
 Transforms use `T · R · S`, with `rotate` in degrees in XYZ Euler order
-(`R = Rx · Ry · Rz`). Use
+(`R = Rx · Ry · Rz`), unlike the receiving object's `Rz · Ry · Rx`.
+The typed `geo:box` (1 metre on each side) and `geo:sphere` (radius 1 metre)
+also differ from the 10-metre corner-origin `add cube` and radius-10
+`add sphere` object shorthands. Use
 `connect /geo/NAME/geometry /obj/NAME/geometry` to instance a descriptor
 on an empty `add geo` object. The graph stays in `/geo` and is visible
 in `snapshot.contexts.geo`; the receiving object's snapshot carries the
@@ -1448,6 +1552,25 @@ descriptor as `proceduralGeometry` and its own object transforms.
 `geo:merge` accepts a geometry array on `items`, including nested arrays.
 It flattens the arrays in list order after any connected `a` and `b`
 inputs. Empty arrays contribute no geometry.
+
+##### Grouping and instancing
+
+- **Move objects together:** `add null`, `name Group`, then
+  `parent Child Group` for each child. Child objects keep their own
+  material and local transform.
+- **Group geometry for one receiver:** `add /geo/group geo:merge`, then
+  `connect /geo/first/geometry /geo/group/a` and
+  `connect /geo/second/geometry /geo/group/b`. Wire `/geo/group/geometry`
+  to an `add geo` receiver as above.
+- **Reuse geometry with independent placement and materials:** wire the
+  same `/geo/NAME/geometry` output to the `geometry` port on each of
+  several `add geo` objects. The producer is shared, not duplicated.
+- **Draw a mesh at many points:** use [`geo:copy`](#copy-to-points) with
+  `set instances on`, connect the source geometry and supply points, then
+  connect the result to an `add geo` object.
+
+Use editor `copy` to duplicate an object or an imported subgraph, rather
+than to share a producer.
 
 Two more geometry values are made by nodes and drawn by a renderer:
 
@@ -1662,16 +1785,18 @@ its position. Any other geometry is an `invalid-copy` error, as is an
 ```text
 add geo
 name posts
-node /geo/post geo:box
+add /geo/post geo:box
 set height 3
-node /geo/posts geo:copy
+add /geo/posts geo:copy
 set points [[0,0,0],[5,0,0],[10,0,0]]
+set instances on
 connect /geo/post/geometry /geo/posts/geometry
 connect /geo/posts/geometry /obj/posts/geometry
 ```
 
-See [copy-to-points.c3d](examples/copy-to-points.c3d) for copies
-along a curve with per-point scale.
+See [street.c3d](../starter/scenes/street.c3d) for point instancing in a
+larger scene, and [copy-to-points.c3d](examples/copy-to-points.c3d) for
+copies along a curve with per-point scale.
 
 #### Placing geometry at a point
 
@@ -1690,9 +1815,9 @@ Inside `core:forEach`, wire the `item` graph input to `point`. This example stan
 ```text
 add geo
 name post
-node /geo/box geo:box
+add /geo/box geo:box
 set height 3
-node /geo/post geo:place
+add /geo/post geo:place
 set point {"position":[4,0,2],"tangent":[0,0,1]}
 connect /geo/box/geometry /geo/post/geometry
 connect /geo/post/geometry /obj/post/geometry
@@ -1911,15 +2036,15 @@ result is one mesh, so a thousand leaves are one object to draw. `orient`
 is as for `geo:copy`. A stamp cannot stamp `geo:stamp` or `geo:plant`.
 
 ```
-node /geo/shoots geo:lsystem
+add /geo/shoots geo:lsystem
 set axiom "^(90)!(0.06)A(6)"
 set rules ["A(n) ? n > 0 = F(0.45)!(n*0.008)[+(48)F(0.3)K(n)]/(137.5)A(n-1)"]
 set generations 7
 set marks K
 set seed 1
-node /geo/wood geo:tube
+add /geo/wood geo:tube
 connect /geo/shoots/polylines /geo/wood/paths
-node /geo/foliage geo:stamp
+add /geo/foliage geo:stamp
 set type geo:leaf
 set bind {"length": {"from": "value", "scale": 0.16, "offset": 0.3}}
 connect /geo/shoots/points /geo/foliage/points
@@ -1928,7 +2053,7 @@ connect /geo/shoots/points /geo/foliage/points
 `geo:plant` grows a whole plant from a definition:
 
 ```
-node /geo/oak geo:plant
+add /geo/oak geo:plant
 set kind tree
 set height 9
 set spread 8
@@ -2053,7 +2178,7 @@ made a few times and is an `instances` value, drawn at every place it
 stands. Each kind is pictured, with what it sets, in
 [the catalogue](plants/README.md#planting-that-covers-ground).
 
-    node /geo/lawn geo:lawn
+    add /geo/lawn geo:lawn
     set kind meadow
     set width 12
     set depth 8
@@ -2114,11 +2239,11 @@ height, its roughness and how solid it is. The node bakes a pattern to
 images. The same definition, seed and resolution give the same bytes on
 every machine, so every renderer draws the same surface.
 
-    node /geo/wall geo:box
+    add /geo/wall geo:box
     set width 6
     set height 3
     set depth 0.3
-    node /geo/brick geo:pattern
+    add /geo/brick geo:pattern
     set kind brick
     connect /geo/wall/geometry /geo/brick/geometry
     add geo
@@ -2196,7 +2321,7 @@ of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 
-    node /geo/sky geo:clouds
+    add /geo/sky geo:clouds
     set kind cumulus
     set coverage 0.5
     add geo
@@ -2291,7 +2416,7 @@ settings are last-one-wins, lines after the include change a sky.
 `geo:water`, also from `@constructive-3d/patterns`, is a surface of water. Every
 kind is pictured in [the catalogue](patterns/README.md#water).
 
-    node /geo/bay geo:water
+    add /geo/bay geo:water
     set kind harbour
     set width 200
     set depth 120
@@ -2366,13 +2491,13 @@ in the scene, laid over a built-in one:
 What is used for each setting is, in order: the setting of the node,
 the definition's, the kind's. So these three give the same mesh:
 
-    node /geo/a geo:car
+    add /geo/a geo:car
     set kind sedan
     set length 5.2
     set top sign
-    node /geo/b geo:car
+    add /geo/b geo:car
     set definition {"from": "sedan", "numbers": {"length": 5.2}, "choices": {"top": "sign"}}
-    node /geo/c geo:car
+    add /geo/c geo:car
     set kind sedan
     set definition {"numbers": {"length": 5.2}}
     set top sign
@@ -2410,7 +2535,7 @@ is a stored model; each is built from its numbers. `constructive-3d` commands
 install the package. Every part and every kind is pictured, with its
 numbers, in [the catalogue](streets/README.md).
 
-    node /geo/street geo:street
+    add /geo/street geo:street
     set kind main
     set length 90
     add geo
@@ -2637,7 +2762,7 @@ of lanes from the left curb (z below 0) to the right. Each lane is a
 string of words: what it is, then in any order its width, its direction
 and its kind.
 
-    node /geo/road geo:road
+    add /geo/road geo:road
     set section ["parking", "bike green", "buffer posts", "drive", "yellow solid-dashed", "drive", "bike", "parking angle 5"]
 
 | Lane | As wide as | Kinds (the first unless told) |
@@ -2760,11 +2885,11 @@ side are all one width, about `lot`, and fill it. `geo:row` stands a
 different building on each lot, its front to its street; `geo:copy`
 with `orient horizontal` stands any one thing on each.
 
-    node /geo/town geo:grid
+    add /geo/town geo:grid
     set columns 3
     set rows 2
     set control stop
-    node /geo/houses geo:row
+    add /geo/houses geo:row
     connect /geo/town/lots /geo/houses/points
 
 Nothing is made twice. A junction is one mesh for each set of ways in,
@@ -2826,7 +2951,7 @@ along its path and does not step. `turns` are laid over the stride.
 `travel` is an input as well as a setting, so an expression or a
 channel drives it through time:
 
-    node /geo/walker geo:person
+    add /geo/walker geo:person
     set pose walk
     set path [[-6, 0], [6, 0]]
     expr /geo/walker/travel "$T * 1.3"
@@ -3008,7 +3133,7 @@ three sizes, its name, and its `x` size as `value`. These are what
 most 100,000 pieces are made and rules nest at most 64 deep.
 
 ```constructive-3d
-node /geo/house geo:grammar
+add /geo/house geo:grammar
 set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
 set width 9
 set depth 12
@@ -3117,7 +3242,7 @@ numbers with `$`, as in `"pairs": "$pairs"`. The rules can name
 `floors` and every entry of `params`.
 
 ```constructive-3d
-node /geo/house geo:building
+add /geo/house geo:building
 set kind victorian
 set seed 7
 ```
@@ -3156,7 +3281,7 @@ is a number, on above 0.5; left out, the seed decides.
 Everything else is a part, and `parts` changes any of its props:
 
 ```constructive-3d
-node /geo/house geo:building
+add /geo/house geo:building
 set kind queenanne
 set seed 4
 set paint "terracotta"
@@ -3198,7 +3323,7 @@ a setting or an input: a list of at most 4000, each a footprint as
 courtyards), or an object with a `footprint` and any of `height`,
 `floors`, `base`, `kind` and `seed`.
 
-    node /geo/town geo:blocks
+    add /geo/town geo:blocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, [[30, 0], [37, 0], [37, 14], [30, 14]]]
 
 A building has the `floors` its outline gives; or, given a `height`,
@@ -3235,8 +3360,8 @@ outline that is not a footprint, or a setting out of range, is an
 **Lit windows.** `geo:lit` takes glass and gives it back as windows
 that are lit and windows that are dark:
 
-    node /geo/houses geo:row
-    node /geo/lit geo:lit
+    add /geo/houses geo:row
+    add /geo/lit geo:lit
     set share 0.45
     connect /geo/houses/glass /geo/lit/glass
     add geo
@@ -3331,11 +3456,11 @@ leave the courtyard open, and `inset` widens it as it narrows the lot.
 See [the courtyards example](examples/courtyards.c3d).
 
 ```constructive-3d
-node /geo/lot geo:footprint
+add /geo/lot geo:footprint
 set plan L
 set width 30
 set depth 24
-node /geo/b geo:building
+add /geo/b geo:building
 set kind warehouse
 set fronts all
 connect /geo/lot/footprint /geo/b/footprint
@@ -3578,7 +3703,7 @@ points. Both use scene metres. For example:
 ```constructive-3d
 add geo
 name rail
-node /geo/rail geo:sweep
+add /geo/rail geo:sweep
 set path [[0,1,0],[0,1,4],[2,2,7]]
 set profile [[-0.15,-0.1],[0.15,-0.1],[0.15,0.1],[-0.15,0.1]]
 connect /geo/rail/geometry /obj/rail/geometry
@@ -3623,7 +3748,7 @@ in scene metres), plus optional `strength`, `targetHeight` (scene Y in metres),
 `shape`, and `falloff`. For example:
 
 ```text
-node /geo/sculpt geo:terraform
+add /geo/sculpt geo:terraform
 set edits [{"op":"raise","x":10,"z":20,"radius":8,"strength":2},{"op":"level","x":12,"z":20,"radius":3,"targetHeight":5,"falloff":"flat"}]
 ```
 
@@ -3720,7 +3845,7 @@ up, and side form a right-handed frame for local +X, +Y, and +Z.
 to `geo:copy.points`. Use `geometry` to render the sampled points:
 
 ```constructive-3d
-node /geo/sample geo:resample
+add /geo/sample geo:resample
 set curve {"kind":"curve","vertices":[[0,0,0],[2,0,0],[2,0,6]]}
 set count 4
 add geo
@@ -3825,14 +3950,14 @@ non-numeric attribute fails. `@` references are a syntax
 error in other expressions.
 
 ```constructive-3d
-node /geo/sample geo:resample
+add /geo/sample geo:resample
 set curve {"kind":"curve","vertices":[[0,0,0],[40,0,0]]}
 set count 8
-node /geo/lots geo:attribute-random
+add /geo/lots geo:attribute-random
 set seed 7
 set attributes [{"name":"floors","type":"integer","min":2,"max":6},{"name":"roof","type":"choice","choices":["flat","gable"],"weights":[3,1]}]
 connect /geo/sample/points /geo/lots/points
-node /geo/heights geo:attribute-set
+add /geo/heights geo:attribute-set
 set attributes [{"name":"height","expression":"@floors * 3 + @distance / 10"}]
 connect /geo/lots/points /geo/heights/points
 ```

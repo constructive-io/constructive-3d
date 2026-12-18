@@ -11,10 +11,10 @@ type Mesh = { positions: number[]; normals?: number[]; colors: number[]; indices
 type Instances = { kind: 'instances'; geometry: Mesh; matrices: number[] };
 type Merge = { kind: 'merge'; geometries: (Mesh | Instances)[] };
 type Lod = { kind: 'lod'; levels: { distance: number; geometry: Merge }[] };
-const made = <T = Merge>(type: string, ...lines: string[]) => value(evaluateFrame(value(compileScene({ path: 'g.c3d', text: [`node /geo/g ${type}`, ...lines].join('\n') }, { contexts })), 0))
+const made = <T = Merge>(type: string, ...lines: string[]) => value(evaluateFrame(value(compileScene({ path: 'g.c3d', text: [`add /geo/g ${type}`, ...lines].join('\n') }, { contexts })), 0))
   .contexts.geo[0].outputs as unknown as { geometry: T; points?: { points: { position: number[]; kind: string }[] } };
 const refused = (type: string, ...lines: string[]): string => {
-  const frame = evaluateFrame(value(compileScene({ path: 'g.c3d', text: [`node /geo/g ${type}`, ...lines].join('\n') }, { contexts })), 0);
+  const frame = evaluateFrame(value(compileScene({ path: 'g.c3d', text: [`add /geo/g ${type}`, ...lines].join('\n') }, { contexts })), 0);
   return 'diagnostics' in frame ? `${frame.diagnostics[0].code}: ${frame.diagnostics[0].message}` : 'built';
 };
 const places = (one: Instances) => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16 + 12, i * 16 + 15));

@@ -155,8 +155,8 @@ test('rejects off-time live channel reads from extension node expressions', () =
   expect(compileScene({
     path: 'live-ext-chf.c3d',
     text: [
-      'node /geo/box geo:box',
-      'node /geo/transform geo:transform',
+      'add /geo/box geo:box',
+      'add /geo/transform geo:transform',
       'connect /geo/box/geometry /geo/transform/geometry',
       'expr /geo/transform/tx "chf(\'/ch/music/bass\', $F - 1)"',
     ].join('\n'),

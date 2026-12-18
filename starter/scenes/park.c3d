@@ -1,4 +1,3 @@
-c3d 2
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
 world datetime 2026-06-18T16:20:00-07:00
@@ -17,7 +16,7 @@ camera lookat 3 1.5 0
 fovy 36
 zfar 4000
 
-node /geo/lawn geo:pattern
+add /geo/lawn geo:pattern
 set kind grass
 set width 600
 set depth 600
@@ -26,7 +25,7 @@ name lawn
 position 0 -0.03 0
 connect /geo/lawn/geometry /obj/lawn/geometry
 
-node /geo/square geo:plaza
+add /geo/square geo:plaza
 set width 30
 set depth 26
 add geo
@@ -35,7 +34,7 @@ position -12 0 0
 connect /geo/square/geometry /obj/square/geometry
 
 # The fountain gives its stone and its water apart, so the water can shine.
-node /geo/fountain geo:fountain
+add /geo/fountain geo:fountain
 set jets 6
 set spray 1.6
 add geo
@@ -48,7 +47,7 @@ position -12 0.07 2
 roughness 0.08
 connect /geo/fountain/water /obj/fountain-water/geometry
 
-node /geo/monument geo:monument
+add /geo/monument geo:monument
 set kind column
 set height 14
 set figure 2.6
@@ -57,7 +56,7 @@ name monument
 position -20 0.07 -8
 connect /geo/monument/geometry /obj/monument/geometry
 
-node /geo/play geo:playground
+add /geo/play geo:playground
 set seed 2
 add geo
 name play
@@ -65,7 +64,7 @@ position 17 0 2
 connect /geo/play/geometry /obj/play/geometry
 
 # Swings of their own beside the square, swinging: an expression drives `swing` through time.
-node /geo/swings geo:swings
+add /geo/swings geo:swings
 set kind row
 expr /geo/swings/swing "sin($T * 2.4) * 28"
 add geo
@@ -73,7 +72,7 @@ name swings
 position 14 0 -12
 connect /geo/swings/geometry /obj/swings/geometry
 
-node /geo/bench geo:bench
+add /geo/bench geo:bench
 add geo
 name bench-1
 position -19 0.07 9
@@ -85,7 +84,7 @@ position -5 0.07 9
 rotate 180 0 1 0
 connect /geo/bench/geometry /obj/bench-2/geometry
 
-node /geo/tree geo:plant
+add /geo/tree geo:plant
 set kind tree
 set height 8
 set spread 5
@@ -102,7 +101,7 @@ name tree-3
 position 32 0 -9
 connect /geo/tree/geometry /obj/tree-3/geometry
 
-node /geo/walker geo:person
+add /geo/walker geo:person
 set kind tourist
 set pose stroll
 set path [[-24, 8], [-2, 10], [0, -6]]
@@ -112,7 +111,7 @@ name walker
 position 0 0.07 0
 connect /geo/walker/geometry /obj/walker/geometry
 
-node /geo/child geo:person
+add /geo/child geo:person
 set kind child
 set pose wave
 add geo

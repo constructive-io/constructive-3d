@@ -66,7 +66,7 @@ test('include recursion stops at the native depth limit', () => {
   expect(problems).toStrictEqual([{ file: 'loop', line: 2, message: 'include: more than 16 deep; does a file include itself?' }]);
 });
 
-test('Spec 2 imports are located commands, not textual expansion', () => {
+test('imports are located commands, not textual expansion', () => {
   const files = new Map([
     ['scenes/main', 'include macros\nmount "museum wing.c3d" east\n'],
     ['scenes/macros', 'define mount PATH NAME\nimport $PATH as $NAME # a module\nend\n'],
@@ -78,11 +78,11 @@ test('Spec 2 imports are located commands, not textual expansion', () => {
   });
   expect(check('scenes/main', options)).toEqual([]);
   expect(check('legacy', scene('import x.c3d as x'))).toEqual([
-    { file: 'legacy', line: 1, message: expect.stringContaining('import is Spec 2') },
+    { file: 'legacy', line: 1, message: 'import requires the scene compiler (@constructive-3d/core)' },
   ]);
 });
 
-test('reports malformed, scheduled, and shadowed imports in Spec 2', () => {
+test('reports malformed, scheduled, and shadowed imports', () => {
   const options = { ...scene('import "" as wing\nimport wing under a\nimport wing as ../a\nat 5 import wing as a\n'
     + 'define import A\nadd cube\nend'), expandDirectives: true };
   expect(check('s', options).map(({ line, message }) => [line, message])).toEqual([
@@ -190,7 +190,7 @@ test('accepts plain timed edits and extend mode words as names', () => {
 });
 
 test.each(['ch(1)', "chf('x')", "cht('x')", '$F', '/obj/cube', String.raw`models\ch(1)`])(
-  'a Spec 1 scene keeps the quoted name %s as a literal',
+  'keeps the quoted name %s as a literal',
   (name) => {
     const source = scene(`add cube\nname "${name}"\n`);
     expect(expand('s', source)).toStrictEqual({
@@ -204,29 +204,38 @@ test.each(['ch(1)', "chf('x')", "cht('x')", '$F', '/obj/cube', String.raw`models
   },
 );
 
-test('a Spec 1 read names Spec 2 lines and drops them; a Spec 2 read keeps them', () => {
+test('plain expansion reports expressions it cannot check; scene expansion keeps them', () => {
   const source = scene('add cube\nexpr /obj/box/tx "$F*2"\nm chf(\'x\') 0 0\nm $FX 0 0\nload channel $F.json\nfile $T.png\n');
-  const tail = ' is Spec 2; this constructive-3d reads Spec 1: run Spec 2 scenes with @constructive-3d/core';
-  const spec1 = expand('s', source);
-  expect(spec1.problems.map(({ line, message }) => [line, message])).toStrictEqual([
+  const tail = ' requires the scene compiler (@constructive-3d/core)';
+  const expanded = expand('s', source);
+  expect(expanded.problems.map(({ line, message }) => [line, message])).toStrictEqual([
     [2, `expr (an expression)${tail}`],
     [3, `chf() (a channel read)${tail}`],
     [5, `load channel $F.json (a JSON channel)${tail}`],
   ]);
-  expect(spec1.lines.map(({ words }) => words[0])).toStrictEqual(['add', 'm', 'file']);
+  expect(expanded.lines.map(({ words }) => words[0])).toStrictEqual(['add', 'm', 'file']);
   expect(expand('s', { ...source, expandDirectives: true }).problems).toStrictEqual([]);
 });
 
-test.each(['gable', 'hip', 'baywindow'])('add %s is a Spec 2 command', (primitive) => {
+test.each(['gable', 'hip', 'baywindow'])('add %s requires the scene compiler', (primitive) => {
   const source = scene(`add ${primitive} 6 4 2 1\n`);
   expect(expand('s', source)).toEqual({
     lines: [],
     problems: [{
       file: 's', line: 1,
-      message: `add ${primitive} is Spec 2; this constructive-3d reads Spec 1: run Spec 2 scenes with @constructive-3d/core`,
+      message: `add ${primitive} requires the scene compiler (@constructive-3d/core)`,
     }],
   });
   expect(expand('s', { ...source, expandDirectives: true }).lines[0].words).toEqual(['add', primitive, '6', '4', '2', '1']);
+});
+
+test('checks typed declarations with quoted paths and arbitrary contexts', () => {
+  const source = scene('add /ch/shape ch:ramp\n:add "/obj/Slide Projector" obj:projector\nadd /custom/hall/mesh plugin:mesh');
+  expect(check('s', source)).toEqual([]);
+  expect(check('s', { ...source, expandDirectives: true })).toEqual([]);
+  expect(check('s', scene('add /custom/mesh\nadd "/custom/Other Mesh" mesh\nadd /geo/box geo:box extra'))).toEqual(
+    [1, 2, 3].map(line => ({ file: 's', line, message: 'Expected add /CTX/NAME category:type' })),
+  );
 });
 
 test.each(['s', 'select'])('bare names stay literal in name and %s', (select) => {
@@ -239,20 +248,20 @@ test.each(['s', 'select'])('bare names stay literal in name and %s', (select) =>
   expect(check('s', source)).toStrictEqual([]);
 });
 
-test('references are literal names, but node paths and value expressions still require Spec 2', () => {
+test('references are literal names, but node paths and value expressions require the scene compiler', () => {
   const source = scene('lookat ch(1) $F\nlookat ch(1) $F 0 $F\nref /obj/box tx box tx\n');
   const result = expand('s', source);
   expect(result.lines.map(({ words }) => words)).toStrictEqual([['lookat', 'ch(1)', '$F']]);
-  expect(result.problems.map(({ line, message }) => [line, message.split(' is Spec 2')[0]])).toStrictEqual([
+  expect(result.problems.map(({ line, message }) => [line, message.split(' requires the scene compiler')[0]])).toStrictEqual([
     [2, '$F (an expression variable)'],
     [3, "'/obj/box' (a node path)"],
   ]);
 });
 
-test('camera follow is Spec 2 even with bare names and literal progress', () => {
+test('camera follow requires the scene compiler even with bare names and literal progress', () => {
   const result = expand('s', scene('camera follow Tour Rail 0.5\nat 1 cam follow Tour Rail 0'));
   expect(result.lines).toEqual([]);
-  expect(result.problems.map(({ message }) => message.split(' is Spec 2')[0])).toEqual([
+  expect(result.problems.map(({ message }) => message.split(' requires the scene compiler')[0])).toEqual([
     'camera follow', 'camera follow',
   ]);
 });

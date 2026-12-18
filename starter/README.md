@@ -54,7 +54,7 @@ pass `--browser /path/to/executable`. Choose an output directory without existin
 A scene is a text file. This is all of `houses`, less its camera and ground:
 
 ```
-node /geo/houses geo:row
+add /geo/houses geo:row
 set count 7
 set seed 4
 add geo
@@ -62,7 +62,7 @@ name houses
 connect /geo/houses/geometry /obj/houses/geometry
 ```
 
-- `node /geo/houses geo:row` makes a **node**: something that builds geometry. `geo:row` builds a row of houses.
+- `add /geo/houses geo:row` makes a **node**: something that builds geometry. `geo:row` builds a row of houses.
 - `set count 7` is one of its settings. Every setting has a value already, so a node with none set still works.
 - `add geo` adds an **object** to draw, and `connect` gives it the node's geometry.
 

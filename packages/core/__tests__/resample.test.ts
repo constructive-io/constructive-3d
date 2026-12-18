@@ -6,7 +6,7 @@ function value<T>(result: Result<T>): T {
 }
 
 const compile = (...lines: string[]) => value(compileScene({ path: 'resample.c3d', text: lines.join('\n') }));
-const resample = 'node /geo/sample geo:resample';
+const resample = 'add /geo/sample geo:resample';
 const curve = (vertices: unknown) => 'set curve ' + JSON.stringify({ kind: 'curve', vertices });
 
 test('loads a saved resample node that predates the phase and loop props', () => {
@@ -58,8 +58,8 @@ test('uses the outgoing frame when the computed sample distance rounds below a b
 test('outputs immutable placement samples with arc length and feeds them directly into geo:copy', () => {
   const scene = compile(
     resample, curve([[0, 0, 0], [3, 4, 0], [3, 4, 0], [3, 9, 0]]), 'set length 2.5',
-    'node /geo/template geo:box',
-    'node /geo/copies geo:copy',
+    'add /geo/template geo:box',
+    'add /geo/copies geo:copy',
     'connect /geo/sample/points /geo/copies/points',
     'connect /geo/template/geometry /geo/copies/geometry',
   );
@@ -90,9 +90,9 @@ test('outputs immutable placement samples with arc length and feeds them directl
 
 test('length divides the whole curve evenly and a wired draped descriptor overrides the prop', () => {
   const scene = compile(
-    'node /geo/grid geo:heightfield',
+    'add /geo/grid geo:heightfield',
     'set grid {"columns":2,"rows":2,"origin":[0,0],"spacing":[3,4],"heights":[0,0,0,0]}',
-    'node /geo/drape geo:drape',
+    'add /geo/drape geo:drape',
     'set feature {"kind":"curve","vertices":[[0,0,0],[3,0,4]]}',
     'connect /geo/grid/heightfield /geo/drape/heightfield',
     resample, curve([[0, 0, 0], [2, 0, 0]]), 'set length 2',

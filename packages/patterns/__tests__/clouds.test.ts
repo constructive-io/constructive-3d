@@ -95,17 +95,17 @@ test('the layer drifts downwind with time, and its image stays the one image', (
 });
 
 test('in a scene: a kind by name, a cloud written as a pattern, and what is wrong said by name', () => {
-  const [sky] = build('node /geo/sky geo:clouds\nset kind altocumulus\nset coverage 0.7\nset resolution 32\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry');
+  const [sky] = build('add /geo/sky geo:clouds\nset kind altocumulus\nset coverage 0.7\nset resolution 32\nadd geo\nname clouds\nconnect /geo/sky/geometry /obj/clouds/geometry');
   expect((sky.outputs.geometry as unknown as Sheet).sky).toBe(true);
   expect((sky.outputs.image as unknown as PatternImage).width).toBe(32);
-  const [own] = build('node /geo/sky geo:clouds\nset definition {"size": 3000, "color": "#ffffff", "alpha": "step(0.5, @u)"}\nset resolution 8\nset height 800');
+  const [own] = build('add /geo/sky geo:clouds\nset definition {"size": 3000, "color": "#ffffff", "alpha": "step(0.5, @u)"}\nset resolution 8\nset height 800');
   const sheet = own.outputs.geometry as unknown as Sheet;
   expect(sheet.positions[1]).toBe(800);
   expect(cover(sheet.image)).toBe(0.5);
-  expect(refused('node /geo/sky geo:clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast');
-  expect(refused('node /geo/sky geo:clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
-  expect(refused('node /geo/sky geo:clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
-  expect(refused('node /geo/sky geo:clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
+  expect(refused('add /geo/sky geo:clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast');
+  expect(refused('add /geo/sky geo:clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
+  expect(refused('add /geo/sky geo:clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
+  expect(refused('add /geo/sky geo:clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
   // A host adds kinds of cloud of its own.
   const [, mine] = patternNodeTypes({ clouds: { smoke: { size: 500, color: '#333333', alpha: '0.5' } } });
   expect((mine.evaluate({ path: '/geo/s', props: { kind: 'smoke', resolution: 4 }, inputs: {} } as never) as { geometry: Sheet }).geometry.positions[1]).toBe(1500);

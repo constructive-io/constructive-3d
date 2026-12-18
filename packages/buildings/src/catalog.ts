@@ -419,7 +419,7 @@ number means, and the rules themselves, are in the specification under [Building
 A kind is a set of rules with its numbers as ranges. The seed picks within the ranges, between the rules that have
 alternatives, and a paint. Anything the seed picks can be set instead.
 
-    node /geo/house geo:building
+    add /geo/house geo:building
     set kind queenanne
     set seed 7
     set paint "teal"
@@ -466,7 +466,7 @@ kind's part. Sizes are in metres.
 different buildings (\`variety\`), each a kind and a seed of its own, and draws each at every lot it is given to: a
 street of two hundred houses stores eight.
 
-    node /geo/row geo:row
+    add /geo/row geo:row
     set count 7
     set seed 4
     add geo
@@ -494,7 +494,7 @@ is dressed as a wall of its kind, and a courtyard is left open.
 
 ![A town from outlines at dusk: houses, blocks and towers, some windows lit](${images}/blocks.jpg)
 
-    node /geo/town geo:blocks
+    add /geo/town geo:blocks
     set lots [{"footprint": [[0, 0], [24, 0], [24, 22], [0, 22]], "height": 62}, {"footprint": [[30, 0], [37, 0], [37, 14], [30, 14]], "floors": 3}, [[44, 0], [70, 2], [66, 24], [44, 22]]]
     add geo
     name town
@@ -527,8 +527,8 @@ windows that are dark. The lit ones come as \`warm\` and \`cool\` (and both toge
 
 ![A row of houses after dark, some windows lit warm and a few cool](${images}/lit.jpg)
 
-    node /geo/row geo:row
-    node /geo/lit geo:lit
+    add /geo/row geo:row
+    add /geo/lit geo:lit
     set share 0.45
     connect /geo/row/glass /geo/lit/glass
     add geo
@@ -557,7 +557,7 @@ houses are added to the street.
 
 Every kind above is a short list of rules, run by \`geo:grammar\`. A rule replaces a named shape by others, mostly by cutting its box into parts; a name with no rule is a final piece, and a part stands in it. \`rules\` is the list and \`start\` names the shape to begin with (the first rule's, left out). \`params\` are numbers the rules use.
 
-    node /geo/house geo:grammar
+    add /geo/house geo:grammar
     set rules ["Lot = extrude(floors * 3 + 0.6) Mass", "Mass = comp { front: Front | side: Wall | top: Roof }", "Front = split(y) { ~3: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~2.2: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.5: Window | ~1: Wall }"]
     set width 9
     set depth 12

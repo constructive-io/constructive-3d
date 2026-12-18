@@ -103,8 +103,8 @@ test('builds a shared query feature once and transfers it to the remaining visib
   const build = jest.fn<ReturnType<TileBuilder>, Parameters<TileBuilder>>(async ({ features }) => featureGroup(features));
   const builders = new TileBuilders([{ type: 'geo:buildings', build }]);
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
-    'node /geo/buildings geo:buildings', 'connect /geo/source/source /geo/buildings/source',
+    'add /geo/source source:tiles', 'set config ' + JSON.stringify(config),
+    'add /geo/buildings geo:buildings', 'connect /geo/source/source /geo/buildings/source',
   ].join('\n') }, { contexts: builders.contexts() });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
   const fetch = jest.fn(async () => Response.json(overlappingFeatures));
@@ -143,8 +143,8 @@ test('shares one detail budget across the tiles and camera moves of a binding', 
   const builders = new TileBuilders([{ type: 'geo:buildings', build, props: [{ name: 'detailLimit', type: 'number' }],
     detailBudget: props => ({ limit: props.detailLimit as number }) }]);
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
-    'node /geo/buildings geo:buildings', 'set detailLimit 2',
+    'add /geo/source source:tiles', 'set config ' + JSON.stringify(config),
+    'add /geo/buildings geo:buildings', 'set detailLimit 2',
     'connect /geo/source/source /geo/buildings/source',
   ].join('\n') }, { contexts: builders.contexts() });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
@@ -277,9 +277,9 @@ test('round-trips streamed builders and mounts fixture features without changing
     }],
   }]);
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/source source:tiles', 'set config ' + JSON.stringify(config),
-    'node /geo/streamed geo:buildings', 'set height 12', 'set detail 3',
-    'node /geo/static geo:buildings', 'set dataset {"features":[]}',
+    'add /geo/source source:tiles', 'set config ' + JSON.stringify(config),
+    'add /geo/streamed geo:buildings', 'set height 12', 'set detail 3',
+    'add /geo/static geo:buildings', 'set dataset {"features":[]}',
     'connect /geo/source/source /geo/streamed/source',
   ].join('\n') }, { contexts });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
@@ -322,9 +322,9 @@ test('round-trips named builder sources and passes their cell features to one bu
   };
   const streets = { ...config, url: 'https://example.com/acme/streets' };
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/footprints source:tiles', 'set config ' + JSON.stringify(config),
-    'node /geo/streets source:tiles', 'set config ' + JSON.stringify(streets),
-    'node /geo/buildings geo:difference',
+    'add /geo/footprints source:tiles', 'set config ' + JSON.stringify(config),
+    'add /geo/streets source:tiles', 'set config ' + JSON.stringify(streets),
+    'add /geo/buildings geo:difference',
     'connect /geo/streets/source /geo/buildings/streets',
     'connect /geo/footprints/source /geo/buildings/source',
   ].join('\n') }, { contexts });
@@ -360,9 +360,9 @@ test.each(['geo:extrude', 'geo:stack'])('streams %s with a footprint tile source
   const builders = new TileBuilders([{ type, sourcePorts: ['footprint'], build: () => new Group() }]);
   const contexts = builders.contexts();
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/primary source:tiles', 'set config {}',
-    'node /geo/footprints source:tiles', 'set config {}',
-    'node /geo/buildings ' + type,
+    'add /geo/primary source:tiles', 'set config {}',
+    'add /geo/footprints source:tiles', 'set config {}',
+    'add /geo/buildings ' + type,
     ...(type === 'geo:stack' ? ['set storeys [{"height":4}]'] : []),
     'connect /geo/primary/source /geo/buildings/source',
     'connect /geo/footprints/source /geo/buildings/footprint',
@@ -387,9 +387,9 @@ test('evaluates ordinary object inputs wired to tile descriptors when not declar
     }],
   }]);
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/primary source:tiles', 'set config {}',
-    'node /geo/metadata source:tiles', 'set config {"kind":"acme"}',
-    'node /geo/buildings geo:buildings',
+    'add /geo/primary source:tiles', 'set config {}',
+    'add /geo/metadata source:tiles', 'set config {"kind":"acme"}',
+    'add /geo/buildings geo:buildings',
     'connect /geo/primary/source /geo/buildings/source',
     'connect /geo/metadata/source /geo/buildings/metadata',
   ].join('\n') }, { contexts });
@@ -411,8 +411,8 @@ test('replaces a custom builder’s legacy non-object source port', () => {
     }],
   }]);
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/primary source:tiles', 'set config {}',
-    'node /geo/buildings geo:buildings', 'connect /geo/primary/source /geo/buildings/source',
+    'add /geo/primary source:tiles', 'set config {}',
+    'add /geo/buildings geo:buildings', 'connect /geo/primary/source /geo/buildings/source',
   ].join('\n') }, { contexts });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
   expect(builders.bindings(scene.value)).toEqual([{ config: {}, props: {}, build }]);
@@ -464,9 +464,9 @@ test('augments a built-in geo type for streaming without replacing its static ge
   builders.register('geo:box', build, [{ name: 'detail', type: 'number', default: 3 }]);
   const contexts = builders.contexts();
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/tiles source:tiles', 'set config {}',
-    'node /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
-    'node /geo/static geo:box', 'set width 2',
+    'add /geo/tiles source:tiles', 'set config {}',
+    'add /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
+    'add /geo/static geo:box', 'set width 2',
   ].join('\n') }, { contexts });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
   const restored = fromStorageGraph(toStorageGraph(scene.value), { contexts });
@@ -490,9 +490,9 @@ test('requires tile-only props on wired custom builders but not on their static 
       props: [{ name: 'dataset', type: 'object' }], evaluate: () => ({ count: 1 }),
     }],
   }]);
-  const staticText = 'node /geo/static geo:buildings\nset dataset {}';
+  const staticText = 'add /geo/static geo:buildings\nset dataset {}';
   const streamedText = [
-    staticText, 'node /geo/tiles source:tiles', 'set config {}', 'node /geo/streamed geo:buildings',
+    staticText, 'add /geo/tiles source:tiles', 'set config {}', 'add /geo/streamed geo:buildings',
     'connect /geo/tiles/source /geo/streamed/source',
   ].join('\n');
   const compile = (text: string) => {
@@ -512,12 +512,12 @@ test('keeps a streamed node’s static geometry when another node consumes it', 
   builders.register('geo:box', jest.fn());
   const contexts = builders.contexts();
   const scene = compileScene({ path: 'acme.c3d', text: [
-    'node /geo/tiles source:tiles', 'set config {}',
-    'node /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
-    'node /geo/cutter geo:box', 'set width 2',
-    'node /geo/difference geo:difference', 'connect /geo/streamed/geometry /geo/difference/base',
+    'add /geo/tiles source:tiles', 'set config {}',
+    'add /geo/streamed geo:box', 'connect /geo/tiles/source /geo/streamed/source',
+    'add /geo/cutter geo:box', 'set width 2',
+    'add /geo/difference geo:difference', 'connect /geo/streamed/geometry /geo/difference/base',
     'connect /geo/cutter/geometry /geo/difference/cutters',
-    'node /geo/other geo:box', 'connect /geo/tiles/source /geo/other/source',
+    'add /geo/other geo:box', 'connect /geo/tiles/source /geo/other/source',
     'add geo', 'name visible-box', 'connect /geo/other/geometry /obj/visible-box/geometry',
   ].join('\n') }, { contexts });
   if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));

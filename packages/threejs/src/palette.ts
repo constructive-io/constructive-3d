@@ -63,6 +63,7 @@ const VIEWER: readonly Omit<Constructive3DPaletteEntry, 'enabled' | 'kind'>[] = 
 /** Table commands the viewer runs itself, and the subcommands it understands. */
 const RUNS = new Set(['view', 'display', 'camera', 's', 'timeline']);
 const MAX_HISTORY = 200;
+const editorRequired = 'requires a scene editor';
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean);
@@ -107,7 +108,7 @@ function alternatives(signature: string): string[][] {
 }
 
 /**
- * The `:` command palette over the native command table, viewer commands and hotkeys, with fuzzy
+ * The `:` command palette over the command table, viewer commands and hotkeys, with fuzzy
  * filtering, Tab completion and a persisted history. It is headless: {@link mountConstructive3DOverlay} draws it.
  */
 export class Constructive3DCommandPalette {
@@ -142,13 +143,13 @@ export class Constructive3DCommandPalette {
       const enabled = RUNS.has(row.name) || (row.edits && !!this.edit) || (row.name === 'quit');
       return { name: row.name, aliases: row.aliases, args: row.signature, description: row.summary, kind: 'command',
         key: keys.get(row.name), enabled,
-        ...(!enabled && { reason: row.edits ? 'edits the scene: open it in the Constructive3D editor' : 'native constructive-3d only' }) };
+        ...(!enabled && { reason: row.edits ? editorRequired : 'not available in the viewer' }) };
     });
     const viewer = VIEWER.map((row): Constructive3DPaletteEntry => ({ ...row, kind: 'viewer', key: keys.get(row.name), enabled: true }));
     const actions = this.controls.keymap.map((binding): Constructive3DPaletteEntry => {
       const enabled = this.controls.canRun(binding.id);
       return { name: binding.id, aliases: [], args: '', description: binding.label, key: binding.keys[0],
-        kind: 'action', enabled, ...(!enabled && { reason: 'edits the scene: open it in the Constructive3D editor' }) };
+        kind: 'action', enabled, ...(!enabled && { reason: editorRequired }) };
     });
     return [...table, ...viewer, ...actions];
   }
@@ -315,7 +316,7 @@ export class Constructive3DCommandPalette {
         return ok(!!path && controls.lookThrough(path), `no camera ${args[1] ?? ''}`.trim());
       }
       if (args[0] === 'model') return ok(true, '');
-      return { ok: false, error: `view ${args[0] ?? ''}: native constructive-3d only`.trim() };
+      return { ok: false, error: `Expected view ${entry.args}` };
     }
     case 'display': {
       const toggles: Record<string, string> = { wireframe: 'display.wireframe', axis: 'display.axis',
@@ -325,7 +326,9 @@ export class Constructive3DCommandPalette {
         return { ok: true };
       }
       const id = toggles[args[0]];
-      return id ? ok(controls.runAction(id), '') : { ok: false, error: `display ${args[0] ?? ''}: native constructive-3d only`.trim() };
+      return Object.hasOwn(toggles, args[0])
+        ? ok(controls.runAction(id), `display ${args[0]} is not available in this view`)
+        : { ok: false, error: `Expected display ${entry.args}` };
     }
     default: {
       const result = await this.edit!(line, controls.getSelection());

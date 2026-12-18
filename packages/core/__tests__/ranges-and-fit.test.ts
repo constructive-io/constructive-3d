@@ -40,9 +40,9 @@ test('translation ranges update an authored shear matrix without changing its ba
 
 test('clamps channel samples and typed context inputs and outputs before downstream reads', () => {
   const scene = value(compile(
-    'node /audio/mic audio:mic', 'range /audio/mic/rms 0 0.75',
+    'add /audio/mic audio:mic', 'range /audio/mic/rms 0 0.75',
     'add channel', 'expr /ch/ch1 "2 * ch(\'/audio/mic/rms\')"', 'range /ch/ch1 0 1',
-    'node /geo/motion geo:transform', 'connect /ch/ch1 /geo/motion/ty', 'range /geo/motion/ty 0 0.5',
+    'add /geo/motion geo:transform', 'connect /ch/ch1 /geo/motion/ty', 'range /geo/motion/ty 0 0.5',
   ));
   const snapshot = value(evaluateFrame(scene, 0, { audio: { mic: { rms: 0.9 } } }));
   expect(snapshot.contexts.audio[0].outputs.rms).toBe(0.75);
@@ -51,7 +51,7 @@ test('clamps channel samples and typed context inputs and outputs before downstr
 });
 
 test('range clamps undriven geometry translation and scale defaults', () => {
-  const scene = value(compile('node /geo/motion geo:transform',
+  const scene = value(compile('add /geo/motion geo:transform',
     'range /geo/motion/tx 2 4', 'range /geo/motion/sy 0 0.5'));
   const [motion] = value(evaluateFrame(scene, 0)).contexts.geo;
   expect(motion.inputs).toEqual({ tx: 2, sy: 0.5 });
@@ -59,7 +59,7 @@ test('range clamps undriven geometry translation and scale defaults', () => {
 });
 
 test('range error mode rejects an out-of-range undriven geometry default', () => {
-  const scene = value(compile('node /geo/motion geo:transform', 'range /geo/motion/sz 2 3 error'));
+  const scene = value(compile('add /geo/motion geo:transform', 'range /geo/motion/sz 2 3 error'));
   expect(evaluateFrame(scene, 0)).toMatchObject({
     diagnostics: [{ code: 'range-violation', message: '/geo/motion/sz is 1, outside [2, 3]' }],
   });
@@ -80,7 +80,7 @@ test.each([
   ['range /obj/null1/tx 0 1\nrange /obj/null1/tx 0 2', 'overlapping-ranges'],
   ['range /geo/box/geometry 0 1', 'extension-port-type'],
 ])('rejects bad range declaration: %s', (declaration, code) => {
-  expect(compile('add null', 'node /geo/box geo:box', declaration)).toMatchObject({ diagnostics: [{ code }] });
+  expect(compile('add null', 'add /geo/box geo:box', declaration)).toMatchObject({ diagnostics: [{ code }] });
 });
 
 test.each([
@@ -113,14 +113,14 @@ test.each(['modulo(1, 0)', 'efit(3, 1, 1, 0, 1)'])('diagnoses %s', expression =>
 });
 
 const ramp = [
-  'node /ch/shape ch:ramp',
+  'add /ch/shape ch:ramp',
   'set stops [{"pos":1,"value":20},{"pos":0,"value":0},{"pos":0.25,"value":4,"interp":"smooth"},{"pos":0.75,"value":12,"interp":"constant"}]',
 ];
 
 test('samples distinct ramp positions without conflating them in the frame cache', () => {
   const scene = value(compile(...ramp, 'add channel', 'expr /ch/ch1 "chramp(\'/ch/shape\', ($F - 4) / 16)"',
     'add null', 'expr /obj/null1/ty "chramp(\'/ch/shape\', 0.125) + chramp(\'/ch/shape/value\', 0.875)"',
-    'node /geo/motion geo:transform', 'expr /geo/motion/tx "chramp(\'/ch/shape\', 1)"'));
+    'add /geo/motion geo:transform', 'expr /geo/motion/tx "chramp(\'/ch/shape\', 1)"'));
   expect(scene.graph.edges).toContainEqual({
     src: { node: '%2Fch%2Fshape%2Fvalue', port: 'value' },
     dst: { node: '%2Fch%2Fch1%2Fvalue', port: '%2Fch%2Fshape%2Fvalue' },
@@ -147,6 +147,6 @@ test('validates ramp paths and stops and includes ramp position dependencies in 
     .toMatchObject({ diagnostics: [{ code: 'dependency-cycle' }] });
   expect(compile('add channel', 'expr /ch/ch1 "chramp(\'/ch/ch1\', 0)"'))
     .toMatchObject({ diagnostics: [{ code: 'invalid-ramp' }] });
-  expect(compile('node /ch/shape ch:ramp', 'set stops [{"pos":0,"value":0},{"pos":0,"value":1}]'))
+  expect(compile('add /ch/shape ch:ramp', 'set stops [{"pos":0,"value":0},{"pos":0,"value":1}]'))
     .toMatchObject({ diagnostics: [{ code: 'invalid-ramp' }] });
 });

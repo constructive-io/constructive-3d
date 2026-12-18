@@ -6,20 +6,20 @@ name held
 load channel operator-pulse.json
 name cycled
 set extend cycle
-node /ch/limited ch:limit
+add /ch/limited ch:limit
 set min 0
 set max 0.75
 set quantize 0.25
 connect /ch/cycled /ch/limited/value
-node /ch/lagged ch:lag
+add /ch/lagged ch:lag
 set lagUp 0.14426950408889634
 set lagDown 0.3476059496782207
 connect /ch/held /ch/lagged/value
-node /ch/sprung ch:spring
+add /ch/sprung ch:spring
 set stiffness 100
 set damping 20
 connect /ch/cycled /ch/sprung/value
-node /ch/filtered ch:filter
+add /ch/filtered ch:filter
 set type box
 connect /ch/held /ch/filtered/value
 add sphere 0.85

@@ -28,7 +28,7 @@ same `seed` always gives the same result.
 
 ### 1. A kind
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
 
 A kind is a whole thing: every number, choice and colour it needs. A node with no `kind` set is its first kind, so
@@ -36,7 +36,7 @@ a node with nothing set still builds.
 
 ### 2. A kind, with settings changed
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set kind taxi
     set length 5.2
     set wheels wire
@@ -47,7 +47,7 @@ place of the kind's. Each package's page lists them, with what each means and th
 
 ### 3. A definition, written in the scene
 
-    node /geo/cab geo:car
+    add /geo/cab geo:car
     set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
 
 A `definition` is a kind written where it is used. It is the way to keep one thing's settings together, to copy
@@ -99,7 +99,7 @@ const contexts = assets([], {
 const scene = compileScene(source, { contexts, readFile: withSkies() });
 ```
 
-    node /geo/car geo:car
+    add /geo/car geo:car
     set kind patrol
 
 A street can stand a kind of yours along itself (`"props": {"kind": "long"}` in its furniture). The packages for

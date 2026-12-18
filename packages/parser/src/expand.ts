@@ -45,8 +45,7 @@ const openers = new Set(['repeat', 'define', 'begin']);
 const plainName = /^[a-zA-Z0-9_]+$/;
 const maxLong = (1n << 63n) - 1n;
 
-// Spec 2 (docs/SPEC.md) is read by @constructive-3d/core; a Spec 1 reader reports each of its lines and drops it.
-const spec2Tail = ' is Spec 2; this constructive-3d reads Spec 1: run Spec 2 scenes with @constructive-3d/core';
+const compilerRequired = ' requires the scene compiler (@constructive-3d/core)';
 const fileCommands = new Set(['file', 'load', 'texture', 'record', 'export', 'save', 'write', 'normalmap']);
 // Looked for in this order, as the native reader does.
 const channelReads = ['ch', 'chf', 'cht'].map((name) => [name, new RegExp(`(?:^|[^A-Za-z0-9_])${name}\\(`)] as const);
@@ -55,7 +54,7 @@ const variables = ['NFRAMES', 'FPS', 'TAU', 'PI', 'F', 'T', 'E']
 const literalKinds = new Set(['NEWNAME', 'PARAM', 'PATH', 'DIR', 'OUT', 'WORD']);
 const referenceKinds = new Set(['NAME', 'CHANNEL', 'CAMERA']);
 
-function spec2Word(word: string, kind?: string): string | null {
+function compilerOperand(word: string, kind?: string): string | null {
   if (kind && literalKinds.has(kind)) return null;
   if (word === '/obj' || word === '/ch' || word.startsWith('/obj/') || word.startsWith('/ch/')) return `'${word}' (a node path)`;
   if (kind && referenceKinds.has(kind)) return null;
@@ -64,7 +63,7 @@ function spec2Word(word: string, kind?: string): string | null {
   return null;
 }
 
-function spec2(tokens: ReturnType<typeof tokenize>): string | null {
+function compilerFeature(tokens: ReturnType<typeof tokenize>): string | null {
   const first = tokens.length >= 3 && tokens[0].text === 'at' ? 2 : 0;
   if (first >= tokens.length) return null;
   const name = tokens[first].text;
@@ -72,6 +71,7 @@ function spec2(tokens: ReturnType<typeof tokenize>): string | null {
   const command = spec?.name ?? name;
   const kind = tokens[first + 1]?.text;
   const path = tokens[first + 2]?.text;
+  if (command === 'add' && kind?.startsWith('/')) return null;
   if (command === 'import') return 'import';
   if (command === 'expr') return 'expr (an expression)';
   if (command === 'parent') return 'parent';
@@ -83,9 +83,9 @@ function spec2(tokens: ReturnType<typeof tokenize>): string | null {
   let kinds: string[] | undefined;
   for (const [index, { text, quoted }] of args.entries()) {
     if (quoted || (command === 's' && index === 0)) continue;
-    if (!spec2Word(text)) continue;
+    if (!compilerOperand(text)) continue;
     kinds ??= operandKinds(spec, args.map(({ text }) => text));
-    const found = spec2Word(text, kinds[index]);
+    const found = compilerOperand(text, kinds[index]);
     if (found) return found;
   }
   if (command === 'path') {
@@ -173,7 +173,7 @@ export function expand(path: string, {
       const lexed = tokenize(text);
       const tokens = lexed.map(({ text }) => text);
       const [first, argument] = tokens;
-      const newer = expandDirectives ? null : spec2(lexed);
+      const feature = expandDirectives ? null : compilerFeature(lexed);
       if (version === 2 && first === 'include') {
         if (tokens.length !== 2) report(line, 'include <file>');
         else if (depth > 16) report(line, 'include: more than 16 deep; does a file include itself?');
@@ -240,8 +240,8 @@ export function expand(path: string, {
         report(line, `${first} is version 2: put 'c3d 2' as the file's first line`);
       } else if (first === 'c3d') {
         report(line, "the version line ('c3d 2') comes first in a file");
-      } else if (newer) {
-        report(line, newer + spec2Tail);
+      } else if (feature) {
+        report(line, feature + compilerRequired);
       } else if (tokens.length) {
         lines.push({ file: line.file, line: line.line, words: tokens, ...(preserveText && { text }) });
       }

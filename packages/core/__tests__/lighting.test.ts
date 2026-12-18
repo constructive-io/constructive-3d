@@ -46,6 +46,20 @@ test('light scalars animate from expressions and timed events', () => {
   expect(lightOf(3, ...lines)).toMatchObject({ intensity: 6, shadow: { enabled: true, softness: 0.5 } });
 });
 
+test('register animates light scalars before and after storing the scene', () => {
+  const scene = value(compile('add channel', 'name signal', 'expr /ch/signal "$F + 1"',
+    'add light', 'name Lamp', 'light spot', 'register Lamp intensity signal',
+    'register Lamp cone signal 1 5 20', 'register Lamp range signal 1 4',
+    'register Lamp penumbra signal 1 0.1', 'register Lamp softness signal 1 0.2'));
+  const graph = toStorageGraph(scene);
+  const restored = value(fromStorageGraph(JSON.parse(JSON.stringify(graph))));
+  expect(toStorageGraph(restored)).toEqual(graph);
+  expect(value(evaluateFrame(scene, 0)).lights[0].light).toMatchObject({ intensity: 1, coneAngle: 25, range: 4 });
+  const frame = value(evaluateFrame(scene, 1));
+  expect(frame.lights[0].light).toMatchObject({ intensity: 2, coneAngle: 30, range: 8, penumbra: 0.2, shadow: { softness: 0.4 } });
+  expect(value(evaluateFrame(restored, 1))).toEqual(frame);
+});
+
 test('area lights can lookat a target', () => {
   const light = lightOf(0, 'add null', 'name target', 'add light', 'light area 1 1', 'position 0 4 0', 'lookat light1 target');
   expect(light.direction.map(v => Math.round(v * 1e9) / 1e9 || 0)).toEqual([0, -1, 0]);

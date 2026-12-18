@@ -167,7 +167,7 @@ position -7.5 4.6 11
 camera lookat 0.5 0.4 -1
 fovy 36
 
-node /geo/ground geo:box
+add /geo/ground geo:box
 set width 60
 set height 0.1
 set depth 60
@@ -177,7 +177,7 @@ position 0 -0.06 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-node /geo/lawn geo:lawn
+add /geo/lawn geo:lawn
 set kind lawn
 set width 12
 set depth 8
@@ -185,14 +185,14 @@ add geo
 name lawn
 connect /geo/lawn/geometry /obj/lawn/geometry
 
-node /geo/hedge geo:hedge
+add /geo/hedge geo:hedge
 set kind box
 set path [[-6.4, 4.2], [-6.4, -4.4], [6.4, -4.4], [6.4, 4.2]]
 add geo
 name hedge
 connect /geo/hedge/geometry /obj/hedge/geometry
 
-node /geo/border geo:bed
+add /geo/border geo:bed
 set kind border
 set width 10
 set depth 1.4
@@ -201,14 +201,14 @@ name border
 position 0 0 -3.2
 connect /geo/border/geometry /obj/border/geometry
 
-node /geo/roses geo:bed
+add /geo/roses geo:bed
 set kind roses
 set outline [[3.2, 0.2], [5.6, 0.2], [5.6, 3.4], [4.4, 3.8], [3.2, 3]]
 add geo
 name roses
 connect /geo/roses/geometry /obj/roses/geometry
 
-node /geo/tree geo:plant
+add /geo/tree geo:plant
 set kind blossom
 set height 4.5
 set detail image
@@ -319,7 +319,7 @@ is grown, and how to write one of your own, is in the specification under [Plant
 
 A kind is a skeleton, stems and leaves over a few numbers. The seed varies it: no two seeds grow the same plant.
 
-    node /geo/tree geo:plant
+    add /geo/tree geo:plant
     set kind oak
     set seed 7
     set height 10
@@ -348,7 +348,7 @@ Each part is a node of its own, and a plant puts one at every mark of its skelet
 
 A kind is a **definition**: the numbers that can be set, a skeleton of stems that branch, and what grows at its marks. \`definition\` on \`geo:plant\` gives one in the scene in place of a \`kind\`, and \`params\` sets any of its numbers that are not \`height\`, \`spread\`, \`age\` or \`thickness\`:
 
-    node /geo/reed geo:plant
+    add /geo/reed geo:plant
     set definition {"params": {"height": {"default": 1.2, "min": 0.2, "max": 4}, "lean": 12}, "derive": {"leaf": "height*0.5"}, "skeleton": {"axiom": "^(90)[&(\${lean})S]/(120)[&(\${lean})S]/(120)[&(\${lean})S]", "rules": ["S = !(0.012)F(\${height})L"], "generations": 1, "angle": 25, "step": 1}, "stems": {"radius": 1, "sides": 5, "color": "#6a7a3a"}, "leaves": {"L": {"length": "leaf", "width": "leaf*0.08", "shape": "lance", "color": "#5d8a34"}}, "fit": false}
     set params {"lean": 20}
     set seed 3
@@ -357,15 +357,15 @@ A kind is a **definition**: the numbers that can be set, a skeleton of stems tha
 
 Two more nodes are what a plant is made with, for a plant put together by hand. \`geo:tube\` wraps a tube round each curve of its \`paths\`, at \`radius\`, with \`sides\` sides; \`bark\` (0 to 1) cuts furrows that deep and \`ridges\` is how many run round the stem, in \`barkColor\`. \`geo:stamp\` makes a node of \`type\` at every point: \`props\` are the settings every copy shares, \`bind\` takes a setting from each point, and \`orient\` is how each copy is turned.
 
-    node /geo/shoots geo:lsystem
+    add /geo/shoots geo:lsystem
     set axiom "^(90)!(0.06)A(6)"
     set rules ["A(n) ? n > 0 = F(0.45)!(n*0.008)[+(48)F(0.3)K(n)]/(137.5)A(n-1)"]
     set generations 7
     set marks K
     set seed 1
-    node /geo/wood geo:tube
+    add /geo/wood geo:tube
     connect /geo/shoots/polylines /geo/wood/paths
-    node /geo/foliage geo:stamp
+    add /geo/foliage geo:stamp
     set type geo:leaf
     set bind {"length": {"from": "value", "scale": 0.16, "offset": 0.3}}
     connect /geo/shoots/points /geo/foliage/points
@@ -381,7 +381,7 @@ few hundred; and from further off than \`far\` only the ground or the body under
 
 That garden is a lawn, a hedge round three sides of it, two beds and a tree:
 
-    node /geo/lawn geo:lawn
+    add /geo/lawn geo:lawn
     set kind lawn
     set width 12
     set depth 8
@@ -389,14 +389,14 @@ That garden is a lawn, a hedge round three sides of it, two beds and a tree:
     name lawn
     connect /geo/lawn/geometry /obj/lawn/geometry
 
-    node /geo/hedge geo:hedge
+    add /geo/hedge geo:hedge
     set kind box
     set path [[-6.4, 4.2], [-6.4, -4.4], [6.4, -4.4], [6.4, 4.2]]
     add geo
     name hedge
     connect /geo/hedge/geometry /obj/hedge/geometry
 
-    node /geo/roses geo:bed
+    add /geo/roses geo:bed
     set kind roses
     set outline [[3.2, 0.2], [5.6, 0.2], [5.6, 3.4], [4.4, 3.8], [3.2, 3]]
     add geo

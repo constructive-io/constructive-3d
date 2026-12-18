@@ -80,7 +80,7 @@ export function showcase(name: string, labels: readonly string[], things: readon
   const all: Bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   things.forEach((thing, i) => {
     const box = boxes[i], move = x - box[0], lift = options.rest ? 0.01 - box[1] : 0, place = `position ${+move.toFixed(3)} ${+lift.toFixed(3)} 0\n${turn ? `rotate ${turn} 0 1 0\n` : ''}`;
-    body += `\nnode /geo/a${i} ${thing.type}\n${settings(thing.props)}add geo\nname a${i}\n${place}roughness 0.85\nconnect /geo/a${i}/geometry /obj/a${i}/geometry\n`;
+    body += `\nadd /geo/a${i} ${thing.type}\n${settings(thing.props)}add geo\nname a${i}\n${place}roughness 0.85\nconnect /geo/a${i}/geometry /obj/a${i}/geometry\n`;
     if (thing.glass) body += `add geo\nname g${i}\n${place}roughness 0.08\nmetalness 0.35\nconnect /geo/a${i}/glass /obj/g${i}/geometry\n`;
     for (let axis = 0; axis < 3; axis++) {
       all[axis] = Math.min(all[axis], box[axis] + [move, lift, 0][axis]);
@@ -126,7 +126,7 @@ position ${eye.join(' ')}
 camera lookat ${middle.map(v => +v.toFixed(3)).join(' ')}
 fovy ${fovy}
 
-node /geo/ground geo:box
+add /geo/ground geo:box
 set width ${span}
 set height 0.1
 set depth ${span}

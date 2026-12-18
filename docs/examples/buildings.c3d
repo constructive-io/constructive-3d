@@ -20,7 +20,7 @@ add light
 light hemisphere
 light intensity 1.2
 
-node /geo/ground geo:box
+add /geo/ground geo:box
 set width 60
 set height 0.1
 set depth 30
@@ -30,7 +30,7 @@ position 0 -0.05 0
 diffuse 0.62 0.6 0.55 1
 connect /geo/ground/geometry /obj/ground/geometry
 
-node /geo/a geo:grammar
+add /geo/a geo:grammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 7
 set depth 10
@@ -42,7 +42,7 @@ name a
 position -13 0 0
 connect /geo/a/geometry /obj/a/geometry
 
-node /geo/b geo:grammar
+add /geo/b geo:grammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 9
 set depth 12
@@ -54,7 +54,7 @@ name b
 position -0.5 0 0
 connect /geo/b/geometry /obj/b/geometry
 
-node /geo/c geo:grammar
+add /geo/c geo:grammar
 set rules ["Lot = extrude(floors * storey + base + 0.6) Mass", "Mass = comp { front: Front | side: Side | top: Roof }", "Front = split(y) { base: Ground | ~storey: Floor * | 0.6: Cornice }", "Side = split(y) { base: Wall | ~storey: Floor * | 0.6: Cornice }", "Floor = split(x) { 0.4: Wall | ~bay: Bay * | 0.4: Wall }", "Bay = split(x) { ~1: Wall | 1.1: Opening | ~1: Wall }", "Opening = split(y) { 0.9: Wall | 1.6: Window | ~1: Wall }", "Ground = split(x) { ~1: Wall | 1.2: Entry | ~1: Wall }", "Entry = split(y) { 2.4: Door | ~1: Wall }"]
 set width 12
 set depth 10

@@ -96,21 +96,21 @@ test('the water moves with time: its waves run and its ripples slide, on the one
 });
 
 test('in a scene: a kind by name, colours changed, water written out, and what is wrong said by name', () => {
-  const [bay] = build('node /geo/bay geo:water\nset kind harbour\nset width 200\nset depth 120\nset resolution 16\nadd geo\nname bay\nconnect /geo/bay/geometry /obj/bay/geometry');
+  const [bay] = build('add /geo/bay geo:water\nset kind harbour\nset width 200\nset depth 120\nset resolution 16\nadd geo\nname bay\nconnect /geo/bay/geometry /obj/bay/geometry');
   expect((bay.outputs.geometry as unknown as Surface).water).toBe(true);
   expect((bay.outputs.image as unknown as PatternImage).width).toBe(16);
   const red = made({ kind: 'pond', resolution: 4, colors: { deep: '#ff0000', shallow: '#ff0000' } });
   expect(red.image.pixels.slice(0, 3)).toEqual([255, 0, 0]);
-  const [own] = build('node /geo/w geo:water\nset definition {"waves": [{"length": 8, "height": 0.2, "toward": 45}], "surface": {"color": "#204060", "roughness": "0.2"}}\nset resolution 4');
+  const [own] = build('add /geo/w geo:water\nset definition {"waves": [{"length": 8, "height": 0.2, "toward": 45}], "surface": {"color": "#204060", "roughness": "0.2"}}\nset resolution 4');
   const surface = own.outputs.geometry as unknown as Surface;
   expect(surface.roughness).toBeCloseTo(0.2, 2);
   expect(surface.normalImage).toBeUndefined();
   expect(Math.max(...heights(surface))).toBeGreaterThan(0.1);
-  expect(refused('node /geo/w geo:water\nset kind ocean')).toContain('/geo/w: kind must be one of pond, pool, lake, river, harbour, sea');
-  expect(refused('node /geo/w geo:water\nset width 0')).toContain('width must be a number from 0.01 to 100000');
-  expect(refused('node /geo/w geo:water\nset definition {"waves": [{"length": 0, "height": 1, "toward": 0}], "surface": {"color": "#204060"}}')).toContain('waves must each have a length above 0');
-  expect(refused('node /geo/w geo:water\nset definition {"waves": []}')).toContain('definition must be an object with a surface');
-  expect(refused('node /geo/w geo:water\nset colors {"foam": "#ffffff"}')).toContain("this pattern has no colour 'foam': it has deep, shallow");
+  expect(refused('add /geo/w geo:water\nset kind ocean')).toContain('/geo/w: kind must be one of pond, pool, lake, river, harbour, sea');
+  expect(refused('add /geo/w geo:water\nset width 0')).toContain('width must be a number from 0.01 to 100000');
+  expect(refused('add /geo/w geo:water\nset definition {"waves": [{"length": 0, "height": 1, "toward": 0}], "surface": {"color": "#204060"}}')).toContain('waves must each have a length above 0');
+  expect(refused('add /geo/w geo:water\nset definition {"waves": []}')).toContain('definition must be an object with a surface');
+  expect(refused('add /geo/w geo:water\nset colors {"foam": "#ffffff"}')).toContain("this pattern has no colour 'foam': it has deep, shallow");
   // A host adds waters of its own.
   const mine = patternNodeTypes({ waters: { mud: { surface: { color: '#5a4a35' } } } }).find(node => node.type === 'geo:water')!;
   expect((mine.evaluate({ path: '/geo/m', props: { kind: 'mud', resolution: 4 }, inputs: {} } as never) as { geometry: Surface }).geometry.image.pixels.slice(0, 3)).toEqual([0x5a, 0x4a, 0x35]);

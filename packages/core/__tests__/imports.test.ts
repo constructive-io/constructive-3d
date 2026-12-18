@@ -15,9 +15,9 @@ const compile = (text: string, files: Record<string, string>) =>
 
 const leaf = [
   'add channel', 'name anim', 'expr /ch/anim "$F + 2"',
-  'node /ch/ease ch:limit', 'expr /ch/ease/input/value "ch(\'../anim\')"',
+  'add /ch/ease ch:limit', 'expr /ch/ease/input/value "ch(\'../anim\')"',
   'add null', 'name base', 'add geo', 'name roof', 'parent roof base',
-  'node /geo/shape geo:box', 'set width 4', 'connect /geo/shape/geometry /obj/roof/geometry',
+  'add /geo/shape geo:box', 'set width 4', 'connect /geo/shape/geometry /obj/roof/geometry',
   'expr /obj/roof/tx "ch(\'/ch/ease\')"', 'at 3 s roof', 'at 3 m 0 1 0',
 ].join('\n');
 
@@ -55,12 +55,32 @@ test('keeps includes textual within each scene and resolves macro imports from t
   }));
 });
 
+test('creates and selects typed declarations from included macros', () => {
+  const scene = value(compile('include parts/boxes\nbox "/geo/./front wall"\nset width 4', {
+    'project/parts/boxes': 'define box PATH\n:add $PATH geo:box\nend',
+  }));
+  expect(value(evaluateFrame(scene, 0)).contexts.geo).toContainEqual(expect.objectContaining({
+    path: '/geo/front wall', type: 'geo:box', props: expect.objectContaining({ width: 4 }),
+  }));
+});
+
+test.each([
+  ['add /geo//box geo:box', 'invalid-path'],
+  ['add /geo/box', 'invalid-operands'],
+  ['add /geo/box geo:box extra', 'invalid-operands'],
+  [['node', '/geo/box', 'geo:box'].join(' '), 'unsupported-command'],
+])('reports a diagnostic for %s', (text, code) => {
+  expect(compile(text, {})).toMatchObject({
+    diagnostics: [{ code, source: { file: 'project/main.c3d', line: 1 } }],
+  });
+});
+
 test('resolves nested channels, operators, extensions, and mount-root outputs through typed FBP subnets', () => {
   const scene = value(compile([
     'import parts/district.c3d as district', 'm 10 0 0',
     'expr /obj/district/ty "ch(\'/obj/district/building/roof/tx\')"',
     'range /ch/district/building/ease/input/value 0 4', 'set /geo/district/building/shape/height 6',
-    'node /geo/arrangement geo:copy', 'set points [[1,0,0], [2,0,0]]',
+    'add /geo/arrangement geo:copy', 'set points [[1,0,0], [2,0,0]]',
     'connect /geo/district/building/shape/geometry /geo/arrangement/geometry',
     'add geo', 'name extras', 'connect /geo/arrangement/geometry /obj/extras/geometry',
     'expr /obj/extras/tx "ch(\'/ch/district/building/anim\')"',

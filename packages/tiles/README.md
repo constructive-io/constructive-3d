@@ -154,10 +154,10 @@ valid chunk framing before decoding.
 Declare a `source:tiles` and wire its `source` port as with other tile sources:
 
 ```constructive-3d
-node /geo/dem source:tiles
+add /geo/dem source:tiles
 set config {"kind":"terrarium","url":"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png","bbox":[-122.43,37.77,-122.39,37.80],"zoom":12,"origin":{"lat":37.79,"lon":-122.41,"elevation":0}}
-node /geo/elevation geo:terrarium
-node /geo/ground geo:heightfield
+add /geo/elevation geo:terrarium
+add /geo/ground geo:heightfield
 add geo
 name terrain
 connect /geo/dem/source /geo/elevation/source

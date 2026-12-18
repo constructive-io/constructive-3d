@@ -12,7 +12,7 @@ function value<T>(result: Result<T>): T {
 }
 type Point = { position: number[]; tangent: number[]; up: number[]; normal: number[]; size: number[]; symbol: string; index: number; count: number };
 type Mesh = { positions: number[]; indices: number[]; normals: number[]; colors: number[] };
-const scene = (rules: string[], ...props: string[]) => ['node /geo/g geo:grammar', 'set rules ' + JSON.stringify(rules), ...props].join('\n');
+const scene = (rules: string[], ...props: string[]) => ['add /geo/g geo:grammar', 'set rules ' + JSON.stringify(rules), ...props].join('\n');
 const evaluate = (text: string) => evaluateFrame(value(compileScene({ path: 'g.c3d', text }, { contexts })), 0);
 const grow = (rules: string[], ...props: string[]) => {
   const outputs = value(evaluate(scene(rules, ...props))).contexts.geo[0].outputs;
@@ -147,7 +147,7 @@ test('the node is installed beside a host\'s own, and the example evaluates', ()
   expect(new Set(tops.map(top => top.toFixed(2))).size).toBe(3);
 });
 
-const part = (type: string, ...props: string[]) => value(evaluate([`node /geo/p ${type}`, ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+const part = (type: string, ...props: string[]) => value(evaluate([`add /geo/p ${type}`, ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
 const extent = (mesh: Mesh, axis: number) => {
   let low = Infinity, high = -Infinity;
   for (let i = axis; i < mesh.positions.length; i += 3) { low = Math.min(low, mesh.positions[i]); high = Math.max(high, mesh.positions[i]); }
@@ -183,7 +183,7 @@ test('a window is an opening set back into the wall, with glass, bars and a surr
 
 function codes(make: typeof part, type: string, ...props: string[]): string {
   void make;
-  const result = evaluate([`node /geo/p ${type}`, ...props].join('\n'));
+  const result = evaluate([`add /geo/p ${type}`, ...props].join('\n'));
   return 'diagnostics' in result ? result.diagnostics[0].code : '';
 }
 
@@ -250,7 +250,7 @@ test('a grammar puts parts at its final pieces, made to each piece\'s size', () 
 });
 
 const build = (...props: string[]) => {
-  const outputs = value(evaluate(['node /geo/b geo:building', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = value(evaluate(['add /geo/b geo:building', ...props].join('\n'))).contexts.geo[0].outputs;
   return { points: outputs.points as unknown as Point[], mesh: outputs.geometry as unknown as Mesh };
 };
 
@@ -287,7 +287,7 @@ test('a building takes its size, floors, numbers and colours from the node when 
   expect(own.points).toHaveLength(1);
   expect(own.points[0].size).toEqual([4, 6, 4]);
   expect(own.mesh.colors.slice(0, 3)).toEqual([0, 1, 0]);
-  const bad = evaluate('node /geo/b geo:building\nset kind castle');
+  const bad = evaluate('add /geo/b geo:building\nset kind castle');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('kind must be one of italianate, victorian, queenanne, edwardian, georgian, modern, contemporary, warehouse, tower');
 });
 
@@ -350,7 +350,7 @@ test('detail: panels drops the parts and mass is one box of the same size', () =
   // A window without its part is a panel the colour of its glass.
   const glass = build('set kind georgian', 'set seed 2', 'set detail panels', 'set definition {"kind": "georgian", "parts": {"Window": {"type": "geo:window", "glassColor": "#0000ff"}}}').mesh.colors;
   expect(glass.some((c, i) => i % 3 === 2 && c === 1 && glass[i - 1] === 0 && glass[i - 2] === 0)).toBe(true);
-  const bad = evaluate('node /geo/b geo:building\nset detail tiny');
+  const bad = evaluate('add /geo/b geo:building\nset detail tiny');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('detail must be full, panels, mass, auto or lod');
 });
 
@@ -380,7 +380,7 @@ test('bay makes an angled bay on a face: a front standing out, a slanted face ea
 });
 
 test('glass comes out as a mesh of its own', () => {
-  const outputs = value(evaluate('node /geo/p geo:window\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p geo:window\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
   const glass = outputs.glass as unknown as Mesh, rest = outputs.geometry as unknown as Mesh;
   // One pane: four corners, all blue. None of the blue is left in the frame's mesh's triangles.
   expect(glass.positions).toHaveLength(12);
@@ -388,7 +388,7 @@ test('glass comes out as a mesh of its own', () => {
   expect(glass.colors.slice(0, 3)).toEqual([0, 0, 1]);
   expect(rest.indices.some(index => rest.colors[index * 3 + 2] === 1 && rest.colors[index * 3] === 0)).toBe(false);
   // A building gathers the glass of all its windows, and pieces named in `glass`.
-  const house = value(evaluate('node /geo/b geo:building\nset kind georgian\nset seed 2')).contexts.geo[0].outputs;
+  const house = value(evaluate('add /geo/b geo:building\nset kind georgian\nset seed 2')).contexts.geo[0].outputs;
   const windows = (house.points as unknown as Point[]).filter(point => point.symbol === 'Window').length;
   expect((house.glass as unknown as Mesh).indices.length).toBeGreaterThanOrEqual(windows * 6);
   const named = value(evaluate(scene(['Box = comp { front: Pane | back: Wall }'], ...box, 'set glass ["Pane"]'))).contexts.geo[0].outputs;
@@ -434,7 +434,7 @@ test('detail auto picks a level from the distance', () => {
   // The two limits can be moved.
   expect(size('set distance 50', 'set near 40')).toBe(panels);
   expect(size('set distance 50', 'set near 10', 'set far 20')).toBe(36);
-  const bad = evaluate('node /geo/b geo:building\nset detail auto\nset distance -1');
+  const bad = evaluate('add /geo/b geo:building\nset detail auto\nset distance -1');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('distance must be a number, 0 or more');
 });
 
@@ -457,7 +457,7 @@ describe.each(Object.keys(buildingKinds))('the %s kind holds up', kind => {
     }
   };
   const all = (...props: string[]) => {
-    const outputs = value(evaluate(['node /geo/b geo:building', `set kind ${kind}`, ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b geo:building', `set kind ${kind}`, ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
 
@@ -496,13 +496,13 @@ test('the lighter levels leave no hole where a part stood', () => {
     const panels = build(`set kind ${kind}`, 'set seed 2', 'set detail panels');
     const pieces = panels.points.filter(point => point.size[2] === 0 && point.size[0] > 0 && point.size[1] > 0);
     // Every flat piece but a porch or a chimney is drawn: two triangles or more each (more for a bay's cap).
-    expect(panels.mesh.indices.length / 3 + (value(evaluate(`node /geo/b geo:building\nset kind ${kind}\nset seed 2\nset detail panels`)).contexts.geo[0].outputs.glass as unknown as Mesh).indices.length / 3)
+    expect(panels.mesh.indices.length / 3 + (value(evaluate(`add /geo/b geo:building\nset kind ${kind}\nset seed 2\nset detail panels`)).contexts.geo[0].outputs.glass as unknown as Mesh).indices.length / 3)
       .toBeGreaterThanOrEqual((pieces.length - 6) * 2);
   }
 });
 
 const partMessage = (type: string, ...props: string[]) => {
-  const result = evaluate([`node /geo/p ${type}`, ...props].join('\n'));
+  const result = evaluate([`add /geo/p ${type}`, ...props].join('\n'));
   return 'diagnostics' in result ? result.diagnostics[0].message : '';
 };
 const triangles = (mesh: Mesh) => mesh.indices.length / 3;
@@ -608,16 +608,16 @@ test('a pediment is as high as its pitch makes it, with a sunburst, a window and
   const boarded = part('geo:pediment', ...plain.filter(line => !line.includes('barge')), 'set field "plain"', 'set eave 0.5', 'set scrolls 0');
   expect(extent(boarded, 0).map(round)).toEqual([-0.5, 6.5]);
   // The window has glass, which comes out on its own.
-  const outputs = value(evaluate('node /geo/p geo:pediment\nset width 7\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p geo:pediment\nset width 7\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
   expect((outputs.glass as unknown as Mesh).indices.length).toBeGreaterThan(0);
   // Too narrow a gable for its window has none.
-  const narrow = value(evaluate('node /geo/p geo:pediment\nset width 2')).contexts.geo[0].outputs;
+  const narrow = value(evaluate('add /geo/p geo:pediment\nset width 2')).contexts.geo[0].outputs;
   expect((narrow.glass as unknown as Mesh).indices).toHaveLength(0);
   expect(partMessage('geo:pediment', 'set field "tiles"')).toContain('field must be one of shingles, boards, plain');
 });
 
 test('a turret is a round drum under a pointed roof, with windows facing out', () => {
-  const outputs = value(evaluate('node /geo/p geo:turret\nset width 2\nset height 6\nset cone 3\nset finial 0')).contexts.geo[0].outputs;
+  const outputs = value(evaluate('add /geo/p geo:turret\nset width 2\nset height 6\nset cone 3\nset finial 0')).contexts.geo[0].outputs;
   const mesh = outputs.geometry as unknown as Mesh, glass = outputs.glass as unknown as Mesh;
   expect(extent(mesh, 1).map(round)).toEqual([0, 9]);
   // Its roof flares past the drum.
@@ -670,7 +670,7 @@ test('a building is painted by name, and any part of it can be changed', () => {
   // One colour of a scheme can still be changed.
   expect(painted(build('set kind victorian', 'set seed 3', 'set paint "teal"', 'set colors {"Wall": "#ff0000"}').mesh, [1, 0, 0])).toBeGreaterThan(0);
   const fails = (...props: string[]) => {
-    const result = evaluate(['node /geo/b geo:building', ...props].join('\n'));
+    const result = evaluate(['add /geo/b geo:building', ...props].join('\n'));
     return 'diagnostics' in result ? result.diagnostics[0].message : '';
   };
   expect(fails('set kind victorian', 'set paint "tartan"')).toContain('paint must be one of teal, sage, terracotta');
@@ -737,7 +737,7 @@ test('a wall can be one flat piece with an image that repeats, in place of a str
 
 test('a building with image walls is the same building in far fewer triangles', () => {
   type Merged = { kind: string; geometries: (Mesh & { image?: unknown; uvs?: number[] })[] };
-  const outputs = (...props: string[]) => value(evaluate(['node /geo/b geo:building', 'set kind georgian', 'set seed 1', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind georgian', 'set seed 1', ...props].join('\n'))).contexts.geo[0].outputs;
   const plain = outputs(), imaged = outputs('set surfaces "image"');
   const merged = imaged.geometry as unknown as Merged;
   expect(merged.kind).toBe('merge');
@@ -750,7 +750,7 @@ test('a building with image walls is the same building in far fewer triangles', 
   expect(imaged.glass).toEqual(plain.glass);
   // Lighter levels have no parts, so no images either.
   expect((outputs('set surfaces "image"', 'set detail panels').geometry as unknown as Merged).kind).toBeUndefined();
-  const bad = evaluate('node /geo/b geo:building\nset surfaces "paint"');
+  const bad = evaluate('add /geo/b geo:building\nset surfaces "paint"');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('surfaces must be mesh or image');
 });
 
@@ -763,7 +763,7 @@ test('pieces pushed out of a wall leave out the face against it', () => {
 test('with instances on, a part put in many places is made once and placed', () => {
   type Placed = { kind: string; matrices: number[]; geometry: Mesh };
   type Merged = { kind: string; geometries: (Mesh | Placed)[] };
-  const outputs = (...props: string[]) => value(evaluate(['node /geo/b geo:building', 'set kind edwardian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind edwardian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
   const plain = outputs(), light = outputs('set instances "on"');
   const merged = light.geometry as unknown as Merged;
   expect(merged.kind).toBe('merge');
@@ -797,13 +797,13 @@ test('with instances on, a part put in many places is made once and placed', () 
   // The glass and the points are the same.
   expect((light.glass as unknown as Mesh).indices).toHaveLength((plain.glass as unknown as Mesh).indices.length);
   expect(light.points).toEqual(plain.points);
-  const bad = evaluate('node /geo/b geo:building\nset instances "many"');
+  const bad = evaluate('add /geo/b geo:building\nset instances "many"');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('instances must be on or off');
 });
 
 test('detail lod gives every level, each from its distance', () => {
   type Levels = { kind: string; levels: { distance: number; geometry: Mesh | null }[] };
-  const outputs = (...props: string[]) => value(evaluate(['node /geo/b geo:building', 'set kind victorian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+  const outputs = (...props: string[]) => value(evaluate(['add /geo/b geo:building', 'set kind victorian', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
   const lod = outputs('set detail lod'), geometry = lod.geometry as unknown as Levels, glass = lod.glass as unknown as Levels;
   expect(geometry.kind).toBe('lod');
   expect(geometry.levels.map(level => level.distance)).toEqual([0, 80, 400]);
@@ -815,7 +815,7 @@ test('detail lod gives every level, each from its distance', () => {
   expect(glass.levels[2].geometry).toBeNull();
   expect(lod.points).toEqual(outputs().points);
   expect((outputs('set detail lod', 'set near 30', 'set far 90').geometry as unknown as Levels).levels.map(level => level.distance)).toEqual([0, 30, 90]);
-  const bad = evaluate('node /geo/b geo:building\nset detail lod\nset near 100\nset far 50');
+  const bad = evaluate('add /geo/b geo:building\nset detail lod\nset near 100\nset far 50');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('near must be more than 0 and far more than near');
 });
 
@@ -859,7 +859,7 @@ test('slope tilts the top of a solid', () => {
 
 test('a roof takes dormers: windows in small gabled boxes on its slopes', () => {
   const roof = (...props: string[]) => {
-    const outputs = value(evaluate(['node /geo/p geo:roof', 'set width 18', 'set depth 9', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p geo:roof', 'set width 18', 'set depth 9', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh };
   };
   for (const kind of ['hip', 'gable', 'mansard']) {
@@ -883,13 +883,13 @@ test('a roof takes dormers: windows in small gabled boxes on its slopes', () => 
   expect(roof('set kind hip', 'set pitch 8', 'set dormers 2').mesh).toEqual(roof('set kind hip', 'set pitch 8').mesh);
   // The other kinds of roof have none.
   expect(roof('set kind flat', 'set dormers 2').mesh).toEqual(roof('set kind flat').mesh);
-  const bad = evaluate('node /geo/p geo:roof\nset dormers -1');
+  const bad = evaluate('add /geo/p geo:roof\nset dormers -1');
   expect('diagnostics' in bad && bad.diagnostics[0].message).toContain('dormers must be a number from 0 to 40');
 });
 
 test('a storefront has show windows, a set-back door and an awning', () => {
   const shop = (...props: string[]) => {
-    const outputs = value(evaluate(['node /geo/p geo:storefront', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p geo:storefront', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh };
   };
   const plain = shop();
@@ -910,13 +910,13 @@ test('a storefront has show windows, a set-back door and an awning', () => {
   // An awning reaches out over the pavement.
   expect(round(extent(shop('set awning 1.2').mesh, 2)[1])).toBe(1.2);
   expect(triangles(shop('set bays 4').mesh)).toBeGreaterThan(triangles(shop('set bays 1').mesh));
-  const bad = evaluate('node /geo/p geo:storefront\nset color "nope"');
+  const bad = evaluate('add /geo/p geo:storefront\nset color "nope"');
   expect('diagnostics' in bad).toBe(true);
 });
 
 test('kinds take the new parts as options: a shop, dormers, raked fins', () => {
   const made = (kind: string, params: Record<string, number>) => {
-    const outputs = value(evaluate(['node /geo/b geo:building', 'set kind ' + kind, 'set seed 3', 'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 3', 'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
   // A shop takes the place of the garage, and its awning reaches further out than the bay does.
@@ -1033,7 +1033,7 @@ test('the skeleton stops part way, takes holes, and lets edges stand still', () 
 
 test('a roof covers any outline: hip, gable, mansard, shed and flat', () => {
   const roof = (points: Pt[], ...props: string[]) => {
-    const outputs = value(evaluate(['node /geo/p geo:roof', 'set footprint ' + JSON.stringify(points), 'set overhang 0', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/p geo:roof', 'set footprint ' + JSON.stringify(points), 'set overhang 0', ...props].join('\n'))).contexts.geo[0].outputs;
     return outputs.geometry as unknown as Mesh;
   };
   /** The ground a mesh covers, from above: of its faces that look up. */
@@ -1082,7 +1082,7 @@ test('a roof covers any outline: hip, gable, mansard, shed and flat', () => {
   expect(extent(roof(outlines.U, 'set kind flat', 'set parapet 0.6'), 2)).toEqual([0, 0.6]);
   expect(triangles(roof(outlines.U, 'set kind flat', 'set parapet 0'))).toBe(6);
   for (const [points, wrong] of [[[[0, 0], [4, 0]], 'three or more'], [[[0, 0], [4, 0], [1, 3], [3, 3]], 'crosses itself'], [[[0, 0], [1, 1], [2, 2]], 'encloses no area']] as const) {
-    const bad = evaluate('node /geo/p geo:roof\nset footprint ' + JSON.stringify(points));
+    const bad = evaluate('add /geo/p geo:roof\nset footprint ' + JSON.stringify(points));
     expect('diagnostics' in bad && bad.diagnostics[0].message).toContain(wrong);
   }
 });
@@ -1159,7 +1159,7 @@ test('inset draws a shape in from its edges', () => {
 test('a building of a kind stands on a footprint, wired in or written out', () => {
   const corners = [[0, 0], [30, 0], [30, 12], [18, 12], [18, 24], [0, 24]];
   const made = (...props: string[]) => {
-    const outputs = value(evaluate(['node /geo/b geo:building', 'set kind warehouse', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
+    const outputs = value(evaluate(['add /geo/b geo:building', 'set kind warehouse', 'set seed 2', ...props].join('\n'))).contexts.geo[0].outputs;
     return { mesh: outputs.geometry as unknown as Mesh, points: outputs.points as unknown as Point[] };
   };
   const plain = made(), shaped = made('set footprint ' + JSON.stringify(corners), 'set fronts all');
@@ -1175,14 +1175,14 @@ test('a building of a kind stands on a footprint, wired in or written out', () =
   // With every wall a front there are more pieces than on the plain lot, whose sides are plainer.
   expect(shaped.points.length).toBeGreaterThan(plain.points.length);
   // Wired from a footprint node it is the same as written out.
-  const wired = value(evaluate(['node /geo/lot geo:footprint', 'set plan L', 'set width 30', 'set depth 24', 'set wingWidth 18', 'set wingDepth 12',
-    'node /geo/b geo:building', 'set kind warehouse', 'set seed 2', 'set fronts all', 'connect /geo/lot/footprint /geo/b/footprint'].join('\n'))).contexts.geo;
+  const wired = value(evaluate(['add /geo/lot geo:footprint', 'set plan L', 'set width 30', 'set depth 24', 'set wingWidth 18', 'set wingDepth 12',
+    'add /geo/b geo:building', 'set kind warehouse', 'set seed 2', 'set fronts all', 'connect /geo/lot/footprint /geo/b/footprint'].join('\n'))).contexts.geo;
   const building = wired.find(node => node.path === '/geo/b')!.outputs.geometry as unknown as Mesh;
   expect(triangles(building)).toBe(triangles(shaped.mesh));
   // Every kind stands on an outline without complaint, at every level of detail.
   for (const kind of Object.keys(buildingKinds)) {
     for (const detail of ['full', 'panels', 'mass']) {
-      const result = evaluate(['node /geo/b geo:building', 'set kind ' + kind, 'set footprint ' + JSON.stringify(corners), 'set detail ' + detail].join('\n'));
+      const result = evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set footprint ' + JSON.stringify(corners), 'set detail ' + detail].join('\n'));
       expect([kind, detail, 'diagnostics' in result ? result.diagnostics[0].message : '']).toEqual([kind, detail, '']);
     }
   }
@@ -1282,7 +1282,7 @@ test('a footprint can have courtyards: walls that face into each, and a top that
 });
 
 test('a shed roof over an outline hangs past the walls, and into a courtyard, by its overhang', () => {
-  const roof = (loops: Pt[][], over: number) => value(evaluate(['node /geo/p geo:roof', 'set kind shed', 'set pitch 20', 'set color "#ff0000"',
+  const roof = (loops: Pt[][], over: number) => value(evaluate(['add /geo/p geo:roof', 'set kind shed', 'set pitch 20', 'set color "#ff0000"',
     'set footprint ' + JSON.stringify(loops), 'set overhang ' + over].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
   const ell: Pt[] = [[0, 0], [10, 0], [10, 6], [6, 6], [6, 10], [0, 10]], yard: Pt[][] = [[[0, 0], [12, 0], [12, 10], [0, 10]], [[4, 3], [4, 7], [8, 7], [8, 3]]];
   const around = (loop: Pt[]) => loop.reduce((sum, a, i) => sum + Math.hypot(loop[(i + 1) % loop.length][0] - a[0], loop[(i + 1) % loop.length][1] - a[1]), 0);
@@ -1393,7 +1393,7 @@ test('a fence runs along its piece on posts, of four kinds, with a gate', () => 
 });
 
 test('the flats can have a deck at the back, as an option', () => {
-  const flats = (params: string) => value(evaluate(['node /geo/b geo:building', 'set kind "contemporary"', 'set seed 2', 'set params ' + params].join('\n')))
+  const flats = (params: string) => value(evaluate(['add /geo/b geo:building', 'set kind "contemporary"', 'set seed 2', 'set params ' + params].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   const without = flats('{}'), decked = flats('{"deck": 1}');
   // The deck stands out behind the building, which is otherwise the same size, and down to the ground.
@@ -1405,7 +1405,7 @@ test('the flats can have a deck at the back, as an option', () => {
 });
 
 test('a roof over an outline has dormers on the slopes that look out, where there is room', () => {
-  const roof = (shape: string, ...props: string[]) => value(evaluate(['node /geo/p geo:roof', shape, 'set overhang 0', 'set pitch 40', ...props].join('\n')))
+  const roof = (shape: string, ...props: string[]) => value(evaluate(['add /geo/p geo:roof', shape, 'set overhang 0', 'set pitch 40', ...props].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   const outline = (loops: Pt[] | Pt[][]) => 'set footprint ' + JSON.stringify(loops);
   const added = (shape: string, kind: string, count: number, ...props: string[]) =>
@@ -1444,7 +1444,7 @@ test('a roof over an outline has dormers on the slopes that look out, where ther
 });
 
 test('a roof leaves a courtyard open, and a building of any kind stands round one', () => {
-  const roof = (loops: Pt[][], ...props: string[]) => value(evaluate(['node /geo/p geo:roof', 'set footprint ' + JSON.stringify(loops), 'set overhang 0', ...props].join('\n')))
+  const roof = (loops: Pt[][], ...props: string[]) => value(evaluate(['add /geo/p geo:roof', 'set footprint ' + JSON.stringify(loops), 'set overhang 0', ...props].join('\n')))
     .contexts.geo[0].outputs.geometry as unknown as Mesh;
   /** The ground the faces that look up cover, and whether any of them lies over a court. */
   const over = (mesh: Mesh, loops: Pt[][], tone?: number[]) => {
@@ -1475,7 +1475,7 @@ test('a roof leaves a courtyard open, and a building of any kind stands round on
   // Every kind, at every level of detail.
   for (const kind of Object.keys(buildingKinds)) {
     for (const detail of ['full', 'panels', 'mass']) {
-      const outputs = value(evaluate(['node /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set detail ' + detail,
+      const outputs = value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set detail ' + detail,
         'set footprint ' + JSON.stringify([[[0, 0], [36, 0], [36, 30], [0, 30]], [[12, 10], [24, 10], [24, 20], [12, 20]]])].join('\n'))).contexts.geo[0].outputs;
       expect([kind, detail, (outputs.geometry as unknown as Mesh).indices.length > 0]).toEqual([kind, detail, true]);
     }
@@ -1541,7 +1541,7 @@ test('what a kind stands on its roof stays on the roof, whatever the lot', () =>
     for (const [kind, symbols] of Object.entries(standing)) {
       // A tower needs a bigger lot to keep its crown: each setback draws it in from every edge.
       const loops = plain.map(loop => loop.map(([x, z]): Pt => (kind === 'tower' ? [x * 3, z * 3] : [x, z])));
-      const points = (value(evaluate(['node /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
+      const points = (value(evaluate(['add /geo/b geo:building', 'set kind ' + kind, 'set seed 2', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
         .filter(point => symbols.includes(point.symbol) && point.position[1] > 5);
       // They are there, and the middle of each is over the lot and over no courtyard.
       expect([name, kind, points.length >= symbols.length]).toEqual([name, kind, true]);

@@ -101,7 +101,7 @@ test('every picture the page shows is there', () => {
 
 test('every paint of every kind can be named, and a paint changes only the colours', () => {
   const build = (kind: string, more = '') => {
-    const frame = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: `node /geo/b geo:building\nset kind ${kind}\nset seed 3\n${more}` }, { contexts })), 0));
+    const frame = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text: `add /geo/b geo:building\nset kind ${kind}\nset seed 3\n${more}` }, { contexts })), 0));
     return frame.contexts.geo[0].outputs.geometry as unknown as { positions: number[]; colors: number[] };
   };
   for (const kind of catalog.kinds) {
@@ -115,6 +115,6 @@ test('every paint of every kind can be named, and a paint changes only the colou
     expect(looks.size).toBe(kind.paints.length);
     expect(looks.has(plain.colors.slice(0, 3000).join())).toBe(true);
   }
-  const wrong = evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'node /geo/b geo:building\nset kind georgian\nset paint "teal"' }, { contexts })), 0);
+  const wrong = evaluateFrame(value(compileScene({ path: 'p.c3d', text: 'add /geo/b geo:building\nset kind georgian\nset paint "teal"' }, { contexts })), 0);
   expect('diagnostics' in wrong && wrong.diagnostics[0].message).toContain('paint must be one of bottle, navy, oxblood, buff');
 });

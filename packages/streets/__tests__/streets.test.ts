@@ -84,12 +84,12 @@ test('a kind is the numbers it comes with: one that is set is used, and what is 
   expect(red[0]).toBeGreaterThan(red[2] * 5);
   expect(blue).toEqual([0, 0, 1]);
   expect(make('geo:lamp', { kind: 'cobra' }).geometry.colors.slice(0, 3)).not.toEqual(make('geo:lamp', { kind: 'acorn' }).geometry.colors.slice(0, 3));
-  expect(refused('node /geo/b geo:bench\nset kind sofa')).toContain('/geo/b: kind must be one of park, backless, modern, slab');
-  expect(refused('node /geo/b geo:bench\nset length 0')).toContain('length must be a number from 0.4 to 20');
-  expect(refused('node /geo/b geo:bin\nset color "green"')).toContain('color must be a colour such as "#a0522d"');
-  expect(refused('node /geo/r geo:road\nset centre "wavy"')).toContain('centre must be one of double, solid, dashed, solid-dashed, dashed-solid, none');
-  expect(refused('node /geo/r geo:road\nset width 4\nset parking 2')).toContain('width must leave room for traffic');
-  expect(refused('node /geo/w geo:sidewalk\nset drives {"at": 1}')).toContain('drives must be a list of numbers');
+  expect(refused('add /geo/b geo:bench\nset kind sofa')).toContain('/geo/b: kind must be one of park, backless, modern, slab');
+  expect(refused('add /geo/b geo:bench\nset length 0')).toContain('length must be a number from 0.4 to 20');
+  expect(refused('add /geo/b geo:bin\nset color "green"')).toContain('color must be a colour such as "#a0522d"');
+  expect(refused('add /geo/r geo:road\nset centre "wavy"')).toContain('centre must be one of double, solid, dashed, solid-dashed, dashed-solid, none');
+  expect(refused('add /geo/r geo:road\nset width 4\nset parking 2')).toContain('width must leave room for traffic');
+  expect(refused('add /geo/w geo:sidewalk\nset drives {"at": 1}')).toContain('drives must be a list of numbers');
 });
 
 test('a lamp gives its post, its lantern and where its lights are', () => {
@@ -125,7 +125,7 @@ test('a lamp gives its post, its lantern and where its lights are', () => {
   expect(red.lantern.colors[0]).toBeGreaterThan(red.lantern.colors[1]);
   expect(red.points.points[0].position[1]).toBeGreaterThan(green.points.points[0].position[1]);
   expect(off.lantern.indices).toHaveLength(0);
-  expect(refused('node /geo/s geo:signal\nset lit "blue"')).toContain('lit must be one of red, amber, green, none');
+  expect(refused('add /geo/s geo:signal\nset lit "blue"')).toContain('lit must be one of red, amber, green, none');
 });
 
 test('a sidewalk has its curb, its paving in slabs, and pits, a strip and driveways as asked', () => {
@@ -148,7 +148,7 @@ test('a sidewalk has its curb, its paving in slabs, and pits, a strip and drivew
   const strip = make<Walk>('geo:sidewalk', { strip: 1.2 });
   expect(strip.trees.points.length).toBeGreaterThan(3);
   for (const tree of strip.trees.points) expect(tree.position[2]).toBeCloseTo(0.75, 9);
-  expect(refused('node /geo/w geo:sidewalk\nset width 1\nset strip 0.9')).toContain('width must leave room for paving');
+  expect(refused('add /geo/w geo:sidewalk\nset width 1\nset strip 0.9')).toContain('width must leave room for paving');
   // A road's paint: more lanes, more lines; a crossing at an end.
   const count = (props: Record<string, unknown>) => make('geo:road', props).geometry.indices.length;
   expect(count({ lanes: 4, width: 18 })).toBeGreaterThan(count({ width: 18 }));
@@ -188,7 +188,7 @@ test('a street makes each thing once and draws it at every place it stands', () 
 });
 
 test('in a scene: a kind by name, changed, written out, and seen from far off', () => {
-  const street = (more = '') => build(`node /geo/s geo:street\n${more}add geo\nname street\nconnect /geo/s/geometry /obj/street/geometry`).contexts.geo[0].outputs as unknown as { geometry: Merge; trees: Places; lamps: Places };
+  const street = (more = '') => build(`add /geo/s geo:street\n${more}add geo\nname street\nconnect /geo/s/geometry /obj/street/geometry`).contexts.geo[0].outputs as unknown as { geometry: Merge; trees: Places; lamps: Places };
   expect(Object.keys(streetKinds)).toEqual(['residential', 'main', 'avenue', 'bikeway', 'transit', 'cable', 'streetcar', 'alley', 'path']);
   for (const kind of Object.keys(streetKinds)) expect((street(`set kind ${kind}\n`).geometry.geometries[0] as Made).indices.length).toBeGreaterThan(20);
   // Trees: as the kind has them, further apart, or none.
@@ -216,11 +216,11 @@ test('in a scene: a kind by name, changed, written out, and seen from far off', 
   expect([far.kind, far.levels.map(level => level.distance)]).toEqual(['lod', [0, 150]]);
   expect(far.levels[0].geometry.geometries).toHaveLength(2 + streetKinds.main.furniture!.length);
   expect(far.levels[1].geometry.geometries).toHaveLength(5);
-  expect(refused('node /geo/s geo:street\nset kind boulevard')).toContain('/geo/s: kind must be one of residential, main, avenue, bikeway, transit, cable, streetcar, alley, path');
-  expect(refused('node /geo/s geo:street\nset furniture [{"type": "geo:fountain", "every": 5}]')).toContain('there is no part geo:fountain');
-  expect(refused('node /geo/s geo:street\nset furniture [{"type": "geo:bench"}]')).toContain('furniture 1: every must be a number from 0.5 up');
-  expect(refused('node /geo/s geo:street\nset furniture [{"type": "geo:bench", "every": 5, "sides": "top"}]')).toContain('sides must be one of both, left, right, alternate, middle');
-  expect(refused('node /geo/s geo:street\nset road [4]')).toContain('road must be an object of settings');
+  expect(refused('add /geo/s geo:street\nset kind boulevard')).toContain('/geo/s: kind must be one of residential, main, avenue, bikeway, transit, cable, streetcar, alley, path');
+  expect(refused('add /geo/s geo:street\nset furniture [{"type": "geo:fountain", "every": 5}]')).toContain('there is no part geo:fountain');
+  expect(refused('add /geo/s geo:street\nset furniture [{"type": "geo:bench"}]')).toContain('furniture 1: every must be a number from 0.5 up');
+  expect(refused('add /geo/s geo:street\nset furniture [{"type": "geo:bench", "every": 5, "sides": "top"}]')).toContain('sides must be one of both, left, right, alternate, middle');
+  expect(refused('add /geo/s geo:street\nset road [4]')).toContain('road must be an object of settings');
   // A host adds streets of its own, and the nodes cannot be installed twice.
   const mine = streetNodeTypes({ kinds: { lane: { road: { width: 4, parking: 0, lanes: 1 } } } }).find(node => node.type === 'geo:street')!;
   expect(((mine.evaluate({ path: '/geo/l', props: { kind: 'lane', length: 20 }, inputs: {} } as never) as unknown as { geometry: Merge }).geometry.geometries[0] as Made).indices.length).toBeGreaterThan(5);
@@ -305,7 +305,7 @@ test('through time: those who walk go along the street in step and traffic drive
   // As a node, time is an input an expression drives; a junction and a grid have it too.
   const nodes = streetNodeTypes();
   for (const type of ['geo:street', 'geo:junction', 'geo:grid']) expect([type, nodes.find(node => node.type === type)!.inputs]).toEqual([type, [{ name: 'time', type: 'number' }]]);
-  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nnode /geo/g geo:grid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
+  const scene = value(compileScene({ path: '/s/s.c3d', text: 'c3d 2\nadd /geo/g geo:grid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
   const grid = (frame: number) => JSON.stringify((value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as { geometries: Instances[] }).geometries.map(one => one.matrices ?? []));
   expect(grid(0)).not.toBe(grid(30));
   expect(grid(30)).toBe(grid(30));
@@ -412,7 +412,7 @@ test('lettering: signs say what they say, and a street turns them to those who d
   const ways = new Set<string>();
   for (let i = 0; i < names.colors.length; i += 3) if (names.colors[i] === 1 && names.colors[i + 1] === 0 && names.colors[i + 2] === 0) ways.add(names.normals.slice(i, i + 3).map(n => Math.round(n)).join());
   expect(ways).toEqual(new Set(['0,0,1', '0,0,-1', '1,0,0', '-1,0,0']));
-  expect(refused(`node /geo/s geo:sign\nset text "${'A'.repeat(61)}"`)).toBe('/geo/s: text must be text, no more than 60 letters');
+  expect(refused(`add /geo/s geo:sign\nset text "${'A'.repeat(61)}"`)).toBe('/geo/s: text must be text, no more than 60 letters');
   for (const kind of Object.keys(signKinds)) sound(sign({ kind }));
 
   // On a street: `face traffic` looks back at those who drive on its side, and `from end` is measured from where they leave.
@@ -422,8 +422,8 @@ test('lettering: signs say what they say, and a street turns them to those who d
   expect(at(stood({ sides: 'right', face: 'traffic' }))).toEqual([[-1, 0, -28.7, 6]]);
   // A stop sign: at the far end on the right, facing those who come to it; and the same for the other way.
   expect(at(stood({ sides: 'both', face: 'traffic', from: 'end' }))).toEqual([[-1, 0, 28.7, 6], [1, 0, -28.7, -6]]);
-  expect(refused('node /geo/s geo:street\nset furniture [{"type": "geo:sign", "every": 5, "from": "middle"}]')).toContain('furniture 1: from must be start or end');
-  expect(refused('node /geo/s geo:street\nset furniture [{"type": "geo:sign", "every": 5, "face": "up"}]')).toContain('face one of road, walk, along, traffic');
+  expect(refused('add /geo/s geo:street\nset furniture [{"type": "geo:sign", "every": 5, "from": "middle"}]')).toContain('furniture 1: from must be start or end');
+  expect(refused('add /geo/s geo:street\nset furniture [{"type": "geo:sign", "every": 5, "face": "up"}]')).toContain('face one of road, walk, along, traffic');
 });
 
 test('at the roadside: shelters, poles joined by their wires, cones, barriers and newspaper boxes', () => {
@@ -580,9 +580,9 @@ test('a painted line is its stripes, whole or dashed, in any paint, and keeps it
   expect(corners).toEqual(expect.arrayContaining(['10.1,-0.1', '9.9,0.1', '0,-0.1', '0,0.1', '10.1,10', '9.9,10']));
   expect(quads(line({ path: [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]] }))).toBe(4);
   expect(quads(line({ kind: 'dashed', dash: 1, gap: 1, path: [[0, 0], [4, 0], [4, 4]] }))).toBe(4);
-  expect(refused('node /geo/l geo:line\nset kind wavy')).toContain('kind must be one of solid, dashed, dotted, double');
-  expect(refused('node /geo/l geo:line\nset color pink')).toContain('color must be a paint (white, yellow, green, red, blue, black) or a colour such as "#a0522d"');
-  expect(refused('node /geo/l geo:line\nset path [[0, 0]]')).toContain('path must be a list of 2 to 512 places, each [x, z]');
+  expect(refused('add /geo/l geo:line\nset kind wavy')).toContain('kind must be one of solid, dashed, dotted, double');
+  expect(refused('add /geo/l geo:line\nset color pink')).toContain('color must be a paint (white, yellow, green, red, blue, black) or a colour such as "#a0522d"');
+  expect(refused('add /geo/l geo:line\nset path [[0, 0]]')).toContain('path must be a list of 2 to 512 places, each [x, z]');
 });
 
 test('a marking is drawn in its box for traffic along +x, and a word is written in strokes', () => {
@@ -616,8 +616,8 @@ test('a marking is drawn in its box for traffic along +x, and a word is written 
   expect(Math.abs(span(two, 0)[1] - 2.5)).toBeLessThan(0.1);
   // Only a word takes text.
   expect(marking({ text: 'HELLO' })).toEqual(arrow);
-  expect(refused('node /geo/m geo:marking\nset kind word\nset text "' + 'A'.repeat(41) + '"')).toContain('text must be a word or a few, up to 40 letters');
-  expect(refused('node /geo/m geo:marking\nset kind star')).toContain('kind must be one of arrow, left, right');
+  expect(refused('add /geo/m geo:marking\nset kind word\nset text "' + 'A'.repeat(41) + '"')).toContain('text must be a word or a few, up to 40 letters');
+  expect(refused('add /geo/m geo:marking\nset kind star')).toContain('kind must be one of arrow, left, right');
 });
 
 test('a road is its lanes: each kind a section, the lines between lanes following from them', () => {
@@ -662,7 +662,7 @@ test('a road is its lanes: each kind a section, the lines between lanes followin
   expect(quads(road({ kind: 'bike-lanes', length: 100, symbols: 15 }))).toBeGreaterThan(quads(road({ kind: 'bike-lanes', length: 100 })) + 200);
   // A width set as well is made up by the lanes of traffic.
   expect(span(road({ kind: 'bike-lanes', width: 16 }), 2)).toEqual([-8, 8]);
-  expect(refused('node /geo/r geo:road\nset kind bike-lanes\nset width 10')).toContain('width must leave each lane of traffic 2 wide: the other lanes of the section take 8');
+  expect(refused('add /geo/r geo:road\nset kind bike-lanes\nset width 10')).toContain('width must leave each lane of traffic 2 wide: the other lanes of the section take 8');
   // Stop lines lie across the lanes that come to that end: with traffic on the right, the left half of the start.
   const stopped = road({ kind: 'four-lane', stops: 'start', lineColor: '#010203' }), plain = road({ kind: 'four-lane', lineColor: '#010203' });
   expect(span(plain, 0)).toEqual(span(stopped, 0));
@@ -673,13 +673,13 @@ test('a road is its lanes: each kind a section, the lines between lanes followin
   expect(Math.min(...kept)).toBeCloseTo(0.25, 9);
   // A crossing of each kind: bars, bars between two lines, or the two lines alone.
   expect(['zebra', 'ladder', 'lines'].map(crossing => painted(road({ crosswalks: 'end', crossing, crossingColor: '#00ffff' }), [0, 1, 1]) / 4)).toEqual([12, 14, 2]);
-  expect(refused('node /geo/r geo:road\nset kind motorway')).toContain('kind must be one of two-way, one-way, four-lane');
-  expect(refused('node /geo/r geo:road\nset section ["tram"]')).toContain('section 1: must start with a lane (drive, parking, bike, bus, turn, buffer, median, shoulder) or the paint of a line');
-  expect(refused('node /geo/r geo:road\nset section ["drive", "bike purple"]')).toContain('section 2: "purple" is not a width from 0.2 to 30, a direction (forward, back, both) or a kind of bike lane (painted, green)');
-  expect(refused('node /geo/r geo:road\nset section ["drive", "yellow wavy", "drive"]')).toContain('section 2: "wavy" is not a kind of line');
-  expect(refused('node /geo/r geo:road\nset section ["drive", "yellow", "white", "drive"]')).toContain('section 3: two lines side by side');
-  expect(refused('node /geo/r geo:road\nset section ["yellow double"]')).toContain('section must have a lane in it');
-  expect(refused('node /geo/r geo:road\nset section {"a": 1}')).toContain('section must be a list of up to 40 lanes');
+  expect(refused('add /geo/r geo:road\nset kind motorway')).toContain('kind must be one of two-way, one-way, four-lane');
+  expect(refused('add /geo/r geo:road\nset section ["tram"]')).toContain('section 1: must start with a lane (drive, parking, bike, bus, turn, buffer, median, shoulder) or the paint of a line');
+  expect(refused('add /geo/r geo:road\nset section ["drive", "bike purple"]')).toContain('section 2: "purple" is not a width from 0.2 to 30, a direction (forward, back, both) or a kind of bike lane (painted, green)');
+  expect(refused('add /geo/r geo:road\nset section ["drive", "yellow wavy", "drive"]')).toContain('section 2: "wavy" is not a kind of line');
+  expect(refused('add /geo/r geo:road\nset section ["drive", "yellow", "white", "drive"]')).toContain('section 3: two lines side by side');
+  expect(refused('add /geo/r geo:road\nset section ["yellow double"]')).toContain('section must have a lane in it');
+  expect(refused('add /geo/r geo:road\nset section {"a": 1}')).toContain('section must be a list of up to 40 lanes');
   expect(Object.keys(laneTypes)).toEqual(['drive', 'parking', 'bike', 'bus', 'turn', 'buffer', 'median', 'shoulder']);
 });
 
@@ -757,10 +757,10 @@ test('a sidewalk is paved as asked, and its curb is painted where a zone lies', 
   expect(red(walk())).toHaveLength(0);
   expect(painted(walk({ zones: [[3, 5, BLUE.hex]] }), BLUE.rgb)).toBeGreaterThan(8);
   expect(red(make('geo:curb', { paint: 'red' }).geometry).length).toBeGreaterThan(8);
-  expect(refused('node /geo/w geo:sidewalk\nset zones [[2, 1, "red"]]')).toContain('zones must be a list of painted lengths of curb, each [from, to, paint]');
-  expect(refused('node /geo/w geo:sidewalk\nset zones [[1, 2, "pink"]]')).toContain('zones: paint must be a paint');
-  expect(refused('node /geo/w geo:sidewalk\nset paving cobbles')).toContain('paving must be one of slabs, scored, plain, tinted, brick');
-  expect(refused('node /geo/c geo:curb\nset paint purple')).toContain('paint must be one of none, red, yellow, white, green, blue');
+  expect(refused('add /geo/w geo:sidewalk\nset zones [[2, 1, "red"]]')).toContain('zones must be a list of painted lengths of curb, each [from, to, paint]');
+  expect(refused('add /geo/w geo:sidewalk\nset zones [[1, 2, "pink"]]')).toContain('zones: paint must be a paint');
+  expect(refused('add /geo/w geo:sidewalk\nset paving cobbles')).toContain('paving must be one of slabs, scored, plain, tinted, brick');
+  expect(refused('add /geo/c geo:curb\nset paint purple')).toContain('paint must be one of none, red, yellow, white, green, blue');
 });
 
 test('a street takes any road, and its lights are places for lights of the scene', () => {
@@ -780,7 +780,7 @@ test('a street takes any road, and its lights are places for lights of the scene
   expect(main.lamps.points.every(light => light.color!.length === 3 && Math.max(...light.color!) <= 1 && Math.max(...light.color!) > 0.5)).toBe(true);
   expect(main.lamps.points.filter(light => light.intensity !== undefined)).toHaveLength(2 * 3 + 2);
   // In a scene, one light given the street's lamps shines at every one of them.
-  const lit = build('node /geo/s geo:street\nset kind main\nset length 90\nadd geo\nname street\nconnect /geo/s/geometry /obj/street/geometry\nadd light\nname lights\nlight point\nlight intensity 60\nconnect /geo/s/lamps /obj/lights/points');
+  const lit = build('add /geo/s geo:street\nset kind main\nset length 90\nadd geo\nname street\nconnect /geo/s/geometry /obj/street/geometry\nadd light\nname lights\nlight point\nlight intensity 60\nconnect /geo/s/lamps /obj/lights/points');
   const lights = lit.objects.find(object => object.path === '/obj/lights') as unknown as { lightInstances: { intensity: number; color: number[] }[] };
   expect(lights.lightInstances).toHaveLength(main.lamps.points.length);
   expect(new Set(lights.lightInstances.map(light => light.intensity))).toEqual(new Set([60, 1.5]));
@@ -851,10 +851,10 @@ test('a junction is its ways in: a corner between two, a sidewalk across from on
   expect(far.levels[1].geometry.geometries.length).toBeLessThan(far.levels[0].geometry.geometries.length);
 
   expect(() => junctionOf({ arms: ['east', 'east'] }, '/geo/j')).toThrow();
-  expect(refused('node /geo/j geo:junction\nset arms ["up"]')).toBe(`/geo/j: arms must be a list of ways in, each once: ${armNames.join(', ')}`);
-  expect(refused('node /geo/j geo:junction\nset length 1')).toBe('/geo/j: length must be 0, or 2 or more');
-  expect(refused('node /geo/j geo:junction\nset street lane')).toBe(`/geo/j: street must be a kind of street: ${Object.keys(streetKinds).join(', ')}`);
-  expect(refused('node /geo/j geo:junction\nset control lights')).toBe('/geo/j: control must be one of none, stop, signals');
+  expect(refused('add /geo/j geo:junction\nset arms ["up"]')).toBe(`/geo/j: arms must be a list of ways in, each once: ${armNames.join(', ')}`);
+  expect(refused('add /geo/j geo:junction\nset length 1')).toBe('/geo/j: length must be 0, or 2 or more');
+  expect(refused('add /geo/j geo:junction\nset street lane')).toBe(`/geo/j: street must be a kind of street: ${Object.keys(streetKinds).join(', ')}`);
+  expect(refused('add /geo/j geo:junction\nset control lights')).toBe('/geo/j: control must be one of none, stop, signals');
 });
 
 test('a grid is blocks of streets: a few things made, drawn at every block, with lots that face their streets', () => {
@@ -902,22 +902,22 @@ test('a grid is blocks of streets: a few things made, drawn at every block, with
   expect(drawn(gridOf({ ground: 'none', cars: 0, traffic: 0, people: 0 }, '/geo/g'))).toHaveLength(drawn(small).length - 1);
 
   // In a scene: a building stood on every lot, turned to face its street, and a light at every lamp.
-  const scene = build(`node /geo/town geo:grid
+  const scene = build(`add /geo/town geo:grid
 set street main
 set cross residential
 set control signals
 add geo
 name town
 connect /geo/town/geometry /obj/town/geometry
-node /geo/shed geo:bench
-node /geo/sheds geo:copy
+add /geo/shed geo:bench
+add /geo/sheds geo:copy
 set orient horizontal
 connect /geo/town/lots /geo/sheds/points
 connect /geo/shed/geometry /geo/sheds/geometry
 add geo
 name sheds
 connect /geo/sheds/geometry /obj/sheds/geometry
-node /geo/houses geo:row
+add /geo/houses geo:row
 set detail "mass"
 connect /geo/town/lots /geo/houses/points
 add geo
@@ -931,8 +931,8 @@ connect /geo/town/lamps /obj/lights/points`);
   expect(scene.objects.map(object => object.path)).toEqual(expect.arrayContaining(['/obj/town', '/obj/sheds', '/obj/houses', '/obj/lights']));
   const town = gridOf({ street: 'main', cross: 'residential', control: 'signals' }, '/geo/town');
   expect((scene.objects.find(object => object.path === '/obj/lights') as unknown as { lightInstances: unknown[] }).lightInstances).toHaveLength(town.lamps.points.length);
-  expect(refused('node /geo/g geo:grid\nset width 20')).toBe('/geo/g: width must be at least 21 and depth at least 21: room for the junctions and a street between them');
-  expect(refused('node /geo/g geo:grid\nset columns 30\nset rows 30')).toBe('/geo/g: columns and rows must make no more than 400 junctions');
+  expect(refused('add /geo/g geo:grid\nset width 20')).toBe('/geo/g: width must be at least 21 and depth at least 21: room for the junctions and a street between them');
+  expect(refused('add /geo/g geo:grid\nset columns 30\nset rows 30')).toBe('/geo/g: columns and rows must make no more than 400 junctions');
 });
 
 test('a tube is round, as thick as it says, and closed', () => {
@@ -1000,7 +1000,7 @@ describe('the catalogue', () => {
     const page = readFileSync(resolve(docs, 'README.md'), 'utf8'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
     const indented = [...page.matchAll(/(?:^ {4}\S.*\n)+/gm)].map(match => match[0].replace(/^ {4}/gm, ''));
     const fenced = [...readme.matchAll(/^```\n([\s\S]*?)^```/gm)].map(match => match[1]);
-    const scenes = [...indented, ...fenced].filter(text => text.startsWith('node '));
+    const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
     expect(scenes.length).toBeGreaterThanOrEqual(8);
     for (const text of scenes) expect([text, build(text).contexts.geo.length > 0]).toEqual([text, true]);
   });

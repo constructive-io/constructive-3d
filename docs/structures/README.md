@@ -13,7 +13,7 @@ units, which are metres. A structure lies along x, centred on the origin, with t
 
 ## A bridge in three lines
 
-    node /geo/bridge geo:bridge
+    add /geo/bridge geo:bridge
     set kind suspension
     add geo
     name bridge
@@ -81,7 +81,7 @@ Colours: `color` #b4b0a8, `road` #464344, `line` #e6dfcc, `center` #e0b34b, `pav
 The top of a deck is at `height`, flat from end to end, so anything that stands on the ground stands on a deck when it
 is moved up by that much. A car on the `suspension` bridge, in its right-hand lane:
 
-    node /geo/car geo:car
+    add /geo/car geo:car
     add geo
     name car
     position 40 34 3.6
@@ -100,7 +100,7 @@ railings, lines on the road, sleepers. A `grand` bridge is about 17,000 triangle
 
 A `definition` is a kind written in the scene: laid over the kind it is `from`, it says only what differs, as `numbers`, `choices` and `colors`. A setting of the node is laid over that in turn.
 
-    node /geo/mine geo:bridge
+    add /geo/mine geo:bridge
     set definition {"from": "suspension", "numbers": {"span": 240, "tower": 40, "crossbars": 2}, "choices": {"deck": "truss"}, "colors": {"color": "#2f5d50"}}
 
 A program that reads scenes gives such definitions names, and they are then kinds like the ones on this page. [Digital assets](../assets.md) says how.
