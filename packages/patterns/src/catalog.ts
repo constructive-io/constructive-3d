@@ -467,7 +467,9 @@ few dozen steps from its base to its top, and at each step three things are aske
 *How much cloud is here.* The layer's image says where there is cloud, seen from below. Read blurred, it says how
 far inside a cloud a place is, and a heap is that: widest at its level base, where rising air first cools enough to
 make cloud, and narrower the higher. Only the middle of a broad cloud reaches the top of the layer; a small puff is
-low. Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
+low. Its top is not one dome but several, of different heights: each is the head of a thermal of its own, some
+hundreds of metres across, and they do not all rise as far. (Heaps all cut off level at the top of their layer are
+a stack of plates.) Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
 of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
 of Horizon Zero Dawn*, 2015).
 
@@ -564,6 +566,14 @@ patches and leave it slick between. Nothing is laid over the water in tiles, so 
 What is too small for a pixel is not drawn, or it would flicker as the eye moves. Its effect on the light is kept, as
 roughness: the slopes of a sea are spread about the mean in a bell curve (Cox and Munk, 1954), and many slopes too
 small to see are a rougher mirror (Bruneton, Neyret and Holzschuch, *Real-time Realistic Ocean Lighting*, 2010).
+A pixel on water seen along is many times longer than it is wide, so "too small" is asked of each ripple by how far
+the pixel reaches the way that ripple runs (Heckbert, *Fundamentals of Texture Mapping and Image Warping*, 1989):
+ripples that run across the line of sight are still drawn where those that run along it are long gone. They are the
+fine streaks water is seen by from low down.
+
+The back of a wave, turned away from the eye, would mirror what is under the horizon. Over water that is more water:
+the face of the next wave, which is dark, as any water looked down into is. So the steeper a back, the darker it is,
+and a sea is graded from the bright of its level places to the dark of its faces, not two flat tones.
 That is why far water is a soft band of the sky's colour and the sun's road on it is long and unbroken.
 
 
