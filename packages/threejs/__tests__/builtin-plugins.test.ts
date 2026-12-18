@@ -295,7 +295,7 @@ test('bloom blurs down and back up a mip chain and writes the composite to the H
 test('the film look meters the picture and grades it into the HDR buffer', () => {
   const output = mockRenderer(800, 600);
   let low = 0.5;
-  const plugin = createFilmLookPlugin({ contrast: 1.2, vibrance: 0.4, tone: 0.5, vignette: 0.2, sharpen: 0.1, meter: 0.5, golden: () => low, open: () => 1.3 });
+  const plugin = createFilmLookPlugin({ contrast: 1.2, vibrance: 0.4, tone: 0.5, vignette: 0.2, sharpen: 0.1, meter: 0.5, golden: () => low, open: () => 1.3, key: () => 0.1 });
   expect(plugin.needsHdr).toBe(true);
   const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
   player.seek(0);
@@ -309,7 +309,7 @@ test('the film look meters the picture and grades it into the HDR buffer', () =>
   expect(grade.tColor.value).toBe(sceneTarget.texture);
   expect(grade.tMeter.value).toBe(meter.texture);
   expect((grade.look.value as { toArray(): number[] }).toArray()).toEqual([1.2, 0.4, 0.5, 0.2]);
-  expect([(grade.meter.value as Vector2).x, (grade.meter.value as Vector2).y, grade.sharpen.value, grade.golden.value]).toEqual([0.5, 1.3, 0.1, 0.5]);
+  expect([...(grade.meter.value as Vector3).toArray(), grade.sharpen.value, grade.golden.value]).toEqual([0.5, 1.3, 0.1, 0.1, 0.5]);
   expect([graded.width, graded.height]).toEqual([800, 600]);
   expect(graded).not.toBe(sceneTarget);
   expect(output.materials[3].uniforms.tDiffuse.value).toBe(graded.texture);

@@ -299,7 +299,8 @@ highlights for display. The Blender CLI can override this choice with
 Use `view look none|film` to say how the finished picture is graded. `none`
 is the default: the picture is left as drawn. `film` does what a camera and a
 colourist do: it meters the light in view and moves the exposure part of the
-way toward a middle grey (less after dark, so night stays night), adds a
+way toward a middle grey (a darker one once the sun is down, so dusk is
+dusk and night stays night), adds a
 little contrast, deepens dull colours more than vivid ones, warms the light
 and cools the shadows when the sun is low, darkens the corners and sharpens.
 It is done to the scene's light before the display transform, so it works
