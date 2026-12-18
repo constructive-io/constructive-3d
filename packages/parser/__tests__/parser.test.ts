@@ -244,6 +244,13 @@ test('checks typed declarations with quoted paths and arbitrary contexts', () =>
   );
 });
 
+test('rejects typed declarations inside timed events', () => {
+  const source = scene('at 10 add /geo/box geo:box\n:at 11 add "/custom/Long Box" plugin:mesh');
+  const problems = [1, 2].map(line => ({ file: 's', line, message: 'at: add cannot run at a frame' }));
+  expect(check('s', source)).toStrictEqual(problems);
+  expect(check('s', { ...source, expandDirectives: true })).toStrictEqual(problems);
+});
+
 test.each(['s', 'select'])('bare names stay literal in name and %s', (select) => {
   const source = scene(`add cube\nname ch(1)\nadd sphere\n${select} ch(1)\nat 1 ${select} ch(1)\n`);
   const result = expand('s', source);
