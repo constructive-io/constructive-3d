@@ -452,6 +452,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(per[0]).toBeCloseTo(1 / 18, 9);
   expect(per[1]).toBeCloseTo(-1 / 18, 9);
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)', 'exp(-od * 0.22)']) expect(volume.fragmentShader).toContain(part);
+  // A flat layer that stops less light than most is thin: no billows, no firm edge, and sky through it.
+  expect(volume.fragmentShader).toContain('float tau = amount * 5.0 * stops *');
+  expect(volume.uniforms.stops.value).toBe(2);
   // A heap's top is several heads of different heights, not one level.
   for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'tall = min(tall, 1.0);']) expect(volume.fragmentShader).toContain(part);
   // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.
@@ -693,6 +696,12 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   plain.onBeforeCompile(with_ as never, undefined as never);
   expect(with_.fragmentShader).toMatch(/c3dDetailLeaf/);
   expect(with_.vertexShader).toMatch(/c3dDetailSway/);
+  // Grass is known by its green. A surface that says it is grass is a sward whatever its colour: a parched lawn is straw.
+  expect(with_.fragmentShader).toContain('float sward = leaf * smoothstep(0.8, 0.97, c3dDetailFacing.y);');
+  const lawn = new MeshPhysicalMaterial(), dried = shader();
+  surfaceDetail(lawn, { surface: 'grass' });
+  lawn.onBeforeCompile(dried as never, undefined as never);
+  expect(dried.fragmentShader).toContain('float sward = 1.0 * smoothstep(0.8, 0.97, c3dDetailFacing.y);');
   // A road is known by its colour, is given its stones, its cracks and its wear, and takes a sheen where it is worn.
   expect(with_.fragmentShader).toMatch(/c3dDetailTar = c3dDetailRoad\(diffuseColor\.rgb, c3dDetailFacing\)/);
   expect(with_.fragmentShader).toMatch(/c3dDetailCells/);

@@ -141,11 +141,21 @@ export const patternKinds: PatternKinds = {
   grass: {
     about: 'A mown lawn seen from standing height: greens in soft patches, with fine blades of lighter and darker green.',
     size: 3,
-    params: { patchy: { default: 0.5, min: 0, max: 1 } },
-    notes: { patchy: 'How uneven the lawn is.' },
-    colors: { dark: '#2f5a26', grass: '#4a7a34', light: '#6f9a45', dry: '#8a8a4a' },
-    let: { a: 'fbm(@u * 4, @v * 4, 4, 0.55, 0, 4)', blade: 'ridged(@u * 60, @v * 20, 3, 0.6, 2, 60, 20)', dry: 'smoothstep(0.55, 0.8, 0.5 + fbm(@u * 2, @v * 2, 3, 0.5, 9, 2)) * @patchy' },
-    color: { mix: [{ ramp: '0.5 + @a * 0.5 * @patchy + (@blade - 0.6) * 0.7', stops: [[0, '@dark'], [0.5, '@grass'], [1, '@light']] }, '@dry'], by: '@dry * 0.6' },
+    params: { patchy: { default: 0.5, min: 0, max: 1 }, dry: { default: 0, min: 0, max: 1 } },
+    notes: { patchy: 'How uneven the lawn is.', dry: 'How parched the lawn is: 0 is watered, 0.5 has gone to straw in patches, 1 is straw nearly all over.' },
+    colors: { dark: '#2f5a26', grass: '#4a7a34', light: '#6f9a45', sere: '#8a8a4a', straw: '#b5a268', pale: '#cdbb84' },
+    let: {
+      a: 'fbm(@u * 4, @v * 4, 4, 0.55, 0, 4)', blade: 'ridged(@u * 60, @v * 20, 3, 0.6, 2, 60, 20)', thin: 'smoothstep(0.55, 0.8, 0.5 + fbm(@u * 2, @v * 2, 3, 0.5, 9, 2)) * @patchy',
+      // A lawn dries from where its soil is thinnest: in patches with ragged edges, which spread until they meet.
+      parched: 'smoothstep(1.15 - @dry * 1.3, 1.45 - @dry * 1.3, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.55, 5, 3) + (@blade - 0.6) * 0.25)',
+    },
+    color: {
+      mix: [
+        { mix: [{ ramp: '0.5 + @a * 0.5 * @patchy + (@blade - 0.6) * 0.7', stops: [[0, '@dark'], [0.5, '@grass'], [1, '@light']] }, '@sere'], by: '@thin * 0.6' },
+        { ramp: '0.5 + @a * 0.4 + (@blade - 0.6) * 0.9', stops: [[0, '@sere'], [0.5, '@straw'], [1, '@pale']] },
+      ],
+      by: '@parched * 0.94',
+    },
     height: '@blade * 0.004', roughness: '0.95',
   },
   rust: {

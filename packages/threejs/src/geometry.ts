@@ -153,7 +153,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
   // The glass of a car is seen through at either level too.
   const clear = surface === 'clear' && water !== true;
   if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''}` : clear ? 'clear' : surface === 'paint' ? surface : 'fine';
+  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
@@ -235,6 +235,8 @@ uniform vec2 toSun;
 uniform float billowScale;
 uniform vec2 perMetre;
 uniform vec4 volume;
+// How much light the cloud stops, against how much its kind commonly does: under 1 it is thin, as ice cloud is.
+uniform float stops;
 uniform sampler2D soft;
 varying vec2 vUv;
 varying vec3 vDirection;
@@ -445,9 +447,11 @@ void main() {
     // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
     float far = length(vDirection), fine = exp(-far / 30000.0);
     vec2 at = vUv * billowScale;
-    float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine, 0.0, 1.0);
-    amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine);
-    float tau = amount * 5.0 * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine));
+    // (Thin cloud is not billows with firm edges: cirrus is strands of ice, and is left as its image has it.)
+    float dense = min(stops, 1.0);
+    float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine * dense, 0.0, 1.0);
+    amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine * dense);
+    float tau = amount * 5.0 * stops * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine * dense));
     float shade = texture2D(map, vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + texture2D(map, vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
     shade = clamp(shade + (billows(at + toSun * billowScale * 0.4) - lumps) * 1.6 * fine, 0.0, 1.0);
     // Light that has soaked down through the cloud, against light that strikes it from the side.
@@ -572,7 +576,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, soft: { value: null } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -609,6 +613,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.perMetre.value.set(perX || 1, perZ || 1);
     // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
     uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.0045) * (0.6 + 0.9 * heap) * density, drift);
+    uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.transformSky.value = sky?.transform === true;
     if (sky) uniforms.light.value.copy(sky.light);

@@ -46,16 +46,22 @@ export const cloudKinds: PatternKinds = {
     alpha: 'smoothstep(0.42 - @softness, 0.42 + @softness, @d) * 0.92',
   },
   cirrus: {
-    about: 'High thin streaks of ice, combed out by the wind: white, and sky showing through them.',
+    about: 'High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.',
     size: 14000,
     params: { coverage: { default: 0.5, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#e6eaf0' },
     let: {
-      bend: 'fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.35', streak: 'ridged(@u * 3, (@v + @bend) * 20, 5, 0.6, 0, 3, 20)',
-      field: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 7, 3)', d: '@streak * smoothstep(0.85 - @coverage, 1.15 - @coverage, @field)',
+      // Ice falls from where it forms and the wind under it draws it out, so cirrus is strands that all lie one
+      // way, gently bent together. The strands come at two sizes: the streak, and the filaments it is a sheaf of.
+      bend: 'fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.14', streak: 'ridged(@u * 2, (@v + @bend) * 12, 4, 0.6, 0, 2, 12)',
+      fibre: 'ridged(@u * 5, (@v + @bend * 1.2) * 70, 3, 0.55, 5, 5, 70)',
+      // It comes in patches drawn out the same way. A patch thins slowly toward its edge, so that there only its
+      // strongest strands are left: a patch ends in tails, not in an outline.
+      field: '0.5 + 0.5 * fbm(@u * 2, @v * 4, 4, 0.5, 7, 2, 4)', patch: 'smoothstep(0.55 - @coverage * 0.45, 1.05 - @coverage * 0.45, @field)',
+      d: '(@streak * 0.4 + @fibre * 0.75) * @patch',
     },
-    color: { mix: ['@lit', '@base'], by: '@d' },
-    alpha: 'smoothstep(0.45 - @softness, 0.45 + @softness, @d) * 0.7',
+    color: { mix: ['@lit', '@base'], by: '@d * 0.6' },
+    alpha: 'smoothstep(0.3 - @softness * 0.4, 0.3 + @softness * 1.1, @d) * 0.8',
   },
   stratus: {
     about: 'A low even sheet: grey, featureless, thinning here and there to let a paler patch through.',
