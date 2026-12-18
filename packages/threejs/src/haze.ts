@@ -56,7 +56,16 @@ export class Constructive3DHaze {
           #endif`)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
           #ifdef USE_FOG
-            constructive3dWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
+            // Where this is in the world. One of many copies stands where its own matrix puts it, not where the
+            // one they are copies of was built: without it every copy was hazed as if it stood at the origin.
+            vec4 constructive3dHazeAt = vec4(transformed, 1.0);
+            #ifdef USE_BATCHING
+              constructive3dHazeAt = batchingMatrix * constructive3dHazeAt;
+            #endif
+            #ifdef USE_INSTANCING
+              constructive3dHazeAt = instanceMatrix * constructive3dHazeAt;
+            #endif
+            constructive3dWorldPosition = (modelMatrix * constructive3dHazeAt).xyz;
           #endif`);
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>
