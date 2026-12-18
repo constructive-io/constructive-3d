@@ -23,7 +23,9 @@ function checkCommand(command: CommandSpec, args: string[]): string | null {
     const [frame, name, ...innerArgs] = args;
     const inner = findCommand(name);
     if (!inner) return `at: '${name}' is not a command`;
-    if (cannotSchedule.has(inner.name)) return `at: ${inner.name} cannot run at a frame`;
+    if (cannotSchedule.has(inner.name) || (inner.name === 'add' && innerArgs[0]?.startsWith('/'))) {
+      return `at: ${inner.name} cannot run at a frame`;
+    }
     const message = checkCommand(inner, innerArgs);
     if (message === null) return null;
     const last = innerArgs[innerArgs.length - 1];

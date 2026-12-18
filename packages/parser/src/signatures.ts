@@ -12,6 +12,7 @@ export type Item = (
 const parameters = new Set([
   'tx', 'ty', 'tz', 'rx', 'ry', 'rz', 'diffr', 'diffg', 'diffb', 'diffa', 'specr',
   'specg', 'specb', 'speca', 'ambr', 'ambg', 'ambb', 'amba', 'shine', 'lookat', 'pos', 'update',
+  'intensity', 'range', 'cone', 'penumbra', 'softness', 'width', 'height', 'groundr', 'groundg', 'groundb',
 ]);
 
 export const signatures = new Map(commandTable

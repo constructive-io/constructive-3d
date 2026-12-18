@@ -157,6 +157,12 @@ test('command signatures accept nested optionals, repeated choices, native numbe
   expect(findCommand('ZNEAR')).toBe(undefined);
 });
 
+test('register accepts light scalar parameters', () => {
+  const parameters = ['intensity', 'range', 'cone', 'penumbra', 'softness', 'width', 'height', 'groundr', 'groundg', 'groundb'];
+  const text = parameters.map(parameter => `register Lamp ${parameter} signal`).join('\n');
+  expect(check('s', scene(text))).toStrictEqual([]);
+});
+
 test('command diagnostics use canonical names and the most advanced failed form', () => {
   const text = [
     'translate 1', 'add sphere 1 2 3.5', 'm "1 " 2 3', 'reg box bad c', 'compute other',
@@ -236,6 +242,13 @@ test('checks typed declarations with quoted paths and arbitrary contexts', () =>
   expect(check('s', scene('add /custom/mesh\nadd "/custom/Other Mesh" mesh\nadd /geo/box geo:box extra'))).toEqual(
     [1, 2, 3].map(line => ({ file: 's', line, message: 'Expected add /CTX/NAME category:type' })),
   );
+});
+
+test('rejects typed declarations inside timed events', () => {
+  const source = scene('at 10 add /geo/box geo:box\n:at 11 add "/custom/Long Box" plugin:mesh');
+  const problems = [1, 2].map(line => ({ file: 's', line, message: 'at: add cannot run at a frame' }));
+  expect(check('s', source)).toStrictEqual(problems);
+  expect(check('s', { ...source, expandDirectives: true })).toStrictEqual(problems);
 });
 
 test.each(['s', 'select'])('bare names stay literal in name and %s', (select) => {
