@@ -10,6 +10,7 @@ world environment dust 1
 world haze density 0
 world haze height 0
 world haze color 1 1 1
+world wet 0
 
 add /geo/sky-fair-1 clouds
 set kind cumulus

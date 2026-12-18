@@ -25,6 +25,8 @@ export interface SkyDefinition {
   readonly dust?: number;
   /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, and its colour. None: clear air. */
   readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number] };
+  /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing): \`world wet\`. */
+  readonly wet?: number;
   /** Its layers of cloud, lowest first. */
   readonly clouds?: readonly SkyClouds[];
 }
@@ -75,5 +77,10 @@ export const skyKinds: SkyKinds = {
     about: 'Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk.',
     sun: 0.05, light: 0.5, dust: 3, haze: { density: 0.0008, height: 500, color: [0.1, 0.11, 0.13] },
     clouds: [{ kind: 'overcast', colors: { lit: '#767b84', base: '#3a3e46' } }, { kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } }],
+  },
+  rain: {
+    about: 'After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them.',
+    sun: 0.6, light: 0.95, dust: 0.6, wet: 1,
+    clouds: [{ kind: 'stratocumulus', coverage: 0.62, colors: { lit: '#e6e8ec', base: '#6f7580' } }],
   },
 };

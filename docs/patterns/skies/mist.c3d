@@ -10,6 +10,7 @@ world environment dust 8
 world haze density 0.012
 world haze height 60
 world haze color 0.36 0.38 0.4
+world wet 0
 
 add /geo/sky-mist clouds
 set kind stratus

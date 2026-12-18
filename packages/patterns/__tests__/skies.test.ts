@@ -24,12 +24,14 @@ const layer = (props: Record<string, unknown>) => (clouds.evaluate({
 } as never) as { geometry: Sheet }).geometry;
 
 test('a sky is included by name: it sets the sun, the light of the sky and the air, and brings its cloud', () => {
-  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'mist', 'storm']);
+  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'mist', 'storm', 'rain']);
   for (const name of names) {
     const sky = skyKinds[name], made = built(`${header}include skies/${name}.c3d\n`);
     expect([name, made.world.sunIntensity, made.world.skyLightIntensity]).toEqual([name, sky.sun ?? 1, sky.light ?? 1]);
     expect([made.world.sky, made.world.skyLighting, made.world.sunLight]).toEqual([true, true, true]);
     expect(made.world.haze?.density ?? 0).toBe(sky.haze?.density ?? 0);
+    // After rain the ground is wet; under any other sky it is dry.
+    expect(made.world.wet ?? 0).toBe(sky.wet ?? 0);
     if (sky.haze) expect([made.world.haze!.height, made.world.haze!.color]).toEqual([sky.haze.height ?? 0, sky.haze.color ?? [1, 1, 1]]);
     // A layer of cloud for each it names, of that kind, each on an object of its own.
     expect(made.clouds.map(entry => (entry.props as { kind: string }).kind)).toEqual((sky.clouds ?? []).map(one => one.kind));

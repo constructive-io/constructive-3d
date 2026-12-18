@@ -10,6 +10,7 @@ world environment dust 1
 world haze density 0.05
 world haze height 9
 world haze color 1 1 1
+world wet 0
 
 add /geo/sky-fog clouds
 set kind cirrus
