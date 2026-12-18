@@ -374,6 +374,17 @@ sun behind it, lights it with the sun as it is at the cloud's height and with
 the sky above, and fades it into the haze at the horizon with distance. The
 image's own colours stay its kind's: white cumulus, the slate of a storm.
 
+A mesh marked `water` (a `water` surface) is drawn as water. Its geometry is
+its long waves and its image its colour; the renderer adds what is too small
+or too quick to build. Ripples at three sizes travel with the scene's time and
+catch the sun as glitter, each fading out where it shrinks below a few pixels.
+The body is dark seen from above and a mirror of whatever lights the scene
+seen along it. A face turned away from the eye mirrors the sky at the horizon,
+never the ground under it. A crest with the sun behind it lets light through,
+and on water with `foam` the crests break white. `chop` (0 to 1) is how rough
+the ripples are, `level` and `swell` where the surface lies and how high its
+crests stand. Water takes shadows and casts none.
+
 Cycles uses the Nishita sun disc instead of a second automatic sun light;
 `world sun off` disables the disc and `world sun intensity` scales it.
 A geographic sun overrides the manual azimuth and elevation, and Cycles
