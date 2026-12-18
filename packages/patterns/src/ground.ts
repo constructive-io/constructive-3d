@@ -22,7 +22,9 @@ import { isReliefGrid, reliefAt, type ReliefGrid } from './relief.js';
  * the earth is heaped a little about a tree's foot. What the ground worked out is handed on as `land` (its fields
  * as the image, and its heights), for whatever grows or lies on it to read: grass, stones, fallen leaves.
  */
-export const groundDefaults = { kind: 'grass', width: 40, depth: 40, seed: 0, resolution: 128, bare: 'earth', litter: 'litter', path: 'granite', response: 1, cell: 0.5, sink: 0.04 } as const;
+export const groundDefaults = { kind: 'grass', width: 40, depth: 40, seed: 0, resolution: 128, bare: 'earth', litter: 'litter', path: 'granite', response: 1, uneven: -1, cell: 0.5, sink: 0.04 } as const;
+/** How unevenly a cover grows of itself, where `uneven` is left as it comes: grass does, and nothing laid or dead. */
+export const groundUneven: Readonly<Record<string, number>> = { grass: 0.75 };
 
 /** What a ground hands on to whatever grows or lies on it: where it is, what it is at every place, and how high. */
 export interface Land {
@@ -112,11 +114,16 @@ export function groundFieldsOf(marks: readonly GroundMark[], width: number, dept
  * earth, green the surface of a path, blue fallen leaves; a half is where one kind gives way to another. The
  * fourth is how well the cover grows: a half as it is, less where it is trodden or starved, more in damp shade.
  */
-export function groundAnswer(fields: Record<Field, Float32Array>, width: number, depth: number, across: number, down: number, seed: number, response = 1): Image {
+export function groundAnswer(fields: Record<Field, Float32Array>, width: number, depth: number, across: number, down: number, seed: number, response = 1, uneven = 0): Image {
   const pixels = new Array<number>(across * down * 4);
   // Nothing on real ground has an even edge: every threshold is moved about by chance at the size of a stride and
   // at the size of a hand. (The renderer adds the grain finer than that.)
   const stride = drifts(seed + 1), hand = drifts(seed + 2), patch = drifts(seed + 3), fall = drifts(seed + 4), length = drifts(seed + 5), breadth = drifts(seed + 6);
+  // No cover grows evenly of itself, either. The soil under it is deep and damp in one place and thin and dry in
+  // another, some tens of strides across; within that it does well or badly in patches a few strides across; and
+  // within those, turf by turf. Each is laid over the last, so no place is quite like the next and none is alone
+  // in what it is. (The places are read a little aside, by chance some strides across, so no patch is round.)
+  const soil = drifts(seed + 7), health = drifts(seed + 8), turf = drifts(seed + 9), aside = drifts(seed + 10), astray = drifts(seed + 11);
   const byte = (value: number): number => Math.round(Math.min(1, Math.max(0, value)) * 255);
   for (let j = 0; j < down; j++) {
     const z = (j + 0.5) / down * depth - depth / 2;
@@ -145,7 +152,9 @@ export function groundAnswer(fields: Record<Field, Float32Array>, width: number,
       const thick = litter * (0.4 + 1.05 * d) * (0.8 + 0.4 * b);
       const leaves = thick < 0.5 ? thick : 0.5 + (thick - 0.5) * 0.7;
       // The cover: deeper green in shade, thin and yellow where it is trodden and beside the path.
-      const vigour = 0.5 + 0.4 * shade - 0.85 * wear * (0.6 + 0.8 * a) - 0.7 * beside * (0.5 + a) + (c - 0.5) * 0.14;
+      const wx = x + (aside(x / 13 + 4.1, z / 13 + 7.7) - 0.5) * 9, wz = z + (astray(x / 13 + 8.3, z / 13 + 2.9) - 0.5) * 9;
+      const natural = uneven * ((soil(wx / 26 + 5.3, wz / 26 + 1.1) - 0.5) * 0.62 + (health(wx / 6.1 + 2.2, wz / 6.1 + 9.4) - 0.5) * 0.5 + (turf(x / 1.3 + 6.6, z / 1.3 + 3.8) - 0.5) * 0.22);
+      const vigour = 0.5 + 0.4 * shade - 0.85 * wear * (0.6 + 0.8 * a) - 0.7 * beside * (0.5 + a) + (c - 0.5) * 0.14 + natural;
       pixels[at * 4] = byte(bare);
       pixels[at * 4 + 1] = byte(path);
       pixels[at * 4 + 2] = byte(leaves);
@@ -247,14 +256,17 @@ export function groundNodeTypes(kinds: Readonly<Record<string, unknown>>, made: 
       { name: 'seed', type: 'number', default: groundDefaults.seed }, { name: 'resolution', type: 'number', default: groundDefaults.resolution },
       { name: 'bare', type: 'string', default: groundDefaults.bare }, { name: 'litter', type: 'string', default: groundDefaults.litter },
       { name: 'path', type: 'string', default: groundDefaults.path }, { name: 'response', type: 'number', default: groundDefaults.response },
+      { name: 'uneven', type: 'number', default: groundDefaults.uneven },
       { name: 'cell', type: 'number', default: groundDefaults.cell }, { name: 'sink', type: 'number', default: groundDefaults.sink },
     ],
     evaluate: ({ path, props, inputs }) => {
       const invalid = (message: string): never => fail('invalid-ground', `${path}: ${message}`);
-      const { kind, params, colors, width, depth, seed, resolution, bare, litter, response, cell, sink } = { ...groundDefaults, ...props } as Record<string, unknown>;
+      const { kind, params, colors, width, depth, seed, resolution, bare, litter, response, uneven: asked, cell, sink } = { ...groundDefaults, ...props } as Record<string, unknown>;
       if (typeof width !== 'number' || typeof depth !== 'number' || !(width > 0 && depth > 0)) return invalid('width and depth must be numbers above 0');
       if (typeof seed !== 'number' || !Number.isFinite(seed)) return invalid('seed must be a number');
       if (typeof response !== 'number' || !(response >= 0 && response <= 1)) return invalid('response must be a number from 0 to 1');
+      if (typeof asked !== 'number' || !(asked === -1 || (asked >= 0 && asked <= 1))) return invalid('uneven must be a number from 0 to 1');
+      const uneven = asked === -1 ? groundUneven[kind as string] ?? 0 : asked;
       if (typeof cell !== 'number' || !(cell >= 0.05)) return invalid('cell must be a number, 0.05 or more');
       if (typeof sink !== 'number' || !(sink >= 0 && sink <= 1)) return invalid('sink must be a number from 0 to 1');
       const relief = inputs.relief as unknown;
@@ -267,15 +279,15 @@ export function groundNodeTypes(kinds: Readonly<Record<string, unknown>>, made: 
       const rect = [-width / 2, -depth / 2, width, depth] as const, plain = { width: 1, height: 1, pixels: [0, 0, 0, 128] };
       // Flat ground is a grid too, for whatever is stood on it by its heights: four corners at the level.
       const level = { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns: 2, rows: 2, heights: [0, 0, 0, 0] };
-      // Land with nothing on it is its cover and no more: lying on its relief, where it has one.
-      if (!marks.length || response === 0) {
+      // Land with nothing on it, and a cover that grows evenly, is its cover and no more: lying on its relief, where it has one.
+      if ((!marks.length || response === 0) && uneven === 0) {
         const lain = relief ? lie(cover, relief as ReliefGrid, width, depth, cell) : undefined;
         return { geometry: (lain?.geometry ?? cover) as unknown as ContextValue, mask: plain, land: { rect, mask: plain, ...(lain && { grid: lain.grid }) } as unknown as ContextValue, grid: (lain?.grid ?? level) as unknown as ContextValue };
       }
       // The image of what the ground is: a hand's width to the pixel on a small ground, never more than 1024 across.
       const fine = Math.max(0.08, Math.max(width, depth) / 1024), across = Math.max(2, Math.round(width / fine)), down = Math.max(2, Math.round(depth / fine));
       const fields = groundFieldsOf(marks, width, depth, across, down);
-      const mask = groundAnswer(fields, width, depth, across, down, seed, response);
+      const mask = groundAnswer(fields, width, depth, across, down, seed, response, uneven);
       // A path is of what its mark says; with none said, of the ground's own choice.
       const surfaced = marks.find(mark => mark.field === 'surface' && mark.kind !== undefined)?.kind ?? (props.path as string | undefined) ?? groundDefaults.path;
       const layer = (which: string, more: Record<string, unknown>) => {

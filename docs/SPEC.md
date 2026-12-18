@@ -1637,7 +1637,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `surfacePattern` | `kind` (string) or `definition` (object), `params`, `colors` (objects), `seed` (0), `resolution` (128), `size`, `time` (0), `width` (2), `depth` (2), `lie` (`flat`), `ragged` (0), `tiles` (0: as many as the surface is across, up to 8). Installed by `@constructive-3d/patterns`: see Patterns below. | `geometry` (object, optional) | `geometry`, `image`, `normal`, `roughness` (objects) |
 | `clouds` | `kind` (`cumulus`) or `definition` (object), `coverage`, `softness`, `height` (each −1: the kind's own), `scale` (1), `reach` (40), `wind` (270), `speed` (0), `opacity` (1), `horizon` (−1: the kind's own), `seed` (0), `resolution` (−1: the kind's own), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Clouds below. | `time` (number, optional) | `geometry`, `image` (objects) |
 | `water` | `kind` (`lake`) or `definition` (object), `width` (40), `depth` (40), `level` (0), `calm` (1), `wind` (0), `cuts` (64), `seed` (0), `resolution` (256), `params`, `colors` (objects). Installed by `@constructive-3d/patterns`: see Water below. | `time` (number, optional) | `geometry`, `image`, `normal` (objects) |
-| `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`granite`), `response` (1), `cell` (0.5), `sink` (0.04). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks`, `relief` (objects, optional) | `geometry`, `mask`, `land`, `grid` (objects) |
+| `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`granite`), `response` (1), `uneven` (-1), `cell` (0.5), `sink` (0.04). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks`, `relief` (objects, optional) | `geometry`, `mask`, `land`, `grid` (objects) |
 | `path` | `points` (object), `width` (1.6), `kind` (`granite`), `edge` (0.5), `verge` (1). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
@@ -1731,7 +1731,11 @@ Two more geometry values are made by nodes and drawn by a renderer:
 - `{ "kind": "instances", "geometry": <one mesh>, "matrices": [...] }`:
   the mesh drawn at many places. `matrices` holds sixteen numbers for
   each place, a column at a time (the x, y and z directions it is
-  turned to, each followed by 0, then its position followed by 1).
+  turned to, each followed by 0, then its position followed by 1). It
+  may have `tints` as well: three numbers for each place, 0 or more,
+  which the mesh's colour is multiplied by there (red, green, blue, as
+  light and not as a screen's values). Tints that are not three to a
+  place are left out.
 - `{ "kind": "lod", "levels": [{ "distance": 0, "geometry": ... }, ...] }`:
   the same thing at several levels of detail. Each level is drawn from
   its `distance` from the camera, in scene metres, out to the next
@@ -2614,8 +2618,17 @@ alike) and works out what it is at every place:
 Where two marks of a field overlap there is more of it, as `1 − (1 − a)(1 − b)`.
 Every threshold is moved by noise at the size of a stride and of a hand,
 from `seed`, so no edge is even and the same scene is the same ground.
-`response` scales every effect but a path's surface; at 0, and with no
-marks, the ground is its cover and no more.
+`response` scales every effect but a path's surface.
+
+No cover that lives grows evenly, whatever is on it. `uneven` (0 to 1)
+is how far `grows` wanders of itself, as three fields of noise laid one
+over another: the soil, deep and damp in one place and thin and dry in
+the next, some tens of metres across; patches that do well or badly, a
+few metres across; and turf by turf, a metre or so. The first two are
+read a little aside, by noise some metres across, so no patch is round.
+Each place is so like the place beside it and unlike one far off. Left
+at -1 it is 0.75 for a cover of `grass` and 0 for any other. A ground
+with no marks (or `response` 0) and `uneven` 0 is its cover and no more.
 
 `path` leaves a `surface` mark along `points` (each `[x, z]` or
 `[x, y, z]`), `width` wide with its side somewhere in a strip `edge` wide,
@@ -2627,7 +2640,7 @@ The ground's `geometry` is its cover's mesh with a member `blend`:
 
 | Member | Meaning |
 | --- | --- |
-| `mask` | An image `{ width, height, pixels }` over the whole ground, row by row from −z. Red is how much of a place is the first layer, green the second, blue the third: a half is where a layer takes over from the cover. Alpha is how well the cover grows: a half as it is, less thin and yellow, more deep green. |
+| `mask` | An image `{ width, height, pixels }` over the whole ground, row by row from −z. Red is how much of a place is the first layer, green the second, blue the third: a half is where a layer takes over from the cover. Alpha is how well the cover grows: a half as it is, more deep green; less and it loses its green for the colour of straw, no brighter than it was, and least of all it is thin, with the soil dull through it. |
 | `rect` | `[x, z, width, depth]`: the part of the mesh's own space the mask covers. |
 | `layers` | One to three of `{ image, normalImage?, size, roughness? }`: a repeating image, the metres one tile of it covers, and its roughness (0.9). For `ground`: bare earth (`bare`), the path's surface, fallen leaves (`litter`). |
 
@@ -2722,10 +2735,29 @@ so no patch has an edge. `kind` is a kind of lawn, for `height` and the
 colours (`color` at a blade's root, `tipColor`, and `straw` for a dead
 blade), each of which can be set.
 
+Grass that varied only blade by blade would be even from any distance.
+So what a sod is depends on where it stands, by fields that change
+slowly, and its value carries `tints`, one to a sod. Its colour follows
+`grows` as the ground's own does (toward straw below a half, deep above
+it), so the grass and the ground beyond it are one lawn; grass is of two
+sorts, one bluer and one yellower, in stands a stride or two across; and
+every sod is a little lighter or darker than the next. Its length is by
+noise under a metre across. And it lies over: the upright of a sod's
+matrix leans, by up to a third of its height, the way the grass round it
+leans, which turns over some metres.
+
+Within a sod the blades stand in tufts a hand across: each a little
+toward the middle of its tuft and leaning out from it, a tuft's blades
+long or short and light or dark together. Blades are from half to nearly
+twice the kind's width, most of them fine.
+
 A sod has three levels of detail, by an `instances` value's `levels`:
 all its blades to `near` metres; a third as many, each twice as wide, to
 `middle`; a ninth, each wider again, to `far`; and nothing beyond, where
-the ground's own image is the grass. (A line of sight that meets grass
+the ground's own image is the grass. The further levels stand evenly and
+keep a half and a fifth of the difference between one blade and the
+next: where a blade is finer than a pixel that difference only glitters,
+and the lawn's variety there is in its tints. (A line of sight that meets grass
 at a low angle runs far through it before reaching earth, so far off few
 blades hide as much as many do close to.) `near`, `middle` and `far` must
 be in that order; equal distances leave a level out. `around` and `reach`

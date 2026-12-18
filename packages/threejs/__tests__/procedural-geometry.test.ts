@@ -563,6 +563,24 @@ test('draws one mesh at many places, and changes level of detail with distance',
   apply(leveled);
   expect(adapter.getObject(path).children[0]).toBe(grouped);
 
+  // Tinted at each place: `tints` is three numbers for each, which the mesh's own colour is multiplied by there.
+  const tinted = { kind: 'instances', geometry: triangle, matrices: [...at(0), ...at(5)], tints: [1, 1, 1, 0.5, 1.2, 0.25] } as unknown as ContextValue;
+  apply(tinted);
+  const shaded = adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>;
+  expect(Array.from(shaded.instanceColor!.array)).toEqual([1, 1, 1, 0.5, 1.2000000476837158, 0.25]);
+  apply(tinted);
+  expect(adapter.getObject(path).children[0]).toBe(shaded);
+  // Other tints are another thing; tints that are not three to a place are left out.
+  apply({ ...(tinted as object), tints: [1, 1, 1, 1, 1, 1] } as unknown as ContextValue);
+  expect(adapter.getObject(path).children[0]).not.toBe(shaded);
+  apply({ ...(tinted as object), tints: [1, 1, 1] } as unknown as ContextValue);
+  expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).instanceColor).toBeNull();
+  // With levels, each group's meshes are tinted by the places they draw, at every level.
+  apply({ ...(leveled as object), tints: [1, 1, 1, 0.5, 0.5, 0.5, 0.25, 0.75, 1] } as unknown as ContextValue);
+  const [close, away] = adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[];
+  expect(Array.from((close.levels[0].object as InstanceType<typeof InstancedMesh>).instanceColor!.array)).toEqual([1, 1, 1, 0.5, 0.5, 0.5]);
+  expect(Array.from((away.levels[1].object as InstanceType<typeof InstancedMesh>).instanceColor!.array)).toEqual([0.25, 0.75, 1]);
+
   apply({ kind: 'lod', levels: [
     { distance: 0, geometry: { primitive: 'box', args: [1, 1, 1] } }, { distance: 50, geometry: { primitive: 'sphere', args: [1, 1, 8] } }, { distance: 200, geometry: null },
   ] } as unknown as ContextValue);

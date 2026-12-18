@@ -12,8 +12,8 @@ import { patchMaterialShader } from './material-shader.js';
  * lighter parts are its higher ones: the tops of stones, the crumbs of earth) and by a fine grain of chance. That is
  * how terrain is drawn in games (a "splat map" with a height blend); it costs one image of weights and no geometry.
  *
- * The mask's fourth part is the vigour of the cover itself, 0.5 for as it is: lower and it is thin and yellowed, as
- * grass is where it is trodden or starved; higher and it is deep and dark, as it is in damp shade.
+ * The mask's fourth part is the vigour of the cover itself, 0.5 for as it is: lower and it goes to straw and then thin, as
+ * grass does where it is trodden or starved; higher and it is deep and dark, as it is in damp shade.
  */
 export interface GroundBlendLayer {
   /** The kind's colours, repeating every `size` metres. */
@@ -75,9 +75,14 @@ float c3dBlendNoise(vec2 p) {
       + (vec2(c3dBlendNoise(c3dBlendAt.xz * 13.0 + 5.1), c3dBlendNoise(c3dBlendAt.xz * 13.0 + 41.7)) - 0.5) * 0.1;
     vec2 c3dBlendUv = (c3dBlendAt.xz + c3dBlendAside - c3dBlendRect.xy) / c3dBlendRect.zw;
     vec4 c3dBlendIs = texture2D(c3dBlendMask, clamp(c3dBlendUv, 0.0, 1.0));
-    // The cover's own vigour: thin and yellowed below a half, deep and dark above it.
+    // The cover's own vigour: deep and dark above a half. Below it the cover loses its green, as grass does that
+    // goes to straw: it is as light as it was, or a little lighter, and of straw's colour and not a brighter green.
+    // Where it does worst it is thin as well, and the soil shows through it, duller and darker.
     float c3dBlendVigour = c3dBlendIs.a * 2.0 - 1.0;
-    diffuseColor.rgb *= c3dBlendVigour < 0.0 ? mix(vec3(1.0), vec3(1.42, 1.12, 0.5), -c3dBlendVigour) : mix(vec3(1.0), vec3(0.6, 0.78, 0.62), c3dBlendVigour);
+    vec3 c3dBlendStraw = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)) * vec3(1.42, 1.2, 0.74);
+    diffuseColor.rgb = c3dBlendVigour < 0.0
+      ? mix(mix(diffuseColor.rgb, c3dBlendStraw, min(1.0, -c3dBlendVigour * 2.0) * 0.8), c3dBlendStraw * vec3(0.72, 0.62, 0.56), max(0.0, -c3dBlendVigour * 2.0 - 1.0) * 0.8)
+      : diffuseColor.rgb * mix(vec3(1.0), vec3(0.6, 0.78, 0.62), c3dBlendVigour);
     // A grain of chance at two sizes, a hand's width and a finger's. It is left out as it gets finer than a pixel:
     // far off the line between two kinds is where the weights say, and is soft.
     // (A pixel's size on the ground, taken between its length and its breadth: seen aslant it is long and narrow,
