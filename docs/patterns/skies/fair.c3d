@@ -4,6 +4,9 @@ world sky lighting on
 world sun on
 world sun intensity 1
 world sky intensity 1
+world environment nishita
+world environment intensity 1
+world environment dust 1
 world haze density 0
 world haze height 0
 world haze color 1 1 1

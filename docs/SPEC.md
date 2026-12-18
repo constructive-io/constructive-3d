@@ -354,7 +354,17 @@ paths (relative to the scene for the Blender and Constructive3D CLIs) or HTTP(S)
 resolve paths relative to the viewer page unless the host supplies an asset
 loader; cross-origin URLs need CORS. Three.js loads HDRIs asynchronously
 and prefilters them for reflections. It uses an analytic sky gradient
-while loading, if loading fails, and to approximate Nishita.
+while loading and if loading fails.
+
+Three.js works the Nishita sky out, as Cycles does: sunlight followed through
+an atmosphere of the Earth's size, scattered by air (`air`), by haze (`dust`)
+and thinned by `ozone`, seen from `altitude`. One picture of that sky is the
+backdrop, the light that falls on the scene and what its surfaces mirror, and
+the sun light takes the colour and strength the same air leaves it: white and
+strong at noon, amber and weak at the horizon. After sunset the sky keeps its
+twilight, then the stars come out and the light is the moon's, dim and blue.
+The picture is worked out again only when the sun or the air changes.
+`Constructive3DWorld.atmosphere` gives a host the picture and the light.
 
 Cycles uses the Nishita sun disc instead of a second automatic sun light;
 `world sun off` disables the disc and `world sun intensity` scales it.
