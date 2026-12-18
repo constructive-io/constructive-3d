@@ -548,3 +548,31 @@ test('draws one mesh at many places, and changes level of detail with distance',
   expect([10, 100, 500].map(shown)).toEqual([0, 1, 2]);
   adapter.dispose();
 });
+
+test('a mesh marked water is given moving ripples and a mirror, and casts no shadow', () => {
+  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const { waterFrame, waterSurface } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const image = { width: 2, height: 2, pixels: Array.from({ length: 4 }, () => [40, 90, 120, 255]).flat(), repeat: true };
+  const sheet = { primitive: 'mesh', positions: [-9, 0, -9, 9, 0, -9, 9, 0, 9], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], uvs: [0, 0, 1, 0, 1, 1], image,
+    roughness: 0.06, water: true, chop: 0.75, foam: 0.5, level: 0, swell: 0.4 };
+  adapter.applyFrameSnapshot({ ...regular, time: 2.5, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: sheet as unknown as ContextValue } : object) });
+  const water = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, material = water.material as InstanceType<typeof MeshPhysicalMaterial>;
+  expect([water.castShadow, water.receiveShadow, material.userData.constructive3dWater]).toEqual([false, true, true]);
+  // It moves with the scene's time.
+  expect(waterFrame.time.value).toBe(2.5);
+  // Its shader is the scene's own material with the water written into it.
+  const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <project_vertex>',
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' };
+  material.onBeforeCompile(shader as never, undefined as never);
+  expect(shader.uniforms.c3dWaterTime).toBe(waterFrame.time);
+  expect((shader.uniforms.c3dWaterKind.value as { toArray(): number[] }).toArray()).toEqual([0.75, 0.5, 0, 0.4]);
+  expect(shader.fragmentShader).toMatch(/c3dWaterTrains\(c3dWaterAt\.xz, c3dWaterTime, 7\.0, c3dWaterPixel\)/);
+  expect(shader.vertexShader).toMatch(/c3dWaterLift = transformed\.y;/);
+  // Done twice it is still one patch, and water bends light as water does.
+  const plain = new MeshPhysicalMaterial();
+  expect(waterSurface(waterSurface(plain, { chop: 2, foam: -1 }), { chop: 0, foam: 0 })).toBe(plain);
+  expect(plain.ior).toBeCloseTo(1.333, 6);
+  adapter.dispose();
+});

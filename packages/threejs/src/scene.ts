@@ -13,6 +13,7 @@ import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugin
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { type EnvironmentLoader, Constructive3DWorld } from './world.js';
+import { waterFrame } from './water-surface.js';
 
 type Surface = Mesh<BufferGeometry, SurfaceMaterial> | Line<BufferGeometry, LineBasicMaterial>;
 type RenderObject = Surface | AuthoredLight | Group | PerspectiveCamera | BeamMesh;
@@ -303,6 +304,11 @@ export class Constructive3DThreeScene {
       : snapshot.displayTransform === 'standard' ? NoToneMapping : undefined;
     this.world.sky.material.uniforms.transformSky.value = this.transform === AgXToneMapping;
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
+    // Water moves with the scene's time and glitters under its sun.
+    waterFrame.time.value = snapshot.time ?? 0;
+    waterFrame.sun.value.copy(this.world.sun.position).sub(this.world.sun.target.position).normalize();
+    const sunLit = snapshot.world && this.world.sun.visible ? this.world.sun.intensity : 0;
+    waterFrame.sunColor.value.set(this.world.sun.color.r * sunLit, this.world.sun.color.g * sunLit, this.world.sun.color.b * sunLit);
     const atmosphere = snapshot.world && !overrideSky ? this.world.atmosphere : undefined;
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, above: this.world.skyAbove } }) };
