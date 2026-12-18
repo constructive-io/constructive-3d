@@ -23,7 +23,7 @@ const made = (props: Record<string, unknown>, time?: number) => (clouds.evaluate
 const cover = (image: PatternImage) => image.pixels.reduce((sum, byte, i) => (i % 4 === 3 ? sum + byte : sum), 0) / (image.pixels.length / 4) / 255;
 
 test('every kind of cloud is a pattern with sky between its clouds, the same every time, repeating with no seam', () => {
-  expect(names).toEqual(['cumulus', 'stratocumulus', 'altocumulus', 'cirrus', 'stratus', 'overcast', 'puffs', 'nimbus']);
+  expect(names).toEqual(['cumulus', 'stratocumulus', 'altocumulus', 'cirrus', 'stratus', 'overcast', 'towering', 'puffs', 'nimbus']);
   for (const name of names) {
     const { image } = bakePattern(cloudKinds[name], { resolution: 64, params: { coverage: 0.5 } }, name), n = 64;
     expect(bakePattern(cloudKinds[name], { resolution: 64, params: { coverage: 0.5 } }, name).image.pixels).toEqual(image.pixels);
@@ -102,7 +102,7 @@ test('in a scene: a kind by name, a cloud written as a pattern, and what is wron
   const sheet = own.outputs.geometry as unknown as Sheet;
   expect(sheet.positions[1]).toBe(800);
   expect(cover(sheet.image)).toBe(0.5);
-  expect(refused('add /geo/sky clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast, puffs, nimbus');
+  expect(refused('add /geo/sky clouds\nset kind fog')).toContain('/geo/sky: kind must be one of cumulus, stratocumulus, altocumulus, cirrus, stratus, overcast, towering, puffs, nimbus');
   expect(refused('add /geo/sky clouds\nset coverage 2')).toContain('coverage must be a number from 0 to 1');
   expect(refused('add /geo/sky clouds\nset height 0')).toContain('height must be a number from 1 to 100000');
   expect(refused('add /geo/sky clouds\nset colors {"sky": "#000000"}')).toContain("this pattern has no colour 'sky': it has lit, base");
