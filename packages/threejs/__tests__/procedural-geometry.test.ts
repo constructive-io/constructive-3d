@@ -691,10 +691,17 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   off();
   expect(car.clearcoat).toBe(0);
   const plain = new MeshPhysicalMaterial(), shader = () => ({ uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
-    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>' });
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>\n#include <lights_physical_pars_fragment>\n#include <lights_fragment_end>' });
   const remove = surfaceDetail(plain), with_ = shader();
   plain.onBeforeCompile(with_ as never, undefined as never);
   expect(with_.fragmentShader).toMatch(/c3dDetailLeaf/);
+  // A leaf is lit through: by each light that falls on its far side, after that light's shadow has been counted,
+  // and by the sky on its far side. It does not glow of itself, so a leaf in shadow is in shadow.
+  expect(with_.fragmentShader).toMatch(/#define RE_Direct c3dDetailDirect/);
+  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(directLight[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, directLight\.direction\)\) \* directLight\.color \* RECIPROCAL_PI \* c3dDetailThin;/);
+  expect(with_.fragmentShader).toMatch(/reflectedLight\.indirectDiffuse \+= getIBLIrradiance\(-geometryNormal\) \* RECIPROCAL_PI \* c3dDetailThin;/);
+  expect(with_.fragmentShader).toMatch(/c3dDetailThin = diffuseColor\.rgb \* vec3\([^)]*\) \* c3dDetailLeaf\(diffuseColor\.rgb\);/);
+  expect(with_.fragmentShader).not.toMatch(/totalEmissiveRadiance \+= diffuseColor\.rgb \* vec3/);
   expect(with_.vertexShader).toMatch(/c3dDetailSway/);
   // Grass is known by its green. A surface that says it is grass is a sward whatever its colour: a parched lawn is straw.
   expect(with_.fragmentShader).toContain('float sward = leaf * smoothstep(0.8, 0.97, c3dDetailFacing.y);');

@@ -5,7 +5,7 @@ import {
 
 import { type BarkPattern, barkPatterns, barkSurface } from './bark-image.js';
 import { type CrownShape, crownShapes, growCrown } from './crown.js';
-import { type LeafImage, leafImage, sprayImage, type Venation, venations } from './leaf-image.js';
+import { type LeafImage, leafImage, sprayImage, sprayRelief, type Venation, venations } from './leaf-image.js';
 import { plantKinds } from './plant-kinds.js';
 
 // Held here because looking `Math` up as a global in every inner loop is slow where globals are wrapped, as they are
@@ -207,7 +207,7 @@ function imageLeaf(
     // Without a colour of their own, veins are a paler shade of the leaf.
     veinColor: props.veinColor ?? props.ribColor
       ? bytes(props.veinColor ?? props.ribColor, 'veinColor', invalid)
-      : color.map(c => math.min(255, c * 1.35 + 28)) as [number, number, number],
+      : color.map(c => math.min(255, c * 1.17 + 13)) as [number, number, number],
     ...(props.edgeColor !== undefined && { edgeColor: bytes(props.edgeColor, 'edgeColor', invalid) }),
     seed, resolution,
   };
@@ -250,7 +250,9 @@ function imageLeaf(
       indices.push(a, b, d, a, d, c);
     }
   }
-  return { primitive: 'mesh', positions, indices, colors, uvs, image };
+  // A spray says how each of its leaves lies.
+  const relief = spray ? sprayRelief(image) : undefined;
+  return { primitive: 'mesh', positions, indices, colors, uvs, image, ...(relief && { normalImage: relief }) };
 }
 
 // ---- A flower and a fruit. Both sit at the end of a stem that runs along +X. ----

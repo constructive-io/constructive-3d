@@ -2201,6 +2201,18 @@ is the twig's colour. A spray is an image whatever `detail` says. A tree
 in leaf is tens of thousands of leaves, too many to build one by one: a
 spray carries a handful for the cost of one.
 
+No two leaves on a twig lie in one plane, and a spray drawn flat would
+read as a card. So with a spray's image goes `normalImage`, of the same
+size: how each of its leaves lies, as slopes in the tangent space of the
+texture coordinates. Each leaf is turned about its own midrib, lifted or
+let fall as a whole, folded a little along the midrib, and curves over
+to its tip, by amounts drawn from `seed`; where there is no leaf the
+image is flat. Each leaf then takes the light its own way.
+
+Without a `veinColor` or `ribColor` of their own, the veins of a drawn
+leaf are a little paler than the blade: seen at any distance a leaf is
+its colour, not its veins.
+
 `flower` makes a flower at the end of a stem that runs along +X:
 `petals` petals in each of `layers` rings round a centre of radius
 `center`. `open` is how far the petals lean away from the stem's line
@@ -2287,7 +2299,9 @@ leaf at each mark, each leaning off the first a different way round it.
 same values, laid over the entry. The kinds `tree`, `oak` and `citrus`
 use it to come into full leaf, `"fine": {"spray": 9, "tuft": 3}`: sprays
 of small leaves, several to a shoot, for fewer triangles than their plain
-leaves.
+leaves. The oak's are `{"spray": 11, "tuft": 4, "length": "leaf*0.72",
+"width": "leaf*0.4"}`: its leaves seen close are a hand long, and there
+are more sprays to make up the cover.
 
 A leaf entry with a `type` puts that node at each mark in place of a
 leaf: `flower`, `fruit`, or any geometry node that gives
@@ -2913,7 +2927,7 @@ too late for it: all of an evening's lights until ten by the scene's clock,
 three in ten by half past midnight, one in ten from two to five. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
-move and let light through, grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
+move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
 corners saying what that corner is made of where it is not paint: 1 plated metal (drawn as a mirror of no colour), 2 the lens of a lamp, 3 a coloured
 lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
 A part that is `paint` or `soft` and brings no normals may be

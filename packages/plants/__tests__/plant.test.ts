@@ -269,6 +269,28 @@ test('a spray is a twig of leaves drawn as one image, and a tuft is several leav
   // The twig runs up the middle from the bottom edge.
   const middle = (image.width / 2) * 4 + 8 * image.width * 4;
   expect(image.pixels[middle + 3]).toBe(255);
+  // With a spray goes how its leaves lie, as slopes: flat where there is no leaf, and on the leaves no two alike,
+  // each turned about its midrib, lifted or fallen, and curving over to its tip. One leaf alone has its own shape.
+  const relief = (spray as unknown as { normalImage: Image }).normalImage;
+  expect([relief.width, relief.height, relief.pixels.length]).toEqual([image.width, image.height, image.pixels.length]);
+  expect((one as unknown as { normalImage?: Image }).normalImage).toBeUndefined();
+  expect(relief.pixels.slice(0, 4)).toEqual([128, 128, 255, 255]);
+  const lies = new Set<string>();
+  let leaning = 0, leafy = 0;
+  for (let at = 0; at < relief.pixels.length; at += 4) {
+    const flat = relief.pixels[at] === 128 && relief.pixels[at + 1] === 128;
+    if (image.pixels[at + 3] === 0) expect(flat).toBe(true);
+    else {
+      leafy++;
+      if (Math.hypot(relief.pixels[at] - 127.5, relief.pixels[at + 1] - 127.5) > 12) leaning++;
+      lies.add(`${Math.round(relief.pixels[at] / 16)},${Math.round(relief.pixels[at + 1] / 16)}`);
+    }
+    // Every slope faces out of the strip.
+    expect(relief.pixels[at + 2]).toBeGreaterThan(127);
+  }
+  expect(leaning).toBeGreaterThan(leafy * 0.6);
+  expect(lies.size).toBeGreaterThan(20);
+  expect((leaf('set spray 9') as unknown as { normalImage: Image }).normalImage).toBe(relief);
   expect(codes('add /geo/leaf leaf\nset spray 1')).toEqual(['invalid-geometry']);
   expect(codes('add /geo/leaf leaf\nset spray 40')).toEqual(['invalid-geometry']);
   expect(codes('add /geo/leaf leaf\nset spray 6\nset sprayLength 0')).toEqual(['invalid-geometry']);
