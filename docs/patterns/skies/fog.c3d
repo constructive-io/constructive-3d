@@ -1,0 +1,20 @@
+# fog: A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.
+world sky on
+world sky lighting on
+world sun on
+world sun intensity 1
+world sky intensity 1
+world environment nishita
+world environment intensity 1
+world environment dust 1
+world haze density 0.05
+world haze height 9
+world haze color 1 1 1
+
+add /geo/sky-fog clouds
+set kind cirrus
+set coverage 0.3
+set opacity 0.6
+add geo
+name sky-fog
+connect /geo/sky-fog/geometry /obj/sky-fog/geometry

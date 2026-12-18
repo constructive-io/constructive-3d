@@ -24,7 +24,7 @@ const layer = (props: Record<string, unknown>) => (clouds.evaluate({
 } as never) as { geometry: Sheet }).geometry;
 
 test('a sky is included by name: it sets the sun, the light of the sky and the air, and brings its cloud', () => {
-  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'mist', 'storm']);
+  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'mist', 'storm']);
   for (const name of names) {
     const sky = skyKinds[name], made = built(`${header}include skies/${name}.c3d\n`);
     expect([name, made.world.sunIntensity, made.world.skyLightIntensity]).toEqual([name, sky.sun ?? 1, sky.light ?? 1]);
