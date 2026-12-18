@@ -70,12 +70,13 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
   if (!before) made.set(kinds, before = new Map());
   const memo = JSON.stringify(props), found = worn === undefined ? before.get(memo) : undefined;
   if (found) return found;
-  const { kind, definition, seed = 0, resolution = 128, time = 0, width = 2, depth = 2, lie = 'flat' } = props;
+  const { kind, definition, seed = 0, resolution = 128, time = 0, width = 2, depth = 2, lie = 'flat', ragged = 0 } = props;
   if (kind !== undefined && (typeof kind !== 'string' || !Object.hasOwn(kinds, kind))) return invalid('kind must be one of ' + Object.keys(kinds).join(', '));
   const chosen = definition ?? (kind === undefined ? undefined : kinds[kind as string]);
   if (!isRecord(chosen)) return invalid('set kind to a built-in pattern, or definition to an object (see the specification)');
   if (typeof width !== 'number' || typeof depth !== 'number' || !(width > 0 && depth > 0)) return invalid('width and depth must be numbers above 0');
   if (lie !== 'flat' && lie !== 'upright') return invalid('lie must be flat or upright');
+  if (typeof ragged !== 'number' || !(ragged >= 0) || ragged > Math.min(width, depth) / 2) return invalid('ragged must be a number from 0 to half the lesser of width and depth');
   let kept = bakes.get(kinds);
   if (!kept) bakes.set(kinds, kept = new Map());
   // A surface wider than one tile is given an image of several tiles, no two alike, so that nothing on it is seen
@@ -108,9 +109,58 @@ function evaluatePattern(path: string, props: ContextValues, kinds: PatternKinds
   const w = width / 2, across = width / baked.size, up = depth / baked.size;
   const positions = lie === 'flat' ? [-w, 0, depth / 2, w, 0, depth / 2, w, 0, -depth / 2, -w, 0, -depth / 2] : [-w, 0, 0, w, 0, 0, w, depth, 0, -w, depth, 0];
   const normal = lie === 'flat' ? [0, 1, 0] : [0, 0, 1];
+  const indices = [0, 1, 2, 0, 2, 3], uvs = [0, 0, across, 0, across, up, 0, up];
+  // A ragged edge, for ground lying on other ground: the piece is whole inside, and between there and its outline
+  // its edge wanders in and out, in bays a few times as long as they are deep with a finer tooth on them, and no
+  // stretch of it like another. Grass does not meet a path along a ruled line. The outline is everywhere as far
+  // from the whole inside, so its corners are rounded: a piece that is nearly all margin is a patch, not a mat.
+  if (lie === 'flat' && (ragged as number) > 0) {
+    const reach = ragged as number, d = depth / 2, quarter = Math.PI / 2 * reach, round = 2 * (width + depth) - 8 * reach + 4 * quarter;
+    const inner = [[-w + reach, d - reach], [w - reach, d - reach], [w - reach, -d + reach], [-w + reach, -d + reach]], outward = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+    const hash = (n: number, of: number): number => { const s = Math.sin(n * 127.1 + of * 269.5 + (seed as number) * 311.7 + 74.7) * 43758.5453; return s - Math.floor(s); };
+    // Noise along the outline that comes back to where it began, so the edge closes on itself.
+    const noise = (s: number, long: number, of: number): number => {
+      const cells = Math.max(3, Math.round(round / long)), x = s / round * cells, i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+      return hash(i % cells, of) * (1 - u) + hash((i + 1) % cells, of) * u;
+    };
+    const put = (x: number, z: number): number => { positions.push(x, 0, z); uvs.push((x + w) / baked.size, (d - z) / baked.size); return positions.length / 3 - 1; };
+    positions.length = 0; uvs.length = 0; indices.length = 0;
+    const corners = inner.map(([x, z]) => put(x, z));
+    indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+    const fine = reach * 0.2;
+    let along = 0, beforeOut = -1, beforeIn = -1;
+    // One place on the edge: out from a place on the whole inside, toward the outline, less its bite here.
+    const edge = (s: number, x: number, z: number, nx: number, nz: number, within: number): void => {
+      const bite = Math.min(0.96, Math.max(0, 0.5 * noise(s, reach * 5, 1) + 0.3 * noise(s, reach * 1.6, 2) + 0.2 * noise(s, reach * 0.55, 3) + 0.7 * (noise(s, reach * 17, 4) - 0.5)));
+      const out = put(x + nx * reach * (1 - bite), z + nz * reach * (1 - bite));
+      if (beforeOut >= 0) {
+        indices.push(beforeOut, out, within);
+        if (within !== beforeIn) indices.push(beforeOut, within, beforeIn);
+      }
+      beforeOut = out; beforeIn = within;
+    };
+    for (let side = 0; side < 4; side++) {
+      const [ix, iz] = inner[side], [jx, jz] = inner[(side + 1) % 4], [nx, nz] = outward[side], [mx, mz] = outward[(side + 1) % 4];
+      // Along the side, then round the corner at its end.
+      const length = Math.hypot(jx - ix, jz - iz), steps = Math.max(1, Math.min(1600, Math.ceil(length / fine)));
+      for (let k = side === 0 ? 0 : 1; k <= steps; k++) {
+        const t = k / steps, x = ix + (jx - ix) * t, z = iz + (jz - iz) * t;
+        edge(along + t * length, x, z, nx, nz, k === 0 ? corners[side] : k === steps ? corners[(side + 1) % 4] : put(x, z));
+      }
+      along += length;
+      const turns = Math.max(3, Math.ceil(quarter / fine));
+      for (let k = 1; k <= turns; k++) {
+        const angle = k / turns * Math.PI / 2;
+        edge(along + k / turns * quarter, jx, jz, nx * Math.cos(angle) + mx * Math.sin(angle), nz * Math.cos(angle) + mz * Math.sin(angle), corners[(side + 1) % 4]);
+      }
+      along += quarter;
+    }
+    // The last place is the first again, a whole turn on, so the edge is closed.
+  }
+  const count = positions.length / 3;
   const geometry = {
-    primitive: 'mesh', positions, indices: [0, 1, 2, 0, 2, 3], normals: [...normal, ...normal, ...normal, ...normal],
-    colors: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], uvs: [0, 0, across, 0, across, up, 0, up], image: baked.image,
+    primitive: 'mesh', positions, indices, normals: Array.from({ length: count }, () => normal).flat(),
+    colors: new Array<number>(count * 3).fill(1), uvs, image: baked.image,
     ...(baked.normal && { normalImage: baked.normal }), ...(baked.roughness && { roughnessImage: baked.roughness }), ...(kind === 'grass' && { surface: 'grass' }),
   };
   const result = freeze({ geometry, ...images }) as unknown as ContextValues;
@@ -134,6 +184,7 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
       { name: 'time', type: 'number', default: 0 }, { name: 'width', type: 'number', default: 2 }, { name: 'depth', type: 'number', default: 2 },
       { name: 'tiles', type: 'number', default: 0 },
       { name: 'lie', type: 'string', default: 'flat' },
+      { name: 'ragged', type: 'number', default: 0 },
     ],
     evaluate: ({ path, props, inputs }) => evaluatePattern(path, props, kinds, inputs.geometry),
   }, ...cloudNodeTypes(options.clouds ? { ...cloudKinds, ...options.clouds } : cloudKinds), ...waterNodeTypes(options.waters ? { ...waterKinds, ...options.waters } : waterKinds)];
