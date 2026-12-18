@@ -23,7 +23,7 @@
  * the wind (Cox and Munk, 1954), and a rougher mirror is what many unseen slopes amount to (Bruneton, Neyret and
  * Holzschuch, "Real-time Realistic Ocean Lighting", 2010).
  */
-import { type Material, MeshPhysicalMaterial, Vector3, Vector4 } from 'three';
+import { type Material, MeshPhysicalMaterial, Vector2, Vector3, Vector4 } from 'three';
 
 import { patchMaterialShader } from './material-shader.js';
 
@@ -55,6 +55,13 @@ export interface WaterSurface {
   readonly slope?: number;
   /** How steep the waves are that were too short to build: they are drawn as roughness everywhere. */
   readonly unbuilt?: number;
+  /**
+   * A shore along one edge. The mesh then carries \`c3dShore\` at each corner: how deep the water is there (less than
+   * 0 up the beach) and how much of its waves has broken. This is the bed's slope, how far the swash runs up the
+   * beach from the still waterline, the seconds from one wave to the next, the way the shore lies (x and z) and
+   * the colour of the bed.
+   */
+  readonly shore?: { readonly slope: number; readonly swash: number; readonly period: number; readonly to: readonly [number, number]; readonly bed?: readonly [number, number, number] };
 }
 
 const declarations = /* glsl */`
@@ -64,8 +71,14 @@ uniform vec3 c3dWaterSunColor;
 uniform vec4 c3dWaterKind;
 uniform vec4 c3dWaterWind;
 uniform vec3 c3dWaterBuilt;
+uniform vec4 c3dWaterShore;
+uniform vec2 c3dWaterShoreTo;
+uniform vec3 c3dWaterBed;
 varying vec3 c3dWaterAt;
 varying float c3dWaterLift;
+varying vec2 c3dWaterShelf;
+// At a shore: how much of the place is foam, how much is sand the water has just left, and how shallow it is (1 at the waterline).
+float c3dWaterWhite = 0.0, c3dWaterSand = 0.0, c3dWaterShoal = 0.0;
 float c3dWaterHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float c3dWaterNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
@@ -135,12 +148,16 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
   const bearing = (surface.toward ?? 90) * Math.PI / 180;
   const wind = { value: new Vector4(Math.sin(bearing), -Math.cos(bearing), Math.min(1, Math.max(0, surface.spread ?? 0.5)), 0) };
   const built = { value: new Vector3(Math.max(1e-3, surface.square ?? 1), Math.max(0, surface.slope ?? 0), Math.max(0, surface.unbuilt ?? 0)) };
+  const beach = surface.shore, bed = beach?.bed ?? [0.585, 0.447, 0.228];
+  const shore = { value: new Vector4(beach?.slope ?? 0, beach?.swash ?? 0, beach && beach.period > 0 ? Math.PI * 2 / beach.period : 0, beach ? 1 : 0) };
+  const shoreTo = { value: new Vector2(beach?.to[0] ?? 0, beach?.to[1] ?? 1) }, bedColor = { value: new Vector3(bed[0], bed[1], bed[2]) };
   material.userData.constructive3dWater = true;
   patchMaterialShader(material, 'constructive-3d-water-surface', shader => {
-    Object.assign(shader.uniforms, { c3dWaterTime: waterFrame.time, c3dWaterSun: waterFrame.sun, c3dWaterSunColor: waterFrame.sunColor, c3dWaterKind: kind, c3dWaterWind: wind, c3dWaterBuilt: built });
+    Object.assign(shader.uniforms, { c3dWaterTime: waterFrame.time, c3dWaterSun: waterFrame.sun, c3dWaterSunColor: waterFrame.sunColor, c3dWaterKind: kind, c3dWaterWind: wind, c3dWaterBuilt: built, c3dWaterShore: shore, c3dWaterShoreTo: shoreTo, c3dWaterBed: bedColor });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 c3dWaterAt;\nvarying float c3dWaterLift;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 c3dShore;\nvarying vec3 c3dWaterAt;\nvarying float c3dWaterLift;\nvarying vec2 c3dWaterShelf;')
       .replace('#include <project_vertex>', `#include <project_vertex>
+        c3dWaterShelf = c3dShore;
         c3dWaterAt = (modelMatrix * vec4(transformed, 1.0)).xyz;
         // How far the surface leans here: it is steepest on the face of a wave.
         c3dWaterLift = transformed.y;`);
@@ -160,7 +177,49 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         #endif`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         // Seen from above, water is the dark of its depth; little light comes back out of it.
-        diffuseColor.rgb *= 0.32;`)
+        diffuseColor.rgb *= 0.32;
+        if (c3dWaterShore.w > 0.0) {
+          float deep = c3dWaterShelf.x, t = c3dWaterTime;
+          vec2 p = c3dWaterAt.xz, lie = vec2(-c3dWaterShoreTo.y, c3dWaterShoreTo.x);
+          // Foam is a lace: a web of white with clear water in its holes, carried in toward the beach.
+          vec2 q = p - c3dWaterShoreTo * t * 0.7;
+          float web = 1.0 - smoothstep(0.0, 0.16, abs(c3dWaterNoise(q * 1.3) - 0.5)) * smoothstep(0.0, 0.2, abs(c3dWaterNoise(q * 3.1 + 7.0) - 0.5));
+          float froth = c3dWaterNoise(q * 0.45 + vec2(0.0, t * 0.05));
+          if (deep > 0.0) {
+            // Shallow water is clear: the bed shows through it, and red light is lost first, so over sand it is
+            // green and then blue before it is the dark of deep water (Beer's law, there and back).
+            vec3 through = exp(-deep * 2.0 * vec3(0.45, 0.12, 0.09));
+            c3dWaterShoal = exp(-deep * 0.8);
+            diffuseColor.rgb = mix(diffuseColor.rgb, c3dWaterBed * 0.55 * through, c3dWaterShoal * 0.85);
+            // Where the waves have broken there is foam, more of it the more has broken, and it is left lying on
+            // the water behind them all the way in.
+            float broken = c3dWaterShelf.y;
+            // It is thickest on the crest that is breaking, a white line along the beach, and between crests it is
+            // what the last one left: lace, in drifts.
+            float crest = clamp((c3dWaterLift - c3dWaterKind.z) / max(deep * 0.39, 0.03), 0.0, 1.0);
+            c3dWaterWhite = smoothstep(0.3, 0.6, broken * (0.16 + 0.5 * froth + 0.9 * crest * crest) + (web - 0.5) * 0.35 * broken);
+          } else {
+            // Up the beach from the still waterline: the swash runs up and drains back with each wave, a little out
+            // of step from one stretch of beach to the next, and what it has left is wet sand.
+            float up = -deep / max(c3dWaterShore.x * c3dWaterShore.y, 1e-4);
+            float along = dot(p, lie);
+            float beat = c3dWaterShore.z * t + 6.2831853 * (c3dWaterNoise(vec2(along * 0.045, 3.0)) + 0.35 * c3dWaterNoise(vec2(along * 0.21, 9.0)));
+            // It comes up quickly and goes back slowly, and no two waves run as far.
+            float wave = floor(beat / 6.2831853), turn = fract(beat / 6.2831853);
+            float far = 0.5 + 0.45 * c3dWaterHash(vec2(wave, floor(along * 0.02)));
+            float front = far * (turn < 0.3 ? smoothstep(0.0, 0.3, turn) : 1.0 - smoothstep(0.3, 1.0, turn) * 0.9) + 0.06 * (c3dWaterNoise(vec2(along * 0.6, wave)) - 0.5);
+            // The sand is wet as far as the last few waves ran, and its edge is ragged.
+            if (up > 0.86 + 0.14 * c3dWaterNoise(vec2(along * 0.35, 1.0)) || up > 1.0) discard;
+            float covered = 1.0 - smoothstep(front - 0.015, front + 0.015, up);
+            vec3 sand = c3dWaterBed * mix(0.42, 0.62, smoothstep(0.5, 1.0, up));
+            diffuseColor.rgb = mix(sand, sand * 0.9 + vec3(0.03, 0.045, 0.05), covered);
+            // The front of the swash is a line of foam, and lace lies on the water behind it.
+            c3dWaterWhite = covered * clamp(smoothstep(front - 0.12, front, up) * 0.95 + web * 0.5 * smoothstep(front - 0.6, front, up), 0.0, 1.0);
+            c3dWaterSand = 1.0 - covered;
+            c3dWaterShoal = 1.0;
+          }
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93), c3dWaterWhite);
+        }`)
       // The image of its ripples is not laid over it: it repeats, and the packets below are the ripples.
       .replace('#include <normal_fragment_maps>', `
         vec3 c3dWaterUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
@@ -187,7 +246,8 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
         // Seen from a height that is most of what water looks like: ruffled where a gust is on it, and slick between.
         float c3dWaterGust = 0.3 + 1.3 * smoothstep(0.3, 0.72, c3dWaterNoise(c3dWaterAt.xz * 0.035 + vec2(c3dWaterTime * 0.02, 0.0)) * 0.65
           + c3dWaterNoise(c3dWaterAt.xz * 0.11 - vec2(0.0, c3dWaterTime * 0.03)) * 0.35);
-        c3dWaterTilt *= c3dWaterChop * c3dWaterGust;
+        // Very shallow water cannot carry ripples of any size, and sand has none.
+        c3dWaterTilt *= c3dWaterChop * c3dWaterGust * (1.0 - 0.8 * c3dWaterShoal) * (1.0 - c3dWaterSand);
         normal = normalize(normal - (viewMatrix * vec4(c3dWaterTilt.x, 0.0, c3dWaterTilt.y, 0.0)).xyz * c3dWaterFace);
         // A wave turned away from the eye would mirror what is under the horizon, and nothing is: over water that is
         // more water, as bright as the sky just above it. So such a face is turned toward the eye until what it
@@ -207,6 +267,8 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
           float level = smoothstep(0.4, 1.6, pixel / c3dWaterBuilt.x);
           // Waves too short to have been built at all are that everywhere.
           roughnessFactor = clamp(pow(pow(roughnessFactor, 4.0) + 2.0 * (c3dWaterBuilt.y * c3dWaterBuilt.y * level + c3dWaterBuilt.z * c3dWaterBuilt.z), 0.25), 0.0, 1.0);
+          // Foam scatters light every way. Sand the water has just left has a film on it still, and mirrors the sky.
+          roughnessFactor = mix(mix(roughnessFactor, 0.3, c3dWaterSand), 0.9, c3dWaterWhite);
         }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
@@ -218,6 +280,8 @@ export function waterSurface<T extends Material>(material: T, surface: WaterSurf
           float crest = c3dWaterKind.w > 0.0 ? clamp((c3dWaterLift - c3dWaterKind.z) / c3dWaterKind.w, -1.0, 1.0) * (1.0 - smoothstep(0.4, 1.6, c3dWaterFootprint() / c3dWaterBuilt.x)) : 0.0;
           float ahead = pow(max(dot(-view, sun), 0.0), 3.0), thin = smoothstep(0.25, 0.9, crest);
           totalEmissiveRadiance += diffuseColor.rgb * vec3(0.55, 1.0, 0.8) * c3dWaterSunColor * ahead * thin * 0.9;
+          // Foam is white in any light: it scatters what little there is.
+          totalEmissiveRadiance += c3dWaterWhite * (c3dWaterSunColor * 0.2 + vec3(0.08));
           // Foam: on rough water the crests break, in patches, and the white is drawn out behind them.
           float foam = c3dWaterKind.y;
           if (foam > 0.0) {

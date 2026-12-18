@@ -34,6 +34,10 @@ float c3dDetailNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(c3dDetailHash(i), c3dDetailHash(i + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(i + vec2(0.0, 1.0)), c3dDetailHash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+/** How high the grass stands at a place, 0 to 1: tufts of two sizes, each laid askew so that no rows of them show. */
+float c3dDetailTuft(vec2 g) {
+  return c3dDetailNoise(mat2(0.857, 0.515, -0.515, 0.857) * g * 8.0) * 0.6 + c3dDetailNoise(mat2(0.391, 0.921, -0.921, 0.391) * g * 19.0 + 5.0) * 0.4;
+}
 /** How much of a road this is, worked out from its colour before anything is laid over it: see \`c3dDetailRoad\`. */
 float c3dDetailTar = 0.0;
 /** How worn the road is here, 0 to 1: where tyres have polished it. */
@@ -75,8 +79,10 @@ const turned = {
   vertex: /* glsl */`
 attribute vec3 c3dRound;
 attribute vec3 c3dEdge;
+attribute float c3dFinish;
 varying vec3 c3dDetailRound;
-varying vec3 c3dDetailEdge;`,
+varying vec3 c3dDetailEdge;
+varying float c3dDetailFinish;`,
   project: /* glsl */`
         {
           vec3 c3dDetailTurn = c3dRound;
@@ -85,10 +91,14 @@ varying vec3 c3dDetailEdge;`,
           #endif
           c3dDetailRound = normalMatrix * c3dDetailTurn;
           c3dDetailEdge = c3dEdge;
+          c3dDetailFinish = c3dFinish;
         }`,
   fragment: /* glsl */`
 varying vec3 c3dDetailRound;
-varying vec3 c3dDetailEdge;`,
+varying vec3 c3dDetailEdge;
+varying float c3dDetailFinish;
+// What a face of a car is made of, where its mesh says (\`finishes\`): plated metal, the lens of a lamp, rubber.
+float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0;`,
   normal: /* glsl */`
         // A mesh that was not given its edges has none to turn.
         if (dot(c3dDetailRound, c3dDetailRound) > 0.25) {
@@ -144,6 +154,18 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         {
           // Paint is one colour, but not quite even: a little deeper here and there, as a polished panel is.
           diffuseColor.rgb *= 0.94 + 0.12 * c3dDetailNoise(c3dDetailAt.xz * 1.3 + c3dDetailAt.y);
+          // Not all of a car is paint. A bumper is plated: a mirror, of no colour of its own. A lamp is a lens over a
+          // reflector pressed in small facets, each of which throws back a different piece of the day. A tyre is rubber.
+          c3dDetailChrome = step(0.5, c3dDetailFinish) * step(c3dDetailFinish, 1.5);
+          c3dDetailLens = step(1.5, c3dDetailFinish) * step(c3dDetailFinish, 3.5);
+          c3dDetailRubber = step(3.5, c3dDetailFinish);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.94, 0.96), c3dDetailChrome);
+          float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
+          vec2 facet = floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) * 110.0);
+          float lit = mix(1.0, 0.55 + 0.9 * c3dDetailHash(facet), (1.0 - smoothstep(0.003, 0.012, pixel)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * lit, c3dDetailLens);
+          // The tread and the wall of a tyre are a duller black than the dust on them.
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.8 + 0.5 * c3dDetailNoise(c3dDetailAt.xy * 9.0 + c3dDetailAt.z * 7.0)), c3dDetailRubber);
         }` : glass ? /* glsl */`
         {
           // Glass is as dark as the room behind it, and rooms differ: curtains drawn in one, a pale wall in another.
@@ -192,6 +214,31 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           vec3 leafy = diffuseColor.rgb * (0.62 + 0.76 * clump) * (0.84 + 0.3 * max(c3dDetailFacing.y, 0.0));
           leafy = mix(leafy, leafy * vec3(1.22, 1.08, 0.62), smoothstep(0.55, 0.95, c3dDetailNoise(c3dDetailAt.xz * 0.6 + 40.0)) * 0.5);
           diffuseColor.rgb = mix(plain, leafy, leaf * (1.0 - smoothstep(0.3, 1.5, pixel)));
+          // Grass lying flat is a sward and not a leaf. It grows thicker and deeper green in one place and thin and
+          // dry in another, a stride or a few apart; it stands in tufts a hand across; and close to, it is blades,
+          // each a streak a finger long lying its own way. Each is left out before it is a pixel across.
+          float sward = leaf * smoothstep(0.8, 0.97, c3dDetailFacing.y);
+          if (sward > 0.0) {
+            vec2 g = c3dDetailAt.xz;
+            float thick = c3dDetailNoise(g * 0.9 + 21.0), dry = smoothstep(0.6, 0.9, c3dDetailNoise(g * 0.27 + 55.0) * 0.7 + c3dDetailNoise(g * 1.3 + 8.0) * 0.3);
+            float tufts = 1.0 - smoothstep(0.03, 0.1, pixel), tuft = c3dDetailTuft(g);
+            float turn = c3dDetailHash(floor(g * 38.0)) * 6.2831853;
+            vec2 lie = vec2(cos(turn), sin(turn));
+            float blade = (c3dDetailNoise(vec2(dot(g, lie) * 34.0, dot(g, vec2(-lie.y, lie.x)) * 280.0)) - 0.5) * (1.0 - smoothstep(0.0012, 0.004, pixel));
+            vec3 grass = diffuseColor.rgb * (0.76 + 0.5 * thick) * (1.0 + (tuft - 0.5) * 0.3 * tufts + blade * 0.7);
+            grass = mix(grass, grass * vec3(1.38, 1.12, 0.55), dry * 0.5);
+            // A low sun lights one side of every tuft and leaves the other in shade: that is what shows a lawn to be
+            // grass and not paint. (The tufts are not built; the shade is how much higher the grass is toward the sun.)
+            float low = 1.0 - smoothstep(0.1, 0.8, c3dDetailSun.y);
+            vec2 sunward = c3dDetailSun.xz / max(length(c3dDetailSun.xz), 1e-4);
+            grass *= 1.0 + clamp((tuft - c3dDetailTuft(g + sunward * 0.04)) * 1.5, -0.3, 0.3) * low * tufts * step(0.0, c3dDetailSun.y);
+            // Seen aslant it is the sides of the blades one sees, with the light in them: paler and yellower than
+            // looking down into it, at the dark between them.
+            vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+            float aslant = 1.0 - abs(dot(normalize(vViewPosition), up));
+            grass *= mix(vec3(0.86), vec3(1.2, 1.17, 0.98), aslant * aslant);
+            diffuseColor.rgb = mix(diffuseColor.rgb, grass, sward * (1.0 - smoothstep(0.6, 3.0, pixel)));
+          }
         }`;
     const normal = paint ? turned.normal : glass ? /* glsl */`
         {
@@ -217,7 +264,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           vec3 swell = sign(det) * (dFdx(lie) * r1 + dFdy(lie) * r2);
           normal = normalize(abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) - swell * 0.03);
         }`;
-    const emissive = glass || paint ? '' : /* glsl */`
+    const emissive = paint ? /* glsl */`
+        // A lens has the daylight in it: it is never as dark as paint of its colour in shade.
+        totalEmissiveRadiance += diffuseColor.rgb * c3dDetailSunColor * 0.035 * c3dDetailLens;` : glass ? '' : /* glsl */`
         {
           // A leaf lets light through: with the sun behind it, it glows.
           vec3 view = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
@@ -226,20 +275,22 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.0, 0.45) * c3dDetailSunColor * through * 0.3;
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
-    const roughness = glass || paint ? '' : /* glsl */`
+    const roughness = paint ? /* glsl */`
+        roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);` : glass ? '' : /* glsl */`
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
         // Wet, it has a film of water over it; under standing water it is a mirror.
         roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);`;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens);' : ''))
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does.
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
-          material.clearcoat *= smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+          material.clearcoat *= smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * (1.0 - c3dDetailRubber);
         #endif`);
   });
   return () => {

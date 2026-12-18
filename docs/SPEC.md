@@ -2413,7 +2413,7 @@ every machine, so every renderer draws the same surface.
 
 | Setting | Meaning |
 | --- | --- |
-| `kind` | A built-in pattern: `brick`, `stone`, `concrete`, `plaster`, `wood`, `marble`, `tiles`, `shingles`, `asphalt`, `sand`, `grass`, `rust`, `fabric`, `checker`, or one a host has added. |
+| `kind` | A built-in pattern: `brick`, `stone`, `concrete`, `plaster`, `wood`, `marble`, `tiles`, `shingles`, `asphalt`, `sand`, `grass`, `rust`, `fabric`, `rock`, `bark`, `gravel`, `cobbles`, `siding`, `earth`, `checker`, or one a host has added. |
 | `definition` | A pattern written in the scene, as below. It is used instead of `kind`. |
 | `params`, `colors` | Objects that change the pattern's numbers and colours by name. A number outside the range its pattern gives is brought to the nearest end. A name the pattern does not have is an error that lists those it has. |
 | `seed` (0) | A whole number: another of the same pattern. It is `@seed`, and is added to the seed of every noise. |
@@ -2528,6 +2528,8 @@ surface:
 - It is drawn where it is from the camera, with perspective, but behind
   everything else, however far away that is, and in front of the sky and
   its stars. A camera with no perspective does not draw it.
+- Of two of them the higher is drawn first, so that a low layer hides a
+  high one, whichever the scene made first.
 - Its colour is the image's own bytes times the light of the time of
   day: white in daylight, warm while the sun is near the horizon, dim and
   blue at night. It takes no light from the scene's lights and casts and
@@ -2601,6 +2603,8 @@ kind is pictured in [the catalogue](patterns/README.md#water).
 | `wind` (0) | Degrees added to the bearing of every wave and of the flow. |
 | `windSpeed` (0) | From 0 to 40, metres a second. Above 0 the kind's `waves`, `chop` and `foam` are set aside for those of the sea that wind raises, running toward the bearing of the kind's flow (90 where it has none): six trains whose amplitudes are the square roots of twice the energy of six bands of the Pierson–Moskowitz spectrum (peak at 0.877 g / U), each of the length deep water gives its frequency; `chop` is (0.003 + 0.00512 U) / 0.054, from 0.05 to 1; `foam` is the square root of 3.84e-6 U^3.41 / 0.04, at most 1, and none under 3.5. |
 | `fetch` (0) | Metres of water the wind has crossed, for `windSpeed`. Above 0, and where it gives a higher peak than open sea would, the spectrum is JONSWAP's: peak at 22 (g / U) (g F / U²)^−0.33, raised 3.3 times, with 0.076 (g F / U²)^−0.22 for 0.0081. |
+| `shore` (`none`) | `north`, `south`, `east` or `west`: that edge of the water is a beach, and the waves come in to it over a bed that rises evenly to it. Any other word is an `invalid-water` error. |
+| `slope` (0.03) | How steeply the bed rises to the shore, from 0.002 to 1. |
 | `cuts` (64) | The surface is cut into this many squares along its longer side, from 1 to 256, and in proportion along the other. |
 | `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`, for the water's surface. A kind's colours are `deep` and `shallow`. |
 
@@ -2608,7 +2612,8 @@ A definition is an object: `surface`, required, a pattern (its colour is
 the water's, its `height` its ripples, and its `roughness` how sharply
 the water mirrors); `waves`, a list of `{ "length", "height", "toward" }`
 with optional `steep` (0.7) and `speed` (1); `flow`,
-`{ "speed", "toward" }`; and `about`. Lengths and heights are in scene
+`{ "speed", "toward" }`; `bed`, the colour of its bed at a shore
+(`#c9b383`); and `about`. Lengths and heights are in scene
 units, and a bearing is a compass bearing in degrees: north is −z and
 east is +x.
 
@@ -2636,6 +2641,32 @@ sends it the same way. The viewer mirrors the sky in the water; Cycles
 mirrors the scene. The water is opaque, and does not know the ground
 under it.
 
+With a `shore`, the still waterline lies `swash` in from that edge, where
+`swash` is sqrt(H × L), from 0.3 to three tenths of the water's reach,
+for H twice the root of the sum of the squares of the waves' heights and
+L the length of the highest. The depth d at a corner is `slope` times its
+distance out from the waterline. Each wave keeps its period; its wave
+number there is k = k0 / sqrt(tanh(k0 d)) (d never taken as less than
+0.03), of which the part along the shore stays what it was in deep water
+(never more than 0.995 of k), and its phase is the sum of the other part
+from the far edge in. Its height is multiplied by
+sqrt(c0 / (2 cg)) (from 0.5 to 2.5), cg = (c / 2)(1 + 2kd / sinh 2kd), and by
+the square root of how much less it bears along the shore than it did; a
+wave that runs out from the shore is multiplied by tanh(k0 d) instead.
+Where twice the root of the sum of the squares of the heights is more than
+0.78 d, every height is multiplied by what brings it to that, and one
+less that is how much has `broken`. `steep` is 0.5 (1 − tanh(k0 d)) more.
+Up the beach from the waterline the surface is level. The mesh then also
+carries `shore`, two numbers for each corner (d, less than 0 up the beach,
+and `broken`), `beach` (`slope`, `swash`, the period of the highest wave,
+and the way the shore lies in x and z) and `bed`, a colour in linear red,
+green and blue. A renderer draws the bed through shallow water, foam where
+waves have broken, a swash that runs up the beach and back once a period,
+and wet sand where it has been; it draws nothing up the beach beyond that.
+The ground of the beach is the scene's: it should lie just under the
+water's `level`, and stop near the waterline or lie deeper than the
+troughs under the water.
+
 #### Realism
 
 Every asset node takes `realism` (`plain`, the default, or `fine`). At `fine`
@@ -2660,7 +2691,10 @@ too late for it: all of an evening's lights until ten by the scene's clock,
 three in ten by half past midnight, one in ten from two to five. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
-move and let light through, glass that mirrors, paint under a clear coat. A part that is `paint` or `soft` and brings no normals may be
+move and let light through, grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
+corners saying what that corner is made of where it is not paint: 1 plated metal (drawn as a mirror of no colour), 2 the lens of a lamp, 3 a coloured
+lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
+A part that is `paint` or `soft` and brings no normals may be
 drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
 edges turned over a small radius. It adds no geometry and should fade out with
 distance, so it is a level of detail. An asset may also be built differently

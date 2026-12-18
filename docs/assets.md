@@ -143,9 +143,10 @@ Every asset takes `realism`: `plain` (as it comes) or `fine`.
 not built: walls weathered in patches and streaked where rain runs down them, a grain that catches the light,
 roads of pale stones in dark tar, laid at different times, cracked where they are old and worn to a sheen that
 catches a lamp or a low sky (and wet after rain, under the sky `rain` or with `world wet 1`: darker, with every
-lamp drawn out along them, and a mirror where water stands), lawns and hedges that are never one green, leaves that move in the wind and glow with the sun behind them, window
+lamp drawn out along them, and a mirror where water stands), lawns and hedges that are never one green, grass that grows thick in one place and thin and dry in another, in tufts that a low sun lights on one side, leaves that move in the wind and glow with the sun behind them, window
 glass that is dark with the room behind it and mirrors the sky, each pane a little out of true, and car paint under
-a clear coat. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
+a clear coat, with bumpers and trim of plated metal that mirror the street, lamps that are lenses over a faceted
+reflector, and tyres of dull rubber. A car and a person are drawn rounded: where two of their faces meet at a shallow angle the light
 runs across the join, and a sharp edge of a car is turned over a radius, so it catches the light as the edge of a
 pressed panel does. The body of a car is built again of more faces, with every edge turned over a radius and the
 same size as before, and what is round on it, its wheels and wheel arches, is built with twice the sides. A tree (`plant` kinds `tree`,
@@ -155,7 +156,9 @@ image and none of it adds geometry. All of it fades out as the thing gets small 
 the screen, so it is a level of detail: a far house at `fine` costs what a plain one does.
 
 A street at `fine` knows its cars are paint and its people are not walls. Clouds and water have no `realism`: they
-are drawn in ways of their own already. It shows in the Constructive3D viewer and `render`; other renderers draw
+are drawn in ways of their own already. Water has settings of its own for what it is doing: `windSpeed` and `fetch` raise
+the sea that wind would, and `shore` makes one edge of it a beach, where the waves shorten, turn, grow and break and
+the swash runs up the sand ([patterns](patterns/README.md#a-shore)). It shows in the Constructive3D viewer and `render`; other renderers draw
 `fine` as `plain`.
 
 A package of your own gets it the same way (`tools.kit.withRealism`, or `realistic` for one node), and can say what
