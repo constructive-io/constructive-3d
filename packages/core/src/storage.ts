@@ -299,7 +299,8 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
     for (const [name, { type }] of definition.outputs) output(entry, name, type);
   }
   if (releases.size) {
-    sceneData.libraries = [...releases].map(([name, version]) => ({ name, version }));
+    const order = [...plan.extensions.registry.operators.libraries().keys()];
+    sceneData.libraries = [...releases].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b)).map(([name, version]) => ({ name, version }));
   }
   for (const [to, inputs] of [...plan.inputs].sort(([a], [b]) => comparePaths(a, b))) {
     for (const from of [...inputs].sort(comparePaths)) link(ownerOf(to), ['depend', memberOf(to)], from, 'number');

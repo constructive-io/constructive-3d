@@ -159,6 +159,8 @@ describe('use LIBRARY', () => {
       const scene = value(compile(use + 'use acme::lamp from @fork/kit\nadd /geo/l lamp', { libraries }));
       const graph = toStorageGraph(scene);
       expect(every(graph).map(one => dataOf(one)).filter(one => one.identity).map(one => one.library)).toEqual([{ name: '@fork/kit', version: '0.1.0' }]);
+      const aliased = toStorageGraph(value(compile(use + 'use acme::lamp from @fork/kit\nuse acme::lamp as bulb\nadd /geo/l bulb', { libraries })));
+      expect(every(aliased).map(one => dataOf(one)).filter(one => one.identity).map(one => one.library)).toEqual([{ name: '@fork/kit', version: '0.1.0' }]);
       expect(refused(use + 'use acme::lamp from @bolt/kit\nadd /geo/l lamp', { libraries })).toContain('[missing-library] Library @bolt/kit does not provide geo/acme::lamp::1');
     }
   });
@@ -176,6 +178,9 @@ describe('use LIBRARY', () => {
     const graph = toStorageGraph(value(compile('use @bolt/kit\nuse @acme/kit\nadd /geo/l acme::lamp', { libraries: [acme, bolt] })));
     const scene = every(graph).find(one => one.name === '@scene')!;
     expect((dataOf(scene) as { libraries?: { name: string }[] }).libraries?.map(one => one.name)).toEqual(['@bolt/kit', '@acme/kit']);
+    // A host that had them installed already decides the order, whatever order the scene names them in.
+    const hosted = toStorageGraph(value(compile('use @bolt/kit\nuse @acme/kit\nadd /geo/l acme::lamp', { contexts: bolt.install(acme.install([])) })));
+    expect((dataOf(every(hosted).find(one => one.name === '@scene')!) as { libraries?: { name: string }[] }).libraries?.map(one => one.name)).toEqual(['@acme/kit', '@bolt/kit']);
   });
 
   test('a scene that imports another names the libraries the imported scene uses', () => {
