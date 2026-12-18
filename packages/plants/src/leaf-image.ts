@@ -260,6 +260,17 @@ export type SprayImage = LeafImage & {
   readonly proportion: number;
 };
 const sprays = new Map<string, SprayImage>();
+const reliefs = new WeakMap<LeafImage, LeafImage>();
+
+/**
+ * How the leaves of a spray lie, as slopes: an image of the spray's size, for the light. A spray is drawn on one
+ * flat strip, but no two leaves on a twig lie in one plane: each is turned about its own midrib, lifted or let
+ * fall, folded a little along the midrib, and curves over to its tip. The image says so for every leaf, and so
+ * each takes the light its own way and none of them reads as part of a card.
+ */
+export function sprayRelief(spray: LeafImage): LeafImage | undefined {
+  return reliefs.get(spray);
+}
 
 /**
  * A spray as an image: a twig with `count` leaves of one kind, set down its two sides in turn and one at its tip.
@@ -278,17 +289,21 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
   const half = size * 1.05 + 0.02, proportion = half * 2;
   const height = leaf.height * 2, width = math.max(8, math.round(height * proportion / 2) * 2);
   // Where each leaf starts, which way it runs, how long it is and how light.
-  const leaves: { x: number; y: number; dx: number; dy: number; length: number; shade: number }[] = [];
+  const leaves: { x: number; y: number; dx: number; dy: number; length: number; shade: number; roll: number; lift: number; droop: number; fold: number }[] = [];
+  // How each lies: turned about its midrib, pitched up or down as a whole, curving over to its tip, and folded.
+  // (These are slopes, and drawn from a stream of their own, so the leaves stand where they stood.)
+  const lie = seededRandom(seed * 53 + count * 7 + 3);
+  const lying = () => ({ roll: (lie() * 2 - 1) * 0.55, lift: (lie() * 2 - 1) * 0.35, droop: 0.25 + 0.6 * lie(), fold: 0.12 + 0.3 * lie() });
   const sides = count - 1, end = 1 - size * 0.96;
   for (let i = 0; i < sides; i++) {
     const side = i % 2 ? 1 : -1, lean = (52 + (random() * 2 - 1) * 12) * (math.PI / 180);
     leaves.push({
       x: 0, y: 0.05 + (end - 0.1) * (i + 0.5 + (random() - 0.5) * 0.4) / sides, dx: math.sin(lean) * side, dy: math.cos(lean),
-      length: size * (0.82 + 0.3 * random()), shade: 0.86 + 0.24 * random(),
+      length: size * (0.82 + 0.3 * random()), shade: 0.86 + 0.24 * random(), ...lying(),
     });
   }
   const tip = (random() * 2 - 1) * 0.14;
-  leaves.push({ x: 0, y: end, dx: math.sin(tip), dy: math.cos(tip), length: size * 0.96, shade: 1 });
+  leaves.push({ x: 0, y: end, dx: math.sin(tip), dy: math.cos(tip), length: size * 0.96, shade: 1, ...lying() });
 
   // What shows between the leaves is not drawn, but its colour still blurs into their edges at a distance: it is
   // given the leaf's own average colour, so those edges stay green.
@@ -299,13 +314,14 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
     for (let c = 0; c < 3; c++) mean[c] += leaf.pixels[at * 4 + c];
     solid++;
   }
-  const pixels: number[] = new Array(width * height * 4);
+  const pixels: number[] = new Array(width * height * 4), slopes: number[] = new Array(width * height * 4);
   const stem = 0.011;
   for (let j = 0; j < height; j++) {
     const y = (j + 0.5) / height;
     for (let i = 0; i < width; i++) {
       const x = ((i + 0.5) / width - 0.5) * proportion, at = (j * width + i) * 4;
       let found = false;
+      slopes[at] = slopes[at + 1] = 128; slopes[at + 2] = slopes[at + 3] = 255;
       // The last leaf drawn is on top.
       for (let n = leaves.length - 1; n >= 0 && !found; n--) {
         const one = leaves[n], ox = x - one.x, oy = y - one.y;
@@ -315,6 +331,11 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
         if (leaf.pixels[from + 3] < 128) continue;
         for (let c = 0; c < 3; c++) pixels[at + c] = math.min(255, math.round(leaf.pixels[from + c] * one.shade));
         pixels[at + 3] = 255;
+        // The leaf's surface rises by `lift` along it and falls away to the tip by `droop`; across it, it is rolled
+        // and each half is folded up from the midrib. Its slope along and across, turned to the image's own axes.
+        const down = one.lift - one.droop * 2 * along, over = one.roll + one.fold * (across < 0.5 ? -1 : 1);
+        const nx = -(down * one.dx + over * one.dy), ny = -(down * one.dy - over * one.dx), size = math.hypot(nx, ny, 1);
+        slopes[at] = math.round(255 * (0.5 + nx / size / 2)); slopes[at + 1] = math.round(255 * (0.5 + ny / size / 2)); slopes[at + 2] = math.round(255 * (0.5 + 1 / size / 2));
         found = true;
       }
       if (found) continue;
@@ -325,6 +346,7 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
     }
   }
   const image = freeze({ width, height, pixels, proportion });
+  reliefs.set(image, freeze({ width, height, pixels: slopes }) as LeafImage);
   if (sprays.size >= 48) sprays.delete(sprays.keys().next().value!);
   sprays.set(key, image);
   return image;

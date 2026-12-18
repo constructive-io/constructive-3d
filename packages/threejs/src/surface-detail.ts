@@ -43,6 +43,8 @@ float c3dDetailTuft(vec2 g) {
 }
 /** How much of a road this is, worked out from its colour before anything is laid over it: see \`c3dDetailRoad\`. */
 float c3dDetailTar = 0.0;
+// What a leaf lets through of the light that falls on its far side: nothing, for whatever is not a leaf.
+vec3 c3dDetailThin = vec3(0.0);
 /** How worn the road is here, 0 to 1: where tyres have polished it. */
 float c3dDetailWorn = 0.0;
 /** How wet this is, 0 to 1, and how much of it is standing water. Only what lies flat is wet. */
@@ -275,11 +277,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         // A lens has the daylight in it: it is never as dark as paint of its colour in shade.
         totalEmissiveRadiance += diffuseColor.rgb * c3dDetailSunColor * 0.035 * c3dDetailLens;` : glass ? '' : /* glsl */`
         {
-          // A leaf lets light through: with the sun behind it, it glows.
-          vec3 view = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
-          vec3 sun = normalize((viewMatrix * vec4(c3dDetailSun, 0.0)).xyz);
-          float through = pow(max(dot(-view, sun), 0.0), 2.0) * c3dDetailLeaf(diffuseColor.rgb);
-          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, 1.0, 0.45) * c3dDetailSunColor * through * 0.3;
+          // A leaf lets light through: about as much as it throws back, and yellower, the blue having been taken
+          // up on the way. What it lets through is kept for where the lights are counted.
+          c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeaf(diffuseColor.rgb);
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
@@ -294,6 +294,21 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
+    // Light through a leaf. A face turned from a light is still lit by it if it is thin: by what falls on its far
+    // side, less what the leaf keeps. So the underside of a leaf in the sun is bright, and one in another's shadow
+    // is not, the shadow being counted before the light is. The same holds for the light of the sky.
+    if (!paint && !glass) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+        void c3dDetailDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+          RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, directLight.direction)) * directLight.color * RECIPROCAL_PI * c3dDetailThin;
+        }
+        #undef RE_Direct
+        #define RE_Direct c3dDetailDirect`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
+          reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
+        #endif`);
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does.
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT

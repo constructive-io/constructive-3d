@@ -43,7 +43,8 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
       ridges: 12, flare: 0.75, roots: 6, rootReach: 7, span: 0.55, damp: 'thickness*1.1', thinColor: '#55602c', thin: 'thickness*0.07' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.55', arch: 25, fold: 0.2, shape: 'ovate', segments: 3,
       color: '#2f6b2a', tipColor: '#4f8a34', veins: 5, vary: { length: 0.3, arch: 0.5, twist: 30, shade: 0.25 },
-      fine: { spray: 9, tuft: 2 } } },
+      // Seen close its leaves are a hand long, eleven to a spray, and there are more sprays to make up the cover.
+      fine: { spray: 11, tuft: 4, length: 'leaf*0.72', width: 'leaf*0.4' } } },
   },
   // A conifer: one straight leader with whorls of drooping boughs, shorter toward the top.
   conifer: {
