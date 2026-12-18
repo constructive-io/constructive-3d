@@ -668,3 +668,39 @@ test('the sun\'s shadow covers what casts one: a sea or a sheet of cloud is not 
   expect(wide(adapter.shadowBounds())).toBeGreaterThan(100000);
   adapter.dispose();
 });
+
+test('under a computed sky the clouds are in what lights the scene and what it mirrors, and are taken out with the clouds', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('world sky on\nworld environment nishita\nworld environment elevation 40\nadd cube'), 0));
+  const pixels = Array.from({ length: 4 * 4 * 4 }, () => 255);
+  const sheet = (opacity: number) => ({ primitive: 'mesh', sky: true, opacity, image: { width: 4, height: 4, pixels },
+    positions: [-20000, 2000, -20000, 20000, 2000, -20000, -20000, 2000, 20000, 20000, 2000, 20000], uvs: [0, 0, 1, 0, 0, 1, 1, 1], indices: [0, 2, 1, 1, 2, 3], normals: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0] });
+  const show = (geometry?: unknown) => adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: geometry as ContextValue } : object) });
+  show();
+  const clear = adapter.world.atmosphere!.texture;
+  expect(adapter.world.lit).toBe(clear);
+  expect(adapter.scene.environment).toBe(clear);
+  // With a sheet of cloud overhead the scene is lit by another picture: the sky's, with the cloud in it.
+  const solid = sheet(1);
+  show(solid);
+  const clouded = adapter.world.lit!;
+  expect(clouded).not.toBe(clear);
+  expect(adapter.world.atmosphere!.texture).toBe(clear);
+  expect(adapter.scene.environment).toBe(clouded);
+  const top = (texture: { image: { data: ArrayLike<number>; width: number; height: number } }) => texture.image.data[((texture.image.height - 1) * texture.image.width) * 4 + 2];
+  expect(top(clouded as never)).not.toBe(top(clear as never));
+  // The same clouds: the same picture. Other clouds: another, and the old one is let go.
+  show(solid);
+  expect(adapter.world.lit).toBe(clouded);
+  const disposed = jest.fn();
+  clouded.addEventListener('dispose', disposed);
+  show(sheet(0.5));
+  expect(adapter.world.lit).not.toBe(clouded);
+  expect(adapter.scene.environment).toBe(adapter.world.lit);
+  expect(disposed).toHaveBeenCalledTimes(1);
+  // No clouds: the sky's own picture again.
+  show();
+  expect(adapter.world.lit).toBe(clear);
+  expect(adapter.scene.environment).toBe(clear);
+  adapter.dispose();
+});

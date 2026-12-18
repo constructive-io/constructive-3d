@@ -4,7 +4,7 @@ import {
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
 } from 'three';
 
-import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, skyPicture, sunAt } from './atmosphere.js';
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
 
 const skyVertex = /* glsl */`
 varying vec3 vDirection;
@@ -163,6 +163,11 @@ export class Constructive3DWorld {
   /** The computed sky, while the scene has one (`world environment nishita`). */
   atmosphere?: WorldAtmosphere;
   private atmosphereKey?: string;
+  private picture?: SkyPicture;
+  private clouds: readonly CloudSheet[] = [];
+  private cloudsKey = '';
+  private clouded?: DataTexture;
+  private cloudedKey?: string;
   private environment?: DataTexture;
   private environmentDaylight?: number;
   private environmentGround?: Vec3;
@@ -238,6 +243,7 @@ export class Constructive3DWorld {
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
       this.sunDirection.copy(direction);
+      this.cloud(sun.direction);
       this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,
         high[2] * 0.33 + (zenith[2] * 0.85 + horizon[2] * 0.42) * 1.6);
       this.sun.target.position.set(0, 0, 0);
@@ -301,7 +307,7 @@ export class Constructive3DWorld {
     }
     if (!world || intensity <= 0) {
       this.clearSkyEnvironment(scene);
-      if (this.atmosphere && scene.environment === this.atmosphere.texture) {
+      if (this.atmosphere && scene.environment === this.lit) {
         scene.environment = null;
         scene.environmentIntensity = 1;
       }
@@ -309,7 +315,7 @@ export class Constructive3DWorld {
     }
     if (this.atmosphere && settings?.kind === 'nishita') {
       this.clearSkyEnvironment(scene);
-      scene.environment = this.atmosphere.texture;
+      scene.environment = this.lit!;
       scene.environmentIntensity = intensity;
       return true;
     }
@@ -335,6 +341,7 @@ export class Constructive3DWorld {
     const key = JSON.stringify([direction.map(round), air, settings.ground]);
     if (this.atmosphere && key === this.atmosphereKey) return this.atmosphere;
     const picture = skyPicture(direction, air, settings.ground, 128, 64), old = this.atmosphere?.texture;
+    this.picture = picture;
     this.atmosphere = { light: atmosphereLight(direction, air), texture: pictureTexture(picture.data, picture.width, picture.height),
       zenith: picture.zenith, horizon: picture.horizon, air };
     this.atmosphereKey = key;
@@ -342,23 +349,53 @@ export class Constructive3DWorld {
     const scene = this.group.parent as Scene | null;
     if (old && scene?.environment === old) scene.environment = this.atmosphere.texture;
     old?.dispose();
+    // The clouds are put into the new picture once the light on them is known (`cloud`).
     return this.atmosphere;
   }
 
   private clearAtmosphere(): void {
     const old = this.atmosphere?.texture, scene = this.group.parent as Scene | null;
-    if (old && scene?.environment === old) {
+    if (scene?.environment && (scene.environment === old || scene.environment === this.clouded)) {
       scene.environment = null;
       scene.environmentIntensity = 1;
     }
     old?.dispose();
-    this.atmosphere = this.atmosphereKey = undefined;
+    this.clouded?.dispose();
+    this.atmosphere = this.atmosphereKey = this.picture = this.clouded = this.cloudedKey = undefined;
+  }
+
+  /**
+   * The sheets of cloud over the scene, and a key that changes when they do. Under a computed sky they are put
+   * into the picture the scene is lit by and mirrors (`lit`), so water shows them and an overcast sky lights grey.
+   */
+  setClouds(sheets: readonly CloudSheet[], key: string): void {
+    this.clouds = sheets;
+    this.cloudsKey = key;
+  }
+
+  /** What a scene under the computed sky is lit by and mirrors: the sky's picture, with its clouds in it when it has any. */
+  get lit(): DataTexture | undefined {
+    return this.clouded ?? this.atmosphere?.texture;
+  }
+
+  /** Brings `lit` up to date with the sky and the clouds. Whoever is lit by the old picture is given the new one. */
+  private cloud(direction: Vec3): void {
+    const key = this.atmosphere && this.picture && this.clouds.length ? this.atmosphereKey + this.cloudsKey : undefined;
+    if (key === this.cloudedKey) return;
+    const scene = this.group.parent as Scene | null, was = this.lit, old = this.clouded;
+    const lit = scene !== null && was !== undefined && scene.environment === was;
+    this.clouded = key && this.picture
+      ? pictureTexture(cloudedPicture(this.picture, this.clouds, direction, [this.cloudSun.r, this.cloudSun.g, this.cloudSun.b], [this.skyAbove.r, this.skyAbove.g, this.skyAbove.b]), this.picture.width, this.picture.height)
+      : undefined;
+    this.cloudedKey = key;
+    if (lit) scene.environment = this.lit ?? null;
+    old?.dispose();
   }
 
   clearEnvironment(scene: Scene): void {
     this.clearImage(scene);
     this.clearSkyEnvironment(scene);
-    if (scene.environment === this.atmosphere?.texture) {
+    if (scene.environment && scene.environment === this.lit) {
       scene.environment = null;
       scene.environmentIntensity = 1;
     }

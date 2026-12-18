@@ -245,3 +245,93 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
   }
   return { width, height, data, zenith, horizon };
 }
+
+/** A level sheet of cloud over the scene, as the sky's picture needs it: what is on it and where that lies. */
+export interface CloudSheet {
+  /** The sheet's image: four bytes a pixel, the fourth how much cloud there is. */
+  readonly image: { readonly width: number; readonly height: number; readonly pixels: ArrayLike<number>; readonly repeat?: unknown };
+  /** How high it lies over the eye, in metres. */
+  readonly height: number;
+  /** Where on the image the point straight overhead is, and how far the image moves for a metre along x and along z. */
+  readonly origin: readonly [number, number];
+  readonly per: readonly [number, number];
+  /** How solid it is drawn, and how solid it is at the horizon, each 0 to 1. */
+  readonly opacity: number;
+  readonly veil: number;
+}
+
+/** An image of cloud, made small: its colour in light (times how much cloud there is) and how much cloud there is. */
+const small = new WeakMap<object, { width: number; height: number; data: Float32Array }>();
+function reduced(image: CloudSheet['image']): { width: number; height: number; data: Float32Array } {
+  let made = small.get(image);
+  if (made) return made;
+  const step = Math.max(1, Math.ceil(Math.max(image.width, image.height) / 96));
+  const width = Math.ceil(image.width / step), height = Math.ceil(image.height / step), data = new Float32Array(width * height * 4);
+  for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+    const from = (y * image.width + x) * 4, to = (Math.floor(y / step) * width + Math.floor(x / step)) * 4, amount = image.pixels[from + 3] / 255;
+    for (let k = 0; k < 3; k++) data[to + k] += (image.pixels[from + k] / 255) ** 2.2 * amount;
+    data[to + 3] += amount;
+  }
+  // Each small pixel is the mean of a block; the blocks at the far edges can be short of a full one.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const count = Math.min(step, image.width - x * step) * Math.min(step, image.height - y * step), to = (y * width + x) * 4;
+    for (let k = 0; k < 4; k++) data[to + k] /= count;
+  }
+  small.set(image, made = { width, height, data });
+  return made;
+}
+
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/**
+ * The sky's picture with its clouds in it: what a scene under those clouds is lit by, and what its water and its
+ * windows mirror. The picture drawn behind the scene has none, since there the clouds are drawn themselves.
+ *
+ * Each sheet is lit as it is when drawn: by `sun`, the sun as it is up where the cloud is, less where the cloud is
+ * thick, and by `above`, the sky over it; and it goes the colour of the horizon with distance. So a sky that is
+ * overcast lights the street under it grey. The numbers are those of the renderer's cloud, without its fine billows.
+ */
+export function cloudedPicture(picture: SkyPicture, sheets: readonly CloudSheet[], direction: Vec3, sun: Vec3, above: Vec3): Float32Array {
+  const { width, height } = picture, data = Float32Array.from(picture.data);
+  if (!sheets.length) return data;
+  const length = Math.hypot(...direction) || 1, low = Math.min(1, Math.max(0, 1 - direction[1] / length * 3.2));
+  const hazeRow = Math.min(height - 1, Math.floor((Math.asin(0.02) / Math.PI + 0.5) * height));
+  const TAPS = [[-0.25, -1 / 3], [0.25, 0], [-0.25, 1 / 3], [0.25, -1 / 3], [-0.25, 0], [0.25, 1 / 3]];
+  for (let j = Math.floor(height / 2); j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const at = (j * width + i) * 4, haze = (hazeRow * width + i) * 4;
+      for (const sheet of sheets) {
+        const image = reduced(sheet.image), wrap = sheet.image.repeat === true;
+        // A pixel of the picture is some degrees of sky, and near the horizon that is miles of cloud: several lines of sight are tried.
+        let red = 0, green = 0, blue = 0, solid = 0;
+        for (const [du, dv] of TAPS) {
+          const azimuth = ((i + 0.5 + du) / width - 0.5) * 2 * Math.PI, elevation = ((j + 0.5 + dv) / height - 0.5) * Math.PI, up = Math.sin(elevation);
+          if (up < 0.012 || sheet.height <= 0) continue;
+          const far = sheet.height / up, reach = far * Math.cos(elevation);
+          let u = sheet.origin[0] + Math.cos(azimuth) * reach * sheet.per[0], v = sheet.origin[1] + Math.sin(azimuth) * reach * sheet.per[1];
+          if (wrap) { u -= Math.floor(u); v -= Math.floor(v); }
+          const veil = sheet.veil * (1 - smooth(0.012, 0.09, up));
+          let amount = 0, own = [1, 1, 1];
+          if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+            const x = Math.min(image.width - 1, Math.floor(u * image.width)), y = Math.min(image.height - 1, Math.floor(v * image.height)), from = (y * image.width + x) * 4;
+            amount = image.data[from + 3];
+            if (amount > 0) own = [image.data[from] / amount, image.data[from + 1] / amount, image.data[from + 2] / amount];
+          }
+          const tau = amount * 5, through = 1 / (1 + tau * 0.55), lit = through * (1 - 0.45 * amount) * (1 - low) + Math.exp(-amount * 2.3) * low;
+          const clear = Math.exp(-far / 60000), cover = Math.min(1, (1 - Math.exp(-tau * 1.4)) * smooth(0.012, 0.06, up) + veil) * sheet.opacity;
+          const tint = (k: number): number => (sun[k] * 0.8 * (0.22 + 0.78 * lit) + above[k] * (0.7 + 0.5 * through)) * (0.15 + 0.85 * own[k]);
+          red += (data[haze] * (1 - clear) + tint(0) * clear) * cover;
+          green += (data[haze + 1] * (1 - clear) + tint(1) * clear) * cover;
+          blue += (data[haze + 2] * (1 - clear) + tint(2) * clear) * cover;
+          solid += cover;
+        }
+        const share = solid / TAPS.length;
+        if (share <= 0) continue;
+        data[at] = data[at] * (1 - share) + red / TAPS.length;
+        data[at + 1] = data[at + 1] * (1 - share) + green / TAPS.length;
+        data[at + 2] = data[at + 2] * (1 - share) + blue / TAPS.length;
+      }
+    }
+  }
+  return data;
+}
