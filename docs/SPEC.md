@@ -2495,15 +2495,18 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 
 | Setting | Meaning |
 | --- | --- |
-| `kind` (`cumulus`) | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, or one a host has added. |
+| `kind` (`cumulus`) | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `puffs`, `nimbus`, or one a host has added. |
 | `definition` | A pattern with an `alpha`, used instead of `kind`. |
 | `coverage`, `softness` | From 0 to 1: how much of the sky the cloud fills, and how far its edges fade. Each sets the pattern's number of that name, where it has one. Left out (or −1), the kind's own stands. |
-| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, and 1500 for a definition. |
+| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, puffs 1200, nimbus 600, and 1500 for a definition. |
 | `scale` (1) | Multiplies the size of a tile of the pattern, from 0.05 to 20. |
 | `reach` (14) | The layer is a level square about the origin reaching this many heights each way, from 1 to 60. |
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
+| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 750, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
+| `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
+| `density` (1) | From 0.05 to 10: multiplies how much light a metre of the cloud stops. |
 | `opacity` (1) | From 0 to 1: multiplies how solid the cloud is. |
-| `horizon` | From 0 to 1: how much of the layer holds to the horizon. Left out (or −1), the kind's own: 1 for stratus and overcast, 0 for the rest and for a definition. |
+| `horizon` | From 0 to 1: how much of the layer holds to the horizon. Left out (or −1), the kind's own: 1 for stratus, overcast and nimbus, 0 for the rest and for a definition. |
 | `seed` (0), `resolution` (256), `params`, `colors` | As for `surfacePattern`. A kind's colours are `lit` and `base`. |
 
 Its outputs are `image` and `geometry`. The geometry is a mesh of 24 by

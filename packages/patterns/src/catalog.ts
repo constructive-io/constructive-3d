@@ -1,7 +1,7 @@
 import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core';
 
 import { cloudKinds } from './cloud-kinds.js';
-import { cloudHeights } from './clouds.js';
+import { cloudDepths, cloudHeaps, cloudHeights } from './clouds.js';
 import type { PatternDefinition, PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
 import { skyFile, skyScene } from './skies.js';
@@ -332,8 +332,9 @@ specification under [Expressions](../SPEC.md#3-expressions).
 
 ## Clouds
 
-\`clouds\` is a layer of cloud: a pattern again, whose \`alpha\` is where there is cloud. It is drawn in the sky,
-behind everything else, lit by the time of day, and casts no shadow.
+\`clouds\` is a layer of cloud: a pattern again, whose \`alpha\` is where there is cloud, seen from below. It is
+drawn in the sky, behind everything else, lit by the time of day, and casts no shadow. A layer has depth: it is
+drawn as a volume, with level bases, heaped tops and sides, and it shades itself.
 
     add /geo/sky clouds
     set kind cumulus
@@ -351,16 +352,45 @@ behind everything else, lit by the time of day, and casts no shadow.
 | \`scale\` | 1 | Larger makes every cloud larger. |
 | \`seed\` | 0 | Another sky of the same kind. |
 | \`wind\`, \`speed\` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's \`time\` input. |
+| \`depth\` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as \`cirrus\` is. |
+| \`heap\` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
+| \`density\` | 1 | How much light a metre of it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. |
 | \`opacity\` | 1 | Thinner cloud, from 0 to 1. |
 | \`horizon\` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as \`stratus\` and \`overcast\` do. |
 | \`reach\` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
 | \`resolution\` | 256 | The size of its image. |
 | \`colors\` | | \`lit\` and \`base\`: the cloud in the light, and under its thick middle. |
 
+### How the clouds are worked out
+
+A cloud is water in drops too small to fall, and light does not stop at its surface: it goes in and is scattered
+from drop to drop. So a cloud is drawn as what it is, a volume. The line of sight is walked through the layer, a
+few dozen steps from its base to its top, and at each step three things are asked.
+
+*How much cloud is here.* The layer's image says where there is cloud, seen from below. Read blurred, it says how
+far inside a cloud a place is, and a heap is that: widest at its level base, where rising air first cools enough to
+make cloud, and narrower the higher. Only the middle of a broad cloud reaches the top of the layer; a small puff is
+low. Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
+of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
+of Horizon Zero Dawn*, 2015).
+
+*How much light reaches it.* The light has come through more cloud on its way from the sun, and is dimmer by Beer's
+law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun.
+Light scattered many times goes much further into a cloud than light scattered once, and the light of the whole sky
+soaks down with it, which is why the base of a thick cloud is grey and not black, and grey and not the sun's colour
+(Wrenninge, Kulla and Lundqvist, *Oz: The Great and Volumetric*, 2013). Drops throw light forward far more than
+back, so the thin edge of a cloud with the sun behind it is silver (Henyey and Greenstein's phase function).
+
+*How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
+would get through, the walk stops.
+
+So the shading is never painted: a heap is bright on its sunward side at noon, lit from beneath at dusk, and dark
+all through under a storm. A layer far off, or thinner than a pixel, costs no more than a near one.
+
 `;
   for (const cloud of catalog.clouds) {
     page += `### \`${cloud.name}\`\n\n![${cloud.name}](${images}/${cloud.picture.name}.jpg)\n\n${cloud.about}\n\n`
-      + `It floats at ${cloud.height}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
+      + `It floats at ${cloud.height}, is ${cloudDepths[cloud.name] ? `${cloudDepths[cloud.name]} deep (heaped ${cloudHeaps[cloud.name] ?? 0.5})` : 'a sheet with no depth'}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
       + `<details><summary>Its definition</summary>\n\n\`\`\`json\n${JSON.stringify(definitionOf(cloud), null, 2)}\n\`\`\`\n\n</details>\n\n`;
   }
   page += `### Through the day
