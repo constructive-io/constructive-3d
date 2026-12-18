@@ -7,7 +7,7 @@ import { type Baked, bakePattern, type PatternDefinition, type PatternKinds } fr
 export const cloudHeights: Readonly<Record<string, number>> = { cumulus: 1500, stratocumulus: 1800, altocumulus: 4500, cirrus: 9000, stratus: 700, overcast: 1200 };
 /** How much of each kind holds to the horizon, where `horizon` is left as it comes: a sheet of cloud does, scattered cloud thins away. */
 export const cloudHorizons: Readonly<Record<string, number>> = { stratus: 1, overcast: 1 };
-export const cloudDefaults = { height: -1, reach: 14, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: 256, wind: 270, speed: 0, opacity: 1, horizon: -1 };
+export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: 256, wind: 270, speed: 0, opacity: 1, horizon: -1 };
 /** Past its reach a layer that holds to the horizon goes on, level, by these multiples of its reach; then it drops below the horizon. */
 const rings = [1.6, 2.5, 12, 150];
 
