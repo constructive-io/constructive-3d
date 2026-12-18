@@ -615,7 +615,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const part = (more: Record<string, unknown>) => ({ primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], ...more });
-  const merged = { kind: 'merge', geometries: [part({}), part({ detail: 'fine' }), part({ detail: 'fine', surface: 'glass' }), part({ detail: 'fine', surface: 'paint' }), part({ detail: 'fine', surface: 'soft' })] };
+  const merged = { kind: 'merge', geometries: [part({}), part({ detail: 'fine' }), part({ detail: 'fine', surface: 'clear' }), part({ detail: 'fine', surface: 'paint' }), part({ detail: 'fine', surface: 'soft' })] };
   adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
   const meshes: InstanceType<typeof Mesh>[] = [];
   adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
@@ -770,4 +770,63 @@ test('under a computed sky the clouds are in what lights the scene and what it m
   expect(adapter.world.lit).toBe(clear);
   expect(adapter.scene.environment).toBe(clear);
   adapter.dispose();
+});
+
+test('the glass of a building is a window: a room behind it when it is fine, a pane that is lit after dark when it is not', () => {
+  const { BufferGeometry, Float32BufferAttribute, MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const { darkAt, hourAt, lightsAt, windowFrame, windowGlass, windowLights, windowRooms } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // Two sashes of one window, a hand's width of rail between them, and another window two metres along the wall;
+  // a fourth pane faces another way. Each pane is two triangles.
+  const pane = (x: number, y: number, w: number, h: number, turned = false): number[] => {
+    const at = (u: number, v: number) => (turned ? [3, v, u] : [u, v, 0]);
+    return [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y), at(x + w, y + h), at(x, y + h)].flat();
+  };
+  const positions = [...pane(0, 1, 1, 0.8), ...pane(0, 1.9, 1, 0.8), ...pane(3, 1, 1, 1.7), ...pane(0, 1, 1, 1.7, true)];
+  const normals = [...Array.from({ length: 18 }, () => [0, 0, 1]).flat(), ...Array.from({ length: 6 }, () => [1, 0, 0]).flat()];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  windowRooms(geometry);
+  const room = geometry.getAttribute('c3dRoom'), half = geometry.getAttribute('c3dPane');
+  const of = (i: number) => [room.getX(i), room.getY(i), room.getZ(i), half.getX(i), half.getY(i)].map(n => +n.toFixed(3));
+  // Both sashes say the one window: its middle, half its width, half its height.
+  expect(of(0)).toEqual([0.5, 1.85, 0, 0.5, 0.85]);
+  expect(of(6)).toEqual(of(0));
+  expect(of(12)).toEqual([3.5, 1.85, 0, 0.5, 0.85]);
+  expect(of(18)).toEqual([3, 1.85, 0.5, 0.5, 0.85]);
+
+  // Lights: all of an evening's until ten, few in the small hours, some before dawn; none of it while the sun is well up.
+  expect([18, 21.9, 23.25, 0, 3, 6, 12].map(hour => +lightsAt(hour).toFixed(2))).toEqual([1, 1, 0.65, 0.44, 0.1, 0.25, 0.4]);
+  expect([20, 6, 0, -6, -30].map(darkAt)).toEqual([0, 0, 0.5, 1, 1]);
+  // The hour is the scene's own: by its time zone, or by its longitude, and evening where no time is said.
+  const nine = Date.UTC(2026, 5, 19, 4, 0);
+  expect(hourAt({ epochMs: nine, timezone: 'America/Los_Angeles' })).toBe(21);
+  expect(hourAt({ epochMs: nine, origin: { lon: -120 } })).toBe(20);
+  expect(hourAt()).toBe(20);
+
+  // In a scene, glass is drawn with a material of its own at either level, and says how many of its windows are lit.
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('world datetime 2026-06-18T21:00:00-07:00\nworld origin 37.77 -122.42 10\nworld timezone America/Los_Angeles\nadd cube'), 0));
+  const glass = (more: Record<string, unknown>) => ({ primitive: 'mesh', positions: pane(0, 1, 1, 1.7), indices: [0, 1, 2, 3, 4, 5], normals: Array.from({ length: 6 }, () => [0, 0, 1]).flat(), colors: Array.from({ length: 18 }, () => 0.1), surface: 'glass', ...more });
+  const merged = { kind: 'merge', geometries: [glass({}), glass({ detail: 'fine' }), glass({ detail: 'fine', lights: 0.9 })] };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
+  const meshes: InstanceType<typeof Mesh>[] = [];
+  adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
+  expect(meshes.map(mesh => (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).userData.constructive3dDetail)).toEqual(['pane', 'window', 'window']);
+  expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(3);
+  for (const mesh of meshes) expect(mesh.geometry.getAttribute('c3dRoom')).toBeDefined();
+  const shader = () => ({ uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>' });
+  const programs = meshes.map(mesh => { const program = shader(); (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(program as never, undefined as never); return program; });
+  expect(programs.map(program => program.uniforms.c3dWindowLights.value)).toEqual([windowLights, windowLights, 0.9]);
+  // Only the fine one follows the line of sight into a room; both give light after dark.
+  expect(programs.map(program => program.fragmentShader.includes('float tz = deep / d.z'))).toEqual([false, true, true]);
+  for (const program of programs) expect(program.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow;');
+  // The scene keeps the hour: nine at night in June is past sunset and before ten.
+  expect(windowFrame.night.value.x).toBeGreaterThan(0.5);
+  expect(windowFrame.night.value.y).toBe(1);
+  // Glass is smooth and no metal, and the material is given back as it was.
+  const own = new MeshPhysicalMaterial({ roughness: 0.4, metalness: 0.35 }), off = windowGlass(own, { fine: true });
+  expect([own.roughness, own.metalness]).toEqual([0.05, 0]);
+  off();
+  expect([own.roughness, own.metalness, own.userData.constructive3dDetail]).toEqual([0.4, 0.35, undefined]);
 });

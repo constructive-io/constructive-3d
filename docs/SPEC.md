@@ -2639,8 +2639,22 @@ under it.
 Every asset node takes `realism` (`plain`, the default, or `fine`). At `fine`
 each geometry the node gives carries `detail: "fine"`, on every part of it:
 the parts of a merge, what is repeated, each level of detail. A part can also
-say what it is made of with `surface`: `glass` (an output named `glass` is
-marked so), `paint` (vehicles) or `soft` (people: left as they are). A
+say what it is made of with `surface`: `glass` (the windows of a building),
+`clear` (the glass of a vehicle), `paint` (vehicles) or `soft` (people: left
+as they are). An output named `glass` says so at either level of realism,
+and a node that has one and is not a vehicle takes `lights`, a number from
+0 to 1 (left out, or −1, the renderer's own, 0.62): how many of its windows
+are lit in the evening, carried on each mesh of its glass as `lights`.
+A renderer may draw `glass` as windows. Plain, a pane that is dark by day
+and after dark, where its window is lit, the colour of a lamp. Fine, with a
+room behind it: the line of sight followed through the glass to the wall,
+floor or ceiling of a box behind the window, lit by a lamp and by day by the
+sky through the window, with curtains or a blind behind the glass. Panes in
+one plane with less than 0.22 between them are one window and have one
+room. A window is lit when it is dark enough out for that window (rooms
+differ, from a sun 6 degrees up to one 6 degrees down) and the hour is not
+too late for it: all of an evening's lights until ten by the scene's clock,
+three in ten by half past midnight, one in ten from two to five. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through, glass that mirrors, paint under a clear coat. A part that is `paint` or `soft` and brings no normals may be
