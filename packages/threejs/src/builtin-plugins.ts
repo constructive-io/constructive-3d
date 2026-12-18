@@ -8,6 +8,7 @@ import {
 import { hazeOpticalDepth } from './haze.js';
 import { patchMaterialShader } from './material-shader.js';
 import type { RenderPassContext, Constructive3DRenderPlugin } from './plugins.js';
+import { waterFrame } from './water-surface.js';
 
 function check(name: string, value: number, min: number, max = Infinity): number {
   if (!Number.isFinite(value) || value < min || value > max) {
@@ -435,6 +436,118 @@ export function createDepthFogPlugin(options: DepthFogPluginOptions = {}): Const
     }],
     dispose() {
       material.dispose();
+      quad.dispose();
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Light shafts
+
+export interface LightShaftsPluginOptions {
+  /** How strong the shafts are. Default 1. */
+  readonly strength?: number;
+  /** How bright sky has to be, in scene light, before it counts as a source of shafts. Default 1.4. */
+  readonly threshold?: number;
+  /** Toward the sun, in the world, and its colour times its strength: asked for each frame. Default: the scene's own sun. */
+  readonly sun?: () => { readonly x: number; readonly y: number; readonly z: number };
+  readonly color?: () => { readonly x: number; readonly y: number; readonly z: number };
+}
+
+const shaftsFragment = /* glsl */ `
+uniform sampler2D tColor;
+uniform sampler2D tDepth;
+uniform bool reversedDepth;
+uniform vec3 sunColor;
+uniform vec3 sunAt;
+uniform float threshold;
+uniform float aspect;
+varying vec2 vUv;
+void main() {
+  const int N = 30;
+  vec2 stride = (sunAt.xy - vUv) / float(N) * 0.94;
+  // Each pixel starts a little way along its line, by a different amount, so the steps do not show as bands.
+  vec2 uv = vUv + stride * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float sum = 0.0, weight = 1.0;
+  for (int i = 0; i < N; i++) {
+    uv += stride;
+    if (uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0) {
+      // Only sky counts, and only as much of it as is brighter than a sunlit wall: the sun, its glare, lit cloud near it.
+      float depth = texture2D(tDepth, uv).r;
+      if (reversedDepth ? depth <= 0.0 : depth >= 1.0) sum += min(max(0.0, dot(texture2D(tColor, uv).rgb, vec3(0.3, 0.5, 0.2)) - threshold), 9.0) * weight;
+    }
+    weight *= 0.95;
+  }
+  // Shafts are strongest close to the sun on the screen and gone by the far side of it.
+  vec2 off = (sunAt.xy - vUv) * vec2(aspect, 1.0);
+  gl_FragColor = vec4(sunColor * (sum / float(N)) * exp(-dot(off, off) * 1.6) * sunAt.z, 1.0);
+}`;
+
+const shaftsAdd = /* glsl */ `
+uniform sampler2D tColor;
+uniform sampler2D tShafts;
+varying vec2 vUv;
+void main() {
+  vec4 base = texture2D(tColor, vUv);
+  gl_FragColor = vec4(base.rgb + texture2D(tShafts, vUv).rgb, base.a);
+}`;
+
+/**
+ * Shafts of light. When the sun is in front of the camera and something stands partly in its way (a tower, a
+ * tree, the edge of a cloud), the lit air beside the shadow shows as rays. For every pixel this walks across the
+ * screen toward the sun and adds up how much bright sky lies along the way; where a building blocks that line the
+ * pixel gets less, and the difference is the ray. It runs at a quarter of the picture's size: rays are soft.
+ */
+export function createLightShaftsPlugin(options: LightShaftsPluginOptions = {}): Constructive3DRenderPlugin {
+  const strength = check('Light shafts strength', options.strength ?? 1, 0), threshold = check('Light shafts threshold', options.threshold ?? 1.4, 0);
+  const sun = options.sun ?? (() => waterFrame.sun.value), color = options.color ?? (() => waterFrame.sunColor.value);
+  const quad = new Fullscreen();
+  const march = quad.material(shaftsFragment, {
+    tColor: { value: null }, tDepth: { value: null }, reversedDepth: { value: false }, sunColor: { value: new Vector3() }, sunAt: { value: new Vector3() },
+    threshold: { value: threshold }, aspect: { value: 1 },
+  });
+  const add = quad.material(shaftsAdd, { tColor: { value: null }, tShafts: { value: null } });
+  let rays: WebGLRenderTarget | undefined;
+  const toward = new Vector3(), at = new Vector3();
+  const release = () => { rays?.dispose(); rays = undefined; };
+  return {
+    name: 'constructive-3d-light-shafts',
+    needsDepth: true,
+    passes: [{
+      name: 'constructive-3d-light-shafts',
+      stage: 'hdr',
+      writesHdr: true,
+      render({ renderer, camera, hdrIn, hdrOut, depth, reversedDepth, width, height }) {
+        // Where the sun is on the screen. Behind the camera, or once it is well down, there are no shafts to draw.
+        const { x, y, z } = sun(), light = color(), bright = Math.max(light.x, light.y, light.z);
+        toward.set(x, y, z).normalize();
+        const facing = camera.getWorldDirection(at).dot(toward);
+        const show = Math.max(0, Math.min(1, (facing - 0.05) * 4)) * Math.max(0, Math.min(1, (toward.y + 0.06) * 12)) * Math.min(1, bright / 0.5) * strength;
+        add.uniforms.tColor.value = hdrIn.texture;
+        if (show > 0.01) {
+          const w = Math.max(2, Math.ceil(width / 4)), h = Math.max(2, Math.ceil(height / 4));
+          if (!rays || rays.width !== w || rays.height !== h || rays.texture.type !== hdrIn.texture.type) {
+            release();
+            rays = new WebGLRenderTarget(w, h, { type: hdrIn.texture.type, depthBuffer: false });
+          }
+          at.setFromMatrixPosition(camera.matrixWorld).addScaledVector(toward, 1000).project(camera);
+          march.uniforms.tColor.value = hdrIn.texture;
+          march.uniforms.tDepth.value = depth;
+          march.uniforms.reversedDepth.value = reversedDepth;
+          march.uniforms.sunAt.value.set(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, show * 0.16);
+          march.uniforms.sunColor.value.set(light.x, light.y, light.z).divideScalar(Math.max(bright, 1e-4));
+          march.uniforms.aspect.value = width / Math.max(1, height);
+          quad.render(renderer, march, rays);
+        }
+        add.uniforms.tShafts.value = show > 0.01 && rays ? rays.texture : null;
+        quad.render(renderer, add, hdrOut);
+      },
+    }],
+    resize: release,
+    dispose() {
+      release();
+      march.dispose();
+      add.dispose();
       quad.dispose();
     },
   };
