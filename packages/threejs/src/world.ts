@@ -60,7 +60,7 @@ void main() {
   if (transformSky) {
     #include <tonemapping_fragment>
   }
-  if (transformSky || useGround) {
+  if (transformSky || useGround || computed) {
     #include <colorspace_fragment>
   }
 }`;
@@ -156,6 +156,10 @@ export class Constructive3DWorld {
   readonly ambient = new HemisphereLight();
   /** What cloud is lit by at this time of day: white by day, warm as the sun sets, dim and blue by night. */
   readonly cloudLight = new Color(1, 1, 1);
+  /** Under a computed sky: the sun as it lights a cloud up where the cloud is, and the light of the sky on it. */
+  readonly cloudSun = new Color();
+  readonly skyAbove = new Color();
+  readonly sunDirection = new Vector3(0, 1, 0);
   /** The computed sky, while the scene has one (`world environment nishita`). */
   atmosphere?: WorldAtmosphere;
   private atmosphereKey?: string;
@@ -231,6 +235,9 @@ export class Constructive3DWorld {
       // Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on it.
       const red = sunAt(direction.y, 2.7, computed.air), peak = Math.max(...red), { zenith, horizon } = computed;
       const high = [red[0] * 0.35 + peak * 0.65, red[1] * 0.35 + peak * 0.65 * 0.7, red[2] * 0.35 + peak * 0.65 * 0.48];
+      this.cloudSun.setRGB(high[0], high[1], high[2]);
+      this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
+      this.sunDirection.copy(direction);
       this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,
         high[2] * 0.33 + (zenith[2] * 0.85 + horizon[2] * 0.42) * 1.6);
       this.sun.target.position.set(0, 0, 0);

@@ -1028,7 +1028,7 @@ behind everything else, lit by the time of day, and casts no shadow.
 | `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's `time` input. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
-| `reach` | 14 | How far the layer goes, in heights: at 14 it comes down to 4 degrees above the horizon. |
+| `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
 | `resolution` | 256 | The size of its image. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
 

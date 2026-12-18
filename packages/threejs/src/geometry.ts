@@ -3,7 +3,7 @@ import {
   LinearMipmapLinearFilter, LineSegments, LOD, type Material, Matrix4, Mesh,
   type MeshPhongMaterial, type MeshPhysicalMaterial, Object3D,
   PlaneGeometry, Points, PointsMaterial, ShaderMaterial,
-  Float32BufferAttribute, RingGeometry, ShapeUtils, SphereGeometry, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4,
+  Float32BufferAttribute, RingGeometry, ShapeUtils, SphereGeometry, RepeatWrapping, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4,
 } from 'three';
 
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
@@ -163,10 +163,58 @@ uniform vec3 light;
 uniform float opacity;
 uniform vec4 horizon;
 uniform bool transformSky;
+uniform bool computed;
+uniform sampler2D skyPicture;
+uniform vec3 sunDirection;
+uniform vec3 cloudSun;
+uniform vec3 above;
+uniform vec2 toSun;
+uniform float billowScale;
 varying vec2 vUv;
 varying vec3 vDirection;
+/** How strongly a droplet throws light forward, round the sun: 1 if it scattered evenly. */
+float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cloudNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+/** Billows: noise at four sizes, each half the last. */
+float billows(vec2 p) { return cloudNoise(p) * 0.5 + cloudNoise(p * 2.03 + 7.1) * 0.25 + cloudNoise(p * 4.1 + 3.7) * 0.15 + cloudNoise(p * 8.3 + 1.3) * 0.1; }
+float forward(float mu, float g) { float k = 1.0 + g * g - 2.0 * g * mu; return (1.0 - g * g) / (k * sqrt(k)); }
 void main() {
   vec4 cloud = texture2D(map, vUv);
+  if (computed) {
+    // Under a sky that is worked out, cloud is lit and not painted. Its image says how much of it there is; from
+    // that comes how thick it is, how much its thick parts shade its thin ones, the silver of an edge with the sun
+    // behind it, the light of the sky on it, and the haze it is seen through.
+    vec3 dir = normalize(vDirection);
+    float mu = dot(dir, sunDirection), low = clamp(1.0 - sunDirection.y * 3.2, 0.0, 1.0);
+    // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
+    float far = length(vDirection), fine = exp(-far / 30000.0);
+    vec2 at = vUv * billowScale;
+    float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine, 0.0, 1.0);
+    amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine);
+    float tau = amount * 5.0 * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine));
+    float shade = texture2D(map, vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + texture2D(map, vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
+    shade = clamp(shade + (billows(at + toSun * billowScale * 0.4) - lumps) * 1.6 * fine, 0.0, 1.0);
+    // Light that has soaked down through the cloud, against light that strikes it from the side.
+    float through = 1.0 / (1.0 + tau * 0.55), lit = mix(through * (1.0 - 0.45 * shade), exp(-shade * 2.3), low);
+    // The image's own colours are its kind's: white cumulus, the slate of a storm.
+    vec3 own = pow(cloud.rgb, vec3(2.2));
+    float edge = min(forward(mu, 0.72), 6.5);
+    vec3 color = (cloudSun * (0.72 + 0.08 * edge) * (0.22 + 0.78 * lit) + above * mix(0.7, 1.2, through)) * mix(vec3(1.0), own, 0.85);
+    // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon.
+    vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
+    float clear = exp(-far / 60000.0);
+    float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
+    float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
+    gl_FragColor = vec4(mix(haze, color, clear), min(1.0, solid + veil) * opacity);
+    if (transformSky) {
+      #include <tonemapping_fragment>
+    }
+    #include <colorspace_fragment>
+    return;
+  }
   // It thins away toward the horizon, as cloud seen through more and more air does.
   float fade = smoothstep(0.015, 0.16, abs(normalize(vDirection).y));
   // To nothing, or to what the mesh says it is at the horizon: one colour, as solid as its fourth number.
@@ -186,7 +234,12 @@ const skyHorizon = (value: Record<string, unknown>): [number, number, number, nu
     ? horizon as [number, number, number, number] : [0, 0, 0, 0];
 };
 /** What the sky is lit by, which the scene keeps up to date for whatever is drawn in it. */
-export interface SkyLight { readonly light: Color; transform: boolean }
+export interface SkyLight {
+  readonly light: Color;
+  transform: boolean;
+  /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
+  readonly computed?: { readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color };
+}
 
 /**
  * A mesh marked `sky` is drawn in the sky: where it is from the camera but behind everything else, by its image
@@ -207,7 +260,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     map.needsUpdate = true;
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
-      uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false } },
+      uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, toSun: { value: new Vector2() }, billowScale: { value: 1 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -217,6 +271,15 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const opacity = typeof value.opacity === 'number' ? value.opacity : 1, horizon = skyHorizon(value);
   mesh.frustumCulled = false;
   mesh.renderOrder = -1e9;
+  // How far the image moves for a step across the sheet: what turns a direction toward the sun into one on the image.
+  const position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
+  let perX = 0, perZ = 0;
+  for (let i = 1; uv && i < position.count && !(perX && perZ); i++) {
+    const dx = position.getX(i) - position.getX(0), dz = position.getZ(i) - position.getZ(0);
+    if (!perX && Math.abs(dx) > 1e-6 && Math.abs(dz) < 1e-6) perX = (uv.getX(i) - uv.getX(0)) / dx;
+    if (!perZ && Math.abs(dz) > 1e-6 && Math.abs(dx) < 1e-6) perZ = (uv.getY(i) - uv.getY(0)) / dz;
+  }
+  const height = Math.abs(position.count ? position.getY(0) : 0);
   mesh.onBeforeRender = (_renderer, scene) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
@@ -224,6 +287,19 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.transformSky.value = sky?.transform === true;
     if (sky) uniforms.light.value.copy(sky.light);
     else uniforms.light.value.setRGB(1, 1, 1);
+    const computed = sky?.computed;
+    uniforms.computed.value = Boolean(computed);
+    uniforms.skyPicture.value = computed?.picture ?? null;
+    if (computed) {
+      uniforms.sunDirection.value.copy(computed.sunDirection);
+      uniforms.cloudSun.value.copy(computed.cloudSun);
+      uniforms.above.value.copy(computed.above);
+      // A step toward the sun across the sheet, a fifth of the layer's height long.
+      const flat = Math.hypot(computed.sunDirection.x, computed.sunDirection.z) || 1, step = height * 0.2;
+      // Billows a fifth of the layer's height across.
+      uniforms.billowScale.value = 1 / Math.max(1e-9, Math.abs(perX || perZ) * height * 0.2);
+      uniforms.toSun.value.set(computed.sunDirection.x / flat * step * perX, computed.sunDirection.z / flat * step * perZ);
+    }
   };
   return mesh;
 }
