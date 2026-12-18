@@ -13,8 +13,14 @@ import { type ContextValue, type ExtensionNodeType, fail } from '@constructive-3
  * gradient noise (Perlin, 1985; with the fifth-order fade of his 2002 revision, whose slope is continuous, which a
  * height that will be lit needs), in two octaves, and each is turned to a different angle so that no two share
  * the lattice's directions.
+ *
+ * And ground does not end where a scene does. Past what is built there is more country, and it is by the country
+ * far off, standing a little above the horizon and paler for the air between, that a place is seen to be somewhere.
+ * `hills` is how high that country stands: none within `beyond` of the middle, so what is built stands on the same
+ * ground with or without them, rising over the next two `beyond`s to hills whose crests are `ridge` apart. A
+ * relief with hills, made wide and coarse, lies round a fine one of the same seed and is the same ground under it.
  */
-export const reliefDefaults = { width: 40, depth: 40, seed: 0, cell: 0.5, rise: 0.5, roll: 0.08, rough: 0.02, long: 45, middle: 6, short: 0.9 } as const;
+export const reliefDefaults = { width: 40, depth: 40, seed: 0, cell: 0.5, rise: 0.5, roll: 0.08, rough: 0.02, long: 45, middle: 6, short: 0.9, hills: 0, beyond: 150, ridge: 600 } as const;
 
 /** A grid of heights, as `heightfield` and `drape` read one. */
 export interface ReliefGrid { readonly extent: readonly [number, number, number, number]; readonly columns: number; readonly rows: number; readonly heights: readonly number[] }
@@ -50,15 +56,22 @@ function waves(seed: number, length: number, angle: number): (x: number, z: numb
  * are how far the long, the middle and the short waves go above and below the level, in metres.
  */
 export function reliefGrid(options: Partial<Record<keyof typeof reliefDefaults, number>> = {}): ReliefGrid {
-  const { width, depth, seed, cell, rise, roll, rough, long, middle, short } = { ...reliefDefaults, ...options };
+  const { width, depth, seed, cell, rise, roll, rough, long, middle, short, hills, beyond, ridge } = { ...reliefDefaults, ...options };
   const columns = Math.max(2, Math.round(width / cell) + 1), rows = Math.max(2, Math.round(depth / cell) + 1);
   const lie = waves(seed + 1, long, 0.5), swell = waves(seed + 2, middle, 1.9), foot = waves(seed + 3, short, 3.6);
+  // The country far off: higher land all round, in ridges and gaps, and none of it near.
+  const range = waves(seed + 4, ridge, 2.7), spur = waves(seed + 5, ridge * 0.31, 0.9);
+  const far = (x: number, z: number): number => {
+    if (!(hills > 0)) return 0;
+    const t = Math.min(1, Math.max(0, (Math.hypot(x, z) - beyond) / (2 * beyond)));
+    return t > 0 ? hills * t * t * (3 - 2 * t) * Math.max(0, 0.4 + 0.6 * range(x, z) + 0.18 * spur(x, z)) : 0;
+  };
   const heights = new Array<number>(columns * rows);
   for (let row = 0; row < rows; row++) {
     const z = -depth / 2 + depth * row / (rows - 1);
     for (let col = 0; col < columns; col++) {
       const x = -width / 2 + width * col / (columns - 1);
-      heights[row * columns + col] = Math.round((lie(x, z) * rise + swell(x, z) * roll + foot(x, z) * rough) * 1e4) / 1e4;
+      heights[row * columns + col] = Math.round((lie(x, z) * rise + swell(x, z) * roll + foot(x, z) * rough + far(x, z)) * 1e4) / 1e4;
     }
   }
   return Object.freeze({ extent: Object.freeze([-width / 2, -depth / 2, width / 2, depth / 2] as const), columns, rows, heights: Object.freeze(heights) });
@@ -80,21 +93,67 @@ export function reliefAt(grid: ReliefGrid, x: number, z: number): number {
   return (heights[at] * (1 - f) + heights[at + 1] * f) * (1 - g) + (heights[at + columns] * (1 - f) + heights[at + columns + 1] * f) * g;
 }
 
-/** The node: `relief`, a grid of heights for a `ground` to lie on and for `drape` to stand things on. */
+/**
+ * Places for things to stand, scattered over ground.
+ *
+ * Trees in open country are neither in rows nor evenly spread: they stand in groups with open ground between, and
+ * no two closer than their crowns allow. `scatter` gives `count` such places in a rectangle `width` by `depth` about
+ * the origin, none within `clear` of the middle (where the scene itself is), none nearer another than `apart`, and
+ * gathered by `gather`: at 0 they fall anywhere, at 1 only where a slow noise, `group` across, is high. Given a
+ * relief, each stands at the ground's height there. The same numbers give the same places.
+ */
+export const scatterDefaults = { count: 40, width: 40, depth: 40, seed: 0, clear: 0, apart: 0, gather: 0.5, group: 60 } as const;
+
+export function scatterPoints(options: Partial<Record<keyof typeof scatterDefaults, number>> = {}, relief?: ReliefGrid): number[][] {
+  const { count, width, depth, seed, clear, apart, gather, group } = { ...scatterDefaults, ...options };
+  let state = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
+  const random = (): number => { state = (Math.imul(state ^ (state >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; const t = Math.imul(state ^ (state >>> 13), 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+  const field = gradientNoise(seed + 7), points: number[][] = [];
+  for (let tries = 0; points.length < count && tries < count * 60; tries++) {
+    const x = (random() - 0.5) * width, z = (random() - 0.5) * depth, luck = random();
+    if (Math.hypot(x, z) < clear) continue;
+    // Where the noise is high there is a group, and between groups the ground is open.
+    // (The noise is as often under nought as over it: a group is where it is well over.)
+    const here = Math.min(1, Math.max(0, field(x * 2 / group, z * 2 / group) / 0.22));
+    if (luck > 1 - gather + gather * here * here * (3 - 2 * here)) continue;
+    if (apart > 0 && points.some(point => Math.hypot(point[0] - x, point[2] - z) < apart)) continue;
+    points.push([Math.round(x * 1e3) / 1e3, relief ? Math.round(reliefAt(relief, x, z) * 1e3) / 1e3 : 0, Math.round(z * 1e3) / 1e3]);
+  }
+  return points;
+}
+
+/** The nodes: `relief`, a grid of heights for a `ground` to lie on and for `drape` to stand things on, and `scatter`. */
 export function reliefNodeTypes(): ExtensionNodeType[] {
   const names = Object.keys(reliefDefaults) as (keyof typeof reliefDefaults)[];
+  const scattered = Object.keys(scatterDefaults) as (keyof typeof scatterDefaults)[];
   return [{
+    type: 'c3d::scatter', inputs: [{ name: 'relief', type: 'object' as const }], outputs: [{ name: 'points', type: 'object' as const }],
+    props: scattered.map(name => ({ name, type: 'number' as const, default: scatterDefaults[name] })),
+    evaluate: ({ path, props, inputs }) => {
+      const invalid = (message: string): never => fail('invalid-scatter', `${path}: ${message}`);
+      const read = { ...scatterDefaults, ...props } as Record<string, unknown>;
+      for (const name of scattered) if (typeof read[name] !== 'number' || !Number.isFinite(read[name])) return invalid(`${name} must be a number`);
+      const { count, width, depth, clear, apart, gather, group } = read as Record<string, number>;
+      if (!Number.isInteger(count) || count < 0 || count > 2000) return invalid('count must be a whole number from 0 to 2000');
+      if (!(width > 0 && depth > 0 && group > 0)) return invalid('width, depth and group must be numbers above 0');
+      if (!(clear >= 0 && apart >= 0)) return invalid('clear and apart cannot be negative');
+      if (!(gather >= 0 && gather <= 1)) return invalid('gather is from 0 to 1');
+      if (inputs.relief !== undefined && !isReliefGrid(inputs.relief)) return invalid('relief must be a grid of heights, as `relief` gives');
+      return { points: Object.freeze(scatterPoints(read as Record<keyof typeof scatterDefaults, number>, inputs.relief as unknown as ReliefGrid | undefined).map(point => Object.freeze(point))) as unknown as ContextValue };
+    },
+  }, {
     type: 'c3d::relief', inputs: [], outputs: [{ name: 'grid', type: 'object' as const }],
     props: names.map(name => ({ name, type: 'number' as const, default: reliefDefaults[name] })),
     evaluate: ({ path, props }) => {
       const invalid = (message: string): never => fail('invalid-relief', `${path}: ${message}`);
       const read = { ...reliefDefaults, ...props } as Record<string, unknown>;
       for (const name of names) if (typeof read[name] !== 'number' || !Number.isFinite(read[name])) return invalid(`${name} must be a number`);
-      const { width, depth, cell, rise, roll, rough, long, middle, short } = read as Record<string, number>;
+      const { width, depth, cell, rise, roll, rough, long, middle, short, hills, beyond, ridge } = read as Record<string, number>;
       if (!(width > 0 && depth > 0)) return invalid('width and depth must be numbers above 0');
       if (!(cell >= 0.05) || width / cell * (depth / cell) > 1_000_000) return invalid('cell must be 0.05 or more, and no finer than a million cells over the ground');
       if (!(rise >= 0 && roll >= 0 && rough >= 0)) return invalid('rise, roll and rough cannot be negative');
       if (!(long > 0 && middle > 0 && short > 0)) return invalid('long, middle and short must be numbers above 0');
+      if (!(hills >= 0 && beyond > 0 && ridge > 0)) return invalid('hills cannot be negative, and beyond and ridge must be numbers above 0');
       return { grid: reliefGrid(read as Record<keyof typeof reliefDefaults, number>) as unknown as ContextValue };
     },
   }];

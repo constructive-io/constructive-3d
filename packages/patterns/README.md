@@ -112,7 +112,8 @@ Ground need not be a plane, and what lies on it need not be painted on it. `reli
 of the land, the swell of a lawn, the unevenness underfoot) for a ground to lie on: a path is then level across and
 trodden a little below its verges. A ground hands on what it worked out as `land`, and `strew` reads that to lay
 `stones`, `leaves` or `twigs` where they belong, each a shape and not a picture of one. `sward`, of
-`@constructive-3d/plants`, reads the same land to plant the grass itself.
+`@constructive-3d/plants`, reads the same land to plant the grass itself. A relief with `hills` rises to high
+country far off, and `scatter` gives places on it, in groups, for trees to stand.
 
 ```
 add /geo/hills relief

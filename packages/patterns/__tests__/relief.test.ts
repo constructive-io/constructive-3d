@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { gradientNoise, isLand, type Land, landAt, patterns, reliefAt, type ReliefGrid, reliefGrid, strewKinds } from '../dist/index.js';
+import { gradientNoise, isLand, type Land, landAt, patterns, reliefAt, type ReliefGrid, reliefGrid, scatterPoints, strewKinds } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -55,6 +55,74 @@ test('a relief is ground of three sizes of wave, each as high as it is told to b
   expect(reliefAt(grid, -30, -40)).toBe(grid.heights[0]);
   expect(reliefAt(grid, -29.75, -40)).toBeCloseTo((grid.heights[0] + grid.heights[1]) / 2, 9);
   expect(reliefAt(grid, -500, -500)).toBe(grid.heights[0]);
+});
+
+test('a relief can rise to hills a long way off, and is the same ground near by with them or without', () => {
+  const country = { seed: 3, hills: 55, beyond: 170, ridge: 520 };
+  // Near by there are no hills: what is built stands on the ground it stood on.
+  const near = reliefGrid({ width: 60, depth: 60, ...country });
+  expect(near.heights).toEqual(reliefGrid({ width: 60, depth: 60, seed: 3 }).heights);
+  // Wide and coarse, it is the same ground under the fine one, and rises beyond it: nothing of the hills within
+  // `beyond`, land tens of metres high far out, as high as `hills` at its highest, and gaps between the hills.
+  const wide = reliefGrid({ width: 2400, depth: 2400, cell: 8, ...country });
+  expect(reliefAt(wide, 16, -24)).toBeCloseTo(reliefAt(near, 16, -24), 9);
+  let within = 0, most = 0, low = 0;
+  const far: number[] = [];
+  for (let row = 0; row < wide.rows; row++) for (let column = 0; column < wide.columns; column++) {
+    const height = wide.heights[row * wide.columns + column], out = Math.hypot(-1200 + 8 * column, -1200 + 8 * row);
+    most = Math.max(most, height);
+    if (out < 170) within = Math.max(within, Math.abs(height));
+    if (out > 600) { far.push(height); if (height < 1) low++; }
+  }
+  expect(within).toBeLessThan(0.75);
+  expect(most).toBeGreaterThan(40);
+  expect(most).toBeLessThan(55 * 1.25);
+  far.sort((a, b) => a - b);
+  expect(far[far.length >> 1]).toBeGreaterThan(10);
+  expect(low).toBeGreaterThan(0);
+  // No cliff in it: the steepest step is a hillside, and nothing is steeper than one in one.
+  let steepest = 0;
+  for (let row = 0; row < wide.rows; row++) for (let column = 1; column < wide.columns; column++) steepest = Math.max(steepest, Math.abs(wide.heights[row * wide.columns + column] - wide.heights[row * wide.columns + column - 1]) / 8);
+  expect(steepest).toBeLessThan(1);
+  const codes = (text: string) => { const compiled = compileScene({ path: 'r.c3d', text }, { contexts: patterns() }); const result = 'diagnostics' in compiled ? compiled : evaluateFrame(compiled.value, 0); return 'diagnostics' in result ? result.diagnostics!.map(one => one.code) : []; };
+  expect(codes('add /geo/r relief\nset hills -1')).toEqual(['invalid-relief']);
+  expect(codes('add /geo/r relief\nset hills 20\nset ridge 0')).toEqual(['invalid-relief']);
+  expect(codes('add /geo/r relief\nset hills 20')).toEqual([]);
+});
+
+test('scatter gives places for things to stand: gathered in groups, none too near another, on the ground', () => {
+  const asked = { count: 200, width: 600, depth: 600, seed: 2, group: 120, apart: 4, clear: 50 };
+  const nearest = (points: number[][]) => points.map(point => Math.min(...points.filter(other => other !== point).map(other => Math.hypot(point[0] - other[0], point[2] - other[2]))));
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const spread = scatterPoints({ ...asked, gather: 0 }), grouped = scatterPoints({ ...asked, gather: 1 });
+  for (const points of [spread, grouped]) {
+    expect(points).toHaveLength(200);
+    expect(points.every(point => Math.abs(point[0]) <= 300 && Math.abs(point[2]) <= 300 && point[1] === 0)).toBe(true);
+    // None in the middle, where the scene itself is, and no two closer than they are let.
+    expect(Math.min(...points.map(point => Math.hypot(point[0], point[2])))).toBeGreaterThanOrEqual(50);
+    expect(Math.min(...nearest(points))).toBeGreaterThanOrEqual(4);
+  }
+  // Gathered, each has a neighbour nearer than it would have by chance.
+  expect(mean(nearest(grouped))).toBeLessThan(mean(nearest(spread)) * 0.9);
+  // The same numbers give the same places, and another seed others.
+  expect(scatterPoints({ ...asked, gather: 1 })).toEqual(grouped);
+  expect(scatterPoints({ ...asked, gather: 1, seed: 3 })).not.toEqual(grouped);
+  // Places too close to all fit are as many as do: it gives up, and does not hang.
+  expect(scatterPoints({ count: 500, width: 20, depth: 20, apart: 5 }).length).toBeLessThan(40);
+  // Given a relief, each stands at the ground's height there. As a node, its points are what a stand takes.
+  const hills = reliefGrid({ width: 600, depth: 600, cell: 4, rise: 6 });
+  const stood = scatterPoints({ ...asked, gather: 1 }, hills);
+  expect(stood.map(point => [point[0], point[2]])).toEqual(grouped.map(point => [point[0], point[2]]));
+  expect(stood.every(point => Math.abs(point[1] - reliefAt(hills, point[0], point[2])) < 1e-3)).toBe(true);
+  expect(Math.max(...stood.map(point => Math.abs(point[1])))).toBeGreaterThan(1);
+  const run = (text: string) => { const compiled = compileScene({ path: 's.c3d', text }, { contexts: patterns() }); return 'diagnostics' in compiled ? compiled : evaluateFrame(compiled.value, 0); };
+  const made = run('add /geo/r relief\nset width 600\nset depth 600\nset cell 4\nset rise 6\nadd /geo/s scatter\nset count 200\nset width 600\nset depth 600\nset seed 2\nset group 120\nset apart 4\nset clear 50\nset gather 1\nconnect /geo/r/grid /geo/s/relief');
+  if ('diagnostics' in made) throw new Error(JSON.stringify(made.diagnostics));
+  expect(made.value.contexts.geo.find(entry => entry.path === '/geo/s')!.outputs.points).toEqual(stood);
+  for (const refused of ['set count 2001', 'set count 1.5', 'set gather 2', 'set apart -1', 'set width 0']) {
+    const failed = run('add /geo/s scatter\n' + refused);
+    expect('diagnostics' in failed ? failed.diagnostics!.map(one => one.code) : []).toEqual(['invalid-scatter']);
+  }
 });
 
 const scene = [

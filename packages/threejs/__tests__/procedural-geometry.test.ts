@@ -395,6 +395,18 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
   apply({ ...mesh, image: image(9, 9, 9), normalImage: { width: 3, height: 3, pixels: [0, 0, 0, 0] } });
   expect(material().normalMap).toBeNull();
   expect(material().roughnessMap).not.toBeNull();
+  // An image with see-through places is cut out, and keeps its cover when it is drawn small: read coarsely, a pixel
+  // is tested against a number of its own and not against a half, so a spray that is mostly gaps does not vanish
+  // and leave a far tree bare. An image with no such places is drawn as it was.
+  const written = () => {
+    const program = { uniforms: {}, vertexShader: '', fragmentShader: '#include <alphatest_fragment>' };
+    (material() as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(program, undefined);
+    return program.fragmentShader;
+  };
+  expect(written()).toBe('#include <alphatest_fragment>');
+  apply({ ...mesh, normalImage: undefined, roughnessImage: undefined, image: { width: 2, height: 2, pixels: [20, 90, 20, 255, 20, 90, 20, 0, 20, 90, 20, 255, 20, 90, 20, 255] } });
+  expect(written()).toMatch(/textureSize\(map, 0\)[\s\S]*if \(diffuseColor\.a < mix\(alphaTest, [^;]*smoothstep\(1\.0, 3\.0, c3dCutLevel\)\)\) discard;[\s\S]*#else\s+#include <alphatest_fragment>/);
+  expect((material() as unknown as { alphaTest: number }).alphaTest).toBe(0.5);
   adapter.dispose();
 });
 

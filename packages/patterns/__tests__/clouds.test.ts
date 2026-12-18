@@ -56,6 +56,39 @@ test('more coverage is more cloud, for every kind', () => {
   expect(partly(0.4)).toBeGreaterThan(partly(0.03));
 });
 
+test('a field of cumulus is heaps of many sizes, gathered in one place and few in another', () => {
+  const n = 128, image = bakePattern(cloudKinds.cumulus, { resolution: n }).image;
+  const solid = (i: number, j: number) => image.pixels[(((j + n) % n) * n + (i + n) % n) * 4 + 3] > 128;
+  // Each cloud, as the pixels of it that touch, the image taken to repeat.
+  const seen = new Uint8Array(n * n), sizes: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    if (seen[j * n + i] || !solid(i, j)) continue;
+    let size = 0;
+    const waiting = [[i, j]];
+    seen[j * n + i] = 1;
+    while (waiting.length) {
+      const [a, b] = waiting.pop()!;
+      size++;
+      for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = (a + da + n) % n, y = (b + db + n) % n;
+        if (!seen[y * n + x] && solid(x, y)) { seen[y * n + x] = 1; waiting.push([x, y]); }
+      }
+    }
+    sizes.push(size);
+  }
+  sizes.sort((a, b) => a - b);
+  // Many clouds, most of them small, and a few each many times the size of the one in the middle of the list.
+  expect(sizes.length).toBeGreaterThan(20);
+  const middle = sizes[sizes.length >> 1];
+  expect(sizes.at(-1)!).toBeGreaterThan(middle * 12);
+  expect(sizes.filter(size => size > middle * 4).length).toBeGreaterThanOrEqual(3);
+  expect(sizes.filter(size => size < middle / 3).length).toBeGreaterThanOrEqual(5);
+  // And not evenly spread: of the image's sixteen squares, the fullest holds several times what the emptiest does.
+  const squares = new Array<number>(16).fill(0);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (solid(i, j)) squares[Math.floor(j / 32) * 4 + Math.floor(i / 32)]++;
+  expect(Math.max(...squares)).toBeGreaterThan((Math.min(...squares) + 20) * 3);
+});
+
 test('c3d::clouds gives a level sheet at the height of its kind, marked for the sky', () => {
   const sheet = made({});
   expect(sheet.sky).toBe(true);

@@ -1800,7 +1800,8 @@ higher grain of each showing first, so that no edge is a line.
 | Node | What it is | Settings |
 | --- | --- | --- |
 | `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. Input `relief` is a grid of heights for it to lie on. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (granite): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none; `cell` (0.5): how fine its mesh is on a relief; `sink` (0.04): how far a path is trodden below its verges. |
-| `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest. |
+| `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest; `hills` (0): how high the country far off stands, none of it within `beyond` (150) of the middle, its crests `ridge` (600) apart. |
+| `scatter` | Places for things to stand, in groups. Input `relief` stands them on its heights. Output `points`. | `count` (40), `width`, `depth`, `seed`; `clear` (0): none this near the middle; `apart` (0): no two nearer than this; `gather` (0.5): from anywhere at 0 to only in groups at 1; `group` (60): how far across a group is. |
 | `strew` | Small things lying where the land says they belong. Input `land`. | `kind`: `stones`, `leaves`, `twigs`; `density`, `size` (the kind's), `seed`, `far` (24): drawn no further off; `around`, `reach`: only so far about a place; `most` (60000); `colors`: a list, in place of the kind's. |
 | `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (granite), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
 | `groundMark` | Any effect at a place, or along a line of places. | `field`: one of `shade`, `litter`, `roots`, `wear`, `surface`, `spill`; `points`, `radius` (1), `strength` (1), `soft` (0.6): how much of the radius it fades over. |
@@ -1845,6 +1846,38 @@ What stands on the ground is stood on the same heights with `drape`, which takes
 
 The ground's `grid` output is its heights as it ended with them (a path sunk into them), for anything stood on
 it afterwards.
+
+Ground does not end where a scene does, and it is by the country far off, standing a little above the horizon
+and paler for the air between, that a place is seen to be somewhere. A relief with `hills` is level country
+near by and rises to hills beyond; it is the same ground at any size and fineness, so the country is a second,
+coarse ground round the first, set a little lower. `scatter` gives places on it in groups, for a `stand` (of
+`@constructive-3d/plants`) to put a tree at each. Haze does the rest:
+
+    world haze density 0.0009
+    world haze height 260
+    world haze color 0.72 0.8 0.92
+
+    add /geo/country relief
+    set width 2400
+    set depth 2400
+    set cell 8
+    set hills 55
+    add /geo/far ground
+    set width 2400
+    set depth 2400
+    set cell 8
+    connect /geo/country/grid /geo/far/relief
+    add /geo/afield scatter
+    set count 700
+    set width 1700
+    set depth 1700
+    set clear 110
+    set apart 7
+    set gather 0.9
+    set group 240
+    connect /geo/country/grid /geo/afield/relief
+
+The `points` of `/geo/afield` are then the `points` of a `stand`.
 
 ### What lies and grows on it
 
@@ -1948,7 +1981,7 @@ all through under a storm. A layer far off, or thinner than a pixel, costs no mo
 
 ![cumulus](../gallery/catalog/patterns/clouds-cumulus.jpg)
 
-Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them.
+Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them. They come in every size, a few broad ones where several have run together and many small ones round them, and gather over one stretch of country and leave the next clear.
 
 It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of it is 6000 across. Colours: `lit` #ffffff, `base` #9aa2b0.
 
@@ -1975,8 +2008,12 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
   },
   "let": {
     "big": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)",
-    "puff": "1 - worley(@u * 6, @v * 6, 3, 6)",
-    "d": "@big * 0.78 + @puff * 0.22 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
+    "mass": "fbm(@u * 1, @v * 1, 3, 0.5, 11, 1)",
+    "few": "1 - worley(@u * 3, @v * 3, 7, 3)",
+    "many": "1 - worley(@u * 10, @v * 10, 3, 10)",
+    "sort": "smoothstep(-0.12, 0.12, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))",
+    "puff": "@few + (@many - @few) * @sort",
+    "d": "@big * 0.7 + @puff * 0.3 + @mass * 0.16 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
     "edge": "0.86 - @coverage * 0.6",
     "thick": "smoothstep(@edge + 0.02, @edge + 0.2, @d)"
   },

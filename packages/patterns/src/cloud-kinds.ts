@@ -8,13 +8,19 @@ import type { PatternKinds } from './pattern.js';
  */
 export const cloudKinds: PatternKinds = {
   cumulus: {
-    about: 'Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them.',
+    about: 'Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them. They come in every size, a few broad ones where several have run together and many small ones round them, and gather over one stretch of country and leave the next clear.',
     size: 6000,
     params: { coverage: { default: 0.4, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#9aa2b0' },
     let: {
-      big: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)', puff: '1 - worley(@u * 6, @v * 6, 3, 6)',
-      d: '@big * 0.78 + @puff * 0.22 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)', edge: '0.86 - @coverage * 0.6',
+      // A field of heaps is not one size of heap set out evenly. Thermals rise where the ground is warmest, so heaps
+      // gather over one stretch and leave the next clear (\`mass\`, a few kilometres across); and where they gather
+      // some have run together into one broad cloud while round them stand many small ones (\`few\`, \`many\`, and
+      // \`sort\`, which says which a place has).
+      big: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)', mass: 'fbm(@u * 1, @v * 1, 3, 0.5, 11, 1)',
+      few: '1 - worley(@u * 3, @v * 3, 7, 3)', many: '1 - worley(@u * 10, @v * 10, 3, 10)',
+      sort: 'smoothstep(-0.12, 0.12, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))', puff: '@few + (@many - @few) * @sort',
+      d: '@big * 0.7 + @puff * 0.3 + @mass * 0.16 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)', edge: '0.86 - @coverage * 0.6',
       thick: 'smoothstep(@edge + 0.02, @edge + 0.2, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.85' },
