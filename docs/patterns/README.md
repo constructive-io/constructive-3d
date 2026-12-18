@@ -13,7 +13,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
-- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`mist`](#sky-mist), [`storm`](#sky-storm)
+- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`mist`](#sky-mist), [`storm`](#sky-storm)
 
 ## Using one
 
@@ -1462,6 +1462,7 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | [`mackerel`](#sky-mackerel) | 0.85 | 1 | none | `altocumulus` 0.6 |
 | [`broken`](#sky-broken) | 0.55 | 0.95 | none | `stratocumulus` 0.7 |
 | [`overcast`](#sky-overcast) | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | `overcast` |
+| [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | `cirrus` 0.3 |
 | [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | `stratus` 0.9 |
 | [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | `overcast`, `stratocumulus` 0.6 |
 
@@ -1624,6 +1625,33 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     add geo
     name sky-overcast
     connect /geo/sky-overcast/geometry /obj/sky-overcast/geometry
+
+### Sky: `fog`
+
+![fog](../gallery/catalog/patterns/sky-fog.jpg)
+
+A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun. [`skies/fog.c3d`](skies/fog.c3d):
+
+    # fog: A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.
+    world sky on
+    world sky lighting on
+    world sun on
+    world sun intensity 1
+    world sky intensity 1
+    world environment nishita
+    world environment intensity 1
+    world environment dust 1
+    world haze density 0.05
+    world haze height 9
+    world haze color 1 1 1
+    
+    add /geo/sky-fog clouds
+    set kind cirrus
+    set coverage 0.3
+    set opacity 0.6
+    add geo
+    name sky-fog
+    connect /geo/sky-fog/geometry /obj/sky-fog/geometry
 
 ### Sky: `mist`
 

@@ -122,6 +122,18 @@ function rounded(part: unknown): boolean {
   return detail === 'fine' && (surface === 'paint' || surface === 'soft') && !Array.isArray(normals);
 }
 
+/**
+ * A material of the same kind and settings, to be changed on its own. What was written into the first one's shader
+ * (the haze, a plugin's patch) is not part of what `clone` copies, and is carried over here: a wall keeps its
+ * place in the fog whichever material draws it.
+ */
+function copied<T extends Material>(material: T): T {
+  const own = material.clone();
+  own.onBeforeCompile = material.onBeforeCompile;
+  own.customProgramCacheKey = material.customProgramCacheKey;
+  return own;
+}
+
 const details = new WeakMap<Material, Map<string, Material>>();
 /**
  * A part that says `detail: 'fine'` is drawn with the detail of a real surface (`surfaceDetail`), as its `surface`
@@ -137,7 +149,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
   if (!own) {
-    own = material.clone();
+    own = copied(material);
     surfaceDetail(own, kind === 'fine' ? {} : { surface: kind });
     made.set(kind, own);
   }
@@ -156,7 +168,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
   if (!made) imageMaterials.set(image, made = new WeakMap());
   let own = made.get(material);
   if (!own) {
-    own = material.clone();
+    own = copied(material);
     (own as Material & { map: DataTexture | null }).map = imageTexture(image);
     if (isImage(normalImage) && 'normalMap' in own) (own as Material & { normalMap: DataTexture | null }).normalMap = imageTexture(normalImage, true);
     if (isImage(roughnessImage) && 'roughnessMap' in own) {
