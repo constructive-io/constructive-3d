@@ -476,14 +476,21 @@ export class Constructive3DThreeScene {
   /**
    * World-space bounds of what casts a shadow, which the sun's shadow camera covers. A sheet of cloud or a sea
    * casts none, and is left out: counted in, it would spread the shadow map over miles and leave no shadow at all
-   * under a car. Where nothing casts one, the bounds of everything.
+   * under a car. So is flat ground at the feet of everything else, however wide: it has nothing to cast a shadow
+   * on, and a town on a plain a kilometre across would otherwise have no shadow of a lamp post or a person.
+   * Where nothing casts one, the bounds of everything.
    */
   shadowBounds(): Box3 {
-    const box = new Box3();
+    const box = new Box3(), flats: Box3[] = [];
     const grow = (object: Object3D): void => {
       if (!object.visible) return;
       if (object instanceof Mesh) {
-        if (object.castShadow) box.expandByObject(object);
+        if (!object.castShadow) return;
+        const own = new Box3().setFromObject(object);
+        if (own.isEmpty()) return;
+        // Flat: no taller than a thousandth of how far it reaches.
+        if (own.max.y - own.min.y <= 0.001 * Math.max(own.max.x - own.min.x, own.max.z - own.min.z)) flats.push(own);
+        else box.union(own);
         return;
       }
       for (const child of object.children) grow(child);
@@ -491,6 +498,8 @@ export class Constructive3DThreeScene {
     for (const { object, type } of this.entries.values()) {
       if (type !== 'beam' && (object instanceof Mesh || object instanceof Group)) grow(object);
     }
+    // A flat thing above the ground (an awning, a deck) does shade what is under it, and is counted in.
+    for (const flat of flats) if (box.isEmpty() || flat.max.y > box.min.y + 0.5) box.union(flat);
     // What a host asked to have counted in is counted in whole.
     for (const object of this.boundsObjects) if (object.visible && object.parent) box.expandByObject(object);
     return box.isEmpty() ? this.bounds() : box;
