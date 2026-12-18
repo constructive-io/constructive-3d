@@ -14,7 +14,7 @@ export const cloudKinds: PatternKinds = {
     colors: { lit: '#ffffff', base: '#9aa2b0' },
     let: {
       big: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)', puff: '1 - worley(@u * 6, @v * 6, 3, 6)',
-      d: '@big * 0.65 + @puff * 0.35 + 0.1 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)', edge: '0.86 - @coverage * 0.6',
+      d: '@big * 0.78 + @puff * 0.22 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)', edge: '0.86 - @coverage * 0.6',
       thick: 'smoothstep(@edge + 0.02, @edge + 0.2, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.85' },

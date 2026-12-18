@@ -172,7 +172,8 @@ function detailed<T extends Material>(material: T, part: unknown): T {
  * (its relief) and `roughnessImage`, laid the same way, or `roughness`, one number for the whole mesh.
  */
 function withImage<T extends Material>(material: T, part: unknown): T {
-  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt } = (part ?? {}) as Record<string, unknown>;
+  const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed } = (part ?? {}) as Record<string, unknown>;
+  const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
   if (!isImage(image)) return detailed(material, part);
   let made = imageMaterials.get(image);
   if (!made) imageMaterials.set(image, made = new WeakMap());
@@ -196,7 +197,8 @@ function withImage<T extends Material>(material: T, part: unknown): T {
     // Marked `water`, it is given what water has that an image cannot hold: moving ripples, a mirror, foam.
     if (water === true) waterSurface(own, { chop: typeof chop === 'number' ? chop : 0.5, foam: typeof foam === 'number' ? foam : 0,
       ...(typeof level === 'number' && { level }), ...(typeof swell === 'number' && { swell }), ...(typeof toward === 'number' && { toward }), ...(typeof spread === 'number' && { spread }),
-      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }) });
+      ...(typeof square === 'number' && { square }), ...(typeof slope === 'number' && { slope }), ...(typeof unbuilt === 'number' && { unbuilt }),
+      ...(numbers(beach, 5) && { shore: { slope: beach[0], swash: beach[1], period: beach[2], to: [beach[3], beach[4]], ...(numbers(bed, 3) && { bed: bed as [number, number, number] }) } }) });
     made.set(material, own);
   }
   return detailed(own as T, part);
@@ -290,6 +292,12 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // A heap is as tall as it is broad, more or less: a small puff is low and only a broad cloud reaches the top of the layer.
   // It comes up steeply from its edge and is level-topped across its middle, not a cone.
   float tall = mix(1.0, 0.22 + 0.78 * smoothstep(0.06, 0.48, blurred.g * more), volume.y);
+  // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
+  // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
+  // as plates laid on glass.
+  float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1));
+  t = (t - base) / (1.0 - base);
+  if (t <= 0.0) return 0.0;
   t /= tall;
   if (t >= 1.0) return 0.0;
   if (fine > 0.0) {
@@ -299,7 +307,13 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     // more than up, and knobs as low as they are broad would be drawn out into shelves, one above another.)
     vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x * 0.65, at.y / perMetre.y) / min(volume.x * 0.34, 300.0) + vec3(0.0, volume.w * 0.0004, 0.0);
     // Each size is rounded on top with a crease between one knob and the next, as a cauliflower is.
-    float n = abs(cloudNoise3(q) * 2.0 - 1.0) * 0.5 + abs(cloudNoise3(q * 2.3 + 5.0) * 2.0 - 1.0) * 0.3 + abs(cloudNoise3(q * 5.1 + 11.0) * 2.0 - 1.0) * 0.2;
+    // The noise is made on a grid of cubes, and it is level where it crosses each layer of them: laid square to the
+    // sky, every cloud would have a shelf at each layer, like a pagoda. So each size of it is turned out of true,
+    // each a different way.
+    vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
+    vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
+    vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
+    float n = abs(cloudNoise3(q1) * 2.0 - 1.0) * 0.5 + abs(cloudNoise3(q2) * 2.0 - 1.0) * 0.3 + abs(cloudNoise3(q3) * 2.0 - 1.0) * 0.2;
     within += (n - 0.27) * fine * (0.35 + 0.75 * t) * 1.1 * smoothstep(0.02, 0.2, within);
   }
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
@@ -307,7 +321,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // at its base to wherever there is any.
   float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
   // Its base is level and its edge there is firm; higher up the edge is softer.
-  return smoothstep(need, need + mix(0.08, 0.24, t), within) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.88, 1.0, t));
+  return smoothstep(need, need + mix(0.08, 0.24, t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
 }
 void main() {
   vec4 cloud = texture2D(map, vUv);
@@ -374,7 +388,7 @@ void main() {
           // sun's colour; and the sky all round, of which a heap's level base sees least.
           vec3 shine = cloudSun * (0.7 + 0.08 * edge) * (0.03 + 0.97 * exp(-od))
             + (cloudSun * 0.55 + above * 0.8) * 0.4 * exp(-od * 0.22)
-            + above * mix(mix(0.34, 0.14, volume.y), 0.55, t);
+            + above * mix(mix(0.34, 0.22, volume.y), 0.55, t);
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           own += clear * taken * pow(textureLod(map, cloudPlace(at), lod + 1.0).rgb, vec3(2.2));
@@ -396,7 +410,7 @@ void main() {
       vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
       solid *= smoothstep(0.012, 0.06, dir.y);
       float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y));
-      gl_FragColor = vec4(mix(haze, color, exp(-far / 60000.0)), min(1.0, solid + veil) * opacity);
+      gl_FragColor = vec4(mix(haze, color, exp(-far / 38000.0)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -542,7 +556,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const mesh = new Mesh(geometry, material);
   const opacity = typeof value.opacity === 'number' ? value.opacity : 1, horizon = skyHorizon(value);
   mesh.frustumCulled = false;
-  mesh.renderOrder = -1e9;
+  // Sky is drawn before everything else, and of two layers the higher first: cirrus is behind the heaps under it,
+  // whichever the scene made first.
+  geometry.computeBoundingBox();
+  mesh.renderOrder = -1e9 - Math.max(0, geometry.boundingBox?.max.y ?? 0);
   // How far the image moves for a step across the sheet: what turns a direction toward the sun into one on the image.
   const position = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
   let perX = 0, perZ = 0;
@@ -728,8 +745,12 @@ function projectUvs(positions: ArrayLike<number>): number[] {
  * UVs in metres, so such meshes are de-indexed to keep faces on different planes from sharing UVs.
  */
 export function createMeshGeometry(positions: readonly number[], indices?: readonly number[], uvs?: readonly number[],
-  normals?: readonly number[], smooth = false, colors?: readonly number[]): BufferGeometry {
+  normals?: readonly number[], smooth = false, colors?: readonly number[], finishes?: readonly number[], shore?: readonly number[]): BufferGeometry {
   let geometry = new BufferGeometry();
+  // What each corner is made of, where a mesh says: read by the material of what is painted (see \`surfaceDetail\`).
+  if (finishes && finishes.length * 3 === positions.length) geometry.setAttribute('c3dFinish', new Float32BufferAttribute(finishes, 1));
+  // How deep a water is at each corner and how much of its waves has broken there, where it has a shore (see `waterSurface`).
+  if (shore && shore.length * 3 === positions.length * 2) geometry.setAttribute('c3dShore', new Float32BufferAttribute(shore, 2));
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   if (uvs) geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
   if (normals) geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
@@ -951,7 +972,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -976,7 +997,9 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       if (primitive === 'mesh' && Array.isArray(positions)) {
         const vertexColors = Array.isArray(colors) ? colors : undefined;
         const mesh = shadowed(new Mesh(createMeshGeometry(positions, Array.isArray(indices) ? indices : undefined,
-          Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors),
+          Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors,
+          Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
+          Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined),
         vertexColors ? withImage(materials.color(), value) : material));
         if (rounded(value)) roundNormals(mesh.geometry);
         if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);

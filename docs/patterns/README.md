@@ -1,6 +1,6 @@
 # Patterns: the catalogue
 
-Every texture `@constructive-3d/patterns` knows by name: 14 kinds. Each is a few expressions over a place on a
+Every texture `@constructive-3d/patterns` knows by name: 20 kinds. Each is a few expressions over a place on a
 surface, baked to images, and `surfacePattern` puts one on a mesh. A scene can change a kind's numbers and colours,
 or write a pattern of its own in the same words.
 
@@ -8,7 +8,7 @@ This page is written by the package from its own data (`patternsCatalog()`), so 
 `node packages/patterns/scripts/catalog.mts` writes it again, and `--render` makes the pictures. What a
 definition can hold is in the specification under [Patterns](../SPEC.md#patterns).
 
-- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`checker`](#checker)
+- [Kinds](#kinds): [`brick`](#brick), [`stone`](#stone), [`concrete`](#concrete), [`plaster`](#plaster), [`wood`](#wood), [`marble`](#marble), [`tiles`](#tiles), [`shingles`](#shingles), [`asphalt`](#asphalt), [`sand`](#sand), [`grass`](#grass), [`rust`](#rust), [`fabric`](#fabric), [`rock`](#rock), [`bark`](#bark), [`gravel`](#gravel), [`cobbles`](#cobbles), [`siding`](#siding), [`earth`](#earth), [`checker`](#checker)
 - [Changing a kind](#changing-a-kind)
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`puffs`](#puffs), [`nimbus`](#nimbus)
@@ -68,14 +68,25 @@ Left to right:
 4. `asphalt`
 5. `sand`
 
-![grass, rust, fabric, checker](../gallery/catalog/patterns/patterns-3.jpg)
+![grass, rust, fabric, rock, bark](../gallery/catalog/patterns/patterns-3.jpg)
 
 Left to right:
 
 1. `grass`
 2. `rust`
 3. `fabric`
-4. `checker`
+4. `rock`
+5. `bark`
+
+![gravel, cobbles, siding, earth, checker](../gallery/catalog/patterns/patterns-4.jpg)
+
+Left to right:
+
+1. `gravel`
+2. `cobbles`
+3. `siding`
+4. `earth`
+5. `checker`
 
 ### `brick`
 
@@ -703,6 +714,7 @@ A tile is 3 across. It gives its colours, its relief and its roughness.
 | Number | As it comes | From | To | What it changes |
 | --- | ---: | ---: | ---: | --- |
 | `ripples` | 9 | 1 | 40 | How many ripples cross a tile. |
+| `rippled` | 1 | 0 | 1 | How strongly it is rippled: 1 is sand the wind has worked, 0 sand trodden or washed smooth. |
 
 Colours: `hollow` #b79a6c, `sand` #d6bd8c, `crest` #e8d6ab.
 
@@ -716,6 +728,11 @@ Colours: `hollow` #b79a6c, `sand` #d6bd8c, `crest` #e8d6ab.
       "default": 9,
       "min": 1,
       "max": 40
+    },
+    "rippled": {
+      "default": 1,
+      "min": 0,
+      "max": 1
     }
   },
   "colors": {
@@ -726,10 +743,11 @@ Colours: `hollow` #b79a6c, `sand` #d6bd8c, `crest` #e8d6ab.
   "let": {
     "w": "fbm(@u * 3, @v * 3, 4, 0.5, 0, 3)",
     "r": "0.5 + 0.5 * sin((@v * max(1, round(@ripples)) + @w * 1.4) * $TAU)",
-    "s": "noise2(@u * 120, @v * 120, 4, 120)"
+    "s": "noise2(@u * 120, @v * 120, 4, 120)",
+    "a": "@rippled * (0.3 + 0.7 * smoothstep(0.35, 0.7, fbm(@u * 2, @v * 2, 3, 0.5, 5, 2)))"
   },
   "color": {
-    "ramp": "@r * 0.8 + 0.1 + @s * 0.08",
+    "ramp": "0.5 + (@r - 0.5) * 0.8 * @a + (@w - 0.5) * 0.3 + @s * 0.08",
     "stops": [
       [
         0,
@@ -745,7 +763,7 @@ Colours: `hollow` #b79a6c, `sand` #d6bd8c, `crest` #e8d6ab.
       ]
     ]
   },
-  "height": "@r * 0.02",
+  "height": "@r * 0.02 * @a",
   "roughness": "0.97"
 }
 ```
@@ -940,6 +958,444 @@ Colours: `warp` #7a8aa0, `weft` #c9c3b4, `shade` #3c4350.
 
 </details>
 
+### `rock`
+
+A face of rock: split by cracks into blocks, no two of one grey, rough all over, with lichen growing on it in patches.
+
+A tile is 3 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `blocks` | 4 | 1 | 20 | How many blocks the cracks split a tile into, each way. |
+| `growth` | 0.35 | 0 | 1 | How much of it lichen has taken. |
+
+Colours: `dark` #4d4a45, `rock` #7d7a72, `light` #a5a195, `lichen` #8d8f4e.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 3,
+  "params": {
+    "blocks": {
+      "default": 4,
+      "min": 1,
+      "max": 20
+    },
+    "growth": {
+      "default": 0.35,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "colors": {
+    "dark": "#4d4a45",
+    "rock": "#7d7a72",
+    "light": "#a5a195",
+    "lichen": "#8d8f4e"
+  },
+  "let": {
+    "n": "max(1, round(@blocks))",
+    "px": "@u * @n + fbm(@u * 2, @v * 2, 2, 0.5, 21, 2) * 0.9",
+    "py": "@v * @n + fbm(@u * 2, @v * 2, 2, 0.5, 22, 2) * 0.9",
+    "crack": "smoothstep(0, 0.07, worley2(@px, @py, 3, @n))",
+    "id": "cell(@px, @py, 3, @n)",
+    "rough": "ridged(@u * 8, @v * 8, 5, 0.55, 4, 8)",
+    "grain": "fbm(@u * 32, @v * 32, 3, 0.5, 6, 32)",
+    "moss": "smoothstep(0.55, 0.75, 0.5 + fbm(@u * 3, @v * 3, 4, 0.5, 15, 3)) * @growth"
+  },
+  "color": {
+    "mix": [
+      {
+        "ramp": "0.45 + (@id - 0.5) * 0.5 + (@rough - 0.5) * 0.5 + @grain * 0.2 - (1 - @crack) * 0.6",
+        "stops": [
+          [
+            0,
+            "@dark"
+          ],
+          [
+            0.5,
+            "@rock"
+          ],
+          [
+            1,
+            "@light"
+          ]
+        ]
+      },
+      "@lichen"
+    ],
+    "by": "@moss * 0.7"
+  },
+  "height": "@crack * 0.03 + @rough * 0.04 + (@id - 0.5) * 0.03",
+  "roughness": "0.93"
+}
+```
+
+</details>
+
+### `bark`
+
+The bark of a tree: ridges that run up the trunk, parting and joining, with deep furrows between them.
+
+A tile is 0.8 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `ridges` | 7 | 1 | 40 | How many ridges a tile holds across. |
+
+Colours: `furrow` #2a211a, `bark` #5a4636, `light` #857059.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 0.8,
+  "params": {
+    "ridges": {
+      "default": 7,
+      "min": 1,
+      "max": 40
+    }
+  },
+  "colors": {
+    "furrow": "#2a211a",
+    "bark": "#5a4636",
+    "light": "#857059"
+  },
+  "let": {
+    "n": "max(1, round(@ridges))",
+    "w": "fbm(@u * 3, @v * 2, 3, 0.5, 2, 3, 2)",
+    "ridge": "ridged(@u * @n + @w * 1.2, @v * 2, 4, 0.55, 5, @n, 2)",
+    "flake": "fbm(@u * @n * 2, @v * 10, 3, 0.5, 8, @n * 2, 10)"
+  },
+  "color": {
+    "ramp": "@ridge * 0.9 + @flake * 0.15",
+    "stops": [
+      [
+        0,
+        "@furrow"
+      ],
+      [
+        0.5,
+        "@bark"
+      ],
+      [
+        1,
+        "@light"
+      ]
+    ]
+  },
+  "height": "@ridge * 0.012",
+  "roughness": "0.96"
+}
+```
+
+</details>
+
+### `gravel`
+
+Loose gravel: small stones of many greys and browns lying on one another, dark in the gaps between them.
+
+A tile is 1 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `stones` | 28 | 2 | 120 | How many stones a tile holds each way. |
+
+Colours: `gap` #3a352e, `stone` #8c857a, `light` #b9b2a4, `warm` #9a7a58.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 1,
+  "params": {
+    "stones": {
+      "default": 28,
+      "min": 2,
+      "max": 120
+    }
+  },
+  "colors": {
+    "gap": "#3a352e",
+    "stone": "#8c857a",
+    "light": "#b9b2a4",
+    "warm": "#9a7a58"
+  },
+  "let": {
+    "n": "max(2, round(@stones))",
+    "d": "worley(@u * @n, @v * @n, 1, @n)",
+    "id": "cell(@u * @n, @v * @n, 1, @n)",
+    "top": "1 - smoothstep(0, 0.5, @d)"
+  },
+  "color": {
+    "mix": [
+      {
+        "ramp": "@id * 0.75 + 0.15 - smoothstep(0.25, 0.55, @d) * 0.6",
+        "stops": [
+          [
+            0,
+            "@gap"
+          ],
+          [
+            0.5,
+            "@stone"
+          ],
+          [
+            1,
+            "@light"
+          ]
+        ]
+      },
+      "@warm"
+    ],
+    "by": "step(0.7, rand(@id * 91 + 3)) * 0.5 * @top"
+  },
+  "height": "@top * 0.012",
+  "roughness": "0.9"
+}
+```
+
+</details>
+
+### `cobbles`
+
+Setts: small squared stones laid in rows, rounded on top and worn smooth there, with sand in the joints.
+
+A tile is 2.4 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `across` | 16 | 1 | 80 | How many setts a tile holds along a row. |
+| `rows` | 24 | 2 | 160 | How many rows a tile holds (an even number). |
+| `vary` | 0.45 | 0 | 1 | How much one sett differs from the next. |
+
+Colours: `dark` #55524d, `stone` #7b7870, `light` #9c988c, `sand` #6a5d48.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 2.4,
+  "params": {
+    "across": {
+      "default": 16,
+      "min": 1,
+      "max": 80
+    },
+    "rows": {
+      "default": 24,
+      "min": 2,
+      "max": 160
+    },
+    "vary": {
+      "default": 0.45,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "colors": {
+    "dark": "#55524d",
+    "stone": "#7b7870",
+    "light": "#9c988c",
+    "sand": "#6a5d48"
+  },
+  "let": {
+    "n": "max(1, round(@across))",
+    "m": "2 * max(1, round(@rows / 2))",
+    "l": "@size / @n",
+    "h": "@size / @m",
+    "d": "brick(@x, @y, @l, @h, 0.014)",
+    "face": "smoothstep(0, 0.006, @d)",
+    "top": "smoothstep(0, 0.035, @d)",
+    "id": "rand(brickid(@x, @y, @l, @h, 0, @n, @m) * 91.7 + 3)",
+    "grain": "fbm(@u * 96, @v * 96, 3, 0.5, 0, 96)",
+    "load": "fbm(@u * 3, @v * 3, 2, 0.5, 9, 3)"
+  },
+  "color": {
+    "mix": [
+      "@sand",
+      {
+        "ramp": "0.4 + (@id - 0.5) * @vary + (@load - 0.5) * 0.22 + @grain * 0.2 + @top * 0.15",
+        "stops": [
+          [
+            0,
+            "@dark"
+          ],
+          [
+            0.5,
+            "@stone"
+          ],
+          [
+            1,
+            "@light"
+          ]
+        ]
+      }
+    ],
+    "by": "@face"
+  },
+  "height": "@top * 0.014 + @grain * 0.0006",
+  "roughness": "0.88 - 0.28 * @top"
+}
+```
+
+</details>
+
+### `siding`
+
+Painted weatherboard: boards lapped one over the next, each casting a line of shadow on the one below, the paint gone a little chalky and the grain showing through it.
+
+A tile is 1.2 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `boards` | 8 | 1 | 40 | How many boards a tile holds, one above another. |
+| `wear` | 0.3 | 0 | 1 | How much the grain shows through the paint. |
+
+Colours: `shade` #8f8a7c, `paint` #d9d4c4, `light` #ece8da.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 1.2,
+  "params": {
+    "boards": {
+      "default": 8,
+      "min": 1,
+      "max": 40
+    },
+    "wear": {
+      "default": 0.3,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "colors": {
+    "shade": "#8f8a7c",
+    "paint": "#d9d4c4",
+    "light": "#ece8da"
+  },
+  "let": {
+    "n": "max(1, round(@boards))",
+    "row": "floor(@v * @n)",
+    "f": "fract(@v * @n)",
+    "grain": "fbm(@u * 2, @v * @n * 4, 3, 0.5, @row * 7, 2, @n * 4)",
+    "chalk": "fbm(@u * 5, @v * 5, 3, 0.5, 3, 5)"
+  },
+  "color": {
+    "ramp": "0.6 + @grain * 0.25 * @wear + @chalk * 0.2 - smoothstep(0.88, 1, @f) * 0.7 + rand(@row + @seed) * 0.08",
+    "stops": [
+      [
+        0,
+        "@shade"
+      ],
+      [
+        0.6,
+        "@paint"
+      ],
+      [
+        1,
+        "@light"
+      ]
+    ]
+  },
+  "height": "(1 - @f) * 0.012 + @grain * 0.0004 * @wear",
+  "roughness": "0.7"
+}
+```
+
+</details>
+
+### `earth`
+
+The floor of a wood: dark soil with last year's leaves lying on it, brown and ochre.
+
+A tile is 2 across. It gives its colours, its relief and its roughness.
+
+| Number | As it comes | From | To | What it changes |
+| --- | ---: | ---: | ---: | --- |
+| `leaves` | 0.65 | 0 | 1 | How much of the soil has a leaf on it. |
+
+Colours: `soil` #2c241b, `loam` #4a3b2a, `brown` #6b4a26, `leaf` #a0763a, `ochre` #c2a05a.
+
+<details><summary>Its definition</summary>
+
+```json
+{
+  "size": 2,
+  "params": {
+    "leaves": {
+      "default": 0.65,
+      "min": 0,
+      "max": 1
+    }
+  },
+  "colors": {
+    "soil": "#2c241b",
+    "loam": "#4a3b2a",
+    "brown": "#6b4a26",
+    "leaf": "#a0763a",
+    "ochre": "#c2a05a"
+  },
+  "let": {
+    "s": "fbm(@u * 6, @v * 6, 5, 0.55, 1, 6)",
+    "d": "worley(@u * 17, @v * 17, 4, 17)",
+    "id": "cell(@u * 17, @v * 17, 4, 17)",
+    "drift": "fbm(@u * 3, @v * 3, 3, 0.5, 21, 3)",
+    "ragged": "fbm(@u * 40, @v * 40, 3, 0.55, 13, 40)",
+    "r": "0.1 + 0.3 * rand(@id * 13 + 2)",
+    "lying": "(1 - smoothstep(@r - 0.05, @r + 0.05, @d + (@ragged - 0.5) * 0.3)) * step(1 - @leaves * (0.35 + 1.2 * @drift), @id)",
+    "tone": "rand(@id * 57 + 1)"
+  },
+  "color": {
+    "mix": [
+      {
+        "ramp": "0.5 + @s * 0.6",
+        "stops": [
+          [
+            0,
+            "@soil"
+          ],
+          [
+            1,
+            "@loam"
+          ]
+        ]
+      },
+      {
+        "ramp": "@tone * 0.8 + @ragged * 0.3 - 0.05",
+        "stops": [
+          [
+            0,
+            "@loam"
+          ],
+          [
+            0.3,
+            "@brown"
+          ],
+          [
+            0.7,
+            "@leaf"
+          ],
+          [
+            1,
+            "@ochre"
+          ]
+        ]
+      }
+    ],
+    "by": "@lying * (0.55 + 0.45 * @tone)"
+  },
+  "height": "@lying * 0.004 + @s * 0.004",
+  "roughness": "0.95"
+}
+```
+
+</details>
+
 ### `checker`
 
 Squares of two colours: the plainest pattern there is, and the one to start a new pattern from.
@@ -1129,7 +1585,7 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
   "let": {
     "big": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)",
     "puff": "1 - worley(@u * 6, @v * 6, 3, 6)",
-    "d": "@big * 0.65 + @puff * 0.35 + 0.1 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
+    "d": "@big * 0.78 + @puff * 0.22 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
     "edge": "0.86 - @coverage * 0.6",
     "thick": "smoothstep(@edge + 0.02, @edge + 0.2, @d)"
   },
@@ -1515,6 +1971,8 @@ the sky as sharply as the kind says.
 | `wind` | 0 | Turns the waves and the flow by so many degrees. |
 | `windSpeed` | 0 | How hard the wind blows, in metres a second. Above 0 the kind's own waves are set aside for the sea that wind raises: its waves, how rough its ripples are and how much it breaks. 3 is a light breeze, 9 a fresh one, 18 a gale. |
 | `fetch` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
+| `shore` | `none` | `north`, `south`, `east` or `west`: that edge of the water is a beach. The bed rises to it, and the waves come in over the bed: see [A shore](#a-shore). |
+| `slope` | 0.03 | How steeply the bed rises to the shore: 0.03 is one in thirty-three, a flat sandy beach; 0.1 is steep shingle. |
 | `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | `seed`, `resolution`, `params`, `colors` | | As for a pattern. A kind's colours are `deep` and `shallow`. |
 
@@ -1651,6 +2109,36 @@ surface in a gale.
 ![The sea in a fresh breeze](../gallery/catalog/patterns/water-sea-wind-9.jpg)
 
 ![The sea in a gale](../gallery/catalog/patterns/water-sea-wind-18.jpg)
+
+### A shore
+
+![The sea coming in to a beach](../gallery/catalog/patterns/water-shore.jpg)
+
+With `shore` one edge of the water is a beach, and the waves are not the same all the way in.
+
+A wave keeps its period as the water shoals, so it has to shorten, and a shorter wave is a slower one. The end of a
+crest nearer the beach falls behind, and the crest swings round to lie along the beach, whatever way it came from
+(the dispersion of waves on water of a depth, and Snell's law). The energy it carries in is kept while it travels
+slower, so it grows, and its crests sharpen. It cannot grow for ever: a wave breaks when it is about four fifths as
+high as the water is deep (McCowan, 1894), and from there in it is a bore that falls with the depth. Up the beach
+from the waterline the water runs a distance that goes with the root of the wave's height times its length (Hunt,
+1959), and drains back before the next.
+
+So there is foam where the waves have broken, thickest on the crest that is breaking and lace between; shallow
+water is clear, with the bed showing through it, green and then blue as it deepens, because water takes red light
+first; the swash runs up the sand with a line of foam at its front, a little out of step from one stretch of beach
+to the next; and the sand it has left is dark and mirrors the sky.
+
+    add /geo/sea water
+    set kind sea
+    set windSpeed 7
+    set wind 80
+    set shore south
+    set slope 0.04
+
+The waves run the way the kind's water runs, turned by `wind`: turn them toward the beach. The sand of the beach is
+the scene's own. It should lie just under the water's level and stop near the waterline: the water does not hide
+ground that stands above its troughs.
 
 ## Skies
 

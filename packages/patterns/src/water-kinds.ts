@@ -30,6 +30,8 @@ export interface WaterDefinition {
    * with it at half its speed, as the sets of a swell do. 0 is trains of one height from edge to edge. 0.6 where it does not say.
    */
   readonly groups?: number;
+  /** The colour of its bed where it shelves to a shore (`shore`): sand, where it does not say. */
+  readonly bed?: string;
 }
 export type WaterKinds = Readonly<Record<string, WaterDefinition>>;
 

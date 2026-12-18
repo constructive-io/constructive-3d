@@ -128,21 +128,43 @@ export const motorcycleColors = {
  * The solids of a vehicle as meshes of the scene. They are drawn with their front toward +z and their left toward
  * +x: turned here to face +x, wheels on the ground. `apart` is the colour that is given as a mesh of its own.
  */
+/**
+ * What the parts of a vehicle are made of, where it is not paint, as the numbers a mesh carries in `finishes`, one
+ * for each corner: 1 plated metal, 2 the lens of a lamp, 3 a coloured lens, 4 rubber. A renderer that draws paint
+ * with a clear coat draws these as what they are; any other ignores them.
+ */
+export const finishOf: Readonly<Record<string, number>> = { chrome: 1, light: 2, tail: 3, signal: 3, tire: 4 };
+
 function baked(solids: readonly (readonly [string, Solid])[], colors: Readonly<Record<string, Rgb>>, apart = '', aboard?: (mesh: Mesh, floor: number) => void): { geometry: Made; glass: Made } {
   let floor = Infinity;
   for (const [, solid] of solids) for (let i = 1; i < solid.positions.length; i += 3) floor = Math.min(floor, solid.positions[i]);
-  const geometry = new Mesh(), glass = new Mesh();
+  const geometry = new Mesh(), glass = new Mesh(), finishes: number[] = [];
   for (const [slot, solid] of solids) {
-    const into = slot === apart ? glass : geometry, color = colors[slot] ?? colors.paint;
+    const into = slot === apart ? glass : geometry, color = colors[slot] ?? colors.paint, first = geometry.positions.length / 3;
     const at = (index: number): Vec3 => [solid.positions[index * 3 + 2], solid.positions[index * 3 + 1] - floor, -solid.positions[index * 3]];
     for (let i = 0; i < solid.indices.length; i += 3) {
       const a = at(solid.indices[i]), b = at(solid.indices[i + 1]), c = at(solid.indices[i + 2]);
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
       into.face([a, b, c], color, [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
     }
+    for (let i = first; i < geometry.positions.length / 3; i++) finishes[i] = finishOf[slot] ?? 0;
+    // Plated metal is never truly flat: a bumper is pressed to a curve and a hubcap is domed, and that is why chrome
+    // shows the sky over the ground with the horizon between. So each face of it leans a little away from the
+    // middle of its part, and what it mirrors sweeps across it.
+    if (slot === 'chrome' && into === geometry && geometry.positions.length / 3 > first) {
+      const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+      for (let i = first * 3; i < geometry.positions.length; i++) { low[i % 3] = Math.min(low[i % 3], geometry.positions[i]); high[i % 3] = Math.max(high[i % 3], geometry.positions[i]); }
+      for (let i = first * 3; i < geometry.positions.length; i += 3) {
+        const lean = [0, 1, 2].map(axis => high[axis] - low[axis] > 1e-6 ? (geometry.positions[i + axis] - (low[axis] + high[axis]) / 2) / (high[axis] - low[axis]) : 0);
+        const bent = [0, 1, 2].map(axis => geometry.normals[i + axis] + 0.9 * lean[axis]), size = Math.hypot(bent[0], bent[1], bent[2]) || 1;
+        for (let axis = 0; axis < 3; axis++) geometry.normals[i + axis] = bent[axis] / size;
+      }
+    }
   }
   aboard?.(geometry, floor);
-  return { geometry: made(geometry), glass: made(glass) };
+  while (finishes.length < geometry.positions.length / 3) finishes.push(0);
+  // What each corner is made of goes with the mesh, where any of it is not paint.
+  return { geometry: finishes.some(Boolean) ? { ...made(geometry), finishes } as Made : made(geometry), glass: made(glass) };
 }
 
 /** Who rides: the kinds of person that sit in a car, and how a driver holds the wheel. */

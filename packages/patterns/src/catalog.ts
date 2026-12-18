@@ -50,6 +50,8 @@ export interface PatternCatalog {
   }[];
   /** The sea under winds of several strengths: the wind, what it raises, and a picture. */
   readonly waterWinds: readonly { readonly name: string; readonly speed: number; readonly sea: SeaState; readonly picture: PatternPicture }[];
+  /** The sea coming in to a beach. */
+  readonly shore?: PatternPicture;
   /** Every sky by name: what it is, what it sets, the file a scene includes it by, and a picture. */
   readonly skies: readonly { readonly name: string; readonly about: string; readonly sky: SkyDefinition; readonly file: string; readonly text: string; readonly picture: PatternPicture }[];
   /** A few skies at other times of day. */
@@ -119,6 +121,55 @@ name clouds
 connect /geo/sky/geometry /obj/clouds/geometry
 `;
   return { name, shown: [shown], scene, size: [1200, 460] };
+}
+
+/** A beach: the sea coming in to a shore along its south edge, seen from the sand. */
+function shorePicture(): PatternPicture {
+  const shown = { label: 'sea, a shore to the south', props: { kind: 'sea', windSpeed: 7, wind: 80, shore: 'south', slope: 0.04 } };
+  const scene = `world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T17:30:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+view transform agx
+display none
+
+# water-shore: ${shown.label}. The sand is the scene's: it lies just under the water's level and stops at the waterline.
+
+s Cam0
+position -38 7 118
+camera lookat 10 0 60
+fovy 45
+zfar 6000
+
+add /geo/sand surfacePattern
+set kind sand
+set params {"rippled": 0.35, "ripples": 14}
+set width 900
+set depth 252
+add geo
+name sand
+position 0 -0.05 220
+connect /geo/sand/geometry /obj/sand/geometry
+
+add /geo/water water
+${Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('')}set width 600
+set depth 600
+set cuts 256
+add geo
+name water
+position 0 0 -200
+connect /geo/water/geometry /obj/water/geometry
+
+add /geo/sky clouds
+set kind cumulus
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
+`;
+  return { name: 'water-shore', shown: [shown], scene, size: [1200, 460] };
 }
 
 /** Water seen from its bank, under a sky of cloud for it to mirror. `across` is how much of it there is. */
@@ -240,7 +291,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     { label: 'other colours', props: { kind: 'brick', colors: { dark: '#7d745f', brick: '#a39a80', light: '#c2b99c', mortar: '#5a564c' }, ...panel } },
     { label: 'all alike', props: { kind: 'brick', params: { vary: 0 }, colors: { mortar: '#e9e5da' }, ...panel } },
   ], evaluate);
-  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, skies: named, skiesByDay, functions };
+  return { kinds: entries, pictures, changed, clouds, cloudsByDay, waters: water, waterWinds, ...(Object.hasOwn(waters, 'sea') && { shore: shorePicture() }), skies: named, skiesByDay, functions };
 }
 
 /** A picture and, under it, what each thing in it is and the settings that make it. */
@@ -441,6 +492,8 @@ the sky as sharply as the kind says.
 | \`wind\` | 0 | Turns the waves and the flow by so many degrees. |
 | \`windSpeed\` | 0 | How hard the wind blows, in metres a second. Above 0 the kind's own waves are set aside for the sea that wind raises: its waves, how rough its ripples are and how much it breaks. 3 is a light breeze, 9 a fresh one, 18 a gale. |
 | \`fetch\` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
+| \`shore\` | \`none\` | \`north\`, \`south\`, \`east\` or \`west\`: that edge of the water is a beach. The bed rises to it, and the waves come in over the bed: see [A shore](#a-shore). |
+| \`slope\` | 0.03 | How steeply the bed rises to the shore: 0.03 is one in thirty-three, a flat sandy beach; 0.1 is steep shingle. |
 | \`cuts\` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | \`seed\`, \`resolution\`, \`params\`, \`colors\` | | As for a pattern. A kind's colours are \`deep\` and \`shallow\`. |
 
@@ -496,6 +549,39 @@ surface in a gale.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 ${catalog.waterWinds.map(one => `| ${one.name} | ${one.speed} | ${one.sea.height} | ${one.sea.period} | ${one.sea.length} | ${one.sea.chop} | ${one.sea.foam} |\n`).join('')}
 ${catalog.waterWinds.map(one => `![The sea in ${one.name}](${images}/${one.picture.name}.jpg)\n\n`).join('')}`;
+  }
+  if (catalog.shore) {
+    page += `### A shore
+
+![The sea coming in to a beach](${images}/${catalog.shore.name}.jpg)
+
+With \`shore\` one edge of the water is a beach, and the waves are not the same all the way in.
+
+A wave keeps its period as the water shoals, so it has to shorten, and a shorter wave is a slower one. The end of a
+crest nearer the beach falls behind, and the crest swings round to lie along the beach, whatever way it came from
+(the dispersion of waves on water of a depth, and Snell's law). The energy it carries in is kept while it travels
+slower, so it grows, and its crests sharpen. It cannot grow for ever: a wave breaks when it is about four fifths as
+high as the water is deep (McCowan, 1894), and from there in it is a bore that falls with the depth. Up the beach
+from the waterline the water runs a distance that goes with the root of the wave's height times its length (Hunt,
+1959), and drains back before the next.
+
+So there is foam where the waves have broken, thickest on the crest that is breaking and lace between; shallow
+water is clear, with the bed showing through it, green and then blue as it deepens, because water takes red light
+first; the swash runs up the sand with a line of foam at its front, a little out of step from one stretch of beach
+to the next; and the sand it has left is dark and mirrors the sky.
+
+    add /geo/sea water
+    set kind sea
+    set windSpeed 7
+    set wind 80
+    set shore south
+    set slope 0.04
+
+The waves run the way the kind's water runs, turned by \`wind\`: turn them toward the beach. The sand of the beach is
+the scene's own. It should lie just under the water's level and stop near the waterline: the water does not hide
+ground that stands above its troughs.
+
+`;
   }
   page += `## Skies
 
