@@ -566,7 +566,7 @@ test('draws one mesh at many places, and changes level of detail with distance',
 });
 
 test('a mesh marked water is given moving ripples and a mirror, and casts no shadow', () => {
-  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const { MeshPhysicalMaterial, Object3D } = jest.requireActual('three') as typeof import('three');
   const { waterFrame, waterSurface } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
@@ -620,6 +620,21 @@ test('a mesh marked water is given moving ripples and a mirror, and casts no sha
   expect(program.fragmentShader).toMatch(/if \(c3dWaterShore\.w > 0\.0\)/);
   // Water with no shore has none drawn.
   expect((shader.uniforms.c3dWaterShore.value as { toArray(): number[] }).toArray()[3]).toBe(0);
+  // Water mirrors the sky. Asked to mirror the scene, its mesh draws the scene's mirror image for itself before it
+  // is drawn, and its material reads that picture: until there is one (how.x is 0) it mirrors the sky as before.
+  expect(shelving.onBeforeRender).toBe(Object3D.prototype.onBeforeRender);
+  const mirroring = { ...sheet, image: { ...image }, mirror: 'scene' };
+  adapter.applyFrameSnapshot({ ...regular, time: 2.5, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: mirroring as unknown as ContextValue } : object) });
+  const mirrored = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, reads = { ...program, uniforms: {} as Record<string, { value: unknown }>,
+    vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <lights_fragment_maps>' };
+  expect(mirrored.onBeforeRender).not.toBe(Object3D.prototype.onBeforeRender);
+  (mirrored.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(reads as never, undefined as never);
+  expect(reads.uniforms.c3dWaterMirror.value).toBeNull();
+  expect((reads.uniforms.c3dWaterMirrorHow.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
+  expect(reads.vertexShader).toMatch(/c3dWaterMirrorAt = c3dWaterMirrorMatrix \* vec4\(c3dWaterAt\.x, c3dWaterMirrorHow\.y, c3dWaterAt\.z, 1\.0\)/);
+  expect(reads.fragmentShader).toMatch(/radiance = mix\(radiance, seen\.rgb \+ radiance \* \(1\.0 - seen\.a\), kept\)/);
+  // With nothing to draw into (the scene is being drawn for its depth alone) it does nothing.
+  expect(() => mirrored.onBeforeRender({} as never, { overrideMaterial: {} } as never, {} as never, mirrored.geometry, mirrored.material as never, undefined as never)).not.toThrow();
   adapter.dispose();
 });
 

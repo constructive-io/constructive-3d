@@ -1973,6 +1973,7 @@ the sky as sharply as the kind says.
 | `fetch` | 0 | How many metres of water the wind has crossed. 0 is open sea; a lake or a harbour a few hundred metres across has shorter, steeper waves under the same wind. |
 | `shore` | `none` | `north`, `south`, `east` or `west`: that edge of the water is a beach. The bed rises to it, and the waves come in over the bed: see [A shore](#a-shore). |
 | `slope` | 0.03 | How steeply the bed rises to the shore: 0.03 is one in thirty-three, a flat sandy beach; 0.1 is steep shingle. |
+| `mirror` | `sky` | What the water mirrors. `sky`: the sky and its clouds, which costs nothing. `scene`: what stands on and over it as well (houses, lamps, boats, a bridge), each drawn out toward the eye by the ripples. The scene is then drawn twice a frame. |
 | `cuts` | 64 | How finely the surface is cut along its longer side, to follow the waves. A wave is built in full where five of the squares the water is cut into span it, and not at all under three and a third (it would come out in blotches and facets): on a wide water only the long waves are built, and the rest is left to the ripples a renderer draws. |
 | `seed`, `resolution`, `params`, `colors` | | As for a pattern. A kind's colours are `deep` and `shallow`. |
 

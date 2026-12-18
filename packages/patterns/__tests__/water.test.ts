@@ -239,3 +239,11 @@ test('a shore: waves shorten, turn to the beach, grow and break as the bed rises
   expect((made({ kind: 'sea' }) as unknown as { shore?: number[] }).shore).toBeUndefined();
   expect(refused('add /geo/w water\nset shore up')).toContain('shore must be one of none, north, south, east, west');
 });
+
+test('water mirrors the sky, or the scene where it is asked to', () => {
+  // Left as it comes the mesh says nothing: a renderer mirrors the sky in it. Asked, it says to mirror the scene.
+  expect((made({ kind: 'harbour' }) as unknown as { mirror?: string }).mirror).toBeUndefined();
+  expect((made({ kind: 'harbour', mirror: 'sky' }) as unknown as { mirror?: string }).mirror).toBeUndefined();
+  expect((made({ kind: 'harbour', mirror: 'scene' }) as unknown as { mirror?: string }).mirror).toBe('scene');
+  expect(refused('add /geo/w water\nset mirror glass')).toContain('mirror must be one of sky, scene');
+});
