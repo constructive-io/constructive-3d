@@ -1,6 +1,6 @@
 ---
 name: constructive-3d-city-gis
-description: Build view-scoped Constructive3D city apps using live public GIS data. Use for projecting elevation, footprints, trees, parks or boundaries, composing reusable scene nodes, previewing in Three.js, or baking a Blender Cycles view.
+description: Build view-scoped Constructive3D city apps using live public GIS data. Use for projecting elevation, footprints, trees, parks or boundaries, composing reusable geometry, previewing in Three.js, or baking a Blender Cycles view.
 ---
 
 # Build a Constructive3D city view

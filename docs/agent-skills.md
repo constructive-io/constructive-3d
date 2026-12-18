@@ -20,8 +20,9 @@ worked example; none of the generic skills requires its datasets.
 With the scene skill, the agent writes plain-text `.c3d` files. Declare
 host-provided operator libraries with `use @constructive-3d/<pkg>` and bind
 a qualified operator to a scene-local short name with
-`use ns::name as alias`. Use `add /ctx/name [ctx:][ns::]name[::ver]` to add
-typed nodes, with camelCase operator names such as `buildingRow`.
+`use ns::name as alias`. Create operator instances with
+`add /ctx/name [ctx:][ns::]name[::ver]`, using camelCase operator names
+such as `buildingRow`.
 The scene skill shows a complete example and how to validate it with
 `constructive-3d check`. For a rendering task, ask: “Create a scene with a
 sphere moving sideways, render it at 320×240, and show me the first, middle,

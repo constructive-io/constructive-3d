@@ -13,7 +13,7 @@ datasets and can be used on their own or together.
 
 Declare host-provided operator libraries with `use @constructive-3d/<pkg>`
 and bind a qualified operator to a scene-local short name with
-`use ns::name as alias`. Add typed nodes with
+`use ns::name as alias`. Create operator instances with
 `add /ctx/name [ctx:][ns::]name[::ver]`, using camelCase operator names
 such as `buildingRow`, `heightSample`, and `tileSource`.
 The [scene skill](constructive-3d-scenes/SKILL.md) explains how these forms
@@ -56,7 +56,7 @@ how to get this city's data**, not how the Constructive3D pipeline works:
 - Record the starting bbox, coverage, CRS, coordinate order, units and
   elevation datum, plus provider quirks such as pagination, CORS or nulls.
 - Refer the agent to `constructive-3d-public-data` for bounded loading policies and to
-  `constructive-3d-city-gis` for projection, nodes, preview and bake. Keep the local
+  `constructive-3d-city-gis` for projection, geometry, preview and bake. Keep the local
   catalog and any references inside the local skill directory.
 - Commit references and adapters, not downloads or generated scene data.
   Update the installed Constructive3D skills independently of the local one.

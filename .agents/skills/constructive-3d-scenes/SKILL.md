@@ -15,10 +15,10 @@ not install the CLI.
 Write a UTF-8 `.c3d` file with one command per line.
 
 1. **Create, name, and wire.** Use `add /ctx/name [ctx:][ns::]name[::ver]`
-   for a typed node and `set` for its properties. Use `add geo` and `name NAME`
+   to create an operator instance and `set` to configure it. Use `add geo` and `name NAME`
    for an object that owns placement and material, then `connect` an output
    such as `/geo/row/geometry` to the object's geometry input. Use
-   `select NAME` to select an existing node; use an absolute path such as
+   `select NAME` to select an existing scene element; use an absolute path such as
    `/obj/hero` when a bare name is ambiguous.
 2. **Set a view and light it.** Select `Cam0` or add a camera and choose it
    with `view camera NAME`. Position the camera before using `camera lookat`;
