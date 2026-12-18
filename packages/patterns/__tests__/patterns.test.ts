@@ -291,8 +291,9 @@ test('every scene written out in the catalogue page and the README is one that b
   const fenced = [...readme.matchAll(/^```\n([\s\S]*?)^```/gm)].map(match => match[1]);
   const scenes = [...indented, ...fenced].filter(text => text.startsWith('add /'));
   // A wall of brick, a pattern written out, a sky of cloud and a bay of water, in both; and on the page the nine
-  // layers of cloud in the skies, each as its sky's file writes it; and on the page a ground with a path across it.
-  expect(scenes).toHaveLength(25);
+  // layers of cloud in the skies, each as its sky's file writes it; and on the page a ground with a path across it and
+  // posts stood on a relief, and in the README a ground on a relief with stones on its path.
+  expect(scenes).toHaveLength(27);
   for (const text of scenes) expect([text, build(text).length > 0]).toEqual([text, true]);
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);

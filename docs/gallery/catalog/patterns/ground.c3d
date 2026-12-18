@@ -11,11 +11,14 @@ display none
 # ground: a lawn that answers to a path, a worn corner and a drift of leaves.
 
 s Cam0
-position -1.5 1.7 19
-camera lookat 0 0 4
+position -1.2 1.5 17
+camera lookat 0.6 0 8
 fovy 46
 zfar 6000
 
+add /geo/hills relief
+set width 60
+set depth 90
 add /geo/walk path
 set points [[-3, 0, 30], [2, 0, -40]]
 set width 2.4
@@ -32,12 +35,25 @@ set soft 1
 add /geo/land ground
 set width 60
 set depth 90
+set seed 4
 connect /geo/walk/geometry /geo/land/paths
 connect /geo/corner/geometry /geo/land/marks
 connect /geo/fall/geometry /geo/land/on
+connect /geo/hills/grid /geo/land/relief
+add /geo/stones strew
+connect /geo/land/land /geo/stones/land
+add /geo/leaves strew
+set kind leaves
+connect /geo/land/land /geo/leaves/land
 add geo
 name land
 connect /geo/land/geometry /obj/land/geometry
+add geo
+name stones
+connect /geo/stones/geometry /obj/stones/geometry
+add geo
+name leaves
+connect /geo/leaves/geometry /obj/leaves/geometry
 
 add /geo/sky clouds
 set kind cumulus

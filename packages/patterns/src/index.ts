@@ -6,7 +6,9 @@ import { cloudNodeTypes } from './clouds.js';
 import { groundNodeTypes } from './ground.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
+import { reliefNodeTypes } from './relief.js';
 import { type SkyKinds, skyKinds } from './sky-kinds.js';
+import { type StrewKind, strewKinds, strewNodeTypes } from './strew.js';
 import { waterNodeTypes } from './water.js';
 import { type WaterKinds, waterKinds } from './water-kinds.js';
 import { wear } from './wear.js';
@@ -18,7 +20,9 @@ export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { cloudKinds } from './cloud-kinds.js';
 export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
-export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes } from './ground.js';
+export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
+export { type StrewKind, strewDefaults, strewKinds, strewNodeTypes, strewOf } from './strew.js';
+export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes } from './relief.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
@@ -34,6 +38,8 @@ export interface PatternsOptions {
   readonly clouds?: PatternKinds;
   /** Water definitions to add to the built-in kinds of water, by name. */
   readonly waters?: WaterKinds;
+  /** Kinds of thing to strew on the ground, to add to the built-in ones, by name. */
+  readonly strewn?: Readonly<Record<string, StrewKind>>;
   /** Skies to add to the catalogue's built-in skies, by name. A scene includes one through `withSkies`, which takes them too. */
   readonly skies?: SkyKinds;
 }
@@ -190,7 +196,8 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
     ],
     evaluate: ({ path, props, inputs }) => evaluatePattern(path, props, kinds, inputs.geometry),
   }, ...cloudNodeTypes(options.clouds ? { ...cloudKinds, ...options.clouds } : cloudKinds), ...waterNodeTypes(options.waters ? { ...waterKinds, ...options.waters } : waterKinds),
-  ...groundNodeTypes(kinds, (path, props) => evaluatePattern(path, props as ContextValues, kinds))];
+  ...groundNodeTypes(kinds, (path, props) => evaluatePattern(path, props as ContextValues, kinds)), ...reliefNodeTypes(),
+  ...strewNodeTypes(options.strewn ? { ...strewKinds, ...options.strewn } : strewKinds)];
 }
 
 /**

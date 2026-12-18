@@ -973,3 +973,20 @@ test('ground of several kinds: a mesh with `blend` is drawn with the other kinds
   expect(shown({ mask: image(0), rect: [-5, -5, 10, 10], layers: [] }).userData.constructive3dGround).toBeUndefined();
   adapter.dispose();
 });
+
+test('a mesh that says it casts no shadow casts none, and still takes shadow', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const blade = (castShadow?: unknown) => ({ primitive: 'mesh', positions: [-0.01, 0, 0, 0.01, 0, 0, 0, 0.1, 0], indices: [0, 1, 2], colors: Array.from({ length: 9 }, () => 0.5), ...(castShadow === undefined ? {} : { castShadow }) });
+  const shown = (castShadow?: unknown) => {
+    adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: blade(castShadow) as unknown as ContextValue } : object) });
+    return adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  };
+  expect(shown().castShadow).toBe(true);
+  const quiet = shown(false);
+  expect(quiet.castShadow).toBe(false);
+  expect(quiet.receiveShadow).toBe(true);
+  // Only `false` says so.
+  expect(shown(0).castShadow).toBe(true);
+  adapter.dispose();
+});

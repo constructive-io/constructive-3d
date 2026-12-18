@@ -11,6 +11,7 @@ The package installs nine geometry nodes:
 | `leaf`, `flower`, `fruit` | One leaf, flower or fruit. |
 | `plantStamp` | A copy of a node type at every point, each copy taking its numbers from its point. |
 | `lawn` | Ground under grass: `lawn`, `rough`, `meadow`, `dry`, `clover`. A few tufts, each drawn at thousands of places. |
+| `sward` | The grass itself, blade by blade, on a `ground` of `@constructive-3d/patterns`: none on its path, thin through bare earth, pale where the ground says it grows poorly. Three levels of detail. |
 | `hedge` | A hedge along a path: `box`, `low`, `round`, `tall`, `loose`. |
 | `plantBed` | A planted bed with soil and an edging: `border`, `roses`, `shade`, `dry`, `flowers`, or your own list of plants. |
 

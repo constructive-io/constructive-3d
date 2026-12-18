@@ -696,6 +696,55 @@ Stored and drawn are triangles, for the one pictured.
 | `detail` | | `mesh` or `image`, for every plant in it. |
 | `soil`, `edgeColor` | the kind's | Colours, such as `"#3f7a2c"`. |
 
+### `c3d::sward`
+
+![a sward](../gallery/catalog/plants/planting-sward.jpg)
+
+The grass itself, on ground that says what it is. A `ground` of `@constructive-3d/patterns` hands on what it
+worked out as `land`: where a path runs, where it is bare, where leaves lie, how well its cover grows, and its
+heights. `sward` plants by that. Blades stand in sods a third of a metre square, laid edge to edge: whole where
+the cover is whole, thin through bare earth and under leaves and along the side of a path, none on the path; pale
+and short where the cover grows poorly, deep and long where it grows well, in patches with no edge to them.
+
+    add /geo/hills relief
+    set width 30
+    set depth 40
+    add /geo/walk path
+    set points [[-2, 0, 20], [1, 0, -20]]
+    set width 1.8
+    add /geo/corner groundMark
+    set points [[3.2, 0, 9.5]]
+    set radius 1.5
+    set soft 0.9
+    add /geo/land ground
+    set width 30
+    set depth 40
+    set seed 4
+    connect /geo/walk/geometry /geo/land/paths
+    connect /geo/corner/geometry /geo/land/marks
+    connect /geo/hills/grid /geo/land/relief
+    add /geo/grass sward
+    set height 0.09
+    connect /geo/land/land /geo/grass/land
+
+How many blades it takes depends on how the grass is seen. A line of sight that meets a lawn at a low angle runs a
+long way through the blades before it reaches the earth, so far off a few wide blades hide as much as very many
+narrow ones do close to. Near the eye a sod is all its blades; from `near` a third as many, each twice as wide;
+from `middle` a ninth; from `far` it is not drawn, and the ground's own image is the grass. A blade is two
+sheets a hair apart, one facing each way and each lit as the ground is, so a lawn is not half in its own shade;
+and grass takes shadow but casts none.
+
+| Setting | As it comes | Meaning |
+| --- | ---: | --- |
+| `kind` | `lawn` | `lawn`, `rough`, `meadow`, `dry`, `clover`: a kind of lawn, for its height and colours. |
+| `height` | the kind's | How tall the grass is, in metres. |
+| `blades` | 1500 | Blades to the square metre, near the eye. 0: none. |
+| `near`, `middle`, `far` | 9, 22, 45 | How far off a sod is drawn with a third of its blades, with a ninth, and not at all. |
+| `around`, `reach` | | A place, `[x, z]` or `[x, y, z]`, and a distance: grass only so far about that place (where the eye is, on a large ground). `reach` 0: everywhere. |
+| `most` | 90000 | The most sods: a larger ground is given larger ones. |
+| `seed` | 0 | Another sward. |
+| `color`, `tipColor`, `straw` | the kind's | Colours, such as `"#3f7a2c"`: a blade's root, its tip, and a dead blade. |
+
 ## How heavy each kind is
 
 Triangles for seed 1. With `detail "image"` each leaf is a short strip with the leaf drawn on it, and bark is

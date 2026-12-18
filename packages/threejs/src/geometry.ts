@@ -1042,7 +1042,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).mirror];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).mirror, (value as Record<string, unknown>).castShadow];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -1078,6 +1078,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
         // Glass that is seen through lets the sun in: it casts no shadow on the seats behind it.
         if ((value as Record<string, unknown>).surface === 'clear') mesh.castShadow = false;
+        // And a mesh can say that it casts none: grass, whose blades are finer than a shadow drawn over a scene can hold.
+        if ((value as Record<string, unknown>).castShadow === false) mesh.castShadow = false;
         // Water takes the shadow of what stands over it, and casts none: its own waves would only blotch it.
         if ((value as Record<string, unknown>).water === true) mesh.castShadow = false;
         mesh.userData = { primitive, key, flags };

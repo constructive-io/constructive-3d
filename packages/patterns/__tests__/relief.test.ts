@@ -1,0 +1,168 @@
+import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+
+import { gradientNoise, isLand, type Land, landAt, patterns, reliefAt, type ReliefGrid, reliefGrid, strewKinds } from '../dist/index.js';
+
+const contexts = patterns();
+function value<T>(result: Result<T>): T {
+  if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
+  return result.value;
+}
+const build = (text: string) => value(evaluateFrame(value(compileScene({ path: 'r.c3d', text }, { contexts })), 0)).contexts.geo;
+const refused = (text: string): string => {
+  const made = evaluateFrame(value(compileScene({ path: 'r.c3d', text }, { contexts })), 0);
+  return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
+};
+const output = (text: string, path: string, name: string) => build(text).find(node => node.path === path)!.outputs[name] as unknown;
+type Mesh = { positions: number[]; normals: number[]; uvs: number[]; indices: number[]; colors: number[]; blend?: unknown };
+type Instances = { kind: string; matrices: number[]; cell: number; levels: { distance: number; geometry: null | { positions: number[]; indices: number[]; colors: number[]; normals: number[] } }[] };
+
+test('gradient noise is smooth, about zero, and the same for the same place', () => {
+  const noise = gradientNoise(4);
+  let sum = 0, most = 0;
+  for (let i = 0; i < 4000; i++) { const n = noise(i * 0.137 + 0.21, i * 0.071 + 3.3); sum += n; most = Math.max(most, Math.abs(n)); }
+  expect(Math.abs(sum / 4000)).toBeLessThan(0.03);
+  expect(most).toBeGreaterThan(0.4);
+  expect(most).toBeLessThan(0.75);
+  // It is zero at every whole place, and near a place it is near what it is there.
+  expect(noise(3, 7)).toBeCloseTo(0, 12);
+  expect(Math.abs(noise(2.501, 6.3) - noise(2.5, 6.3))).toBeLessThan(0.004);
+  expect(noise(2.5, 6.3)).toBe(gradientNoise(4)(2.5, 6.3));
+  expect(noise(2.5, 6.3)).not.toBe(gradientNoise(5)(2.5, 6.3));
+});
+
+test('a relief is ground of three sizes of wave, each as high as it is told to be', () => {
+  const grid = reliefGrid({ width: 60, depth: 80, cell: 0.5 });
+  expect([grid.columns, grid.rows, grid.heights.length]).toEqual([121, 161, 121 * 161]);
+  expect(grid.extent).toEqual([-30, -40, 30, 40]);
+  const span = (one: ReliefGrid): number => Math.max(...one.heights) - Math.min(...one.heights);
+  // The lie of the land: under a metre and a half from its lowest to its highest, and more than a hand.
+  expect(span(grid)).toBeGreaterThan(0.25);
+  expect(span(grid)).toBeLessThan(1.5);
+  // Each size alone is as high as its number, and nothing is left when all three are nought.
+  expect(span(reliefGrid({ width: 60, depth: 80, rise: 0, roll: 0, rough: 0 }))).toBe(0);
+  const swell = span(reliefGrid({ width: 60, depth: 80, rise: 0, rough: 0 })), foot = span(reliefGrid({ width: 60, depth: 80, rise: 0, roll: 0 }));
+  expect(swell).toBeGreaterThan(0.08);
+  expect(swell).toBeLessThan(0.2);
+  expect(foot).toBeLessThan(0.05);
+  // No step from one sample to the next is a cliff: the steepest of the long waves is a gentle slope.
+  const long = reliefGrid({ width: 60, depth: 80, roll: 0, rough: 0 });
+  let steepest = 0;
+  for (let j = 0; j < long.rows; j++) for (let i = 1; i < long.columns; i++) steepest = Math.max(steepest, Math.abs(long.heights[j * long.columns + i] - long.heights[j * long.columns + i - 1]) / 0.5);
+  expect(steepest).toBeLessThan(0.12);
+  // The same again is the same; another seed is other ground. A height between samples is between them.
+  expect(reliefGrid({ width: 60, depth: 80 }).heights).toEqual(grid.heights);
+  expect(reliefGrid({ width: 60, depth: 80, seed: 2 }).heights).not.toEqual(grid.heights);
+  expect(reliefAt(grid, -30, -40)).toBe(grid.heights[0]);
+  expect(reliefAt(grid, -29.75, -40)).toBeCloseTo((grid.heights[0] + grid.heights[1]) / 2, 9);
+  expect(reliefAt(grid, -500, -500)).toBe(grid.heights[0]);
+});
+
+const scene = [
+  'add /geo/hills relief', 'set width 40', 'set depth 40', 'set seed 3',
+  'add /geo/walk path', 'set points [[0, 0, 30], [0, 0, -30]]', 'set width 3',
+  'add /geo/fall groundMark', 'set field litter', 'set points [[10, 0, 8]]', 'set radius 5',
+  'add /geo/land ground', 'set resolution 16', 'set width 40', 'set depth 40',
+  'connect /geo/walk/geometry /geo/land/paths', 'connect /geo/fall/geometry /geo/land/marks', 'connect /geo/hills/grid /geo/land/relief',
+].join('\n');
+
+test('a ground lies on its relief, a path on it is trodden level and low, and it hands on what it is', () => {
+  const hills = output(scene, '/geo/hills', 'grid') as ReliefGrid, land = output(scene, '/geo/land', 'land') as Land;
+  const mesh = output(scene, '/geo/land', 'geometry') as Mesh, grid = output(scene, '/geo/land', 'grid') as ReliefGrid;
+  // A corner every half metre, each at the relief's height where no path is, with the image laid as on flat ground.
+  expect([grid.columns, grid.rows]).toEqual([81, 81]);
+  expect(mesh.positions).toHaveLength(81 * 81 * 3);
+  expect(mesh.indices).toHaveLength(80 * 80 * 6);
+  expect(mesh.blend).toBeDefined();
+  const corner = (i: number, j: number): number[] => mesh.positions.slice((j * 81 + i) * 3, (j * 81 + i) * 3 + 3);
+  expect(corner(70, 10)).toEqual([15, reliefAt(hills, 15, -15), -15]);
+  expect(mesh.uvs.slice(0, 2)[0]).toBe(0);
+  expect(mesh.uvs[(80 * 81 + 80) * 2 + 1]).toBeCloseTo(0, 9);
+  expect(mesh.uvs[1]).toBeCloseTo(mesh.uvs[80 * 2], 9);
+  for (let k = 0; k < mesh.normals.length; k += 3) {
+    expect(Math.hypot(mesh.normals[k], mesh.normals[k + 1], mesh.normals[k + 2])).toBeCloseTo(1, 6);
+    expect(mesh.normals[k + 1]).toBeGreaterThan(0.9);
+  }
+  // Across the path the ground is nearly level, though the relief under it is not; and it is below what it was.
+  let rough = 0, trodden = 0, sunk = 0;
+  for (let j = 5; j < 76; j++) {
+    rough += Math.abs(reliefAt(hills, 0.5, -20 + j * 0.5) - reliefAt(hills, -0.5, -20 + j * 0.5));
+    trodden += Math.abs(corner(41, j)[1] - corner(39, j)[1]);
+    sunk += reliefAt(hills, 0, -20 + j * 0.5) - corner(40, j)[1];
+  }
+  expect(trodden).toBeLessThan(rough * 0.6);
+  expect(sunk / 71).toBeGreaterThan(0.025);
+  expect(sunk / 71).toBeLessThan(0.06);
+  // What it hands on: where it is, what it is, how high.
+  expect(isLand(land)).toBe(true);
+  expect(land.rect).toEqual([-20, -20, 40, 40]);
+  expect(land.grid).toEqual(grid);
+  const onPath = landAt(land, 0, 3), onLawn = landAt(land, -14, -12), inLeaves = landAt(land, 10, 8);
+  expect(onPath.path).toBe(1);
+  expect(onPath.height).toBeCloseTo(corner(40, 46)[1], 9);
+  expect([onLawn.path, onLawn.earth, onLawn.leaves]).toEqual([0, 0, 0]);
+  expect(inLeaves.leaves).toBeGreaterThan(0.2);
+  expect(landAt(land, 400, 0)).toEqual({ earth: 0, path: 0, leaves: 0, grows: 0.5, height: 0, on: false });
+  // Flat ground hands on its fields with no heights; ground with nothing on it, its heights with plain fields.
+  const flat = output(scene.replace('connect /geo/hills/grid /geo/land/relief', ''), '/geo/land', 'land') as Land;
+  expect(flat.grid).toBeUndefined();
+  expect(landAt(flat, 0, 3).path).toBe(1);
+  const bare = 'add /geo/hills relief\nadd /geo/land ground\nconnect /geo/hills/grid /geo/land/relief';
+  expect((output(bare, '/geo/land', 'geometry') as Mesh).blend).toBeUndefined();
+  expect((output(bare, '/geo/land', 'geometry') as Mesh).positions).toHaveLength(81 * 81 * 3);
+  expect(landAt(output(bare, '/geo/land', 'land') as Land, 3, 3).grows).toBeCloseTo(0.5, 2);
+  expect(isLand({ rect: [0, 0, 1, 1] })).toBe(false);
+});
+
+test('stones, leaves and twigs lie where the ground says they belong', () => {
+  const strewn = (more: string) => output(scene + '\nadd /geo/s strew\n' + more + '\nconnect /geo/land/land /geo/s/land', '/geo/s', 'geometry') as { kind: string; geometries: Instances[] };
+  const land = output(scene, '/geo/land', 'land') as Land;
+  const places = (made: { geometries: Instances[] }): number[][] => made.geometries.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16, i * 16 + 16)));
+  const stones = strewn('set kind stones'), leaves = strewn('set kind leaves'), twigs = strewn('set kind twigs');
+  // Each sort is one shape drawn at its places, near the eye only.
+  for (const sort of [...stones.geometries, ...leaves.geometries, ...twigs.geometries]) {
+    expect(sort.kind).toBe('instances');
+    expect(sort.levels.map(level => level.distance)).toEqual([0, 24]);
+    expect(sort.levels[1].geometry).toBeNull();
+    const mesh = sort.levels[0].geometry!;
+    expect(mesh.normals).toHaveLength(mesh.positions.length);
+    expect(mesh.colors).toHaveLength(mesh.positions.length);
+    expect(Math.max(...mesh.indices)).toBe(mesh.positions.length / 3 - 1);
+  }
+  expect(stones.geometries[0].levels[0].geometry!.indices).toHaveLength(32 * 3);
+  // Stones are on the path or within its verge, and none out on the lawn; they sit at the ground's height.
+  const lying = places(stones);
+  expect(lying.length).toBeGreaterThan(300);
+  for (const at of lying) {
+    expect(Math.abs(at[12])).toBeLessThan(3.2);
+    expect(at[13]).toBeCloseTo(landAt(land, at[12], at[14]).height + 0.002, 6);
+  }
+  expect(lying.filter(at => Math.abs(at[12]) > 1.6).length).toBeGreaterThan(20);
+  // Leaves are where leaves fell, and most twigs where they lie thick. A leaf is larger than a stone.
+  const fallen = places(leaves);
+  expect(fallen.length).toBeGreaterThan(400);
+  for (const at of fallen) expect(Math.hypot(at[12] - 10, at[14] - 8)).toBeLessThan(5.2);
+  expect(places(twigs).length).toBeGreaterThan(8);
+  expect(places(twigs).length).toBeLessThan(fallen.length / 8);
+  const across = (at: number[]): number => Math.hypot(at[0], at[1], at[2]);
+  expect(fallen.reduce((sum, at) => sum + across(at), 0) / fallen.length).toBeCloseTo(strewKinds.leaves.size, 2);
+  // Their numbers follow `density`; `reach` keeps them to about a place; the same again is the same.
+  expect(places(strewn('set kind leaves\nset density 12')).length).toBeLessThan(fallen.length / 2.5);
+  for (const at of places(strewn('set kind leaves\nset around [10, 8]\nset reach 2'))) expect(Math.hypot(at[12] - 10, at[14] - 8)).toBeLessThanOrEqual(2);
+  expect(places(strewn('set kind leaves\nset most 50')).length).toBe(50);
+  expect(strewn('set kind stones')).toEqual(stones);
+  expect(places(strewn('set kind stones\nset seed 5'))).not.toEqual(lying);
+  expect(strewn('set kind leaves\nset density 0').geometries).toEqual([]);
+  expect(refused('add /geo/s strew')).toContain('land must be what a ground hands on');
+  expect(refused('add /geo/s strew\nset kind sand')).toContain('kind must be one of stones, leaves, twigs');
+  expect(refused(scene + '\nadd /geo/s strew\nset far 0\nconnect /geo/land/land /geo/s/land')).toContain('far must be above 0');
+  expect(refused(scene + '\nadd /geo/s strew\nset colors ["green"]\nconnect /geo/land/land /geo/s/land')).toContain('colors must be a list of colours');
+});
+
+test('what a relief refuses', () => {
+  expect(refused('add /geo/hills relief\nset width 0')).toContain('width and depth must be numbers above 0');
+  expect(refused('add /geo/hills relief\nset cell 0.01')).toContain('cell must be 0.05 or more');
+  expect(refused('add /geo/hills relief\nset rise -1')).toContain('rise, roll and rough cannot be negative');
+  expect(refused('add /geo/hills relief\nset long 0')).toContain('long, middle and short must be numbers above 0');
+  expect(refused('add /geo/land ground\nset cell 0')).toContain('cell must be a number, 0.05 or more');
+  expect(refused('add /geo/land ground\nset sink 3')).toContain('sink must be a number from 0 to 1');
+});
