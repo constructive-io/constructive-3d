@@ -118,7 +118,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
       ['c3d::deck', deckDefaults, deckMesh, ['kind', 'stairs', 'color', 'frameColor', 'postColor', 'railColor', 'balusterColor', 'skirtColor']],
       ['c3d::fence', fenceDefaults, fenceMesh, ['kind', 'color', 'postColor', 'gateColor']],
       ['c3d::portico', porticoDefaults, porticoMesh, ['capital', 'color', 'accentColor', 'capitalColor', 'balusterColor']],
-      ['c3d::chimney', chimneyDefaults, chimneyMesh, ['color', 'potColor']],
+      ['c3d::chimney', chimneyDefaults, chimneyMesh, ['kind', 'color', 'potColor']],
       ['c3d::bracket', bracketDefaults, bracketMesh, ['color']],
       ['c3d::frieze', friezeDefaults, friezeMesh, ['motif', 'color', 'motifColor', 'mouldColor']],
       ['c3d::balustrade', balustradeDefaults, balustradeMesh, ['kind', 'color', 'railColor', 'postColor', 'accentColor']],

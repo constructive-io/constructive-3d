@@ -11,7 +11,7 @@ import {
   friezeDefaults, friezeMotifs, shinglePatterns, shinglesDefaults,
 } from './ornament.js';
 import {
-  chimneyDefaults, deckDefaults, deckStairs, doorDefaults, panelDefaults, panelMotifs, porticoDefaults, roofDefaults, roofKinds, sidingDefaults, stairsDefaults, storefrontDefaults,
+  chimneyDefaults, chimneyKinds, deckDefaults, deckStairs, doorDefaults, panelDefaults, panelMotifs, porticoDefaults, roofDefaults, roofKinds, sidingDefaults, stairsDefaults, storefrontDefaults,
   surfaces, windowDefaults,
 } from './parts.js';
 import { evaluateRow, rowChoices, rowDefaults, rowKinds, rowNotes } from './row.js';
@@ -232,9 +232,9 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
     shown: [['as it comes', { color: '#9db7cf', bandColor: trim, trimColor: trim }], ['taller, with three floors of windows', { height: 9.5, storey: 3.1, bands: 3, color: '#b8a5c2', bandColor: trim, trimColor: trim }]],
   },
   'c3d::chimney': {
-    about: 'A shaft, a band and two pots, standing up from a rectangle.',
-    defaults: chimneyDefaults, colors: ['color', 'potColor'], on: 'lot',
-    shown: [['as it comes', { color: '#8a4f3d' }], ['wide', { width: 1.4, height: 3, color: '#8a4f3d' }]],
+    about: 'What stands up from a roof, on a rectangle: a brick shaft with its courses stepped out and two pots; the same cut down and capped (`stub`); or a metal pipe under a cone (`flue`).',
+    defaults: chimneyDefaults, colors: ['color', 'potColor'], choices: { kind: chimneyKinds }, on: 'lot',
+    shown: [['as it comes', { color: '#8a4f3d' }], ['wide', { width: 1.4, height: 3, color: '#8a4f3d' }], ['cut down', { kind: 'stub', color: '#8a4f3d', potColor: '#6e6f70' }], ['a flue', { kind: 'flue', width: 0.2, depth: 0.2, height: 1.1, color: '#8c8d8a' }]],
   },
   'c3d::storefront': {
     about: 'A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning.',
