@@ -148,7 +148,12 @@ geometry, not later styling such as extrusion or widened roads.
 ## render
 
 `render` writes PNGs, 960 × 540 or the `--size WIDTHxHEIGHT` given, under `--out` using the scene's `view camera`
-(or `Cam0` if unset); pass `--camera NAME` to override it. Choose one mode:
+(or `Cam0` if unset); pass `--camera NAME` to override it. With
+`--cloud-cut` it draws a cut through the scene's layers of cloud in place of
+the picture, white where the cloud is thickest: `--cloud-cut="1900 0 0 3000"`
+is a level cut (height, middle x and z, how far each way), and
+`--cloud-cut="-3000 0 3000 0 1700 2400"` an upright one (from x, z to x, z, and
+from a level up to a level). Choose one mode:
 
 - `--frames START-END[:STEP]` captures a sequence for video assembly. Frame
   numbers are zero-based and the end is inclusive. The step is a positive

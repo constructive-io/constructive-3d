@@ -15,6 +15,11 @@ import type { PatternDefinition } from './pattern.js';
  * \`fuzz\` is for a layer with depth: at 0 a cloud has a firm skin, as rising air pushing into clear air has; toward
  * 1 it thins away from its middle with no firm edge anywhere, as a thin patch of cloud mixing into the air round it
  * does.
+ *
+ * \`lens\` is for a layer with depth too: at 0 every cloud of it stands on the layer's base, from there up; toward 1
+ * a cloud is a lens: thickest at its middle, thinning toward its edge from above and from below at once, so that
+ * its thin parts float within the layer and a gap between two clouds is wide at the top and the bottom and narrow
+ * between.
  */
 export interface CloudLayer {
   readonly height?: number;
@@ -27,6 +32,7 @@ export interface CloudLayer {
   readonly shear?: number;
   readonly veer?: number;
   readonly fuzz?: number;
+  readonly lens?: number;
 }
 /** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
 export interface CloudDefinition extends PatternDefinition {
@@ -34,10 +40,10 @@ export interface CloudDefinition extends PatternDefinition {
 }
 export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
 /** What a layer is where neither the node nor the kind says. */
-export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0 };
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0, lens: 0 };
 /** The least and the most each of a layer's numbers can be. */
 export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
-  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1],
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1], lens: [0, 1],
 };
 
 /**
@@ -69,9 +75,9 @@ export const cloudKinds: CloudKinds = {
     alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
   },
   stratocumulus: {
-    about: 'A low deck broken into pads a kilometre or two across, each grey in its middle, with channels between them where the air sinks: narrow cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.',
+    about: 'A low deck broken into pads a kilometre or two across, each a rounded pillow: thick and grey in its middle and thinning all the way to its edge, above and below. Between them are channels where the air sinks: cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.',
     size: 9000,
-    layer: { height: 1800, depth: 450, heap: 0.45, density: 2, fuzz: 0.2 },
+    layer: { height: 1800, depth: 450, heap: 0.45, density: 2, fuzz: 0.2, lens: 1 },
     params: { coverage: { default: 0.7, min: 0, max: 1 }, softness: { default: 0.2, min: 0.01, max: 1 } },
     colors: { lit: '#f4f5f7', base: '#8e96a3' },
     let: {
@@ -87,13 +93,13 @@ export const cloudKinds: CloudKinds = {
       width: 'lerp(0.03, 0.42, @lanes) + (0.7 - @coverage) * 0.3',
       // And a channel is not a ring right round its pad: it is a crack that begins and ends, and where it ends the two
       // pads are one.
-      joined: 'smoothstep(0.5, 0.62, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)',
-      pad: 'smoothstep(@width - 0.04, @width + 0.1 + 0.22 * @ragged, @between + 0.16 * (@lump - 0.5))',
-      d: 'max(@pad, @joined) * (1 - @gone) * (0.8 + 0.2 * @lump)',
-      thick: 'smoothstep(0.45, 0.95, @d)',
+      joined: '0.62 * smoothstep(0.38, 0.66, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)',
+      pad: 'smoothstep(@width - 0.1, @width + 0.26 + 0.3 * @ragged, @between + 0.16 * (@lump - 0.5))',
+      d: 'max(@pad, @joined) * (1 - @gone) * (0.7 + 0.3 * @lump)',
+      thick: 'smoothstep(0.35, 0.9, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.9' },
-    alpha: 'smoothstep(0.5 - @softness, 0.5 + @softness * 0.4, @d)',
+    alpha: 'smoothstep(0.02, 0.5 + 2.5 * @softness, @d)',
   },
   altocumulus: {
     about: 'A high field of small rounded cloudlets in banks: packed and all but touching in the middle of a bank, smaller and further apart toward its edge, ranked in rows in one stretch and scattered in the next, with clear sky between the banks. A mackerel sky.',

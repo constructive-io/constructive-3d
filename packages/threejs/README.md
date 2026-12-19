@@ -87,6 +87,12 @@ before each picture by `Constructive3DCloudShade` (`Constructive3DThreeScene`
 keeps one). A custom material is shaded too if it includes three's
 `lights_fragment_begin`.
 
+`drawCloudCut(renderer, scene, camera, cut)` draws a cut through the scene's
+layers of cloud to the canvas, white where the cloud is thickest: four numbers
+for a level cut (height, middle x and z, half breadth), six for an upright one
+(from x, z to x, z, and from a level up to a level). `constructive-3d render
+--cloud-cut` uses it.
+
 With positive `world haze density`, the renderer blends surfaces toward the
 haze color by optical depth and approximates beam scattering inside each cone.
 Scattering uses the authored color, anisotropy and height falloff instead of the

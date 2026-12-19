@@ -1,6 +1,6 @@
 import {
-  type Camera, Color, CustomBlending, type DirectionalLight, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, type Material, Mesh, OrthographicCamera,
-  PlaneGeometry, Scene, ShaderChunk, ShaderMaterial, type Texture, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer, ZeroFactor,
+  type Camera, Color, CustomBlending, MaxEquation, OneFactor, type DirectionalLight, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, type Material, Mesh, OrthographicCamera,
+  PlaneGeometry, Scene, ShaderChunk, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer, ZeroFactor,
 } from 'three';
 
 import { skyCloudFunctions } from './geometry.js';
@@ -60,6 +60,83 @@ void main() {
   gl_FragColor = vec4(vec3(exp(-tau)), 1.0);
 }
 `;
+
+/**
+ * How much cloud there is at each place on a cut through a layer: upright, along a line on the ground and from one
+ * level up to another, or level, a square of sky at one height. White is cloud at its thickest and black is none.
+ */
+const cutFragment = skyCloudFunctions + /* glsl */`
+uniform vec4 lay;
+uniform vec4 cutFrom;
+uniform vec4 cutTo;
+uniform float shadeGrain;
+varying vec2 vShade;
+void main() {
+  vec2 across = vShade * 0.5 + 0.5;
+  // Upright: from one place on the ground to another, and from a level up to a level. Level: a square, north at the top.
+  vec3 place = cutTo.w > 0.5 ? vec3(mix(cutFrom.x, cutTo.x, across.x), cutFrom.z, mix(cutTo.y, cutFrom.y, across.y))
+    : vec3(mix(cutFrom.x, cutTo.x, across.x), mix(cutFrom.z, cutFrom.w, across.y), mix(cutFrom.y, cutTo.y, across.x));
+  cloudGrain = shadeGrain;
+  float amount = volume.x > 0.0 ? cloudAt(lay.xy + place.xz * perMetre, (place.y - lay.z) / volume.x, 1.0, 0.0) : 0.0;
+  gl_FragColor = vec4(vec3(amount), 1.0);
+}
+`;
+
+/** A cut through the clouds: four numbers for a level one (its height, its middle x and z, how far it reaches each way), six for an upright one (from x, z to x, z, and from a level up to a level). */
+export type CloudCut = readonly [level: number, x: number, z: number, half: number] | readonly [x1: number, z1: number, x2: number, z2: number, low: number, high: number];
+
+const cutMaterials = new WeakMap<Material, ShaderMaterial>();
+
+/**
+ * Draws a cut through the scene's layers of cloud in place of its picture: how much cloud the sky's shader finds at
+ * each place on it. It is for looking at what a kind of cloud is inside, and is no part of a scene.
+ */
+export function drawCloudCut(renderer: WebGLRenderer, scene: Scene, camera: Camera, cut: CloudCut): void {
+  const upright = cut.length === 6, size = renderer.getDrawingBufferSize(new Vector2());
+  const from = { value: new Vector4() }, to = { value: new Vector4() };
+  const grain = { value: (upright ? Math.hypot(cut[2] - cut[0], cut[3] - cut[1]) : 2 * cut[3]) / Math.max(1, size.x) };
+  const quad = new Mesh(new PlaneGeometry(2, 2)), stage = new Scene(), eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quad.frustumCulled = false;
+  stage.add(quad);
+  const { autoClear } = renderer, colour = renderer.getClearColor(new Color()), alpha = renderer.getClearAlpha();
+  try {
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear(true, true, true);
+    renderer.autoClear = false;
+    scene.traverseVisible(object => {
+      const mesh = object as Mesh, sky = mesh.material as ShaderMaterial | undefined;
+      if (!object.userData.constructive3dLayer || !sky?.userData.constructive3dSky) return;
+      mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, sky, null as never);
+      const lifted = mesh.matrixWorld.elements;
+      if (upright) {
+        from.value.set(cut[0] - lifted[12], cut[1] - lifted[14], cut[4] - lifted[13], cut[5] - lifted[13]);
+        to.value.set(cut[2] - lifted[12], cut[3] - lifted[14], 0, 0);
+      } else {
+        from.value.set(cut[1] - cut[3] - lifted[12], cut[2] - cut[3] - lifted[14], cut[0] - lifted[13], 0);
+        to.value.set(cut[1] + cut[3] - lifted[12], cut[2] + cut[3] - lifted[14], 0, 1);
+      }
+      let made = cutMaterials.get(sky);
+      if (!made) {
+        made = new ShaderMaterial({
+          vertexShader: shadeVertex, fragmentShader: cutFragment, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
+          blending: CustomBlending, blendEquation: MaxEquation, blendSrc: OneFactor, blendDst: OneFactor,
+          uniforms: { ...sky.uniforms, cutFrom: from, cutTo: to, shadeGrain: grain },
+        });
+        cutMaterials.set(sky, made);
+      }
+      made.uniforms.cutFrom = from;
+      made.uniforms.cutTo = to;
+      made.uniforms.shadeGrain = grain;
+      quad.material = made;
+      renderer.render(stage, eye);
+    });
+  } finally {
+    renderer.autoClear = autoClear;
+    renderer.setClearColor(colour, alpha);
+    quad.geometry.dispose();
+  }
+}
 
 interface Layer { readonly base: number; readonly top: number }
 

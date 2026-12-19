@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, waterFrame } from '@constructive-3d/threejs';
+import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import { unpackImages } from '../src/pack-images.js';
@@ -33,7 +33,7 @@ export function finishing(nishita: boolean, look: string | undefined) {
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, ...quality }: RenderData =
+    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
@@ -72,6 +72,8 @@ export async function capturePngs(): Promise<void> {
           break;
         }
         presentation.render(camera, frame.ambientOcclusion);
+        // (The picture is drawn first: it is what puts each layer where the frame has it.)
+        if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
         await capture(renderer.domElement, index);
       }
     } finally {

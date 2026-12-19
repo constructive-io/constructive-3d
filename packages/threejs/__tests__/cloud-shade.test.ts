@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type ContextValue, type Result } from '@constructive-3d/core';
-import { DirectionalLight, type Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderLib, type ShaderMaterial, type Vector4, type WebGLRenderer } from 'three';
+import { DirectionalLight, type Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderLib, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
 
-import { cloudShadeFragment, Constructive3DCloudShade } from '../dist/cloud-shade.js';
+import { cloudShadeFragment, Constructive3DCloudShade, drawCloudCut } from '../dist/cloud-shade.js';
 import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -107,4 +107,29 @@ test('the map of shade is made for the clouds there are, the light there is and 
   expect(region.z).toBe(17000);
   shade.dispose();
   expect(region.w).toBe(0);
+});
+
+test('a cut through the clouds is drawn in place of the picture: how much cloud there is at each place on it', () => {
+  const adapter = new Constructive3DThreeScene(), path = '/obj/geo1';
+  const regular = value(evaluateFrame(value(compileScene({ path: 'memory', text: 'add cube' })), 0));
+  const image = { width: 2, height: 2, pixels: Array.from({ length: 4 }, () => [250, 250, 250, 128]).flat(), repeat: true };
+  const sheet = { primitive: 'mesh', positions: [-9, 5, -9, 9, 5, -9, 9, 5, 9, -9, 5, 9], indices: [0, 1, 2, 0, 2, 3], colors: Array.from({ length: 12 }, () => 1), uvs: [0, 0, 1, 0, 1, 1, 0, 1], image, sky: true, depth: 1000 };
+  adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: sheet as unknown as ContextValue } : object) });
+  adapter.scene.updateMatrixWorld(true);
+  const drawn = (cut: Parameters<typeof drawCloudCut>[3]) => {
+    const made = Object.assign(renderer(), { getDrawingBufferSize: (size: Vector2) => size.set(600, 300) });
+    drawCloudCut(made, adapter.scene, new PerspectiveCamera(), cut);
+    expect(made.render).toHaveBeenCalledTimes(1);
+    expect(made.setRenderTarget).toHaveBeenCalledWith(null);
+    const pass = (made.render.mock.calls[0][0] as { children: Mesh[] }).children[0].material as ShaderMaterial;
+    return { from: (pass.uniforms.cutFrom.value as Vector4).toArray(), to: (pass.uniforms.cutTo.value as Vector4).toArray(), grain: pass.uniforms.shadeGrain.value as number, pass };
+  };
+  // Level: a height, a middle and how far each way. A pixel of it is so many units across.
+  const level = drawn([500, 100, -200, 3000]);
+  expect([level.from, level.to, level.grain]).toEqual([[-2900, -3200, 500, 0], [3100, 2800, 0, 1], 10]);
+  // Upright: from a place to a place, and from a level up to a level.
+  const upright = drawn([-3000, -2000, 3000, -2000, -100, 1200]);
+  expect([upright.from, upright.to, upright.grain]).toEqual([[-3000, -2000, -100, 1200], [3000, -2000, 0, 0], 10]);
+  expect(upright.pass.fragmentShader).toContain('float amount = volume.x > 0.0 ? cloudAt(lay.xy + place.xz * perMetre, (place.y - lay.z) / volume.x, 1.0, 0.0) : 0.0;');
+  expect(upright.pass.toneMapped).toBe(false);
 });

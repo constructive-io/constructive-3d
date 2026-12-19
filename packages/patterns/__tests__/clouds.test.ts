@@ -180,7 +180,7 @@ test('a kind of cloud is one definition: its pattern, and the layer it makes', (
   expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
   // And a layer is checked as the node's own settings are.
   const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
-  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz");
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz, lens");
   expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
   expect(said(4)).toContain('layer must be an object');
   // A host's kind carries its layer too.
@@ -265,6 +265,13 @@ test('altocumulus is cloudlets in banks, with clear sky between the banks, and n
   // (It is of a layer with depth: a sheet has no skin to be firm or not.)
   expect((made({ kind: 'cumulus', resolution: 16, fuzz: 0.4, depth: 0 }) as Soft).fuzz).toBeUndefined();
   expect(refused('add /geo/sky clouds\nset fuzz 2')).toContain('fuzz must be a number from 0 to 1');
+  // And how much each cloud of it is a lens, thinning toward its edge from above and below at once.
+  type Lens = Sheet & { lens?: number };
+  expect((made({ kind: 'stratocumulus', resolution: 16 }) as Lens).lens).toBe(1);
+  expect((made({ kind: 'cumulus', resolution: 16 }) as Lens).lens).toBeUndefined();
+  expect((made({ kind: 'cumulus', resolution: 16, lens: 0.5 }) as Lens).lens).toBe(0.5);
+  expect((made({ kind: 'stratocumulus', resolution: 16, depth: 0 }) as Lens).lens).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset lens 2')).toContain('lens must be a number from 0 to 1');
 });
 
 test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {
@@ -302,10 +309,13 @@ test('puffs stand in groups with lanes of clear sky between, a few of some size 
 });
 
 test('stratocumulus is a deck of pads with channels between them, not a field of separate clouds', () => {
+  // (The layer is of lenses: there is cloud over a place where the image is a tenth cloud or more, a sliver of it
+  // there and the layer's whole depth where the image is nearly all cloud.)
+  const LEAST = 26;
   const size = 256, deck = (coverage: number) => bakePattern(cloudKinds.stratocumulus, { resolution: size, params: { coverage } }).image.pixels;
   // How much of the cloud is in its one largest piece, the image being a tile that repeats.
   const largest = (pixels: ArrayLike<number>) => {
-    const cloud = (i: number) => pixels[i * 4 + 3] > 128, seen = new Uint8Array(size * size);
+    const cloud = (i: number) => pixels[i * 4 + 3] > LEAST, seen = new Uint8Array(size * size);
     let all = 0, most = 0;
     for (let start = 0; start < size * size; start++) {
       if (!cloud(start)) continue;
@@ -331,15 +341,23 @@ test('stratocumulus is a deck of pads with channels between them, not a field of
   expect(usual.share).toBeGreaterThan(0.6);
   expect(usual.share).toBeLessThan(0.92);
   expect(usual.joined).toBeGreaterThan(0.7);
+  // And a pad is not a slab. It is thick in its middle and thins all the way to the channel: of the sky that is
+  // cloud, a good part is thin, a good part thick, and the rest between.
+  const whole = deck(0.7), amounts = Array.from({ length: size * size }, (_, i) => whole[i * 4 + 3]).filter(amount => amount > LEAST);
+  const part = (from: number, to: number) => amounts.filter(amount => amount > from && amount <= to).length / amounts.length;
+  expect(part(LEAST, 110)).toBeGreaterThan(0.2);
+  expect(part(110, 190)).toBeGreaterThan(0.2);
+  expect(part(190, 255)).toBeGreaterThan(0.2);
+  expect(cloudKinds.stratocumulus.layer!.lens).toBe(1);
   // The clear sky in it is channels and lanes, many of them, not one hole: clear pixels are near cloud.
   const pixels = deck(0.7);
   let clear = 0, edged = 0;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    if (pixels[(y * size + x) * 4 + 3] > 128) continue;
+    if (pixels[(y * size + x) * 4 + 3] > LEAST) continue;
     clear++;
     let near = false;
     for (let d = 1; d <= 12 && !near; d++) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) {
-      if (pixels[(((y + dy + size) % size) * size + (x + dx + size) % size) * 4 + 3] > 128) { near = true; break; }
+      if (pixels[(((y + dy + size) % size) * size + (x + dx + size) % size) * 4 + 3] > LEAST) { near = true; break; }
     }
     if (near) edged++;
   }

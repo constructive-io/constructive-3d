@@ -363,6 +363,7 @@ uniform sampler2D soft;
 uniform sampler2D ice;
 uniform vec4 trail;
 uniform float fuzz;
+uniform float lens;
 varying vec3 vEye;
 const float ICE_STOPS = 4.5;
 varying vec2 vUv;
@@ -436,6 +437,13 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     vec2 wander = vec2(sin(t * 5.1 + 6.2831853 * cloudNoise(ground / 4300.0 + 3.7)), sin(t * 4.3 + 6.2831853 * cloudNoise(ground / 4300.0 + 29.1)));
     at -= tower * perMetre * (lean * 1100.0 * t * sqrt(t) + wander * 130.0 * smoothstep(0.0, 0.25, t));
   }
+  if (lens > 0.0) {
+    // A cloud that is a lens does not stand plumb either: what is over a place high in the layer is not what is
+    // over it low down, by a different way in each stretch of sky. Without it the side of a gap is a wall.
+    vec2 ground = at / perMetre;
+    vec2 slant = vec2(cloudNoise(ground / 1300.0 + 41.3), cloudNoise(ground / 1300.0 + 87.9)) - 0.5;
+    at += lens * perMetre * slant * volume.x * 1.1 * (t - 0.4);
+  }
   at = cloudPlace(at);
   // Blurred over a quarter of the layer's depth, and for how broad the cloud is, over most of it.
   // And over one stretch the image is read as it lies, over the next turned a third of a right angle: a gap in it
@@ -485,6 +493,10 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads
   // at its base to wherever there is any.
   float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
+  // A lens: the least cloud there has to be over a place grows as the square of how far a level is from the
+  // lens's middle, both ways. Thin cloud is then a sliver about that middle, thicker cloud reaches further up and
+  // down from it, and only the thickest fills the layer: weak parts taper out before dense ones.
+  need = mix(need, 0.1 + 2.0 * (t - 0.4) * (t - 0.4), lens);
   if (fine > 0.0) {
     // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
     // of them toward the top, where a heap is all knobs, than at its level base.
@@ -967,7 +979,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -1023,6 +1035,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
+    uniforms.lens.value = typeof value.lens === 'number' ? Math.min(1, Math.max(0, value.lens)) : 0;
     uniforms.ice.value = ice?.sources ?? null;
     if (ice) uniforms.trail.value.set(ice.trail[0] * perX, ice.trail[1] * perZ, ice.fall, ice.veer);
     else uniforms.trail.value.set(0, 0, 0, 0);

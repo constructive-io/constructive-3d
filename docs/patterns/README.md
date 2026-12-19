@@ -2062,7 +2062,7 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
 
 ![stratocumulus](../gallery/catalog/patterns/clouds-stratocumulus.jpg)
 
-A low deck broken into pads a kilometre or two across, each grey in its middle, with channels between them where the air sinks: narrow cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.
+A low deck broken into pads a kilometre or two across, each a rounded pillow: thick and grey in its middle and thinning all the way to its edge, above and below. Between them are channels where the air sinks: cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.
 
 It floats at 1800, is 450 deep (heaped 0.45), covers 0.7 of the sky and a tile of it is 9000 across. Colours: `lit` #f4f5f7, `base` #8e96a3.
 
@@ -2076,7 +2076,8 @@ It floats at 1800, is 450 deep (heaped 0.45), covers 0.7 of the sky and a tile o
     "depth": 450,
     "heap": 0.45,
     "density": 2,
-    "fuzz": 0.2
+    "fuzz": 0.2,
+    "lens": 1
   },
   "params": {
     "coverage": {
@@ -2104,10 +2105,10 @@ It floats at 1800, is 450 deep (heaped 0.45), covers 0.7 of the sky and a tile o
     "lump": "0.5 + 0.5 * fbm(@u * 14, @v * 14, 4, 0.55, 2, 14)",
     "ragged": "0.5 + 0.5 * fbm(@u * 6, @v * 6, 2, 0.5, 12, 6)",
     "width": "lerp(0.03, 0.42, @lanes) + (0.7 - @coverage) * 0.3",
-    "joined": "smoothstep(0.5, 0.62, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)",
-    "pad": "smoothstep(@width - 0.04, @width + 0.1 + 0.22 * @ragged, @between + 0.16 * (@lump - 0.5))",
-    "d": "max(@pad, @joined) * (1 - @gone) * (0.8 + 0.2 * @lump)",
-    "thick": "smoothstep(0.45, 0.95, @d)"
+    "joined": "0.62 * smoothstep(0.38, 0.66, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)",
+    "pad": "smoothstep(@width - 0.1, @width + 0.26 + 0.3 * @ragged, @between + 0.16 * (@lump - 0.5))",
+    "d": "max(@pad, @joined) * (1 - @gone) * (0.7 + 0.3 * @lump)",
+    "thick": "smoothstep(0.35, 0.9, @d)"
   },
   "color": {
     "mix": [
@@ -2116,7 +2117,7 @@ It floats at 1800, is 450 deep (heaped 0.45), covers 0.7 of the sky and a tile o
     ],
     "by": "@thick * 0.9"
   },
-  "alpha": "smoothstep(0.5 - @softness, 0.5 + @softness * 0.4, @d)"
+  "alpha": "smoothstep(0.02, 0.5 + 2.5 * @softness, @d)"
 }
 ```
 
