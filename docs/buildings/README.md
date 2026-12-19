@@ -1013,10 +1013,10 @@ The triangle of wall under a roof's two slopes: shingles, boards or plain, with 
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 7, `height` 3, `pitch` 40, `barge` 0.24, `out` 0.3, `eave` 0.3, `finial` 0.9, `sunburst` 0.4, `window` 0.8, `windowHeight` 1.1, `size` 0.17, `truss` 0, `scrolls` 1 |
+| As it comes | `width` 7, `height` 3, `pitch` 40, `barge` 0.24, `out` 0.3, `eave` 0.3, `finial` 0.9, `sunburst` 0.4, `window` 0.8, `windowHeight` 1.1, `size` 0.17, `truss` 0, `scrolls` 1, `deep` 0 |
 | `field` | `shingles`, `boards`, `plain` |
 | `pattern` | `fishscale`, `diamond`, `square`, `sawtooth`, `hexagon` |
-| Colours | `color`, `altColor`, `lineColor`, `trimColor`, `bargeColor`, `sunColor`, `sunAltColor`, `finialColor`, `glassColor`, `sashColor` |
+| Colours | `color`, `altColor`, `lineColor`, `trimColor`, `bargeColor`, `sunColor`, `sunAltColor`, `finialColor`, `glassColor`, `sashColor`, `roofColor` |
 | Outputs | `geometry`, `glass` |
 
 ### `c3d::turret`
@@ -1118,7 +1118,7 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `italianate` | 15,333 | 12,571 | 826 | 20 | 12,603 |
 | `victorian` | 16,551 | 13,937 | 464 | 20 | 15,693 |
-| `queenanne` | 15,800 | 13,772 | 410 | 20 | 15,242 |
+| `queenanne` | 15,828 | 13,800 | 410 | 20 | 15,270 |
 | `edwardian` | 12,692 | 9,596 | 562 | 20 | 10,146 |
 | `georgian` | 23,983 | 7,717 | 1,160 | 20 | 10,117 |
 | `modern` | 1,708 | 966 | 146 | 20 | 1,348 |

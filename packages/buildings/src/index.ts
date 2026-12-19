@@ -134,7 +134,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
     },
     {
       type: 'c3d::pediment', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
-      props: [...numeric(gableDefaults), ...strings('field', 'pattern', 'color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor')],
+      props: [...numeric(gableDefaults), ...strings('field', 'pattern', 'color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor', 'roofColor')],
       evaluate: ({ path, props }) => split(gableMesh(props, path)),
     },
     {

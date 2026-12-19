@@ -7,7 +7,7 @@ import { windowMesh } from './parts.js';
 /** What stands at the top of a painted house front: a decorated gable, and a round turret with a pointed roof. */
 export const gableFields = ['shingles', 'boards', 'plain'] as const;
 export const gableDefaults = {
-  width: 7, height: 3, pitch: 40, barge: 0.24, out: 0.3, eave: 0.3, finial: 0.9, sunburst: 0.4, window: 0.8, windowHeight: 1.1, size: 0.17, truss: 0, scrolls: 1,
+  width: 7, height: 3, pitch: 40, barge: 0.24, out: 0.3, eave: 0.3, finial: 0.9, sunburst: 0.4, window: 0.8, windowHeight: 1.1, size: 0.17, truss: 0, scrolls: 1, deep: 0,
 };
 
 /** A turned spike: a neck, a ball, and a point. */
@@ -20,7 +20,9 @@ function finial(mesh: Mesh, x: number, y: number, z: number, height: number, col
  * The triangle of wall under a roof's two slopes, as wide as its piece and as high as `pitch` makes it (the piece's
  * own height is not used). Its field is shingles, boards or plain; a sunburst fills the top `sunburst` share of it;
  * a window can sit in it; boards (`barge`) run along the two slopes, standing `out` from the wall, with a scroll at
- * each foot, a truss across the peak and a finial on it.
+ * each foot, a truss across the peak and a finial on it, standing in a block at the peak. The boards are covered
+ * over, back to the wall. A gable that stands by itself, over a bay and not at the end of a roof, is `deep`: it has
+ * a small roof of its own that far back, and a back to it.
  */
 export function gableMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -70,7 +72,10 @@ export function gableMesh(props: Props, node: string): PartMesh {
     mesh.face(hub, gold, [0, 0, 1]);
     mesh.box([w / 2 - half, base - 0.06, 0], [w / 2 + half, base + 0.05, 0.06], trim);
   }
-  const barge = read('barge', 0, 2), out = read('out', 0, 3), eave = read('eave', 0, 3);
+  const barge = read('barge', 0, 2), out = read('out', 0, 3), eave = read('eave', 0, 3), deep = read('deep', 0, 10);
+  const roofColor = tone('roofColor', shade(bargeColor, 0.55));
+  // Standing by itself it has a back, plain boards' colour, and its own sides are its roof's two slopes.
+  if (deep > 0) mesh.face([[w, 0, -deep], [0, 0, -deep], [w / 2, rise, -deep]], shade(color, 0.8), [0, 0, -1]);
   if (barge > 0) {
     // A board along each slope, from the eave to the peak, and the underside of the roof behind it.
     for (const side of [-1, 1]) {
@@ -79,6 +84,10 @@ export function gableMesh(props: Props, node: string): PartMesh {
       mesh.face([foot, peak, down(peak), down(foot)], bargeColor, [0, 0, 1]);
       mesh.face([down(foot), down(peak), back(down(peak)), back(down(foot))], shade(bargeColor, 0.8), [side, -1, 0]);
       mesh.face([foot, down(foot), back(down(foot)), back(foot)], bargeColor, [side, 0, 0]);
+      // Over the board and what is behind it, the edge of a roof: from above there is no looking down behind it.
+      const far = (p: Vec3): Vec3 => [p[0], p[1] + 0.012, -deep], up = (p: Vec3): Vec3 => [p[0], p[1] + 0.012, p[2] + 0.03];
+      mesh.face([up(foot), up(peak), far(peak), far(foot)], roofColor, [side * tan, 1, 0]);
+      mesh.face([up(foot), up(peak), [peak[0], peak[1], out + 0.03], [foot[0], foot[1], out + 0.03]], roofColor, [0, 0, 1]);
       if (isOn(read('scrolls'))) {
         mesh.disc(foot[0] - side * barge * 0.45, foot[1] - barge * 0.55, barge * 0.62, out + 0.02, 12, gold);
         mesh.disc(foot[0] - side * barge * 0.45, foot[1] - barge * 0.55, barge * 0.26, out + 0.035, 8, shade(gold, 0.6));
@@ -95,7 +104,12 @@ export function gableMesh(props: Props, node: string): PartMesh {
     }
   }
   const spike = read('finial', 0, 5);
-  if (spike > 0) finial(mesh, w / 2, rise - 0.04, out * 0.5, spike, gold);
+  if (spike > 0) {
+    // The finial stands in a square block at the peak, in front of the boards' meeting.
+    const block = Math.max(0.06, spike * 0.09);
+    mesh.box([w / 2 - block, rise - barge * 0.5, out - block * 2], [w / 2 + block, rise + block * 1.2, out + 0.015], bargeColor);
+    finial(mesh, w / 2, rise + block * 1.2 - 0.01, out - block, spike, gold);
+  }
   return mesh.mesh;
 }
 
