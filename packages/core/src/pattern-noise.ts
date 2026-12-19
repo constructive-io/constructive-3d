@@ -52,22 +52,29 @@ export const ridged = summed(n => 1 - math.abs(n));
 export const billow = summed(n => math.abs(n));
 
 /** The nearest and second nearest of the points scattered one to a unit square, and which square the nearest is in. */
-function cells(x: number, y: number, seed: number, period: number, periodY: number): [number, number, number] {
+function cells(x: number, y: number, seed: number, period: number, periodY: number): [number, number, number, number, number] {
   const cx = math.floor(x), cy = math.floor(y), p = whole(period), q = whole(periodY);
-  let nearest = Infinity, next = Infinity, id = 0;
+  let nearest = Infinity, next = Infinity, id = 0, offX = 0, offY = 0;
   for (let j = -1; j <= 1; j++) {
     for (let i = -1; i <= 1; i++) {
       const bits = hash(wrap(cx + i, p), wrap(cy + j, q), seed);
       const dx = cx + i + (bits & 0xffff) / 0x10000 - x, dy = cy + j + (bits >>> 16) / 0x10000 - y, d = dx * dx + dy * dy;
-      if (d < nearest) { next = nearest; nearest = d; id = bits; } else if (d < next) next = d;
+      if (d < nearest) { next = nearest; nearest = d; id = bits; offX = -dx; offY = -dy; } else if (d < next) next = d;
     }
   }
-  return [math.sqrt(nearest), math.sqrt(next), id];
+  return [math.sqrt(nearest), math.sqrt(next), id, offX, offY];
 }
 /** Cell noise: how far the nearest scattered point is, from 0 at a point to about 1. */
 export const worley = (x: number, y: number, seed = 0, period = 0, periodY = period): number => cells(x, y, seed, period, periodY)[0];
 /** How much further the second nearest point is than the nearest: 0 along the lines where two cells meet. */
 export const worley2 = (x: number, y: number, seed = 0, period = 0, periodY = period): number => { const [a, b] = cells(x, y, seed, period, periodY); return b - a; };
+/**
+ * How far a place is from the nearest point, along x: with `celly`, where it is in its cell. `worley` is the length
+ * of the two. They are what a shape of any outline, turned any way, is drawn from in every cell.
+ */
+export const cellx = (x: number, y: number, seed = 0, period = 0, periodY = period): number => cells(x, y, seed, period, periodY)[3];
+/** How far a place is from the nearest point, along y. */
+export const celly = (x: number, y: number, seed = 0, period = 0, periodY = period): number => cells(x, y, seed, period, periodY)[4];
 /** A fixed number from 0 to 1 for the cell a place is in: the same all over one cell. */
 export const cell = (x: number, y: number, seed = 0, period = 0, periodY = period): number => hash(cells(x, y, seed, period, periodY)[2], 7, seed) / 0x100000000;
 

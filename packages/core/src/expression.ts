@@ -1,4 +1,4 @@
-import { bias, billow, brick, brickid, cell, checker, fbm, gain, noise2, ridged, worley, worley2 } from './pattern-noise.js';
+import { bias, billow, brick, brickid, cell, cellx, celly, checker, fbm, gain, noise2, ridged, worley, worley2 } from './pattern-noise.js';
 import { fail, finite, type SourceLocation } from './types.js';
 
 const variables = ['$F', '$T', '$FPS', '$NFRAMES', '$PI', '$TAU', '$E'] as const;
@@ -67,7 +67,7 @@ const functions = {
   fract: [1, 1, x => x - Math.floor(x)], step: [2, 2, (edge, x) => (x < edge ? 0 : 1)], mix: [3, 3, lerp], hypot: [2, 2, Math.hypot],
   bias: [2, 2, bias], gain: [2, 2, gain],
   noise2: [2, 5, noise2], fbm: [2, 7, fbm], ridged: [2, 7, ridged], billow: [2, 7, billow],
-  worley: [2, 5, worley], worley2: [2, 5, worley2], cell: [2, 5, cell],
+  worley: [2, 5, worley], worley2: [2, 5, worley2], cell: [2, 5, cell], cellx: [2, 5, cellx], celly: [2, 5, celly],
   checker: [2, 2, checker], brick: [4, 5, brick], brickid: [4, 7, brickid],
 } satisfies Record<string, [number, number, (...args: number[]) => number]>;
 export type MathFunction = keyof typeof functions;
@@ -224,13 +224,13 @@ export function evaluateExpression(ast: Expression, context: ExpressionContext):
 }
 
 /** Which argument of a function is its seed. */
-const seeded: Readonly<Record<string, number>> = { noise2: 2, fbm: 4, ridged: 4, billow: 4, worley: 2, worley2: 2, cell: 2, brickid: 4 };
+const seeded: Readonly<Record<string, number>> = { noise2: 2, fbm: 4, ridged: 4, billow: 4, worley: 2, worley2: 2, cell: 2, cellx: 2, celly: 2, brickid: 4 };
 /** What a seeded function takes where an argument before its seed is left out. */
 const given: Readonly<Record<string, readonly number[]>> = { fbm: [0, 0, 4, 0.5], ridged: [0, 0, 4, 0.5], billow: [0, 0, 4, 0.5] };
 
 /** Which arguments of a function are the periods it repeats over. */
 const periodic: Readonly<Record<string, readonly number[]>> = {
-  noise2: [3, 4], fbm: [5, 6], ridged: [5, 6], billow: [5, 6], worley: [3, 4], worley2: [3, 4], cell: [3, 4], brickid: [5, 6],
+  noise2: [3, 4], fbm: [5, 6], ridged: [5, 6], billow: [5, 6], worley: [3, 4], worley2: [3, 4], cell: [3, 4], cellx: [3, 4], celly: [3, 4], brickid: [5, 6],
 };
 
 export interface ExpressionCompileOptions {
