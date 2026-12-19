@@ -454,7 +454,10 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([1.5, 1.2, 0.9]);
   // Far cloud is lost in the air between: by e for every 24,000 units where the sky does not say, and as it says.
   expect(material.uniforms.clearRange.value).toBe(24000);
-  expect(material.fragmentShader).toContain('float clear = exp(-far / clearRange);');
+  // A heap by that range; a sheet with no depth, which is higher and seen through thinner air, by 1.6 times it.
+  expect(material.fragmentShader).toContain('mix(haze, color, exp(-far / clearRange))');
+  expect(material.fragmentShader).toContain('float clear = exp(-far / (clearRange * 1.6));');
+  expect(material.fragmentShader).not.toMatch(/exp\(-far \/ (38000|60000)\.0\)/);
   scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3), clear: 9000 } };
   draw(null, scene, camera);
   expect(material.uniforms.clearRange.value).toBe(9000);
