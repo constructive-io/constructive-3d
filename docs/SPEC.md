@@ -387,6 +387,24 @@ sun behind it, lights it with the sun as it is at the cloud's height and with
 the sky above, and fades it into the haze at the horizon with distance. The
 image's own colours stay its kind's: white cumulus, the slate of a storm.
 
+A layer with depth is lit as thick cloud is. Cloud is water and takes up
+no light: all that goes in comes out, most of it scattered many times.
+At each place the renderer finds how much cloud lies toward the sun and
+how much away from it, as optical depths (a heap stops a thirtieth of the
+light in a metre; a level layer three tenths of that). From those come
+three parts of the sun's light. Light scattered once goes mostly straight
+on: it is the silver edge of a cloud with the sun behind it. Light
+scattered a few times still knows where the sun is, and models the
+cloud's knobs and creases. Light scattered many times soaks through as
+heat does through a wall: of what falls on a cloud `1 / (1 + k tau)`
+comes out of its far side (`k` 0.09 for a level sheet, 0.17 for a heap,
+which leaks light from its sides), and that is all that reaches the base.
+So a heap is white above and on its sunward side and grey beneath, and
+the thicker it is the darker its base. To that are added the sky's light,
+most at the top of the cloud, and the light of the sunlit ground under
+it. The sun on a cloud is the colour the air has left it: white at noon,
+and at sunset paler than the sun itself.
+
 The clouds are also put into the picture the scene is lit by and mirrors
 (`Constructive3DWorld.lit`), lit the same way. So water, window glass and car
 paint show the clouds over them, and the light of an overcast sky is grey.

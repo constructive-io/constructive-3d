@@ -476,7 +476,7 @@ void main() {
       float lod = max(0.0, mix(min(across, along), max(across, along), 0.3) + log2(float(textureSize(map, 0).x)));
       // Each line of sight starts a different part of a step in, so the steps are not seen as slices.
       float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-      float clear = 1.0, edge = min(forward(mu, 0.72), 6.5), before = 0.0;
+      float clear = 1.0, edge = min(forward(mu, 0.72), 9.0), before = 0.0;
       vec3 sum = vec3(0.0), own = vec3(0.0);
       // Clear air is walked in long steps. Where a step finds cloud, it is taken back and the cloud walked in steps
       // a third as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
@@ -509,13 +509,46 @@ void main() {
             between += cloudAt(vUv + q.xz * perMetre, q.y / depth, 0.0, lod + 1.0) * (reach - last);
             last = reach;
           }
-          float od = between * sigma;
-          // Three lights: the sun straight through what cloud lies between; the sun and the sky together, scattered
-          // many times on the way down, which is all that reaches the base of a thick cloud and is grey, not the
-          // sun's colour; and the sky all round, of which a heap's level base sees least.
-          vec3 shine = cloudSun * (0.7 + 0.08 * edge) * (0.03 + 0.97 * exp(-od))
-            + (cloudSun * 0.55 + above * 0.8) * 0.4 * exp(-od * 0.22)
-            + above * mix(mix(0.34, 0.22, volume.y), 0.55, t);
+          // And away from the sun, in three longer strides: how much cloud the light has still to go through.
+          float behind = 0.0;
+          last = 0.0;
+          for (int j = 0; j < 3; j++) {
+            float stride = float(j) + shift, reach = depth * (0.03 + 0.07 * stride * stride);
+            vec3 q = off - sunDirection * reach;
+            behind += cloudAt(vUv + q.xz * perMetre, q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            last = reach;
+          }
+          float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;
+          // A cloud is water, which takes up no light: all that goes in comes out, most of it after being scattered
+          // many times. Light scattered so often has no direction left and soaks through the cloud as heat does
+          // through a wall: of what falls on a cloud, 1 / (1 + k tau) comes out of its far side, tau being how much
+          // cloud there is to cross, and the rest comes back out of the side it went in at (the two-stream solution
+          // for a scatterer that absorbs nothing). Inside, the light falls off evenly between the two: as bright as
+          // a white wall just inside the sunward face of a thick cloud, and half of what comes through just inside
+          // its far one. That is why a heap is dazzling above and on its sunward side and grey beneath, and the
+          // thicker it is, the darker its base.
+          // (k is 0.09 for a level sheet of droplets, which throw light forward. A heap is not a sheet: light leaks
+          // from its sides on the way down, and less reaches its base, so its k is nearer twice that. And its sunward
+          // face has the rest of the cloud behind it and to every side, whatever lies straight behind.)
+          float k = mix(0.09, 0.17, volume.y), backed = lee + 4.0 * volume.y * exp(-0.5 * sunward);
+          float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));
+          // Cloud too thin to have scattered the light more than once has only that once: little of it sideways,
+          // and a great deal nearly straight on, which is the silver edge of a cloud with the sun behind it.
+          float thick = whole / (whole + 1.5);
+          // That is the light far inside. What the eye sees is the skin of the cloud, and most of the light coming
+          // out of a skin has been scattered only a few times: it remembers where the sun is, and a knob in the sun
+          // stands out from the crease beside it. Light scattered n times goes on as if through less cloud, and
+          // there is less of it (Wrenninge, Kulla and Lundqvist, Oz: The Great and Volumetric, 2013): three such,
+          // through all the cloud there is, a third of it and a twelfth.
+          float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);
+          // Three lights: the sun scattered once, a few times and many times; the sky, of which the top of a cloud
+          // sees all and its base little; and the ground under it, which is in the sun.
+          // (The sunward face of a thick cloud is the brightest thing under the sky: brighter than a white wall on
+          // the ground, which the sun strikes aslant and through more air.)
+          vec3 sun = cloudSun * 0.8;
+          vec3 shine = sun * ((0.2 + 0.1 * edge) * exp(-sunward) + (0.65 * few + 0.41 * soak) * thick)
+            + above * mix(0.3, 1.0, t) / (1.0 + 0.05 * sunward)
+            + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t);
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           own += clear * taken * pow(textureLod(map, cloudPlace(at), lod + 1.0).rgb, vec3(2.2));
@@ -533,7 +566,7 @@ void main() {
       // The image's own colours are its kind's: the slate of a storm, the slow swells of an overcast. They tint the
       // cloud: lightly where it is heaped, since a heap's shading is worked out now and not painted, and more where
       // it is a level layer, whose underside shows only what is painted.
-      vec3 color = sum / max(solid, 1e-4) * mix(vec3(1.0), own / max(solid, 1e-4), mix(0.8, 0.3, volume.y));
+      vec3 color = sum / max(solid, 1e-4) * mix(vec3(1.0), own / max(solid, 1e-4), mix(0.6, 0.0, volume.y));
       vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
       solid *= smoothstep(0.012, 0.06, dir.y);
       float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y));
@@ -720,7 +753,9 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.horizon.value.set(...horizon);
     uniforms.perMetre.value.set(perX || 1, perZ || 1);
     // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
-    uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.0045) * (0.6 + 0.9 * heap) * density, drift);
+    // (A heap stops a thirtieth of the light in a metre: a kilometre of it is thirty times as much cloud as will
+    // dim a beam to a third, as fair-weather cumulus is measured to be. A level layer is thinner stuff.)
+    uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.03 * (0.3 + 0.7 * heap)) * density, drift);
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.transformSky.value = sky?.transform === true;
