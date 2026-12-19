@@ -937,6 +937,13 @@ function skyTexture(image: SkyImage): DataTexture {
 }
 
 /**
+ * What the sky's shader knows of cloud, without the picture it makes of it: how much cloud there is at a place in a
+ * layer (`cloudAt`) and on a sheet (`cloudSheetOf`). What works out the shade clouds cast is made of it, so the
+ * shade on the ground is the shade of the cloud that is drawn.
+ */
+export const skyCloudFunctions = skyFragment.slice(0, skyFragment.indexOf('\nvoid main() {'));
+
+/**
  * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
  * all, they come before everything else and the higher first: cirrus is behind the heaps under it. A layer the eye
  * is over comes after everything else, and of two the lower first: it is in front of the ground, and behind the

@@ -451,6 +451,22 @@ in through its core, the one rising column at its middle, nor out past
 the outline of its base: it is neither a head floating over its foot
 nor a cap on a stalk.
 
+Clouds shade the ground. Before each picture the renderer makes a map
+of how much of the sun's beam (the moon's, by night) gets down to each
+place on the ground round the eye: the beam is followed up from the
+ground toward the light through every layer, and the cloud it meets on
+the way is added up, as much as the sky's own shader finds there, so a
+shadow has the outline of the cloud that casts it and lies further from
+under it the lower the light is. Every lit material has that light, and
+no other, dimmed by the map; a place above the ground is in the shade of
+where its beam comes down, a place above the lowest cloud's base is in
+none, and past the map's edge the light is what gets down on the whole.
+The map covers 9000 units each way and four more for each unit the eye
+is above the ground, up to 48000. What a cloud scatters down is not
+lost: it is in the light of the sky the scene is lit by, so the ground
+under a full deck is dim and grey and has no shadows on it. The map is
+made again only when a layer, the light or the eye's place changes.
+
 A layer with depth is the same layer from any height. The renderer
 walks each line of sight from where it comes into the layer to where it
 leaves: up from the base for an eye under it, down from the top for an

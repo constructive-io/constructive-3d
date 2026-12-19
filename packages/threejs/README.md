@@ -81,6 +81,12 @@ Surface diffuse alpha controls opacity; Phong specular RGB and shininess are
 mapped directly. Authored emission adds to the ambient-as-emissive RGB;
 it does not illuminate other surfaces. Nulls and empty geometry do not draw.
 
+Clouds cast their shade: the sun's light (the moon's, by night) on every lit
+material is dimmed by the cloud between it and the light, from a map made
+before each picture by `Constructive3DCloudShade` (`Constructive3DThreeScene`
+keeps one). A custom material is shaded too if it includes three's
+`lights_fragment_begin`.
+
 With positive `world haze density`, the renderer blends surfaces toward the
 haze color by optical depth and approximates beam scattering inside each cone.
 Scattering uses the authored color, anisotropy and height falloff instead of the

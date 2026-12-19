@@ -2,11 +2,12 @@ import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, Ma
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
   type Material, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, PointsMaterial,
-  Scene, Sphere, SpotLight, type ToneMapping, Vector3,
+  Scene, Sphere, SpotLight, type ToneMapping, Vector3, type WebGLRenderer,
 } from 'three';
 
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
+import { Constructive3DCloudShade } from './cloud-shade.js';
 import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
 import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugins.js';
@@ -183,6 +184,7 @@ export class Constructive3DThreeScene {
   private transform?: ToneMapping;
   get toneMapping(): ToneMapping | undefined { return this.transform; }
   private readonly haze = new Constructive3DHaze();
+  private readonly cloudShade = new Constructive3DCloudShade();
   private readonly entries = new Map<string, Entry>();
   private cameraPaths: string[] = [];
   private readonly boundsObjects = new Set<Object3D>();
@@ -203,9 +205,11 @@ export class Constructive3DThreeScene {
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
     // the sky are put in the order they are drawn for an eye at its height.
-    this.scene.onBeforeRender = (_renderer, _scene, camera) => {
+    this.scene.onBeforeRender = (renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
+      // And the shade its clouds cast on the ground is worked out, for the light there is and the ground about the eye.
+      if (renderer && 'shadowMap' in renderer && 'getRenderTarget' in renderer) this.cloudShade.update(renderer as WebGLRenderer, this.scene, camera, this.world.group.parent && this.world.group.visible ? this.world.sun : undefined);
     };
   }
 
@@ -280,7 +284,7 @@ export class Constructive3DThreeScene {
   }
 
   private prepareMaterial<T extends Material>(material: T): T {
-    return this.pluginOverrides.haze ? material : this.haze.use(material);
+    return this.cloudShade.use(this.pluginOverrides.haze ? material : this.haze.use(material));
   }
 
   private resolveMaterial(material: Material, object: Object3D, path: string, snapshot?: MaterialSnapshot): Material {
@@ -545,6 +549,7 @@ export class Constructive3DThreeScene {
     this.entries.clear();
     this.cameraPaths = [];
     this.haze.apply(this.scene);
+    this.cloudShade.dispose();
     this.boundsObjects.clear();
     this.lights = [];
     this.world.clearEnvironment(this.scene);
