@@ -1627,7 +1627,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `extrude` | `footprint` (object), `height` (1), `base` (0), `roof` (string) | `footprint` (object), `base` (override props) | `geometry` (object) |
 | `stack` | `footprint` (object), `storeys` (object, required), `base` (0), `roof` (string) | `footprint` (object, overrides prop), `base` (number, overrides prop) | `geometry` (object) |
 | `lsystem` | `axiom` (string, required), `rules` (array of strings, empty), `seed` (integer, required), `generations` (1), `angle` (90°), `step` (1), `marks` (string, empty), `tropism` (`[0, -1, 0]`), `bend` (0°) | — | `geometry`, `polylines`, `polygons`, `footprint`, `points` (objects) |
-| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `span` (0), `damp` (0), `resolution` (128), `collar` (0), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
+| `branchTube` | `paths` (object), `radius` (1), `sides` (6), `bark` (0), `ridges` (0), `detail` (`mesh`), `pattern` (`furrowed`), `span` (0), `damp` (0), `resolution` (128), `collar` (0), `young` (0), `color`, `barkColor` (`#rrggbb` strings), `seed` (0) | `paths` (object, overrides prop) | `geometry` (object) |
 | `leaf` | `length` (1), `width` (0.25), `arch` (30°), `fold` (0.2), `twist` (0°), `segments` (5), `stalk` (0), `shade` (1), `lobes` (0), `lobeDepth` (0.5), `wave` (0), `veins` (0), `shape` (`lance`), `color`, `tipColor`, `ribColor`, `edgeColor`, `veinColor` (`#rrggbb` strings), `detail` (`mesh`), and for `detail image`: `venation` (`pinnate`), `teeth` (0), `toothDepth` (0.15), `holes` (0), `resolution` (128), `seed` (0); for `shape taper`: `baseTaper` (0.6), `tipTaper` (1); `spray` (0), `sprayLength` (2.2), `twigColor` | — | `geometry` (object) |
 | `flower` | `petals` (5), `length` (0.1), `width` (0.05), `open` (65°), `curl` (25°), `layers` (1), `center` (0.02), `fold` (0.15), `shade` (1), `shape` (`spoon`), `color`, `tipColor`, `edgeColor`, `centerColor` | — | `geometry` (object) |
 | `fruit` | `size` (0.08), `length` (1), `stalk` (0.02), `sides` (8), `shade` (1), `color`, `tipColor` | — | `geometry` (object) |
@@ -2155,15 +2155,23 @@ several). With 0 a limb is a plain tube standing in another. With more:
   other over `k`, which is `collar` times the lesser of the two widths:
   `min(a, b) − h² k / 4`, where `h = max(k − |a − b|, 0) / k`. Each
   place on the limb is moved out along its own spoke to where that comes
-  to nothing: never more than `k`, and a spoke that only goes deeper
+  to nothing, followed as far as `2k`; a spoke that only goes deeper
   into the stem ends inside it. The limb's normals there are the way
   that eased distance grows, which turns from the limb's own way to the
   stem's, so light runs across the join with no break. Its colour is
-  darker toward the crease, by up to three tenths. The limb is given
-  more rings about the stem's surface to hold the curve, and it begins
-  inside the stem, 1.2 of the stem's width back down the stem's middle
-  from where it leaves: begun at that place itself, its open end would
-  stand out of the stem's side on a limb that leaves at a small angle.
+  darker in the crease, where the two woods are equally near (`h` is
+  1), by up to three tenths, and not elsewhere. Where the surface is
+  the stem's own more than the limb's (the stem's share of it is
+  `1 − h/2`: over the last quarter of that), the limb's skin is drawn
+  under the stem's, by up to a twentieth of the stem's width (and by
+  half of `bark` more, where bark is cut into the mesh): the stem as
+  drawn has flat sides and is not the round thing the join is worked
+  out against, and skin laid exactly on it would show through it in
+  patches. The limb is given more rings about the stem's surface to
+  hold the curve, and it begins inside the stem, 1.2 of the stem's
+  width back down the stem's middle line, round its turns: begun where
+  it leaves that line, its open end would stand out of the stem's side
+  on a limb that leaves at a small angle.
 - **The limb that carries a stem on tapers out of it.** Where a stem
   ends and forks, what it forks into is thinner than it is, and would
   stand on its end like a thinner pipe pushed into a thicker. The
@@ -2192,7 +2200,13 @@ The first curve, which grew from nothing, has none of this.
   wander. Its distance from that line is the noise's distance from its
   middle over its slope there, so a furrow keeps its width where the
   noise lies flat; the width itself is greater in one stretch than the
-  next, and its edge is torn. Three finer orders cut the ridges:
+  next, and its edge is torn. A furrow is not one line from root to
+  crown: by a slower noise still it is shut in stretches, or all but,
+  where the ridges either side have grown together, and opens again
+  further on; where it is tight it is not deep either, and is a seam
+  and not a pit. A ridge is round across: it goes on rising most of
+  the way from the furrow's lip to its own middle, and its sides are
+  darker than its top. Three finer orders cut the ridges:
   fissures of the same making at twice the fineness, in the ridge tops
   and more in one part than another; fractures at four times; and
   short breaks across a ridge that leave it in blocks. Ridges weather
@@ -2207,6 +2221,23 @@ The first curve, which grew from nothing, has none of this.
   cherry.
 
 `bark` sets how dark and wide the cracks are. `seed` changes the image.
+
+`young` is the width under which wood is young and its bark has not
+cracked yet. A stem no wider has an eighth of the bark the thick wood
+has; one three times as wide has all of it; between the two it comes on
+(eased). Cut into the mesh, that is how far the furrows stand in and
+out and how dark they are. Drawn as an image, the mesh carries
+`imageShares`, one number to a corner, which a renderer reads as how
+much of the image that corner takes (below). At 0, the default, bark is
+the same on a twig as at the foot of the trunk.
+
+A mesh with an `image` may carry `imageShares`: one number from 0 to 1
+to each corner, how much of the image the place takes. Where it takes
+less, the image's shade is drawn toward the image's own mean (so the
+place is no lighter or darker, only plainer) and the relief of its
+`normalImage` is as much shallower. `@constructive-3d/threejs` draws it
+(`imageShare(material, mean)`), with a material of its own, so a mesh
+with the same image and no shares is drawn as before.
 
 `leaf` makes one leaf as a mesh with a colour at every corner. It
 grows from the origin along +X, lies across Z, and bends toward −Y.
@@ -2369,7 +2400,7 @@ A definition is an object:
 | `params` | The numbers that can be set: `{"height": {"default": 6, "min": 0.5, "max": 40}}`, or just a number. |
 | `derive` | Numbers worked out from the parameters, in order: `{"leaf": "clamp(height*0.05, 0.03, 0.5)"}`. |
 | `skeleton` | `axiom`, `rules`, `generations`, `angle`, `step`, as on `lsystem`, and `gravity` (its `bend`, pulling down), `sag` and `stiffness` (below). `${...}` in the axiom and rules is replaced by its value. |
-| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems, with `pattern`, `span`, `damp` and `collar` as on `branchTube`; at `realism fine` bark is drawn as an image (512 across) unless `stems.detail` or the plant's `detail` says otherwise; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
+| `stems` | `radius` (multiplies the skeleton's radii), `sides`, `color`, and `thinColor` for stems thinner than `thin`. `bark`, `ridges` and `barkColor` (the furrows) apply to the thicker stems, with `pattern`, `span`, `damp`, `collar` and `young` as on `branchTube`; at `realism fine` bark is drawn as an image (512 across) unless `stems.detail` or the plant's `detail` says otherwise; `flare` widens the first stem where it meets the ground; with `roots` (a whole number to 12, 0 by default) the flare stands out as that many buttresses, turned and sized by the seed, and from each of the larger a root runs out over the ground and goes under it, as far as `rootReach` trunk radii (6) and no further than three tenths of `spread`. A trunk with buttresses is lit by its own shape. Roots are not in the plant's `polylines`. `exponent`, `base` and `tip` set the widths by one law (below). |
 | `leaves` | One entry per marked letter, holding `leaf`'s parameters. |
 | `fit` | `true` (the default) stretches the skeleton to stand `height` tall and `spread` wide when the definition has both parameters. |
 

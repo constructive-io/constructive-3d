@@ -449,6 +449,43 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
   adapter.dispose();
 });
 
+test('a mesh can take less of its image in one place than another', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
+    ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: proceduralGeometry as ContextValue } : object),
+  });
+  // An image half of it white and half black: its mean, in light, is a half.
+  const image = { width: 2, height: 1, pixels: [255, 255, 255, 255, 0, 0, 0, 255], repeat: true };
+  const mesh = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], uvs: [0, 0, 1, 0, 0, 1], image };
+  const drawn = () => adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  apply(mesh);
+  const whole = drawn().material;
+  expect(drawn().geometry.getAttribute('c3dImageShare')).toBeUndefined();
+  // With `imageShares`, one number to a corner, the corners carry them and the material is one of its own: the
+  // plain one, which other meshes with the image and no shares are drawn with, is left as it was.
+  apply({ ...mesh, imageShares: [1, 0.5, 0.125] });
+  expect(Array.from(drawn().geometry.getAttribute('c3dImageShare').array)).toEqual([1, 0.5, 0.125]);
+  const partly = drawn().material;
+  expect(partly).not.toBe(whole);
+  const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <normal_fragment_maps>' };
+  (partly as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(shader, undefined);
+  expect(shader.uniforms.c3dImageMean.value).toBeCloseTo(0.5, 6);
+  expect(shader.vertexShader).toMatch(/attribute float c3dImageShare;\nvarying float c3dImageTakes;/);
+  expect(shader.vertexShader).toMatch(/#include <begin_vertex>\nc3dImageTakes = c3dImageShare;/);
+  // Where it takes less, what the image gave is drawn toward the image's mean, and its relief toward flat.
+  expect(shader.fragmentShader).toMatch(/#include <map_fragment>\s+#ifdef USE_MAP\s+\{[^}]*diffuseColor\.rgb \*= mix\(vec3\(c3dImageMean\), c3dShareGiven, clamp\(c3dImageTakes, 0\.0, 1\.0\)\) \/ max\(c3dShareGiven, vec3\(1e-3\)\);/);
+  expect(shader.fragmentShader).toMatch(/vec3 c3dSharePlain = normal;\s+#include <normal_fragment_maps>\s+#ifdef USE_NORMALMAP\s+normal = normalize\(mix\(c3dSharePlain, normal, clamp\(c3dImageTakes, 0\.0, 1\.0\)\)\);/);
+  // The same again is the same material; a list of the wrong length is not laid on the corners.
+  apply({ ...mesh, imageShares: [0, 0, 0] });
+  expect(drawn().material).toBe(partly);
+  apply({ ...mesh, imageShares: [1, 1] });
+  expect(drawn().geometry.getAttribute('c3dImageShare')).toBeUndefined();
+  apply(mesh);
+  expect(drawn().material).toBe(whole);
+  adapter.dispose();
+});
+
 test('a mesh marked for the sky is drawn there: by its image, behind everything, casting no shadow', () => {
   const { Color, DataTexture, PerspectiveCamera, Scene, ShaderMaterial, Vector3 } = jest.requireActual('three') as typeof import('three');
   const adapter = new Constructive3DThreeScene();

@@ -24,7 +24,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
       generations: 14, angle: 25, step: 1, gravity: 0.6, sag: 40,
     },
     stems: { radius: 1, exponent: 2.3, tip: 'thickness*0.05', sides: 10, color: '#6a5540', barkColor: '#3a2c20', bark: 0.22, ridges: 7, flare: 0.6,
-      thinColor: '#4f5a2c', thin: 'thickness*0.09' },
+      young: 'thickness*0.14', thinColor: '#4f5a2c', thin: 'thickness*0.09' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.5', arch: 30, fold: 0.25, shape: 'ovate', color: '#2f6b2a',
       tipColor: '#4f8a34', ribColor: '#7fa04a', veins: 4, vary: { length: 0.25, arch: 0.5, twist: 25, shade: 0.2 },
       fine: { spray: 9, tuft: 3 } } },
@@ -40,7 +40,7 @@ export const plantKinds: Readonly<Record<string, Readonly<Record<string, unknown
     derive: { leaf: 'clamp(height*0.05, 0.03, 0.6)' },
     skeleton: { crown: { shape: 'round', trunk: 0.22, points: 'age*350', step: 'height*0.022', lift: -0.05, uneven: 'uneven', open: 'open', bend: 'bend', smooth: 0.7 }, sag: 14 },
     stems: { radius: 1, exponent: 2.4, tip: 'thickness*0.035', sides: 18, color: '#9a8e7c', barkColor: '#574d42', bark: 0.3,
-      ridges: 12, flare: 0.75, roots: 6, rootReach: 7, collar: 0.45, span: 0.55, damp: 'thickness*1.1', thinColor: '#55602c', thin: 'thickness*0.07' },
+      ridges: 12, flare: 0.75, roots: 6, rootReach: 7, collar: 0.45, span: 0.55, young: 'thickness*0.14', damp: 'thickness*1.1', thinColor: '#55602c', thin: 'thickness*0.07' },
     leaves: { L: { length: 'leaf', width: 'leaf*0.55', arch: 25, fold: 0.2, shape: 'ovate', segments: 3,
       color: '#2f6b2a', tipColor: '#4f8a34', veins: 5, vary: { length: 0.3, arch: 0.5, twist: 30, shade: 0.25 }, inner: 0.7,
       // Seen close its leaves are a hand long, eleven to a spray, and there are more sprays to make up the cover:

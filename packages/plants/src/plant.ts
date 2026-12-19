@@ -22,6 +22,8 @@ export type PlantMesh = {
   image?: LeafImage;
   /** With an image: how the surface stands, as slopes, for the light to fall on. */
   normalImage?: LeafImage;
+  /** With an image: how much of it each corner takes, from 0 to 1. Left out, all of it everywhere. */
+  imageShares?: number[];
 };
 
 /** A number, or a string of arithmetic over the names. */
@@ -405,6 +407,12 @@ export interface TubeOptions {
    */
   readonly collar?: number;
   /**
+   * The width under which wood is young and its bark has not cracked yet. A stem no wider has an eighth of the
+   * bark that the thick wood has, one three times as wide has all of it, and between the two it comes on. Left
+   * out or 0, bark is the same on every stem.
+   */
+  readonly young?: number;
+  /**
    * For bark drawn as an image: how much bark one image is across, in the units the stems are measured in. A stem
    * that is more than that round carries the image twice round, or three times, so that a ridge of bark is as wide
    * on the trunk as on a bough. Left out or 0, every stem carries the image once round, whatever its width.
@@ -437,8 +445,11 @@ export function tubeColors(props: Readonly<Record<string, unknown>>, node: strin
   };
 }
 
+/** From 0 to 1 as a number goes from 0 to 1, eased at both ends. */
+const step01 = (t: number): number => { const s = math.max(0, math.min(1, t)); return s * s * (3 - 2 * s); };
+
 export function tubeMesh(paths: unknown, options: TubeOptions, node: string): PlantMesh {
-  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [], span = 0, damp = 0, resolution = 128, collar = 0 } = options;
+  const { radius, sides, thinColor, thin = 0, ridges = 0, flare = 0, detail = 'mesh', pattern = 'furrowed', buttresses = [], span = 0, damp = 0, resolution = 128, collar = 0, young = 0 } = options;
   // A buttress is as wide as there is room for between it and the next.
   const narrow = math.max(2, buttresses.length * buttresses.length * 0.55);
   // Drawn as an image, bark costs no triangles: the stem stays a plain tube and the image carries the cracks.
@@ -451,11 +462,14 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   if (!((options.bark ?? 0) >= 0 && (options.bark ?? 0) <= 1) || !(ridges >= 0) || !(flare >= 0)) return invalid('bark is from 0 to 1; ridges and flare cannot be negative');
   if (detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
   if (!(collar >= 0 && collar <= 1)) return invalid('collar is from 0 to 1');
+  if (!(young >= 0) || !Number.isFinite(young)) return invalid('young must be 0 or more');
   if (!(span >= 0) || !(damp >= 0) || !Number.isInteger(resolution) || resolution < 16 || resolution > 512) return invalid('span and damp cannot be negative; resolution is a whole number from 16 to 512');
   if (!barkPatterns.includes(pattern)) return invalid('pattern must be one of ' + barkPatterns.join(', '));
   const tall = 2;
   const barkColor = options.barkColor ?? (color && scaled(color, 0.55) as Rgb);
   const positions: number[] = [], normals: number[] = [], indices: number[] = [], colors: number[] = [], uvs: number[] = [];
+  // How much of its bark each corner has: all of it, or less on young wood.
+  const shares: number[] = [];
   const curves = curvesOf(paths, invalid);
   // Twigs are seen small, so a curve much thinner than the thickest is given half the sides.
   let thickest = 0;
@@ -559,9 +573,18 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       // A limb begins inside the stem, back down the stem's own middle from where it leaves it: begun at that
       // place itself, the open end of it, which is square to the way the limb goes and not to the stem, would
       // stand out of the stem's side on a limb that leaves at a small angle.
-      const stem = curves[grewFrom].vertices, at = stem.findIndex(p => joint(p) === joint(curve.vertices[0])), was = normalize(sub(stem[at], stem[at - 1]));
-      centers.unshift([centers[0][0] - was[0] * grewAt * 1.2, centers[0][1] - was[1] * grewAt * 1.2, centers[0][2] - was[2] * grewAt * 1.2]);
-      sizes.unshift(sizes[0]);
+      const stem = curves[grewFrom].vertices, at = stem.findIndex(p => joint(p) === joint(curve.vertices[0]));
+      // (As that middle line goes, round its turns: straight back from where the limb leaves would come out of
+      // the far side of a stem that had just turned.)
+      const start = sizes[0];
+      for (let back = at - 1, left = grewAt * 1.2; back >= 0 && left > 1e-9; back--) {
+        const from = centers[0], to = stem[back], length = math.hypot(...sub(to, from));
+        if (length < 1e-9) continue;
+        const share = math.min(1, left / length);
+        centers.unshift([from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share]);
+        sizes.unshift(start);
+        left -= length;
+      }
       // The join needs rings close enough together to hold its curve: about the stem's surface, one to every
       // half of the blend's reach.
       for (let k = centers.length - 2; k >= 0; k--) {
@@ -576,21 +599,35 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
         }
       }
     }
-    /** Where along a spoke the surface is, as a width; which way it faces there; and how near the join's crease (0 to 1). */
-    const joined = (center: Vec3, out: Vec3, own: number): [number, Vec3, number] | undefined => {
+    // How far under the stem's surface the limb's skin is drawn where it is the stem's own: the stem as drawn is
+    // not the round thing the join is worked out against (it has flat sides, and bark cut into it), so skin laid
+    // exactly on it would show through it in patches, with a rim, and its bark running the limb's way.
+    const under = blend ? grewAt * (0.05 + bark * 0.5) : 0;
+    /**
+     * Where along a spoke the surface is, as a width; which way it faces there; how near the join's crease (0 to
+     * 1); and how far to draw it under the stem's surface, with the way that is (the stem's outward way there).
+     */
+    const joined = (center: Vec3, out: Vec3, own: number): [number, Vec3, number, number, Vec3] | undefined => {
       if (!wood) return undefined;
-      const eased = (t: number): [number, number, Vec3, number] => {
+      const eased = (t: number): [number, number, Vec3, number, number, number] => {
         const [a, way] = wood([center[0] + out[0] * t, center[1] + out[1] * t, center[2] + out[2] * t]), b = t - own, h = math.max(blend - math.abs(a - b), 0) / blend;
-        return [math.min(a, b) - h * h * blend / 4, a < b ? 1 - h / 2 : h / 2, way, b];
+        return [math.min(a, b) - h * h * blend / 4, a < b ? 1 - h / 2 : h / 2, way, b, a, h];
       };
       // From the outside in: the last place the two together still have wood.
-      let high = own + blend, low = -1;
-      if (eased(high)[0] <= 0) return [high, eased(high)[2], 1];
-      for (let step = 1; step <= 6 && low < 0; step++) { const t = own + blend * (1 - step / 6); if (eased(t)[0] <= 0) low = t; else high = t; }
+      // (As far out as twice the join's reach: a spoke that runs nearly along the stem's side is in the join a long way.)
+      let high = own + blend * 2, low = -1;
+      const last = eased(high);
+      // Still in the wood there: this spoke is not followed to its end, and where it is left it may stand a little
+      // way out of the stem (the join is as much as a quarter of its reach proud of both). It is put under.
+      if (last[0] <= 0) return [high, normalize(last[2]), 0, under + math.max(0, last[4]), normalize(last[2])];
+      for (let step = 1; step <= 12 && low < 0; step++) { const t = own + blend * 2 * (1 - step / 12); if (eased(t)[0] <= 0) low = t; else high = t; }
       if (low < 0) return undefined;
       for (let step = 0; step < 10; step++) { const mid = (low + high) / 2; if (eased(mid)[0] <= 0) low = mid; else high = mid; }
-      const [, share, way, beyond] = eased(high), face = normalize([way[0] * share + out[0] * (1 - share), way[1] * share + out[1] * (1 - share), way[2] * share + out[2] * (1 - share)]);
-      return beyond < blend * 0.02 ? undefined : [high, face, math.min(1, beyond / blend)];
+      // (The crease is where the two woods are equally near: there the join is deepest, and there is 1.)
+      const [, share, way, beyond, , crease] = eased(high), face = normalize([way[0] * share + out[0] * (1 - share), way[1] * share + out[1] * (1 - share), way[2] * share + out[2] * (1 - share)]);
+      // (The stem's share of the surface there is from a half, in the crease, to all of it, where the join has run
+      // out into the stem: over the last quarter of that the skin goes under.)
+      return beyond < blend * 0.02 ? undefined : [high, face, crease, under * step01((share - 0.75) / 0.25), way];
     };
     if (bark) {
       // Bark needs rings close enough together to show: long stretches of thick wood are cut into shorter ones.
@@ -605,6 +642,8 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
         }
       }
     }
+    // (The end of the stem before, flat or rounded over, is as its last ring was.)
+    filled(shares, positions.length / 3);
     const first = positions.length / 3;
     // A trunk with buttresses: its shape without its bark, to light it by.
     const shaped = which === 0 && flare > 0 && buttresses.length > 0, shape: number[] = [];
@@ -624,10 +663,11 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const v = cross(tangent, u);
       const thick = sizes[k] >= thin;
       const tone = color && (thick || !thinColor ? color : thinColor);
+      const aged = young > 0 ? 0.125 + 0.875 * step01((sizes[k] - young) / (2 * young)) : 1;
       // The first stem spreads where it meets the ground; every other is wider where it leaves its parent.
       const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collared && !wood && !leads[which] ? collared * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
       // Whether any of this ring is near enough the stem the limb grew from to run into it.
-      const off = wood ? wood(center)[0] : Infinity, joins = off < sizes[k] + blend && off > -(sizes[k] + blend);
+      const off = wood ? wood(center)[0] : Infinity, joins = off < sizes[k] + blend * 2 && off > -(sizes[k] + blend);
       for (let j = 0; j <= sides; j++) {
         const a = 2 * math.PI * j / sides, c = math.cos(a), s = math.sin(a);
         const out: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
@@ -647,14 +687,16 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
         }
         const met = joins ? joined(center, out, sizes[k]) : undefined;
         if (met) wider = met[0] / sizes[k] - 1;
-        const r = sizes[k] * (1 + wider) * (1 + bark * (0.5 - furrow) + bark * 0.3 * rough);
+        const r = sizes[k] * (1 + wider) * (1 + aged * (bark * (0.5 - furrow) + bark * 0.3 * rough));
+        shares.push(aged);
         if (shaped) shape.push(center[0] + out[0] * sizes[k] * (1 + wider), center[1] + out[1] * sizes[k] * (1 + wider), center[2] + out[2] * sizes[k] * (1 + wider));
-        positions.push(center[0] + out[0] * r, center[1] + out[1] * r, center[2] + out[2] * r);
+        const sunk = met ? met[3] : 0, down = met ? met[4] : out;
+        positions.push(center[0] + out[0] * r - down[0] * sunk, center[1] + out[1] * r - down[1] * sunk, center[2] + out[2] * r - down[2] * sunk);
         const face = met ? met[1] : out;
         normals.push(face[0], face[1], face[2]);
         uvs.push(j / sides * round, drawn ? wound * round : travelled);
         if (tone) {
-          let shade = bark && thick && barkColor ? mix(tone, barkColor, math.max(0, math.min(1, furrow * 0.85 + rough * 0.15))) : tone;
+          let shade = bark && thick && barkColor ? mix(tone, barkColor, aged * math.max(0, math.min(1, furrow * 0.85 + rough * 0.15))) : tone;
           // In the crease of the join the bark is pressed into a ridge, and darker.
           if (met) shade = scaled(shade, 1 - 0.3 * met[2] ** 1.5) as Rgb;
           if (damp > 0 && thick) {
@@ -684,7 +726,9 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
           const from = (end + j) * 3, spoke: Vec3 = [positions[from] - centers[last][0], positions[from + 1] - centers[last][1], positions[from + 2] - centers[last][2]];
           const reach = math.hypot(...spoke), out = scaled(spoke, 1 / math.max(reach, 1e-9));
           positions.push(centers[last][0] + spoke[0] * math.cos(turn) + along[0] * reach * math.sin(turn), centers[last][1] + spoke[1] * math.cos(turn) + along[1] * reach * math.sin(turn), centers[last][2] + spoke[2] * math.cos(turn) + along[2] * reach * math.sin(turn));
-          normals.push(out[0] * math.cos(turn) + along[0] * math.sin(turn), out[1] * math.cos(turn) + along[1] * math.sin(turn), out[2] * math.cos(turn) + along[2] * math.sin(turn));
+          // (A ring that is part of a join is not all in one plane across the stem, so its spokes are not square to it.)
+          const faced = normalize([out[0] * math.cos(turn) + along[0] * math.sin(turn), out[1] * math.cos(turn) + along[1] * math.sin(turn), out[2] * math.cos(turn) + along[2] * math.sin(turn)]);
+          normals.push(faced[0], faced[1], faced[2]);
           uvs.push(uvs[(end + j) * 2], uvs[(end + j) * 2 + 1] + (uvs[(end + j) * 2 + 1] - uvs[(end - stride + j) * 2 + 1]) * (n + 1) * 0.5);
           if (color) colors.push(colors[from], colors[from + 1], colors[from + 2]);
         }
@@ -729,7 +773,13 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
     pattern, ridges: ridges || 7, depth: options.bark!, seed: options.seed ?? 0, resolution,
     furrow: [0, 1, 2].map(c => math.min(1, dark[c] / math.max(base[c], 1e-6))) as [number, number, number],
   });
-  return { primitive: 'mesh', positions, indices, normals, uvs, colors, image, normalImage };
+  return { primitive: 'mesh', positions, indices, normals, uvs, colors, image, normalImage, ...(young > 0 && { imageShares: filled(shares, positions.length / 3) }) };
+}
+
+/** A list of numbers, one to a corner, where some corners were made without one: each takes the one before it. */
+function filled(numbers: number[], count: number): number[] {
+  while (numbers.length < count) numbers.push(numbers[numbers.length - 1] ?? 1);
+  return numbers;
 }
 
 // ---- Stamping: one node type made afresh at every point, each point free to set some of its parameters. ----
@@ -1190,7 +1240,7 @@ export function evaluatePlant(
     // Seen close (`realism fine`), bark is drawn: an image can hold cracks finer than any tube has sides for.
     detail: (stems.detail ?? detail ?? (props.realism === 'fine' && barked > 0 ? 'image' : 'mesh')) as string, seed: typeof seed === 'number' ? seed : 0,
     span: numberOf(stems.span ?? 0, names, 'stems.span', invalid), damp: numberOf(stems.damp ?? 0, names, 'stems.damp', invalid),
-    collar: numberOf(stems.collar ?? 0, names, 'stems.collar', invalid),
+    collar: numberOf(stems.collar ?? 0, names, 'stems.collar', invalid), young: numberOf(stems.young ?? 0, names, 'stems.young', invalid),
     ...(props.realism === 'fine' && { resolution: 512 }),
     ...(stems.pattern !== undefined && { pattern: stems.pattern as BarkPattern }),
   }, path + '/stems');

@@ -11,6 +11,7 @@ import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
+import { imageShare } from './image-share.js';
 import { sinkAway } from './sink-away.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
@@ -166,6 +167,20 @@ function copied<T extends Material>(material: T): T {
   return own;
 }
 
+const sharing = new WeakMap<Material, Material>();
+/** A material for a mesh that says how much of its image each corner takes (`imageShare`): its own, kept. */
+function shared<T extends Material>(material: T, part: unknown): T {
+  const { image, imageShares } = (part ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(imageShares) || !isImage(image)) return material;
+  let own = sharing.get(material);
+  if (!own) {
+    own = copied(material);
+    imageShare(own, meanLight(image));
+    sharing.set(material, own);
+  }
+  return own as T;
+}
+
 const sinking = new WeakMap<Material, Map<string, Material>>();
 /** A material for things that sink into the ground between two distances from the eye (`sinkAway`): its own, kept. */
 function sunk<T extends Material>(material: T, [from, to]: readonly [number, number]): T {
@@ -271,7 +286,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
       ...(numbers(beach, 5) && { shore: { slope: beach[0], swash: beach[1], period: beach[2], to: [beach[3], beach[4]], ...(numbers(bed, 3) && { bed: bed as [number, number, number] }) } }) });
     made.set(material, own);
   }
-  return detailed(own as T, part);
+  return shared(detailed(own as T, part), part);
 }
 
 const skyVertex = /* glsl */`
@@ -855,8 +870,11 @@ function projectUvs(positions: ArrayLike<number>): number[] {
  * UVs in metres, so such meshes are de-indexed to keep faces on different planes from sharing UVs.
  */
 export function createMeshGeometry(positions: readonly number[], indices?: readonly number[], uvs?: readonly number[],
-  normals?: readonly number[], smooth = false, colors?: readonly number[], finishes?: readonly number[], shore?: readonly number[]): BufferGeometry {
+  normals?: readonly number[], smooth = false, colors?: readonly number[], finishes?: readonly number[], shore?: readonly number[],
+  imageShares?: readonly number[]): BufferGeometry {
   let geometry = new BufferGeometry();
+  // How much of the mesh's image each corner takes, where a mesh says (see `imageShare`).
+  if (imageShares && imageShares.length * 3 === positions.length) geometry.setAttribute('c3dImageShare', new Float32BufferAttribute(imageShares, 1));
   // What each corner is made of, where a mesh says: read by the material of what is painted (see \`surfaceDetail\`).
   if (finishes && finishes.length * 3 === positions.length) geometry.setAttribute('c3dFinish', new Float32BufferAttribute(finishes, 1));
   // How deep a water is at each corner and how much of its waves has broken there, where it has a shore (see `waterSurface`).
@@ -1101,7 +1119,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).mirror, (value as Record<string, unknown>).castShadow];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).imageShares, (value as Record<string, unknown>).mirror, (value as Record<string, unknown>).castShadow];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -1128,7 +1146,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         const mesh = shadowed(new Mesh(createMeshGeometry(positions, Array.isArray(indices) ? indices : undefined,
           Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors,
           Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
-          Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined),
+          Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined,
+          Array.isArray((value as Record<string, unknown>).imageShares) ? (value as Record<string, unknown>).imageShares as number[] : undefined),
         vertexColors ? withImage(materials.color(), value) : material));
         // Water that mirrors the scene draws the scene's mirror image for itself, each frame, before it is drawn.
         const { water, mirror, level } = value as Record<string, unknown>;
