@@ -2356,7 +2356,7 @@ It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of 
 
 ![towering](../gallery/catalog/patterns/clouds-towering.jpg)
 
-Towering cumulus: a few great heaps far apart, each as tall as it is broad or taller and several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.
+Towering cumulus: great heaps several times as tall as a fair-weather cloud, each on a strong updraft with smaller ones round it for shoulders, some further grown than others, leaning as they climb. They stand in groups over the warmest, dampest country with clear sky between. Dazzling on the side the sun is on and dark beneath: the sky of an afternoon that will end in showers.
 
 It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of it is 15000 across. Colours: `lit` #ffffff, `base` #7f8794.
 
