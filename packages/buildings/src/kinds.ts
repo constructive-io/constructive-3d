@@ -213,16 +213,30 @@ const back = (height: string, top: string, gable = false) => [
   'StairLowLeft = split(x) { ~1: Rear | 0.95: BackDoorUp | 0.4: Rear }',
 ];
 /** What is built on at the back, as settings of the house. */
-const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1] } as const;
+const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1] } as const;
 /** What an owner changes: the back, the garage, the rail of the steps. The builder chose the rest. */
-const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters'] as const;
+const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack'] as const;
 const rearNotes = {
   rear: 'What is built on at the back. Below 1, flats: a service wing with a landing and steps in the court beside it. Below 2, an enclosed porch under a lean-to roof. Below 3, a kitchen built out over part of the width, with the back door in the recess. From 3, a deck with steps down along the wall.',
   hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
   tail: 'How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again.',
   wing: 'The width of the wing or the kitchen at the back, as a share of the house.',
+  stack: 'What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone.',
+  light: 'From 0.45, a skylight over the stair.',
   flip: 'Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder\'s pair of houses are each other\'s mirror.',
 } as const;
+/** What stands on a roof: the chimney as its history left it, a skylight over the stair, and the vents of the drains and the furnace. */
+const roofRules = [
+  'Stack ? stack < 1.3 = Chimney',
+  'Stack ? stack < 2.2 = Stub',
+  'Stack = Nil',
+  'Sky ? light < 0.45 = Nil',
+  'Sky = extrude(0.14) SkyBox',
+  'SkyBox = comp { side: Trim | top: SkyTop }',
+  'SkyTop = Trim [ inset(0.07) extrude(0.03) slope(0, 0.32) Glass ]',
+] as const;
+/** On a flat roof at `x` of its width: the chimney, with the skylight and the vents clear of it. */
+const flatTop = (x: number): string => `[ place(w * ${x}, h * 0.3, 0.75, 0.6) Stack ] [ place(w * ${x < 0.5 ? 0.62 : 0.16}, h * 0.46, 1, 1.6) Sky ] [ place(w * ${x < 0.5 ? 0.7 : 0.24}, h * 0.74, 0.11, 0.11) Vent ] [ place(w * ${x < 0.5 ? 0.3 : 0.7}, h * 0.86, 0.16, 0.16) Flue ]`;
 /** The parts of a back. */
 const backParts = {
   // The boards of the back: plainer and wider than the front's.
@@ -247,6 +261,9 @@ const ladyParts = {
   Garage: { type: 'c3d::door', panels: 3, columns: 4, trim: 0.09, frame: 0.05, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
   Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.08, sill: 0.06, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },
   Chimney: { type: 'c3d::chimney', height: 2.6, color: '@Brick' },
+  Stub: { type: 'c3d::chimney', kind: 'stub', height: 0.9, color: '@Brick', potColor: '#77797a' },
+  Vent: { type: 'c3d::chimney', kind: 'flue', height: 0.55, color: '#3a3b3c' },
+  Flue: { type: 'c3d::chimney', kind: 'flue', height: 1.1, color: '#8d8f8e' },
   FlatRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.2, color: '@Tile', wallColor: '@Wall' },
 } as const;
 
@@ -282,7 +299,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'BayFloor = split(y) { 0.18: Belt | 0.66: Apron | ~1: BayWin | 0.3: BayHead }',
       'Apron = split(x) { 0.08: Trim | ~1: Panel | 0.08: Trim }',
       'BayWin = split(x) { 0.14: Trim | ~1: BayWindow | 0.14: Trim }',
-      'Top = FlatRoof [ place(w * 0.6, h * 0.3, 0.75, 0.6) Chimney ]',
+      `Top = FlatRoof ${flatTop(0.6)}`,
+      ...roofRules,
     ],
     palettes: paintedLadies,
     parts: {
@@ -329,7 +347,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'BayWin = split(x) { 0.14: Stick | ~1: BayWindow | 0.12: Stick | ~1: BayWindow | 0.14: Stick }',
       'BayCheek = split(y) { ~storey: CheekFloor * | crown: Crown }',
       'CheekFloor = split(y) { 0.18: Belt | ~1: Wall | 0.36: BayHead }',
-      'Top = FlatRoof [ place(w * 0.62, h * 0.3, 0.75, 0.6) Chimney ]',
+      `Top = FlatRoof ${flatTop(0.62)}`,
+      ...roofRules,
     ],
     palettes: paintedLadies,
     parts: {
@@ -377,7 +396,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'BayFloor = split(y) { 0.8: Shingles | 0.1: Belt | ~1: BayWin | 0.32: BayHead }',
       'Apron = split(x) { 0.08: Trim | ~1: Panel | 0.08: Trim }',
       'BayWin = split(x) { 0.12: extrude(0.07) Trim | ~1: BayWindow | 0.12: extrude(0.07) Trim }',
-      'Top = Roof [ place(w * 0.14, h * 0.55, 0.75, 0.6) Chimney ]',
+      'Top = Roof [ place(w * 0.14, h * 0.55, 0.75, 0.6) Stack ]',
+      ...roofRules,
     ],
     palettes: paintedLadies,
     parts: {
@@ -409,8 +429,10 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     later,
     rules: [
-      ...back('base + 0.3 + floors * storey + crown', 'Roof'),
-      'Mass = comp { front: Front | back: Back | side: Side | top: Roof }',
+      ...back('base + 0.3 + floors * storey + crown', 'Top'),
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
+      `Top = Roof ${flatTop(0.3)}`,
+      ...roofRules,
       'Front = split(y) { ~1: Body | crown: Crown }',
       'Crown ? garlands > 0.5 = Garlands',
       'Crown = Cornice',
@@ -442,6 +464,10 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     palettes: edwardianPaints,
     parts: {
       ...backParts,
+      Chimney: { type: 'c3d::chimney', height: 2.2, color: '#8a5a48' },
+      Stub: { type: 'c3d::chimney', kind: 'stub', height: 0.9, color: '#8a5a48', potColor: '#77797a' },
+      Vent: { type: 'c3d::chimney', kind: 'flue', height: 0.55, color: '#3a3b3c' },
+      Flue: { type: 'c3d::chimney', kind: 'flue', height: 1.1, color: '#8d8f8e' },
       Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
       Window: { type: 'c3d::window', hood: 0.16, keystone: 0.16, trim: 0.11, sill: 0.1, depth: 0.14, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash', keyColor: '@Accent' },
       BayWindow: { type: 'c3d::window', trim: 0, sill: 0.07, depth: 0.1, frame: 0.07, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash' },

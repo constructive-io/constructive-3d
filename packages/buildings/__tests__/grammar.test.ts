@@ -439,8 +439,12 @@ test('stairs have a step for about every 18 cm, a chimney stands up from its rec
   // Ten risers of 0.18: a landing and nine more treads.
   expect(extent(part('c3d::stairs', 'set height 1.8', 'set tread 0.3', 'set landing 1', 'set wall 0'), 2)).toEqual([0, 4]);
   const chimney = part('c3d::chimney', 'set width 0.7', 'set depth 0.6', 'set height 2');
-  expect(extent(chimney, 2)).toEqual([0, 2.3]);
-  expect(extent(chimney, 0)).toEqual([-0.05, 0.75]);
+  expect(extent(chimney, 2)).toEqual([0, 2.36]);
+  // Cut down and capped, it is a metre high; a flue is a pipe as high as it is given, under a cone.
+  expect(extent(part('c3d::chimney', 'set kind stub', 'set height 2'), 2)).toEqual([0, 1.04]);
+  expect(extent(part('c3d::chimney', 'set kind flue', 'set width 0.2', 'set depth 0.2', 'set height 1'), 2)).toEqual([0, 1.05]);
+  expect(() => part('c3d::chimney', 'set kind tall')).toThrow('kind must be one of brick, stub, flue');
+  expect(extent(chimney, 0)).toEqual([-0.09, 0.79]);
   const plain = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2');
   const topped = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2', 'set pediment 1');
   expect(extent(topped, 1)[1]).toBeGreaterThan(extent(plain, 1)[1] + 0.3);
@@ -1568,9 +1572,10 @@ test('what a kind stands on its roof stays on the roof, whatever the lot', () =>
   };
   for (const [name, plain] of Object.entries(lots)) {
     for (const [kind, symbols] of Object.entries(standing)) {
-      // A tower needs a bigger lot to keep its crown: each setback draws it in from every edge.
+      // A tower needs a bigger lot to keep its crown: each setback draws it in from every edge. `stack 0` is a
+      // chimney as it was built: a house's history may have cut it down or taken it away.
       const loops = plain.map(loop => loop.map(([x, z]): Pt => (kind === 'tower' ? [x * 3, z * 3] : [x, z])));
-      const points = (value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 2', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
+      const points = (value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 2', 'set params {"stack": 0}', 'set footprint ' + JSON.stringify(loops)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[])
         .filter(point => symbols.includes(point.symbol) && point.position[1] > 5);
       // They are there, and the middle of each is over the lot and over no courtyard.
       expect([name, kind, points.length >= symbols.length]).toEqual([name, kind, true]);

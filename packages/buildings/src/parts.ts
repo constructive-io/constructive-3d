@@ -898,17 +898,51 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
 }
 
 export const chimneyDefaults = { width: 0.7, depth: 0.7, height: 2.4 };
+export const chimneyKinds = ['brick', 'stub', 'flue'] as const;
 
-/** A chimney standing on a rectangle: a shaft, a wider band near the top, and two pots. */
+/**
+ * What stands up from a roof, on a rectangle. `brick`: a shaft that steps out in three courses near its top, and
+ * two round pots. `stub`: the same shaft cut down to a metre and capped with a sheet, the fireplace no longer
+ * used. `flue`: a metal pipe with a cone over it, the vent of a furnace or a drain.
+ */
 export function chimneyMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
   const read = reader(props, chimneyDefaults, invalid);
   const w = read('width', 0.05), d = read('depth', 0.05), h = read('height', 0.1);
+  const kind = props.kind ?? 'brick';
+  if (!(chimneyKinds as readonly unknown[]).includes(kind)) return invalid('kind must be one of ' + chimneyKinds.join(', '));
   const color = colorOf(props, 'color', '#8a4f3d', invalid), pot = colorOf(props, 'potColor', '#b5694a', invalid);
   const mesh = new Mesh();
-  mesh.box([0, 0, 0], [w, d, h - 0.25], color);
-  mesh.box([-0.05, -0.05, h - 0.25], [w + 0.05, d + 0.05, h - 0.1], shade(color, 0.9));
-  mesh.box([0, 0, h - 0.1], [w, d, h], color);
-  for (const x of [w * 0.2, w * 0.6]) mesh.box([x, d * 0.3, h], [x + w * 0.2, d * 0.7, h + 0.3], pot);
+  // A round thing of eight sides about an upright through (cx, cy), from one height and radius to another.
+  const round = (cx: number, cy: number, from: number, to: number, r0: number, r1: number, tone: Rgb, lid = true): void => {
+    const at = (i: number, r: number, z: number): Vec3 => [cx + Math.cos(i * Math.PI / 4 + Math.PI / 8) * r, cy + Math.sin(i * Math.PI / 4 + Math.PI / 8) * r, z];
+    for (let i = 0; i < 8; i++) {
+      const mid = (i + 0.5) * Math.PI / 4 + Math.PI / 8;
+      mesh.face([at(i, r0, from), at(i + 1, r0, from), at(i + 1, r1, to), at(i, r1, to)], tone, [Math.cos(mid), Math.sin(mid), (r0 - r1) / Math.max(1e-6, to - from)]);
+    }
+    if (lid && r1 > 1e-6) mesh.face(Array.from({ length: 8 }, (_, i) => at(i, r1, to)), shade(tone, 0.55), [0, 0, 1]);
+  };
+  if (kind === 'flue') {
+    const r = Math.min(w, d) / 2, cx = w / 2, cy = d / 2;
+    round(cx, cy, 0, 0.06, r * 1.9, r * 1.2, shade(color, 0.8), false);
+    round(cx, cy, 0, h - 0.12, r, r, color);
+    round(cx, cy, h - 0.07, h + 0.05, r * 1.7, 0, shade(color, 0.9), false);
+    return mesh.mesh;
+  }
+  if (kind === 'stub') {
+    const low = Math.min(h, 1);
+    mesh.box([0, 0, 0], [w, d, low], color);
+    mesh.box([-0.04, -0.04, low], [w + 0.04, d + 0.04, low + 0.04], pot);
+    return mesh.mesh;
+  }
+  mesh.box([0, 0, 0], [w, d, h - 0.34], color);
+  // Three courses, each standing out past the one below, and one back in line over them.
+  for (const [k, out] of [0.03, 0.06, 0.09].entries()) mesh.box([-out, -out, h - 0.34 + k * 0.08], [w + out, d + out, h - 0.26 + k * 0.08], shade(color, 0.96 - k * 0.04));
+  mesh.box([0, 0, h - 0.1], [w, d, h], shade(color, 0.85));
+  const r = Math.min(w * 0.16, d * 0.3);
+  for (const x of [w * 0.28, w * 0.72]) {
+    round(x, d / 2, h, h + 0.34, r, r * 0.8, pot);
+    round(x, d / 2, h + 0.3, h + 0.36, r * 0.95, r * 0.95, shade(pot, 0.9), false);
+  }
   return mesh.mesh;
 }
