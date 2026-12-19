@@ -528,12 +528,25 @@ export function roofMesh(props: Props, node: string): PartMesh {
         // with metal: the water of both runs down it.
         const far = isOn(read('crossSide')), yy = (y: number) => (far ? short - y : y), way = far ? 1 : -1;
         const xc = Math.min(long - cw - 0.2, Math.max(cw + 0.2, long * read('crossAt', 0, 1))), rh = cw * tan, eave = Math.min(over, 0.25);
+        // Its wall stands a little out past the eave and the gutter, and comes down over them: the main roof's
+        // edge stops against its sides.
+        const yf = -over - 0.17, foot = drop - 0.24, trim = rakeColor ?? shade(wall, 1.08);
         for (const side of [-1, 1]) {
-          face([[xc + side * cw, yy(-eave), 0.004], [xc, yy(-eave), rh], [xc, yy(cw), rh], [xc + side * cw, yy(0), 0.004]], color, [side * tan, 0, 1]);
+          face([[xc + side * cw, yy(yf - eave), 0.004], [xc, yy(yf - eave), rh], [xc, yy(cw), rh], [xc + side * cw, yy(0), 0.004]], color, [side * tan, 0, 1]);
           face([[xc + side * cw, yy(0), 0.014], [xc, yy(cw), rh + 0.014], [xc + side * 0.14, yy(cw), rh + 0.014], [xc + side * (cw + 0.14), yy(0), 0.014]], capColor, [0, way, 1]);
+          face([[xc + side * cw, yy(yf), foot], [xc + side * cw, yy(yf), 0], [xc + side * cw, yy(0), 0], [xc + side * cw, yy(0), foot]], gableColor, [side, 0, 0]);
+          face([[xc + side * cw, yy(yf - eave), 0.004], [xc, yy(yf - eave), rh], [xc, yy(yf - eave), rh - 0.16], [xc + side * cw, yy(yf - eave), -0.156]], trim, [0, way, 0]);
         }
-        face([[xc - cw, yy(0), 0], [xc + cw, yy(0), 0], [xc, yy(0), rh]], gableColor, [0, way, 0]);
-        if (rakeColor) for (const side of [-1, 1]) face([[xc + side * cw, yy(-eave), 0.004], [xc, yy(-eave), rh], [xc, yy(-eave), rh - 0.16], [xc + side * cw, yy(-eave), -0.156]], rakeColor, [0, way, 0]);
+        face([[xc - cw, yy(yf), 0], [xc + cw, yy(yf), 0], [xc, yy(yf), rh]], gableColor, [0, way, 0]);
+        face([[xc - cw, yy(yf), foot], [xc + cw, yy(yf), foot], [xc + cw, yy(yf), 0], [xc - cw, yy(yf), 0]], gableColor, [0, way, 0]);
+        face([[xc - cw, yy(yf), foot], [xc + cw, yy(yf), foot], [xc + cw, yy(0), foot], [xc - cw, yy(0), foot]], shade(gableColor, 0.8), [0, 0, -1]);
+        // A board along its foot, and a window in it: the attic room this roof was built to light.
+        face([[xc - cw - 0.02, yy(yf - 0.02), foot - 0.02], [xc + cw + 0.02, yy(yf - 0.02), foot - 0.02], [xc + cw + 0.02, yy(yf - 0.02), foot + 0.14], [xc - cw - 0.02, yy(yf - 0.02), foot + 0.14]], trim, [0, way, 0]);
+        const ww = Math.min(0.5, cw * 0.3), w0 = rh * 0.12, w1 = Math.min(rh * 0.62, w0 + 1.3);
+        const pane = (half: number, a: number, b: number, out: number, tone: Rgb) => face([[xc - half, yy(yf - out), a], [xc + half, yy(yf - out), a], [xc + half, yy(yf - out), b], [xc - half, yy(yf - out), b]], tone, [0, way, 0]);
+        pane(ww + 0.09, w0 - 0.09, w1 + 0.09, 0.03, trim);
+        pane(ww, w0, w1, 0.04, props.glassColor === undefined ? [0.03, 0.045, 0.06] : colorOf(props, 'glassColor', '', invalid));
+        pane(ww, (w0 + w1) / 2 - 0.02, (w0 + w1) / 2 + 0.02, 0.05, trim);
       }
       if (isOn(read('gutter'))) {
         // Along each eave a board under the edge of the roof, and a gutter on it.
@@ -804,7 +817,7 @@ const hexOf = (color: Rgb): string => '#' + color.map(c => Math.round(255 * (c <
 
 export const deckDefaults = {
   width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28, turn: 0,
-  iron: 0, ladder: 0, screen: 0,
+  iron: 0, ladder: 0, screen: 0, open: 0,
 };
 export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 
@@ -923,7 +936,8 @@ export function deckMesh(props: Props, node: string): PartMesh {
     mesh.box([x - 0.045, h + screen, 0], [x + 0.045, h + screen + 0.035, out + 0.02], railColor);
     mesh.box([x - half, h, out - post], [x + half, h + screen, out], postColor);
   }
-  if (flight) {
+  // `open` leaves the gap in the rail and builds no flight: something else comes up to it.
+  if (flight && !isOn(read('open'))) {
     // The flight is the stairs part, turned to run down from the edge it leaves.
     const steps = stairsMesh({
       width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03), timber: 1, pad: 0.9,
