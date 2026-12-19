@@ -2859,7 +2859,12 @@ They take shadow and cast none, and are not drawn beyond `far`.
 
 Within a sod the blades stand in tufts a hand across: each a little
 toward the middle of its tuft and leaning out from it, a tuft's blades
-long or short and light or dark together. Blades are from half to nearly
+long or short and light or dark together. A tuft's heart is anywhere in
+its own square of the sod (one square to every three blades or so each
+way, and a row of squares past the sod's edge every way), and a blade is
+of the tuft whose heart is nearest it, not of the tuft whose square it
+stands in: tufts kept to their squares stand in rows with lanes between,
+which from above is a grid. Blades are from half to nearly
 twice the kind's width, most of them fine.
 
 A sod has three levels of detail, by an `instances` value's `levels`:
