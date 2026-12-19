@@ -310,22 +310,33 @@ export const patternKinds: PatternKinds = {
     colors: { soil: '#3a2e22', old: '#5d4526', brown: '#7d5a2e', leaf: '#a87c3e', ochre: '#c9a45c' },
     let: {
       s: 'fbm(@u * 6, @v * 6, 4, 0.55, 1, 6)', ragged: 'fbm(@u * 36, @v * 36, 3, 0.55, 13, 36)',
-      // Two falls of leaves, one lying on the other: no leaf round, none of a size, the lower ones darker.
-      d1: 'worley(@u * 13, @v * 13, 4, 13)', id1: 'cell(@u * 13, @v * 13, 4, 13)',
-      d2: 'worley(@u * 19, @v * 19, 9, 19)', id2: 'cell(@u * 19, @v * 19, 9, 19)',
-      r1: '0.3 + 0.2 * rand(@id1 * 13 + 2)', r2: '0.26 + 0.2 * rand(@id2 * 7 + 5)',
-      under: '(1 - smoothstep(@r1 - 0.05, @r1 + 0.05, @d1 + (@ragged - 0.5) * 0.3)) * step(1 - @cover, rand(@id1 * 3 + 1))',
-      over: '(1 - smoothstep(@r2 - 0.05, @r2 + 0.05, @d2 + (@ragged - 0.5) * 0.3)) * step(1 - @cover * 0.8, rand(@id2 * 5 + 4))',
+      // Two falls of leaves, one lying on the other, the lower ones darker. A leaf is a leaf: longer than it is
+      // wide, come to a point at each end, lobed, with a midrib, and turned whichever way it fell. Each is drawn in
+      // a cell of its own from where a place is in the cell (`cellx`, `celly`), along the leaf and across it.
+      id1: 'cell(@u * 13, @v * 13, 4, 13)', id2: 'cell(@u * 19, @v * 19, 9, 19)',
+      a1: 'rand(@id1 * 91 + 3) * $TAU', a2: 'rand(@id2 * 67 + 6) * $TAU',
+      x1: 'cellx(@u * 13, @v * 13, 4, 13)', y1: 'celly(@u * 13, @v * 13, 4, 13)',
+      x2: 'cellx(@u * 19, @v * 19, 9, 19)', y2: 'celly(@u * 19, @v * 19, 9, 19)',
+      r1: '0.44 + 0.2 * rand(@id1 * 13 + 2)', r2: '0.4 + 0.2 * rand(@id2 * 7 + 5)',
+      n1: '(@x1 * cos(@a1) + @y1 * sin(@a1)) / @r1', c1: 'abs(@y1 * cos(@a1) - @x1 * sin(@a1))',
+      n2: '(@x2 * cos(@a2) + @y2 * sin(@a2)) / @r2', c2: 'abs(@y2 * cos(@a2) - @x2 * sin(@a2))',
+      w1: '@r1 * 0.5 * pow(max(0, 1 - @n1 * @n1), 0.75) * (1 + 0.22 * sin(@n1 * 9 + @id1 * 40))',
+      w2: '@r2 * 0.5 * pow(max(0, 1 - @n2 * @n2), 0.75) * (1 + 0.22 * sin(@n2 * 9 + @id2 * 40))',
+      f1: '@c1 / max(0.001, @w1) + (@ragged - 0.5) * 0.4', f2: '@c2 / max(0.001, @w2) + (@ragged - 0.5) * 0.4',
+      under: '(1 - smoothstep(0.85, 1.05, @f1)) * step(1 - @cover, rand(@id1 * 3 + 1))',
+      over: '(1 - smoothstep(0.85, 1.05, @f2)) * step(1 - @cover * 0.8, rand(@id2 * 5 + 4))',
+      rib1: '1 - smoothstep(0.012, 0.04, @c1)', rib2: '1 - smoothstep(0.012, 0.04, @c2)',
       t1: 'rand(@id1 * 57 + 1)', t2: 'rand(@id2 * 31 + 8)',
     },
     color: {
       mix: [
-        { mix: [{ ramp: '0.5 + @s * 0.6', stops: [[0, '@soil'], [1, '@old']] }, { ramp: '@t1 * 0.7 + @ragged * 0.25', stops: [[0, '@old'], [0.5, '@brown'], [1, '@leaf']] }], by: '@under' },
-        { ramp: '@t2 * 0.8 + @ragged * 0.3', stops: [[0, '@brown'], [0.5, '@leaf'], [1, '@ochre']] },
+        { mix: [{ ramp: '0.5 + @s * 0.6', stops: [[0, '@soil'], [1, '@old']] }, { ramp: '@t1 * 0.7 + @ragged * 0.25 - @rib1 * 0.2 + min(1, @f1) * 0.08', stops: [[0, '@old'], [0.5, '@brown'], [1, '@leaf']] }], by: '@under' },
+        { ramp: '@t2 * 0.8 + @ragged * 0.3 - @rib2 * 0.22 + min(1, @f2) * 0.08', stops: [[0, '@brown'], [0.5, '@leaf'], [1, '@ochre']] },
       ],
       by: '@over',
     },
-    height: '@under * 0.004 + @over * 0.007 + @s * 0.003', roughness: '0.93',
+    // A dry leaf is cupped: its edges stand higher than its midrib.
+    height: '@under * 0.004 * (0.45 + 0.55 * min(1, @f1)) + @over * 0.007 * (0.45 + 0.55 * min(1, @f2)) + @s * 0.003', roughness: '0.93',
   },
   checker: {
     about: 'Squares of two colours: the plainest pattern there is, and the one to start a new pattern from.',

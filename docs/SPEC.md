@@ -870,6 +870,7 @@ it, where given, is the one along y.
 | `worley(x,y[,seed[,period]])` | Cell noise: one point is scattered in each unit square, and this is the distance to the nearest. |
 | `worley2(x,y[,seed[,period]])` | The distance to the second nearest point less the distance to the nearest: 0 along the lines where two cells meet. |
 | `cell(x,y[,seed[,period]])` | A fixed number in [0, 1) for the cell a place is in, the same all over the cell. |
+| `cellx(x,y[,seed[,period]])`, `celly(...)` | Where a place is in its cell: how far it is from the nearest point along x, and along y (`worley` is the length of the two). With `cell` for an angle, a shape of any outline can be drawn in every cell, each turned its own way. |
 | `checker(x,y)` | 0 or 1, in squares one unit across. |
 | `brick(x,y,length,height[,mortar])` | Bricks in courses, each half a brick along from the one below: how far a place is into its brick from the joint round it, 0 anywhere in a joint `mortar` wide. |
 | `brickid(x,y,length,height[,seed[,columns[,rows]]])` | A fixed number in [0, 1) for the brick a place is in. With `columns` and `rows` the numbers repeat every that many bricks along and courses up. |

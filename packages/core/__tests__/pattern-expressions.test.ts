@@ -1,5 +1,5 @@
 import {
-  bias, billow, brick, brickid, cell, checker, compileExpression, fbm, gain, noise2, parseExpression, ridged, worley, worley2,
+  bias, billow, brick, brickid, cell, cellx, celly, checker, compileExpression, fbm, gain, noise2, parseExpression, ridged, worley, worley2,
 } from '../dist/index.js';
 
 const source = { file: 'pattern.c3d', line: 1 };
@@ -32,6 +32,8 @@ test('with a period, every noise repeats, so an image of it has no seam', () => 
       expect(worley(x + period, y + period, 1, period)).toBeCloseTo(worley(x, y, 1, period), 9);
       expect(worley2(x - period, y, 1, period)).toBeCloseTo(worley2(x, y, 1, period), 9);
       expect(cell(x, y - period, 1, period)).toBe(cell(x, y, 1, period));
+      expect(cellx(x + period, y - period, 1, period)).toBeCloseTo(cellx(x, y, 1, period), 9);
+      expect(celly(x - period, y + period, 1, period)).toBeCloseTo(celly(x, y, 1, period), 9);
     }
     // Without one it does not.
   }
@@ -54,6 +56,20 @@ test('sums of noise, cells and shapes keep to their ranges', () => {
   // A cell's number is the same all over the cell: two places very close together nearly always agree.
   expect(places.filter(([x, y]) => cell(x + 0.001, y) === cell(x, y)).length).toBeGreaterThan(390);
   expect(new Set(places.map(([x, y]) => cell(x, y))).size).toBeGreaterThan(30);
+  // Where a place is in its cell: the two together are as long as the nearest point is far, and a small step
+  // within a cell moves the place by that step and no more, since the point has not moved.
+  let stepped = 0;
+  for (const [x, y] of places) {
+    expect(Math.hypot(cellx(x, y, 3), celly(x, y, 3))).toBeCloseTo(worley(x, y, 3), 9);
+    if (cell(x + 0.01, y - 0.02, 3) !== cell(x, y, 3)) continue;
+    stepped++;
+    expect(cellx(x + 0.01, y - 0.02, 3) - cellx(x, y, 3)).toBeCloseTo(0.01, 9);
+    expect(celly(x + 0.01, y - 0.02, 3) - celly(x, y, 3)).toBeCloseTo(-0.02, 9);
+  }
+  expect(stepped).toBeGreaterThan(300);
+  // In an expression they take the seed and the period as `worley` does.
+  const shape = compile('hypot(cellx(@x * 5, @y * 5, 2, 5), celly(@x * 5, @y * 5, 2, 5)) - worley(@x * 5, @y * 5, 2, 5)', ['@x', '@y'], 6);
+  for (const [x, y] of places.slice(0, 40)) expect(Math.abs(shape([x, y]))).toBeLessThan(1e-9);
 });
 
 test('bricks are laid in courses, half a brick along from the course below', () => {
