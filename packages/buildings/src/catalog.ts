@@ -217,7 +217,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::pediment': {
     about: 'The triangle of wall under a roof\'s two slopes: shingles, boards or plain, with a sunburst, a window, boards along the slopes, a truss and a finial.',
-    defaults: gableDefaults, colors: ['color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor'],
+    defaults: gableDefaults, colors: ['color', 'altColor', 'lineColor', 'trimColor', 'bargeColor', 'sunColor', 'sunAltColor', 'finialColor', 'glassColor', 'sashColor', 'roofColor'],
     choices: { field: gableFields, pattern: shinglePatterns }, glass: true,
     shown: [
       ['shingles under a sunburst', { color: '#2f6b73', altColor: '#2e5fa3', trimColor: trim, sunColor: '#d9a441', sunAltColor: '#7b2d3a' }],

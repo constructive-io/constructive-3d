@@ -310,7 +310,7 @@ const backParts = {
   DeckLeft: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   WingRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.12, color: '@Tile', wallColor: '@Side' },
   LowGable: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: 11, overhang: 0.1, color: '@Tile', wallColor: '@Side', gableColor: '@Side' },
-  LowEnd: { type: 'c3d::pediment', pitch: 11, field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.13, out: 0.14, window: 0, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim' },
+  LowEnd: { type: 'c3d::pediment', pitch: 11, field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.13, out: 0.14, window: 0, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile' },
   SunRoof: { type: 'c3d::roof', kind: 'shed', low: 'back', pitch: 14, overhang: 0.25, color: '@Tile', wallColor: '@Side' },
 } as const;
 /** The parts they share. */
@@ -420,7 +420,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       BayWindow: { type: 'c3d::window', trim: 0, sill: 0.07, depth: 0.1, frame: 0.07, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sillColor: '@Trim', sashColor: '@Sash' },
       BayHead: { type: 'c3d::frieze', motif: 'discs', spacing: 0.4, color: '@Trim', motifColor: '@Accent2' },
       Cornice: { type: 'c3d::cornice', out: 0.46, spacing: 0.6, scroll: 1, frieze: 'panels', color: '@Trim', accentColor: '@Accent', bracketColor: '@Accent2', dentilColor: '@Accent' },
-      Gablet: { type: 'c3d::pediment', pitch: 38, field: 'plain', sunburst: 1, window: 0, barge: 0.16, out: 0.22, eave: 0.12, finial: 0.55, color: '@Accent', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', finialColor: '@Gold' },
+      Gablet: { type: 'c3d::pediment', pitch: 38, field: 'plain', sunburst: 1, window: 0, barge: 0.16, out: 0.22, eave: 0.12, finial: 0.55, deep: '$out', roofColor: '@Tile', color: '@Accent', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', finialColor: '@Gold' },
       Portico: { type: 'c3d::portico', out: 0.95, column: 0.16, pediment: 0, spindles: 0.32, balcony: 0.8, color: '@Trim', accentColor: '@Accent', capitalColor: '@Accent2', balusterColor: '@Trim' },
       Door: { type: 'c3d::door', transom: 0.2, panels: 3, trim: 0.1, depth: 0.2, color: '@Door', glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim' },
     },
@@ -469,8 +469,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       BayHead: { type: 'c3d::frieze', motif: 'dentils', spacing: 0.12, color: '@Trim', motifColor: '@Accent' },
       Eave: { type: 'c3d::frieze', motif: 'dentils', spacing: 0.16, mould: 0.08, out: 0.12, color: '@Trim', motifColor: '@Accent2' },
       Shingles: { type: 'c3d::shingles', pattern: 'fishscale', size: 0.17, color: '@Shingle', altColor: '@Shingle' },
-      BackGable: { type: 'c3d::pediment', pitch: '$pitch', field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.16, out: 0.12, window: 0.7, windowHeight: 0.95, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim', glassColor: '@Glass', sashColor: '@Sash' },
-      Gable: { type: 'c3d::pediment', pitch: '$pitch', sunburst: '$sunburst', truss: '$truss', window: 0.9, windowHeight: 1.15, color: '@Shingle', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', bargeColor: '@Trim', finialColor: '@Gold', glassColor: '@Glass', sashColor: '@Sash' },
+      BackGable: { type: 'c3d::pediment', pitch: '$pitch', field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.16, out: 0.12, window: 0.7, windowHeight: 0.95, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile', glassColor: '@Glass', sashColor: '@Sash' },
+      Gable: { type: 'c3d::pediment', pitch: '$pitch', sunburst: '$sunburst', truss: '$truss', window: 0.9, windowHeight: 1.15, color: '@Shingle', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile', finialColor: '@Gold', glassColor: '@Glass', sashColor: '@Sash' },
       Turret: { type: 'c3d::turret', cone: 2.9, bands: 2, windows: 3, color: '@Wall', bandColor: '@Accent', roofColor: '@Tile', trimColor: '@Trim', glassColor: '@Glass', finialColor: '@Gold' },
       Portico: { type: 'c3d::portico', out: 1, column: 0.24, pediment: 0, round: 1, capital: 'doric', arch: 0.9, balcony: 0.8, color: '@Trim', accentColor: '@Accent', capitalColor: '@Gold', balusterColor: '@Trim' },
       Door: { type: 'c3d::door', glazed: 0.34, panels: 3, trim: 0.1, depth: 0.2, color: '@Door', glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim' },
