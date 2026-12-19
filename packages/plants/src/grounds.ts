@@ -381,9 +381,19 @@ function sod(count: number, height: number, across: number, wide: number, color:
     // One blade in each square of a grid over the sod, anywhere in its square: even, and no two rows alike.
     const side0 = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / side0), gx = b % side0, gz = Math.floor(b / side0);
     const even: [number, number] = [((gx + chance(b, 1, seed)) / side0 - 0.5) * across, ((gz + chance(b, 2, seed)) / rows - 0.5) * across];
-    // Its tuft: one to every three blades or so each way, its middle anywhere in the middle half of its square.
-    const tufts = Math.max(1, Math.round(side0 / 3.2)), tx = Math.min(tufts - 1, Math.floor(gx / side0 * tufts)), tz = Math.min(tufts - 1, Math.floor(gz / rows * tufts)), tuft = tz * tufts + tx;
-    const heart: [number, number] = [((tx + 0.25 + 0.5 * chance(tuft, 21, seed)) / tufts - 0.5) * across, ((tz + 0.25 + 0.5 * chance(tuft, 22, seed)) / tufts - 0.5) * across];
+    // Its tuft: there is one to every three blades or so each way, the heart of each anywhere in its own square
+    // of the sod, and a blade is of the tuft whose heart is nearest it. (Not of the tuft whose square it stands
+    // in: tufts kept each to its square stand in rows with lanes between them, which from above is a grid.) The
+    // squares go on a row past the sod's edge every way, so that a blade by the edge may be of a tuft that is
+    // over it, and no lane runs round the sod either.
+    const tufts = Math.max(1, Math.round(side0 / 3.2)), tx = Math.floor((even[0] / across + 0.5) * tufts), tz = Math.floor((even[1] / across + 0.5) * tufts);
+    let tuft = 0, heart: [number, number] = [0, 0], nearest = Infinity;
+    for (let cz = tz - 1; cz <= tz + 1; cz++) for (let cx = tx - 1; cx <= tx + 1; cx++) {
+      if (cx < -1 || cx > tufts || cz < -1 || cz > tufts) continue;
+      const own = (cz + 1) * (tufts + 2) + cx + 1, at: [number, number] = [((cx + chance(own, 21, seed)) / tufts - 0.5) * across, ((cz + chance(own, 22, seed)) / tufts - 0.5) * across];
+      const off = Math.hypot(at[0] - even[0], at[1] - even[1]);
+      if (off < nearest) { nearest = off; tuft = own; heart = at; }
+    }
     const drawn = plain ? 0 : 0.34 * chance(tuft, 23, seed) + 0.12, foot: Vec3 = [even[0] + (heart[0] - even[0]) * drawn, 0, even[1] + (heart[1] - even[1]) * drawn];
     // It leans out from the heart of its tuft, more or less: the further from it the more surely.
     const from = Math.atan2(foot[2] - heart[1], foot[0] - heart[0]), far = Math.min(1, Math.hypot(foot[0] - heart[0], foot[2] - heart[1]) / (across / tufts * 0.5));

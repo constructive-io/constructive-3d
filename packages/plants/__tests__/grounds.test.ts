@@ -345,6 +345,20 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
   const varied = (mesh: Mesh): number => { const g = Array.from({ length: mesh.colors.length / 3 }, (_, k) => mesh.colors[k * 3 + 1]), mean = g.reduce((a, b) => a + b, 0) / g.length; return Math.sqrt(g.reduce((a, b) => a + (b - mean) ** 2, 0) / g.length) / mean; };
   const drawn = sorts.find(sort => count(sort) === 173)!.levels.map(level => level.geometry);
   expect(varied(drawn[2]!)).toBeLessThan(varied(drawn[1]!) * 0.85);
+  // From above the tufts are not in rows. A tuft's heart is anywhere in its square of the sod and a blade is of the
+  // nearest: were each tuft kept to its own square (four to a sod each way) there would be lanes between them, and
+  // the feet of the blades would fall in step with the squares. How far they do: 0 is not at all, 1 is wholly.
+  const inStep = (mesh: Mesh, axis: number): number => {
+    let re = 0, im = 0, feet = 0;
+    for (let i = 0; i < mesh.positions.length; i += 3) if (Math.abs(mesh.positions[i + 1]) < 1e-9) {
+      const turn = 2 * Math.PI * 4 * (mesh.positions[i + axis] / 0.34 + 0.5);
+      re += Math.cos(turn); im += Math.sin(turn); feet++;
+    }
+    return Math.hypot(re, im) / feet;
+  };
+  const fullSods = sorts.filter(sort => count(sort) === 173).map(sort => sort.levels[0].geometry!);
+  expect(fullSods.length).toBeGreaterThanOrEqual(3);
+  expect(fullSods.flatMap(mesh => [inStep(mesh, 0), inStep(mesh, 2)]).reduce((a, b) => a + b, 0) / (fullSods.length * 2)).toBeLessThan(0.17);
   // Its settings: longer grass, fewer blades, only about a place, never more sods than `most`; the same again the same.
   expect(Math.max(...sward({ kind: 'meadow' }).map(tall))).toBeGreaterThan(0.4);
   expect(Math.max(...sward({ blades: 100 }).map(count))).toBe(12);
