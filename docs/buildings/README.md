@@ -47,6 +47,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `hand` | 0 to 1 | Below 0.5, the wing, the steps and the downpipe at the back are on the other side. |
 | `tail` | 3.6 to 4.8 | How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again. |
 | `wing` | 0.5 to 0.62 | The width of the wing or the kitchen at the back, as a share of the house. |
+| `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `base` | 2.4 to 2.8 | The height of the ground floor. |
 | `storey` | 3.7 to 4 | The height of each floor above the ground floor. |
 | `bay` | 3.3 to 3.6 | The width of the bay. |
@@ -87,6 +88,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `hand` | 0 to 1 | Below 0.5, the wing, the steps and the downpipe at the back are on the other side. |
 | `tail` | 3.6 to 4.8 | How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again. |
 | `wing` | 0.5 to 0.62 | The width of the wing or the kitchen at the back, as a share of the house. |
+| `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `base` | 2.5 to 2.9 | The height of the ground floor. |
 | `storey` | 3.5 to 3.9 | The height of each floor above the ground floor. |
 | `bay` | 2.7 to 3 | The width of the bay. |
@@ -124,6 +126,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `hand` | 0 to 1 | Below 0.5, the wing, the steps and the downpipe at the back are on the other side. |
 | `tail` | 3.6 to 4.8 | How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again. |
 | `wing` | 0.5 to 0.62 | The width of the wing or the kitchen at the back, as a share of the house. |
+| `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `base` | 2.5 to 2.8 | The height of the ground floor. |
 | `storey` | 3.3 to 3.6 | The height of each floor above the ground floor. |
 | `bay` | 3.3 to 3.6 | The width of the bay. |
@@ -166,6 +169,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `hand` | 0 to 1 | Below 0.5, the wing, the steps and the downpipe at the back are on the other side. |
 | `tail` | 3.6 to 4.8 | How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again. |
 | `wing` | 0.5 to 0.62 | The width of the wing or the kitchen at the back, as a share of the house. |
+| `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `base` | 2.9 to 3.2 | The height of the ground floor. |
 | `storey` | 3.2 to 3.5 | The height of each floor above the ground floor. |
 | `wide` | 3.9 to 4.3 | The width of the bay. |
@@ -489,6 +493,8 @@ A street of warehouses: `kinds ["warehouse"]`, `count 4`, `lot 18`, `depth 20`, 
 | `gap` | 0.3 | The slot left between two neighbours. |
 | `setback` | -1 | How far the front wall stands back from the front of the lot, for the steps. -1: as far as the longest steps of the row reach, so that no step is on the sidewalk. |
 | `variety` | 8 | How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. |
+| `run` | 3 | The most lots in a row that one builder built: houses to one plan, some as mirrored pairs. 1: every house to a plan of its own. |
+| `histories` | 3 | How many lives a house of one plan can have had since: each its own paint and its own back. 1: houses of a plan are all alike. |
 | `near` | 120 | With `detail lod`: from here, a group of buildings is drawn as flat panels. |
 | `far` | 420 | With `detail lod`: from here, as plain boxes. |
 | `cell` | 64 | With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance. |
@@ -1088,10 +1094,10 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 17,117 | 14,957 | 342 | 20 | 14,729 |
-| `victorian` | 15,659 | 13,235 | 410 | 20 | 14,759 |
-| `queenanne` | 15,190 | 13,344 | 418 | 20 | 14,632 |
-| `edwardian` | 11,526 | 8,710 | 496 | 20 | 8,980 |
+| `italianate` | 14,405 | 12,175 | 340 | 20 | 12,017 |
+| `victorian` | 12,171 | 9,639 | 410 | 20 | 11,271 |
+| `queenanne` | 18,753 | 16,829 | 418 | 20 | 18,195 |
+| `edwardian` | 11,646 | 8,710 | 496 | 20 | 9,100 |
 | `georgian` | 23,783 | 7,517 | 1,160 | 20 | 9,917 |
 | `modern` | 1,660 | 918 | 146 | 20 | 1,300 |
 | `contemporary` | 4,814 | 1,606 | 456 | 20 | 4,114 |

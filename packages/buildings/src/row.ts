@@ -5,7 +5,7 @@ import { type BuildingKind, buildingKinds } from './kinds.js';
 import { type Invalid } from './mesh.js';
 
 /** The numbers of a row, as they come. */
-export const rowDefaults = { count: 6, lot: 8, depth: 14, gap: 0.3, setback: -1, variety: 8, near: 120, far: 420, cell: 64, seed: 1 };
+export const rowDefaults = { count: 6, lot: 8, depth: 14, gap: 0.3, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
 export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'] } as const;
 /** The kinds a row is made of when none are named: San Francisco's painted houses. */
 export const rowKinds = ['italianate', 'victorian', 'queenanne', 'edwardian'] as const;
@@ -16,6 +16,8 @@ export const rowNotes: Readonly<Record<string, string>> = {
   gap: 'The slot left between two neighbours.',
   setback: 'How far the front wall stands back from the front of the lot, for the steps. -1: as far as the longest steps of the row reach, so that no step is on the sidewalk.',
   variety: 'How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.',
+  run: 'The most lots in a row that one builder built: houses to one plan, some as mirrored pairs. 1: every house to a plan of its own.',
+  histories: 'How many lives a house of one plan can have had since: each its own paint and its own back. 1: houses of a plan are all alike.',
   near: 'With `detail lod`: from here, a group of buildings is drawn as flat panels.',
   far: 'With `detail lod`: from here, as plain boxes.',
   cell: 'With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance.',
@@ -58,6 +60,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   const count = number('count', 1, 2000, true), lot = number('lot', 3, 200), depth = number('depth', 3, 200), gap = number('gap', 0, 20);
   const variety = number('variety', 1, 32, true), near = number('near', 1, 100000), far = number('far', 2, 1000000), cell = number('cell', 10, 100000);
   const seed = number('seed', -1000000, 1000000, true), given = number('setback', -1, 50);
+  const run = number('run', 1, 12, true), histories = number('histories', 1, 8, true);
   const detail = choice('detail', rowChoices.detail), surfaces = choice('surfaces', rowChoices.surfaces);
   if (detail === 'lod' && !(far > near)) return invalid('far must be more than near');
   const named = props.kinds ?? rowKinds;
@@ -88,14 +91,16 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
 
   // One building: a variant of a size, at a level. The same one is asked for many times and made once.
   const made = new Map<string, ContextValues>();
-  const build = (variant: number, width: number, deep: number, level: string): ContextValues => {
-    const key = `${variant} ${width} ${deep} ${level}`, before = made.get(key);
+  const build = (variant: number, width: number, deep: number, level: string, life = 0, flip = -1): ContextValues => {
+    const key = `${variant} ${width} ${deep} ${level} ${life} ${flip}`, before = made.get(key);
     if (before) return before;
-    if (made.size >= rowMost * 3) return invalid(`the lots are of too many sizes: a row makes no more than ${rowMost} different buildings`);
+    if (made.size >= rowMost * 6) return invalid(`the lots are of too many sizes: a row makes no more than ${rowMost * 2} different buildings`);
     const built = evaluateBuilding({
       path, props: {
         kind: named[variant % named.length] as string, seed: seed * 131 + variant * 17 + 1, width, depth: deep, detail: level, surfaces, instances: 'off', fronts: 'facing',
-        ...(params !== undefined && { params }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }), ...(floors !== undefined && { floors }),
+        // A life is the house's history; the side its door is on is the builder's, set for each house of a run.
+        ...(life > 0 && { history: seed * 977 + variant * 31 + life }),
+        ...((params !== undefined || flip >= 0) && { params: { ...(flip >= 0 && { flip }), ...params as object } }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }), ...(floors !== undefined && { floors }),
       },
     }, kinds);
     made.set(key, built);
@@ -114,12 +119,27 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   const backs = new Map<string, number>();
 
   // Each lot's building: which one, how large, and where it stands.
-  const drawn = new Map<string, { variant: number; width: number; deep: number; matrices: number[] }>();
-  let last = -1;
-  lots.forEach((each, i) => {
+  // Lots are built on a few at a time. A builder put up a run of houses to one plan, often in pairs that mirror
+  // each other; then every house had owners, and each has the paint and the back that its own life gave it.
+  const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; matrices: number[] }>();
+  const plans: { variant: number; life: number; flip: number }[] = [];
+  for (let i = 0, last = -1, before = 0; i < lots.length;) {
     let variant = Math.floor(chance(i, seed) * variety);
     if (variant === last && variety > 1) variant = (variant + 1 + Math.floor(chance(i, seed + 1) * (variety - 1))) % variety;
     last = variant;
+    const length = Math.min(lots.length - i, 1 + Math.floor(chance(i, seed + 7) * run));
+    const pairs = chance(i, seed + 9) < 0.6, side = chance(i, seed + 11) < 0.5 ? 0 : 1;
+    for (let k = 0; k < length; k++) {
+      let life = histories > 1 ? 1 + Math.floor(chance(i + k, seed + 13) * histories) : 0;
+      if (life === before && histories > 1) life = 1 + life % histories;
+      before = life;
+      // In a row of houses each to its own plan with one life, nothing is set: the house is as its seed has it.
+      plans.push({ variant, life, flip: run > 1 ? (pairs ? (side + k) % 2 : side) : -1 });
+    }
+    i += length;
+  }
+  lots.forEach((each, i) => {
+    const { variant, life, flip } = plans[i];
     const width = round(Math.max(2, each.width - gap));
     // Without a depth of its own, a lot is as deep as the building and its steps.
     const size = `${width} ${each.deep < 0 ? depth : each.deep}`;
@@ -132,9 +152,9 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
     const whole = each.deep < 0 ? deep + back : each.deep, [sx, sz] = each.side;
     // With `points` the place is the middle of the lot; in a row of its own, the lots' fronts are on the x axis.
     const front = places === undefined ? 0 : whole / 2, out = front - back - deep / 2;
-    const key = `${variant} ${width} ${deep}`;
+    const key = `${variant} ${width} ${deep} ${life} ${flip}`;
     let one = drawn.get(key);
-    if (!one) drawn.set(key, one = { variant, width, deep, matrices: [] });
+    if (!one) drawn.set(key, one = { variant, width, deep, life, flip, matrices: [] });
     // Its +z is turned to `side`, about the upright.
     one.matrices.push(sz, 0, -sx, 0, 0, 1, 0, 0, sx, 0, sz, 0, each.at[0] + sx * out, each.at[1], each.at[2] + sz * out, 1);
   });
@@ -142,8 +162,8 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   // Each different building is one mesh at each level, drawn at all its lots. With levels, the renderer groups the
   // lots by squares of ground and shows each group at the level for its own distance.
   const output = (which: 'geometry' | 'glass'): ContextValue => {
-    const mesh = (one: { variant: number; width: number; deep: number }, level: string): Mesh | null => {
-      const found = build(one.variant, one.width, one.deep, level)[which] as unknown as Mesh | undefined;
+    const mesh = (one: { variant: number; width: number; deep: number; life: number; flip: number }, level: string): Mesh | null => {
+      const found = build(one.variant, one.width, one.deep, level, one.life, one.flip)[which] as unknown as Mesh | undefined;
       return found?.indices?.length ? found : null;
     };
     return {

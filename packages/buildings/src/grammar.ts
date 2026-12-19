@@ -892,11 +892,15 @@ const standing = ['c3d::portico', 'c3d::chimney', 'c3d::column', 'c3d::balustrad
 /** Parts that need room: in a piece under 0.3 either way they are a plain panel. */
 const roomy = ['c3d::window', 'c3d::door', 'c3d::stairs', 'c3d::deck', 'c3d::portico', 'c3d::roof', 'c3d::chimney', 'c3d::turret', 'c3d::storefront'];
 
-/** One building of a kind. The seed picks every number given as a range, the colours, and between alternative rules. */
+/**
+ * One building of a kind. The seed picks every number given as a range, the colours, and between alternative rules;
+ * a `history` picks, apart from those, what was done to the house since it was built.
+ */
 export function evaluateBuilding({ path, props }: { path: string; props: ContextValues }, kinds: Readonly<Record<string, BuildingKind>> = buildingKinds): ContextValues {
   const invalid: Invalid = message => fail('invalid-geometry', `${path}: ${message}`);
-  const { kind = 'victorian', definition, seed, params = {}, colors = {}, detail = 'full', distance, near, far, paint } = props;
+  const { kind = 'victorian', definition, seed, params = {}, colors = {}, detail = 'full', distance, near, far, paint, history } = props;
   if (typeof seed !== 'number' || !Number.isSafeInteger(seed)) return invalid('seed must be a safe integer');
+  if (history !== undefined && (typeof history !== 'number' || !Number.isSafeInteger(history))) return invalid('history must be a safe integer');
   if (!isRecord(params) || !isRecord(colors) || !isRecord(props.parts ?? {})) return invalid('params, colors and parts must be objects');
   let chosen: BuildingKind;
   if (definition !== undefined) {
@@ -934,9 +938,22 @@ export function evaluateBuilding({ path, props }: { path: string; props: Context
   const numbers: Record<string, number> = { floors };
   for (const [name, range] of Object.entries(chosen.params)) numbers[name] = pick('params.' + name, range, params[name]);
   for (const [name, value] of Object.entries(params)) if (!(name in numbers)) numbers[name] = pick('params.' + name, value, value);
-  // The seed picks a palette; `paint` names one instead. The draw is made either way, so the rest stays the same.
+  // A house is built once and then lived in. With a `history`, what its owners did to it since (the kind's `later`
+  // numbers, and its paint) is drawn from that and not from the seed: houses of one seed and different histories
+  // are one builder's houses, each with a life of its own.
+  const since = history === undefined ? undefined : seededRandom((history as number) * 7919 + 11);
+  if (since) {
+    for (const name of chosen.later ?? []) {
+      const range = (chosen.params as Record<string, unknown>)[name], [low, high] = Array.isArray(range) ? range as number[] : [range as number, range as number];
+      const draw = since();
+      if (range !== undefined && params[name] === undefined) numbers[name] = low + draw * (high - low);
+    }
+  }
+  // The seed picks a palette, or the history; `paint` names one instead. The draw is made either way, so the rest
+  // stays the same.
   const palettes = chosen.palettes as Readonly<Record<string, unknown>> | readonly unknown[];
-  const names = Object.keys(palettes), drawn = names.length ? names[Math.floor(random() * names.length)] : undefined;
+  const names = Object.keys(palettes), first = names.length ? names[Math.floor(random() * names.length)] : undefined;
+  const drawn = since && names.length ? names[Math.floor(since() * names.length)] : first;
   if (paint !== undefined && (typeof paint !== 'string' || !names.includes(paint))) return invalid('paint must be one of ' + names.join(', '));
   const named = (paint as string | undefined) ?? drawn;
   const palette = named === undefined ? {} : (palettes as Readonly<Record<string, unknown>>)[named];

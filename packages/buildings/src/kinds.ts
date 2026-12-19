@@ -18,6 +18,11 @@ export interface BuildingKind {
   readonly about?: string;
   /** What each of `params` changes, by name. */
   readonly notes?: Readonly<Record<string, string>>;
+  /**
+   * The `params` that are not how the house was built but what was done to it since: what stands at its back, a
+   * garage cut in under the bay. A building's `history` draws these, and its paint, apart from the rest.
+   */
+  readonly later?: readonly string[];
 }
 
 /** What the numbers that several kinds share change. A number that is an option is on from 0.5. */
@@ -208,12 +213,15 @@ const back = (height: string, top: string, gable = false) => [
   'StairLowLeft = split(x) { ~1: Rear | 0.95: BackDoorUp | 0.4: Rear }',
 ];
 /** What is built on at the back, as settings of the house. */
-const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62] } as const;
+const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1] } as const;
+/** What an owner changes: the back, the garage, the rail of the steps. The builder chose the rest. */
+const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters'] as const;
 const rearNotes = {
   rear: 'What is built on at the back. Below 1, flats: a service wing with a landing and steps in the court beside it. Below 2, an enclosed porch under a lean-to roof. Below 3, a kitchen built out over part of the width, with the back door in the recess. From 3, a deck with steps down along the wall.',
   hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
   tail: 'How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again.',
   wing: 'The width of the wing or the kitchen at the back, as a share of the house.',
+  flip: 'Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder\'s pair of houses are each other\'s mirror.',
 } as const;
 /** The parts of a back. */
 const backParts = {
@@ -255,10 +263,11 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       base: [2.4, 2.8], storey: [3.7, 4], bay: [3.3, 3.6], out: [0.7, 0.85], cant: [0.8, 0.9], crown: [1.3, 1.5], edge: 0.36,
       quoins: [0, 1], pairs: [0, 1.4], balusters: [0.2, 1], garage: [0.2, 1],
     },
+    later,
     rules: [
       ...back('base + floors * storey + crown', 'Top'),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
-      'Front = split(x) { edge: Corner | ~1: EntrySide | bay: BaySide | edge: Corner }',
+      'Front ? flip < 0.5 = split(x) { edge: Corner | ~1: EntrySide | bay: BaySide | edge: Corner }',
       'Front = split(x) { edge: Corner | bay: BaySide | ~1: EntrySide | edge: Corner }',
       'Corner ? quoins > 0.5 = split(y) { base: Base | ~0.4: Quoin * | crown: Crown }',
       'Corner = split(y) { base: Base | ~1: extrude(0.05) Trim [ move(0.09, 0.3, 0.056) size(w - 0.18, h - 0.6, 0) Accent ] | crown: Crown }',
@@ -298,10 +307,11 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       base: [2.5, 2.9], storey: [3.5, 3.9], bay: [2.7, 3], out: [0.55, 0.7], crown: [1.1, 1.25],
       gablet: [0, 1.2], balusters: [0.2, 1], garage: [0.2, 1],
     },
+    later,
     rules: [
       ...back('base + floors * storey + crown', 'Top'),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
-      'Front = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner }',
+      'Front ? flip < 0.5 = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner }',
       'Front = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner }',
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim | crown: Crown }',
       'Crown = Cornice',
@@ -346,10 +356,11 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       base: [2.5, 2.8], storey: [3.3, 3.6], bay: [3.3, 3.6], out: [0.65, 0.8], cant: [0.8, 0.9], crown: 0.5, pitch: [40, 46], sunburst: [0.3, 0.5],
       turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: 0,
     },
+    later,
     rules: [
       ...back('base + floors * storey + crown', 'Top', true),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
-      'Front = EntryLeft [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
+      'Front ? flip < 0.5 = EntryLeft [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'Front = EntryRight [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'EntryLeft = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner } TowerLeft',
       'EntryRight = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner } TowerRight',
@@ -396,13 +407,14 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
       garlands: [0, 1], garage: [0.5, 1], shop: 0, awning: 0,
     },
+    later,
     rules: [
       ...back('base + 0.3 + floors * storey + crown', 'Roof'),
       'Mass = comp { front: Front | back: Back | side: Side | top: Roof }',
       'Front = split(y) { ~1: Body | crown: Crown }',
       'Crown ? garlands > 0.5 = Garlands',
       'Crown = Cornice',
-      'Body = split(x) { 0.28: Corner | ~1: EntrySide | wide: BaySide | 0.28: Corner }',
+      'Body ? flip < 0.5 = split(x) { 0.28: Corner | ~1: EntrySide | wide: BaySide | 0.28: Corner }',
       'Body = split(x) { 0.28: Corner | wide: BaySide | ~1: EntrySide | 0.28: Corner }',
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim }',
       'EntrySide = split(y) { base: EntryGround | 0.3: Band | ~storey: SideFloor * }',
