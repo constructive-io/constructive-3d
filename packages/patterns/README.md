@@ -67,7 +67,9 @@ name clouds
 connect /geo/sky/geometry /obj/clouds/geometry
 ```
 
-The kinds are `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus` and `overcast`. `coverage`, `softness`,
+The kinds are `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `towering`, `puffs` and
+`nimbus`. `cirrus` is falling ice: its pattern is only where the ice forms, and `fall`, `shear` and `veer` draw each
+cell out into a hooked strand. `coverage`, `softness`,
 `height`, `scale`, `seed` and `opacity` change one; `wind` and `speed` make it drift with the node's `time` input;
 `horizon` says how much of it holds to the horizon (all of it, for `stratus` and `overcast`).
 The layer is drawn in the sky: behind everything, lit by the time of day (white at noon, pink at dusk, dark at

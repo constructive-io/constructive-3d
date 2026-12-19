@@ -639,11 +639,41 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // A flat layer's image is never seen twice: the sky is cut into squares smaller than a repeat, three times over,
   // and each square reads the image from a place of its own. Its shade is read the same way.
   for (const part of ['vec4 cloudSheet(vec2 at)', 'vec2 p = at * 1.31 + 0.17 + float(n) * vec2(0.3333, 0.6667)', 'vec4 cloud = cloudSheet(vUv);',
-    'float shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6']) expect(volume.fragmentShader).toContain(part);
+    'shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6']) expect(volume.fragmentShader).toContain(part);
   expect(volume.fragmentShader).not.toContain('texture2D(map, vUv');
   // A flat layer that stops less light than most is thin: no billows, no firm edge, and sky through it.
-  expect(volume.fragmentShader).toContain('float tau = amount * 5.0 * stops *');
+  expect(volume.fragmentShader).toContain('tau = amount * 5.0 * stops *');
   expect(volume.uniforms.stops.value).toBe(2);
+  // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
+  // head and how far the trail turns. The renderer follows each line of sight down through the fall.
+  expect((volume.uniforms.trail.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
+  expect(volume.uniforms.ice.value).toBeNull();
+  const sources = { ...image, pixels: Uint8Array.from(image.pixels) };
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, ice: { sources, fall: 3, trail: [-36, 9], veer: 90 } });
+  const icy = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, frozen = icy.material as InstanceType<typeof ShaderMaterial>;
+  (icy.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  // (The trail on the image: 36 back along x is 2 of the image, 9 along z is half of it back; and a quarter turn.)
+  const [alongU, alongV, fall, veer] = (frozen.uniforms.trail.value as { toArray(): number[] }).toArray();
+  expect(alongU).toBeCloseTo(-2, 9);
+  expect(alongV).toBeCloseTo(-0.5, 9);
+  expect([fall, veer]).toEqual([3, Math.PI / 2]);
+  expect((frozen.uniforms.ice.value as { image: { width: number } }).image.width).toBe(image.width);
+  // Ice fallen a share of the fall lies that share squared along the trail, and that share of the fall lower; what
+  // is left of it is as the node's own sum has it; and the image is read no finer than two steps are apart.
+  for (const part of ['if (trail.z > 0.0 && dir.y > 0.0)', 'drawn = turned * fallen * fallen;', 'left = sqrt(fallen) * pow(1.0 - fallen, 0.7);', 'vUv + slope * fallen - drawn',
+    'float wide = max(2.0 * fallen * reach * longer, length(slope)) / 40.0;', 'tau = straight / max(dir.y, 0.22);', 'const float ICE_STOPS = 4.5;']) expect(frozen.fragmentShader).toContain(part);
+  // Drawn-out ice is in strands that lie the way the trail is seen to run, from a fixed set of patterns of strands.
+  for (const part of ['float iceStrands(float along, float across, float grain)', 'float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);',
+    'sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), combed / sum);']) expect(frozen.fragmentShader).toContain(part);
+  // A layer with depth is not one of falling ice, whatever it says; nor is one that does not say how far it falls.
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 100, heap: 0, ice: { sources, fall: 3, trail: [-36, 9], veer: 0 } });
+  const both = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  (both.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(((both.material as InstanceType<typeof ShaderMaterial>).uniforms.trail.value as { toArray(): number[] }).toArray()[2]).toBe(0);
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, ice: { sources, trail: [-36, 9] } });
+  const unsaid = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  (unsaid.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(((unsaid.material as InstanceType<typeof ShaderMaterial>).uniforms.ice.value)).toBeNull();
   // A heap's top is several heads of different heights, not one level.
   // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
   for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 0.74 + 0.44 * turrets, volume.y), 1.0);',

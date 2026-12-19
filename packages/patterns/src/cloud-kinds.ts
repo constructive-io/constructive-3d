@@ -6,6 +6,11 @@ import type { PatternDefinition } from './pattern.js';
  * itself), how heaped (1 is domes on a level base, 0 a layer as wide at its top as at its base), how much light it
  * stops against the common run of cloud, how much of it holds to the horizon (a sheet of cloud does, scattered cloud
  * thins away), and how many pixels across its image is.
+ *
+ * A layer with no depth can be of falling ice: `fall` is how far the ice falls from where it forms before it is
+ * gone, `shear` how much faster the wind is for each unit higher (a second to the minus one), and `veer` how many
+ * degrees the wind turns, clockwise from above, over that fall. The pattern is then where the ice forms, and what
+ * is seen is its trails.
  */
 export interface CloudLayer {
   readonly height?: number;
@@ -14,6 +19,9 @@ export interface CloudLayer {
   readonly density?: number;
   readonly horizon?: number;
   readonly resolution?: number;
+  readonly fall?: number;
+  readonly shear?: number;
+  readonly veer?: number;
 }
 /** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
 export interface CloudDefinition extends PatternDefinition {
@@ -21,10 +29,10 @@ export interface CloudDefinition extends PatternDefinition {
 }
 export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
 /** What a layer is where neither the node nor the kind says. */
-export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256 };
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0 };
 /** The least and the most each of a layer's numbers can be. */
 export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
-  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024],
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90],
 };
 
 /**
@@ -83,23 +91,25 @@ export const cloudKinds: CloudKinds = {
     alpha: 'smoothstep(0.42 - @softness, 0.42 + @softness, @d) * 0.92',
   },
   cirrus: {
-    about: 'High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.',
+    // Cirrus is ice. It forms in small cells high up, falls out of them slowly, and as it falls into slower wind it
+    // is left behind: each cell trails a strand, dense under the cell and drawn out finer and finer upwind of it
+    // until the ice is gone. The pattern is only where the cells are; `fall`, `shear` and `veer` draw the strands.
+    about: 'High thin streaks of ice. It forms in small tufts and falls from them into slower wind, which draws each one out into a strand: white tufts with long tails that all lie one way, gently hooked, in sheaves, with sky showing through and between them.',
     size: 14000,
-    layer: { height: 9000, depth: 0, heap: 0, density: 0.22, resolution: 512 },
+    layer: { height: 9000, depth: 0, heap: 0, density: 0.7, resolution: 512, fall: 1800, shear: 0.004, veer: 18 },
     params: { coverage: { default: 0.5, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#e6eaf0' },
     let: {
-      // Ice falls from where it forms and the wind under it draws it out, so cirrus is strands that all lie one
-      // way, gently bent together. The strands come at two sizes: the streak, and the filaments it is a sheaf of.
-      bend: 'fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.14', streak: 'ridged(@u * 2, (@v + @bend) * 12, 4, 0.6, 0, 2, 12)',
-      fibre: 'ridged(@u * 5, (@v + @bend * 1.2) * 70, 3, 0.55, 5, 5, 70)',
-      // It comes in patches drawn out the same way. A patch thins slowly toward its edge, so that there only its
-      // strongest strands are left: a patch ends in tails, not in an outline.
-      field: '0.5 + 0.5 * fbm(@u * 2, @v * 4, 4, 0.5, 7, 2, 4)', patch: 'smoothstep(0.55 - @coverage * 0.45, 1.05 - @coverage * 0.45, @field)',
-      d: '(@streak * 0.4 + @fibre * 0.75) * @patch',
+      // Where the air is moist enough for ice at all: broad stretches of sky, with clear sky between.
+      moist: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.55, 7, 2)', patch: 'smoothstep(0.58 - @coverage / 3, 0.92 - @coverage / 3, @moist)',
+      // In them the cells that make it stand in loose groups, a few hundred across each, some strong and most weak.
+      group: '0.5 + 0.5 * fbm(@u * 6, @v * 6, 3, 0.5, 3, 6)', tuft: '1 - worley(@u * 56, @v * 56, 5, 56)', strong: 'cell(@u * 56, @v * 56, 5, 56)',
+      d: '@tuft * (0.45 + 0.55 * @strong) * smoothstep(0.3, 0.7, @group) * @patch',
+      // And between the cells a little ice forms everywhere the air is moistest: a veil, which the wind combs too.
+      veil: 'smoothstep(0.5, 1, @patch) * smoothstep(0.35, 0.8, @group) * 0.2',
     },
     color: { mix: ['@lit', '@base'], by: '@d * 0.6' },
-    alpha: 'smoothstep(0.3 - @softness * 0.4, 0.3 + @softness * 1.1, @d) * 0.8',
+    alpha: 'max(smoothstep(0.36 - @softness * 0.3, 0.36 + @softness, @d), @veil)',
   },
   stratus: {
     about: 'A low even sheet: grey, featureless, thinning here and there to let a paler patch through.',
