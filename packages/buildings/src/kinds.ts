@@ -254,7 +254,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   ] : [
   'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
   ]),
+  // Some decks have had a screen put up on the neighbour's side.
+  'DeckLow ? screen > 0.62 = Rear DeckRightScreen',
   'DeckLow = Rear DeckRight',
+  'DeckLowLeft ? screen > 0.62 = Rear DeckLeftScreen',
   'DeckLowLeft = Rear DeckLeft',
   'DeckFloor = split(x) { ~1: Rear | 1.7: GlazedUp | ~1: Rear }',
   ...(hidden ? [
@@ -274,9 +277,9 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'StairLowLeft = split(x) { ~1: Rear | 0.95: YardDoorUp | 0.4: Rear }',
 ];
 /** What is built on at the back, as settings of the house. */
-const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1], roofdeck: [0, 1], solar: [0, 1], dish: [0, 1], unit: [0, 1], escape: [0, 1] } as const;
+const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1], roofdeck: [0, 1], solar: [0, 1], dish: [0, 1], unit: [0, 1], escape: [0, 1], screen: [0, 1] } as const;
 /** What an owner changes: the back, the garage, the rail of the steps. The builder chose the rest. */
-const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack', 'reroof', 'entry', 'roofdeck', 'solar', 'dish', 'unit', 'escape'] as const;
+const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack', 'reroof', 'entry', 'roofdeck', 'solar', 'dish', 'unit', 'escape', 'screen'] as const;
 const rearNotes = {
   rear: 'What is built on at the back. Below 1, flats: a service wing with a landing and steps in the court beside it. Below 2, an enclosed porch under a lean-to roof. Below 3, a kitchen built out over part of the width, with the back door in the recess. From 3, a deck with steps down along the wall.',
   hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
@@ -288,6 +291,7 @@ const rearNotes = {
   roofdeck: 'From 0.6, a hatch onto the roof; from 0.84, a small house over the head of the stair and a railed deck.',
   solar: 'From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one.',
   escape: 'A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.)',
+  screen: 'From 0.62, a deck at the back has a screen of boards on the neighbour\'s side.',
   dish: 'From 0.78, a dish on a pole at the back of a flat roof.',
   unit: 'From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one.',
   light: 'What lights the stair. From 0.35, a skylight; from 0.7 it is the old kind, a small glazed roof of two slopes.',
@@ -404,6 +408,8 @@ const backParts = {
   StepDeck: { type: 'c3d::deck', out: 1.3, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRight: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckLeft: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  DeckRightScreen: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  DeckLeftScreen: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   WingRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.12, color: '@Tile', wallColor: '@Side' },
   LowGable: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: 11, overhang: 0.1, courses: 0.32, gutter: 1, capColor: '#77797a', color: '@Tile', wallColor: '@Side', gableColor: '@Side' },
   LowHip: { type: 'c3d::roof', kind: 'hip', ridge: 'y', pitch: 11, overhang: 0.1, color: '@Tile', wallColor: '@Side' },
@@ -537,8 +543,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'Front = EntryRight [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'EntryLeft = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner } TowerLeft',
       'EntryRight = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner } TowerRight',
-      'TowerLeft ? turret > 0.5 = move(0, base + storey, 0) size(2.1, h - base - storey + 0.7, 0) Turret',
-      'TowerRight ? turret > 0.5 = move(w - 2.1, base + storey, 0) size(2.1, h - base - storey + 0.7, 0) Turret',
+      'TowerLeft ? turret > 0.8 = move(0, base + storey, 0) size(2.1, h - base - storey + 0.7, 0) Turret',
+      'TowerRight ? turret > 0.8 = move(w - 2.1, base + storey, 0) size(2.1, h - base - storey + 0.7, 0) Turret',
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim | crown: Crown }',
       'Crown = Eave',
       ...stoop('split(y) { 0.8: Shingles | 0.1: Belt | ~1: SideHole }'),

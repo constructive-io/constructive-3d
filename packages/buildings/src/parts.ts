@@ -804,7 +804,7 @@ const hexOf = (color: Rgb): string => '#' + color.map(c => Math.round(255 * (c <
 
 export const deckDefaults = {
   width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28, turn: 0,
-  iron: 0, ladder: 0,
+  iron: 0, ladder: 0, screen: 0,
 };
 export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 
@@ -912,6 +912,16 @@ export function deckMesh(props: Props, node: string): PartMesh {
         along(a, b, z => [x, h, z], open);
       }
     }
+  }
+  const screen = read('screen', 0, 4);
+  if (screen > 0) {
+    // A screen along the side away from the stairs, toward the neighbour: upright boards with a gap between,
+    // a rail under their tops and a cap on them. Taller than the railing, so nobody looks across.
+    const x = stairs === 'left' ? w - half : half, boards = Math.max(2, Math.round(out / 0.14)), run = out / boards;
+    for (let k = 0; k < boards; k++) mesh.box([x - 0.012, h + 0.06, k * run + 0.012], [x + 0.012, h + screen, (k + 1) * run - 0.012], k % 2 ? shade(skirtColor, 0.94) : skirtColor);
+    for (const y of [h + 0.2, h + screen - 0.22]) mesh.box([x - 0.035, y, 0], [x + 0.035, y + 0.07, out], frame);
+    mesh.box([x - 0.045, h + screen, 0], [x + 0.045, h + screen + 0.035, out + 0.02], railColor);
+    mesh.box([x - half, h, out - post], [x + half, h + screen, out], postColor);
   }
   if (flight) {
     // The flight is the stairs part, turned to run down from the edge it leaves.
