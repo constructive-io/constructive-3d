@@ -466,8 +466,30 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // Its base is level and its edge there is firm; higher up the edge is softer.
   return smoothstep(need, need + mix(0.08, mix(0.24, 0.07, volume.y), t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
 }
+/**
+ * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
+ * tens of repeats each way: read as it lies, the same tuft stands in a row to the horizon. So the sky is cut into
+ * squares smaller than a repeat, three times over, each cutting a third of a square off the last, and each square
+ * reads the image from a place of its own. A place is mostly of the square it is nearest the middle of.
+ * (The image is not turned: the strands of a cirrus all lie one way.)
+ */
+vec4 cloudSheet(vec2 at) {
+  // (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
+  vec2 dx = dFdx(at), dy = dFdy(at);
+  vec4 sum = vec4(0.0);
+  float whole = 0.0;
+  for (int n = 0; n < 3; n++) {
+    vec2 p = at * 1.31 + 0.17 + float(n) * vec2(0.3333, 0.6667), i = floor(p) + float(n) * 19.0, f = fract(p);
+    float share = (1.0 - abs(2.0 * f.x - 1.0)) * (1.0 - abs(2.0 * f.y - 1.0));
+    share = share * share * (3.0 - 2.0 * share);
+    share *= share;
+    sum += textureGrad(map, at + vec2(cloudHash(i), cloudHash(i + 31.7)), dx, dy) * share;
+    whole += share;
+  }
+  return sum / max(whole, 1e-5);
+}
 void main() {
-  vec4 cloud = texture2D(map, vUv);
+  vec4 cloud = cloudSheet(vUv);
   if (computed) {
     // Under a sky that is worked out, cloud is lit and not painted. Its image says how much of it there is; from
     // that comes how thick it is, how much its thick parts shade its thin ones, the silver of an edge with the sun
@@ -612,7 +634,7 @@ void main() {
     float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine * dense, 0.0, 1.0);
     amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine * dense);
     float tau = amount * 5.0 * stops * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine * dense));
-    float shade = texture2D(map, vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + texture2D(map, vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
+    float shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + cloudSheet(vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
     shade = clamp(shade + (billows(at + toSun * billowScale * 0.4) - lumps) * 1.6 * fine, 0.0, 1.0);
     // Light that has soaked down through the cloud, against light that strikes it from the side.
     float through = 1.0 / (1.0 + tau * 0.55), lit = mix(through * (1.0 - 0.45 * shade), exp(-shade * 2.3), low);

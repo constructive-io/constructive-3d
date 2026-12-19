@@ -387,6 +387,15 @@ sun behind it, lights it with the sun as it is at the cloud's height and with
 the sky above, and fades it into the haze at the horizon with distance. The
 image's own colours stay its kind's: white cumulus, the slate of a storm.
 
+A layer's image repeats, and the layer reaches tens of repeats each way.
+A layer without depth (cirrus) is read so that the image is never seen
+twice: the sky is cut into squares smaller than a repeat, three times
+over, and each square reads the image from a place of its own, a place
+being mostly of the square it is nearest the middle of. The image is not
+turned, since the strands of a cirrus all lie one way. (A layer with
+depth is read a little way off by an amount that wanders, turned over
+some stretches, and thinned over others.)
+
 A layer with depth is lit as thick cloud is. Cloud is water and takes up
 no light: all that goes in comes out, most of it scattered many times.
 At each place the renderer finds how much cloud lies toward the sun and
