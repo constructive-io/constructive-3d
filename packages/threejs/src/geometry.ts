@@ -305,19 +305,41 @@ function withImage<T extends Material>(material: T, part: unknown): T {
 }
 
 const skyVertex = /* glsl */`
+uniform vec4 volume;
+uniform vec4 lay;
+uniform vec2 perMetre;
 varying vec2 vUv;
 varying vec3 vDirection;
+varying vec3 vEye;
 void main() {
   vUv = uv;
-  vDirection = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
+  // Where the eye is in the layer: over which place on its image, and how far up it, from 0 at its base to 1 at its
+  // top. (A sheet with no depth has no inside: the eye is under it or over it.)
+  vec3 eye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz, place = position;
+  float level = volume.x > 0.0 ? (eye.y - lay.z) / volume.x : -1.0;
+  vEye = vec3(lay.xy + eye.xz * perMetre, level);
+  bool within = level > 0.0 && level < 1.0;
+  if (within) {
+    // From inside a layer it is all round the eye, and no level sheet is: the mesh is drawn as a shell about the
+    // eye, its middle overhead and its edge underfoot. Only the way each part of it lies from the eye is used.
+    float polar = clamp(max(abs(position.x), abs(position.z)) / lay.w, 0.0, 1.0) * 3.14159265;
+    vec2 way = dot(position.xz, position.xz) > 1e-9 ? normalize(position.xz) : vec2(1.0, 0.0);
+    place = eye + 1000.0 * vec3(way.x * sin(polar), cos(polar), way.y * sin(polar));
+  } else if (level >= 1.0 && position.y > lay.z - 1e-3) {
+    // From above, what is seen first is its top.
+    place.y += volume.x;
+  }
+  vDirection = (modelMatrix * vec4(place, 1.0)).xyz - cameraPosition;
   if (isOrthographic) {
     // A plan or an elevation has no sky.
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
-  // Where it is from the camera, and as far back as anything can be: whatever else is drawn is in front of it.
+  // Seen from under it, it is as far back as anything can be: whatever else is drawn is in front of it. Seen from
+  // over it, it is where it is, and the ground is behind it. From inside it, it is in front of everything.
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * vDirection, 1.0);
-  gl_Position = vec4(clip.xy, clip.w * 0.99998, clip.w);
+  float back = clip.w * 0.99998;
+  gl_Position = vec4(clip.xy, within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back, clip.w);
 }`;
 const skyFragment = /* glsl */`
 uniform sampler2D map;
@@ -341,6 +363,7 @@ uniform sampler2D soft;
 uniform sampler2D ice;
 uniform vec4 trail;
 uniform float fuzz;
+varying vec3 vEye;
 const float ICE_STOPS = 4.5;
 varying vec2 vUv;
 varying vec3 vDirection;
@@ -503,6 +526,17 @@ vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
  * the strands are worked out here, at three widths; one finer than \`grain\` (what a pixel of the picture spans
  * across them, or what the trail has moved across them since it was last looked at) is left out.
  */
+/**
+ * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
+ * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
+ * it, and the same cloud seen from over it is clear to several times the distance.
+ */
+float thinAir(float eye, float cloud) {
+  float low = max(min(eye, cloud), 0.0) / 2000.0, high = max(max(eye, cloud), 0.0) / 2000.0, up = max(cloud, 0.0) / 2000.0;
+  float between = high - low > 1e-3 ? (exp(-low) - exp(-high)) / (high - low) : exp(-low);
+  float fromGround = up > 1e-3 ? (1.0 - exp(-up)) / up : 1.0;
+  return between / fromGround;
+}
 float iceStrands(float along, float across, float grain) {
   float broad = cloudNoise(vec2(along / 2600.0, across / 230.0)), mid = cloudNoise(vec2(along / 1500.0 + 3.1, across / 78.0 + 7.7)), thin = cloudNoise(vec2(along / 900.0 + 11.3, across / 27.0 + 1.9));
   float n = mix(0.5, broad, 1.0 - smoothstep(80.0, 280.0, grain)) * 0.24 + mix(0.5, mid, 1.0 - smoothstep(27.0, 94.0, grain)) * 0.4 + mix(0.5, thin, 1.0 - smoothstep(9.0, 32.0, grain)) * 0.36;
@@ -516,29 +550,40 @@ void main() {
     // behind it, the light of the sky on it, and the haze it is seen through.
     vec3 dir = normalize(vDirection);
     float mu = dot(dir, sunDirection), low = clamp(1.0 - sunDirection.y * 3.2, 0.0, 1.0);
-    if (volume.x > 0.0 && dir.y > 0.0) {
-      // A layer with depth: the line of sight is walked through it, from its base up. At each step there is so
+    if (volume.x > 0.0) {
+      // A layer with depth: the line of sight is walked through it, from where it comes into the layer to where it
+      // leaves: up from its base for an eye under it, down from its top for one over it, and from the eye itself
+      // for one inside it. At each step there is so
       // much cloud; the light that reaches it has come through so much more on its way from the sun (Beer's law);
       // and what it sends on to the eye is dimmed by the cloud already passed. Light scattered many times in a
       // cloud goes much further than light scattered once, which is why a thick cloud is grey beneath and not
       // black: a second, slower falling-off stands for it (Wrenninge, Kulla and Lundqvist, Oz: The Great and
       // Volumetric, 2013).
-      float depth = volume.x, sigma = volume.z, far = length(vDirection);
+      float depth = volume.x, sigma = volume.z, level = vEye.z;
+      bool within = level > 0.0 && level < 1.0;
+      float rise = abs(dir.y) > 1e-5 ? dir.y : 1e-5;
+      // How far along the line of sight the layer begins and ends.
+      float far = max(0.0, ((rise > 0.0 ? 0.0 : 1.0) - level) * depth / rise), ends = ((rise > 0.0 ? 1.0 : 0.0) - level) * depth / rise;
+      if (ends <= far) discard;
+      // Where it begins: the place on the image, and how far up the layer.
+      vec2 from = vEye.xy + dir.xz * far * perMetre;
+      float t0 = clamp(level + rise * far / depth, 0.0, 1.0);
       // More steps the more level the line of sight, which is then long: never so few that a step is a slab of cloud.
       // And more the deeper the layer: a step is a length of cloud, and a tower of it three kilometres tall walked
       // in the steps of a fair-weather heap has a furred edge.
       float deep = clamp(depth / 1100.0, 1.0, 2.4);
       // (And never so long a step that the walk can pass over the head of a heap between one step and the next:
       // some lines of sight would find it and their neighbours miss it, and the cloud's top would be fur.)
-      float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, dir.y)) * deep);
+      float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, abs(dir.y))) * deep);
       int most = int(380.0 * deep), fineUntil = int(300.0 * deep);
-      float path = min(depth / max(dir.y, 0.03), depth * 7.0), dt = path / count;
+      float path = min(ends - far, depth * 7.0), dt = path / count;
       float fine = exp(-far / 45000.0), spans = max(length(dFdx(dir)), length(dFdy(dir)));
       // How coarsely the image is read is by how much of it a pixel spans. Near the horizon a pixel spans far more
       // along the line of sight than across it, and the walk itself adds up along it, so it is read nearer the
       // shorter of the two: by the longer the far clouds are smeared into streaks, by the shorter alone they glitter.
-      float across = log2(length(dFdx(vUv))), along = log2(length(dFdy(vUv)));
-      float lod = max(0.0, mix(min(across, along), max(across, along), 0.3) + log2(float(textureSize(map, 0).x)));
+      // (From inside the layer there is no sheet for a pixel to span: it is read by how far off each step is.)
+      float across = log2(length(dFdx(from))), along = log2(length(dFdy(from))), pixels = float(textureSize(map, 0).x);
+      float lod = within ? 0.0 : max(0.0, mix(min(across, along), max(across, along), 0.3) + log2(pixels));
       // Each line of sight starts a different part of a step in, so the steps are not seen as slices.
       float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
       float clear = 1.0, edge = min(forward(mu, 0.72), 9.0), before = 0.0;
@@ -551,10 +596,11 @@ void main() {
       for (int i = 0; i < 920; i++) {
         if (s >= path || i >= most) break;
         vec3 off = dir * s;
-        float t = off.y / depth;
-        if (t >= 1.0) break;
-        vec2 at = vUv + off.xz * perMetre;
+        float t = t0 + off.y / depth;
+        if (t > 1.0 || t < 0.0) break;
+        vec2 at = from + off.xz * perMetre;
         cloudGrain = (far + s) * spans;
+        if (within) lod = max(0.0, log2(max(s, 30.0) * spans * abs(perMetre.x) * pixels));
         float here = cloudAt(at, t, fine, lod);
         if (!close && here > 0.002 && i < fineUntil) {
           close = true;
@@ -573,7 +619,7 @@ void main() {
           for (int j = 0; j < 6; j++) {
             float stride = float(j) + shift, reach = depth * (0.012 + 0.036 * stride * stride);
             vec3 q = off + sunDirection * reach;
-            between += cloudAt(vUv + q.xz * perMetre, q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            between += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, 0.0, lod + 1.0) * (reach - last);
             last = reach;
           }
           // And away from the sun, in three longer strides: how much cloud the light has still to go through.
@@ -582,7 +628,7 @@ void main() {
           for (int j = 0; j < 3; j++) {
             float stride = float(j) + shift, reach = depth * (0.03 + 0.07 * stride * stride);
             vec3 q = off - sunDirection * reach;
-            behind += cloudAt(vUv + q.xz * perMetre, q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            behind += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, 0.0, lod + 1.0) * (reach - last);
             last = reach;
           }
           float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;
@@ -635,11 +681,12 @@ void main() {
       // it is a level layer, whose underside shows only what is painted.
       vec3 color = sum / max(solid, 1e-4) * mix(vec3(1.0), own / max(solid, 1e-4), mix(0.6, 0.0, volume.y));
       vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
-      solid *= smoothstep(0.012, 0.06, dir.y);
-      float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y));
+      // (Toward the horizon a layer seen from outside it thins into the air. From inside it there is no such edge.)
+      if (!within) solid *= smoothstep(0.012, 0.06, abs(dir.y));
+      float veil = within ? 0.0 : horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
       // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon: the far edge
       // of a field of heaps is lost in it, which is what says the sky goes on.
-      gl_FragColor = vec4(mix(haze, color, exp(-far / clearRange)), min(1.0, solid + veil) * opacity);
+      gl_FragColor = vec4(mix(haze, color, exp(-far * thinAir(cameraPosition.y, cameraPosition.y + dir.y * far) / clearRange)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -647,7 +694,7 @@ void main() {
       return;
     }
     float far = length(vDirection), fine = exp(-far / 30000.0), tau, shade;
-    if (trail.z > 0.0 && dir.y > 0.0) {
+    if (trail.z > 0.0 && dir.y != 0.0) {
       // A sheet of falling ice. Its image is where the ice forms, at the sheet's own height. From there it falls,
       // and the wind under it is slower, so ice that has fallen a share f of its whole fall lies f squared of the
       // whole trail upwind of where it formed, and lower by f of the fall. The line of sight is followed down
@@ -657,7 +704,9 @@ void main() {
       // its far end is lower than its head.
       vec2 dx = dFdx(vUv), dy = dFdy(vUv);
       vec2 whole = trail.xy / perMetre, lie = whole / max(length(whole), 1e-3), here = vUv / perMetre, dxm = dx / perMetre, dym = dy / perMetre;
-      vec2 slope = -dir.xz / max(dir.y, 0.06) * trail.z * perMetre;
+      // (From over the sheet as from under it: the ice hangs below where it formed, and the line of sight meets it
+      // after the sheet and not before.)
+      vec2 slope = -dir.xz / (dir.y > 0.0 ? max(dir.y, 0.06) : min(dir.y, -0.06)) * trail.z * perMetre;
       // (The strands wave a little, all together.)
       float bend = (cloudNoise(here / 3100.0) - 0.5) * 520.0 + (cloudNoise(here / 1300.0 + 9.0) - 0.5) * 160.0;
       float sum = 0.0, all = 0.0, combed = 0.0, reach = length(trail.xy);
@@ -695,7 +744,7 @@ void main() {
       }
       // Level cloud is looked through at a slant, and is the thicker for it.
       float straight = ICE_STOPS * stops * sum / all;
-      tau = straight / max(dir.y, 0.22);
+      tau = straight / max(abs(dir.y), 0.22);
       shade = 1.0 - exp(-straight * 0.7);
     } else {
       // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
@@ -718,7 +767,7 @@ void main() {
     vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
     // (A sheet with no depth is high cloud, seen through thinner air than the heaps under it: it keeps itself
     // over 1.6 times the distance.)
-    float clear = exp(-far / (clearRange * 1.6));
+    float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
     gl_FragColor = vec4(mix(haze, color, clear), min(1.0, solid + veil) * opacity);
@@ -837,6 +886,21 @@ function skyTexture(image: SkyImage): DataTexture {
   return map;
 }
 
+/**
+ * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
+ * all, they come before everything else and the higher first: cirrus is behind the heaps under it. A layer the eye
+ * is over comes after everything else, and of two the lower first: it is in front of the ground, and behind the
+ * layer over it. One the eye is inside comes last of all.
+ */
+export function orderSky(scene: Object3D, eye: number): void {
+  scene.traverse(object => {
+    const layer = object.userData.constructive3dLayer as { base: number; top: number } | undefined;
+    if (!layer) return;
+    const lifted = object.matrixWorld.elements[13], base = layer.base + lifted, top = layer.top + lifted;
+    object.renderOrder = eye > base && eye < top ? 2e9 : eye >= top ? 1e9 + Math.max(0, top) : -1e9 - Math.max(0, top);
+  });
+}
+
 function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh {
   const image = value.image as SkyImage;
   let material = skyMaterials.get(image);
@@ -846,7 +910,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -856,7 +920,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const opacity = typeof value.opacity === 'number' ? value.opacity : 1, horizon = skyHorizon(value);
   mesh.frustumCulled = false;
   // Sky is drawn before everything else, and of two layers the higher first: cirrus is behind the heaps under it,
-  // whichever the scene made first.
+  // whichever the scene made first. (That is for an eye under them: \`orderSky\` puts them in order for any other.)
   geometry.computeBoundingBox();
   mesh.renderOrder = -1e9 - Math.max(0, geometry.boundingBox?.max.y ?? 0);
   // How far the image moves for a step across the sheet: what turns a direction toward the sun into one on the image.
@@ -868,6 +932,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     if (!perZ && Math.abs(dz) > 1e-6 && Math.abs(dx) < 1e-6) perZ = (uv.getY(i) - uv.getY(0)) / dz;
   }
   const height = Math.abs(position.count ? position.getY(0) : 0);
+  // Where the layer lies in the mesh's own space: the place on its image over the mesh's origin, the level of its
+  // base, and how far it reaches each way.
+  const base = position.count ? position.getY(0) : 0;
+  // (Its first corner is the corner of the sheet itself; what is past that is the layer going on to the horizon.)
+  const breadth = position.count ? Math.max(Math.abs(position.getX(0)), Math.abs(position.getZ(0))) : 0;
+  const lay = uv && position.count ? [uv.getX(0) - position.getX(0) * perX, uv.getY(0) - position.getZ(0) * perZ, base, breadth || 1] as const : [0, 0, base, 1] as const;
   // A layer with depth is drawn as a volume: how deep, how heaped, how much light a metre of it stops, and how far it has drifted.
   const depth = typeof value.depth === 'number' && value.depth > 0 && perX && perZ ? value.depth : 0, heap = typeof value.heap === 'number' ? value.heap : 0.5;
   const drift = typeof value.drift === 'number' ? value.drift : 0, density = typeof value.density === 'number' && value.density > 0 ? value.density : 1;
@@ -882,11 +952,13 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const ice = !depth && perX && perZ && fallen && typeof fallen === 'object' && isImage(fallen.sources) && typeof fallen.fall === 'number' && fallen.fall > 0
     && Array.isArray(fallen.trail) && fallen.trail.length === 2 && fallen.trail.every(part => typeof part === 'number' && Number.isFinite(part))
     ? { sources: skyTexture(fallen.sources as SkyImage), fall: fallen.fall, trail: fallen.trail as [number, number], veer: typeof fallen.veer === 'number' ? fallen.veer * Math.PI / 180 : 0 } : null;
+  mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth };
   mesh.onBeforeRender = (_renderer, scene) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
     uniforms.perMetre.value.set(perX || 1, perZ || 1);
+    uniforms.lay.value.set(...lay);
     // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
     // (A heap stops a thirtieth of the light in a metre: a kilometre of it is thirty times as much cloud as will
     // dim a beam to a third, as fair-weather cumulus is measured to be. A level layer is thinner stuff.)
@@ -1336,7 +1408,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       }
       if (inSky && Array.isArray(positions)) {
         const mesh = skyMesh(value as Record<string, unknown>, createMeshGeometry(positions, Array.isArray(indices) ? indices : undefined, Array.isArray(uvs) ? uvs : undefined));
-        mesh.userData = { primitive, key, flags, skyOpacity: typeof (value as Record<string, unknown>).opacity === 'number' ? (value as Record<string, unknown>).opacity : 1, skyHorizon: skyHorizon(value as Record<string, unknown>) };
+        mesh.userData = { constructive3dLayer: mesh.userData.constructive3dLayer, primitive, key, flags, skyOpacity: typeof (value as Record<string, unknown>).opacity === 'number' ? (value as Record<string, unknown>).opacity : 1, skyHorizon: skyHorizon(value as Record<string, unknown>) };
         return mesh;
       }
       if (primitive === 'mesh' && Array.isArray(positions)) {

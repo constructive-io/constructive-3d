@@ -595,8 +595,10 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Far cloud is lost in the air between: by e for every 24,000 units where the sky does not say, and as it says.
   expect(material.uniforms.clearRange.value).toBe(24000);
   // A heap by that range; a sheet with no depth, which is higher and seen through thinner air, by 1.6 times it.
-  expect(material.fragmentShader).toContain('mix(haze, color, exp(-far / clearRange))');
-  expect(material.fragmentShader).toContain('float clear = exp(-far / (clearRange * 1.6));');
+  // (And by how thin the air is between: haze lies low, and from height cloud is clear to several times as far.)
+  expect(material.fragmentShader).toContain('mix(haze, color, exp(-far * thinAir(cameraPosition.y, cameraPosition.y + dir.y * far) / clearRange))');
+  expect(material.fragmentShader).toContain('float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));');
+  expect(material.fragmentShader).toContain('return between / fromGround;');
   expect(material.fragmentShader).not.toMatch(/exp\(-far \/ (38000|60000)\.0\)/);
   scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3), clear: 9000 } };
   draw(null, scene, camera);
@@ -631,7 +633,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   const per = (volume.uniforms.perMetre.value as { toArray(): number[] }).toArray();
   expect(per[0]).toBeCloseTo(1 / 18, 9);
   expect(per[1]).toBeCloseTo(-1 / 18, 9);
-  for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)']) expect(volume.fragmentShader).toContain(part);
+  for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
   for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
@@ -644,6 +646,29 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // A flat layer that stops less light than most is thin: no billows, no firm edge, and sky through it.
   expect(volume.fragmentShader).toContain('tau = amount * 5.0 * stops *');
   expect(volume.uniforms.stops.value).toBe(2);
+  // A layer with depth is the same layer from any height. The mesh says where it lies (the place on its image
+  // over the mesh's origin, its base, how far it reaches), and each line of sight is walked from where it comes
+  // into the layer to where it leaves: up from the base, down from the top, or from an eye inside it.
+  expect((volume.uniforms.lay.value as { toArray(): number[] }).toArray()).toEqual([0.5, -0.5, 5, 9]);
+  for (const part of ['float level = volume.x > 0.0 ? (eye.y - lay.z) / volume.x : -1.0;', 'vEye = vec3(lay.xy + eye.xz * perMetre, level);',
+    'place.y += volume.x;', 'place = eye + 1000.0 * vec3(way.x * sin(polar), cos(polar), way.y * sin(polar));',
+    'within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back']) expect(volume.vertexShader).toContain(part);
+  for (const part of ['if (volume.x > 0.0) {', 'if (ends <= far) discard;', 'vec2 from = vEye.xy + dir.xz * far * perMetre;', 'float t = t0 + off.y / depth;',
+    'float path = min(ends - far, depth * 7.0), dt = path / count;', 'if (!within) solid *= smoothstep(0.012, 0.06, abs(dir.y));']) expect(volume.fragmentShader).toContain(part);
+  expect(volume.fragmentShader).not.toContain('volume.x > 0.0 && dir.y > 0.0');
+  // Before each picture the layers are put in order for the eye: under it (base 5, top 1005), first of all; over
+  // it, after everything else; inside it, last.
+  const layer = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, order = (eye: number): number => {
+    camera.position.set(0, eye, 0);
+    camera.updateMatrixWorld();
+    (adapter.scene.onBeforeRender as unknown as typeof draw)(null, adapter.scene, camera);
+    return layer.renderOrder;
+  };
+  expect(layer.userData.constructive3dLayer).toEqual({ base: 5, top: 1005 });
+  expect([order(1), order(6), order(2000)]).toEqual([-1e9 - 1005, 2e9, 1e9 + 1005]);
+  order(0);
+  // (A sheet of ice hangs below where it formed, seen from over it as from under it.)
+  expect(volume.fragmentShader).toContain('if (trail.z > 0.0 && dir.y != 0.0) {');
   // A layer says how far its clouds thin away from their middles with no firm skin, and is drawn so: a wider edge,
   // and less of the knobs that push a skin out.
   expect(volume.uniforms.fuzz.value).toBe(0);
@@ -669,8 +694,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect((frozen.uniforms.ice.value as { image: { width: number } }).image.width).toBe(image.width);
   // Ice fallen a share of the fall lies that share squared along the trail, and that share of the fall lower; what
   // is left of it is as the node's own sum has it; and the image is read no finer than two steps are apart.
-  for (const part of ['if (trail.z > 0.0 && dir.y > 0.0)', 'drawn = turned * fallen * fallen;', 'left = sqrt(fallen) * pow(1.0 - fallen, 0.7);', 'vUv + slope * fallen - drawn',
-    'float wide = max(2.0 * fallen * reach * longer, length(slope)) / 40.0;', 'tau = straight / max(dir.y, 0.22);', 'const float ICE_STOPS = 4.5;']) expect(frozen.fragmentShader).toContain(part);
+  for (const part of ['if (trail.z > 0.0 && dir.y != 0.0)', 'drawn = turned * fallen * fallen;', 'left = sqrt(fallen) * pow(1.0 - fallen, 0.7);', 'vUv + slope * fallen - drawn',
+    'float wide = max(2.0 * fallen * reach * longer, length(slope)) / 40.0;', 'tau = straight / max(abs(dir.y), 0.22);', 'const float ICE_STOPS = 4.5;']) expect(frozen.fragmentShader).toContain(part);
   // Drawn-out ice is in strands that lie the way the trail is seen to run, from a fixed set of patterns of strands.
   for (const part of ['float iceStrands(float along, float across, float grain)', 'float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);',
     'sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), combed / sum);']) expect(frozen.fragmentShader).toContain(part);
@@ -690,7 +715,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
   for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within)', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.
-  for (const part of ['if (s > dt) { s -= dt; stepped = dt * 0.25; before = 0.0; continue; }', 'float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, dir.y)) * deep);']) expect(volume.fragmentShader).toContain(part);
+  for (const part of ['if (s > dt) { s -= dt; stepped = dt * 0.25; before = 0.0; continue; }', 'float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, abs(dir.y))) * deep);']) expect(volume.fragmentShader).toContain(part);
   // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.
   for (const part of ['float deep = clamp(depth / 1100.0, 1.0, 2.4);', 'if (s >= path || i >= most) break;', 'cloudGrain = (far + s) * spans;']) expect(volume.fragmentShader).toContain(part);
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };

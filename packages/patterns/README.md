@@ -72,8 +72,9 @@ The kinds are `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `o
 cell out into a hooked strand. `coverage`, `softness`,
 `height`, `scale`, `seed` and `opacity` change one; `wind` and `speed` make it drift with the node's `time` input;
 `horizon` says how much of it holds to the horizon (all of it, for `stratus` and `overcast`).
-The layer is drawn in the sky: behind everything, lit by the time of day (white at noon, pink at dusk, dark at
-night), casting no shadow. Each kind is pictured in
+The layer is drawn in the sky, lit by the time of day (white at noon, pink at dusk, dark at night), casting no
+shadow. It is one layer from any height: behind everything for an eye under it, in front of the ground for an eye
+over it, and all round an eye that is inside it. Each kind is pictured in
 [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/patterns/README.md#clouds).
 
 ## Water
