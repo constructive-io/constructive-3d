@@ -1677,7 +1677,10 @@ test('flats have a landing and stairs at the back of every floor; a cross gable 
     'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
   const count = (params: Record<string, number>, name: string) => (built(params).points as unknown as Point[]).filter(point => point.symbol === name).length;
   // Three floors: the ground deck serves the first, and each of the two above has its own landing and flight.
-  expect([count({ rear: 3.5, tier: 1 }, 'TierDeck'), count({ rear: 3.5, tier: 1 }, 'TierStair'), count({ rear: 3.5, tier: 0 }, 'TierDeck')]).toEqual([2, 2, 0]);
+  expect([count({ rear: 3.5, tier: 1 }, 'TierDeck'), count({ rear: 3.5, tier: 1 }, 'TierStair'), count({ rear: 3.5, tier: 1 }, 'TierStairTwo'), count({ rear: 3.5, tier: 0 }, 'TierDeck')]).toEqual([2, 1, 1, 0]);
+  // The posts of a landing go on down past the flight's foot when they are told how far the ground is.
+  const flight = (...more: string[]) => value(evaluate(['add /geo/p stairs', 'set timber 1', 'set turn right', 'set height 3.8', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  expect([extent(flight(), 1)[0], +extent(flight('set under 2.5', 'set lifts 1', 'set lift 3.8'), 1)[0].toFixed(3)]).toEqual([0, -6.3]);
   // The stairs stay behind the house and above the ground.
   const mesh = built({ rear: 3.5, tier: 1 }).geometry as unknown as Mesh, plain = built({ rear: 3.5, tier: 0 }).geometry as unknown as Mesh;
   expect(extent(mesh, 1)[0]).toBeCloseTo(extent(plain, 1)[0], 6);

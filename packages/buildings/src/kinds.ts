@@ -263,7 +263,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   // Flats: every floor has its own door at the back, a landing outside it, and a flight of two halves down to the
   // landing below. Posts from the ground carry the landings.
   'TierFloor ? tier < 0.4 = BackFloor',
-  'TierFloor = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStair ]',
+  // (The ground floor and the first floor are the first two pieces of this wall.)
+  'TierFloor ? index < 3 = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStair ]',
+  'TierFloor ? index < 4 = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStairTwo ]',
+  'TierFloor = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStairThree ]',
   'TierPosts ? tier < 0.4 = Nil',
   'TierPosts = [ move(0, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ] [ move(w - 0.12, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ]',
   ...(hidden ? [
@@ -415,7 +418,9 @@ const backParts = {
   StepDeck: { type: 'c3d::deck', out: 1.3, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRight: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   TierDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1.8, open: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
-  TierStair: { type: 'c3d::stairs', timber: 1, turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
+  TierStair: { type: 'c3d::stairs', timber: 1, under: '$base', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
+  TierStairTwo: { type: 'c3d::stairs', timber: 1, under: '$base', lifts: 1, lift: '$storey', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
+  TierStairThree: { type: 'c3d::stairs', timber: 1, under: '$base', lifts: 2, lift: '$storey', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
   DeckLeft: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRightScreen: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckLeftScreen: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
