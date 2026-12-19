@@ -49,6 +49,14 @@ test('the shade is that of the cloud that is drawn: a beam followed up from the 
     'tau += cloudAt(from + climb.xz * t * depth * perMetre, t, 0.0, lod);', 'tau *= volume.z * depth * length(climb) / 20.0;',
     'gl_FragColor = vec4(vec3(exp(-tau)), 1.0);', 'float cloudAt(vec2 at, float t, float fine, float lod) {']) expect(cloudShadeFragment).toContain(part);
   expect(cloudShadeFragment.split('void main() {')).toHaveLength(2);
+  // The map is written the way round it is read. A place is looked up by how far east and south of the region's
+  // middle it is, each growing across the map; so each texel of the map is of the place that far east and south.
+  // (Written with south running the other way, every shadow lies mirrored north to south from its cloud.)
+  expect(cloudShadeFragment).toContain('vec3 ground = vec3(shadeRegion.x + vShade.x * shadeRegion.z, shadeRegion.w, shadeRegion.y + vShade.y * shadeRegion.z);');
+  const reader = new Constructive3DCloudShade().use(new MeshStandardMaterial()), read = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader };
+  reader.onBeforeCompile(read as never, undefined as never);
+  expect(read.fragmentShader).toContain('vec2 across = (foot - constructive3dShadeRegion.xy) / (2.0 * constructive3dShadeRegion.z);');
+  expect(read.fragmentShader).toContain('texture2D(constructive3dShadeMap, across + 0.5).r');
 });
 
 test('the map of shade is made for the clouds there are, the light there is and the ground about the eye, and only when one of them changes', () => {

@@ -35,7 +35,8 @@ uniform float shadeGrain;
 varying vec2 vShade;
 void main() {
   // The place on the ground, in the layer's own space, and the way to the light for each metre climbed.
-  vec3 ground = vec3(shadeRegion.x + vShade.x * shadeRegion.z, shadeRegion.w, shadeRegion.y - vShade.y * shadeRegion.z);
+  // (The map is read by where a place is, east and south of the region's middle: it is written the same way round.)
+  vec3 ground = vec3(shadeRegion.x + vShade.x * shadeRegion.z, shadeRegion.w, shadeRegion.y + vShade.y * shadeRegion.z);
   vec3 climb = shadeSun / max(shadeSun.y, 0.03);
   vec3 enters = ground + climb * (lay.z - ground.y);
   vec2 from = lay.xy + enters.xz * perMetre;
