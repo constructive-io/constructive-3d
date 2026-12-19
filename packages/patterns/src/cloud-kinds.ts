@@ -21,9 +21,10 @@ import type { PatternDefinition } from './pattern.js';
  * its thin parts float within the layer and a gap between two clouds is wide at the top and the bottom and narrow
  * between.
  *
- * \`roll\` is for a layer with depth as well: at 0 its top is level, and toward 1 it rolls, in swells a kilometre
- * or two across with smaller ones on them and hollows between as deep as three fifths of the layer. It is the top
- * of a sheet or a fog seen from above, which a low sun lights along its swells and leaves dark in its hollows.
+ * \`roll\` is for a layer with depth as well: at 0 its top is level, and toward 1 it is a sea. It lies in long low
+ * swells, kilometres across, with hollows as deep as two fifths of the layer; on them it billows, in masses two
+ * or three hundred metres across with lesser ones on them, and between billows it is torn thin. It is the top of
+ * a sheet or a fog seen from above, which a low sun lights along its billows and leaves dark in its hollows.
  */
 export interface CloudLayer {
   readonly height?: number;

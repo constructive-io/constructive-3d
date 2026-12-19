@@ -8,6 +8,7 @@ import {
 
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
+import { hazeOpticalDepth } from './haze.js';
 import { roundNormals } from './rounded-normals.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
@@ -356,6 +357,8 @@ uniform vec3 overheadSky;
 uniform vec2 toSun;
 uniform float billowScale;
 uniform float clearRange;
+uniform vec2 hazeAir;
+uniform vec3 hazeTint;
 uniform vec2 perMetre;
 uniform vec4 volume;
 // How much light the cloud stops, against how much its kind commonly does: under 1 it is thin, as ice cloud is.
@@ -507,19 +510,30 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // (A tower does not go straight up from its outline. Round its foot it is no taller than the heaps beside it, and
   // it climbs from there to its full height over half a kilometre in: it has a skirt, and tapers.)
   tall *= mix(1.0, 0.3 + 0.7 * smoothstep(0.42, 0.98, blurred.r * more), tower);
+  float lid = 0.0, torn = 1.0;
   if (roll > 0.0) {
     // The top of a sheet is not level. It rolls, in swells a kilometre or two across with smaller ones on them: seen
     // from above with the sun low, each swell is lit along its crest and the hollow behind it is in its shade.
     vec2 ground = vec2(at.x / perMetre.x, at.y / perMetre.y) + vec2(volume.w * 0.6, 0.0);
-    // (The broadest are waves. The smaller are billows, round on top with a crease between one and the next: all of
-    // them waves, the top of a fog is a field of dunes.)
-    // (The smallest are a hundred metres or so across, and are let go where a pixel is as wide as they are: far
-    // off they would only glitter.)
-    float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 130.0);
-    float swells = cloudNoise(ground / 1900.0 + 12.4) * 0.36 + abs(cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 800.0 + 3.1) * 2.0 - 1.0) * 0.3
-      + abs(cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * ground / 330.0 + 8.6) * 2.0 - 1.0) * 0.2
-      + mix(0.4, abs(cloudNoise(mat2(0.28, 0.96, -0.96, 0.28) * ground / 130.0 + 4.9) * 2.0 - 1.0), near) * 0.14;
-    tall *= 1.0 - roll * 0.6 * (1.0 - smoothstep(0.15, 0.85, swells));
+    // (A sea, not a field of dunes: the swells are low for their length, none of them is a rounded peak with a
+    // crease beside it, and no two sizes of them lie the same way. The smallest are let go where a pixel is as wide
+    // as they are: far off they would only glitter.)
+    float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 240.0);
+    float swells = cloudNoise(ground / 4200.0 + 12.4) * 0.42 + cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 1700.0 + 3.1) * 0.3
+      + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * ground / 640.0 + 8.6) * 0.18 + mix(0.5, cloudNoise(mat2(0.28, 0.96, -0.96, 0.28) * ground / 240.0 + 4.9), near) * 0.1;
+    tall *= 1.0 - roll * 0.4 * (1.0 - smoothstep(0.2, 0.8, swells));
+    // And it is not a skin drawn over those swells. It is cloud: it billows, in masses two or three hundred metres
+    // across with lesser ones on them, which are not the same from one height to the next, so that a billow can
+    // overhang; and between billows it is torn, thin enough there to see down into. Each size is let go where a
+    // pixel is as wide as it is.
+    vec3 place = vec3(ground.x, t * volume.x * 1.4, ground.y) + vec3(0.0, volume.w * 0.0004, 0.0);
+    vec3 kept = 1.0 - smoothstep(0.2, 0.6, cloudGrain / vec3(280.0, 95.0, 34.0));
+    float billow = mix(0.5, cloudNoise3(mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * place / 280.0 + vec3(5.1, 2.7, 9.4)), kept.x) * 0.52
+      + mix(0.5, cloudNoise3(mat3(0.64, 0.60, -0.48, -0.60, 0.00, -0.80, 0.48, -0.80, -0.36) * place / 95.0 + vec3(1.3, 8.8, 4.2)), kept.y) * 0.32
+      + mix(0.5, cloudNoise3(mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * place / 34.0 + vec3(7.7, 3.1, 0.6)), kept.z) * 0.16;
+    lid = (billow - 0.5) * 0.6 * roll;
+    // (Thin, not gone: what is seen down a gap is the cloud under it in shade, not the ground.)
+    torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll);
   }
   // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
   // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
@@ -666,7 +680,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
   // (It comes in over its lowest hundred and fifty metres at most, however deep the layer.)
   // (A layer between two and three kilometres deep is part heap and part tower.)
-  return mix(smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.5, roll), 1.0, t)), towered, tower);
+  return mix(smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid)) * torn, towered, tower);
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
@@ -690,6 +704,7 @@ vec4 cloudSheetOf(sampler2D image, vec2 at, vec2 dx, vec2 dy) {
 }
 // (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
 vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
+${hazeOpticalDepth}
 /**
  * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
  * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
@@ -778,6 +793,7 @@ void main() {
       // across it: the top of a fog glows under a low sun, and its swells stand out from their hollows.
       vec2 ahead = max(vec2(1.0), vec2(min(forward(mu, 0.36), 4.0), forward(mu, 0.18)));
       vec3 sum = vec3(0.0), own = vec3(0.0);
+      float reached = 0.0;
       // Clear air is walked in long steps. Where a step finds cloud, it is taken back and the cloud walked in steps
       // a quarter as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
       float s = start * dt, stepped = dt;
@@ -808,7 +824,7 @@ void main() {
           // (Strides by the depth of the layer, but never longer than suit a heap a kilometre and a half deep: on a
           // tower, strides three times that step clean over its knobs, one line of sight finds a knob in the way of
           // the sun and the next does not, and its shaded side is speckled and streaked.)
-          float between = 0.0, last = 0.0, shift = fract(start + float(i) * 0.61803399), span = roll > 0.0 ? clamp(0.6 * roll * depth / max(sunDirection.y, 0.02), depth, 6000.0) : min(depth, 1500.0);
+          float between = 0.0, last = 0.0, shift = fract(start + float(i) * 0.61803399), span = roll > 0.0 ? clamp(0.4 * roll * depth / max(sunDirection.y, 0.02), depth, 6000.0) : min(depth, 1500.0);
           for (int j = 0; j < 6; j++) {
             // (The way is cut into six stretches, each longer than the last and the same on every line of sight,
             // and the cloud is asked about once in each, somewhere along it. Asked about at the end of stretches
@@ -834,7 +850,8 @@ void main() {
           float over = 0.0;
           last = 0.0;
           for (int j = 0; j < 3; j++) {
-            float stride = float(j) + shift, reach = span * (0.02 * stride + 0.1 * stride * stride), next = float(j + 1), upto = span * (0.02 * next + 0.1 * next * next);
+            // (Straight up there is never more than the layer's own depth of cloud, however far the sun's light is followed.)
+            float rise = min(depth, 1500.0), stride = float(j) + shift, reach = rise * (0.02 * stride + 0.1 * stride * stride), next = float(j + 1), upto = rise * (0.02 * next + 0.1 * next * next);
             over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (upto - last);
             last = upto;
           }
@@ -869,10 +886,14 @@ void main() {
           vec3 shine = sun * ((0.2 + 0.1 * edge) * exp(-sunward) + (0.65 * few + 0.41 * soak) * thick)
             // (Down in a hollow of a rolling top the swells round it hide the horizon, and it has only the sky overhead:
             // at sunset its crests are in the gold of the horizon and its hollows in the blue of the zenith.)
-            + mix(above, overheadSky, roll * (1.0 - smoothstep(0.4, 1.0, t))) * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)
+            // (And a rolling top lies level under the sky: the light from round the horizon strikes it aslant, and it
+            // has half of it at most. The sky lights it from above only, where it lights a heap from every side, so
+            // what cloud is over a place in it shades that place the more.)
+            + mix(above, overheadSky, min(roll * 2.0, 1.0) * (0.5 + 0.5 * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0))) * mix(0.3, 1.0, t) / (1.0 + mix(0.05, 0.35, min(roll * 2.0, 1.0)) * overhead)
             + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t);
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
+          reached += clear * taken * (far + s);
           own += clear * taken * pow(textureLod(map, cloudPlace(at), lod + 1.0).rgb, vec3(2.2));
           clear *= 1.0 - taken;
           if (clear < 0.02) break;
@@ -900,7 +921,14 @@ void main() {
       float veil = beneath ? horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y)) : 0.0;
       // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon: the far edge
       // of a field of heaps is lost in it, which is what says the sky goes on.
-      gl_FragColor = vec4(mix(haze, color, exp(-far * thinAir(cameraPosition.y, cameraPosition.y + dir.y * far) / clearRange)), min(1.0, solid + veil) * opacity);
+      // (As far off as the cloud that is seen is, which is not where the line of sight came into the layer: across a
+      // rolling top that can be kilometres before. And through the scene's own haze as well as the clear air: a
+      // scene's cloud is in the same air as its hills.)
+      float away = solid > 1e-4 ? reached / solid : far;
+      // (The haze has its tint, as it has over a hill; the clear air has none.)
+      float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + dir * away, hazeAir.x, hazeAir.y) : 0.0;
+      color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
+      gl_FragColor = vec4(mix(haze * hazeTint, color, exp(-murk)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -990,9 +1018,10 @@ void main() {
     // (A sheet with no depth is high cloud, seen through thinner air than the heaps under it: it keeps itself
     // over 1.6 times the distance.)
     float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));
+    float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(haze, color, clear), min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(haze * hazeTint, mix(haze, color, clear), exp(-murk)), min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
@@ -1023,7 +1052,7 @@ export interface SkyLight {
   transform: boolean;
   /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
   readonly computed?: {
-    readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color; readonly overhead?: Color;
+    readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color; readonly overhead?: Color; readonly haze?: readonly [number, number, number, number, number];
     /** The sun as it lights a cloud at a height (scene units), written into the colour given: a layer is lit by the sun at its own height. */
     readonly cloudSunAt?: (height: number, target: Color) => Color;
     /** How far off a heap of cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. A sheet with no depth keeps itself 1.6 times as far. */
@@ -1142,7 +1171,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
@@ -1216,6 +1245,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       else uniforms.cloudSun.value.copy(computed.cloudSun);
       uniforms.above.value.copy(computed.above);
       uniforms.overheadSky.value.copy(computed.overhead ?? computed.above);
+      uniforms.hazeAir.value.set(computed.haze?.[0] ?? 0, computed.haze?.[1] ?? 0);
+      uniforms.hazeTint.value.set(computed.haze?.[2] ?? 1, computed.haze?.[3] ?? 1, computed.haze?.[4] ?? 1);
       uniforms.clearRange.value = computed.clear ?? 24000;
       // A step toward the sun across the sheet, a fifth of the layer's height long.
       const flat = Math.hypot(computed.sunDirection.x, computed.sunDirection.z) || 1, step = height * 0.2;

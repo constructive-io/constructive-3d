@@ -1,6 +1,6 @@
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
-world datetime 2026-06-18T20:27:00-07:00
+world datetime 2026-06-18T20:26:00-07:00
 include skies/marine.c3d
 view transform standard
 view look film
@@ -15,35 +15,26 @@ fovy 45
 znear 20
 zfar 120000
 
-add /geo/hill-a sphere
-set segments 48
+add /geo/country-grid relief
+set width 30000
+set depth 30000
+set cell 100
+set rise 0
+set roll 0
+set rough 0
+set hills 750
+set beyond 3000
+set ridge 3500
+set seed 4
+add /geo/country ground
+set params {"dry": 0.9}
+set width 30000
+set depth 30000
+connect /geo/country-grid/grid /geo/country/relief
 add geo
-name hill-a
-position -6907 0 -5770
-scale 1050 610 1050
-diffuse 0.42 0.4 0.14 1
-roughness 1
-connect /geo/hill-a/geometry /obj/hill-a/geometry
-
-add /geo/hill-b sphere
-set segments 48
-add geo
-name hill-b
-position -5062 0 -6195
-scale 800 640 800
-diffuse 0.42 0.4 0.14 1
-roughness 1
-connect /geo/hill-b/geometry /obj/hill-b/geometry
-
-add /geo/hill-c sphere
-set segments 48
-add geo
-name hill-c
-position -6000 0 -6021
-scale 560 555 560
-diffuse 0.42 0.4 0.14 1
-roughness 1
-connect /geo/hill-c/geometry /obj/hill-c/geometry
+name country
+position 0 -1 0
+connect /geo/country/geometry /obj/country/geometry
 
 add /geo/lawn surfacePattern
 set kind grass

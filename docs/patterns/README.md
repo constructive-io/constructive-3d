@@ -2776,9 +2776,9 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | [`broken`](#sky-broken) | 0.55 | 0.95 | none | 0 | `stratocumulus` 0.7 |
 | [`overcast`](#sky-overcast) | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | 0 | `overcast` |
 | [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | 0 | `cirrus` 0.3 |
-| [`marine`](#sky-marine) | 1 | 1 | 0.00012 a unit, thinning over 1500 | 0 | `stratus`, `stratus` 0.32, `cirrus` 0.5 |
+| [`marine`](#sky-marine) | 1 | 1 | 0.00006 a unit, thinning over 1500 | 0 | `stratus`, `stratus` 0.22, `cirrus` 0.55 |
 | [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | 0 | `stratus` 0.9 |
-| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 500 | 0 | `nimbus`, `stratocumulus` 0.6 |
+| [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 150 | 0 | `nimbus`, `stratocumulus` 0.6 |
 | [`rain`](#sky-rain) | 0.6 | 0.95 | none | 1 | `stratocumulus` 0.62 |
 
 Sun and light multiply the scene's own (`world sun intensity`, `world sky intensity`); wet is `world wet`, how wet
@@ -2979,9 +2979,9 @@ A low fog lying on the ground under a clear sky: the street is in it, and roofs 
 
 ![marine](../gallery/catalog/patterns/sky-marine.jpg)
 
-A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud rolling to the horizon like a sea, and with the sun low its swells are gold and its hollows blue. [`skies/marine.c3d`](skies/marine.c3d):
+A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud billowing away to the horizon like a sea, rose where a low sun reaches it and lavender in its hollows, with the sun itself a soft light in the haze over it. [`skies/marine.c3d`](skies/marine.c3d):
 
-    # marine: A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud rolling to the horizon like a sea, and with the sun low its swells are gold and its hollows blue.
+    # marine: A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud billowing away to the horizon like a sea, rose where a low sun reaches it and lavender in its hollows, with the sun itself a soft light in the haze over it.
     world sky on
     world sky lighting on
     world sun on
@@ -2990,7 +2990,7 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     world environment nishita
     world environment intensity 1
     world environment dust 1
-    world haze density 0.00012
+    world haze density 0.00006
     world haze height 1500
     world haze color 1 1 1
     world wet 0
@@ -2999,8 +2999,8 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     set kind stratus
     set height 170
     set depth 300
-    set density 0.45
-    set roll 1
+    set density 1.5
+    set roll 0.6
     add geo
     name sky-marine-1
     connect /geo/sky-marine-1/geometry /obj/sky-marine-1/geometry
@@ -3009,16 +3009,18 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     set kind stratus
     set height 2700
     set depth 0
-    set coverage 0.32
-    set softness 0.2
-    set seed 3
+    set coverage 0.22
+    set softness 0.35
+    set scale 2.5
+    set seed 5
     add geo
     name sky-marine-2
     connect /geo/sky-marine-2/geometry /obj/sky-marine-2/geometry
     
     add /geo/sky-marine-3 clouds
     set kind cirrus
-    set coverage 0.5
+    set coverage 0.55
+    set opacity 0.7
     add geo
     name sky-marine-3
     connect /geo/sky-marine-3/geometry /obj/sky-marine-3/geometry
@@ -3066,7 +3068,7 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world environment intensity 0.5
     world environment dust 3
     world haze density 0.0008
-    world haze height 500
+    world haze height 150
     world haze color 0.1 0.11 0.13
     world wet 0
     

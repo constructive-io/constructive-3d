@@ -72,9 +72,9 @@ export const skyKinds: SkyKinds = {
     clouds: [{ kind: 'cirrus', coverage: 0.3, opacity: 0.6 }],
   },
   marine: {
-    about: 'A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud rolling to the horizon like a sea, and with the sun low its swells are gold and its hollows blue.',
-    sun: 1, light: 1, haze: { density: 0.00012, height: 1500 },
-    clouds: [{ kind: 'stratus', height: 170, depth: 300, density: 0.45, roll: 1 }, { kind: 'stratus', height: 2700, depth: 0, coverage: 0.32, softness: 0.2, seed: 3 }, { kind: 'cirrus', coverage: 0.5 }],
+    about: 'A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud billowing away to the horizon like a sea, rose where a low sun reaches it and lavender in its hollows, with the sun itself a soft light in the haze over it.',
+    sun: 1, light: 1, haze: { density: 0.00006, height: 1500 },
+    clouds: [{ kind: 'stratus', height: 170, depth: 300, density: 1.5, roll: 0.6 }, { kind: 'stratus', height: 2700, depth: 0, coverage: 0.22, softness: 0.35, scale: 2.5, seed: 5 }, { kind: 'cirrus', coverage: 0.55, opacity: 0.7 }],
   },
   mist: {
     about: 'Low cloud down to the rooftops and mist under it: things a street away are pale, and further off are gone.',
@@ -83,7 +83,7 @@ export const skyKinds: SkyKinds = {
   },
   storm: {
     about: 'Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk.',
-    sun: 0.05, light: 0.5, dust: 3, haze: { density: 0.0008, height: 500, color: [0.1, 0.11, 0.13] },
+    sun: 0.05, light: 0.5, dust: 3, haze: { density: 0.0008, height: 150, color: [0.1, 0.11, 0.13] },
     clouds: [{ kind: 'nimbus', height: 1100 }, { kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } }],
   },
   rain: {

@@ -335,7 +335,9 @@ export class Constructive3DThreeScene {
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
         // The dustier the air, the nearer a cloud is lost in it.
-        clear: 60000 / (1.5 + atmosphere.air.dust) } }) };
+        clear: 60000 / (1.5 + atmosphere.air.dust),
+        // And a scene's own haze is between the eye and its clouds as it is between the eye and its hills.
+        ...(!overrideHaze && snapshot.world?.haze && snapshot.world.haze.density > 0 && { haze: (({ density, height, color }) => { const peak = Math.max(...color, 1e-6); return [density, height, color[0] / peak, color[1] / peak, color[2] / peak] as const; })(snapshot.world.haze) }) } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
       atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust, picture: atmosphere.texture });
     const seen = new Set<string>();

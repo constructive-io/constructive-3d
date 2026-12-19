@@ -539,6 +539,25 @@ test('under a computed sky distance fades into the sky: the air itself where no 
   const program = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '', fragmentShader: '' };
   (adapter as unknown as { haze: { use<T>(material: T): T } }).haze.use(new MeshBasicMaterial()).onBeforeCompile(program as never, undefined as never);
   expect(program.uniforms.constructive3dHazePicture.value).toBe(adapter.world.atmosphere!.texture);
+  // The same haze lies between the eye and the sun, and between the sun and a cloud. The sky is told how much of it
+  // there is straight up and the height it thins over: through it the sun is a pale light with no edge, and the
+  // lowest sky is the haze's own colour. A cloud low in it at sunset is in weaker light than without it, and ice
+  // far above it in the same.
+  const dome = adapter.world.sky.material as unknown as { uniforms: Record<string, { value: { toArray(): number[] } }>; fragmentShader: string };
+  expect(dome.uniforms.sunHaze.value.toArray()).toEqual([0.01 * 1500, 1500]);
+  for (const part of ['float past = exp(-sunHaze.x * exp(-max(cameraPosition.y, 0.0) / sunHaze.y) / max(h + 0.02, 0.03)), toward = max(cosSun, 0.0);',
+    '(1.0 - past) * (1.0 - smoothstep(0.02, 0.12, h)));', 'vec3 cream = max(sunColor.r, max(sunColor.g, sunColor.b)) * vec3(1.0, 0.86, 0.7);',
+    '(smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(toward, 1800.0) * 0.9) * past + pow(toward, 90.0) * 0.04)',
+    '(1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4']) expect(dome.fragmentShader).toContain(part);
+  apply('world environment nishita', 'world environment elevation 2');
+  const clear = [300, 9000].map(height => adapter.world.cloudSunAt(height, new Color()).r);
+  apply('world environment nishita', 'world environment elevation 2', 'world haze density 0.00006', 'world haze height 1500');
+  const hazy = [300, 9000].map(height => adapter.world.cloudSunAt(height, new Color()).r);
+  expect(hazy[0]).toBeLessThan(clear[0] * 0.8);
+  expect(hazy[0]).toBeGreaterThan(clear[0] * 0.5);
+  expect(hazy[1]).toBeCloseTo(clear[1], 2);
+  expect(dome.uniforms.sunHaze.value.toArray()).toEqual([0.00006 * 1500, 1500]);
+  apply('world environment nishita', 'world environment elevation 50', 'world haze density 0.01', 'world haze color 0.5 0.25 0.5');
   expect(program.uniforms.constructive3dHazeToward.value).toBe(1);
   expect((program.uniforms.constructive3dHazeTint.value as { toArray(): number[] }).toArray()).toEqual([1, 0.5, 1]);
   apply('world sky on', 'world haze density 0.01');
