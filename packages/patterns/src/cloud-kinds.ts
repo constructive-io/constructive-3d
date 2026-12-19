@@ -11,6 +11,10 @@ import type { PatternDefinition } from './pattern.js';
  * gone, `shear` how much faster the wind is for each unit higher (a second to the minus one), and `veer` how many
  * degrees the wind turns, clockwise from above, over that fall. The pattern is then where the ice forms, and what
  * is seen is its trails.
+ *
+ * \`fuzz\` is for a layer with depth: at 0 a cloud has a firm skin, as rising air pushing into clear air has; toward
+ * 1 it thins away from its middle with no firm edge anywhere, as a thin patch of cloud mixing into the air round it
+ * does.
  */
 export interface CloudLayer {
   readonly height?: number;
@@ -22,6 +26,7 @@ export interface CloudLayer {
   readonly fall?: number;
   readonly shear?: number;
   readonly veer?: number;
+  readonly fuzz?: number;
 }
 /** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
 export interface CloudDefinition extends PatternDefinition {
@@ -29,10 +34,10 @@ export interface CloudDefinition extends PatternDefinition {
 }
 export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
 /** What a layer is where neither the node nor the kind says. */
-export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0 };
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0 };
 /** The least and the most each of a layer's numbers can be. */
 export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
-  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90],
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1],
 };
 
 /**
@@ -77,18 +82,30 @@ export const cloudKinds: CloudKinds = {
     alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.4, @d)',
   },
   altocumulus: {
-    about: 'A high field of small white puffs in rows: a mackerel sky.',
+    about: 'A high field of small rounded cloudlets in banks: packed and all but touching in the middle of a bank, smaller and further apart toward its edge, ranked in rows in one stretch and scattered in the next, with clear sky between the banks. A mackerel sky.',
     size: 9000,
-    layer: { height: 4500, depth: 260, heap: 0.75 },
+    layer: { height: 4500, depth: 300, heap: 0.75, density: 1.6, fuzz: 0.8 },
     params: { coverage: { default: 0.55, min: 0, max: 1 }, softness: { default: 0.18, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#c3c9d3' },
     let: {
-      puff: '1 - worley(@u * 22, @v * 22, 4, 22)', field: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 1, 3)',
-      wave: '0.5 + 0.5 * sin((@u * 9 + @v * 3 + fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)',
-      d: '@puff * (0.55 + 0.45 * @wave) * smoothstep(0.75 - @coverage, 1.05 - @coverage, @field)', thick: 'smoothstep(0.55, 0.9, @d)',
+      // It comes in banks a few kilometres across, with clear sky between them: \`in\` is how far into one a place is.
+      bank: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.45, 1, 2)', deep: 'smoothstep(0.72 - @coverage * 0.6, 0.9 - @coverage * 0.6, @bank)',
+      // A bank is cells of rising and sinking air side by side, each a few hundred across. They are not on a grid:
+      // over a kilometre or two they drift further than their own spacing, so rows of them bend, close up and part.
+      du: '@u + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 21, 3)', dv: '@v + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 22, 3)',
+      near: 'worley(@du * 18, @dv * 18, 4, 18)', between: 'worley2(@du * 18, @dv * 18, 4, 18)',
+      // Mostly the air rises in the middle of a cell and there is a cloudlet there, with clear lanes round it; in
+      // some stretches it is the other way about, and the cloud is the walls of the cells round clear middles.
+      middle: 'exp(-5 * @near * @near)', wall: 'exp(-26 * @between * @between)', open: 'smoothstep(0.66, 0.8, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 9, 2))',
+      // And where the air is in waves the cloudlets on the crests are full and those in the troughs thin: rows.
+      wave: '0.5 + 0.5 * sin((@u * 9 + @v * 3 + 1.5 * fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)', ranked: 'smoothstep(0.4, 0.7, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 14, 2))',
+      // A cloudlet is as large as its place in the bank lets it be: at the edge of a bank only the middles of
+      // cells have cloud, and they are small.
+      d: 'lerp(@middle, @wall, @open) - 0.3 * @ranked * (1 - @wave) + lerp(-0.62, 0.34, @deep) + 0.05 * fbm(@u * 60, @v * 60, 2, 0.5, 5, 60)',
+      thick: 'smoothstep(0.5, 0.95, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.25' },
-    alpha: 'smoothstep(0.42 - @softness, 0.42 + @softness, @d) * 0.92',
+    alpha: 'smoothstep(0.5 - @softness, 0.5 + @softness, @d) * 0.94',
   },
   cirrus: {
     // Cirrus is ice. It forms in small cells high up, falls out of them slowly, and as it falls into slower wind it

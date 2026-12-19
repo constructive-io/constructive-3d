@@ -180,7 +180,7 @@ test('a kind of cloud is one definition: its pattern, and the layer it makes', (
   expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
   // And a layer is checked as the node's own settings are.
   const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
-  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer");
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz");
   expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
   expect(said(4)).toContain('layer must be an object');
   // A host's kind carries its layer too.
@@ -235,6 +235,36 @@ test('cirrus is filaments, so its image is finer than the others unless a scene 
     return count;
   };
   expect(turns(width)).toBeGreaterThan(turns(1) * 2);
+});
+
+test('altocumulus is cloudlets in banks, with clear sky between the banks, and no firm edge to a cloudlet', () => {
+  // A bank is packed and the sky between banks is clear: looked at a kilometre at a time, most of the sky is
+  // either nearly all cloud or nearly none, and there is plenty of each.
+  const { pixels, width } = bakePattern(cloudKinds.altocumulus, { resolution: 128 }).image, block = 16;
+  let full = 0, clear = 0, blocks = 0;
+  for (let by = 0; by < width; by += block) for (let bx = 0; bx < width; bx += block) {
+    let sum = 0;
+    for (let y = 0; y < block; y++) for (let x = 0; x < block; x++) sum += pixels[((by + y) * width + bx + x) * 4 + 3] / 255;
+    const share = sum / (block * block);
+    blocks++;
+    if (share > 0.55) full++;
+    if (share < 0.08) clear++;
+  }
+  expect(full / blocks).toBeGreaterThan(0.15);
+  expect(clear / blocks).toBeGreaterThan(0.15);
+  // More coverage is more of the sky in banks, not thicker cloudlets everywhere.
+  const banks = (coverage: number) => cover(bakePattern(cloudKinds.altocumulus, { resolution: 64, params: { coverage } }).image);
+  expect(banks(0.8)).toBeGreaterThan(banks(0.55) * 1.2);
+  expect(banks(0.3)).toBeLessThan(banks(0.55) * 0.8);
+  // Its cloudlets thin away from their middles: the layer says so, for the renderer; a heap does not.
+  type Soft = Sheet & { fuzz?: number };
+  expect((made({ kind: 'altocumulus', resolution: 16 }) as Soft).fuzz).toBe(cloudKinds.altocumulus.layer!.fuzz);
+  expect(cloudKinds.altocumulus.layer!.fuzz).toBeGreaterThan(0.5);
+  expect((made({ kind: 'cumulus', resolution: 16 }) as Soft).fuzz).toBeUndefined();
+  expect((made({ kind: 'cumulus', resolution: 16, fuzz: 0.4 }) as Soft).fuzz).toBe(0.4);
+  // (It is of a layer with depth: a sheet has no skin to be firm or not.)
+  expect((made({ kind: 'cumulus', resolution: 16, fuzz: 0.4, depth: 0 }) as Soft).fuzz).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset fuzz 2')).toContain('fuzz must be a number from 0 to 1');
 });
 
 test('cirrus is ice that falls and is drawn out by the wind under it', () => {

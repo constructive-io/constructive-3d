@@ -340,6 +340,7 @@ uniform float stops;
 uniform sampler2D soft;
 uniform sampler2D ice;
 uniform vec4 trail;
+uniform float fuzz;
 const float ICE_STOPS = 4.5;
 varying vec2 vUv;
 varying vec3 vDirection;
@@ -462,14 +463,17 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
       + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
     // (Less on a tower, and less again toward its top. A tower's sides slope more gently than a small heap's, so
     // the same push moves its skin further: far enough, and pieces of it float free.)
-    within += (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within);
+    within += (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within) * (1.0 - 0.75 * fuzz);
   }
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
   // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads
   // at its base to wherever there is any.
   float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
-  // Its base is level and its edge there is firm; higher up the edge is softer.
-  return smoothstep(need, need + mix(0.08, mix(0.24, 0.07, volume.y), t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
+  // Its base is level and its edge there is firm; higher up the edge is softer. (A cloud that is not rising air
+  // pushing out a skin, but a thin patch of cloud mixing into the clear air round it, has no firm edge anywhere: it
+  // thins away from its middle, by its \`fuzz\`.)
+  float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
+  return smoothstep(need, need + edge, within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
@@ -842,7 +846,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -889,6 +893,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.03 * (0.3 + 0.7 * heap)) * density, drift);
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
+    uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
     uniforms.ice.value = ice?.sources ?? null;
     if (ice) uniforms.trail.value.set(ice.trail[0] * perX, ice.trail[1] * perZ, ice.fall, ice.veer);
     else uniforms.trail.value.set(0, 0, 0, 0);
