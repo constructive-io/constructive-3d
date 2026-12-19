@@ -2400,15 +2400,15 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
 
 ![puffs](../gallery/catalog/patterns/clouds-puffs.jpg)
 
-Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.
+Small fair-weather puffs, low and wider than they are tall. They stand in loose groups over the warmest ground, a few of some size among more that are small and some that are no more than shreds, with wide lanes of clear sky between the groups: the sky of a settled afternoon.
 
-It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of it is 5000 across. Colours: `lit` #ffffff, `base` #a9b0bc.
+It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of it is 7000 across. Colours: `lit` #ffffff, `base` #a9b0bc.
 
 <details><summary>Its definition</summary>
 
 ```json
 {
-  "size": 5000,
+  "size": 7000,
   "layer": {
     "height": 1200,
     "depth": 380,
@@ -2431,11 +2431,14 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
     "base": "#a9b0bc"
   },
   "let": {
-    "big": "0.5 + 0.5 * fbm(@u * 4, @v * 4, 4, 0.5, 2, 4)",
-    "puff": "1 - worley(@u * 11, @v * 11, 5, 11)",
-    "d": "@big * 0.4 + @puff * 0.6 + 0.08 * fbm(@u * 30, @v * 30, 3, 0.5, 7, 30)",
-    "edge": "0.9 - @coverage * 0.6",
-    "thick": "smoothstep(@edge + 0.02, @edge + 0.2, @d)"
+    "warm": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 3, 0.5, 2, 3)",
+    "rising": "smoothstep(0.65 - @coverage * 0.6, 0.85 - @coverage * 0.6, @warm)",
+    "puff": "1 - worley(@u * 15, @v * 15, 5, 15)",
+    "strong": "cell(@u * 15, @v * 15, 5, 15)",
+    "reach": "0.5 + 0.5 * @strong",
+    "d": "@puff * @reach * (0.55 + 0.45 * @rising) * step(0.02, @rising) + 0.05 * fbm(@u * 42, @v * 42, 3, 0.5, 7, 42)",
+    "old": "step(cell(@u * 15, @v * 15, 23, 15), 0.2)",
+    "thick": "smoothstep(0.49, 0.67, @d)"
   },
   "color": {
     "mix": [
@@ -2444,7 +2447,7 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
     ],
     "by": "@thick * 0.7"
   },
-  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)"
+  "alpha": "smoothstep(0.47 - @softness, 0.47 + @softness * 0.3, @d) * (1 - 0.6 * @old)"
 }
 ```
 
