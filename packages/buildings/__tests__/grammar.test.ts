@@ -1665,7 +1665,10 @@ test('a cross gable, soffits, eave returns, paving and a bay\'s cap are there', 
   const names = (kind: string, params: Record<string, number>) => new Set((value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 3',
     'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[]).map(point => point.symbol));
   expect([names('queenanne', { cross: 1 }).has('CrossRoof'), names('queenanne', { cross: 0 }).has('CrossRoof')]).toEqual([true, false]);
-  for (const kind of ['italianate', 'victorian', 'queenanne', 'edwardian']) expect([kind, names(kind, { rear: 1.5 }).has('Paving')]).toEqual([kind, true]);
+  for (const kind of ['italianate', 'victorian', 'queenanne', 'edwardian']) expect([kind, names(kind, { rear: 1.5 }).has('Paving')]).toEqual([kind, true]);  // A screen stands higher than the deck's rail, and only when the history says.
+  expect(extent(part('deck', 'set screen 1.8'), 1)[1] - extent(part('deck'), 1)[1]).toBeGreaterThan(0.7);
+  expect([names('italianate', { rear: 3.5, screen: 1 }).has('DeckRightScreen') || names('italianate', { rear: 3.5, screen: 1 }).has('DeckLeftScreen'),
+    names('italianate', { rear: 3.5, screen: 0 }).has('DeckRightScreen') || names('italianate', { rear: 3.5, screen: 0 }).has('DeckLeftScreen')]).toEqual([true, false]);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {
