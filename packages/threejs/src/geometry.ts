@@ -551,12 +551,6 @@ vec4 cloudSheetOf(sampler2D image, vec2 at, vec2 dx, vec2 dy) {
 // (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
 vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
 /**
- * Strands of ice, at a place \`along\` and \`across\` the way they lie, in metres: how much more or less ice there
- * is there than the image says, about 1 on the whole. An image's pixel is tens of metres and a strand is finer, so
- * the strands are worked out here, at three widths; one finer than \`grain\` (what a pixel of the picture spans
- * across them, or what the trail has moved across them since it was last looked at) is left out.
- */
-/**
  * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
  * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
  * it, and the same cloud seen from over it is clear to several times the distance.
@@ -567,10 +561,28 @@ float thinAir(float eye, float cloud) {
   float fromGround = up > 1e-3 ? (1.0 - exp(-up)) / up : 1.0;
   return between / fromGround;
 }
-float iceStrands(float along, float across, float grain) {
-  float broad = cloudNoise(vec2(along / 2600.0, across / 230.0)), mid = cloudNoise(vec2(along / 1500.0 + 3.1, across / 78.0 + 7.7)), thin = cloudNoise(vec2(along / 900.0 + 11.3, across / 27.0 + 1.9));
-  float n = mix(0.5, broad, 1.0 - smoothstep(80.0, 280.0, grain)) * 0.24 + mix(0.5, mid, 1.0 - smoothstep(27.0, 94.0, grain)) * 0.4 + mix(0.5, thin, 1.0 - smoothstep(9.0, 32.0, grain)) * 0.36;
-  return 2.0 * smoothstep(0.38, 0.62, n);
+/**
+ * Strands of ice, at a place \`along\` and \`across\` the way they lie, in metres: how much more or less ice there
+ * is there than the image says, about 1 on the whole. An image's pixel is tens of metres and a strand is finer, so
+ * the strands are worked out here, at three widths; one finer than \`grain\` (what a pixel of the picture spans
+ * across them, or what the trail has moved across them since it was last looked at) is left out. \`age\` is how far
+ * the ice there has fallen, on the whole, from 0 just formed to 1 at the end of its fall.
+ */
+float iceStrands(float along, float across, float grain, float age) {
+  float broad = cloudNoise(vec2(along / 1700.0, across / 230.0)), mid = cloudNoise(vec2(along / 950.0 + 3.1, across / 78.0 + 7.7)), thin = cloudNoise(vec2(along / 520.0 + 11.3, across / 27.0 + 1.9));
+  // Ice spreads as it falls: a strand is as wide as the air has had time to stir it (its width squared grows with
+  // its age). Fresh ice under its cell is in fine strands; older, they have run together into broader ones; at the
+  // far end of a trail it is a veil with hardly a strand in it.
+  float young = 1.0 - smoothstep(0.12, 0.5, age), middling = 1.0 - smoothstep(0.35, 0.85, age);
+  // And strands are not of a width: over one stretch of sky most are broad, over the next most are fine.
+  float which = cloudNoise(vec2(along, across) / 4100.0 + 5.5);
+  vec3 share = vec3(0.28 + 0.22 * which, 0.4, 0.32 - 0.22 * which);
+  share *= vec3(1.0 - smoothstep(80.0, 280.0, grain), middling * (1.0 - smoothstep(27.0, 94.0, grain)), young * (1.0 - smoothstep(9.0, 32.0, grain)));
+  // (What strands are left where the finer ones have run together stand out a little the more for it, but less
+  // than all of them did: old ice is soft.)
+  float n = 0.5 + dot(vec3(broad, mid, thin) - 0.5, share) / sqrt(max(share.x + share.y + share.z, 0.3));
+  float soft = mix(0.15, 0.24, age);
+  return 2.0 * smoothstep(0.5 - soft, 0.5 + soft, n);
 }
 void main() {
   vec4 cloud = cloudSheet(vUv);
@@ -739,7 +751,7 @@ void main() {
       vec2 slope = -dir.xz / (dir.y > 0.0 ? max(dir.y, 0.06) : min(dir.y, -0.06)) * trail.z * perMetre;
       // (The strands wave a little, all together.)
       float bend = (cloudNoise(here / 3100.0) - 0.5) * 520.0 + (cloudNoise(here / 1300.0 + 9.0) - 0.5) * 160.0;
-      float sum = 0.0, all = 0.0, combed = 0.0, reach = length(trail.xy);
+      float sum = 0.0, all = 0.0, combed = 0.0, old = 0.0, reach = length(trail.xy);
       vec2 runs = vec2(0.0);
       // (Not every stretch of sky has the same wind under it: trails are longer in one and shorter in the next.)
       float longer = 0.55 + 0.9 * cloudNoise(here / 5200.0 + 3.3);
@@ -757,20 +769,28 @@ void main() {
         // Which way the trail is seen to run where this ice is: on along the trail, and down.
         runs += there * (2.0 * fallen * turned - trail.w * fallen * fallen * vec2(-turned.y, turned.x) - slope) / perMetre;
         combed += there * smoothstep(0.08, 0.4, fallen);
+        old += there * fallen;
       }
       // Ice that has been drawn out is in strands, finer than the image can hold, which lie the way the trail is
       // seen to run. (Under the cell that makes it the ice is a tuft.) A pattern of strands cannot be turned a
       // little without all of it sliding, so there are thirty-two of them, each lying its own way, and a place
       // has the two that lie nearest the way its trail runs.
+      // Strands lie the way the ice is seen to run, and under a cell, where it has hardly begun to fall, it runs no
+      // way in particular: the way found there turns right round within a few pixels, and strands laid by it would
+      // be scribbles. They are left out where the way is not steady from one pixel to the next.
+      vec2 twice = vec2(runs.x * runs.x - runs.y * runs.y, 2.0 * runs.x * runs.y) / max(dot(runs, runs), 1e-12);
+      float steady = 1.0 - smoothstep(0.06, 0.3, length(fwidth(twice)));
       if (sum > 1e-4) {
         float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);
         vec2 both = vec2(0.0);
         for (int n = 0; n < 2; n++) {
           float which = mod(first + float(n), 32.0), angle = which * 3.14159265 / 32.0;
           vec2 along = vec2(cos(angle), sin(angle)), over = vec2(-along.y, along.x);
-          both[n] = iceStrands(dot(here, along) + which * 371.7, dot(here, over) + bend + which * 53.1, max(abs(dot(dxm, over)), abs(dot(dym, over))));
+          both[n] = iceStrands(dot(here, along) + which * 371.7, dot(here, over) + bend + which * 53.1, max(abs(dot(dxm, over)), abs(dot(dym, over))), old / sum);
         }
-        sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), combed / sum);
+        // (A fifth of the ice is not in any strand: it is the haze of ice the strands are seen in, and between two
+        // strands the sky is never quite clear.)
+        sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), 0.8 * steady * combed / sum);
       }
       // Level cloud is looked through at a slant, and is the thicker for it.
       float straight = ICE_STOPS * stops * sum / all;

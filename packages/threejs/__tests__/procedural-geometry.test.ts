@@ -703,8 +703,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['if (trail.z > 0.0 && dir.y != 0.0)', 'drawn = turned * fallen * fallen;', 'left = sqrt(fallen) * pow(1.0 - fallen, 0.7);', 'vUv + slope * fallen - drawn',
     'float wide = max(2.0 * fallen * reach * longer, length(slope)) / 40.0;', 'tau = straight / max(abs(dir.y), 0.22);', 'const float ICE_STOPS = 4.5;']) expect(frozen.fragmentShader).toContain(part);
   // Drawn-out ice is in strands that lie the way the trail is seen to run, from a fixed set of patterns of strands.
-  for (const part of ['float iceStrands(float along, float across, float grain)', 'float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);',
-    'sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), combed / sum);']) expect(frozen.fragmentShader).toContain(part);
+  for (const part of ['float iceStrands(float along, float across, float grain, float age)', 'float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);',
+    'sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), 0.8 * steady * combed / sum);']) expect(frozen.fragmentShader).toContain(part);
+  // Ice spreads as it falls: the finest strands are only in young ice, the middling ones go next, and old ice is
+  // soft. A fifth of the ice is in no strand, and there are none where the way it runs is not steady.
+  for (const part of ['float young = 1.0 - smoothstep(0.12, 0.5, age), middling = 1.0 - smoothstep(0.35, 0.85, age);', 'old += there * fallen;', 'old / sum);',
+    'float soft = mix(0.15, 0.24, age);', 'float steady = 1.0 - smoothstep(0.06, 0.3, length(fwidth(twice)));']) expect(frozen.fragmentShader).toContain(part);
   // A layer with depth is not one of falling ice, whatever it says; nor is one that does not say how far it falls.
   apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 100, heap: 0, ice: { sources, fall: 3, trail: [-36, 9], veer: 0 } });
   const both = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
