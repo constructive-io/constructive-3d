@@ -492,7 +492,9 @@ void main() {
       vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
       solid *= smoothstep(0.012, 0.06, dir.y);
       float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, dir.y));
-      gl_FragColor = vec4(mix(haze, color, exp(-far / 38000.0)), min(1.0, solid + veil) * opacity);
+      // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon: the far edge
+      // of a field of heaps is lost in it, which is what says the sky goes on.
+      gl_FragColor = vec4(mix(haze, color, exp(-far / clearRange)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -517,10 +519,9 @@ void main() {
     vec3 color = (cloudSun * (0.72 + 0.08 * edge) * (0.22 + 0.78 * lit) + above * mix(0.7, 1.2, through)) * mix(vec3(1.0), own, 0.85);
     // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon.
     vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
-    // (Air in which the horizon is quite clear is rare. On a fine day a cloud thirty kilometres off, low down, is a
-    // pale shape a little lighter than the sky behind it, and the far edge of a field of heaps is lost in it: which
-    // is what says the sky goes on, and is not a ceiling with clouds painted to its edge.)
-    float clear = exp(-far / clearRange);
+    // (A sheet with no depth is high cloud, seen through thinner air than the heaps under it: it keeps itself
+    // over 1.6 times the distance.)
+    float clear = exp(-far / (clearRange * 1.6));
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
     gl_FragColor = vec4(mix(haze, color, clear), min(1.0, solid + veil) * opacity);
@@ -555,7 +556,7 @@ export interface SkyLight {
   /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
   readonly computed?: {
     readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color;
-    /** How far off a cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. */
+    /** How far off a heap of cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. A sheet with no depth keeps itself 1.6 times as far. */
     readonly clear?: number;
   };
 }
