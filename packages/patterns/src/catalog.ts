@@ -1,7 +1,6 @@
 import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core';
 
-import { cloudKinds } from './cloud-kinds.js';
-import { cloudDepths, cloudHeaps, cloudHeights } from './clouds.js';
+import { type CloudDefinition, type CloudKinds, cloudKinds, cloudLayer } from './cloud-kinds.js';
 import { groundFields } from './ground.js';
 import { strewKinds } from './strew.js';
 import type { PatternDefinition, PatternKinds } from './pattern.js';
@@ -380,7 +379,7 @@ const described = (kinds: PatternKinds): CatalogPattern[] => Object.entries(kind
 }));
 
 /** Everything the package makes, described. `evaluate` builds a node of a type from its props. */
-export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = patternKinds, skies: PatternKinds = cloudKinds, waters: WaterKinds = waterKinds,
+export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = patternKinds, skies: CloudKinds = cloudKinds, waters: WaterKinds = waterKinds,
   weathers: SkyKinds = skyKinds): PatternCatalog {
   const named = Object.entries(weathers).map(([name, sky]) => ({
     name, about: sky.about ?? '', sky, file: skyFile(name), text: skyScene(name, sky), picture: weatherPicture('sky-' + name, name, name),
@@ -394,7 +393,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
   const waterWinds = Object.hasOwn(waters, 'sea') ? ([['a light breeze', 3], ['a fresh breeze', 9], ['a gale', 18]] as const).map(([name, speed]) => ({
     name, speed, sea: seaState(speed, 0, waters.sea.flow?.toward ?? 90), picture: waterPicture(`water-sea-wind-${speed}`, { label: `sea, ${name}`, props: { kind: 'sea', windSpeed: speed } }, 400),
   })) : [];
-  const clouds = described(skies).map(cloud => ({ ...cloud, height: cloudHeights[cloud.name] ?? 1500, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
+  const clouds = described(skies).map(cloud => ({ ...cloud, height: skies[cloud.name].layer?.height ?? cloudLayer.height, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
   const cloudsByDay = [['dawn', '05:50'], ['noon', '13:00'], ['dusk', '20:25'], ['night', '23:00']].map(([label, when]) => skyPicture('clouds-at-' + label, { label: 'cumulus at ' + label, props: { kind: 'cumulus', coverage: 0.5 } }, when));
   const entries = described(kinds);
   const shown = entries.map(entry => ({ label: entry.name, props: { kind: entry.name, ...panel } })), each = 5, pictures: PatternPicture[] = [];
@@ -716,8 +715,9 @@ all through under a storm. A layer far off, or thinner than a pixel, costs no mo
 
 `;
   for (const cloud of catalog.clouds) {
+    const layer = { ...cloudLayer, ...(cloud.definition as CloudDefinition).layer };
     page += `### \`${cloud.name}\`\n\n![${cloud.name}](${images}/${cloud.picture.name}.jpg)\n\n${cloud.about}\n\n`
-      + `It floats at ${cloud.height}, is ${cloudDepths[cloud.name] ? `${cloudDepths[cloud.name]} deep (heaped ${cloudHeaps[cloud.name] ?? 0.5})` : 'a sheet with no depth'}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
+      + `It floats at ${cloud.height}, is ${layer.depth ? `${layer.depth} deep (heaped ${layer.heap})` : 'a sheet with no depth'}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
       + `<details><summary>Its definition</summary>\n\n\`\`\`json\n${JSON.stringify(definitionOf(cloud), null, 2)}\n\`\`\`\n\n</details>\n\n`;
   }
   page += `### Through the day

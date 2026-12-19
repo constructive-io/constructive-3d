@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { bakePattern, cloudDepths, cloudHeights, cloudKinds, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
+import { bakePattern, cloudDepths, cloudHeights, cloudKinds, cloudLayer, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -157,6 +157,36 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
   }
   expect(catalog.cloudsByDay.map(one => one.name)).toEqual(['clouds-at-dawn', 'clouds-at-noon', 'clouds-at-dusk', 'clouds-at-night']);
   for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
+});
+
+test('a kind of cloud is one definition: its pattern, and the layer it makes', () => {
+  type Deep = Sheet & { depth?: number; heap?: number; density?: number; horizon?: number[] };
+  // Every built-in kind says how high it floats, how deep it is and how heaped; nothing about a kind is kept elsewhere.
+  for (const name of names) {
+    const { layer } = cloudKinds[name];
+    expect(Object.keys(layer!)).toEqual(expect.arrayContaining(['height', 'depth', 'heap']));
+    const sheet = made({ kind: name, resolution: 8 }) as Deep;
+    expect(sheet.positions[1]).toBe(layer!.height);
+    expect(sheet.depth).toBe(layer!.depth || undefined);
+    expect(sheet.density).toBe(layer!.density);
+  }
+  // A cloud written in a scene says its layer the same way, and is then whole: nothing else need be set.
+  const mist = { size: 2000, layer: { height: 300, depth: 120, heap: 0.2, density: 0.5, horizon: 1, resolution: 8 }, color: '#dddddd', alpha: '0.8' };
+  const low = made({ definition: mist }) as Deep;
+  expect([low.positions[1], low.depth, low.heap, low.density, low.image.width, low.horizon?.[3]]).toEqual([300, 120, 0.2, 0.5, 8, 0.8]);
+  // What the node sets still stands over the kind's own; what the kind does not say is as any layer is.
+  expect((made({ definition: mist, height: 900 }) as Deep).positions[1]).toBe(900);
+  const bare = made({ definition: { size: 2000, color: '#ffffff', alpha: '1' }, resolution: 4 }) as Deep;
+  expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
+  // And a layer is checked as the node's own settings are.
+  const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution");
+  expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
+  expect(said(4)).toContain('layer must be an object');
+  // A host's kind carries its layer too.
+  const [, mine] = patternNodeTypes({ clouds: { smoke: { size: 500, layer: { height: 200, depth: 90 }, color: '#333333', alpha: '0.5' } } });
+  const smoke = (mine.evaluate({ path: '/geo/s', props: { kind: 'smoke', resolution: 4 }, inputs: {} } as never) as { geometry: Deep }).geometry;
+  expect([smoke.positions[1], smoke.depth]).toEqual([200, 90]);
 });
 
 test('a layer has depth: how deep and how heaped, by its kind or as set, for a renderer to draw as a volume', () => {

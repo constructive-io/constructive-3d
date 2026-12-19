@@ -3001,6 +3001,26 @@ of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 
+A kind is one definition, and the whole of the kind is in it: the
+pattern, and beside it a `layer`, the layer of cloud the pattern makes.
+A `layer` is an object with any of `height`, `depth`, `heap`, `density`,
+`horizon` and `resolution`, each as the setting of that name below and
+within the same limits; one it leaves out is 1500, 0, 0.5, 1, 0 and 256.
+A setting the node leaves as it comes is the kind's own. So a scene that
+names a kind, a seed and what it changes has said a whole sky:
+
+    add /geo/sky clouds
+    set kind towering
+    set seed 731
+
+and a cloud a scene writes for itself is as whole as a built-in one:
+
+    add /geo/mist clouds
+    set definition {"size": 2000, "layer": {"height": 300, "depth": 120, "heap": 0.2, "horizon": 1}, "color": "#dddddd", "alpha": "smoothstep(0.3, 0.6, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 0, 3))"}
+
+(Baked as a texture by `surfacePattern`, a kind's `layer` is passed
+over.)
+
     add /geo/sky clouds
     set kind cumulus
     set coverage 0.5
@@ -3011,9 +3031,9 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 | Setting | Meaning |
 | --- | --- |
 | `kind` (`cumulus`) | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `towering`, `puffs`, `nimbus`, or one a host has added. |
-| `definition` | A pattern with an `alpha`, used instead of `kind`. |
+| `definition` | A pattern with an `alpha`, and a `layer` if it says one, used instead of `kind`. |
 | `coverage`, `softness` | From 0 to 1: how much of the sky the cloud fills, and how far its edges fade. Each sets the pattern's number of that name, where it has one. Left out (or −1), the kind's own stands. |
-| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, towering 1300, puffs 1200, nimbus 600, and 1500 for a definition. |
+| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, towering 1300, puffs 1200, nimbus 600, and 1500 for a definition that does not say. |
 | `scale` (1) | Multiplies the size of a tile of the pattern, from 0.05 to 20. |
 | `reach` (14) | The layer is a level square about the origin reaching this many heights each way, from 1 to 60. |
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
