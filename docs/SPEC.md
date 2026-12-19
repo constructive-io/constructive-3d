@@ -412,7 +412,14 @@ so a trail is smooth to its end. Where the ice has been drawn out it is
 in strands, finer than an image can hold (27, 78 and 230 units across,
 none finer than a pixel of the picture), which lie the way the trail is
 seen to run: thirty-two fixed patterns of strands, each lying its own
-way, of which a place has the two nearest. How much light it stops is
+way, of which a place has the two nearest. Ice spreads as it falls, so
+the strands are finest under the cell, run together into broader ones
+further down the trail, and at its far end are a veil with hardly a
+strand in it; and over one stretch of sky most are broad, over the next
+most fine. A fifth of the ice is in no strand: between two strands the
+sky is never quite clear. Where the way the ice runs is not steady from
+one pixel to the next, as under a cell where it has hardly begun to
+fall, there are no strands. How much light it stops is
 4.5 times the layer's `density` for a fall full of ice seen from
 underneath, and more seen at a slant, as any level cloud is.
 
