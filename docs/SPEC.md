@@ -2144,11 +2144,39 @@ wet of the ground stands in the wood: below it thick stems are darker,
 most at the ground, and greener on one side. Both are 0 unless set, and
 `damp` applies to bark cut into the mesh as well.
 
-`collar` (0 to 1) is how much wider a stem is where it leaves the one it
-grew from, as a share of its width: the collar of wood a tree lays down
-round the foot of every branch. It is gone within a few widths, and is
-never wider than nine tenths of the stem it leaves, so a limb as thick as
-its trunk has none. The first curve, which grew from nothing, has none.
+`collar` (0 to 1) is how a stem joins the one it grew from: the stem
+that passes through its first point, or ends there (the thickest, if
+several). With 0 a limb is a plain tube standing in another. With more:
+
+- **A limb runs into its stem.** Near the stem its surface is not its
+  own round one but the surface the two have together. With `a` the
+  distance from a place to the stem's wood and `b` the distance to the
+  limb's own, both less than nothing inside, the two are eased into each
+  other over `k`, which is `collar` times the lesser of the two widths:
+  `min(a, b) − h² k / 4`, where `h = max(k − |a − b|, 0) / k`. Each
+  place on the limb is moved out along its own spoke to where that comes
+  to nothing: never more than `k`, and a spoke that only goes deeper
+  into the stem ends inside it. The limb's normals there are the way
+  that eased distance grows, which turns from the limb's own way to the
+  stem's, so light runs across the join with no break. Its colour is
+  darker toward the crease, by up to three tenths. The limb is given
+  more rings about the stem's surface to hold the curve.
+- **The limb that carries a stem on tapers out of it.** Where a stem
+  ends and forks, what it forks into is thinner than it is, and would
+  stand on its end like a thinner pipe pushed into a thicker. The
+  thickest of them begins as wide as the stem and draws in to its own
+  width `w` by `(stem − w) × c² × exp(−s / (1.6 × stem))`, `s` being
+  how far along it and `c` the cosine of how far it turns aside (0 past
+  a right angle). The other limbs of the fork run into it as they run
+  into the stem, so the valley between two limbs has a floor.
+- **A stem that others grow on from where it ends is rounded over**
+  there, as far out as it is thick, and not cut flat.
+- A limb thinner than a tenth of the thickest stem is too small for its
+  join to be seen: it is only wider at its foot, by `collar` of its
+  width (never wider than nine tenths of the stem it leaves), gone
+  within a few widths.
+
+The first curve, which grew from nothing, has none of this.
 
 `pattern` is one of:
 
