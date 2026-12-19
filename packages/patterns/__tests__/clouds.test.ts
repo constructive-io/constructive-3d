@@ -162,6 +162,10 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
 test('a layer has depth: how deep and how heaped, by its kind or as set, for a renderer to draw as a volume', () => {
   type Deep = Sheet & { depth?: number; heap?: number; drift?: number; density?: number };
   for (const name of names) expect(Object.keys(cloudDepths)).toContain(name);
+  // A towering cloud is as tall as it is broad or taller: its layer is deeper than a third of a tile of its image,
+  // and a cloud is a part of a tile.
+  expect(cloudDepths.towering).toBeGreaterThan(cloudKinds.towering.size! / 3);
+  expect(cloudDepths.towering).toBeGreaterThan(cloudDepths.cumulus * 4);
   const heap = made({ kind: 'cumulus' }) as Deep;
   expect([heap.depth, heap.heap, heap.drift, heap.density]).toEqual([cloudDepths.cumulus, 1, 0, undefined]);
   // Cirrus is too thin to have any: it stays a sheet.

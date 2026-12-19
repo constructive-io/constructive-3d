@@ -11,7 +11,7 @@ export const cloudHorizons: Readonly<Record<string, number>> = { stratus: 1, ove
  * How deep each kind is, base to top, in scene units, where `depth` is left as it comes. A layer with depth is drawn
  * as a volume: seen from the side it has sides, and it shades itself. Cirrus is ice too thin to have any.
  */
-export const cloudDepths: Readonly<Record<string, number>> = { cumulus: 1100, stratocumulus: 450, altocumulus: 260, cirrus: 0, stratus: 380, overcast: 800, towering: 2800, puffs: 380, nimbus: 1800 };
+export const cloudDepths: Readonly<Record<string, number>> = { cumulus: 1100, stratocumulus: 450, altocumulus: 260, cirrus: 0, stratus: 380, overcast: 800, towering: 5200, puffs: 380, nimbus: 1800 };
 /** How heaped each kind is, where `heap` is left as it comes: 1 is domes on a level base, 0 a layer as wide at its top as at its base. */
 /** How much light a kind stops, against the common run of cloud, where that is not 1: cirrus is thin ice. */
 export const cloudDensities: Readonly<Record<string, number>> = { cirrus: 0.22 };

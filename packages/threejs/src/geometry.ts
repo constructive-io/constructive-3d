@@ -416,12 +416,12 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   vec2 over = vec2(at.x / perMetre.x, at.y / perMetre.y) + vec2(volume.w * 0.6, 0.0);
   // (A tower, in a layer deeper than two kilometres, has bigger heads and they nearly all reach the top.)
   float tower = clamp((volume.x - 2000.0) / 800.0, 0.0, 1.0);
-  over /= 1.0 + 1.4 * tower;
+  over /= 1.0 + 0.6 * tower;
   float heads = cloudNoise(over / 520.0 + 7.7) * 0.62 + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * over / 210.0 + 2.9) * 0.38;
   // And each head is itself turrets, a hundred metres and more across: domes, each the top of a ball, with a
   // crease where one meets the next. The top of a heap is a cauliflower, against the sky from wherever it is seen.
   // (One too small to be walked over or drawn is left out, and its place taken by what such come to on the whole.)
-  float turrets = volume.y > 0.0 ? mix(0.6, cloudDomes(mat2(0.8, -0.6, 0.6, 0.8) * over / 170.0 + 4.1), 1.0 - smoothstep(0.1, 0.3, cloudGrain / 170.0)) : 0.6;
+  float turrets = volume.y > 0.0 ? mix(0.6, cloudDomes(mat2(0.8, -0.6, 0.6, 0.8) * over / 170.0 + 4.1), 1.0 - smoothstep(0.1, 0.3, cloudGrain / (170.0 + 100.0 * tower))) : 0.6;
   // (Round: it rises faster from the edge than over the middle.)
   float inward = 1.0 - clamp((blurred.g * more - 0.05) / (0.9 - 0.4 * tower), 0.0, 1.0);
   float tall = mix(1.0, (0.16 + 0.84 * (1.0 - pow(inward, 1.5))) * (0.5 + 0.28 * tower + (0.62 - 0.2 * tower) * heads), volume.y);
@@ -443,7 +443,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     // A knob is taller than it is broad: it is air going up. (And it has to be: the skin is pushed sideways by far
     // more than up, and knobs as low as they are broad would be drawn out into shelves, one above another.)
     // (A tower's are bigger: each is a turret of it.)
-    float knob = min(volume.x * 0.34, 300.0 + max(0.0, volume.x - 2000.0) * 0.35);
+    float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);
     vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x * 0.65, at.y / perMetre.y) / knob + vec3(0.0, volume.w * 0.0004, 0.0);
     // A knob smaller than a few pixels is not drawn: it would be a bristle on the cloud's edge, and it would
     // crawl as the eye moved. Its place is taken by what knobs of its size come to on the whole.
@@ -457,7 +457,9 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
     float n = mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * 0.5 + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * 0.3
       + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
-    within += (n - 0.27) * fine * (0.35 + 0.75 * t) * 1.1 * smoothstep(0.02, 0.2, within);
+    // (Less on a tower, and less again toward its top. A tower's sides slope more gently than a small heap's, so
+    // the same push moves its skin further: far enough, and pieces of it float free.)
+    within += (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within);
   }
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
   // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads

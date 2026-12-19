@@ -2296,15 +2296,15 @@ It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of 
 
 ![towering](../gallery/catalog/patterns/clouds-towering.jpg)
 
-Towering cumulus: a few great heaps far apart, each several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.
+Towering cumulus: a few great heaps far apart, each as tall as it is broad or taller and several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.
 
-It floats at 1300, is 2800 deep (heaped 1), covers 0.3 of the sky and a tile of it is 26000 across. Colours: `lit` #ffffff, `base` #7f8794.
+It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of it is 15000 across. Colours: `lit` #ffffff, `base` #7f8794.
 
 <details><summary>Its definition</summary>
 
 ```json
 {
-  "size": 26000,
+  "size": 15000,
   "params": {
     "coverage": {
       "default": 0.3,
