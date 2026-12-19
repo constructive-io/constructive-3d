@@ -648,6 +648,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
   for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 0.74 + 0.44 * turrets, volume.y), 1.0);',
     'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3, t));']) expect(volume.fragmentShader).toContain(part);
+  // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
+  for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within);', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.
   for (const part of ['if (s > dt) { s -= dt; stepped = dt * 0.25; before = 0.0; continue; }', 'float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, dir.y)) * deep);']) expect(volume.fragmentShader).toContain(part);
   // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.

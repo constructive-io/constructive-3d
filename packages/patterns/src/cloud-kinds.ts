@@ -88,8 +88,8 @@ export const cloudKinds: PatternKinds = {
     alpha: 'mix(smoothstep(0.85 - @coverage * 0.7 - @softness, 0.85 - @coverage * 0.7, @d), 1, step(0.999, @coverage))',
   },
   towering: {
-    about: 'Towering cumulus: a few great heaps far apart, each several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.',
-    size: 26000,
+    about: 'Towering cumulus: a few great heaps far apart, each as tall as it is broad or taller and several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.',
+    size: 15000,
     params: { coverage: { default: 0.3, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#7f8794' },
     let: {
