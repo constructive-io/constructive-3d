@@ -578,6 +578,7 @@ export function panelMesh(props: Props, node: string): PartMesh {
 }
 
 export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0 };
+export const stairsTurns = ['none', 'left', 'right'] as const;
 
 /**
  * Steps down from a door to the ground, out from the wall. Each side has a low wall, or with `balusters` a rail on
@@ -585,6 +586,9 @@ export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1
  *
  * With `timber` it is a carpenter's flight and not a mason's: a board for each tread with nothing under it, carried
  * on a sloping string each side, with a pair of posts under the strings of a long flight. One can see through it.
+ * A timber flight can `turn`: it comes down half its height to a landing on four posts, and a second flight comes
+ * back beside the first, on its left or its right, to the ground near where the first began. It takes half the
+ * yard a straight flight does.
  */
 export function stairsMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -598,6 +602,31 @@ export function stairsMesh(props: Props, node: string): PartMesh {
   const kind = oneOf(props, 'kind', balusterKinds, 'turned', invalid);
   const mesh = new Mesh();
   const steps = Math.max(1, Math.round(h / 0.18)), riser = h / steps, timber = isOn(read('timber'));
+  const turn = oneOf(props, 'turn', stairsTurns, 'none', invalid);
+  if (turn !== 'none' && timber && steps >= 6) {
+    // Two flights and a landing between them. The upper has the odd step, so the lower ends short of the wall.
+    const upper = Math.ceil(steps / 2), mid = h - upper * riser, out = landing + upper * tread, high = 0.92, thick = 0.1;
+    const one = { ...props, turn: 'none' };
+    mesh.place(stairsMesh({ ...one, height: upper * riser }, node), [0, mid, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+    const x0 = turn === 'right' ? 0 : -w, x1 = x0 + 2 * w, far = out + w;
+    mesh.place(stairsMesh({ ...one, height: mid, landing: 0 }, node), [turn === 'right' ? 2 * w : 0, 0, out], [-1, 0, 0], [0, 1, 0], [0, 0, -1]);
+    // The landing: boards across, a frame under them, a post at each corner. The outer posts carry its rail.
+    const rows = Math.max(1, Math.round(w / 0.14));
+    for (let k = 0; k < rows; k++) mesh.box([x0, mid - 0.045, out + w * k / rows + 0.004], [x1, mid, out + w * (k + 1) / rows - 0.004], k % 2 ? shade(color, 0.94) : color);
+    mesh.box([x0, mid - 0.25, out], [x1, mid - 0.045, out + 0.06], wall);
+    mesh.box([x0, mid - 0.25, far - 0.06], [x1, mid - 0.045, far], wall);
+    for (const x of [x0, x1 - 0.06]) mesh.box([x, mid - 0.25, out + 0.06], [x + 0.06, mid - 0.045, far - 0.06], wall);
+    for (const x of [x0, x1 - thick]) {
+      mesh.box([x, 0, out], [x + thick, mid - 0.25, out + thick], post);
+      mesh.box([x, 0, far - thick], [x + thick, open ? mid + high : mid - 0.045, far], post);
+    }
+    if (open) {
+      const spacing = read('spacing', 0.03), half = thick / 2;
+      balusterRun(mesh, [x0 + thick, mid, far - half], [x1 - thick, mid, far - half], high, spacing, kind, 0.05, 0.06, baluster, cap);
+      for (const x of [x0 + half, x1 - half]) balusterRun(mesh, [x, mid, out + 0.02], [x, mid, far - thick], high, spacing, kind, 0.05, 0.06, baluster, cap);
+    }
+    return mesh.mesh;
+  }
   let z = 0;
   for (let k = 0; k < steps; k++) {
     const top = h - k * riser, run = k ? tread : landing + tread;
@@ -657,7 +686,7 @@ export function stairsMesh(props: Props, node: string): PartMesh {
 const hexOf = (color: Rgb): string => '#' + color.map(c => Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
 
 export const deckDefaults = {
-  width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28,
+  width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28, turn: 0,
 };
 export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 
@@ -665,7 +694,8 @@ export const deckStairs = ['none', 'front', 'left', 'right'] as const;
  * A deck against a wall: a floor of boards `height` above the ground and `out` from the wall, on a frame carried by
  * posts no more than `bay` apart, with a railing round its three open sides (`rail` its height, 0 for none).
  * `stairs` runs a timber flight `steps` wide down to the ground from the front or from one side, and the railing leaves a
- * gap for it. `skirt` closes in the space under the floor with upright boards. A low deck has no posts to see.
+ * gap for it; with `turn` the flight comes down to a landing and back beside itself, toward the wall when it leaves
+ * a side. `skirt` closes in the space under the floor with upright boards. A low deck has no posts to see.
  */
 export function deckMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -698,7 +728,10 @@ export function deckMesh(props: Props, node: string): PartMesh {
   for (let k = 0; k <= across; k++) stands.push([half + (w - post) * k / across, out - half]);
   for (let k = 0; k < back; k++) for (const x of [half, w - half]) stands.push([x, half + (out - post) * k / back]);
   // The gap for the stairs is between two posts of its own.
-  const gap: [number, number] = stairs === 'front' ? [(w - wide) / 2, (w + wide) / 2] : [out - post - wide, out - post];
+  // From the front, a flight that turns comes back on its right: the two of them are in the middle together, or
+  // the first is as far left as it can be, so that neither is past the deck's end.
+  const turned = isOn(read('turn')), first = turned ? Math.max(post + 0.05, (w - 2 * wide) / 2) : (w - wide) / 2;
+  const gap: [number, number] = stairs === 'front' ? [first, first + wide] : [out - post - wide, out - post];
   if (flight && stairs === 'front') for (const x of gap) stands.push([x + (x < w / 2 ? -half : half), out - half]);
   if (flight && stairs !== 'front') stands.push([stairs === 'left' ? half : w - half, gap[0] - half]);
   const foot = h > 0.5 ? 0 : under - beam;
@@ -735,6 +768,7 @@ export function deckMesh(props: Props, node: string): PartMesh {
     // The flight is the stairs part, turned to run down from the edge it leaves.
     const steps = stairsMesh({
       width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03), timber: 1,
+      ...(turned && { turn: stairs === 'left' ? 'left' : 'right' }),
       color: hexOf(color), wallColor: hexOf(frame), trimColor: hexOf(railColor), balusterColor: hexOf(baluster), postColor: hexOf(postColor),
     }, node);
     if (stairs === 'front') mesh.place(steps, [gap[0], 0, out], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
