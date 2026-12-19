@@ -3024,9 +3024,9 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 A kind is one definition, and the whole of the kind is in it: the
 pattern, and beside it a `layer`, the layer of cloud the pattern makes.
 A `layer` is an object with any of `height`, `depth`, `heap`, `density`,
-`horizon`, `resolution`, `fall`, `shear` and `veer`, each as the setting
-of that name below and within the same limits; one it leaves out is
-1500, 0, 0.5, 1, 0, 256, 0, 0.004 and 0.
+`horizon`, `resolution`, `fall`, `shear`, `veer` and `fuzz`, each as the
+setting of that name below and within the same limits; one it leaves out
+is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0 and 0.
 A setting the node leaves as it comes is the kind's own. So a scene that
 names a kind, a seed and what it changes has said a whole sky:
 
@@ -3058,9 +3058,10 @@ over.)
 | `scale` (1) | Multiplies the size of a tile of the pattern, from 0.05 to 20. |
 | `reach` (14) | The layer is a level square about the origin reaching this many heights each way, from 1 to 60. |
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
-| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, towering 5200, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
+| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 300, stratus 380, overcast 800, towering 5200, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
 | `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
-| `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, and 0.7 for `cirrus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
+| `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, 0.7 for `cirrus` and 1.6 for `altocumulus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
+| `fuzz` (−1: the kind's own) | From 0 to 1, for a layer with depth: how far a cloud thins away from its middle. At 0 it has a firm skin, as rising air pushing into clear air has; toward 1 it has no firm edge anywhere, as a thin patch of cloud mixing into the air round it has. The kinds' own are 0, and 0.8 for `altocumulus`. Above 0 the mesh carries `fuzz`, and a renderer that draws the layer as a volume widens the cloud's edge by it and pushes its skin out into knobs the less. |
 | `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
 | `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
 | `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |

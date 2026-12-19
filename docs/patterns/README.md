@@ -1939,6 +1939,7 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `depth` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as `cirrus` is. |
 | `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
 | `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for `cirrus`, which is thin ice: sky shows through its strands. |
+| `fuzz` | the kind's own | From 0 to 1: how far a cloud thins away from its middle. At 0 it has a firm skin, as a heap has; toward 1 no firm edge anywhere, as the cloudlets of `altocumulus` (0.8) have. |
 | `fall`, `shear`, `veer` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail `shear × fall² / 2` long, lying upwind and hooked. `cirrus` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
@@ -2115,9 +2116,9 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
 
 ![altocumulus](../gallery/catalog/patterns/clouds-altocumulus.jpg)
 
-A high field of small white puffs in rows: a mackerel sky.
+A high field of small rounded cloudlets in banks: packed and all but touching in the middle of a bank, smaller and further apart toward its edge, ranked in rows in one stretch and scattered in the next, with clear sky between the banks. A mackerel sky.
 
-It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
+It floats at 4500, is 300 deep (heaped 0.75), covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
 
 <details><summary>Its definition</summary>
 
@@ -2126,8 +2127,10 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
   "size": 9000,
   "layer": {
     "height": 4500,
-    "depth": 260,
-    "heap": 0.75
+    "depth": 300,
+    "heap": 0.75,
+    "density": 1.6,
+    "fuzz": 0.8
   },
   "params": {
     "coverage": {
@@ -2146,11 +2149,19 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
     "base": "#c3c9d3"
   },
   "let": {
-    "puff": "1 - worley(@u * 22, @v * 22, 4, 22)",
-    "field": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 1, 3)",
-    "wave": "0.5 + 0.5 * sin((@u * 9 + @v * 3 + fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)",
-    "d": "@puff * (0.55 + 0.45 * @wave) * smoothstep(0.75 - @coverage, 1.05 - @coverage, @field)",
-    "thick": "smoothstep(0.55, 0.9, @d)"
+    "bank": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.45, 1, 2)",
+    "deep": "smoothstep(0.72 - @coverage * 0.6, 0.9 - @coverage * 0.6, @bank)",
+    "du": "@u + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 21, 3)",
+    "dv": "@v + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 22, 3)",
+    "near": "worley(@du * 18, @dv * 18, 4, 18)",
+    "between": "worley2(@du * 18, @dv * 18, 4, 18)",
+    "middle": "exp(-5 * @near * @near)",
+    "wall": "exp(-26 * @between * @between)",
+    "open": "smoothstep(0.66, 0.8, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 9, 2))",
+    "wave": "0.5 + 0.5 * sin((@u * 9 + @v * 3 + 1.5 * fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)",
+    "ranked": "smoothstep(0.4, 0.7, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 14, 2))",
+    "d": "lerp(@middle, @wall, @open) - 0.3 * @ranked * (1 - @wave) + lerp(-0.62, 0.34, @deep) + 0.05 * fbm(@u * 60, @v * 60, 2, 0.5, 5, 60)",
+    "thick": "smoothstep(0.5, 0.95, @d)"
   },
   "color": {
     "mix": [
@@ -2159,7 +2170,7 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
     ],
     "by": "@thick * 0.25"
   },
-  "alpha": "smoothstep(0.42 - @softness, 0.42 + @softness, @d) * 0.92"
+  "alpha": "smoothstep(0.5 - @softness, 0.5 + @softness, @d) * 0.94"
 }
 ```
 
