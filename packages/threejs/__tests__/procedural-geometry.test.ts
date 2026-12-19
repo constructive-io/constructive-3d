@@ -474,11 +474,18 @@ test('a mesh marked as shade darkens what is behind it and is not a thing', () =
   expect(shade.vertexShader).toMatch(/c3dShade = color;[^}]*#ifdef USE_INSTANCING\s+at = instanceMatrix \* at;/);
   expect([drawn().castShadow, drawn().receiveShadow]).toEqual([false, false]);
   expect(Array.from(drawn().geometry.getAttribute('color').array).slice(0, 3).map(c => +c.toFixed(6))).toEqual([0.4, 0.4, 0.4]);
+  // The same again (the next frame of a film) is the same mesh, and still shade.
+  const kept = drawn();
+  apply({ ...mesh, shade: true });
+  expect(drawn()).toBe(kept);
+  expect(drawn().material).toBe(contactShade());
   // Drawn at many places it is the same, and casts nothing there either.
   apply({ kind: 'instances', geometry: { ...mesh, shade: true }, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 4, 1] });
   const many = adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>;
   expect(many.material).toBe(contactShade());
   expect(many.castShadow).toBe(false);
+  apply({ kind: 'instances', geometry: { ...mesh, shade: true }, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 4, 1] });
+  expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material).toBe(contactShade());
   // Without colours there is nothing to darken by, and it is a mesh like another.
   apply({ ...mesh, colors: undefined, shade: true });
   expect(drawn().material).not.toBe(contactShade());

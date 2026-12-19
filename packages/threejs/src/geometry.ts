@@ -937,6 +937,16 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     for (const object of next) group.add(object);
   }
 
+  /**
+   * What a mesh is drawn with: the object's material; or, with colours of its own, the material that takes them
+   * and its images; or, marked `shade`, the one material shade has (`contactShade`).
+   */
+  function surfaceOf(part: unknown): Material | Material[] {
+    const { primitive, colors, shade } = (part ?? {}) as Record<string, unknown>;
+    if (primitive !== 'mesh' || !Array.isArray(colors)) return material;
+    return shade === true ? contactShade() : withImage(materials.color(), part);
+  }
+
   function update(previous: Object3D | undefined, value: unknown, closeStack = false): Object3D | undefined {
     if (!value || typeof value !== 'object' || Array.isArray(value) || ancestors.has(value)) return;
     const { kind, primitive, args, geometry, geometries, translate, rotate, scale, base, cutters, matrices, levels } = value as Record<string, unknown>;
@@ -1006,8 +1016,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       }
       if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.sink ?? [], sink ?? [])) {
         // The same part at the same places: only its material is brought up to date, as a mesh's is.
-        const part = geometry as { primitive?: unknown; colors?: unknown; image?: unknown } | null;
-        previous.material = drawn(part?.primitive === 'mesh' && Array.isArray(part.colors) ? withImage(materials.color(), part) : material);
+        previous.material = drawn(surfaceOf(geometry));
         return cast(previous);
       }
       ancestors.add(value);
@@ -1128,7 +1137,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         if (inSky) return previous;
         previous.material = primitive === 'extrude'
           ? [material, roofMaterial(typeof roof === 'string' ? roof : undefined)]
-          : (Array.isArray(colors) ? withImage(materials.color(), value) : material);
+          : surfaceOf(value);
         return cast(previous as Mesh);
       }
       if (primitive === 'extrude' && Array.isArray(footprint) && typeof height === 'number') {
@@ -1151,7 +1160,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
           Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined,
           Array.isArray((value as Record<string, unknown>).imageShares) ? (value as Record<string, unknown>).imageShares as number[] : undefined),
-        shade ? contactShade() : vertexColors ? withImage(materials.color(), value) : material));
+        surfaceOf(value)));
         // Shade is not a thing: it casts no shadow and takes none.
         if (shade) mesh.castShadow = mesh.receiveShadow = false;
         // Water that mirrors the scene draws the scene's mirror image for itself, each frame, before it is drawn.
