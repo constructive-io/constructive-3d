@@ -130,6 +130,10 @@ A mesh marked `shade: true` is the shade under a thing and not a thing
 its colours, it writes no depth, and it casts no shadow. Stones and
 twigs lie on theirs.
 
+A mesh marked `facesAlike: true` is lit by its normals as given from
+whichever side it is seen (`facesAlike(material)`): a blade of grass is
+one sheet, and no darker from behind.
+
 An `instances` value with `sink: [from, to]` is drawn shorter from the
 first distance from the camera to the second, down to nothing
 (`sinkAway(material, from, to)`): grass drawn only so far off sinks into

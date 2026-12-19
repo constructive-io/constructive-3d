@@ -492,6 +492,36 @@ test('a mesh marked as shade darkens what is behind it and is not a thing', () =
   adapter.dispose();
 });
 
+test('a sheet can be lit alike from both sides', () => {
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
+    ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: proceduralGeometry as ContextValue } : object),
+  });
+  const mesh = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
+  const drawn = () => adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  apply(mesh);
+  const turned = drawn().material;
+  // Marked `facesAlike`, its normal is turned back for the face seen from behind, so that face is lit as the
+  // other is. It is a material of its own, kept; the plain one is left as it was.
+  apply({ ...mesh, facesAlike: true });
+  const same = drawn().material;
+  expect(same).not.toBe(turned);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <normal_fragment_begin>\n#include <normal_fragment_maps>' };
+  (same as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(shader, undefined);
+  expect(shader.fragmentShader).toMatch(/#include <normal_fragment_begin>\s+#if defined\(DOUBLE_SIDED\) && !defined\(FLAT_SHADED\)[^#]*normal \*= faceDirection;\s+nonPerturbedNormal = normal;\s+#endif/);
+  const plain = { uniforms: {}, vertexShader: '', fragmentShader: '#include <normal_fragment_begin>' };
+  (turned as unknown as { onBeforeCompile?(shader: unknown, renderer: unknown): void }).onBeforeCompile?.(plain, undefined);
+  expect(plain.fragmentShader).not.toContain('nonPerturbedNormal = normal;');
+  apply({ ...mesh, facesAlike: true });
+  expect(drawn().material).toBe(same);
+  // At many places it is the same.
+  const { InstancedMesh } = jest.requireActual('three') as typeof import('three');
+  apply({ kind: 'instances', geometry: { ...mesh, facesAlike: true }, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 4, 1] });
+  expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material).toBe(same);
+  adapter.dispose();
+});
+
 test('a mesh can take less of its image in one place than another', () => {
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
