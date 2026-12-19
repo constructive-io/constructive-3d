@@ -5,7 +5,7 @@ import { type BuildingKind, buildingKinds } from './kinds.js';
 import { type Invalid } from './mesh.js';
 
 /** The numbers of a row, as they come. */
-export const rowDefaults = { count: 6, lot: 8, depth: 14, gap: 0.3, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
+export const rowDefaults = { count: 6, lot: 8, depth: 14, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
 export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'] } as const;
 /** The kinds a row is made of when none are named: San Francisco's painted houses. */
 export const rowKinds = ['italianate', 'victorian', 'queenanne', 'edwardian'] as const;
@@ -13,7 +13,7 @@ export const rowNotes: Readonly<Record<string, string>> = {
   count: 'Without `points`: how many lots there are, side by side along x.',
   lot: 'The width of each lot, where a point does not give its own.',
   depth: 'How deep each building is, front wall to back. A shallow lot leaves less.',
-  gap: 'The slot left between two neighbours.',
+  gap: 'The slot left between two neighbours. None, as a rule: the houses of a row stand wall to wall.',
   setback: 'How far the front wall stands back from the front of the lot, for the steps. -1: as far as the longest steps of the row reach, so that no step is on the sidewalk.',
   variety: 'How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.',
   run: 'The most lots in a row that one builder built: houses to one plan, some as mirrored pairs. 1: every house to a plan of its own.',

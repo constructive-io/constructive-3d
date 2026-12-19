@@ -211,7 +211,7 @@ export function doorMesh(props: Props, node: string): PartMesh {
 export const roofKinds = ['flat', 'hip', 'gable', 'shed', 'mansard'] as const;
 export const roofDefaults = {
   width: 8, depth: 10, pitch: 30, overhang: 0.3, parapet: 0.5, rise: 2.4, dormers: 0, dormerWidth: 1.3, dormerHeight: 1.4,
-  fall: 0, drain: -1, age: 0, courses: 0, gutter: 0, bars: 0,
+  fall: 0, drain: -1, age: 0, courses: 0, gutter: 0, bars: 0, cross: 0, crossSide: 0, crossAt: 0.5,
 };
 /** What a flat roof is covered with. */
 export const roofFinishes = ['plain', 'gravel', 'mineral', 'membrane'] as const;
@@ -515,6 +515,26 @@ export function roofMesh(props: Props, node: string): PartMesh {
         }
         face([[x0, mid - 0.025, mid * tan + 0.015], [x1, mid - 0.025, mid * tan + 0.015], [x1, mid + 0.025, mid * tan + 0.015], [x0, mid + 0.025, mid * tan + 0.015]], bar, [0, 0, 1]);
       }
+      if (over > 0.05) {
+        // Under each eave, the boards that close it in: seen from the yard, looking up.
+        const soffit = rakeColor ?? shade(wall, 0.92);
+        face([[x0, y0, drop - 0.006], [x1, y0, drop - 0.006], [x1, 0, -0.006], [x0, 0, -0.006]], soffit, [0, -0.3, -1]);
+        face([[x0, y1, drop - 0.006], [x1, y1, drop - 0.006], [x1, short, -0.006], [x0, short, -0.006]], soffit, [0, 0.3, -1]);
+      }
+      const cw = Math.min(read('cross', 0, 30) / 2, mid * 0.92, long / 2 - 0.3);
+      if (cw >= 0.8) {
+        // A second, smaller roof of two slopes runs out of one slope of this one, its ridge square to the main
+        // ridge, over a wall of its own at the eave. Where the two roofs meet there is a valley each side, lined
+        // with metal: the water of both runs down it.
+        const far = isOn(read('crossSide')), yy = (y: number) => (far ? short - y : y), way = far ? 1 : -1;
+        const xc = Math.min(long - cw - 0.2, Math.max(cw + 0.2, long * read('crossAt', 0, 1))), rh = cw * tan, eave = Math.min(over, 0.25);
+        for (const side of [-1, 1]) {
+          face([[xc + side * cw, yy(-eave), 0.004], [xc, yy(-eave), rh], [xc, yy(cw), rh], [xc + side * cw, yy(0), 0.004]], color, [side * tan, 0, 1]);
+          face([[xc + side * cw, yy(0), 0.014], [xc, yy(cw), rh + 0.014], [xc + side * 0.14, yy(cw), rh + 0.014], [xc + side * (cw + 0.14), yy(0), 0.014]], capColor, [0, way, 1]);
+        }
+        face([[xc - cw, yy(0), 0], [xc + cw, yy(0), 0], [xc, yy(0), rh]], gableColor, [0, way, 0]);
+        if (rakeColor) for (const side of [-1, 1]) face([[xc + side * cw, yy(-eave), 0.004], [xc, yy(-eave), rh], [xc, yy(-eave), rh - 0.16], [xc + side * cw, yy(-eave), -0.156]], rakeColor, [0, way, 0]);
+      }
       if (isOn(read('gutter'))) {
         // Along each eave a board under the edge of the roof, and a gutter on it.
         for (const [y, way] of [[y0, -1], [y1, 1]] as const) {
@@ -671,7 +691,7 @@ export function panelMesh(props: Props, node: string): PartMesh {
   return mesh.mesh;
 }
 
-export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0 };
+export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0, pad: 0 };
 export const stairsTurns = ['none', 'left', 'right'] as const;
 
 /**
@@ -701,7 +721,7 @@ export function stairsMesh(props: Props, node: string): PartMesh {
     // Two flights and a landing between them. The upper has the odd step, so the lower ends short of the wall.
     const upper = Math.ceil(steps / 2), mid = h - upper * riser, out = landing + upper * tread, high = 0.92, thick = 0.1;
     const one = { ...props, turn: 'none' };
-    mesh.place(stairsMesh({ ...one, height: upper * riser }, node), [0, mid, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+    mesh.place(stairsMesh({ ...one, height: upper * riser, pad: 0 }, node), [0, mid, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
     const x0 = turn === 'right' ? 0 : -w, x1 = x0 + 2 * w, far = out + w;
     mesh.place(stairsMesh({ ...one, height: mid, landing: 0 }, node), [turn === 'right' ? 2 * w : 0, 0, out], [-1, 0, 0], [0, 1, 0], [0, 0, -1]);
     // The landing: boards across, a frame under them, a post at each corner. The outer posts carry its rail.
@@ -727,6 +747,9 @@ export function stairsMesh(props: Props, node: string): PartMesh {
     mesh.box([side, timber ? top - 0.045 : 0, z], [w - side, top, z + run + (timber ? 0.025 : 0)], k % 2 && timber ? shade(color, 0.94) : color);
     z += run;
   }
+  // What the foot of the flight stands on: a slab of paving as wide as the flight and a step deep.
+  const pad = read('pad', 0, 5);
+  if (pad > 0) mesh.box([-0.12, 0, z - 0.1], [w + 0.12, 0.035, z + pad], colorOf(props, 'padColor', '#a7a49c', invalid));
   if (timber) {
     // A string each side: a deep board on edge, its top the line the balusters stand on (or the treads' noses).
     const rail = open ? 0.2 : 0.06, foot = Math.max(rail, riser + rail), deep = 0.3, high = 0.72, thick = Math.max(side, 0.05);
@@ -893,7 +916,7 @@ export function deckMesh(props: Props, node: string): PartMesh {
   if (flight) {
     // The flight is the stairs part, turned to run down from the edge it leaves.
     const steps = stairsMesh({
-      width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03), timber: 1,
+      width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03), timber: 1, pad: 0.9,
       ...(turned && { turn: stairs === 'left' ? 'left' : 'right' }),
       color: hexOf(color), wallColor: hexOf(frame), trimColor: hexOf(railColor), balusterColor: hexOf(baluster), postColor: hexOf(postColor),
     }, node);

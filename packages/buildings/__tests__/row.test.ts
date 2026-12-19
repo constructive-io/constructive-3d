@@ -85,7 +85,7 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
   expect(row({ detail: 'mass', count: 3 }).glass.geometries.map(one => (one.geometry as unknown as { grid: number[] }).grid[0])).toEqual([3.4, 3.4, 3.4]);
   // Each building is a `building` of one of the kinds, as wide as its lot less the gap.
   const node = buildingNodeTypes().find(one => one.type === 'c3d::building')!;
-  const alone = node.evaluate!({ path: '/geo/row', props: { kind: 'edwardian', seed: 1 * 131 + 1, width: 7.7, depth: 14, detail: 'panels', surfaces: 'mesh', instances: 'off', fronts: 'facing' }, inputs: {} } as never) as unknown as { geometry: Mesh };
+  const alone = node.evaluate!({ path: '/geo/row', props: { kind: 'edwardian', seed: 1 * 131 + 1, width: 8, depth: 14, detail: 'panels', surfaces: 'mesh', instances: 'off', fronts: 'facing' }, inputs: {} } as never) as unknown as { geometry: Mesh };
   expect(panels.geometry.geometries.some(one => one.geometry!.positions.length === alone.geometry.positions.length && one.geometry!.positions.every((v, i) => v === alone.geometry.positions[i]))).toBe(true);
   // What is set for the row is set for every building of it.
   const low = row({ detail: 'mass', kinds: ['edwardian'], floors: 2, count: 4 }), high = row({ detail: 'mass', kinds: ['edwardian'], floors: 3, count: 4 });

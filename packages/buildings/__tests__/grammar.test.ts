@@ -1649,6 +1649,25 @@ test('a fire escape is iron platforms and ladders; a dish, a heater box and a hi
   expect([hip.has('LowHip'), hip.has('LowEnd'), gable.has('LowGable'), gable.has('LowEnd')]).toEqual([true, false, true, true]);
 });
 
+test('a cross gable, soffits, eave returns, paving and a bay\'s cap are there', () => {
+  const part = (type: string, ...props: string[]) => value(evaluate(['add /geo/p ' + type, ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  const roof = (...more: string[]) => part('roof', 'set kind gable', 'set ridge y', 'set width 8', 'set depth 12', 'set pitch 40', 'set overhang 0.2', ...more);
+  // A cross gable adds to the roof and stays under its ridge and within its eaves.
+  const plain = roof(), cross = roof('set cross 5');
+  expect(cross.indices.length).toBeGreaterThan(plain.indices.length);
+  for (const axis of [0, 1, 2]) expect(extent(cross, axis).map(v => +v.toFixed(3))).toEqual(extent(plain, axis).map(v => +v.toFixed(3)));
+  // Without an overhang there is nothing under the eave to close.
+  expect(roof().indices.length).toBeGreaterThan(part('roof', 'set kind gable', 'set ridge y', 'set width 8', 'set depth 12', 'set pitch 40', 'set overhang 0').indices.length);
+  // A return adds a level piece at each foot of a gable; a pad lies on the ground at the foot of a flight.
+  expect(part('pediment', 'set width 6', 'set returns 0.4').indices.length).toBeGreaterThan(part('pediment', 'set width 6').indices.length);
+  const flight = part('stairs', 'set height 1.2'), padded = part('stairs', 'set height 1.2', 'set pad 0.9');
+  expect([extent(padded, 1)[0], extent(padded, 2)[1] - extent(flight, 2)[1] > 0.6]).toEqual([0, true]);
+  const names = (kind: string, params: Record<string, number>) => new Set((value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 3',
+    'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[]).map(point => point.symbol));
+  expect([names('queenanne', { cross: 1 }).has('CrossRoof'), names('queenanne', { cross: 0 }).has('CrossRoof')]).toEqual([true, false]);
+  for (const kind of ['italianate', 'victorian', 'queenanne', 'edwardian']) expect([kind, names(kind, { rear: 1.5 }).has('Paving')]).toEqual([kind, true]);
+});
+
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {
   const lots: Record<string, Pt[][]> = {
     L: [[[0, 0], [30, 0], [30, 9], [10, 9], [10, 26], [0, 26]]],
