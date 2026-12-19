@@ -611,7 +611,7 @@ function pointsOf(value: unknown, invalid: Invalid): unknown[] {
 }
 
 /** Adds a mesh to another, moved to a point's frame. Normals are dropped: the copies are shaded by face. */
-function addPlaced(into: PlantMesh, mesh: PlantMesh, point: unknown, orient: Orient, invalid: Invalid): void {
+function addPlaced(into: PlantMesh, mesh: PlantMesh, point: unknown, orient: Orient, invalid: Invalid, tint?: Vec3): void {
   const { translate, scale, rotate } = placement(point, orient, invalid);
   // A placement's angles are the renderer's: X, then Y, then Z, each about the turned axes.
   const [sx, sy, sz] = (rotate ?? [0, 0, 0]).map(a => math.sin(a * math.PI / 180));
@@ -629,7 +629,8 @@ function addPlaced(into: PlantMesh, mesh: PlantMesh, point: unknown, orient: Ori
   for (const index of mesh.indices) into.indices.push(first + index);
   if (mesh.colors) {
     const colors = into.colors ??= [];
-    for (const c of mesh.colors) colors.push(c);
+    if (tint) for (let i = 0; i < mesh.colors.length; i++) colors.push(mesh.colors[i] * tint[i % 3]);
+    else for (const c of mesh.colors) colors.push(c);
   }
   if (mesh.image) into.image = mesh.image;
   // Texture coordinates are kept only while every mesh added has them.
@@ -1072,9 +1073,31 @@ export function evaluatePlant(
     if (!isRecord(raw)) return invalid(`leaves.${symbol} must be an object`);
     // What a plant is at `realism fine` is written with the leaf, as the values that change: more of them, smaller.
     const whole = props.realism === 'fine' && isRecord(raw.fine) ? { ...raw, ...raw.fine } : raw;
-    const { vary = {}, type = 'c3d::leaf', bind, fine: _fine, tuft: tufted = 1, ...rest } = whole;
+    const { vary = {}, type = 'c3d::leaf', bind, fine: _fine, tuft: tufted = 1, shoot: shot = 0, inner: within = 0, ...rest } = whole;
     const tuft = numberOf(tufted, names, `leaves.${symbol}.tuft`, invalid);
     if (!Number.isInteger(tuft) || tuft < 1 || tuft > 12) return invalid(`leaves.${symbol}.tuft must be a whole number from 1 to 12`);
+    const shoot = numberOf(shot, names, `leaves.${symbol}.shoot`, invalid), inner = numberOf(within, names, `leaves.${symbol}.inner`, invalid);
+    if (!(shoot >= 0 && shoot <= 1)) return invalid(`leaves.${symbol}.shoot must be a number from 0 to 1`);
+    if (!(inner >= 0 && inner <= 1)) return invalid(`leaves.${symbol}.inner must be a number from 0 to 1`);
+    // Where these leaves are, all together: what is deep among them and what is at their edge.
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+    if (inner) for (const point of points) {
+      if (point.symbol !== symbol) continue;
+      for (let c = 0; c < 3; c++) { low[c] = math.min(low[c], point.position[c]); high[c] = math.max(high[c], point.position[c]); }
+    }
+    // A leaf deep in a crown has the light of other leaves, and not much of it: darker, and bluer for want of the
+    // yellow the sun brings. At the edge, and at the top most of all, it is as light as it was made or lighter.
+    const placeTint = (at: Vec3): Vec3 | undefined => {
+      if (!inner || !(high[0] >= low[0])) return undefined;
+      let far = 0;
+      for (let c = 0; c < 3; c++) {
+        const half = math.max(1e-6, (high[c] - low[c]) / 2), off = (at[c] - (low[c] + high[c]) / 2) / half;
+        // The underside of a crown is not its edge: it is under all the rest.
+        far += (c === 1 && off < 0 ? 0.35 : 1) * off * off;
+      }
+      const edge = math.min(1, math.max(0, (math.sqrt(far) - 0.35) / 0.6)), eased = edge * edge * (3 - 2 * edge);
+      return [1 + (0.62 + 0.46 * eased - 1) * inner, 1 + (0.72 + 0.33 * eased - 1) * inner, 1 + (0.8 + 0.1 * eased - 1) * inner];
+    };
     // Leaves and fruit hang toward the ground whichever way their stem has rolled, unless told not to.
     const droop = raw.droop ?? (type === 'c3d::leaf' || type === 'c3d::fruit');
     delete rest.droop;
@@ -1140,13 +1163,26 @@ export function evaluatePlant(
       const { tangent } = point;
       const placed = droop && math.abs(tangent[1]) < 0.98 ? { ...point, up: [0, 1, 0] } : point;
       const leaf = leafMesh(own, `${path}/leaves/${symbol}/${index}`);
-      addPlaced(gathered.into(leaf), leaf, placed, 'full', message => invalid(`leaf ${index}: ${message}`));
+      const tint = placeTint(point.position);
+      // A shoot: the leaves of a tuft do not burst from one point. They stand back along the twig, one behind
+      // another, lean on along it more than out from it, and lie nearer level than not, as leaves held to the light do.
+      const twig = shoot ? (point as { along?: Vec3 }).along ?? tangent : tangent, room = shoot ? (point as { back?: number }).back ?? 0 : 0;
+      const level = (way: Vec3): Vec3 => shoot ? normalize([way[0], way[1] * (1 - 0.6 * shoot) - 0.1 * shoot, way[2]]) : way;
+      const toward = (share: number): Vec3 => normalize([tangent[0] + (twig[0] - tangent[0]) * share, tangent[1] + (twig[1] - tangent[1]) * share, tangent[2] + (twig[2] - tangent[2]) * share]);
+      const first = shoot ? level(toward(0.45 * shoot)) : tangent;
+      const upright = (way: Vec3) => droop && math.abs(way[1]) < 0.98 ? [0, 1, 0] : placed.up;
+      addPlaced(gathered.into(leaf), leaf, shoot ? { ...placed, tangent: first, up: upright(first) } : placed, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
       // A tuft: more of the same leaf at the mark, each leaning off the first a different way round it.
       for (let k = 1; k < tuft; k++) {
-        const roll = (k * 137.5 + random() * 60) * (math.PI / 180), lean = (38 + random() * 34) * (math.PI / 180);
-        const up = placed.up as Vec3, side = normalize(cross(math.abs(dot(up, tangent)) > 0.98 ? [1, 0, 0] : up, tangent)), over = cross(tangent, side);
-        const way = (c: number) => tangent[c] * math.cos(lean) + (side[c] * math.cos(roll) + over[c] * math.sin(roll)) * math.sin(lean);
-        addPlaced(gathered.into(leaf), leaf, { ...placed, tangent: [way(0), way(1), way(2)] }, 'full', message => invalid(`leaf ${index}: ${message}`));
+        const roll = (k * 137.5 + random() * 60) * (math.PI / 180), chance = random();
+        const lean = ((38 + chance * 34) * (1 - shoot) + (20 + chance * 30) * shoot) * (math.PI / 180);
+        const axis = shoot ? toward(shoot) : tangent;
+        const up = placed.up as Vec3, side = normalize(cross(math.abs(dot(up, axis)) > 0.98 ? [1, 0, 0] : up, axis)), over = cross(axis, side);
+        const way = (c: number) => axis[c] * math.cos(lean) + (side[c] * math.cos(roll) + over[c] * math.sin(roll)) * math.sin(lean);
+        const heading = level([way(0), way(1), way(2)]);
+        const behind = room * shoot * (k - 0.6 * (shoot ? random() : 0)) / tuft;
+        const position = behind ? [0, 1, 2].map(c => point.position[c] - twig[c] * behind) : placed.position;
+        addPlaced(gathered.into(leaf), leaf, { ...placed, position, tangent: heading, ...(shoot && { up: upright(heading) }) }, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
       }
     }
   }

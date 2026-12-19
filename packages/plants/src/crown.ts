@@ -51,7 +51,11 @@ export interface CrownOptions {
 
 type Vec3 = [number, number, number];
 export type CrownLine = { primitive: 'curve'; vertices: Vec3[] };
-export type CrownMark = { position: Vec3; tangent: Vec3; up: Vec3; symbol: string; value: number; radius: number };
+export type CrownMark = {
+  position: Vec3; tangent: Vec3; up: Vec3; symbol: string; value: number; radius: number;
+  /** The way the twig runs at the mark, and how far back along it the twig is straight: where a shoot's leaves can stand. */
+  along: Vec3; back: number;
+};
 
 /** The crown's radius at height `t` (0 at its base, 1 at its top), as a share of half the spread. */
 function outline(shape: CrownShape, t: number): number {
@@ -292,7 +296,7 @@ export function growCrown(options: CrownOptions, leaf: string): { lines: CrownLi
           marks.push({
             position: b, tangent: [tangent[0] / tangentSize, tangent[1] / tangentSize, tangent[2] / tangentSize],
             up: [-out[0] * (1 - lean) + along[0] * lean, -out[1] * (1 - lean) + along[1] * lean, -out[2] * (1 - lean) + along[2] * lean],
-            symbol: leaf, value: 1, radius: 1,
+            symbol: leaf, value: 1, radius: 1, along, back: length,
           });
         }
       }

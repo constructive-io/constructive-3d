@@ -2215,8 +2215,11 @@ is leaf, a third of the pixels are drawn.
   shade of `color`).
 
 `spray` (0, or 2 to 24) draws a spray in place of the one leaf: a twig
-with that many leaves, set down its two sides in turn and one at its tip,
-as one image on a strip of two rows. The strip is `sprayLength` leaf
+with up to that many leaves, down its two sides and one at its tip, as
+one image on a strip of two rows. It is not ruled: the twig bows a
+little, the leaves take sides in turn four times in five, stand closer
+and larger toward the tip and point more along the twig there, and of
+more than five about one in eight is missing. The strip is `sprayLength` leaf
 lengths long (default 2.2) and as wide as the leaves reach; `twigColor`
 is the twig's colour. A spray is an image whatever `detail` says. A tree
 in leaf is tens of thousands of leaves, too many to build one by one: a
@@ -2314,15 +2317,32 @@ own share of chance, drawn from the plant's seed: `{"length": 0.25}`
 varies length by up to a quarter either way, and `twist` takes degrees.
 `droop` (true by default) bends leaves toward the ground whichever way
 their stem has rolled. `tuft` (1 to 12, default 1) puts that many of the
-leaf at each mark, each leaning off the first a different way round it.
+leaf at each mark, each leaning off the first a different way round it,
+38 to 72 degrees. `shoot` (0 to 1, default 0) makes of a tuft a shoot:
+at 1 its leaves do not burst from the mark but stand back along the twig
+one behind another (a mark of a grown crown carries `along`, the way its
+twig runs, and `back`, how far back the twig is straight; a turtle's mark
+is taken to lie along its own tangent, with no room behind), lean 20 to
+50 degrees off the twig and not off the first leaf, and lie nearer
+level: the upward part of each one's direction is multiplied by 0.4 and
+lowered by 0.1 before it is made a unit again. The first leaf is turned
+0.45 of the way from its own direction to the twig's and levelled the
+same. Between 0 and 1 each of these is in proportion. `inner` (0 to 1,
+default 0) shades leaves by where they are among all the leaves of their
+symbol: with `d` a leaf's distance from the middle of their bounding box
+as a share of the box's half size on each axis (below the middle, the
+vertical part counts 0.35), a leaf with `d` up to 0.35 is multiplied by
+(0.62, 0.72, 0.8), one with `d` of 0.95 or more by (1.08, 1.05, 0.9),
+smoothly between, and `inner` is how much of that is applied.
 
 `fine` in a leaf entry is what changes at `realism fine`: an object of the
 same values, laid over the entry. The kinds `tree`, `oak` and `citrus`
 use it to come into full leaf, `"fine": {"spray": 9, "tuft": 3}`: sprays
 of small leaves, several to a shoot, for fewer triangles than their plain
-leaves. The oak's are `{"spray": 11, "tuft": 4, "length": "leaf*0.72",
-"width": "leaf*0.4"}`: its leaves seen close are a hand long, and there
-are more sprays to make up the cover.
+leaves. The oak's are `{"spray": 11, "tuft": 5, "shoot": 1, "length":
+"leaf*0.72", "width": "leaf*0.4"}`: its leaves seen close are a hand
+long, there are more sprays to make up the cover, and they stand along
+its twigs as shoots. Its leaves have `inner` 0.7 at either realism.
 
 A leaf entry with a `type` puts that node at each mark in place of a
 leaf: `flower`, `fruit`, or any geometry node that gives

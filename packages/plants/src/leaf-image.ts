@@ -273,7 +273,7 @@ export function sprayRelief(spray: LeafImage): LeafImage | undefined {
 }
 
 /**
- * A spray as an image: a twig with `count` leaves of one kind, set down its two sides in turn and one at its tip.
+ * A spray as an image: a twig with up to `count` leaves of one kind, down its two sides and one at its tip.
  * A tree in leaf is tens of thousands of leaves, too many to build one by one; a spray carries a handful for the
  * cost of one, and a crown of sprays reads as leaves rather than as cards.
  *
@@ -295,15 +295,21 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
   const lie = seededRandom(seed * 53 + count * 7 + 3);
   const lying = () => ({ roll: (lie() * 2 - 1) * 0.55, lift: (lie() * 2 - 1) * 0.35, droop: 0.25 + 0.6 * lie(), fold: 0.12 + 0.3 * lie() });
   const sides = count - 1, end = 1 - size * 0.96;
+  // A shoot is not a ruled thing. Its twig bows a little; its leaves take sides in turn, mostly; they stand closer
+  // toward the tip, where they are larger and point more along the twig; one here and there never grew or has
+  // fallen; and no two are a size.
+  const bow = (random() * 2 - 1) * 0.02, twigAt = (y: number): number => bow * math.sin(math.PI * math.min(1, y / end) * 0.9);
+  let side = random() < 0.5 ? 1 : -1;
   for (let i = 0; i < sides; i++) {
-    const side = i % 2 ? 1 : -1, lean = (52 + (random() * 2 - 1) * 12) * (math.PI / 180);
-    leaves.push({
-      x: 0, y: 0.05 + (end - 0.1) * (i + 0.5 + (random() - 0.5) * 0.4) / sides, dx: math.sin(lean) * side, dy: math.cos(lean),
-      length: size * (0.82 + 0.3 * random()), shade: 0.86 + 0.24 * random(), ...lying(),
-    });
+    const t = math.min(1, math.max(0, (i + 0.5 + (random() - 0.5) * 0.7) / sides)) ** 0.8, y = 0.05 + (end - 0.1) * t;
+    side = random() < 0.82 ? -side : side;
+    const lean = math.min(66, 60 - 24 * t + (random() * 2 - 1) * 10) * (math.PI / 180);
+    const length = size * (0.6 + 0.22 * t + 0.28 * random()), shade = 0.8 + 0.3 * random(), lies = lying();
+    if (count > 5 && random() < 0.13) continue;
+    leaves.push({ x: twigAt(y), y, dx: math.sin(lean) * side, dy: math.cos(lean), length, shade, ...lies });
   }
   const tip = (random() * 2 - 1) * 0.14;
-  leaves.push({ x: 0, y: end, dx: math.sin(tip), dy: math.cos(tip), length: size * 0.96, shade: 1, ...lying() });
+  leaves.push({ x: twigAt(end), y: end, dx: math.sin(tip), dy: math.cos(tip), length: size * 0.96, shade: 1, ...lying() });
 
   // What shows between the leaves is not drawn, but its colour still blurs into their edges at a distance: it is
   // given the leaf's own average colour, so those edges stay green.
@@ -340,7 +346,7 @@ export function sprayImage(leaf: LeafImage, aspect: number, count: number, twig:
       }
       if (found) continue;
       // The twig, thinner toward its tip.
-      const wood = y < end && math.abs(x) < stem * (1 - 0.6 * y / end);
+      const wood = y < end && math.abs(x - twigAt(y)) < stem * (1 - 0.6 * y / end);
       for (let c = 0; c < 3; c++) pixels[at + c] = wood ? twig[c] : math.round(mean[c] / (solid || 1));
       pixels[at + 3] = wood ? 255 : 0;
     }
