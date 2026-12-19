@@ -237,9 +237,11 @@ export class Constructive3DWorld {
       this.sun.intensity = light.power * (world.sunIntensity ?? 1) * world.environment.intensity;
       // Cloud is lit by the sun as it is up where the cloud is, which is whiter and later than the sun on the ground,
       // and by the sky above it.
-      // Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on it.
+      // Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on
+      // it: by as much as the sun is coloured. A high sun is left as it is, and cloud under it is white.
       const red = sunAt(direction.y, 2.7, computed.air), peak = Math.max(...red), { zenith, horizon } = computed;
-      const high = [red[0] * 0.35 + peak * 0.65, red[1] * 0.35 + peak * 0.65 * 0.7, red[2] * 0.35 + peak * 0.65 * 0.48];
+      const coloured = Math.min(1, Math.max(0, (1 - Math.min(...red) / Math.max(peak, 1e-9) - 0.25) * 2)), pale = 0.65 * coloured;
+      const high = [red[0] * (1 - pale) + peak * pale, red[1] * (1 - pale) + peak * pale * 0.7, red[2] * (1 - pale) + peak * pale * 0.48];
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
       this.sunDirection.copy(direction);

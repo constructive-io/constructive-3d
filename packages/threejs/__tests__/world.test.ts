@@ -484,10 +484,17 @@ test('a Nishita sky is worked out from the air: its sun takes the colour the air
   expect(noon.zenith[2]).toBeGreaterThan(noon.zenith[0] * 2);
   expect(adapter.world.sun.color.b).toBeGreaterThan(0.7);
   expect(adapter.world.sun.intensity).toBeGreaterThan(1.5);
+  // The sun on a cloud is white when the sun is high: no channel of it a fifth under another.
+  const high = adapter.world.cloudSun.toArray();
+  expect(Math.min(...high) / Math.max(...high)).toBeGreaterThan(0.8);
   apply('world environment elevation 60');
   expect(adapter.world.atmosphere).toBe(noon);
   apply('world environment elevation 2');
   expect(adapter.world.atmosphere).not.toBe(noon);
+  // And at sunset it is orange, but paler than the sun itself.
+  const low = adapter.world.cloudSun.toArray(), sun = adapter.world.sun.color.toArray();
+  expect(low[2] / low[0]).toBeLessThan(0.6);
+  expect(low[2] / low[0]).toBeGreaterThan(sun[2] / sun[0]);
   expect(adapter.world.sun.color.b).toBeLessThan(0.3);
   expect(adapter.world.sun.intensity).toBeLessThan(1);
   apply('world environment elevation 60', 'world environment dust 8');

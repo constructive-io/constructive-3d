@@ -616,12 +616,26 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   (deep.onBeforeRender as unknown as typeof draw)(null, scene, camera);
   const [depth, heap, stops, drift] = (volume.uniforms.volume.value as { toArray(): number[] }).toArray();
   expect([depth, heap, drift]).toEqual([500, 1, 40]);
-  expect(stops).toBeCloseTo(4.5 / 500 * 1.5 * 2, 9);
+  // (A heap stops a thirtieth of the light in a metre; a level layer three tenths of that, but never so little
+  // that the whole of it is clear.)
+  expect(stops).toBeCloseTo(0.03 * 2, 9);
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 100, heap: 0 });
+  const level = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  (level.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(((level.material as InstanceType<typeof ShaderMaterial>).uniforms.volume.value as { toArray(): number[] }).toArray()[2]).toBeCloseTo(4.5 / 100, 9);
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 1000, heap: 0 });
+  const sheeted = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  (sheeted.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(((sheeted.material as InstanceType<typeof ShaderMaterial>).uniforms.volume.value as { toArray(): number[] }).toArray()[2]).toBeCloseTo(0.03 * 0.3, 9);
   // The image moves 1/18 for a unit of x and back 1/18 for a unit of z, which is how a place in the layer is found on it.
   const per = (volume.uniforms.perMetre.value as { toArray(): number[] }).toArray();
   expect(per[0]).toBeCloseTo(1 / 18, 9);
   expect(per[1]).toBeCloseTo(-1 / 18, 9);
-  for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)', 'exp(-od * 0.22)']) expect(volume.fragmentShader).toContain(part);
+  for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0 && dir.y > 0.0)']) expect(volume.fragmentShader).toContain(part);
+  // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
+  // models its knobs, and light that has soaked through, which is all that reaches its base.
+  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
+    'float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);']) expect(volume.fragmentShader).toContain(part);
   // A flat layer that stops less light than most is thin: no billows, no firm edge, and sky through it.
   expect(volume.fragmentShader).toContain('float tau = amount * 5.0 * stops *');
   expect(volume.uniforms.stops.value).toBe(2);
