@@ -301,6 +301,56 @@ test('puffs stand in groups with lanes of clear sky between, a few of some size 
   expect(shreds).toBeGreaterThan(solid * 0.04);
 });
 
+test('stratocumulus is a deck of pads with channels between them, not a field of separate clouds', () => {
+  const size = 256, deck = (coverage: number) => bakePattern(cloudKinds.stratocumulus, { resolution: size, params: { coverage } }).image.pixels;
+  // How much of the cloud is in its one largest piece, the image being a tile that repeats.
+  const largest = (pixels: ArrayLike<number>) => {
+    const cloud = (i: number) => pixels[i * 4 + 3] > 128, seen = new Uint8Array(size * size);
+    let all = 0, most = 0;
+    for (let start = 0; start < size * size; start++) {
+      if (!cloud(start)) continue;
+      all++;
+      if (seen[start]) continue;
+      let piece = 0;
+      const stack = [start];
+      seen[start] = 1;
+      while (stack.length) {
+        const i = stack.pop()!, x = i % size, y = (i - x) / size;
+        piece++;
+        for (const j of [y * size + (x + 1) % size, y * size + (x + size - 1) % size, ((y + 1) % size) * size + x, ((y + size - 1) % size) * size + x]) {
+          if (!seen[j] && cloud(j)) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      most = Math.max(most, piece);
+    }
+    return { share: all / (size * size), joined: most / all };
+  };
+  // As it comes, most of the sky is cloud, and most of that cloud is one piece: the pads are joined. (The rest is
+  // the pads standing apart where the deck is breaking up.)
+  const usual = largest(deck(0.7));
+  expect(usual.share).toBeGreaterThan(0.6);
+  expect(usual.share).toBeLessThan(0.92);
+  expect(usual.joined).toBeGreaterThan(0.7);
+  // The clear sky in it is channels and lanes, many of them, not one hole: clear pixels are near cloud.
+  const pixels = deck(0.7);
+  let clear = 0, edged = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (pixels[(y * size + x) * 4 + 3] > 128) continue;
+    clear++;
+    let near = false;
+    for (let d = 1; d <= 12 && !near; d++) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d]]) {
+      if (pixels[(((y + dy + size) % size) * size + (x + dx + size) % size) * 4 + 3] > 128) { near = true; break; }
+    }
+    if (near) edged++;
+  }
+  expect(edged / clear).toBeGreaterThan(0.7);
+  // More coverage closes the deck; less breaks it into pads and pieces.
+  expect(largest(deck(0.95)).share).toBeGreaterThan(0.85);
+  const broken = largest(deck(0.4));
+  expect(broken.share).toBeLessThan(usual.share - 0.15);
+  expect(broken.share).toBeGreaterThan(0.15);
+});
+
 test('cirrus is ice that falls and is drawn out by the wind under it', () => {
   type Ice = Sheet & { ice?: { sources: PatternImage; fall: number; trail: number[]; veer: number }; depth?: number };
   const { fall, shear, veer } = cloudKinds.cirrus.layer!;

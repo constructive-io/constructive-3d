@@ -69,17 +69,31 @@ export const cloudKinds: CloudKinds = {
     alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
   },
   stratocumulus: {
-    about: 'Low rolls and patches packed close, grey underneath, with gaps of sky between the rolls.',
-    size: 7000,
-    layer: { height: 1800, depth: 450, heap: 0.6 },
+    about: 'A low deck broken into pads a kilometre or two across, each grey in its middle, with channels between them where the air sinks: narrow cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.',
+    size: 9000,
+    layer: { height: 1800, depth: 450, heap: 0.45, density: 2, fuzz: 0.2 },
     params: { coverage: { default: 0.7, min: 0, max: 1 }, softness: { default: 0.2, min: 0.01, max: 1 } },
     colors: { lit: '#f4f5f7', base: '#8e96a3' },
     let: {
-      roll: '1 - worley(@u * 6, @v * 6, 1, 6)', lump: '0.5 + 0.5 * fbm(@u * 5, @v * 5, 5, 0.55, 2, 5)',
-      d: '@roll * 0.55 + @lump * 0.45', edge: '0.9 - @coverage * 0.6', thick: 'smoothstep(@edge, @edge + 0.25, @d)',
+      // The deck is one sheet, turned over in cells: air rises in the middle of each and sinks round its edge. So the
+      // cloud is pads that all but touch, and the gaps are the walls between cells: a net of channels, not holes.
+      du: '@u + 0.035 * fbm(@u * 3, @v * 3, 3, 0.5, 31, 3) + 0.014 * fbm(@u * 16, @v * 16, 3, 0.55, 33, 16)', dv: '@v + 0.035 * fbm(@u * 3, @v * 3, 3, 0.5, 32, 3) + 0.014 * fbm(@u * 16, @v * 16, 3, 0.55, 34, 16)',
+      between: 'worley2(@du * 7, @dv * 7, 1, 7)',
+      // The channels are not one width: over one stretch of country the deck is all but closed, over the next it is
+      // breaking up, and there the channels are lanes. And here and there a whole pad is missing.
+      broken: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 4, 2)', lanes: 'smoothstep(0.16 + @coverage * 0.4, 0.5 + @coverage * 0.4, @broken)',
+      gone: 'step(cell(@du * 7, @dv * 7, 1, 7), @lanes * 0.6 + (0.7 - @coverage) * 0.5)',
+      lump: '0.5 + 0.5 * fbm(@u * 14, @v * 14, 4, 0.55, 2, 14)', ragged: '0.5 + 0.5 * fbm(@u * 6, @v * 6, 2, 0.5, 12, 6)',
+      width: 'lerp(0.03, 0.42, @lanes) + (0.7 - @coverage) * 0.3',
+      // And a channel is not a ring right round its pad: it is a crack that begins and ends, and where it ends the two
+      // pads are one.
+      joined: 'smoothstep(0.5, 0.62, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)',
+      pad: 'smoothstep(@width - 0.04, @width + 0.1 + 0.22 * @ragged, @between + 0.16 * (@lump - 0.5))',
+      d: 'max(@pad, @joined) * (1 - @gone) * (0.8 + 0.2 * @lump)',
+      thick: 'smoothstep(0.45, 0.95, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.9' },
-    alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.4, @d)',
+    alpha: 'smoothstep(0.5 - @softness, 0.5 + @softness * 0.4, @d)',
   },
   altocumulus: {
     about: 'A high field of small rounded cloudlets in banks: packed and all but touching in the middle of a bank, smaller and further apart toward its edge, ranked in rows in one stretch and scattered in the next, with clear sky between the banks. A mackerel sky.',
