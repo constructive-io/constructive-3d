@@ -1,7 +1,7 @@
 import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeEvalContext, type ExtensionNodeType, fail, freeze, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 
 import { type PatternCatalog, patternCatalog } from './catalog.js';
-import { cloudKinds } from './cloud-kinds.js';
+import { type CloudKinds, cloudKinds } from './cloud-kinds.js';
 import { cloudNodeTypes } from './clouds.js';
 import { groundNodeTypes } from './ground.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
@@ -18,8 +18,8 @@ import { libraryRelease } from './library.js';
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
-export { cloudKinds } from './cloud-kinds.js';
-export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions } from './clouds.js';
+export { type CloudDefinition, type CloudKinds, cloudKinds, type CloudLayer, cloudLayer, cloudLayerLimits } from './cloud-kinds.js';
+export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions, ICE_STOPS, iceDrawn, iceLeft, iceTrails } from './clouds.js';
 export { groundAnswer, groundDefaults, groundFields, groundUneven, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
 export { type StrewKind, strewDefaults, strewKinds, strewNodeTypes, strewOf } from './strew.js';
 export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
@@ -35,7 +35,7 @@ export interface PatternsOptions {
   /** Pattern definitions to add to the built-in kinds, by name. One with a built-in's name takes its place. */
   readonly kinds?: PatternKinds;
   /** Cloud definitions to add to the built-in kinds of cloud, by name. */
-  readonly clouds?: PatternKinds;
+  readonly clouds?: CloudKinds;
   /** Water definitions to add to the built-in kinds of water, by name. */
   readonly waters?: WaterKinds;
   /** Kinds of thing to strew on the ground, to add to the built-in ones, by name. */

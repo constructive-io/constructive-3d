@@ -396,6 +396,26 @@ turned, since the strands of a cirrus all lie one way. (A layer with
 depth is read a little way off by an amount that wanders, turned over
 some stretches, and thinned over others.)
 
+A sheet of falling ice (a mesh with `ice`, below) is not drawn from its
+image. Ice forms at the sheet's height where `ice.sources` has cloud,
+and falls. The wind under it is slower, so ice that has fallen a share
+*f* of `ice.fall` lies *f*² of `ice.trail` from where it formed, turned
+by *f* of `ice.veer`, and *f* of the fall lower; and there is
+√*f* · (1 − *f*)^0.7 of it, which is most a third of the way down. The
+renderer follows each line of sight down through the fall in 40 steps
+and asks, at each height, whether ice formed where the ice there would
+have come from. So a cell of ice is a tuft with a tail: seen from
+underneath, dense under the cell and drawn out finer and finer; seen
+from the side, hanging and hooked, because the tail's far end is lower
+than its head. The sources are read no finer than two steps are apart,
+so a trail is smooth to its end. Where the ice has been drawn out it is
+in strands, finer than an image can hold (27, 78 and 230 units across,
+none finer than a pixel of the picture), which lie the way the trail is
+seen to run: thirty-two fixed patterns of strands, each lying its own
+way, of which a place has the two nearest. How much light it stops is
+4.5 times the layer's `density` for a fall full of ice seen from
+underneath, and more seen at a slant, as any level cloud is.
+
 A layer with depth is lit as thick cloud is. Cloud is water and takes up
 no light: all that goes in comes out, most of it scattered many times.
 At each place the renderer finds how much cloud lies toward the sun and
@@ -3005,6 +3025,27 @@ of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 
+A kind is one definition, and the whole of the kind is in it: the
+pattern, and beside it a `layer`, the layer of cloud the pattern makes.
+A `layer` is an object with any of `height`, `depth`, `heap`, `density`,
+`horizon`, `resolution`, `fall`, `shear`, `veer` and `fuzz`, each as the
+setting of that name below and within the same limits; one it leaves out
+is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0 and 0.
+A setting the node leaves as it comes is the kind's own. So a scene that
+names a kind, a seed and what it changes has said a whole sky:
+
+    add /geo/sky clouds
+    set kind towering
+    set seed 731
+
+and a cloud a scene writes for itself is as whole as a built-in one:
+
+    add /geo/mist clouds
+    set definition {"size": 2000, "layer": {"height": 300, "depth": 120, "heap": 0.2, "horizon": 1}, "color": "#dddddd", "alpha": "smoothstep(0.3, 0.6, 0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 0, 3))"}
+
+(Baked as a texture by `surfacePattern`, a kind's `layer` is passed
+over.)
+
     add /geo/sky clouds
     set kind cumulus
     set coverage 0.5
@@ -3015,15 +3056,19 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 | Setting | Meaning |
 | --- | --- |
 | `kind` (`cumulus`) | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `towering`, `puffs`, `nimbus`, or one a host has added. |
-| `definition` | A pattern with an `alpha`, used instead of `kind`. |
+| `definition` | A pattern with an `alpha`, and a `layer` if it says one, used instead of `kind`. |
 | `coverage`, `softness` | From 0 to 1: how much of the sky the cloud fills, and how far its edges fade. Each sets the pattern's number of that name, where it has one. Left out (or −1), the kind's own stands. |
-| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, towering 1300, puffs 1200, nimbus 600, and 1500 for a definition. |
+| `height` | How high the layer floats, in scene units, from 1 to 100000. Left out (or −1), the kind's own: cumulus 1500, stratocumulus 1800, altocumulus 4500, cirrus 9000, stratus 700, overcast 1200, towering 1300, puffs 1200, nimbus 600, and 1500 for a definition that does not say. |
 | `scale` (1) | Multiplies the size of a tile of the pattern, from 0.05 to 20. |
 | `reach` (14) | The layer is a level square about the origin reaching this many heights each way, from 1 to 60. |
 | `wind` (270), `speed` (0) | The compass bearing the wind blows from, in degrees (north is −z, east is +x), and its speed in scene units a second. The image is laid `speed × time` further downwind, where `time` is the node's number input (0 with nothing connected). The image itself does not change. |
-| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 260, stratus 380, overcast 800, towering 5200, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
+| `depth` | How deep the layer is, base to top, in scene units, from 0 to 20000. Left out (or −1), the kind's own: cumulus 1100, stratocumulus 450, altocumulus 300, stratus 380, overcast 800, towering 5200, puffs 380, nimbus 1800, and 0 for cirrus and for a definition. A layer with depth carries `depth`, `heap` and `drift` (how far it has slid) on its geometry, and a renderer that can draws it as a volume; at 0 it is a sheet. |
 | `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
-| `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, and 0.22 for `cirrus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
+| `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, 0.7 for `cirrus` and 1.6 for `altocumulus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
+| `fuzz` (−1: the kind's own) | From 0 to 1, for a layer with depth: how far a cloud thins away from its middle. At 0 it has a firm skin, as rising air pushing into clear air has; toward 1 it has no firm edge anywhere, as a thin patch of cloud mixing into the air round it has. The kinds' own are 0, and 0.8 for `altocumulus`. Above 0 the mesh carries `fuzz`, and a renderer that draws the layer as a volume widens the cloud's edge by it and pushes its skin out into knobs the less. |
+| `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
+| `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
+| `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |
 | `opacity` (1) | From 0 to 1: multiplies how solid the cloud is. |
 | `horizon` | From 0 to 1: how much of the layer holds to the horizon. Left out (or −1), the kind's own: 1 for stratus, overcast and nimbus, 0 for the rest and for a definition. |
 | `seed` (0), `resolution` (−1), `params`, `colors` | As for `surfacePattern`. `resolution` at −1 is the kind's own: 256, and 512 for `cirrus`. A kind's colours are `lit` and `base`. |
@@ -3032,6 +3077,14 @@ Its outputs are `image` and `geometry`. The geometry is a mesh of 24 by
 24 squares at `height`, finer toward the middle, with `uvs` that lay one
 tile of the image to its size in scene units, the `image`, and
 `sky: true` (and `opacity` when it is under 1).
+
+A sheet of falling ice also carries `ice`: `sources` (the pattern's own
+image: where the ice forms), `fall`, `trail` (two numbers, x and z:
+where the far end of a trail lies from its head) and `veer` in degrees.
+Its `image` is then the trails seen from straight underneath, each place
+looking up through the whole fall, so that a renderer which draws a
+sheet only by its image still draws cirrus. `iceTrails`, `iceDrawn` and
+`iceLeft`, exported from the package, are that sum and its two parts.
 
 With `horizon` above 0 the geometry also carries `horizon`, four numbers
 from 0 to 1: the colour of the image taken as a whole (each pixel

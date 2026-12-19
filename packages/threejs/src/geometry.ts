@@ -338,6 +338,10 @@ uniform vec4 volume;
 // How much light the cloud stops, against how much its kind commonly does: under 1 it is thin, as ice cloud is.
 uniform float stops;
 uniform sampler2D soft;
+uniform sampler2D ice;
+uniform vec4 trail;
+uniform float fuzz;
+const float ICE_STOPS = 4.5;
 varying vec2 vUv;
 varying vec3 vDirection;
 /** How strongly a droplet throws light forward, round the sun: 1 if it scattered evenly. */
@@ -459,14 +463,17 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
       + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
     // (Less on a tower, and less again toward its top. A tower's sides slope more gently than a small heap's, so
     // the same push moves its skin further: far enough, and pieces of it float free.)
-    within += (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within);
+    within += (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within) * (1.0 - 0.75 * fuzz);
   }
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
   // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads
   // at its base to wherever there is any.
   float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
-  // Its base is level and its edge there is firm; higher up the edge is softer.
-  return smoothstep(need, need + mix(0.08, mix(0.24, 0.07, volume.y), t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
+  // Its base is level and its edge there is firm; higher up the edge is softer. (A cloud that is not rising air
+  // pushing out a skin, but a thin patch of cloud mixing into the clear air round it, has no firm edge anywhere: it
+  // thins away from its middle, by its \`fuzz\`.)
+  float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
+  return smoothstep(need, need + edge, within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
@@ -475,9 +482,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
  * reads the image from a place of its own. A place is mostly of the square it is nearest the middle of.
  * (The image is not turned: the strands of a cirrus all lie one way.)
  */
-vec4 cloudSheet(vec2 at) {
-  // (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
-  vec2 dx = dFdx(at), dy = dFdy(at);
+vec4 cloudSheetOf(sampler2D image, vec2 at, vec2 dx, vec2 dy) {
   vec4 sum = vec4(0.0);
   float whole = 0.0;
   for (int n = 0; n < 3; n++) {
@@ -485,10 +490,23 @@ vec4 cloudSheet(vec2 at) {
     float share = (1.0 - abs(2.0 * f.x - 1.0)) * (1.0 - abs(2.0 * f.y - 1.0));
     share = share * share * (3.0 - 2.0 * share);
     share *= share;
-    sum += textureGrad(map, at + vec2(cloudHash(i), cloudHash(i + 31.7)), dx, dy) * share;
+    sum += textureGrad(image, at + vec2(cloudHash(i), cloudHash(i + 31.7)), dx, dy) * share;
     whole += share;
   }
   return sum / max(whole, 1e-5);
+}
+// (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
+vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
+/**
+ * Strands of ice, at a place \`along\` and \`across\` the way they lie, in metres: how much more or less ice there
+ * is there than the image says, about 1 on the whole. An image's pixel is tens of metres and a strand is finer, so
+ * the strands are worked out here, at three widths; one finer than \`grain\` (what a pixel of the picture spans
+ * across them, or what the trail has moved across them since it was last looked at) is left out.
+ */
+float iceStrands(float along, float across, float grain) {
+  float broad = cloudNoise(vec2(along / 2600.0, across / 230.0)), mid = cloudNoise(vec2(along / 1500.0 + 3.1, across / 78.0 + 7.7)), thin = cloudNoise(vec2(along / 900.0 + 11.3, across / 27.0 + 1.9));
+  float n = mix(0.5, broad, 1.0 - smoothstep(80.0, 280.0, grain)) * 0.24 + mix(0.5, mid, 1.0 - smoothstep(27.0, 94.0, grain)) * 0.4 + mix(0.5, thin, 1.0 - smoothstep(9.0, 32.0, grain)) * 0.36;
+  return 2.0 * smoothstep(0.38, 0.62, n);
 }
 void main() {
   vec4 cloud = cloudSheet(vUv);
@@ -628,16 +646,68 @@ void main() {
       #include <colorspace_fragment>
       return;
     }
-    // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
-    float far = length(vDirection), fine = exp(-far / 30000.0);
-    vec2 at = vUv * billowScale;
-    // (Thin cloud is not billows with firm edges: cirrus is strands of ice, and is left as its image has it.)
-    float dense = min(stops, 1.0);
-    float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine * dense, 0.0, 1.0);
-    amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine * dense);
-    float tau = amount * 5.0 * stops * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine * dense));
-    float shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + cloudSheet(vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
-    shade = clamp(shade + (billows(at + toSun * billowScale * 0.4) - lumps) * 1.6 * fine, 0.0, 1.0);
+    float far = length(vDirection), fine = exp(-far / 30000.0), tau, shade;
+    if (trail.z > 0.0 && dir.y > 0.0) {
+      // A sheet of falling ice. Its image is where the ice forms, at the sheet's own height. From there it falls,
+      // and the wind under it is slower, so ice that has fallen a share f of its whole fall lies f squared of the
+      // whole trail upwind of where it formed, and lower by f of the fall. The line of sight is followed down
+      // through the fall, and at each height asks the image whether ice formed where this ice would have come
+      // from. Seen from underneath a cell of ice is then a tuft with a tail (dense under the cell, where the ice
+      // has hardly moved, and drawn out finer and finer); seen from the side the tail hangs and hooks, because
+      // its far end is lower than its head.
+      vec2 dx = dFdx(vUv), dy = dFdy(vUv);
+      vec2 whole = trail.xy / perMetre, lie = whole / max(length(whole), 1e-3), here = vUv / perMetre, dxm = dx / perMetre, dym = dy / perMetre;
+      vec2 slope = -dir.xz / max(dir.y, 0.06) * trail.z * perMetre;
+      // (The strands wave a little, all together.)
+      float bend = (cloudNoise(here / 3100.0) - 0.5) * 520.0 + (cloudNoise(here / 1300.0 + 9.0) - 0.5) * 160.0;
+      float sum = 0.0, all = 0.0, combed = 0.0, reach = length(trail.xy);
+      vec2 runs = vec2(0.0);
+      // (Not every stretch of sky has the same wind under it: trails are longer in one and shorter in the next.)
+      float longer = 0.55 + 0.9 * cloudNoise(here / 5200.0 + 3.3);
+      for (int i = 0; i < 40; i++) {
+        float fallen = (float(i) + 0.5) / 40.0, left = sqrt(fallen) * pow(1.0 - fallen, 0.7);
+        float turn = -trail.w * fallen, c = cos(turn), s = sin(turn);
+        vec2 turned = vec2(c * trail.x - s * trail.y, s * trail.x + c * trail.y) * longer, drawn = turned * fallen * fallen;
+        // (The further it has fallen the further apart on the trail two steps are, and the image is read no
+        // finer than that: a trail is then smooth to its end, not a row of copies of its head. Ice that has
+        // fallen far has spread, too.)
+        float wide = max(2.0 * fallen * reach * longer, length(slope)) / 40.0;
+        float there = left * cloudSheetOf(ice, vUv + slope * fallen - drawn, dx + vec2(wide, 0.0), dy + vec2(0.0, wide)).a;
+        sum += there;
+        all += left;
+        // Which way the trail is seen to run where this ice is: on along the trail, and down.
+        runs += there * (2.0 * fallen * turned - trail.w * fallen * fallen * vec2(-turned.y, turned.x) - slope) / perMetre;
+        combed += there * smoothstep(0.08, 0.4, fallen);
+      }
+      // Ice that has been drawn out is in strands, finer than the image can hold, which lie the way the trail is
+      // seen to run. (Under the cell that makes it the ice is a tuft.) A pattern of strands cannot be turned a
+      // little without all of it sliding, so there are thirty-two of them, each lying its own way, and a place
+      // has the two that lie nearest the way its trail runs.
+      if (sum > 1e-4) {
+        float way = mod(atan(runs.y, runs.x), 3.14159265) / 3.14159265 * 32.0, first = floor(way);
+        vec2 both = vec2(0.0);
+        for (int n = 0; n < 2; n++) {
+          float which = mod(first + float(n), 32.0), angle = which * 3.14159265 / 32.0;
+          vec2 along = vec2(cos(angle), sin(angle)), over = vec2(-along.y, along.x);
+          both[n] = iceStrands(dot(here, along) + which * 371.7, dot(here, over) + bend + which * 53.1, max(abs(dot(dxm, over)), abs(dot(dym, over))));
+        }
+        sum *= mix(1.0, mix(both.x, both.y, smoothstep(0.0, 1.0, way - first)), combed / sum);
+      }
+      // Level cloud is looked through at a slant, and is the thicker for it.
+      float straight = ICE_STOPS * stops * sum / all;
+      tau = straight / max(dir.y, 0.22);
+      shade = 1.0 - exp(-straight * 0.7);
+    } else {
+      // The image is coarse. Billows finer than it break up its edges and heap up its middle, less and less with distance.
+      vec2 at = vUv * billowScale;
+      // (Thin cloud is not billows with firm edges, and is left as its image has it.)
+      float dense = min(stops, 1.0);
+      float lumps = billows(at), amount = clamp(cloud.a + (lumps - 0.5) * 2.6 * cloud.a * (1.0 - cloud.a) * 4.0 * fine * dense, 0.0, 1.0);
+      amount = mix(amount, smoothstep(0.3, 0.7, amount), 0.8 * fine * dense);
+      tau = amount * 5.0 * stops * (0.65 + 0.7 * mix(0.5, billows(at * 0.5 + 11.0), fine * dense));
+      shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6 + cloudSheet(vUv + toSun * (0.72 + 2.9 * low)).a * 0.4;
+      shade = clamp(shade + (billows(at + toSun * billowScale * 0.4) - lumps) * 1.6 * fine, 0.0, 1.0);
+    }
     // Light that has soaked down through the cloud, against light that strikes it from the side.
     float through = 1.0 / (1.0 + tau * 0.55), lit = mix(through * (1.0 - 0.45 * shade), exp(-shade * 2.3), low);
     // The image's own colours are its kind's: white cumulus, the slate of a storm.
@@ -695,7 +765,7 @@ const softenedImages = new WeakMap<object, Map<string, DataTexture>>();
  * and smooth (a Gaussian): the image read coarsely instead is squares, and a cloud shaped by squares has straight
  * sides that line up down the sky.
  */
-function softened(image: { width: number; height: number; pixels: number[]; repeat?: unknown }, first: number, second: number): DataTexture {
+function softened(image: { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown }, first: number, second: number): DataTexture {
   const key = `${Math.round(first * 4)} ${Math.round(second * 4)}`;
   let made = softenedImages.get(image);
   if (!made) softenedImages.set(image, made = new Map());
@@ -750,23 +820,33 @@ function softened(image: { width: number; height: number; pixels: number[]; repe
  * alone (its colours, and its alpha as how much of it is there), lit by the time of day, casting no shadow. Toward
  * the horizon its image thins away: to nothing, or to its `horizon`, a colour and how solid.
  */
+type SkyImage = { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown };
+const skyTextures = new WeakMap<object, DataTexture>();
+function skyTexture(image: SkyImage): DataTexture {
+  let map = skyTextures.get(image);
+  if (map) return map;
+  // Its bytes are drawn as they are: the sky's own colours are written the same way.
+  map = new DataTexture(Uint8Array.from(image.pixels), image.width, image.height);
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  if (image.repeat === true) map.wrapS = map.wrapT = RepeatWrapping;
+  map.userData.constructive3dImage = true;
+  map.needsUpdate = true;
+  skyTextures.set(image, map);
+  return map;
+}
+
 function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh {
-  const image = value.image as { width: number; height: number; pixels: number[]; repeat?: unknown };
+  const image = value.image as SkyImage;
   let material = skyMaterials.get(image);
   if (!material) {
-    // Its bytes are drawn as they are: the sky's own colours are written the same way.
-    const map = new DataTexture(Uint8Array.from(image.pixels), image.width, image.height);
-    map.generateMipmaps = true;
-    map.minFilter = LinearMipmapLinearFilter;
-    map.magFilter = LinearFilter;
-    if (image.repeat === true) map.wrapS = map.wrapT = RepeatWrapping;
-    map.userData.constructive3dImage = true;
-    map.needsUpdate = true;
+    const map = skyTexture(image);
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -796,6 +876,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   // tower narrows all the way up: it is blurred over more, by how much deeper it is.)
   const pixel = 1 / Math.max(1e-9, Math.abs(perX || 1) * image.width), tower = Math.max(0, depth - 2000);
   const soft = depth ? softened(image, Math.min(depth * 0.25, 220 + tower * 0.16) / pixel, Math.min(depth * 0.8, 700 + tower * 0.7) / pixel) : null;
+  // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
+  // head, and how far the trail turns.
+  const fallen = value.ice as { sources?: SkyImage; fall?: unknown; trail?: unknown; veer?: unknown } | undefined;
+  const ice = !depth && perX && perZ && fallen && typeof fallen === 'object' && isImage(fallen.sources) && typeof fallen.fall === 'number' && fallen.fall > 0
+    && Array.isArray(fallen.trail) && fallen.trail.length === 2 && fallen.trail.every(part => typeof part === 'number' && Number.isFinite(part))
+    ? { sources: skyTexture(fallen.sources as SkyImage), fall: fallen.fall, trail: fallen.trail as [number, number], veer: typeof fallen.veer === 'number' ? fallen.veer * Math.PI / 180 : 0 } : null;
   mesh.onBeforeRender = (_renderer, scene) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
@@ -807,6 +893,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.03 * (0.3 + 0.7 * heap)) * density, drift);
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
+    uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
+    uniforms.ice.value = ice?.sources ?? null;
+    if (ice) uniforms.trail.value.set(ice.trail[0] * perX, ice.trail[1] * perZ, ice.fall, ice.veer);
+    else uniforms.trail.value.set(0, 0, 0, 0);
     uniforms.transformSky.value = sky?.transform === true;
     if (sky) uniforms.light.value.copy(sky.light);
     else uniforms.light.value.setRGB(1, 1, 1);

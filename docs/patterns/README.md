@@ -1938,11 +1938,13 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's `time` input. |
 | `depth` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as `cirrus` is. |
 | `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
-| `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.22 for `cirrus`, which is thin ice: sky shows through its strands. |
+| `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for `cirrus`, which is thin ice: sky shows through its strands. |
+| `fuzz` | the kind's own | From 0 to 1: how far a cloud thins away from its middle. At 0 it has a firm skin, as a heap has; toward 1 no firm edge anywhere, as the cloudlets of `altocumulus` (0.8) have. |
+| `fall`, `shear`, `veer` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail `shear × fall² / 2` long, lying upwind and hooked. `cirrus` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
 | `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
-| `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, which is filaments. |
+| `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, whose cells of ice are small. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
 
 ### How the clouds are worked out
@@ -2011,6 +2013,11 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
 ```json
 {
   "size": 6000,
+  "layer": {
+    "height": 1500,
+    "depth": 1100,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.4,
@@ -2064,6 +2071,11 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
 ```json
 {
   "size": 7000,
+  "layer": {
+    "height": 1800,
+    "depth": 450,
+    "heap": 0.6
+  },
   "params": {
     "coverage": {
       "default": 0.7,
@@ -2104,15 +2116,22 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
 
 ![altocumulus](../gallery/catalog/patterns/clouds-altocumulus.jpg)
 
-A high field of small white puffs in rows: a mackerel sky.
+A high field of small rounded cloudlets in banks: packed and all but touching in the middle of a bank, smaller and further apart toward its edge, ranked in rows in one stretch and scattered in the next, with clear sky between the banks. A mackerel sky.
 
-It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
+It floats at 4500, is 300 deep (heaped 0.75), covers 0.55 of the sky and a tile of it is 9000 across. Colours: `lit` #ffffff, `base` #c3c9d3.
 
 <details><summary>Its definition</summary>
 
 ```json
 {
   "size": 9000,
+  "layer": {
+    "height": 4500,
+    "depth": 300,
+    "heap": 0.75,
+    "density": 1.6,
+    "fuzz": 0.8
+  },
   "params": {
     "coverage": {
       "default": 0.55,
@@ -2130,11 +2149,19 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
     "base": "#c3c9d3"
   },
   "let": {
-    "puff": "1 - worley(@u * 22, @v * 22, 4, 22)",
-    "field": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 4, 0.5, 1, 3)",
-    "wave": "0.5 + 0.5 * sin((@u * 9 + @v * 3 + fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)",
-    "d": "@puff * (0.55 + 0.45 * @wave) * smoothstep(0.75 - @coverage, 1.05 - @coverage, @field)",
-    "thick": "smoothstep(0.55, 0.9, @d)"
+    "bank": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.45, 1, 2)",
+    "deep": "smoothstep(0.72 - @coverage * 0.6, 0.9 - @coverage * 0.6, @bank)",
+    "du": "@u + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 21, 3)",
+    "dv": "@v + 0.03 * fbm(@u * 3, @v * 3, 3, 0.5, 22, 3)",
+    "near": "worley(@du * 18, @dv * 18, 4, 18)",
+    "between": "worley2(@du * 18, @dv * 18, 4, 18)",
+    "middle": "exp(-5 * @near * @near)",
+    "wall": "exp(-26 * @between * @between)",
+    "open": "smoothstep(0.66, 0.8, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 9, 2))",
+    "wave": "0.5 + 0.5 * sin((@u * 9 + @v * 3 + 1.5 * fbm(@u * 2, @v * 2, 3, 0.5, 6, 2)) * $TAU)",
+    "ranked": "smoothstep(0.4, 0.7, 0.5 + 0.5 * fbm(@u * 2, @v * 2, 2, 0.5, 14, 2))",
+    "d": "lerp(@middle, @wall, @open) - 0.3 * @ranked * (1 - @wave) + lerp(-0.62, 0.34, @deep) + 0.05 * fbm(@u * 60, @v * 60, 2, 0.5, 5, 60)",
+    "thick": "smoothstep(0.5, 0.95, @d)"
   },
   "color": {
     "mix": [
@@ -2143,7 +2170,7 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
     ],
     "by": "@thick * 0.25"
   },
-  "alpha": "smoothstep(0.42 - @softness, 0.42 + @softness, @d) * 0.92"
+  "alpha": "smoothstep(0.5 - @softness, 0.5 + @softness, @d) * 0.94"
 }
 ```
 
@@ -2153,7 +2180,7 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
 
 ![cirrus](../gallery/catalog/patterns/clouds-cirrus.jpg)
 
-High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.
+High thin streaks of ice. It forms in small tufts and falls from them into slower wind, which draws each one out into a strand: white tufts with long tails that all lie one way, gently hooked, in sheaves, with sky showing through and between them.
 
 It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of it is 14000 across. Colours: `lit` #ffffff, `base` #e6eaf0.
 
@@ -2162,6 +2189,16 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
 ```json
 {
   "size": 14000,
+  "layer": {
+    "height": 9000,
+    "depth": 0,
+    "heap": 0,
+    "density": 0.7,
+    "resolution": 512,
+    "fall": 1800,
+    "shear": 0.004,
+    "veer": 18
+  },
   "params": {
     "coverage": {
       "default": 0.5,
@@ -2179,12 +2216,13 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     "base": "#e6eaf0"
   },
   "let": {
-    "bend": "fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.14",
-    "streak": "ridged(@u * 2, (@v + @bend) * 12, 4, 0.6, 0, 2, 12)",
-    "fibre": "ridged(@u * 5, (@v + @bend * 1.2) * 70, 3, 0.55, 5, 5, 70)",
-    "field": "0.5 + 0.5 * fbm(@u * 2, @v * 4, 4, 0.5, 7, 2, 4)",
-    "patch": "smoothstep(0.55 - @coverage * 0.45, 1.05 - @coverage * 0.45, @field)",
-    "d": "(@streak * 0.4 + @fibre * 0.75) * @patch"
+    "moist": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.55, 7, 2)",
+    "patch": "smoothstep(0.58 - @coverage / 3, 0.92 - @coverage / 3, @moist)",
+    "group": "0.5 + 0.5 * fbm(@u * 6, @v * 6, 3, 0.5, 3, 6)",
+    "tuft": "1 - worley(@u * 56, @v * 56, 5, 56)",
+    "strong": "cell(@u * 56, @v * 56, 5, 56)",
+    "d": "@tuft * (0.45 + 0.55 * @strong) * smoothstep(0.3, 0.7, @group) * @patch",
+    "veil": "smoothstep(0.5, 1, @patch) * smoothstep(0.35, 0.8, @group) * 0.2"
   },
   "color": {
     "mix": [
@@ -2193,7 +2231,7 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     ],
     "by": "@d * 0.6"
   },
-  "alpha": "smoothstep(0.3 - @softness * 0.4, 0.3 + @softness * 1.1, @d) * 0.8"
+  "alpha": "max(smoothstep(0.36 - @softness * 0.3, 0.36 + @softness, @d), @veil)"
 }
 ```
 
@@ -2212,6 +2250,12 @@ It floats at 700, is 380 deep (heaped 0.1), covers 0.9 of the sky and a tile of 
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 700,
+    "depth": 380,
+    "heap": 0.1,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 0.9,
@@ -2259,6 +2303,12 @@ It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of 
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 1200,
+    "depth": 800,
+    "heap": 0.15,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 1,
@@ -2305,6 +2355,11 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
 ```json
 {
   "size": 15000,
+  "layer": {
+    "height": 1300,
+    "depth": 5200,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.3,
@@ -2345,15 +2400,20 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
 
 ![puffs](../gallery/catalog/patterns/clouds-puffs.jpg)
 
-Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.
+Small fair-weather puffs, low and wider than they are tall. They stand in loose groups over the warmest ground, a few of some size among more that are small and some that are no more than shreds, with wide lanes of clear sky between the groups: the sky of a settled afternoon.
 
-It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of it is 5000 across. Colours: `lit` #ffffff, `base` #a9b0bc.
+It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of it is 7000 across. Colours: `lit` #ffffff, `base` #a9b0bc.
 
 <details><summary>Its definition</summary>
 
 ```json
 {
-  "size": 5000,
+  "size": 7000,
+  "layer": {
+    "height": 1200,
+    "depth": 380,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.25,
@@ -2371,11 +2431,14 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
     "base": "#a9b0bc"
   },
   "let": {
-    "big": "0.5 + 0.5 * fbm(@u * 4, @v * 4, 4, 0.5, 2, 4)",
-    "puff": "1 - worley(@u * 11, @v * 11, 5, 11)",
-    "d": "@big * 0.4 + @puff * 0.6 + 0.08 * fbm(@u * 30, @v * 30, 3, 0.5, 7, 30)",
-    "edge": "0.9 - @coverage * 0.6",
-    "thick": "smoothstep(@edge + 0.02, @edge + 0.2, @d)"
+    "warm": "0.5 + 0.5 * fbm(@u * 3, @v * 3, 3, 0.5, 2, 3)",
+    "rising": "smoothstep(0.65 - @coverage * 0.6, 0.85 - @coverage * 0.6, @warm)",
+    "puff": "1 - worley(@u * 15, @v * 15, 5, 15)",
+    "strong": "cell(@u * 15, @v * 15, 5, 15)",
+    "reach": "0.5 + 0.5 * @strong",
+    "d": "@puff * @reach * (0.55 + 0.45 * @rising) * step(0.02, @rising) + 0.05 * fbm(@u * 42, @v * 42, 3, 0.5, 7, 42)",
+    "old": "step(cell(@u * 15, @v * 15, 23, 15), 0.2)",
+    "thick": "smoothstep(0.49, 0.67, @d)"
   },
   "color": {
     "mix": [
@@ -2384,7 +2447,7 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
     ],
     "by": "@thick * 0.7"
   },
-  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)"
+  "alpha": "smoothstep(0.47 - @softness, 0.47 + @softness * 0.3, @d) * (1 - 0.6 * @old)"
 }
 ```
 
@@ -2403,6 +2466,12 @@ It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile o
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 600,
+    "depth": 1800,
+    "heap": 0.3,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 0.95,

@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { bakePattern, cloudDepths, cloudHeights, cloudKinds, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
+import { bakePattern, cloudDepths, cloudHeights, cloudKinds, cloudLayer, iceDrawn, iceLeft, iceTrails, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -159,6 +159,36 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
   for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
 });
 
+test('a kind of cloud is one definition: its pattern, and the layer it makes', () => {
+  type Deep = Sheet & { depth?: number; heap?: number; density?: number; horizon?: number[] };
+  // Every built-in kind says how high it floats, how deep it is and how heaped; nothing about a kind is kept elsewhere.
+  for (const name of names) {
+    const { layer } = cloudKinds[name];
+    expect(Object.keys(layer!)).toEqual(expect.arrayContaining(['height', 'depth', 'heap']));
+    const sheet = made({ kind: name, resolution: 8 }) as Deep;
+    expect(sheet.positions[1]).toBe(layer!.height);
+    expect(sheet.depth).toBe(layer!.depth || undefined);
+    expect(sheet.density).toBe(layer!.density);
+  }
+  // A cloud written in a scene says its layer the same way, and is then whole: nothing else need be set.
+  const mist = { size: 2000, layer: { height: 300, depth: 120, heap: 0.2, density: 0.5, horizon: 1, resolution: 8 }, color: '#dddddd', alpha: '0.8' };
+  const low = made({ definition: mist }) as Deep;
+  expect([low.positions[1], low.depth, low.heap, low.density, low.image.width, low.horizon?.[3]]).toEqual([300, 120, 0.2, 0.5, 8, 0.8]);
+  // What the node sets still stands over the kind's own; what the kind does not say is as any layer is.
+  expect((made({ definition: mist, height: 900 }) as Deep).positions[1]).toBe(900);
+  const bare = made({ definition: { size: 2000, color: '#ffffff', alpha: '1' }, resolution: 4 }) as Deep;
+  expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
+  // And a layer is checked as the node's own settings are.
+  const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz");
+  expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
+  expect(said(4)).toContain('layer must be an object');
+  // A host's kind carries its layer too.
+  const [, mine] = patternNodeTypes({ clouds: { smoke: { size: 500, layer: { height: 200, depth: 90 }, color: '#333333', alpha: '0.5' } } });
+  const smoke = (mine.evaluate({ path: '/geo/s', props: { kind: 'smoke', resolution: 4 }, inputs: {} } as never) as { geometry: Deep }).geometry;
+  expect([smoke.positions[1], smoke.depth]).toEqual([200, 90]);
+});
+
 test('a layer has depth: how deep and how heaped, by its kind or as set, for a renderer to draw as a volume', () => {
   type Deep = Sheet & { depth?: number; heap?: number; drift?: number; density?: number };
   for (const name of names) expect(Object.keys(cloudDepths)).toContain(name);
@@ -188,12 +218,13 @@ test('cirrus is filaments, so its image is finer than the others unless a scene 
   expect(made({ kind: 'cumulus' }).image.width).toBe(256);
   expect(made({ kind: 'cirrus', resolution: 64 }).image.width).toBe(64);
   // And it is thin: the mesh says how much less light it stops than the common run of cloud, though it has no depth.
-  expect((made({ kind: 'cirrus' }) as unknown as { density?: number; depth?: number })).toMatchObject({ density: 0.22 });
+  expect((made({ kind: 'cirrus' }) as unknown as { density?: number; depth?: number })).toMatchObject({ density: cloudKinds.cirrus.layer!.density });
+  expect(cloudKinds.cirrus.layer!.density).toBeLessThan(1);
   expect((made({ kind: 'cirrus' }) as unknown as { depth?: number }).depth).toBeUndefined();
   expect((made({ kind: 'cumulus' }) as unknown as { density?: number }).density).toBeUndefined();
   expect((made({ kind: 'cirrus', density: 1 }) as unknown as { density?: number }).density).toBeUndefined();
-  // A streak is made of strands: across it the cloud comes and goes many times more often than along it.
-  const { pixels, width } = bakePattern(cloudKinds.cirrus, { resolution: 128, params: { coverage: 0.9 } }).image;
+  // Its trails lie one way: across them the cloud comes and goes many times more often than along them.
+  const { pixels, width } = made({ kind: 'cirrus', resolution: 128, coverage: 0.9 }).image;
   const turns = (step: number): number => {
     let count = 0;
     for (let i = 0; i + step < width * width; i += 1) {
@@ -204,6 +235,122 @@ test('cirrus is filaments, so its image is finer than the others unless a scene 
     return count;
   };
   expect(turns(width)).toBeGreaterThan(turns(1) * 2);
+});
+
+test('altocumulus is cloudlets in banks, with clear sky between the banks, and no firm edge to a cloudlet', () => {
+  // A bank is packed and the sky between banks is clear: looked at a kilometre at a time, most of the sky is
+  // either nearly all cloud or nearly none, and there is plenty of each.
+  const { pixels, width } = bakePattern(cloudKinds.altocumulus, { resolution: 128 }).image, block = 16;
+  let full = 0, clear = 0, blocks = 0;
+  for (let by = 0; by < width; by += block) for (let bx = 0; bx < width; bx += block) {
+    let sum = 0;
+    for (let y = 0; y < block; y++) for (let x = 0; x < block; x++) sum += pixels[((by + y) * width + bx + x) * 4 + 3] / 255;
+    const share = sum / (block * block);
+    blocks++;
+    if (share > 0.55) full++;
+    if (share < 0.08) clear++;
+  }
+  expect(full / blocks).toBeGreaterThan(0.15);
+  expect(clear / blocks).toBeGreaterThan(0.15);
+  // More coverage is more of the sky in banks, not thicker cloudlets everywhere.
+  const banks = (coverage: number) => cover(bakePattern(cloudKinds.altocumulus, { resolution: 64, params: { coverage } }).image);
+  expect(banks(0.8)).toBeGreaterThan(banks(0.55) * 1.2);
+  expect(banks(0.3)).toBeLessThan(banks(0.55) * 0.8);
+  // Its cloudlets thin away from their middles: the layer says so, for the renderer; a heap does not.
+  type Soft = Sheet & { fuzz?: number };
+  expect((made({ kind: 'altocumulus', resolution: 16 }) as Soft).fuzz).toBe(cloudKinds.altocumulus.layer!.fuzz);
+  expect(cloudKinds.altocumulus.layer!.fuzz).toBeGreaterThan(0.5);
+  expect((made({ kind: 'cumulus', resolution: 16 }) as Soft).fuzz).toBeUndefined();
+  expect((made({ kind: 'cumulus', resolution: 16, fuzz: 0.4 }) as Soft).fuzz).toBe(0.4);
+  // (It is of a layer with depth: a sheet has no skin to be firm or not.)
+  expect((made({ kind: 'cumulus', resolution: 16, fuzz: 0.4, depth: 0 }) as Soft).fuzz).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset fuzz 2')).toContain('fuzz must be a number from 0 to 1');
+});
+
+test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {
+  const { pixels, width } = bakePattern(cloudKinds.puffs, { resolution: 256 }).image, block = 32;
+  // Looked at a kilometre at a time, most of the sky has no puff in it at all, and some of it has plenty.
+  let empty = 0, busy = 0, blocks = 0;
+  for (let by = 0; by < width; by += block) for (let bx = 0; bx < width; bx += block) {
+    let sum = 0;
+    for (let y = 0; y < block; y++) for (let x = 0; x < block; x++) sum += pixels[((by + y) * width + bx + x) * 4 + 3] / 255;
+    blocks++;
+    if (sum / (block * block) < 0.01) empty++;
+    if (sum / (block * block) > 0.12) busy++;
+  }
+  expect(empty / blocks).toBeGreaterThan(0.35);
+  expect(busy / blocks).toBeGreaterThan(0.08);
+  // The puffs are of every size: counted by the runs of cloud along each row, the longest is several times the middling.
+  const runs: number[] = [];
+  for (let y = 0; y < width; y++) {
+    let run = 0;
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] > 128) run++;
+      else if (run) { runs.push(run); run = 0; }
+    }
+  }
+  runs.sort((a, b) => a - b);
+  expect(runs.length).toBeGreaterThan(40);
+  expect(runs[runs.length - 1]).toBeGreaterThan(runs[Math.floor(runs.length / 2)] * 3);
+  // And some are shreds, thinner than the rest: cloud that is neither clear sky nor solid.
+  let shreds = 0, solid = 0;
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] > 230) solid++;
+    else if (pixels[i] > 70 && pixels[i] < 120) shreds++;
+  }
+  expect(shreds).toBeGreaterThan(solid * 0.04);
+});
+
+test('cirrus is ice that falls and is drawn out by the wind under it', () => {
+  type Ice = Sheet & { ice?: { sources: PatternImage; fall: number; trail: number[]; veer: number }; depth?: number };
+  const { fall, shear, veer } = cloudKinds.cirrus.layer!;
+  expect([fall, shear, veer].every(part => typeof part === 'number' && part > 0)).toBe(true);
+  // Ice falls a unit a second into wind slower by `shear` a unit: fallen `fall`, it lies half of shear times fall
+  // squared upwind of where it formed. The wind is from the west as it comes, so the trail's far end is to the west.
+  const sheet = made({ kind: 'cirrus', resolution: 64 }) as Ice, long = 0.5 * shear! * fall! ** 2;
+  expect(sheet.ice).toMatchObject({ fall, veer, trail: [-long, 0] });
+  // From the north, it lies to the north (-z); stronger shear draws it further, by as much; a longer fall by its square.
+  expect((made({ kind: 'cirrus', resolution: 64, wind: 0 }) as Ice).ice!.trail).toEqual([0, -long]);
+  expect((made({ kind: 'cirrus', resolution: 64, shear: shear! * 2 }) as Ice).ice!.trail[0]).toBeCloseTo(-long * 2, 6);
+  expect((made({ kind: 'cirrus', resolution: 64, fall: fall! / 2 }) as Ice).ice!.trail[0]).toBeCloseTo(-long / 4, 6);
+  // The pattern is where the ice forms, and the sheet keeps it. Its image is the trails seen from underneath:
+  // the same size, and far more of the sky.
+  const sources = sheet.ice!.sources;
+  expect([sources.width, sheet.image.width]).toEqual([64, 64]);
+  expect(sources.pixels).toEqual(bakePattern(cloudKinds.cirrus, { resolution: 64 }).image.pixels);
+  expect(cover(sheet.image)).toBeGreaterThan(cover(sources) * 1.5);
+  expect(made({ kind: 'cirrus', resolution: 64 }).image).toBe(sheet.image);
+  // With no shear the ice falls straight down: still falling ice, with a trail of no length.
+  const still = made({ kind: 'cirrus', resolution: 64, shear: 0 }) as Ice;
+  expect(still.ice).toMatchObject({ fall, trail: [0, 0] });
+  // With no fall it is a sheet as any other is, and its image the pattern's own; so is a layer with depth.
+  const flat = made({ kind: 'cirrus', resolution: 64, fall: 0 }) as Ice;
+  expect(flat.ice).toBeUndefined();
+  expect(flat.image.pixels).toEqual(sources.pixels);
+  expect((made({ kind: 'cirrus', resolution: 64, depth: 300 }) as Ice).ice).toBeUndefined();
+  expect((made({ kind: 'cumulus', resolution: 64 }) as Ice).ice).toBeUndefined();
+  // Any cloud a scene writes can be one of falling ice.
+  const own = made({ definition: { size: 4000, layer: { height: 7000, fall: 900, shear: 0.01, veer: 0, resolution: 16 }, color: '#ffffff', alpha: 'step(0.8, @u)' } }) as Ice;
+  expect(own.ice).toMatchObject({ fall: 900, trail: [-4050, 0], veer: 0 });
+  // Where ice lies by how far it has fallen: by the square of its fall along the trail, turned as the wind turns.
+  expect(iceDrawn(1, [3, 0], 0)).toEqual([3, 0]);
+  expect(iceDrawn(0.5, [3, 0], 0)).toEqual([0.75, 0]);
+  const [u, v] = iceDrawn(1, [1, 0], Math.PI / 2);
+  expect([Math.abs(u) < 1e-9, v]).toEqual([true, -1]);
+  // And how much of it there is: none where it forms, most a third of the way down, none where it is gone.
+  expect([iceLeft(0), iceLeft(1)]).toEqual([0, 0]);
+  expect(iceLeft(0.35)).toBeGreaterThan(iceLeft(0.1));
+  expect(iceLeft(0.35)).toBeGreaterThan(iceLeft(0.8));
+  // A trail seen from underneath is as long as it is said to be: one cell of ice, a quarter of the image long.
+  const dot: PatternImage = { width: 32, height: 32, repeat: true, pixels: Array.from({ length: 32 * 32 * 4 }, (_, i) => (i % 4 === 3 ? (Math.floor(i / 4) === 16 * 32 + 24 ? 255 : 0) : 255)) };
+  const seen = iceTrails(dot, [-0.25, 0], 0), row = (x: number) => seen.pixels[(16 * 32 + x) * 4 + 3];
+  expect(row(22)).toBeGreaterThan(0);
+  expect(row(17)).toBeGreaterThan(0);
+  expect(row(14)).toBe(0);
+  expect(row(26)).toBe(0);
+  expect(seen.pixels[(20 * 32 + 20) * 4 + 3]).toBe(0);
+  expect(refused('add /geo/sky clouds\nset kind cirrus\nset fall 9000')).toContain('fall must be a number from 0 to 5000');
+  expect(refused('add /geo/sky clouds\nset kind cirrus\nset veer 120')).toContain('veer must be a number from 0 to 90');
 });
 
 test('the underside of a rain cloud is light in one place and dark in another', () => {

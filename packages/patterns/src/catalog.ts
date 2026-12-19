@@ -1,7 +1,6 @@
 import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core';
 
-import { cloudKinds } from './cloud-kinds.js';
-import { cloudDepths, cloudHeaps, cloudHeights } from './clouds.js';
+import { type CloudDefinition, type CloudKinds, cloudKinds, cloudLayer } from './cloud-kinds.js';
 import { groundFields } from './ground.js';
 import { strewKinds } from './strew.js';
 import type { PatternDefinition, PatternKinds } from './pattern.js';
@@ -380,7 +379,7 @@ const described = (kinds: PatternKinds): CatalogPattern[] => Object.entries(kind
 }));
 
 /** Everything the package makes, described. `evaluate` builds a node of a type from its props. */
-export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = patternKinds, skies: PatternKinds = cloudKinds, waters: WaterKinds = waterKinds,
+export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = patternKinds, skies: CloudKinds = cloudKinds, waters: WaterKinds = waterKinds,
   weathers: SkyKinds = skyKinds): PatternCatalog {
   const named = Object.entries(weathers).map(([name, sky]) => ({
     name, about: sky.about ?? '', sky, file: skyFile(name), text: skyScene(name, sky), picture: weatherPicture('sky-' + name, name, name),
@@ -394,7 +393,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
   const waterWinds = Object.hasOwn(waters, 'sea') ? ([['a light breeze', 3], ['a fresh breeze', 9], ['a gale', 18]] as const).map(([name, speed]) => ({
     name, speed, sea: seaState(speed, 0, waters.sea.flow?.toward ?? 90), picture: waterPicture(`water-sea-wind-${speed}`, { label: `sea, ${name}`, props: { kind: 'sea', windSpeed: speed } }, 400),
   })) : [];
-  const clouds = described(skies).map(cloud => ({ ...cloud, height: cloudHeights[cloud.name] ?? 1500, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
+  const clouds = described(skies).map(cloud => ({ ...cloud, height: skies[cloud.name].layer?.height ?? cloudLayer.height, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
   const cloudsByDay = [['dawn', '05:50'], ['noon', '13:00'], ['dusk', '20:25'], ['night', '23:00']].map(([label, when]) => skyPicture('clouds-at-' + label, { label: 'cumulus at ' + label, props: { kind: 'cumulus', coverage: 0.5 } }, when));
   const entries = described(kinds);
   const shown = entries.map(entry => ({ label: entry.name, props: { kind: entry.name, ...panel } })), each = 5, pictures: PatternPicture[] = [];
@@ -654,11 +653,13 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | \`wind\`, \`speed\` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's \`time\` input. |
 | \`depth\` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as \`cirrus\` is. |
 | \`heap\` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
-| \`density\` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.22 for \`cirrus\`, which is thin ice: sky shows through its strands. |
+| \`density\` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for \`cirrus\`, which is thin ice: sky shows through its strands. |
+| \`fuzz\` | the kind's own | From 0 to 1: how far a cloud thins away from its middle. At 0 it has a firm skin, as a heap has; toward 1 no firm edge anywhere, as the cloudlets of \`altocumulus\` (0.8) have. |
+| \`fall\`, \`shear\`, \`veer\` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail \`shear × fall² / 2\` long, lying upwind and hooked. \`cirrus\` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | \`opacity\` | 1 | Thinner cloud, from 0 to 1. |
 | \`horizon\` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as \`stratus\` and \`overcast\` do. |
 | \`reach\` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
-| \`resolution\` | the kind's own | The size of its image: 256, and 512 for \`cirrus\`, which is filaments. |
+| \`resolution\` | the kind's own | The size of its image: 256, and 512 for \`cirrus\`, whose cells of ice are small. |
 | \`colors\` | | \`lit\` and \`base\`: the cloud in the light, and under its thick middle. |
 
 ### How the clouds are worked out
@@ -716,8 +717,9 @@ all through under a storm. A layer far off, or thinner than a pixel, costs no mo
 
 `;
   for (const cloud of catalog.clouds) {
+    const layer = { ...cloudLayer, ...(cloud.definition as CloudDefinition).layer };
     page += `### \`${cloud.name}\`\n\n![${cloud.name}](${images}/${cloud.picture.name}.jpg)\n\n${cloud.about}\n\n`
-      + `It floats at ${cloud.height}, is ${cloudDepths[cloud.name] ? `${cloudDepths[cloud.name]} deep (heaped ${cloudHeaps[cloud.name] ?? 0.5})` : 'a sheet with no depth'}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
+      + `It floats at ${cloud.height}, is ${layer.depth ? `${layer.depth} deep (heaped ${layer.heap})` : 'a sheet with no depth'}, covers ${cloud.params.find(param => param.name === 'coverage')?.value} of the sky and a tile of it is ${cloud.size} across. Colours: ${cloud.colors.map(color => `\`${color.name}\` ${color.value}`).join(', ')}.\n\n`
       + `<details><summary>Its definition</summary>\n\n\`\`\`json\n${JSON.stringify(definitionOf(cloud), null, 2)}\n\`\`\`\n\n</details>\n\n`;
   }
   page += `### Through the day
