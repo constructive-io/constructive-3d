@@ -148,13 +148,13 @@ export interface WorldAtmosphere {
 
 type Nishita = Extract<EnvironmentSettings, { kind: 'nishita' }>;
 
-/** Sky dome, sun and ambient light driven by a frame's `world` snapshot. */
 /**
  * Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on
  * it: by this much of how coloured the sun is.
  */
 const PALE = 0.3;
 
+/** Sky dome, sun and ambient light driven by a frame's `world` snapshot. */
 export class Constructive3DWorld {
   readonly group = new Group();
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
