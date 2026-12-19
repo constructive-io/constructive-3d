@@ -14,7 +14,7 @@ const refused = (text: string): string => {
 };
 const output = (text: string, path: string, name: string) => build(text).find(node => node.path === path)!.outputs[name] as unknown;
 type Mesh = { positions: number[]; normals: number[]; uvs: number[]; indices: number[]; colors: number[]; blend?: unknown };
-type Instances = { kind: string; matrices: number[]; cell: number; levels: { distance: number; geometry: null | { positions: number[]; indices: number[]; colors: number[]; normals: number[] } }[] };
+type Instances = { kind: string; matrices: number[]; cell: number; levels: { distance: number; geometry: null | { positions: number[]; indices: number[]; colors: number[]; normals: number[]; shade?: boolean } }[] };
 
 test('gradient noise is smooth, about zero, and the same for the same place', () => {
   const noise = gradientNoise(4);
@@ -184,7 +184,10 @@ test('a ground lies on its relief, a path on it is trodden level and low, and it
 test('stones, leaves and twigs lie where the ground says they belong', () => {
   const strewn = (more: string) => output(scene + '\nadd /geo/s strew\n' + more + '\nconnect /geo/land/land /geo/s/land', '/geo/s', 'geometry') as { kind: string; geometries: Instances[] };
   const land = output(scene, '/geo/land', 'land') as Land;
-  const places = (made: { geometries: Instances[] }): number[][] => made.geometries.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16, i * 16 + 16)));
+  const all = (sorts: Instances[]): number[][] => sorts.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16, i * 16 + 16)));
+  // (The things themselves, and the shade that lies under them.)
+  const places = (made: { geometries: Instances[] }): number[][] => all(made.geometries.filter(one => !one.levels[0].geometry!.shade));
+  const shades = (made: { geometries: Instances[] }): Instances[] => made.geometries.filter(one => one.levels[0].geometry!.shade);
   const stones = strewn('set kind stones'), leaves = strewn('set kind leaves'), twigs = strewn('set kind twigs');
   // Each sort is one shape drawn at its places, near the eye only.
   for (const sort of [...stones.geometries, ...leaves.geometries, ...twigs.geometries]) {
@@ -197,13 +200,47 @@ test('stones, leaves and twigs lie where the ground says they belong', () => {
     expect(Math.max(...mesh.indices)).toBe(mesh.positions.length / 3 - 1);
   }
   expect(stones.geometries[0].levels[0].geometry!.indices).toHaveLength(32 * 3);
-  // Stones are on the path or within its verge, and none out on the lawn; they sit at the ground's height.
-  const lying = places(stones);
+  // Stones are on the path or within its verge, and none out on the lawn.
+  const lying = places(stones), size = (at: number[]): number => Math.hypot(at[0], at[1], at[2]);
   expect(lying.length).toBeGreaterThan(300);
-  for (const at of lying) {
-    expect(Math.abs(at[12])).toBeLessThan(3.2);
-    expect(at[13]).toBeCloseTo(landAt(land, at[12], at[14]).height + 0.002, 6);
+  for (const at of lying) expect(Math.abs(at[12])).toBeLessThan(3.2);
+  // They are in the ground, no two as far: by `sunk`, a half, each from half of that to half as much again of its
+  // height (which is 0.6 of its width, about; its shape is made three tenths sunk, and it is set down by the rest).
+  const down = lying.map(at => (landAt(land, at[12], at[14]).height + 0.002 - at[13]) / (size(at) * 0.6) + 0.3);
+  expect(Math.min(...down)).toBeGreaterThanOrEqual(0.25 - 1e-6);
+  expect(Math.max(...down)).toBeLessThanOrEqual(0.75 + 1e-6);
+  expect(Math.max(...down) - Math.min(...down)).toBeGreaterThan(0.4);
+  // With none of it every stone stands on the ground; with all of it none is deeper than 0.85 of its height.
+  for (const at of places(strewn('set kind stones\nset sunk 0'))) expect(at[13]).toBeCloseTo(landAt(land, at[12], at[14]).height + 0.002 + size(at) * 0.6 * 0.3, 6);
+  expect(Math.max(...places(strewn('set kind stones\nset sunk 1')).map(at => (landAt(land, at[12], at[14]).height + 0.002 - at[13]) / (size(at) * 0.6) + 0.3))).toBeCloseTo(0.85, 6);
+  // Under them lies their shade: one flat shape, last, at every place a stone lies, at the ground and not tipped,
+  // smaller under a stone that is deeper in. Its colours are what the ground is multiplied by: 0.4 at its middle
+  // (the kind's `shade` is 0.6), nothing taken at its rim.
+  expect(shades(stones)).toHaveLength(1);
+  expect(stones.geometries[stones.geometries.length - 1]).toBe(shades(stones)[0]);
+  const under = shades(stones)[0].levels[0].geometry!, lain = all(shades(stones));
+  expect(under.positions.filter((_, i) => i % 3 === 1).every(y => y === 0)).toBe(true);
+  expect(under.colors.slice(0, 3)).toEqual([0.4, 0.4, 0.4]);
+  expect(under.colors.slice(-3)).toEqual([1, 1, 1]);
+  expect(Math.max(...under.positions.map(Math.abs))).toBeCloseTo(0.95, 6);
+  expect(Math.max(...under.indices)).toBe(under.positions.length / 3 - 1);
+  expect(lain).toHaveLength(lying.length);
+  const where = new Map(lying.map((at, i) => [at[12] + ' ' + at[14], i]));
+  for (const at of lain) {
+    const stone = lying[where.get(at[12] + ' ' + at[14])!];
+    expect(at[13]).toBeCloseTo(landAt(land, at[12], at[14]).height + 0.004, 6);
+    expect(Math.hypot(at[4], at[6])).toBe(0);
+    expect(at[5]).toBeCloseTo(size(stone) * Math.sqrt(1 - ((landAt(land, at[12], at[14]).height + 0.002 - stone[13]) / (size(stone) * 0.6) + 0.3)), 6);
   }
+  // Twigs have theirs, long and narrow; leaves have none; and with `shade 0` nothing has.
+  expect(shades(twigs)).toHaveLength(1);
+  const long = shades(twigs)[0].levels[0].geometry!;
+  expect(Math.max(...long.positions.filter((_, i) => i % 3 === 2))).toBeLessThan(Math.max(...long.positions.filter((_, i) => i % 3 === 0)) / 4);
+  expect(long.colors.slice(0, 3)).toEqual([0.6, 0.6, 0.6]);
+  expect(shades(leaves)).toHaveLength(0);
+  expect(shades(strewn('set kind stones\nset shade 0'))).toHaveLength(0);
+  expect(places(strewn('set kind stones\nset shade 0'))).toEqual(lying);
+  expect(shades(strewn('set kind stones\nset shade 1'))[0].levels[0].geometry!.colors.slice(0, 3)).toEqual([0, 0, 0]);
   expect(lying.filter(at => Math.abs(at[12]) > 1.6).length).toBeGreaterThan(20);
   // Leaves are where leaves fell, and most twigs where they lie thick. A leaf is larger than a stone.
   const fallen = places(leaves);
@@ -223,6 +260,8 @@ test('stones, leaves and twigs lie where the ground says they belong', () => {
   expect(refused('add /geo/s strew')).toContain('land must be what a ground hands on');
   expect(refused('add /geo/s strew\nset kind sand')).toContain('kind must be one of stones, leaves, twigs');
   expect(refused(scene + '\nadd /geo/s strew\nset far 0\nconnect /geo/land/land /geo/s/land')).toContain('far must be above 0');
+  expect(refused(scene + '\nadd /geo/s strew\nset sunk 2\nconnect /geo/land/land /geo/s/land')).toContain('sunk and shade are from 0 to 1');
+  expect(refused(scene + '\nadd /geo/s strew\nset shade -0.5\nconnect /geo/land/land /geo/s/land')).toContain('sunk and shade are from 0 to 1');
   expect(refused(scene + '\nadd /geo/s strew\nset colors ["green"]\nconnect /geo/land/land /geo/s/land')).toContain('colors must be a list of colours');
 });
 

@@ -125,6 +125,11 @@ takes that much of the image at each place (`imageShare(material, mean)`):
 less of it is the image's shade drawn toward its mean, and its relief
 shallower. Bark is fainter on a tree's young limbs by it.
 
+A mesh marked `shade: true` is the shade under a thing and not a thing
+(`contactShade()` is its material): what is behind it is multiplied by
+its colours, it writes no depth, and it casts no shadow. Stones and
+twigs lie on theirs.
+
 An `instances` value with `sink: [from, to]` is drawn shorter from the
 first distance from the camera to the second, down to nothing
 (`sinkAway(material, from, to)`): grass drawn only so far off sinks into

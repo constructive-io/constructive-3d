@@ -13,6 +13,10 @@ import { isLand, type Land, landAt } from './ground.js';
  *
  * Each kind is a few shapes in a few colours, drawn at every place one lies and only as far as `far`: beyond it
  * the ground's own images are the stones and the leaves.
+ *
+ * A thing lying on the ground has weight by two things: some of it is in the ground, and the ground about it is
+ * darker for it. A stone is sunk (`sunk`), no two as far, and under every stone and twig lies its shade (`shade`):
+ * a flat mesh marked `shade`, which a renderer draws as shade, darkening the ground there by its colours.
  */
 export interface StrewKind {
   readonly about: string;
@@ -24,26 +28,64 @@ export interface StrewKind {
   readonly size: number;
   /** Their colours: each thing is one of them. */
   readonly colors: readonly string[];
+  /** How far one is in the ground, as a share of its height (stones only: no two are as far). A half, left out. */
+  readonly sunk?: number;
+  /** How dark the ground is under one, from 0 (as it was) to 1 (black). Left out: 0.6 under a stone, 0.4 under a twig, none under a leaf. */
+  readonly shade?: number;
 }
 export const strewKinds: Readonly<Record<string, StrewKind>> = {
   stones: {
     about: 'Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass.',
-    shape: 'stone', density: 30, size: 0.03, colors: ['#b0a48e', '#c2b69f', '#9a8e7a', '#d1c9b8', '#8d8474', '#a98a66'],
+    shape: 'stone', density: 30, size: 0.03, colors: ['#b0a48e', '#c2b69f', '#9a8e7a', '#d1c9b8', '#8d8474', '#a98a66'], sunk: 0.5, shade: 0.6,
   },
   leaves: {
     about: 'Fallen leaves, curled and lying every way: thick where they have drifted and one by one beyond.',
-    shape: 'leaf', density: 46, size: 0.075, colors: ['#a87c3e', '#c9a45c', '#7d5a2e', '#b8863a', '#5d4526', '#94702f'],
+    shape: 'leaf', density: 46, size: 0.075, colors: ['#a87c3e', '#c9a45c', '#7d5a2e', '#b8863a', '#5d4526', '#94702f'], sunk: 0, shade: 0,
   },
   twigs: {
     about: 'Twigs under trees: short dead sticks, some forked, lying among the leaves.',
-    shape: 'twig', density: 2.6, size: 0.24, colors: ['#4a3a2a', '#5d4a36', '#3a2d22'],
+    shape: 'twig', density: 2.6, size: 0.24, colors: ['#4a3a2a', '#5d4a36', '#3a2d22'], sunk: 0, shade: 0.4,
   },
 };
-export const strewDefaults = { density: -1, size: -1, seed: 0, far: 24, reach: 0, most: 60000 } as const;
+export const strewDefaults = { density: -1, size: -1, seed: 0, far: 24, reach: 0, most: 60000, sunk: -1, shade: -1 } as const;
 
 type Vec3 = [number, number, number];
 type Rgb = Vec3;
-type Mesh = { primitive: 'mesh'; positions: number[]; normals: number[]; colors: number[]; indices: number[] };
+type Mesh = { primitive: 'mesh'; positions: number[]; normals: number[]; colors: number[]; indices: number[]; shade?: true };
+
+/** How much of a stone's height is in the ground as its shape is made: the rest is by where it is set down. */
+const stoneSunk = 0.3;
+/** A stone's height over its width, about: each is flatter or rounder than this. */
+const stoneFlat = 0.6;
+
+/**
+ * The shade under a thing one unit across, lying at the ground: rings about its middle, each `[how far out along
+ * x, how far out along z, how much of the shade]`, the last of them none of it. Its colours are what the ground is
+ * to be multiplied by. It faces up.
+ */
+function shadeUnder(rings: readonly (readonly [number, number, number])[], shade: number): Mesh {
+  const around = 12, positions: number[] = [0, 0, 0], normals: number[] = [0, 1, 0], colors: number[] = [1 - shade, 1 - shade, 1 - shade], indices: number[] = [];
+  rings.forEach(([x, z, share], ring) => {
+    for (let k = 0; k < around; k++) {
+      const turn = k / around * Math.PI * 2;
+      positions.push(Math.cos(turn) * x, 0, Math.sin(turn) * z);
+      normals.push(0, 1, 0);
+      colors.push(1 - shade * share, 1 - shade * share, 1 - shade * share);
+    }
+    for (let k = 0; k < around; k++) {
+      const a = 1 + ring * around + k, b = 1 + ring * around + (k + 1) % around;
+      if (ring === 0) indices.push(0, b, a);
+      else indices.push(a - around, b, a, a - around, b - around, b);
+    }
+  });
+  return { primitive: 'mesh', positions, normals, colors, indices, shade: true };
+}
+/** Under a stone: darkest at its foot, gone by nearly twice its width. Under a twig: long and narrow. */
+const shades = {
+  stone: [[0.42, 0.42, 1], [0.6, 0.6, 0.55], [0.95, 0.95, 0]],
+  twig: [[0.5, 0.035, 1], [0.56, 0.1, 0]],
+  leaf: [],
+} as const;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const rgb = (hex: string): Rgb => [1, 3, 5].map(i => linear(parseInt(hex.slice(i, i + 2), 16) / 255)) as Rgb;
@@ -152,8 +194,8 @@ function lies(shape: StrewKind['shape'], here: ReturnType<typeof landAt>, luck: 
 }
 
 /** The things of a kind strewn over a land, as shapes drawn at many places. */
-export function strewOf(land: Land, shape: StrewKind['shape'], options: { density: number; size: number; seed: number; far: number; reach: number; most: number; around?: readonly [number, number]; colors: readonly string[] }): ContextValue {
-  const { density, size, seed, far, reach, most, colors } = options, [x0, z0, width, depth] = land.rect;
+export function strewOf(land: Land, shape: StrewKind['shape'], options: { density: number; size: number; seed: number; far: number; reach: number; most: number; around?: readonly [number, number]; colors: readonly string[]; sunk?: number; shade?: number }): ContextValue {
+  const { density, size, seed, far, reach, most, colors, sunk = 0, shade = 0 } = options, [x0, z0, width, depth] = land.rect;
   const middle = options.around ?? [x0 + width / 2, z0 + depth / 2], planted = reach > 0 ? Math.min(width * depth, Math.PI * reach * reach) : width * depth;
   const shapes = shape === 'twig' ? 3 : 4, make = shape === 'stone' ? stone : shape === 'twig' ? twig : leaf;
   const sorts = colors.flatMap((color, c) => Array.from({ length: shapes }, (_, shape) => ({ places: [] as number[], mesh: make(rgb(color), seed + c * 53 + shape * 17) })));
@@ -162,7 +204,7 @@ export function strewOf(land: Land, shape: StrewKind['shape'], options: { densit
   // given larger squares). Each that does lie is kept with the chance it drew, so that if there are more than
   // `most` the ones kept are those that drew lowest, from all over the land and not from one end of it.
   const cell = Math.max(1 / Math.sqrt(density), Math.sqrt(planted / 4_000_000)), columns = Math.ceil(width / cell), rows = Math.ceil(depth / cell);
-  const found: { drew: number; sort: number; place: number[] }[] = [];
+  const found: { drew: number; sort: number; place: number[]; under: number[] }[] = [];
   for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
     const x = x0 + (i + chance(i, j, seed + 1)) * cell, z = z0 + (j + chance(i, j, seed + 2)) * cell;
     if (x > x0 + width || z > z0 + depth || (reach > 0 && Math.hypot(x - middle[0], z - middle[1]) > reach)) continue;
@@ -174,16 +216,31 @@ export function strewOf(land: Land, shape: StrewKind['shape'], options: { densit
     const own = shape === 'stone' ? size * (0.55 + 1.5 * big ** 3) : size * (0.7 + 0.6 * big);
     const tip = shape === 'leaf' ? (chance(i, j, seed + 7) - 0.5) * 0.9 : shape === 'twig' ? (chance(i, j, seed + 7) - 0.5) * 0.12 : (chance(i, j, seed + 7) - 0.5) * 0.5;
     const lift = shape === 'leaf' ? 0.006 + 0.03 * chance(i, j, seed + 8) * (1 - here.earth) * (here.path >= 0.5 ? 0 : 1) : 0.002;
-    found.push({ drew: chance(i, j, seed + 10), sort: Math.floor(chance(i, j, seed + 9) * sorts.length), place: laid(x, here.height + lift, z, turn, tip, own) });
+    // A stone is in the ground: some stand nearly clear of it and of some only the top shows. (Its shape is made
+    // a part sunk already; the rest is in how low it is set down.) The deeper it is, the less of it there is to
+    // keep the sky off the ground, and the smaller its shade.
+    const deep = shape === 'stone' ? Math.min(0.85, sunk * (0.5 + chance(i, j, seed + 11))) : 0, down = shape === 'stone' ? own * stoneFlat * (deep - stoneSunk) : 0;
+    const stands = shape === 'stone' ? Math.sqrt(Math.max(0.1, 1 - deep)) : 1;
+    found.push({
+      drew: chance(i, j, seed + 10), sort: Math.floor(chance(i, j, seed + 9) * sorts.length), place: laid(x, here.height + lift - down, z, turn, tip, own),
+      // Its shade lies flat at the ground, turned as it is.
+      under: laid(x, here.height + 0.004, z, turn, 0, own * stands),
+    });
   }
+  const lain: number[] = [];
   if (found.length > most) {
     const drawn = found.map(one => one.drew).sort((a, b) => a - b), highest = drawn[most - 1];
     let kept = 0;
-    for (const one of found) if (one.drew <= highest && kept < most) { sorts[one.sort].places.push(...one.place); kept++; }
-  } else for (const one of found) sorts[one.sort].places.push(...one.place);
+    for (const one of found) if (one.drew <= highest && kept < most) { sorts[one.sort].places.push(...one.place); lain.push(...one.under); kept++; }
+  } else for (const one of found) { sorts[one.sort].places.push(...one.place); lain.push(...one.under); }
+  const drawn = (matrices: number[], mesh: Mesh) => ({ kind: 'instances', matrices, cell: 8, levels: [{ distance: 0, geometry: mesh }, { distance: far, geometry: null }] });
   return {
     kind: 'merge',
-    geometries: sorts.filter(sort => sort.places.length).map(sort => ({ kind: 'instances', matrices: sort.places, cell: 8, levels: [{ distance: 0, geometry: sort.mesh }, { distance: far, geometry: null }] })),
+    geometries: [
+      ...sorts.filter(sort => sort.places.length).map(sort => drawn(sort.places, sort.mesh)),
+      // The shade under them all, last: one shape, at every place one lies.
+      ...(shade > 0 && shades[shape].length && lain.length ? [drawn(lain, shadeUnder(shades[shape], shade))] : []),
+    ],
   } as unknown as ContextValue;
 }
 
@@ -205,12 +262,15 @@ export function strewNodeTypes(kinds: Readonly<Record<string, StrewKind>> = stre
       if (!(size > 0 && size <= 2)) return invalid('size must be a number above 0, to 2');
       if (!((read.far as number) > 0) || !((read.reach as number) >= 0)) return invalid('far must be above 0, and reach cannot be negative');
       if (!Number.isInteger(read.most) || !((read.most as number) >= 1 && (read.most as number) <= 400000)) return invalid('most must be a whole number from 1 to 400000');
+      const sunk = read.sunk === -1 ? known.sunk ?? 0.5 : read.sunk as number;
+      const shade = read.shade === -1 ? known.shade ?? (known.shape === 'stone' ? 0.6 : known.shape === 'twig' ? 0.4 : 0) : read.shade as number;
+      if (!(sunk >= 0 && sunk <= 1) || !(shade >= 0 && shade <= 1)) return invalid('sunk and shade are from 0 to 1');
       if (around !== undefined && (!Array.isArray(around) || (around.length !== 2 && around.length !== 3) || !around.every(Number.isFinite))) return invalid('around must be a place: [x, z] or [x, y, z]');
       if (colors !== undefined && (!Array.isArray(colors) || !colors.length || !colors.every(one => typeof one === 'string' && /^#[0-9a-fA-F]{6}$/.test(one)))) return invalid('colors must be a list of colours such as "#8d8a84"');
       if (!isLand(inputs.land)) return invalid('land must be what a ground hands on: connect a ground\'s `land` output');
       return {
         geometry: strewOf(inputs.land, known.shape, {
-          density, size, seed: read.seed as number, far: read.far as number, reach: read.reach as number, most: read.most as number, colors: (colors as string[] | undefined) ?? known.colors,
+          density, size, seed: read.seed as number, far: read.far as number, reach: read.reach as number, most: read.most as number, colors: (colors as string[] | undefined) ?? known.colors, sunk, shade,
           ...(around !== undefined && { around: [(around as number[])[0], (around as number[])[(around as number[]).length - 1]] as const }),
         }),
       };

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { compileScene, evaluateFrame, sampleNoise2D, type ContextValue, type Result } from '@constructive-3d/core';
 import { BoxGeometry, BufferGeometry, Group, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
-import { Constructive3DPlayer, Constructive3DThreeScene } from '../dist/index.js';
+import { Constructive3DPlayer, Constructive3DThreeScene, contactShade } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -446,6 +446,42 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
   expect(vertex).toContain('vec3 shadowWorldNormal = vec3( 0.0 );');
   expect(vertex).toMatch(/shadowWorldPosition = worldPosition - vec4\( normalize\( vec3\( directionalShadowMatrix\[ i \]\[ 0 \]\[ 2 \], directionalShadowMatrix\[ i \]\[ 1 \]\[ 2 \], directionalShadowMatrix\[ i \]\[ 2 \]\[ 2 \] \) \) \* 0\.90, 0 \);/);
   expect(vertex).not.toContain('directionalLightShadows[ i ].shadowNormalBias');
+  adapter.dispose();
+});
+
+test('a mesh marked as shade darkens what is behind it and is not a thing', () => {
+  const { CustomBlending, DstColorFactor, InstancedMesh, ShaderMaterial, ZeroFactor } = jest.requireActual('three') as typeof import('three');
+  const adapter = new Constructive3DThreeScene();
+  const regular = value(evaluateFrame(compiled('add cube'), 0));
+  const apply = (proceduralGeometry: unknown) => adapter.applyFrameSnapshot({
+    ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: proceduralGeometry as ContextValue } : object),
+  });
+  const mesh = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 0, 1], indices: [0, 2, 1], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0], colors: [0.4, 0.4, 0.4, 1, 1, 1, 1, 1, 1] };
+  const drawn = () => adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
+  apply(mesh);
+  const solid = drawn().material;
+  expect(drawn().castShadow).toBe(true);
+  // Marked `shade`, it is drawn with the one material shade has: what is there already times its colours, nothing
+  // added, no depth written, a little nearer than the ground it lies in. It casts no shadow and takes none.
+  apply({ ...mesh, shade: true });
+  const shade = drawn().material as InstanceType<typeof ShaderMaterial>;
+  expect(shade).toBe(contactShade());
+  expect(shade).not.toBe(solid);
+  expect(shade).toBeInstanceOf(ShaderMaterial);
+  expect([shade.blending, shade.blendSrc, shade.blendDst]).toEqual([CustomBlending, DstColorFactor, ZeroFactor]);
+  expect([shade.transparent, shade.depthWrite, shade.vertexColors, shade.polygonOffset, shade.toneMapped, shade.fog]).toEqual([true, false, true, true, false, false]);
+  expect(shade.fragmentShader).toMatch(/gl_FragColor = vec4\(clamp\(c3dShade, 0\.0, 1\.0\), 1\.0\);/);
+  expect(shade.vertexShader).toMatch(/c3dShade = color;[^}]*#ifdef USE_INSTANCING\s+at = instanceMatrix \* at;/);
+  expect([drawn().castShadow, drawn().receiveShadow]).toEqual([false, false]);
+  expect(Array.from(drawn().geometry.getAttribute('color').array).slice(0, 3).map(c => +c.toFixed(6))).toEqual([0.4, 0.4, 0.4]);
+  // Drawn at many places it is the same, and casts nothing there either.
+  apply({ kind: 'instances', geometry: { ...mesh, shade: true }, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 0, 4, 1] });
+  const many = adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>;
+  expect(many.material).toBe(contactShade());
+  expect(many.castShadow).toBe(false);
+  // Without colours there is nothing to darken by, and it is a mesh like another.
+  apply({ ...mesh, colors: undefined, shade: true });
+  expect(drawn().material).not.toBe(contactShade());
   adapter.dispose();
 });
 
