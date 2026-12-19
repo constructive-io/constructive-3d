@@ -451,6 +451,21 @@ in through its core, the one rising column at its middle, nor out past
 the outline of its base: it is neither a head floating over its foot
 nor a cap on a stalk.
 
+A tower is a tower wherever it stands. How much cloud there is over one
+stretch of country and the next changes how many heaps there are and how
+big, by a great deal; it moves a tower's height by little. A tower
+stands on its image's own outline and no wider. Round its foot it is no
+taller than the heaps beside it, and it climbs from that skirt to its
+full height over half a kilometre in, so it tapers. Its top is knobbed
+as its sides are, each knob lifting the top over it or letting it down
+by a few hundred units, so its flanks are billows and not the side of a
+haystack.
+
+Heaps stand on one level, where rising air cools to its dew point: a
+base wanders from it by a sixth of a shallow layer's depth and never by
+more than some 85 units, however deep the layer. A cloud comes in at
+its base, and goes out at its top, over 150 units at most.
+
 What a layer is inside can be looked at. `constructive-3d render` with
 `--cloud-cut` draws, in place of the picture, a cut through the scene's
 layers: white where the cloud is thickest and black where there is
