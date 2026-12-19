@@ -722,29 +722,76 @@ test('a crown can be uneven and open, on a trunk that bends, and is then no ball
   expect(ends({ smooth: 0.8 })).toEqual(ends({}));
 });
 
-test('a stem is wider where it leaves the one it grew from', () => {
-  // A trunk, and a bough of a quarter its width that leaves it half way up.
-  const tube = (extra: string) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', extra,
-    'set paths [{"vertices": [[0, 0, 0], [0, 2, 0], [0, 4, 0]], "radii": [0.4, 0.4, 0.4]}, {"vertices": [[0, 2, 0], [0.6, 2.3, 0], [1.2, 2.6, 0], [3, 3.5, 0]], "radii": [0.1, 0.1, 0.1, 0.1]}]'].join('\n')).geometry as Mesh;
-  const plain = tube(''), collared = tube('set collar 0.5');
-  // How wide a ring is: its first corner's distance from the middle of the ring.
-  const wide = (mesh: Mesh, ring: number) => {
-    const at = (corner: number) => [0, 1, 2].map(c => mesh.positions[(ring * 9 + corner) * 3 + c]);
-    return Math.hypot(...at(0).map((v, c) => v - at(4)[c])) / 2;
-  };
-  // The trunk is three rings, the bough the four after them. The bough's foot is half as wide again, the next ring
-  // less so, and by its end it is the width it was. The trunk is as it was: it left nothing.
-  for (const ring of [0, 1, 2]) expect(wide(collared, ring)).toBeCloseTo(wide(plain, ring), 9);
-  expect(wide(plain, 3)).toBeCloseTo(0.1, 6);
-  expect(wide(collared, 3)).toBeCloseTo(0.15, 6);
-  expect(wide(collared, 4)).toBeGreaterThan(0.1 + 1e-4);
-  expect(wide(collared, 4)).toBeLessThan(wide(collared, 3) * 0.8);
-  expect(wide(collared, 6)).toBeCloseTo(0.1, 4);
-  // A collar is never wider than the wood it leaves: a limb nearly as thick as its trunk has little, and a fork none.
-  const fork = (r: number) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', 'set collar 0.5',
-    `set paths [{"vertices": [[0, 0, 0], [0, 2, 0], [0, 4, 0]], "radii": [0.4, 0.4, 0.4]}, {"vertices": [[0, 2, 0], [0.6, 2.3, 0], [3, 3.5, 0]], "radii": [${r}, ${r}, ${r}]}]`].join('\n')).geometry as Mesh;
-  expect(wide(fork(0.3), 3)).toBeCloseTo(0.36, 6);
-  expect(wide(fork(0.4), 3)).toBeCloseTo(0.4, 6);
+test('a limb grows out of the stem it leaves: it runs into it in a curve, tapers out of its end, and is lit across the join', () => {
+  const tube = (paths: object, extra = '') => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', extra, `set paths ${JSON.stringify(paths)}`].join('\n')).geometry as Mesh;
+  const corner = (mesh: Mesh, i: number) => [0, 1, 2].map(c => mesh.positions[i * 3 + c]), facing = (mesh: Mesh, i: number) => [0, 1, 2].map(c => mesh.normals![i * 3 + c]);
+  // A trunk 0.4 thick, and a bough of a quarter its width that leaves it half way up.
+  const bough = [{ vertices: [[0, 0, 0], [0, 2, 0], [0, 4, 0]], radii: [0.4, 0.4, 0.4] }, { vertices: [[0, 2, 0], [0.6, 2.3, 0], [1.2, 2.6, 0], [3, 3.5, 0]], radii: [0.1, 0.1, 0.1, 0.1] }];
+  const plain = tube(bough), joined = tube(bough, 'set collar 0.5');
+  // Where a place of the bough is: how far from the bough's own middle line, how far outside the trunk, and how far along.
+  const way = [0.6, 0.3, 0].map(v => v / Math.hypot(0.6, 0.3));
+  const places = (mesh: Mesh) => Array.from({ length: mesh.positions.length / 3 - 27 }, (_, n) => {
+    const i = n + 27, [x, y, z] = corner(mesh, i), along = x * way[0] + (y - 2) * way[1], round = Math.hypot(x, z);
+    return { own: Math.hypot(x - way[0] * along, y - 2 - way[1] * along, z), outside: round - 0.4, along, lean: (facing(mesh, i)[0] * x + facing(mesh, i)[2] * z) / round };
+  });
+  // Plain, it is a tube of its own width standing in the trunk. The trunk is the same either way: it left nothing,
+  // and it goes on past the bough, so it is not rounded over.
+  expect(places(plain).every(place => Math.abs(place.own - 0.1) < 1e-9)).toBe(true);
+  expect(joined.positions.slice(0, 81)).toEqual(plain.positions.slice(0, 81));
+  // Joined, it begins inside the trunk, back down the trunk's middle from where it leaves (so its open end does
+  // not stand out of the trunk's side), and turns into its own way there: all of that is within the trunk.
+  const begun = places(joined).filter(place => place.along < 0.3);
+  expect(begun.length).toBeGreaterThanOrEqual(9);
+  expect(begun.every(place => place.outside < 0)).toBe(true);
+  expect(Math.min(...Array.from({ length: 9 }, (_, j) => corner(joined, 27 + j)[1]))).toBeCloseTo(2 - 0.4 * 1.2, 1);
+  // Past that, no place of it is nearer its middle than its own width, nor further than the reach of the join
+  // beyond that: the collar of the lesser of the two widths.
+  const all = places(joined).filter(place => place.along >= 0.3);
+  expect(Math.min(...all.map(place => place.own))).toBeGreaterThan(0.1 - 1e-9);
+  expect(Math.max(...all.map(place => place.own))).toBeLessThanOrEqual(0.1 + 0.5 * 0.1 + 1e-9);
+  // What is moved and can be seen lies just off the trunk's surface, where the two run together, and faces partly
+  // the way the trunk faces there: more the nearer the crease. Away from the trunk the bough faces only its own way.
+  const seen = all.filter(place => place.own > 0.1 + 1e-4 && place.outside > 1e-6);
+  expect(seen.length).toBeGreaterThanOrEqual(5);
+  expect(Math.max(...seen.map(place => place.outside))).toBeLessThan(0.05);
+  expect(Math.min(...seen.map(place => place.lean))).toBeGreaterThan(0.2);
+  expect(Math.max(...seen.map(place => place.lean))).toBeGreaterThan(0.9);
+  const clear = all.filter(place => place.along > 1.5);
+  expect(clear.length).toBeGreaterThan(8);
+  expect(clear.every(place => Math.abs(place.own - 0.1) < 1e-9)).toBe(true);
+  // What is moved and cannot be seen ended inside the trunk. And the join has rings of its own to hold its curve.
+  expect(all.filter(place => place.own > 0.1 + 1e-4 && place.outside <= 1e-6).length).toBeGreaterThan(0);
+  expect(joined.positions.length).toBeGreaterThan(plain.positions.length * 2);
+  // Darker toward the crease, where it has a colour.
+  const toned = tube(bough, 'set collar 0.5\nset color "#808080"'), flat = tube(bough, 'set color "#808080"');
+  expect(Math.min(...toned.colors!.slice(81))).toBeLessThan(Math.min(...flat.colors!) * 0.75);
+  expect(Math.max(...toned.colors!.slice(81))).toBeCloseTo(Math.max(...flat.colors!), 9);
+
+  // A fork: a stem ends, and a limb three quarters as thick carries it on while one half as thick leaves sideways.
+  const fork = [{ vertices: [[0, 0, 0], [0, 2, 0]], radii: [0.4, 0.4] }, { vertices: [[0, 2, 0], [0, 2.5, 0], [0, 3, 0], [0, 6, 0]], radii: [0.3, 0.3, 0.3, 0.3] }, { vertices: [[0, 2, 0], [1, 2.5, 0], [3, 3.5, 0]], radii: [0.2, 0.2, 0.2] }];
+  const cut = tube(fork), grown = tube(fork, 'set collar 0.5');
+  // How wide a ring about the upright is, from one corner of it.
+  const wide = (mesh: Mesh, ring: number) => Math.hypot(corner(mesh, ring * 9)[0], corner(mesh, ring * 9)[2]);
+  // Cut, the stem is two rings and the limb the four after, at its own width from the first.
+  expect([2, 3, 4, 5].map(ring => +wide(cut, ring).toFixed(6))).toEqual([0.3, 0.3, 0.3, 0.3]);
+  // Grown, the stem is rounded over where it ends (three more rings, each narrower), and the limb that carries it
+  // on begins as wide as the stem and draws in: by exp(-s / (1.6 x 0.4)) of the difference.
+  expect([1, 2, 3, 4].map(ring => +wide(grown, ring).toFixed(4))).toEqual([0.4, +(0.4 * Math.cos(Math.PI / 6)).toFixed(4), 0.2, +(0.4 * Math.cos(Math.PI * 0.45)).toFixed(4)]);
+  expect(corner(grown, 4 * 9)[1]).toBeCloseTo(2 + 0.4 * Math.sin(Math.PI * 0.45), 9);
+  expect([5, 6, 7, 8].map(ring => +wide(grown, ring).toFixed(4))).toEqual([0.4, +(0.3 + 0.1 * Math.exp(-0.5 / 0.64)).toFixed(4), +(0.3 + 0.1 * Math.exp(-1 / 0.64)).toFixed(4), +(0.3 + 0.1 * Math.exp(-4 / 0.64)).toFixed(4)]);
+  // The side limb is not widened so: it runs into the stem and into the limb that carries it on, and far out is its own width.
+  const last = grown.positions.length / 3 - 9, far = corner(grown, last), across = corner(grown, last + 4);
+  expect(Math.hypot(...far.map((v, c) => v - across[c])) / 2).toBeCloseTo(0.2, 6);
+  // A limb that turns aside at a right angle or more is not drawn out of the stem at all; one that turns half aside, by a half.
+  const turned = (to: number[]) => wide(tube([{ vertices: [[0, 0, 0], [0, 2, 0]], radii: [0.4, 0.4] }, { vertices: [[0, 2, 0], to], radii: [0.3, 0.3] }], 'set collar 0.5'), 5);
+  expect(Math.hypot(...[0, 1, 2].map(c => corner(tube([{ vertices: [[0, 0, 0], [0, 2, 0]], radii: [0.4, 0.4] }, { vertices: [[0, 2, 0], [3, 2, 0]], radii: [0.3, 0.3] }], 'set collar 0.5'), 5 * 9)[c] - [0, 2, 0][c]))).toBeCloseTo(0.3, 6);
+  expect(turned([0, 5, 0])).toBeCloseTo(0.4, 6);
+  // A twig, under a tenth of the thickest stem, only has a wider foot: half as wide again, and its own width by its end.
+  const twig = [{ vertices: [[0, 0, 0], [0, 2, 0], [0, 4, 0]], radii: [0.4, 0.4, 0.4] }, { vertices: [[0, 2, 0], [0.6, 2.3, 0], [1.2, 2.6, 0], [3, 3.5, 0]], radii: [0.03, 0.03, 0.03, 0.03] }];
+  const small = tube(twig, 'set collar 0.5'), foot = (mesh: Mesh, ring: number) => Math.hypot(...corner(mesh, ring * 5 + 27).map((v, c) => v - corner(mesh, ring * 5 + 27 + 2)[c])) / 2;
+  expect(small.positions).toHaveLength(tube(twig).positions.length);
+  expect(foot(small, 0)).toBeCloseTo(0.045, 6);
+  expect(foot(small, 3)).toBeCloseTo(0.03, 3);
   expect(codes('add /geo/t branchTube\nset paths []\nset collar 1.5')).toEqual(['invalid-geometry']);
   // A plant's stems take it as `stems.collar`.
   const grow = (stems: object) => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
@@ -752,8 +799,7 @@ test('a stem is wider where it leaves the one it grew from', () => {
     stems: { exponent: 2.3, tip: 0.01, sides: 8, ...stems }, leaves: { L: { length: 0.2 } },
   })}\nset seed 2`).stems as unknown as Mesh;
   const bare = grow({}), given = grow({ collar: 0.5 });
-  expect(given.positions).toHaveLength(bare.positions.length);
-  expect(given.positions).not.toEqual(bare.positions);
+  expect(given.positions.length).toBeGreaterThan(bare.positions.length);
 });
 
 test('a trunk can stand on buttresses, each running into a root that goes under the ground', () => {

@@ -463,12 +463,62 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
   const full = sides;
   // What is at every point of every curve, and how thick: a stem that leaves another starts at one of its points,
   // and its collar is never wider than the wood it leaves.
-  const joints = new Map<string, [number, number][]>(), joint = (p: Vec3): string => p.map(part => math.round(part * 1e4)).join(' ');
+  const joints = new Map<string, [number, number, number][]>(), joint = (p: Vec3): string => p.map(part => math.round(part * 1e4)).join(' ');
   if (collar) curves.forEach((curve, which) => curve.vertices.forEach((p, i) => {
     const key = joint(p);
     if (!joints.has(key)) joints.set(key, []);
-    joints.get(key)!.push([which, (curve.radii?.[i] ?? 1) * radius]);
+    joints.get(key)!.push([which, (curve.radii?.[i] ?? 1) * radius, i]);
   }));
+  // How thick every stem is at each of its points, and the stem each grew from: one that passes through its first
+  // point, or ends there. Where a stem forks, the wood of what it forks into is less than its own (it is shared
+  // out), and a limb that began at its own width would stand on the end of the stem like a thinner pipe pushed
+  // into a thicker. So the thickest of the limbs a stem forks into, the one that carries it on, begins as wide as
+  // the stem and draws in to its own width over a few widths of the stem: wood does not step, it tapers. (Less so
+  // the more it turns aside; and only the one, or a fork would be a knot of stubs each as thick as the stem.)
+  const widths = curves.map(curve => curve.vertices.map((_, i) => (curve.radii?.[i] ?? 1) * radius));
+  const grown = curves.map((curve, which): [number, number, boolean] => {
+    let from = -1, wide = 0, ended = false;
+    if (collar) for (const [other, r, at] of joints.get(joint(curve.vertices[0])) ?? []) if (other !== which && at > 0 && r > wide) { from = other; wide = r; ended = at === curves[other].vertices.length - 1; }
+    return [from, wide, ended];
+  });
+  const leads = curves.map((curve, which) => {
+    // (Only where the stem ends: a stem that goes on past where a limb leaves it carries itself on.)
+    const [from, , ended] = grown[which], own = (curve.radii?.[0] ?? 1) * radius;
+    return from >= 0 && ended && curve.vertices.length > 1 && !(joints.get(joint(curve.vertices[0])) ?? []).some(([other, r, at]) => other !== which && at === 0 && grown[other][0] === from && (r > own || (r === own && other < which)));
+  });
+  if (collar) curves.forEach((curve, which) => {
+    const [from, wide] = grown[which], own = widths[which][0], stem = from >= 0 ? curves[from].vertices : [];
+    // (`leads` is only ever so where the stem ends at this limb's first point.)
+    if (!leads[which] || own >= wide || stem.length < 2) return;
+    // How nearly it goes the way the stem was going where it left it.
+    const at = stem.findIndex(p => joint(p) === joint(curve.vertices[0])), was = normalize(sub(stem[at], stem[at - 1])), goes = normalize(sub(curve.vertices[1], curve.vertices[0]));
+    const straight = math.max(0, dot(was, goes)) ** 2;
+    let along = 0;
+    widths[which] = widths[which].map((r, i) => {
+      if (i) along += math.hypot(...sub(curve.vertices[i], curve.vertices[i - 1]));
+      return r + (wide - own) * straight * math.exp(-along / (wide * 1.6));
+    });
+  });
+  /**
+   * How far a place is from the wood of some stems (less than nothing inside it), and which way is out of it: the
+   * stem as a row of round-ended lengths, each as thick at either end as the stem is there.
+   */
+  const woodOf = (stems: readonly number[], about: Vec3, within: number) => {
+    const lengths: [Vec3, Vec3, number, number][] = [];
+    for (const stem of stems) for (let i = 0; i + 1 < curves[stem].vertices.length; i++) {
+      const a = curves[stem].vertices[i], b = curves[stem].vertices[i + 1], ra = widths[stem][i], rb = widths[stem][i + 1];
+      if (math.min(math.hypot(...sub(a, about)), math.hypot(...sub(b, about))) < within + math.max(ra, rb) * 2.5) lengths.push([a, b, ra, rb]);
+    }
+    return (x: Vec3): [number, Vec3] => {
+      let least = Infinity, way: Vec3 = [0, 1, 0];
+      for (const [a, b, ra, rb] of lengths) {
+        const ab = sub(b, a), size = dot(ab, ab), s = size > 1e-18 ? math.max(0, math.min(1, dot(sub(x, a), ab) / size)) : 0;
+        const from = sub(x, [a[0] + ab[0] * s, a[1] + ab[1] * s, a[2] + ab[2] * s]), far = math.hypot(...from), d = far - (ra + (rb - ra) * s);
+        if (d < least) { least = d; way = far > 1e-9 ? scaled(from, 1 / far) : way; }
+      }
+      return [least, way];
+    };
+  };
   curves.forEach((curve, which) => {
     let widest = 0;
     for (const r of curve.radii ?? [1]) widest = math.max(widest, r);
@@ -482,13 +532,66 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const last = centers[centers.length - 1];
       if (last && math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]) <= 1e-9) return;
       centers.push(p);
-      sizes.push((curve.radii?.[i] ?? 1) * radius);
+      sizes.push(widths[which][i]);
     });
     if (centers.length < 2) return;
     // Its collar: as asked, and no wider than nine tenths of the stem it leaves. A limb as thick as its trunk has none.
     let left = 0;
     for (const [other, r] of joints.get(joint(curve.vertices[0])) ?? []) if (other !== which) left = math.max(left, r);
     const collared = which > 0 && collar ? (left > 0 ? math.max(0, math.min(collar, 0.9 * left / sizes[0] - 1)) : collar) : 0;
+    // A limb of any size does not stand in the stem it leaves as a peg in a hole. It grows out of it: the wood of
+    // the two runs together round its foot, more the nearer, and their surfaces meet in a curve and not at an
+    // edge. So where a limb is near the stem it grew from (one that passes through the limb's first point, or ends
+    // there), its surface is not its own round one but where the two together have their surface: each place on
+    // it moved out along its own spoke to where the lesser of the two distances, the one to its own wood and the
+    // one to the stem's, eased into each other over `blend`, comes to nothing. The limb is then lit there by the
+    // way that eased distance grows, which turns from the limb's own way to the stem's: so light runs across the
+    // join with no break. A spoke that only goes deeper into the stem ends inside it. The reach of it, `blend`, is
+    // the collar of the limb's width. (Twigs are left with a plain collar: theirs is too small to see.)
+    // (And it runs into the thicker limbs that leave the stem at the same place as it runs into the stem: between
+    // two limbs of a fork there is a valley with a floor, not a slit.)
+    const [grewFrom, grewAt] = grown[which], own = (curve.radii?.[0] ?? 1) * radius;
+    const beside = (joints.get(joint(curve.vertices[0])) ?? []).filter(([other, , at]) => other !== which && at === 0 && grown[other][0] === grewFrom && leads[other]).map(([other]) => other);
+    // (The limb that carries the stem on is the stem, drawn in: it has no join to make with it.)
+    const blend = collar && grewFrom >= 0 && !leads[which] && own >= thickest * radius * 0.1 ? collar * math.min(own, grewAt) : 0;
+    const wood = blend ? woodOf([grewFrom, ...beside], centers[0], sizes[0] * 4 + blend) : undefined;
+    if (wood) {
+      // A limb begins inside the stem, back down the stem's own middle from where it leaves it: begun at that
+      // place itself, the open end of it, which is square to the way the limb goes and not to the stem, would
+      // stand out of the stem's side on a limb that leaves at a small angle.
+      const stem = curves[grewFrom].vertices, at = stem.findIndex(p => joint(p) === joint(curve.vertices[0])), was = normalize(sub(stem[at], stem[at - 1]));
+      centers.unshift([centers[0][0] - was[0] * grewAt * 1.2, centers[0][1] - was[1] * grewAt * 1.2, centers[0][2] - was[2] * grewAt * 1.2]);
+      sizes.unshift(sizes[0]);
+      // The join needs rings close enough together to hold its curve: about the stem's surface, one to every
+      // half of the blend's reach.
+      for (let k = centers.length - 2; k >= 0; k--) {
+        // (A stretch that begins inside the stem and ends outside it crosses its surface, however far off both ends are.)
+        const a = centers[k], b = centers[k + 1], da = wood(a)[0], db = wood(b)[0], near = math.min(math.abs(da) - sizes[k], math.abs(db) - sizes[k + 1]);
+        if (near > blend * 1.5 && da * db > 0) continue;
+        const pieces = math.min(12, math.ceil(math.hypot(...sub(b, a)) / math.max(blend * 0.5, sizes[k] * 0.25)));
+        for (let i = pieces - 1; i >= 1; i--) {
+          const s = i / pieces;
+          centers.splice(k + 1, 0, [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s]);
+          sizes.splice(k + 1, 0, sizes[k] + (sizes[k + 1 + (pieces - 1 - i)] - sizes[k]) * s);
+        }
+      }
+    }
+    /** Where along a spoke the surface is, as a width; which way it faces there; and how near the join's crease (0 to 1). */
+    const joined = (center: Vec3, out: Vec3, own: number): [number, Vec3, number] | undefined => {
+      if (!wood) return undefined;
+      const eased = (t: number): [number, number, Vec3, number] => {
+        const [a, way] = wood([center[0] + out[0] * t, center[1] + out[1] * t, center[2] + out[2] * t]), b = t - own, h = math.max(blend - math.abs(a - b), 0) / blend;
+        return [math.min(a, b) - h * h * blend / 4, a < b ? 1 - h / 2 : h / 2, way, b];
+      };
+      // From the outside in: the last place the two together still have wood.
+      let high = own + blend, low = -1;
+      if (eased(high)[0] <= 0) return [high, eased(high)[2], 1];
+      for (let step = 1; step <= 6 && low < 0; step++) { const t = own + blend * (1 - step / 6); if (eased(t)[0] <= 0) low = t; else high = t; }
+      if (low < 0) return undefined;
+      for (let step = 0; step < 10; step++) { const mid = (low + high) / 2; if (eased(mid)[0] <= 0) low = mid; else high = mid; }
+      const [, share, way, beyond] = eased(high), face = normalize([way[0] * share + out[0] * (1 - share), way[1] * share + out[1] * (1 - share), way[2] * share + out[2] * (1 - share)]);
+      return beyond < blend * 0.02 ? undefined : [high, face, math.min(1, beyond / blend)];
+    };
     if (bark) {
       // Bark needs rings close enough together to show: long stretches of thick wood are cut into shorter ones.
       for (let k = centers.length - 2; k >= 0; k--) {
@@ -522,7 +625,9 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const thick = sizes[k] >= thin;
       const tone = color && (thick || !thinColor ? color : thinColor);
       // The first stem spreads where it meets the ground; every other is wider where it leaves its parent.
-      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collared ? collared * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
+      const swell = which === 0 && flare ? flare * math.exp(-travelled / (sizes[0] * 3)) : which > 0 && collared && !wood && !leads[which] ? collared * math.exp(-travelled / (sizes[0] * 2.5)) : 0;
+      // Whether any of this ring is near enough the stem the limb grew from to run into it.
+      const off = wood ? wood(center)[0] : Infinity, joins = off < sizes[k] + blend && off > -(sizes[k] + blend);
       for (let j = 0; j <= sides; j++) {
         const a = 2 * math.PI * j / sides, c = math.cos(a), s = math.sin(a);
         const out: Vec3 = [u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s];
@@ -540,13 +645,18 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
           for (const one of buttresses) most = math.max(most, one.weight * math.max(0, math.cos(about - one.angle)) ** narrow);
           wider = swell * (0.3 + 1.7 * most);
         }
+        const met = joins ? joined(center, out, sizes[k]) : undefined;
+        if (met) wider = met[0] / sizes[k] - 1;
         const r = sizes[k] * (1 + wider) * (1 + bark * (0.5 - furrow) + bark * 0.3 * rough);
         if (shaped) shape.push(center[0] + out[0] * sizes[k] * (1 + wider), center[1] + out[1] * sizes[k] * (1 + wider), center[2] + out[2] * sizes[k] * (1 + wider));
         positions.push(center[0] + out[0] * r, center[1] + out[1] * r, center[2] + out[2] * r);
-        normals.push(out[0], out[1], out[2]);
+        const face = met ? met[1] : out;
+        normals.push(face[0], face[1], face[2]);
         uvs.push(j / sides * round, drawn ? wound * round : travelled);
         if (tone) {
           let shade = bark && thick && barkColor ? mix(tone, barkColor, math.max(0, math.min(1, furrow * 0.85 + rough * 0.15))) : tone;
+          // In the crease of the join the bark is pressed into a ridge, and darker.
+          if (met) shade = scaled(shade, 1 - 0.3 * met[2] ** 1.5) as Rgb;
           if (damp > 0 && thick) {
             // Near the ground wood is darker with the wet, and on the side the wet lingers something green grows on it.
             const wet = math.exp(-math.max(0, center[1] + out[1] * r) / damp), green = wet * math.max(0, math.cos(math.atan2(out[2], out[0]) - 2.2)) ** 2;
@@ -564,6 +674,26 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
     }
     // Close the far end; the near end sits in the soil or inside the stem it branches from.
     const end = first + (centers.length - 1) * stride;
+    // A stem that others grow on from where it ends does not end in a flat cut with thinner wood standing on it:
+    // its end is rounded over, as far out as it is thick, and the limbs that leave it run into that.
+    const last = centers.length - 1, onward = (joints.get(joint(curve.vertices[curve.vertices.length - 1])) ?? []).some(([other, , at]) => other !== which && at === 0);
+    if (onward && last > 0) {
+      const along = normalize(sub(centers[last], centers[last - 1])), turns = [math.PI / 6, math.PI / 3, math.PI * 0.45];
+      turns.forEach((turn, n) => {
+        for (let j = 0; j <= sides; j++) {
+          const from = (end + j) * 3, spoke: Vec3 = [positions[from] - centers[last][0], positions[from + 1] - centers[last][1], positions[from + 2] - centers[last][2]];
+          const reach = math.hypot(...spoke), out = scaled(spoke, 1 / math.max(reach, 1e-9));
+          positions.push(centers[last][0] + spoke[0] * math.cos(turn) + along[0] * reach * math.sin(turn), centers[last][1] + spoke[1] * math.cos(turn) + along[1] * reach * math.sin(turn), centers[last][2] + spoke[2] * math.cos(turn) + along[2] * reach * math.sin(turn));
+          normals.push(out[0] * math.cos(turn) + along[0] * math.sin(turn), out[1] * math.cos(turn) + along[1] * math.sin(turn), out[2] * math.cos(turn) + along[2] * math.sin(turn));
+          uvs.push(uvs[(end + j) * 2], uvs[(end + j) * 2 + 1] + (uvs[(end + j) * 2 + 1] - uvs[(end - stride + j) * 2 + 1]) * (n + 1) * 0.5);
+          if (color) colors.push(colors[from], colors[from + 1], colors[from + 2]);
+        }
+        const ring = end + (n + 1) * stride;
+        for (let j = 0; j < sides; j++) indices.push(ring - stride + j, ring - stride + j + 1, ring + j + 1, ring - stride + j, ring + j + 1, ring + j);
+      });
+      const top = end + turns.length * stride;
+      for (let j = 1; j < sides - 1; j++) indices.push(top, top + j, top + j + 1);
+    } else
     for (let j = 1; j < sides - 1; j++) indices.push(end, end + j, end + j + 1);
     if (shaped) {
       // A trunk with buttresses is not round, so it is lit by its own shape and not as a round thing: each place
