@@ -218,7 +218,7 @@ export const roofDefaults = { width: 8, depth: 10, pitch: 30, overhang: 0.3, par
  * - `hip`: four slopes at `pitch`, meeting in a ridge along the longer side. Its height is half the shorter side
  *   times tan(pitch).
  * - `gable`: two slopes and an upright triangle of wall at each end. `ridge` (`x` or `y`) says which way it runs.
- * - `shed`: one slope, rising along y.
+ * - `shed`: one slope, rising along y; with `low back` it falls along y, as a lean-to against a house does.
  * - `mansard`: steep slopes `rise` high, then a flat top.
  *
  * `dormers` puts that many windows in small gabled boxes along each of the two slopes beside the ridge of a hip or
@@ -405,12 +405,16 @@ export function roofMesh(props: Props, node: string): PartMesh {
       mesh.box([w - t, t, 0], [w, d - t, p], wall);
     }
   } else if (kind === 'shed') {
+    // `low back` turns it round: the high edge at y = 0, as a lean-to has it against the house it was built on to.
+    const low = props.low ?? 'front';
+    if (low !== 'front' && low !== 'back') return invalid('low must be one of front, back');
+    const at = (x: number, y: number, z: number): Vec3 => (low === 'back' ? [x, d - y, z] : [x, y, z]), way = low === 'back' ? -1 : 1;
     const top = (y1 - y0) * tan;
-    mesh.face([[-over, y0, 0], [w + over, y0, 0], [w + over, y1, top], [-over, y1, top]], color, [0, 0, 1]);
+    mesh.face([at(-over, y0, 0), at(w + over, y0, 0), at(w + over, y1, top), at(-over, y1, top)], color, [0, 0, 1]);
     // The wall under the high edge and the two triangles at the sides.
-    mesh.face([[0, d, 0], [w, d, 0], [w, d, (d + over) * tan], [0, d, (d + over) * tan]], wall, [0, 1, 0]);
-    mesh.face([[0, 0, over * tan], [0, d, (d + over) * tan], [0, d, 0], [0, 0, 0]], wall, [-1, 0, 0]);
-    mesh.face([[w, 0, over * tan], [w, d, (d + over) * tan], [w, d, 0], [w, 0, 0]], wall, [1, 0, 0]);
+    mesh.face([at(0, d, 0), at(w, d, 0), at(w, d, (d + over) * tan), at(0, d, (d + over) * tan)], wall, [0, way, 0]);
+    mesh.face([at(0, 0, over * tan), at(0, d, (d + over) * tan), at(0, d, 0), at(0, 0, 0)], wall, [-1, 0, 0]);
+    mesh.face([at(w, 0, over * tan), at(w, d, (d + over) * tan), at(w, d, 0), at(w, 0, 0)], wall, [1, 0, 0]);
   } else if (kind === 'mansard') {
     const rise = read('rise', 0.05), inset = Math.min(rise / Math.tan(70 * Math.PI / 180), w / 2 - 0.05, d / 2 - 0.05);
     const a: Vec3[] = [[0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0]];

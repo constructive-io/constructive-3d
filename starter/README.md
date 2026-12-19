@@ -84,9 +84,10 @@ Each package has a page that shows every kind it has, with pictures and every se
 | `@constructive-3d/parks` | `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza` | [parks](../docs/parks/README.md) |
 | `@constructive-3d/buildings` | `building`, `buildingRow`, `cityBlocks` (a building on every outline of a list), `windowLighting` (windows lit by hand); nine kinds of building, and their windows, doors, roofs and ornament as nodes of their own | [buildings](../docs/buildings/README.md) |
 | `@constructive-3d/plants` | `plant`, `lawn`, `hedge`, `plantBed`; trees, palms, shrubs, flowers, grass | [plants](../docs/plants/README.md) |
+| `@constructive-3d/cities` | `city`: a hill, a road graded over it, lots and a house on every lot; three plans of road | [cities](../docs/cities/README.md) |
 | `@constructive-3d/patterns` | `surfacePattern`, `water`, `clouds`, and skies by name (`include skies/fair.c3d`) | [patterns](../docs/patterns/README.md) |
 
-The command-line tool has all eight built in, through `@constructive-3d/assets`: a scene uses any of their nodes with nothing
+The command-line tool has all nine built in, through `@constructive-3d/assets`: a scene uses any of their nodes with nothing
 to import. [Digital assets](../docs/assets.md) says how kinds, settings and definitions work for all of them, and
 how to add your own. The whole
 language is in [the specification](../docs/SPEC.md).

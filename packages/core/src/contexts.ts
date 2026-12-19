@@ -1,7 +1,7 @@
 import { validSegment } from './channels.js';
 import { evaluateExpression, type Expression, type ReferenceFunction } from './expression.js';
 import { comparePaths, type GraphBuilder } from './graph.js';
-import type { OperatorBindings, OperatorDefinition } from './operators.js';
+import { type OperatorBindings, type OperatorDefinition, operatorNamed } from './operators.js';
 import { applyRange } from './ranges.js';
 import { allowedSource, type ContextRegistry, type ContextStage,geoTransformDefaults } from './registry.js';
 import {
@@ -456,7 +456,8 @@ export function createContextEvaluation(
       const data = stage === 'audio' && audio
         ? Object.hasOwn(audio, path) ? audio[path] : Object.hasOwn(audio, name) ? audio[name] : undefined
         : undefined;
-      const ctx = freeze({ path, frame, time, fps, inputs, props, ...(inputSnapshot && { snapshot: inputSnapshot }) });
+      const nodeType = (type: string) => operatorNamed(extensions.registry.operators.list(context).map(operator => operator.node), type);
+      const ctx = freeze({ path, frame, time, fps, inputs, props, nodeType, ...(inputSnapshot && { snapshot: inputSnapshot }) });
       let result: ContextValues | void;
       try {
         result = stage === 'audio' ? evaluate(ctx, data) : evaluate(ctx);

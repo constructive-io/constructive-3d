@@ -58,7 +58,7 @@ type Item =
 type Rule = { accepts?: Formula; condition: string; then: Item[]; weight: number };
 
 /** What arithmetic in a rule can name, besides the node's own `params`: the scope's sizes and its place in a split. */
-const scopeNames = ['w', 'h', 'd', 'index', 'count'] as const;
+const scopeNames = ['w', 'h', 'd', 'index', 'count', 'outlined'] as const;
 const faceNames = ['front', 'back', 'left', 'right', 'top', 'bottom', 'side', 'court', 'all'];
 const maxPieces = 100_000, maxDepth = 64;
 
@@ -254,7 +254,7 @@ export function derive(options: GrammarOptions, invalid: Invalid): Piece[] {
   const random = seededRandom(options.seed);
   const pieces: Piece[] = [];
   type Place = { index: number; count: number };
-  const values = (scope: Scope, place: Place) => [scope.size[0], scope.size[1], scope.size[2], place.index, place.count];
+  const values = (scope: Scope, place: Place) => [scope.size[0], scope.size[1], scope.size[2], place.index, place.count, scope.outline ? 1 : 0];
   const number = (value: number, what: string) => (Number.isFinite(value) ? value : invalid(what + ' must be a finite number'));
 
   function shape(name: string, scope: Scope, place: Place, depth: number): void {

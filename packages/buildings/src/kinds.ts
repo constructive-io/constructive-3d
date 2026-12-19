@@ -87,8 +87,102 @@ const stoop = (sideFloor = 'split(y) { 0.18: Belt | ~1: SideHole }') => [
   'GarageUp = split(y) { 2.1: Garage | ~1: Base }',
   'CellarUp = split(y) { 1: Base | 0.9: Cellar | ~1: Base }',
 ];
+/**
+ * The back of a painted house. Nothing of the front's ornament is here, and nothing of its order either: the back
+ * is what a century of owners built on. The house stops short of the back of its lot, and behind it stands one of
+ * three things, by `rear`:
+ *
+ * - a wing, narrower than the house and a floor lower, with a flat roof; in the court beside it a deck at the
+ *   first floor with glazed doors onto it and a flight of steps down to the yard;
+ * - a sun porch the width of the house, one floor up on a boarded base, under a lean-to roof, its back a band of
+ *   windows;
+ * - nothing built on: glazed doors at the first floor onto a deck the width of the house, steps down from it, and
+ *   a door to the yard under it.
+ *
+ * `hand` says which side the wing, the steps and the downpipe are on. `height` is the house's height, as its own
+ * rules reckon it, and `top` what its rules call its roof.
+ */
+const back = (height: string, top: string) => [
+  // A lot that is not a rectangle is built on whole, with a plain wall for a back.
+  `Lot ? outlined > 0 = extrude(${height}) Whole`,
+  `Whole = comp { front: Front | side: Side | top: ${top} }`,
+  'Lot ? rear < 1 = split(y) { ~1: MainLot | tail: TailLot }',
+  'Lot ? rear < 2 = split(y) { ~1: MainLot | tail * 0.62: SunLot }',
+  'Lot = split(y) { ~1: MainLot | tail * 0.5: YardLot }',
+  `MainLot = extrude(${height}) Mass`,
+  // Nothing stands on the yard's share of the lot: the deck is over it.
+  'YardLot = Nil',
+  'Back ? rear < 1 = WingSide',
+  'Back ? rear < 2 = split(y) { base + storey * 0.9: Side | ~1: Above }',
+  'Back = Open',
+  // What shows over a wing or a porch: the top floor's windows, and the pipe from the gutter.
+  'Above = split(y) { 0.5: Side | 1.6: AboveRow | ~1: Side }',
+  'AboveRow = split(x) { ~3.4: AboveBay * }',
+  'AboveBay = split(x) { ~1: Side | 1: BackWindow | ~1: Side }',
+  'BackFloor = split(x) { ~3.4: BackBay * }',
+  'BackBay = split(x) { ~1: Side | 1: BackWindowUp | ~1: Side }',
+  'BackWindowUp = split(y) { 0.95: Side | 1.7: BackWindow | ~1: Side }',
+  'BackDoorUp = split(y) { 2.05: BackDoor | ~1: Side }',
+  'GlazedUp = split(y) { 2.3: GlazedDoors | ~1: Side }',
+  'Pipe = extrude(0.09) Trim',
+
+  // The wing, and the court beside it.
+  'TailLot ? hand < 0.5 = move(w * (1 - wing), 0, 0) size(w * wing, h, 0) WingLot',
+  'TailLot = size(w * wing, h, 0) WingLot',
+  'WingLot = extrude(base + storey * (floors - 1) + 0.3) Wing',
+  'Wing = comp { back: WingBack | left: WingIn | right: WingIn | top: WingRoof }',
+  'WingBack = split(y) { base: WingLow | ~storey: BackFloor * | 0.3: Trim }',
+  'WingLow = split(x) { ~1: Side | 0.95: BackDoorUp | ~1.4: Side }',
+  // A wing's walls: a window to the court at each floor above the ground. The one on the lot line is blind.
+  'WingIn = split(y) { base: Side | ~storey: WingFloor * | 0.3: Trim }',
+  'WingFloor = split(x) { ~1: Side | 0.8: BackWindowUp | ~1: Side }',
+  'WingSide ? hand < 0.5 = split(x) { w * wing: Hidden | 0.12: Pipe | ~1: Court }',
+  'WingSide = split(x) { ~1: Court | 0.12: Pipe | w * wing: Hidden }',
+  'Hidden = split(y) { base + storey * (floors - 1) + 0.3: Side | ~1: Above }',
+  'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Side }',
+  'CourtLow = Side CourtDeck',
+  'CourtFloor = split(x) { ~1: Side | 1.5: GlazedUp | ~1: Side }',
+
+  // The sun porch.
+  'SunLot = extrude(base + storey * 0.9) Sun',
+  'Sun = comp { back: SunBack | side: SunEnd | top: SunRoof }',
+  'SunBack = split(y) { base: SunLow | 0.16: Trim | 0.75: Side | ~1: SunBand | 0.22: Trim }',
+  'SunLow ? hand < 0.5 = split(x) { ~1: Side | 0.95: BackDoorUp | ~2.4: Side }',
+  'SunLow = split(x) { ~2.4: Side | 0.95: BackDoorUp | ~1: Side }',
+  'SunBand = split(x) { 0.14: Trim | ~0.95: SunWindow * | 0.14: Trim }',
+  'SunEnd = split(y) { base + 0.91: Side | ~1: SunEndBand | 0.22: Trim }',
+  'SunEndBand = split(x) { 0.14: Trim | ~0.95: SunWindow * | 0.14: Trim }',
+
+  // Nothing built on.
+  'Open ? hand < 0.5 = split(x) { 0.3: Side | 0.12: Pipe | ~1: OpenWall | 0.3: Side }',
+  'Open = split(x) { 0.3: Side | ~1: OpenWall | 0.12: Pipe | 0.3: Side }',
+  'OpenWall = split(y) { base: OpenLow | storey: OpenFloor | ~storey: BackFloor * | crown: Side }',
+  'OpenLow = OpenUnder WideDeck',
+  'OpenUnder = split(x) { ~1.6: Side | 0.95: BackDoorUp | ~1: BackBay }',
+  'OpenFloor = split(x) { ~1: BackBay | 1.7: GlazedUp | ~1: BackBay }',
+];
+/** What is built on at the back, as settings of the house. */
+const rear = { rear: [0, 3], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62] } as const;
+const rearNotes = {
+  rear: 'What is built on at the back. Below 1, a narrower wing with a deck in the court beside it; below 2, a sun porch under a lean-to roof; from 2, a deck the width of the house.',
+  hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
+  tail: 'How much of the depth of the lot the wing at the back takes; a porch takes less, and a deck less again.',
+  wing: 'The width of the wing at the back, as a share of the house.',
+} as const;
+/** The parts of a back. */
+const backParts = {
+  BackWindow: { type: 'c3d::window', trim: 0.09, sill: 0.07, depth: 0.08, glassColor: '@Glass', wallColor: '@Side', frameColor: '@Trim', sashColor: '@Sash' },
+  SunWindow: { type: 'c3d::window', rows: 2, trim: 0.05, sill: 0.05, depth: 0.06, glassColor: '@Glass', wallColor: '@Trim', frameColor: '@Trim', sashColor: '@Trim' },
+  BackDoor: { type: 'c3d::door', panels: 2, trim: 0.09, depth: 0.1, color: '@Door', wallColor: '@Side', frameColor: '@Trim' },
+  GlazedDoors: { type: 'c3d::door', panels: 1, columns: 2, glazed: 1, trim: 0.09, frame: 0.07, depth: 0.1, color: '@Trim', glassColor: '@Glass', wallColor: '@Side', frameColor: '@Trim' },
+  CourtDeck: { type: 'c3d::deck', out: 2.6, stairs: 'front', steps: 1.05, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  WideDeck: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1.05, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  WingRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.12, color: '@Tile', wallColor: '@Side' },
+  SunRoof: { type: 'c3d::roof', kind: 'shed', low: 'back', pitch: 14, overhang: 0.25, color: '@Tile', wallColor: '@Side' },
+} as const;
 /** The parts they share. */
 const ladyParts = {
+  ...backParts,
   Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
   Panel: { type: 'c3d::wallPanel', color: '@Accent', frameColor: '@Trim', motifColor: '@Accent2' },
   Stairs: { type: 'c3d::stairs', balusters: '$balusters', color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim', accentColor: '@Accent' },
@@ -104,15 +198,16 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // over the door; a porch on fluted columns; blocks or a panelled board up each corner.
   italianate: {
     about: 'San Francisco, the 1870s. A flat false front under a deep cornice on scrolled brackets; a slanted bay the full height, its tall windows arched with slim columns between them; an arched window with a hood and a keystone over the door; a porch on fluted columns; a long flight of steps; boarded walls.',
-    notes: { base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, cant: said.cant, crown: said.crown, edge: 'The width of the board up each corner.', quoins: 'From 0.5, blocks up the corners in place of a panelled board.', pairs: 'From 0.5, the cornice\'s brackets in pairs.', balusters: said.balusters, garage: said.garage },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, cant: said.cant, crown: said.crown, edge: 'The width of the board up each corner.', quoins: 'From 0.5, blocks up the corners in place of a panelled board.', pairs: 'From 0.5, the cornice\'s brackets in pairs.', balusters: said.balusters, garage: said.garage },
     width: [7.4, 8.2], depth: [14, 18], floors: [2, 2],
     params: {
+      ...rear,
       base: [2.4, 2.8], storey: [3.7, 4], bay: [3.3, 3.6], out: [0.7, 0.85], cant: [0.8, 0.9], crown: [1.3, 1.5], edge: 0.36,
       quoins: [0, 1], pairs: [0, 1.4], balusters: [0.2, 1], garage: [0.2, 1],
     },
     rules: [
-      'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      ...back('base + floors * storey + crown', 'Top'),
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
       'Front = split(x) { edge: Corner | ~1: EntrySide | bay: BaySide | edge: Corner }',
       'Front = split(x) { edge: Corner | bay: BaySide | ~1: EntrySide | edge: Corner }',
       'Corner ? quoins > 0.5 = split(y) { base: Base | ~0.4: Quoin * | crown: Crown }',
@@ -146,15 +241,16 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // on square posts with a row of spindles and a balustrade on top; and often a small gable standing over the bay.
   victorian: {
     about: 'San Francisco, the 1880s: the Stick house. A square bay the full height with upright boards at its corners; panels with sunbursts under the windows and a band of discs over them; a porch on square posts with a row of spindles and a balustrade on top; a bracketed cornice that follows the bay.',
-    notes: { base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, crown: said.crown, gablet: 'From 0.5, a small gable with a sunburst standing over the bay.', balusters: said.balusters, garage: said.garage },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, crown: said.crown, gablet: 'From 0.5, a small gable with a sunburst standing over the bay.', balusters: said.balusters, garage: said.garage },
     width: [7.4, 8.4], depth: [14, 18], floors: [2, 2],
     params: {
+      ...rear,
       base: [2.5, 2.9], storey: [3.5, 3.9], bay: [2.7, 3], out: [0.55, 0.7], crown: [1.1, 1.25],
       gablet: [0, 1.2], balusters: [0.2, 1], garage: [0.2, 1],
     },
     rules: [
-      'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      ...back('base + floors * storey + crown', 'Top'),
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
       'Front = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner }',
       'Front = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner }',
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim | crown: Crown }',
@@ -193,15 +289,16 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // floors; an arched porch on round columns with a balustrade on top; and on some a round turret at the corner.
   queenanne: {
     about: 'San Francisco, the 1890s. A gable to the street, its field in fish-scale shingles under a sunburst, with boards along the slopes and a finial; a slanted bay under it; a band of shingles between the floors; an arched porch on round columns with a balustrade on top.',
-    notes: { base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, cant: said.cant, crown: 'The height of the band under the gable.', pitch: 'The slope of the roof and the gable, in degrees.', sunburst: 'The share of the gable\'s height, from the top, that the sunburst fills.', turret: 'From 0.5, a round turret at the corner by the door.', truss: 'From 0.5, a truss across the gable\'s peak.', balusters: said.balusters, garage: said.garage, dormers: 'How many dormers on each slope of the roof.' },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, bay: 'The width of the bay.', out: said.out, cant: said.cant, crown: 'The height of the band under the gable.', pitch: 'The slope of the roof and the gable, in degrees.', sunburst: 'The share of the gable\'s height, from the top, that the sunburst fills.', turret: 'From 0.5, a round turret at the corner by the door.', truss: 'From 0.5, a truss across the gable\'s peak.', balusters: said.balusters, garage: said.garage, dormers: 'How many dormers on each slope of the roof.' },
     width: [7.6, 8.6], depth: [14, 18], floors: [2, 2],
     params: {
+      ...rear,
       base: [2.5, 2.8], storey: [3.3, 3.6], bay: [3.3, 3.6], out: [0.65, 0.8], cant: [0.8, 0.9], crown: 0.5, pitch: [40, 46], sunburst: [0.3, 0.5],
       turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: 0,
     },
     rules: [
-      'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      ...back('base + floors * storey + crown', 'Top'),
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
       'Front = EntryLeft [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'Front = EntryRight [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'EntryLeft = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner } TowerLeft',
@@ -241,15 +338,16 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // over the ground floor; a deep cornice straight across on plain blocks, with garlands in its frieze on some.
   edwardian: {
     about: 'San Francisco after 1906: a flat classical front in two or three colours, of two or three floors. A slanted bay over the garage with two windows on its face and panels under them; the door set back behind two round columns up two steps; a band of small blocks over the ground floor; a deep cornice straight across.',
-    notes: { base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', garage: 'From 0.5, a garage door under the bay; below it, a window.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.' },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', garage: 'From 0.5, a garage door under the bay; below it, a window.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.' },
     width: [7.6, 8.8], depth: [14, 18], floors: [2, 3],
     params: {
+      ...rear,
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
       garlands: [0, 1], garage: [0.5, 1], shop: 0, awning: 0,
     },
     rules: [
-      'Lot = extrude(base + 0.3 + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Roof }',
+      ...back('base + 0.3 + floors * storey + crown', 'Roof'),
+      'Mass = comp { front: Front | back: Back | side: Side | top: Roof }',
       'Front = split(y) { ~1: Body | crown: Crown }',
       'Crown ? garlands > 0.5 = Garlands',
       'Crown = Cornice',
@@ -280,6 +378,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     ],
     palettes: edwardianPaints,
     parts: {
+      ...backParts,
       Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
       Window: { type: 'c3d::window', hood: 0.16, keystone: 0.16, trim: 0.11, sill: 0.1, depth: 0.14, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash', keyColor: '@Accent' },
       BayWindow: { type: 'c3d::window', trim: 0, sill: 0.07, depth: 0.1, frame: 0.07, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash' },

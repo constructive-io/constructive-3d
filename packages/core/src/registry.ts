@@ -11,7 +11,7 @@ import { projectMesh } from './mesh-projection.js';
 import { displaceMeshWithNoise, noiseDefaults, type NoiseDisplacementOptions, type NoiseMesh,sampleNoise2D } from './noise.js';
 import { offsetCurve, offsetDefaults } from './offset.js';
 import { CORE_NAMESPACE, normalizeNodeType, OperatorIndex } from './operators.js';
-import { evaluateCopy, evaluatePlace } from './place.js';
+import { evaluateCopies, evaluatePlace } from './place.js';
 import { tintMesh } from './point-cloud.js';
 import { filterPoints } from './point-filter.js';
 import { placeDrawing } from './projection-map.js';
@@ -412,9 +412,10 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry'),
-    props: [{ name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }, { name: 'instances', type: 'string', default: 'off' }],
-    evaluate: context => ({ geometry: evaluateCopy(context) }),
+    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry', 'glass'),
+    props: [{ name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }, { name: 'instances', type: 'string', default: 'off' },
+      { name: 'type', type: 'string' }, { name: 'props', type: 'object' }, { name: 'bind', type: 'object' }],
+    evaluate: evaluateCopies,
   },
   {
     type: 'c3d::place', inputs: ports('object', 'geometry', 'point'), outputs: ports('object', 'geometry'),

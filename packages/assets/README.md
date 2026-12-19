@@ -24,6 +24,7 @@ import.
 | `@constructive-3d/parks` | Playgrounds and what is in them, fountains, monuments, steps and paved squares. | [parks](../../docs/parks/README.md) |
 | `@constructive-3d/plants` | Trees, palms, shrubs, flowers, lawns, hedges and beds. | [plants](../../docs/plants/README.md) |
 | `@constructive-3d/buildings` | Buildings, rows of houses, and their windows, doors, roofs and ornament. | [buildings](../../docs/buildings/README.md) |
+| `@constructive-3d/cities` | A city on a hill: land, a road graded over it, lots along the road and a house on every lot. | [cities](../../docs/cities/README.md) |
 
 `assets(base, { kinds })` adds kinds of your own by name to any node that has kinds:
 `{ 'c3d::car': { patrol: { from: 'sedan', colors: { color: '#101820' } } } }`. Each is a definition laid over the
