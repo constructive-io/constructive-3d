@@ -1694,6 +1694,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
 | `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
+| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
+| `stamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`), `instances` (`on`) | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
 | `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
@@ -2382,7 +2384,9 @@ point itself and then from its `attributes`: `{"length": "value"}`, or
 `{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`. Points
 that give the same values share one copy. When the node gives meshes the
 result is one mesh, so a thousand leaves are one object to draw. `orient`
-is as for `copy`. A stamp cannot stamp `plantStamp` or `plant`.
+is as for `copy`. A field that is a word is given as it is, so a point can
+name a kind or a colour. A stamp cannot stamp `plantStamp` or `plant`;
+`stamp`, of `@constructive-3d/cities`, makes any node (see "Cities").
 
 ```
 add /geo/shoots lsystem
@@ -4318,6 +4322,121 @@ glass room, a smaller box, a tower's crown and mast) is put there with
 `place`, so on a lot with a notch or a courtyard it is still on the
 roof. A tower's setbacks are the lot drawn in with `inset`, so they
 follow its shape, and stop where the lot is too narrow to draw in.
+
+#### Cities
+
+`@constructive-3d/cities` makes a city on a hill as one node, `city`:
+land with a slope and hills of its own, a road graded over it, level
+lots along the road and a house on every lot. Every kind is pictured,
+with its numbers, in [the catalogue](cities/README.md).
+
+    add /geo/hill city
+    set kind switchback
+    add geo
+    name hill
+    connect /geo/hill/geometry /obj/hill/geometry
+
+A city is centred on the origin, `width` along x and `depth` along z,
+with the low side of its land toward +z. It is worked out in four
+steps, each from the one before, and the same `seed` gives the same
+city.
+
+**The land.** Its height at a place is `fall × (0.5 − z / depth)`, a
+slope that climbs from the front to the back, and on it two octaves of
+gradient noise, `rise` high with crests `long` apart.
+
+**The road.** Its route is the plan of the kind (`plan`): `switchback`,
+`runs` straight runs each `run` long and `apart` from the next, joined
+by half circles, the first coming in from the edge of the land and the
+last going out to it; `crescent`, one curve across the land that swings
+`bow` from side to side; `climb`, straight up the land along z, swung
+by `bow`. A `route`, a list of 2 to 400 places `[x, z]` or `[x, y, z]`,
+takes the plan's place; its corners are cut three times, so each is a
+curve. The route is taken a metre at a time. The road's height at each
+metre is the land's there, averaged along the route, and then held so
+that no metre climbs or falls more than `grade`: where the land is
+steeper the road leaves it. The road is `road` wide and level across,
+with a sidewalk `walk` wide and `curb` high each side (`walk 0`: none)
+and a wall down from the back of each. `lines` is the paint down its
+middle: `double`, `dashed` or `none`.
+
+**The lots.** Along the back of each sidewalk (`sides`: `both`, `left`
+or `right` of the route) one lot follows another, each `lot` wide and
+`plot` deep, level at the height of the sidewalk at its middle, with a
+slab under it down into the land. A lot is left out when its front
+would be shorter than `lot` by more than 0.6 (inside a bend), when any
+of it would be nearer the road's middle than the back of the sidewalk,
+when it would lie over a lot already placed, or when it would come
+within 2 of the land's edge.
+
+**The land again.** Within a cell and a half of the road and its
+sidewalks, and of every lot, the land is 0.3 under them (under the
+lowest, where two meet). From there it runs back to its own height over
+`bank`. `cell` is how far apart its heights are; `grid` gives them as
+they were left, `{ extent, columns, rows, heights }`, the form
+`ground`'s `relief`, `drape`'s `heightfield` and `scatter` take. Its
+mesh is coloured `grass`, `dry` in patches and `earth` where it is
+steep, is marked `surface: 'grass'`, and has a wall of earth round its
+edge. With `land none` it is left out of `geometry`.
+
+**The houses.** `buildingRow` stands a house on every lot: `houses` is
+its `kinds` (the four painted houses of San Francisco, left out),
+`house` its `depth`, and `gap`, `variety`, `detail`, `near`, `far`,
+`params`, `parts`, `paint`, `floors` (0: as each kind has them) and
+`houseColors` (its `colors`) are passed to it.
+
+| Output | What it is |
+| --- | --- |
+| `geometry` | The land, the street and the houses, merged. |
+| `glass` | The houses' windows. |
+| `land`, `streets`, `houses` | Each alone: the land; the road, sidewalks and slabs; the houses without glass. |
+| `lots` | Points: the middle of each lot, with `side` (the way its front looks) and `lot` (its width and depth). |
+| `sites` | Points: the middle of each house as the row stood it, with `side`. |
+| `trees`, `lamps` | Points in the sidewalk by the curb, `trees` and `lamps` apart along each side (0: none). A lamp has `tangent` and `side` so that `copy` with `orient horizontal` turns its +z to the road. |
+| `parking` | Points at the curb, one for each space 6.1 long that `cars`, a share from 0 to 1, fills: `tangent` along the road as it climbs, on the right-hand side of its own way, and `side` to its right. |
+| `route` | `{ primitive: 'curve', vertices }`: the middle of the road at its height. |
+| `grid` | The land's heights. |
+
+Every point of `lots`, `sites`, `trees`, `lamps` and `parking` has
+`attributes`: `seed`, a whole number from 1 to 999,983 of its own;
+`station`, how far along the route it is; `way`, 1 on the left of the
+route and −1 on its right. `lots` and `sites` have `height`, the lot's
+level, and with `parking` `slope`, the road's rise for a metre along it
+there. `sites` have `width` and `depth`, the house's.
+
+A setting out of its range, a plan that does not fit its land, or a
+`route` that is not a list of places is an `invalid-city` error that
+names the node and the setting.
+
+**Stamp.** `stamp` makes a node of `type` at every point and moves it
+there, as `plantStamp` does, for any node type installed before
+`@constructive-3d/cities` (but `stamp` and `plantStamp`). `props` are
+settings every copy shares, and `bind` maps a setting to a field of
+the point, read from the point itself and then from its `attributes`:
+`{"seed": "seed"}`, or for a number
+`{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`. A field
+that is a word is given as it is. Points that give the same values
+share one copy.
+
+    add /geo/lots attributeRandom
+    set seed 3
+    set attributes [{"name": "kind", "type": "choice", "choices": ["victorian", "edwardian"]}]
+    connect /geo/hill/sites /geo/lots/points
+    add /geo/houses stamp
+    set type building
+    set bind {"seed": "seed", "kind": "kind", "width": "width", "depth": "depth"}
+    connect /geo/lots/points /geo/houses/points
+
+With `instances on`, as it comes, `geometry` is a merge of one
+`instances` value for each mesh of each different copy, with a matrix
+for every point that asked for it. With `instances off` the copies'
+meshes are joined into one, or, where a copy is not a mesh, each is
+placed by a `transform`. `glass` is the node's `glass` output given the
+same way, and empty where the node has none. `orient` is as for `copy`.
+The geometry of a `car`, `motorcycle` or `tram` is marked
+`surface: 'paint'` and a `person`'s `surface: 'soft'`, as those nodes'
+own is. A `type` there is none of, or that is a stamp, is an
+`invalid-stamp` error.
 
 #### Heightfields and draping
 

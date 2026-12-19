@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@constructive-3d/buildings": "workspace:^",
+    "@constructive-3d/cities": "workspace:^",
     "@constructive-3d/core": "workspace:^",
     "@constructive-3d/kit": "workspace:^",
     "@constructive-3d/parks": "workspace:^",

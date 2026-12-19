@@ -17,6 +17,7 @@ pictures every kind it has:
 | `@constructive-3d/parks` | Playgrounds and what is in them, fountains, monuments, steps and paved squares. | [parks](parks/README.md) |
 | `@constructive-3d/plants` | Trees, palms, shrubs, flowers, lawns, hedges and beds. | [plants](plants/README.md) |
 | `@constructive-3d/patterns` | Skies, clouds, water and surfaces. | [patterns](patterns/README.md) |
+| `@constructive-3d/cities` | A city on a hill: land, a road graded over it, lots along the road and a house on every lot. | [cities](cities/README.md) |
 
 `@constructive-3d/assets` is all of them in one call, and the `constructive-3d` commands have it built in: a scene uses any of these
 nodes with nothing to import. The [starter](../starter/README.md) is ten scenes that do.
@@ -65,7 +66,7 @@ out: the node's `kind`, or its first), so it says only what differs:
 A setting of the node is still laid over the definition, and what is wrong in one is an error that names the node
 and the setting.
 
-These nodes take a definition of this shape: `car`, `motorcycle`, `tram`, `person`, `bridge`, `viaduct`, `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza`, and the things
+These nodes take a definition of this shape: `city`, `car`, `motorcycle`, `tram`, `person`, `bridge`, `viaduct`, `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza`, and the things
 that stand in a street: `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litterBin`, `hydrant`,
 `bikeRack`, `planter`, `parkingMeter`, `streetSign`, `mailbox`, `treeGrate`, `busShelter`,
 `utilityPole`, `trafficCone`, `barrier`, `newsbox`, `utilityCover` and `roadPatch`.

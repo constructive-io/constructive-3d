@@ -791,16 +791,21 @@ function pointsOf(value: unknown, invalid: Invalid): unknown[] {
 }
 
 /** Adds a mesh to another, moved to a point's frame. Normals are dropped: the copies are shaded by face. */
-function addPlaced(into: PlantMesh, mesh: PlantMesh, point: unknown, orient: Orient, invalid: Invalid, tint?: Vec3): void {
+/** A point's frame as a matrix: where a copy stood there is, and how it is turned and scaled. */
+function frameOf(point: unknown, orient: Orient, invalid: Invalid): ReturnType<typeof matrix> {
   const { translate, scale, rotate } = placement(point, orient, invalid);
   // A placement's angles are the renderer's: X, then Y, then Z, each about the turned axes.
   const [sx, sy, sz] = (rotate ?? [0, 0, 0]).map(a => math.sin(a * math.PI / 180));
   const [cx, cy, cz] = (rotate ?? [0, 0, 0]).map(a => math.cos(a * math.PI / 180));
-  const frame = matrix(translate, [
+  return matrix(translate, [
     [cy * cz, cx * sz + sx * sy * cz, sx * sz - cx * sy * cz],
     [-cy * sz, cx * cz - sx * sy * sz, sx * cz + cx * sy * sz],
     [sy, -sx * cy, cx * cy],
   ], scale);
+}
+
+function addPlaced(into: PlantMesh, mesh: PlantMesh, point: unknown, orient: Orient, invalid: Invalid, tint?: Vec3): void {
+  const frame = frameOf(point, orient, invalid);
   const first = into.positions.length / 3;
   for (let i = 0; i < mesh.positions.length; i += 3) {
     const p = transformed(frame, [mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]]);
@@ -840,25 +845,44 @@ function bindings(raw: unknown, invalid: Invalid): [string, Binding][] {
   });
 }
 
-/** A point's own field, then its `attributes`, as a number; undefined if it has neither. */
-function fieldOf(point: unknown, name: string): number | undefined {
+/** A point's own field, then its `attributes`, as a number or a word; undefined if it has neither. */
+function fieldOf(point: unknown, name: string): number | string | undefined {
   if (!isRecord(point)) return;
   const direct = point[name], attributes = point.attributes;
-  if (typeof direct === 'number') return direct;
+  if (typeof direct === 'number' || typeof direct === 'string') return direct;
   const held = isRecord(attributes) ? attributes[name] : undefined;
-  return typeof held === 'number' ? held : undefined;
+  return typeof held === 'number' || typeof held === 'string' ? held : undefined;
 }
 
-export function evaluateStamp(
-  context: ExtensionNodeEvalContext, lookup: (type: string) => ExtensionNodeType | undefined,
-): ContextValue {
-  const { path, props, inputs } = context;
+/** What a stamp is asked for besides the node's `geometry`, and what it may not stamp. */
+export interface StampOptions {
+  /** The outputs of the stamped node to place, each as `evaluateStamps` gives it back. `geometry` alone, left out. */
+  readonly outputs?: readonly string[];
+  /** Node types it refuses: a stamp may not stamp itself. */
+  readonly refused?: readonly string[];
+  /** Each different copy is made once and drawn at every point that asked for it, in place of one joined mesh. */
+  readonly instances?: boolean;
+}
+
+/** A stamp's `geometry`: a node of `type` made at every point, with settings bound to the point's own data. */
+export function evaluateStamp(context: ExtensionNodeEvalContext, lookup: (type: string) => ExtensionNodeType | undefined): ContextValue {
+  return evaluateStamps(context, lookup, { refused: ['c3d::plantStamp', 'c3d::plant'] }).geometry;
+}
+
+/**
+ * A node of `type` made at every point and moved there, once for each output asked for. A point that has no value
+ * for an output (a node with no glass) is left out of that output.
+ */
+export function evaluateStamps(
+  context: ExtensionNodeEvalContext, lookup: (type: string) => ExtensionNodeType | undefined, options: StampOptions = {},
+): Record<string, ContextValue> {
+  const { path, props, inputs } = context, wanted = options.outputs ?? ['geometry'];
   const invalid = (message: string): never => fail('invalid-stamp', path + ': ' + message);
   const { orient, type } = props;
   if (!isOrient(orient)) return invalid('orient must be full, horizontal or none');
   if (typeof type !== 'string') return invalid('type must name a geometry node type, such as leaf');
   const template = lookup(type);
-  if (!template || template.type === 'c3d::plantStamp' || template.type === 'c3d::plant') return invalid(`cannot stamp ${type}`);
+  if (!template || (options.refused ?? []).includes(template.type)) return invalid(`cannot stamp ${type}`);
   if (props.props !== undefined && !isRecord(props.props)) return invalid('props must be an object');
   const base: Record<string, ContextValue> = {};
   for (const prop of template.props ?? []) if (prop.default !== undefined) base[prop.name] = prop.default;
@@ -866,34 +890,49 @@ export function evaluateStamp(
   const bound = bindings(props.bind, invalid);
   const samples = pointsOf(inputs.points ?? props.points, invalid);
   // Points that set the same values share one copy of the template.
-  const made = new Map<string, ContextValue>();
-  const meshes = new Gathered();
-  const placed: ContextValue[] = [];
-  let allMeshes = true;
+  const made = new Map<string, ContextValues>();
+  const gathered = wanted.map(() => ({ meshes: new Gathered(), placed: [] as ContextValue[], allMeshes: true, drawn: new Map<string, { geometry: ContextValue; matrices: number[] }>() }));
   samples.forEach((point, index) => {
     const own: Record<string, ContextValue> = { ...base };
     for (const [name, { from, scale, offset }] of bound) {
       const value = fieldOf(point, from);
-      if (value !== undefined) own[name] = value * scale + offset;
+      // A word is given as it is; a number may be scaled and moved.
+      if (value !== undefined) own[name] = typeof value === 'number' ? value * scale + offset : value;
     }
     const key = JSON.stringify(bound.map(([name]) => own[name]));
-    let geometry = made.get(key);
-    if (geometry === undefined) {
-      const outputs = template.evaluate({ ...context, path: `${path}/${index}`, props: own, inputs: {} });
-      geometry = outputs ? outputs.geometry : undefined;
-      if (!isRecord(geometry)) return invalid(`${type} gave no geometry at point ${index}`);
-      made.set(key, geometry);
+    let outputs = made.get(key);
+    if (outputs === undefined) {
+      const given: ContextValues = (template.evaluate({ ...context, path: `${path}/${index}`, props: own, inputs: {} }) as ContextValues | undefined) ?? {};
+      outputs = given;
+      if (!isRecord(given[wanted[0]])) return invalid(`${type} gave no ${wanted[0]} at point ${index}`);
+      made.set(key, outputs);
     }
     const wrong = (message: string) => invalid(`point ${index}: ${message}`);
-    if (allMeshes && isMesh(geometry)) addPlaced(meshes.into(geometry), geometry, point, orient, wrong);
-    else allMeshes = false;
-    placed.push({ kind: 'transform', geometry, ...placement(point, orient, wrong) });
+    wanted.forEach((name, which) => {
+      const geometry = outputs![name], into = gathered[which];
+      if (!isRecord(geometry)) return;
+      if (options.instances) {
+        let one = into.drawn.get(key);
+        if (!one) into.drawn.set(key, one = { geometry, matrices: [] });
+        one.matrices.push(...frameOf(point, orient, wrong));
+        return;
+      }
+      if (into.allMeshes && isMesh(geometry)) addPlaced(into.meshes.into(geometry), geometry, point, orient, wrong);
+      else into.allMeshes = false;
+      into.placed.push({ kind: 'transform', geometry, ...placement(point, orient, wrong) });
+    });
   });
   // Meshes are joined into one, so a thousand leaves are one object to draw. Anything else is placed as copy does.
-  if (!allMeshes) return { kind: 'merge', geometries: placed };
-  const joined = meshes.meshes;
-  for (const mesh of joined) if (mesh.colors && mesh.colors.length !== mesh.positions.length) delete mesh.colors;
-  return (joined.length === 1 ? joined[0] : { kind: 'merge', geometries: joined }) as unknown as ContextValue;
+  return Object.fromEntries(wanted.map((name, which): [string, ContextValue] => {
+    const { meshes, placed, allMeshes, drawn } = gathered[which];
+    // What is drawn at many places is a mesh: a thing made of several (a tree's wood and its leaves) is drawn as each.
+    const parts = (geometry: ContextValue): ContextValue[] => (isRecord(geometry) && geometry.kind === 'merge' && Array.isArray(geometry.geometries) ? geometry.geometries.flatMap(parts) : [geometry]);
+    if (options.instances) return [name, { kind: 'merge', geometries: [...drawn.values()].flatMap(one => parts(one.geometry).map(geometry => ({ kind: 'instances', matrices: one.matrices, geometry }))) } as unknown as ContextValue];
+    if (!allMeshes) return [name, { kind: 'merge', geometries: placed }];
+    const joined = meshes.meshes;
+    for (const mesh of joined) if (mesh.colors && mesh.colors.length !== mesh.positions.length) delete mesh.colors;
+    return [name, (joined.length === 1 ? joined[0] : { kind: 'merge', geometries: joined }) as unknown as ContextValue];
+  }));
 }
 
 // ---- A plant: a definition (skeleton, stems, leaves) and a few numbers. ----
@@ -1302,7 +1341,7 @@ export function evaluatePlant(
         const own: Record<string, ContextValue> = { ...defaults, ...rest as Record<string, ContextValue> };
         for (const [name, { from, scale, offset }] of bound) {
           const value = from === 'index' ? index : fieldOf(point, from);
-          if (value !== undefined) own[name] = value * scale + offset;
+          if (value !== undefined) own[name] = typeof value === 'number' ? value * scale + offset : value;
         }
         const key = JSON.stringify(bound.map(([name]) => own[name]));
         let parts = made.get(key);

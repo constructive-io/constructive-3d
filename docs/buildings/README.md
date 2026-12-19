@@ -59,7 +59,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
+**Parts** (`parts`): `BackWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `victorian`
 
@@ -92,7 +92,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Gablet` a [`c3d::pediment`](#c3dpediment), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
+**Parts** (`parts`): `BackWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Gablet` a [`c3d::pediment`](#c3dpediment), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `queenanne`
 
@@ -130,7 +130,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Eave` a [`c3d::frieze`](#c3dfrieze), `Shingles` a [`c3d::shingles`](#c3dshingles), `Gable` a [`c3d::pediment`](#c3dpediment), `Turret` a [`c3d::turret`](#c3dturret), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
+**Parts** (`parts`): `BackWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Eave` a [`c3d::frieze`](#c3dfrieze), `Shingles` a [`c3d::shingles`](#c3dshingles), `Gable` a [`c3d::pediment`](#c3dpediment), `Turret` a [`c3d::turret`](#c3dturret), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `edwardian`
 
@@ -165,7 +165,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 
 **Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Wall` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Band` a [`c3d::frieze`](#c3dfrieze), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Garlands` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof), `Shop` a [`c3d::storefront`](#c3dstorefront).
+**Parts** (`parts`): `BackWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `Wall` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Band` a [`c3d::frieze`](#c3dfrieze), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Garlands` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof), `Shop` a [`c3d::storefront`](#c3dstorefront).
 
 ### `georgian`
 
@@ -1071,10 +1071,10 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 9,713 | 9,069 | 254 | 20 | 7,589 |
-| `victorian` | 11,577 | 10,587 | 322 | 20 | 10,941 |
-| `queenanne` | 14,507 | 13,975 | 334 | 20 | 14,189 |
-| `edwardian` | 6,046 | 5,128 | 384 | 20 | 4,214 |
+| `italianate` | 10,429 | 9,785 | 302 | 20 | 7,909 |
+| `victorian` | 12,293 | 11,303 | 370 | 20 | 11,261 |
+| `queenanne` | 15,223 | 14,691 | 382 | 20 | 14,509 |
+| `edwardian` | 7,046 | 6,128 | 452 | 20 | 4,554 |
 | `georgian` | 23,783 | 7,517 | 1,160 | 20 | 9,917 |
 | `modern` | 1,660 | 918 | 146 | 20 | 1,300 |
 | `contemporary` | 4,814 | 1,606 | 456 | 20 | 4,114 |

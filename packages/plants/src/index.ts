@@ -27,7 +27,7 @@ export {
   swardColors, swardDefaults, swardOf, herbsColors, herbsDefaults, herbsOf,
 } from './grounds.js';
 export { type LeafImage, leafImage, type LeafLook, type Venation, venations } from './leaf-image.js';
-export { flowerMesh, fruitMesh, leafMesh, leafShapes, type PlantKinds, type PlantMesh, tubeMesh,type TubeOptions } from './plant.js';
+export { evaluateStamps, flowerMesh, fruitMesh, leafMesh, leafShapes, type PlantKinds, type PlantMesh, type StampOptions, tubeMesh,type TubeOptions } from './plant.js';
 export { plantKinds } from './plant-kinds.js';
 export { standDefaults, standOf } from './stand.js';
 
