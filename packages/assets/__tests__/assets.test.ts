@@ -114,6 +114,8 @@ test('every node of every package is on its package\'s page and in the specifica
   };
   builds('docs/plants/README.md', '## A plant of your own', 2);
   builds('docs/buildings/README.md', '## A building from rules', 1);
+  builds('docs/cities/README.md', '## Stamped from data', 1);
+  builds('docs/cities/README.md', '## A road of your own', 1);
   builds('docs/vehicles/README.md', '## A kind of your own', 1);
   builds('docs/people/README.md', '## A kind of your own', 1);
   builds('docs/streets/README.md', '## A kind of your own', 1);
@@ -121,7 +123,7 @@ test('every node of every package is on its package\'s page and in the specifica
 
 test('every package has a name, a line about it and a page that is there, and the README lists them all', () => {
   const root = resolve(__dirname, '../../..'), readme = readFileSync(resolve(__dirname, '../README.md'), 'utf8');
-  expect(assetPackages.map(one => one.name)).toEqual(['@constructive-3d/patterns', '@constructive-3d/vehicles', '@constructive-3d/people', '@constructive-3d/streets', '@constructive-3d/structures', '@constructive-3d/parks', '@constructive-3d/plants', '@constructive-3d/buildings']);
+  expect(assetPackages.map(one => one.name)).toEqual(['@constructive-3d/patterns', '@constructive-3d/vehicles', '@constructive-3d/people', '@constructive-3d/streets', '@constructive-3d/structures', '@constructive-3d/parks', '@constructive-3d/plants', '@constructive-3d/buildings', '@constructive-3d/cities']);
   for (const one of assetPackages) {
     expect(one.about.length).toBeGreaterThan(20);
     expect(readFileSync(resolve(root, one.page), 'utf8').length).toBeGreaterThan(500);

@@ -87,8 +87,22 @@ const stoop = (sideFloor = 'split(y) { 0.18: Belt | ~1: SideHole }') => [
   'GarageUp = split(y) { 2.1: Garage | ~1: Base }',
   'CellarUp = split(y) { 1: Base | 0.9: Cellar | ~1: Base }',
 ];
+/**
+ * The back of a painted house: nothing of the front's ornament, as they were built. Plain boards, a plain window or
+ * two at every floor by the width of the house, and a door to the yard.
+ */
+const back = [
+  'Back = split(y) { base: BackLow | ~storey: BackFloor * | crown: Side }',
+  'BackLow = split(x) { ~1: Side | 0.95: BackDoorUp | ~1.8: Side }',
+  'BackDoorUp = split(y) { 2.05: BackDoor | ~1: Side }',
+  'BackFloor = split(x) { ~3.6: BackBay * }',
+  'BackBay = split(x) { ~1: Side | 1: BackWindowUp | ~1: Side }',
+  'BackWindowUp = split(y) { 0.95: Side | 1.75: BackWindow | ~1: Side }',
+];
 /** The parts they share. */
 const ladyParts = {
+  BackWindow: { type: 'c3d::window', trim: 0.09, sill: 0.07, depth: 0.08, glassColor: '@Glass', wallColor: '@Side', frameColor: '@Trim', sashColor: '@Sash' },
+  BackDoor: { type: 'c3d::door', panels: 2, trim: 0.09, depth: 0.1, color: '@Door', wallColor: '@Side', frameColor: '@Trim' },
   Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
   Panel: { type: 'c3d::wallPanel', color: '@Accent', frameColor: '@Trim', motifColor: '@Accent2' },
   Stairs: { type: 'c3d::stairs', balusters: '$balusters', color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim', accentColor: '@Accent' },
@@ -112,7 +126,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     rules: [
       'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
+      ...back,
       'Front = split(x) { edge: Corner | ~1: EntrySide | bay: BaySide | edge: Corner }',
       'Front = split(x) { edge: Corner | bay: BaySide | ~1: EntrySide | edge: Corner }',
       'Corner ? quoins > 0.5 = split(y) { base: Base | ~0.4: Quoin * | crown: Crown }',
@@ -154,7 +169,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     rules: [
       'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
+      ...back,
       'Front = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner }',
       'Front = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner }',
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim | crown: Crown }',
@@ -201,7 +217,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     rules: [
       'Lot = extrude(base + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Top }',
+      'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
+      ...back,
       'Front = EntryLeft [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'Front = EntryRight [ move(0, h, 0.02) size(w, 3, 0) Gable ]',
       'EntryLeft = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner } TowerLeft',
@@ -249,7 +266,8 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     rules: [
       'Lot = extrude(base + 0.3 + floors * storey + crown) Mass',
-      'Mass = comp { front: Front | side: Side | top: Roof }',
+      'Mass = comp { front: Front | back: Back | side: Side | top: Roof }',
+      ...back,
       'Front = split(y) { ~1: Body | crown: Crown }',
       'Crown ? garlands > 0.5 = Garlands',
       'Crown = Cornice',
@@ -280,6 +298,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     ],
     palettes: edwardianPaints,
     parts: {
+      BackWindow: ladyParts.BackWindow, BackDoor: ladyParts.BackDoor,
       Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
       Window: { type: 'c3d::window', hood: 0.16, keystone: 0.16, trim: 0.11, sill: 0.1, depth: 0.14, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash', keyColor: '@Accent' },
       BayWindow: { type: 'c3d::window', trim: 0, sill: 0.07, depth: 0.1, frame: 0.07, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash' },

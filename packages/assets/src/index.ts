@@ -1,4 +1,5 @@
 import { buildings, buildingsLibrary } from '@constructive-3d/buildings';
+import { cities, citiesLibrary, cityParts } from '@constructive-3d/cities';
 import * as core from '@constructive-3d/core';
 import { type CompileOptions, type ExtensionContextDefinition, fromLibrary, operatorNamed, type OperatorLibrary } from '@constructive-3d/core';
 import * as kit from '@constructive-3d/kit';
@@ -38,6 +39,7 @@ export const assetPackages: readonly AssetPackage[] = [
   { name: '@constructive-3d/parks', about: 'Playgrounds and what is in them, fountains, monuments, steps and paved squares.', page: 'docs/parks/README.md', kinded: kinded(parkParts), library: parksLibrary, install: (base, kinds) => parks(base, { kinds }) },
   { name: '@constructive-3d/plants', about: 'Trees, palms, shrubs, flowers, lawns, hedges and beds.', page: 'docs/plants/README.md', kinded: [], library: plantsLibrary, install: base => plants(base) },
   { name: '@constructive-3d/buildings', about: 'Buildings, rows of houses, and their windows, doors, roofs and ornament.', page: 'docs/buildings/README.md', kinded: [], library: buildingsLibrary, install: base => buildings(base) },
+  { name: '@constructive-3d/cities', about: 'A city on a hill: land, a road graded over it, lots along the road and a house on every lot.', page: 'docs/cities/README.md', kinded: kinded(cityParts), library: citiesLibrary, install: (base, kinds) => cities(base, { kinds }) },
 ];
 
 /**

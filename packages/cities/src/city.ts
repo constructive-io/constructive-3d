@@ -1,0 +1,379 @@
+import { buildingKinds, evaluateRow, rowKinds } from '@constructive-3d/buildings';
+import { type ContextValues } from '@constructive-3d/core';
+import { chance, type Made, made, Mesh, type PartKinds, type Places, type Props, type Rgb, setUp, shade, type Vec3 } from '@constructive-3d/kit';
+import { gradientNoise } from '@constructive-3d/patterns';
+
+/**
+ * A city on a hill.
+ *
+ * A street on a slope is four things that depend on one another. The land has a shape of its own. A road is laid
+ * over it, never steeper than a car can climb, so it is cut into the hill in one place and carried on fill in the
+ * next. Lots are set out along both sides of the road, each level, so each is a step above or below its
+ * neighbour. And a house stands on every lot, its door to the street. `city` makes all four from a kind and a few
+ * numbers: the land answers the road, the lots answer the land, and the houses are the buildings package's own,
+ * whichever kinds are asked for.
+ *
+ * The kinds are plans of road: a `switchback` that climbs in long runs joined by hairpin bends, a `crescent` that
+ * crosses the slope in one curve, a `climb` that goes straight up it. A `route` of a scene's own takes their place.
+ */
+export const cityKinds: PartKinds = {
+  switchback: {
+    about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
+    numbers: {
+      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 56, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
+      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+    },
+    choices: { plan: 'switchback' },
+  },
+  crescent: {
+    about: 'A street that crosses a slope in one long curve, houses on both sides.',
+    numbers: {
+      width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
+      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+    },
+    choices: { plan: 'crescent' },
+  },
+  climb: {
+    about: 'A street straight up a steep hill, each house a step above the one below it.',
+    numbers: {
+      width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9,
+      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+    },
+    choices: { plan: 'climb' },
+  },
+};
+
+export const cityChoices = {
+  plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'],
+  detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'],
+} as const;
+export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b' };
+
+type Flat = [number, number];
+/** A place along the route: where it is, which way the road goes there, its left, how far along, and how high. */
+interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
+/** A lot: its middle, the way its front looks, the way along its front, its size, the height it is level at, and its corners. */
+interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number }
+
+/** Places that carry data: each point has `attributes`, for `stamp` and `attributeSet` to read. */
+export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
+
+export interface BuiltCity {
+  land: Made; streets: Made; houses: unknown; glass: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
+  grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
+  route: { primitive: 'curve'; vertices: Vec3[] };
+}
+
+const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/** A line of points a `step` apart along a path, its ends kept. */
+function stepped(path: readonly Flat[], step: number): Flat[] {
+  const lengths = [0];
+  for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  const total = lengths[lengths.length - 1], count = Math.max(2, Math.round(total / step) + 1), out: Flat[] = [];
+  let at = 0;
+  for (let k = 0; k < count; k++) {
+    const s = total * k / (count - 1);
+    while (at < path.length - 2 && lengths[at + 1] < s) at++;
+    const t = (s - lengths[at]) / Math.max(1e-9, lengths[at + 1] - lengths[at]);
+    out.push([path[at][0] + (path[at + 1][0] - path[at][0]) * t, path[at][1] + (path[at + 1][1] - path[at][1]) * t]);
+  }
+  return out;
+}
+
+/** A path with its corners cut, twice: every corner becomes a short curve. */
+function rounded(path: readonly Flat[]): Flat[] {
+  let line = [...path];
+  for (let pass = 0; pass < 3; pass++) {
+    const next: Flat[] = [line[0]];
+    for (let i = 0; i < line.length - 1; i++) {
+      const [a, b] = [line[i], line[i + 1]];
+      next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    next.push(line[line.length - 1]);
+    line = next;
+  }
+  return line;
+}
+
+/** How far a place is from a rectangle given by its middle, the way along it and the way through it: 0 inside. */
+const beyond = (lot: Lot, x: number, z: number): number => {
+  const dx = x - lot.middle[0], dz = z - lot.middle[1];
+  const u = Math.abs(dx * lot.along[0] + dz * lot.along[1]) - lot.width / 2, v = Math.abs(dx * lot.out[0] + dz * lot.out[1]) - lot.deep / 2;
+  return Math.hypot(Math.max(0, u), Math.max(0, v));
+};
+
+/** Whether two lots lie over one another: no line along a side of either parts them. */
+function overlap(a: Lot, b: Lot): boolean {
+  for (const axis of [a.along, a.out, b.along, b.out]) {
+    const span = (lot: Lot): [number, number] => {
+      const all = lot.corners.map(corner => corner[0] * axis[0] + corner[1] * axis[1]);
+      return [Math.min(...all), Math.max(...all)];
+    };
+    const [a0, a1] = span(a), [b0, b1] = span(b);
+    if (a1 - 0.2 <= b0 || b1 - 0.2 <= a0) return false;
+  }
+  return true;
+}
+
+/** A city of a kind: its land, its road, its lots and a house on every lot. */
+export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKinds): BuiltCity {
+  const { read, tone, pick, invalid } = setUp(props, node, kinds, cityColors, 'invalid-city');
+  const width = read('width', 40, 2000), depth = read('depth', 40, 2000), fall = read('fall', -400, 400), rise = read('rise', 0, 200), long = read('long', 10, 5000);
+  const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
+  const road = read('road', 3, 40), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100);
+  const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
+  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
+  const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail);
+  const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
+  if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
+  const half = road / 2, edge = half + walk;
+
+  // The route: a path of a scene's own with its corners rounded, or the plan's.
+  let path: Flat[];
+  if (props.route !== undefined) {
+    const given = props.route;
+    if (!Array.isArray(given) || given.length < 2 || given.length > 400 || !given.every(point => Array.isArray(point) && (point.length === 2 || point.length === 3) && point.every(Number.isFinite))) {
+      return invalid('route must be a list of 2 to 400 places, each [x, z] or [x, y, z]');
+    }
+    path = rounded((given as number[][]).map((point): Flat => [point[0], point[point.length - 1]]));
+  } else if (plan === 'switchback') {
+    const turn = apart / 2;
+    if (runs > 1 && turn < edge + 2) return invalid(`apart must be at least ${+(2 * (edge + 2)).toFixed(2)}: a bend is half of it across, and the road and its sidewalks must fit round it`);
+    if (run / 2 + (runs > 1 ? turn + edge : 0) > width / 2) return invalid('width must be more: the runs and their bends do not fit across the land');
+    if ((runs - 1) * apart / 2 + edge > depth / 2) return invalid('depth must be more: the runs do not fit up the land');
+    path = [];
+    for (let i = 0; i < runs; i++) {
+      const z = (runs - 1) * apart / 2 - i * apart, way = i % 2 ? -1 : 1;
+      // The first run comes in from the edge of the land and the last goes out to it.
+      path.push([way * (i === 0 ? -width / 2 : -run / 2), z], [way * (i === runs - 1 ? width / 2 : run / 2), z]);
+      if (i < runs - 1) for (let k = 1; k < 16; k++) path.push([way * (run / 2 + Math.sin(Math.PI * k / 16) * turn), z - turn + Math.cos(Math.PI * k / 16) * turn]);
+    }
+  } else if (plan === 'crescent') {
+    path = Array.from({ length: 49 }, (_, k): Flat => { const x = -width / 2 + width * k / 48; return [x, bow / 2 * Math.cos(2 * Math.PI * x / width)]; });
+  } else {
+    path = Array.from({ length: 49 }, (_, k): Flat => { const z = depth / 2 - depth * k / 48; return [bow / 2 * Math.sin(2 * Math.PI * z / depth), z]; });
+  }
+  const points = stepped(path, 1);
+  if (points.length > 20000) return invalid('the route is too long: at most 20 kilometres');
+
+  // The land as it lies: a slope that climbs away from the front, and hills on it.
+  const lie = gradientNoise(seed * 7 + 11), swell = gradientNoise(seed * 7 + 12);
+  const natural = (x: number, z: number): number => fall * (0.5 - z / depth) + rise * 1.25 * (lie(x * 2 / long, z * 2 / long) + 0.4 * swell(x * 4.6 / long + 9.1, z * 4.6 / long + 3.7));
+
+  // The road's heights: the land's along it, evened out, and nowhere steeper than `grade`.
+  const count = points.length;
+  let high = points.map(([x, z]) => natural(x, z));
+  for (let pass = 0; pass < 3; pass++) {
+    high = high.map((_, k) => { let sum = 0, n = 0; for (let j = Math.max(0, k - 28); j <= Math.min(count - 1, k + 28); j++) { sum += high[j]; n++; } return sum / n; });
+  }
+  const stations: Station[] = points.map((at, k) => {
+    const a = points[Math.max(0, k - 1)], b = points[Math.min(count - 1, k + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const along: Flat = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+    return { at, along, left: [along[1], -along[0]], s: 0, y: 0 };
+  });
+  for (let k = 1; k < count; k++) stations[k].s = stations[k - 1].s + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]);
+  for (let k = 1; k < count; k++) { const most = grade * (stations[k].s - stations[k - 1].s); high[k] = Math.min(high[k - 1] + most, Math.max(high[k - 1] - most, high[k])); }
+  for (let k = count - 2; k >= 0; k--) { const most = grade * (stations[k + 1].s - stations[k].s); high[k] = Math.min(high[k + 1] + most, Math.max(high[k + 1] - most, high[k])); }
+  stations.forEach((station, k) => { station.y = high[k]; });
+  /** The station nearest a place, and how far it is. */
+  const nearest = (x: number, z: number): [number, number] => {
+    let best = 0, least = Infinity;
+    for (let k = 0; k < count; k++) {
+      const dx = x - points[k][0], dz = z - points[k][1], d = dx * dx + dz * dz;
+      if (d < least) { least = d; best = k; }
+    }
+    return [best, Math.sqrt(least)];
+  };
+
+  // The lots: along the back of each sidewalk, one after another, each as wide as `lot`. One that would lie in the
+  // road (inside a bend), over another, or off the land is left out.
+  const lots: Lot[] = [];
+  for (const way of sides === 'both' ? [1, -1] : sides === 'left' ? [1] : [-1]) {
+    const line = stations.map(({ at, left }): Flat => [at[0] + left[0] * edge * way, at[1] + left[1] * edge * way]);
+    const lengths = [0];
+    for (let k = 1; k < count; k++) lengths.push(lengths[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
+    const total = lengths[count - 1], fit = Math.floor(total / lot), lead = (total - fit * lot) / 2;
+    let k = 0;
+    const where = (s: number): [Flat, number] => {
+      while (k < count - 2 && lengths[k + 1] < s) k++;
+      const t = (s - lengths[k]) / Math.max(1e-9, lengths[k + 1] - lengths[k]);
+      return [[line[k][0] + (line[k + 1][0] - line[k][0]) * t, line[k][1] + (line[k + 1][1] - line[k][1]) * t], t < 0.5 ? k : k + 1];
+    };
+    for (let j = 0; j < fit; j++) {
+      const [a] = where(lead + j * lot), [, mid] = where(lead + (j + 0.5) * lot), [b] = where(lead + (j + 1) * lot);
+      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (chord < lot - 0.6) continue;
+      const along: Flat = [(b[0] - a[0]) / chord, (b[1] - a[1]) / chord], side = stations[mid].left;
+      // Its back is away from the road.
+      const turn = (along[1] * side[0] - along[0] * side[1]) * way > 0 ? 1 : -1, back: Flat = [along[1] * turn, -along[0] * turn];
+      const front: Flat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], middle: Flat = [front[0] + back[0] * plot / 2, front[1] + back[1] * plot / 2];
+      const corner = (u: number, v: number): Flat => [front[0] + along[0] * u + back[0] * v, front[1] + along[1] * u + back[1] * v];
+      const one: Lot = { middle, out: [-back[0], -back[1]], along, width: lot, deep: plot, y: stations[mid].y + curb, corners: [corner(-lot / 2, 0), corner(lot / 2, 0), corner(lot / 2, plot), corner(-lot / 2, plot)], station: stations[mid].s, way, slope: (stations[Math.min(count - 1, mid + 2)].y - stations[Math.max(0, mid - 2)].y) / Math.max(1e-9, stations[Math.min(count - 1, mid + 2)].s - stations[Math.max(0, mid - 2)].s) };
+      if (one.corners.some(([x, z]) => Math.abs(x) > width / 2 - 2 || Math.abs(z) > depth / 2 - 2)) continue;
+      let clear = true;
+      for (let u = -2; u <= 2 && clear; u++) for (let v = 0; v <= 4 && clear; v++) {
+        const [x, z] = corner(u / 2 * (lot / 2 - 0.2), 0.2 + v / 4 * (plot - 0.4));
+        if (nearest(x, z)[1] < edge - 0.25) clear = false;
+      }
+      if (clear && !lots.some(other => overlap(one, other))) lots.push(one);
+    }
+  }
+
+  // The land as it is left: cut and filled to the road and to each lot, and running back into the hill over `bank`.
+  const sink = 0.3, heights = new Array<number>(columns * rows), reach = cell * 1.5;
+  for (let row = 0; row < rows; row++) {
+    const z = -depth / 2 + depth * row / (rows - 1);
+    for (let col = 0; col < columns; col++) {
+      const x = -width / 2 + width * col / (columns - 1), own = natural(x, z);
+      const [k, d] = nearest(x, z);
+      let under = Infinity, most = 0, sum = 0, weights = 0;
+      const answer = (away: number, level: number): void => {
+        if (away <= 0) { under = Math.min(under, level); return; }
+        if (away >= bank) return;
+        const weight = 1 - smooth(away / bank), sharp = weight ** 8;
+        most = Math.max(most, weight); sum += sharp * level; weights += sharp;
+      };
+      answer(d - edge - reach, stations[k].y - sink);
+      if (d < edge + plot + bank + lot) for (const one of lots) answer(beyond(one, x, z) - reach, one.y - sink);
+      heights[row * columns + col] = Math.round((under < Infinity ? under : weights > 0 ? own + most * (sum / weights - own) : own) * 1e4) / 1e4;
+    }
+  }
+  const heightAt = (x: number, z: number): number => {
+    const u = Math.min(columns - 1, Math.max(0, (x + width / 2) / width * (columns - 1))), v = Math.min(rows - 1, Math.max(0, (z + depth / 2) / depth * (rows - 1)));
+    const i = Math.min(columns - 2, Math.floor(u)), j = Math.min(rows - 2, Math.floor(v)), f = u - i, g = v - j, at = j * columns + i;
+    return (heights[at] * (1 - f) + heights[at + 1] * f) * (1 - g) + (heights[at + columns] * (1 - f) + heights[at + columns + 1] * f) * g;
+  };
+
+  // The land's mesh: green where it lies easy, drier in patches, and bare earth where it was cut steep.
+  const land = new Mesh(), grass = tone('grass'), dry = tone('dry'), earth = tone('earth'), patch = gradientNoise(seed * 7 + 13);
+  const dx = width / (columns - 1), dz = depth / (rows - 1);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < columns; col++) {
+      const x = -width / 2 + col * dx, z = -depth / 2 + row * dz, at = row * columns + col;
+      const sx = (heights[row * columns + Math.min(columns - 1, col + 1)] - heights[row * columns + Math.max(0, col - 1)]) / ((Math.min(columns - 1, col + 1) - Math.max(0, col - 1)) * dx);
+      const sz = (heights[Math.min(rows - 1, row + 1) * columns + col] - heights[Math.max(0, row - 1) * columns + col]) / ((Math.min(rows - 1, row + 1) - Math.max(0, row - 1)) * dz);
+      const length = Math.hypot(sx, 1, sz), steep = smooth((Math.hypot(sx, sz) - 0.95) / 0.4);
+      land.positions.push(x, heights[at], z);
+      land.normals.push(-sx / length, 1 / length, -sz / length);
+      land.colors.push(...mix(mix(grass, dry, smooth(0.5 + 1.4 * patch(x / 23, z / 23) + 0.5 * patch(x / 5.1 + 40, z / 5.1))), earth, steep));
+    }
+  }
+  for (let row = 0; row < rows - 1; row++) for (let col = 0; col < columns - 1; col++) {
+    const a = row * columns + col;
+    land.indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+  }
+
+  // Round the land's edge a wall of earth, down below its lowest place: the land is a piece cut from a country.
+  const foot = heights.reduce((least, height) => Math.min(least, height), Infinity) - 3, rim = shade(earth, 0.8);
+  const wall = (a: number, b: number, out: Vec3): void => {
+    const [ax, ay, az] = land.positions.slice(a * 3, a * 3 + 3), [bx, by, bz] = land.positions.slice(b * 3, b * 3 + 3);
+    land.face([[ax, foot, az], [bx, foot, bz], [bx, by, bz], [ax, ay, az]], rim, out);
+  };
+  for (let col = 0; col < columns - 1; col++) { wall(col, col + 1, [0, 0, -1]); wall((rows - 1) * columns + col, (rows - 1) * columns + col + 1, [0, 0, 1]); }
+  for (let row = 0; row < rows - 1; row++) { wall(row * columns, (row + 1) * columns, [-1, 0, 0]); wall(row * columns + columns - 1, (row + 1) * columns + columns - 1, [1, 0, 0]); }
+
+  // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
+  // sidewalk, so that where the land falls away beside it nothing is seen under the street.
+  const streets = new Mesh(), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
+  const across = (station: Station, offset: number, lift: number): Vec3 => [station.at[0] + station.left[0] * offset, station.y + lift, station.at[1] + station.left[1] * offset];
+  const strip = (k: number, from: number, to: number, liftFrom: number, liftTo: number, color: Rgb, toward: (station: Station) => Vec3): void => {
+    const a = stations[k], b = stations[k + 1];
+    streets.face([across(a, from, liftFrom), across(a, to, liftTo), across(b, to, liftTo), across(b, from, liftFrom)], color, toward(a));
+  };
+  const up = (): Vec3 => [0, 1, 0];
+  for (let k = 0; k < count - 1; k++) {
+    // A road is not one grey: it is a little lighter or darker from one stretch to the next.
+    strip(k, -half, half, 0, 0, shade(asphalt, 0.94 + 0.12 * chance(Math.floor(stations[k].s / 14), 3, seed)), up);
+    for (const way of [1, -1]) {
+      if (walk > 0) {
+        strip(k, way * half, way * edge, curb, curb, shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), up);
+        if (curb > 0) strip(k, way * half, way * half, 0, curb, stone, station => [-station.left[0] * way, 0, -station.left[1] * way]);
+      }
+      strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
+    }
+    if (lines === 'double') for (const way of [1, -1]) strip(k, way * 0.09, way * 0.21, 0.012, 0.012, paint, up);
+    else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, -0.06, 0.06, 0.012, 0.012, paint, up);
+  }
+
+  // Under each lot a level slab, down into the hill: a lot is a step above the one below it.
+  for (const one of lots) {
+    const low = Math.min(...one.corners.map(([x, z]) => Math.min(natural(x, z), heightAt(x, z))), one.y - sink) - 0.8;
+    const top = one.corners.map(([x, z]): Vec3 => [x, one.y, z]), foot = one.corners.map(([x, z]): Vec3 => [x, low, z]);
+    streets.face(top, yard, [0, 1, 0]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4, out: Vec3 = [(top[i][0] + top[j][0]) / 2 - one.middle[0], 0, (top[i][2] + top[j][2]) / 2 - one.middle[1]];
+      streets.face([foot[i], foot[j], top[j], top[i]], base, out);
+    }
+  }
+
+  // A house on every lot, by the buildings package: a few made, each drawn on every lot it is given to.
+  const named = props.houses ?? rowKinds;
+  // Every place a city gives carries data: a seed of its own, where it is along the road and on which side.
+  const own = (index: number, sort: number): number => 1 + Math.floor(chance(index, sort, seed) * 999983);
+  const round = (value: number): number => Math.round(value * 1000) / 1000;
+  const places: Sites = { points: lots.map((one, index) => ({
+    position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep],
+    attributes: { seed: own(index, 1), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
+  })) };
+  const built = lots.length ? evaluateRow({
+    path: node, inputs: {}, props: {
+      points: places as unknown as ContextValues[string], kinds: named as ContextValues[string], depth: Math.min(house, plot - 1), gap, variety, detail, near, far, seed,
+      ...(props.params !== undefined && { params: props.params }), ...(props.parts !== undefined && { parts: props.parts }), ...(props.houseColors !== undefined && { colors: props.houseColors }),
+      ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
+    } as ContextValues,
+  }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] } };
+
+  // Where each house stands, for a scene that makes its own: the middle of the house the row stood on the lot, with
+  // its width and depth. The row sets every house of a size the same way back, so one of its houses says how far.
+  let stood = Math.min(house, plot - 1), behind = (plot - stood) / 2;
+  const first = (built.geometry as { geometries: { matrices: number[] }[] }).geometries[0]?.matrices;
+  if (first) {
+    const x = first[12], z = first[14], one = lots.reduce((best, each) => (Math.hypot(each.middle[0] - x, each.middle[1] - z) < Math.hypot(best.middle[0] - x, best.middle[1] - z) ? each : best));
+    const offset = (x - one.middle[0]) * one.out[0] + (z - one.middle[1]) * one.out[1], back = plot / 2 - offset - house / 2;
+    if (house <= plot - back + 1e-6) { stood = house; behind = back; } else { behind = -2 * offset; stood = plot - behind; }
+  }
+  const sites: Sites = { points: lots.map((one, index) => {
+    const from = one.deep / 2 - behind - stood / 2;
+    return {
+      position: [one.middle[0] + one.out[0] * from, one.y, one.middle[1] + one.out[1] * from], side: [one.out[0], 0, one.out[1]],
+      attributes: { seed: own(index, 1), width: round(Math.max(2, one.width - gap)), depth: round(stood), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
+    };
+  }) };
+
+  // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
+  // at the curb in some of the spaces.
+  const trees: Sites = { points: [] }, lamps: Sites = { points: [] }, parking: Sites = { points: [] };
+  const total = stations[count - 1].s;
+  const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
+  const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
+  const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
+  if (walk >= 1.2) {
+    for (const way of [1, -1]) {
+      if (treesApart > 0) for (let s = treesApart * (way > 0 ? 0.5 : 1); s < total; s += treesApart) {
+        const position = across(at(s), way * (half + Math.min(0.9, walk / 2)), curb);
+        if (inside(position)) trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(s), way } });
+      }
+      if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
+        const station = at(s), position = across(station, way * (half + 0.45), curb);
+        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
+      }
+    }
+  }
+  if (cars > 0 && half >= 3.2) {
+    for (const way of [1, -1]) for (let n = 0, s = 5; s < total - 5; s += 6.1, n++) {
+      if (chance(n, way, seed + 5) >= cars) continue;
+      const station = at(s), position = across(station, way * (half - 1.08), 0), slope = tilt(s), length = Math.hypot(1, slope);
+      // A car keeps to the right: on the left of the route it faces back down it.
+      if (inside(position)) parking.points.push({ position, tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length], side: [way * station.along[1], 0, -way * station.along[0]], attributes: { seed: own(n, 8 + way), station: round(s), way, slope: round(slope) } });
+    }
+  }
+
+  return {
+    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), houses: built.geometry, glass: built.glass, lots: places, sites, trees, lamps, parking,
+    grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
+    route: { primitive: 'curve', vertices: stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
+  };
+}
