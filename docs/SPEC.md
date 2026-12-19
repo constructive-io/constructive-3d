@@ -442,24 +442,39 @@ it. The sun on a cloud is the colour the air has left it: white at noon,
 and at sunset paler than the sun itself.
 
 A layer deeper than 2000 units is one of towers (wholly so from 2800),
-and a tower is not a heap stretched tall. Its middle is a line that
-leans and wanders as it climbs, each tower its own way. Its crown is
-heads about as tall as they are broad, and one tower is further grown
-than the next. It swells and draws in as it climbs, in tiers a
-kilometre or so deep, differently on each side. Its skin is never pushed
-in through its core, the one rising column at its middle, nor out past
-the outline of its base: it is neither a head floating over its foot
-nor a cap on a stalk.
+and a tower is not a heap stretched tall. A heap is a lid over its
+image, so high over each place. A tower shaped that way is a cone, with
+flutes down its sides wherever its billows moved the lid. So a tower is
+shaped by how far inside it a place is, in units, every way at once:
+inside its image's outline, which stands straight up; under a top that
+closes over as it climbs; above its level base. The top is the image
+blurred broadly, a hill over each tower, of which less and less is left
+as the level rises: so a tower is a dome and not a cone, a broad tower
+is taller than a slight one, and one tower has several heads at
+different heights. Any cloud of the image is at least a low mound about
+as tall as it is broad, which is the small heaps beside a tower and
+between towers.
+
+A tower's middle is a line that leans and wanders as it climbs, each
+tower its own way, and it swells and draws in over a kilometre or so.
+Billows move its skin out and in by so many units whichever way the
+skin faces, so one on its side is as round as one on its crown. They
+come in three sizes, each standing out in proportion to its breadth,
+and they take more from the skin than they add to it: a billow that
+stood out further than it is broad would be a flake in clear air.
 
 A tower is a tower wherever it stands. How much cloud there is over one
 stretch of country and the next changes how many heaps there are and how
-big, by a great deal; it moves a tower's height by little. A tower
-stands on its image's own outline and no wider. Round its foot it is no
-taller than the heaps beside it, and it climbs from that skirt to its
-full height over half a kilometre in, so it tapers. Its top is knobbed
-as its sides are, each knob lifting the top over it or letting it down
-by a few hundred units, so its flanks are billows and not the side of a
-haystack.
+big, by a great deal; it moves a tower's height by little.
+
+The light finds a tower with its largest billows on it, so that one
+billow shades the next: without that its sunward side is one white
+sheet. It looks toward the sun in strides no longer than suit a heap
+1500 units deep, however deep the layer, since longer strides step over
+a billow on one line of sight and not on the next. And the sky's light
+on any heap is dimmed by how much cloud is overhead, not by how much
+lies toward the sun: the side of a tower away from a low sun has the
+whole tower between it and the sun, and open sky above it.
 
 Heaps stand on one level, where rising air cools to its dew point: a
 base wanders from it by a sixth of a shallow layer's depth and never by

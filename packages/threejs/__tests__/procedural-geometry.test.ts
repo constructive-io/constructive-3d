@@ -636,7 +636,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
-  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
+  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
     'float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);']) expect(volume.fragmentShader).toContain(part);
   // A flat layer's image is never seen twice: the sky is cut into squares smaller than a repeat, three times over,
   // and each square reads the image from a place of its own. Its shade is read the same way.
@@ -737,6 +737,17 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
   for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 1.0 + 0.44 * crown * (turrets - 0.6) + mix(0.004, 0.0, tower), volume.y), 1.0);',
     'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3 * mix(1.0, 1100.0 / volume.x, tower), t));']) expect(volume.fragmentShader).toContain(part);
+  // A tower is shaped by how far inside it a place is, every way at once (its outline, a top that closes over as it
+  // climbs, its level base), and billows move its skin by so many metres whichever way the skin faces: shaped as a
+  // heap is, a lid so high over each place, it is a cone with flutes down its sides.
+  for (const part of ['float side = (broad - 0.42) * 650.0;', 'float lobes = 1.0 + 0.4 * (heads - 0.5);', 'float top = (blurred.g * more * lobes * stage - (0.08 + 0.52 * pow(t, 1.25))) / 0.00034;',
+    'float inside = min(side, max(top, side - 0.8 * up)) + 30.0;', 'towered = smoothstep(0.0, mix(45.0, 90.0, t), min(inside, min(up, volume.x - up)));', 'if (tower >= 1.0) return towered;',
+    'cloudKnobs(q, seen, vec3(0.62, 0.26, 0.12))', 'n = cloudKnobs(q, seen, vec3(0.5, 0.3, 0.2));']) expect(volume.fragmentShader).toContain(part);
+  // The light finds a tower with its largest billows on it, so one billow shades the next; it strides no further
+  // toward the sun than suits a heap, however deep the layer; and the sky's light is dimmed by the cloud overhead,
+  // not by the cloud toward the sun.
+  for (const part of ['vec3 seen = fine < 0.0 ? vec3(1.0, 0.0, 0.0) :', 'span = min(depth, 1500.0);', 'over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (reach - last);',
+    'above * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)']) expect(volume.fragmentShader).toContain(part);
   // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
   for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.3 * tower) * smoothstep(0.02, 0.2, within)', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.

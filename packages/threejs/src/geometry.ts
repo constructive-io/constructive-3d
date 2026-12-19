@@ -422,6 +422,18 @@ float cloudBroad(vec2 at) {
  */
 /** How much of the cloud one pixel spans where it is being asked about, in scene units: set by the walk. */
 float cloudGrain = 0.0;
+/**
+ * Knobs at three sizes, each less than half the last, from 0 to 1 and about 0.4 on the whole: \`q\` is a place counted
+ * in knobs of the largest size, \`seen\` how much of each size is drawn (the rest is taken as what it comes to),
+ * \`share\` how much of the whole each size is.
+ */
+float cloudKnobs(vec3 q, vec3 seen, vec3 share) {
+  vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
+  vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
+  vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
+  return mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * share.x + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * share.y
+    + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * share.z;
+}
 float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0 || t >= 1.0) return 0.0;
   // A sky of heaps is not even: there is more cloud over one stretch of country than over the next, by tens of
@@ -488,6 +500,45 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1)) * min(1.0, 545.0 / volume.x);
   t = (t - base) / (1.0 - base);
   if (t <= 0.0) return 0.0;
+  // A tower is not a heap stretched tall, and it is not shaped as one. A heap is a lid over its image: so high over
+  // each place. Stretched to five kilometres that is a cone with flutes down it, since whatever moves a lid up and
+  // down cuts grooves in a steep side. A tower is shaped by how far inside it a place is, in metres, every way
+  // at once: inside its outline, under a top that closes over as it climbs, above its base. Billows then move its
+  // skin out and in by so many metres whichever way the skin faces, and a knob on its side is as round as one on
+  // its crown.
+  float towered = 0.0;
+  if (tower > 0.0) {
+    float up = t * volume.x, broad = blurred.r * more;
+    // Its side: its image's outline, straight up.
+    float side = (broad - 0.42) * 650.0;
+    // Its top: the image blurred broadly is a hill over each tower, highest where the tower is broadest, and the
+    // tower at each level is as much of that hill as is above a line that climbs with the level. So it is a dome
+    // and not a cone, a broad tower is taller than a slight one, and it has several heads of different heights.
+    // (Broad heads only. A head a few hundred metres across raised this way is a spire, since it is raised
+    // straight up: the small heads of a crown are billows, which are round.)
+    float lobes = 1.0 + 0.4 * (heads - 0.5);
+    float top = (blurred.g * more * lobes * stage - (0.08 + 0.52 * pow(t, 1.25))) / 0.00034;
+    // (And any cloud of the image is at least a low mound, about as tall as it is broad: the small heaps beside
+    // a tower and between towers.)
+    float inside = min(side, max(top, side - 0.8 * up)) + 30.0;
+    // (Asked with a negative \`fine\`, it is the tower with its largest billows only, as the light finds it: a billow
+    // shades the one beside it, and without that the sunward side of a tower is one white sheet.)
+    if (fine != 0.0 && inside > -500.0) {
+      vec3 q = vec3(at.x / perMetre.x, up, at.y / perMetre.y) / 460.0 + vec3(0.0, volume.w * 0.0004, 0.0);
+      vec3 seen = fine < 0.0 ? vec3(1.0, 0.0, 0.0) : 1.0 - smoothstep(0.2, 0.6, cloudGrain * vec3(1.0, 2.3, 5.06) / 460.0);
+      // Billows, and under them the surges that built it: it swells and draws in over a kilometre or so.
+      float swell = cloudNoise3(mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * (q * 0.37 + vec3(3.3, 0.0, 9.1)));
+      // (They take more from its skin than they add to it: what a billow adds far out from the skin is a crumb of
+      // cloud standing in clear air.)
+      // (And less over its crown, where its top is nearly level and the same push moves it furthest.)
+      // (Each size of billow is as much of the whole as it is broad: a billow that stood further out than it is
+      // broad would be a flake.)
+      inside += abs(fine) * (520.0 * (cloudKnobs(q, seen, vec3(0.62, 0.26, 0.12)) - 0.5) + 380.0 * (swell - 0.5)) * mix(0.6, 1.0, smoothstep(-150.0, 150.0, top - side));
+    }
+    // Its base is level, whatever its sides do.
+    towered = smoothstep(0.0, mix(45.0, 90.0, t), min(inside, min(up, volume.x - up)));
+    if (tower >= 1.0) return towered;
+  }
   float n = 0.4;
   if (fine > 0.0) {
     // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
@@ -504,17 +555,13 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     // The noise is made on a grid of cubes, and it is level where it crosses each layer of them: laid square to the
     // sky, every cloud would have a shelf at each layer, like a pagoda. So each size of it is turned out of true,
     // each a different way.
-    vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
-    vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
-    vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
-    n = mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * 0.5 + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * 0.3
-      + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
+    n = cloudKnobs(q, seen, vec3(0.5, 0.3, 0.2));
   }
   // A heap's top is as high as its breadth says. A tower's is knobbed besides: its sides are not walls but the tops
   // of the heaps round its foot, climbing, and a top that only its breadth shaped would be as smooth as a haystack.
   // Each knob lifts the top over it or lets it down, by as much as a few hundred metres, and one overhangs the next.
   t /= tall * (1.0 + tower * fine * 0.45 * (n - 0.4));
-  if (t >= 1.0) return 0.0;
+  if (t >= 1.0) return towered * tower;
   // Its foot is the image's own outline, firm; above that its sides lean in, as the image blurred does. (Shaped by
   // the outline all the way up, a heap is a plate with a wall round it and a dome set on top.)
   // (For so much of its height as a heap's foot is, in metres: a tower does not stand on a plinth.)
@@ -554,7 +601,8 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // thins away from its middle, by its \`fuzz\`.)
   float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
   // (It comes in over its lowest hundred and fifty metres at most, however deep the layer.)
-  return smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - min(0.12, 150.0 / (volume.x * tall)), 1.0, t));
+  // (A layer between two and three kilometres deep is part heap and part tower.)
+  return mix(smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - min(0.12, 150.0 / (volume.x * tall)), 1.0, t)), towered, tower);
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
@@ -685,23 +733,36 @@ void main() {
           // Toward the sun, in strides that lengthen: how much cloud the light came through. Each step of the walk
           // strides a little differently (by the golden ratio, so no two near steps alike): with the same strides
           // everywhere, each would leave the cloud at its own height and the shade would come in terraces.
-          float between = 0.0, last = 0.0, shift = fract(start + float(i) * 0.61803399);
+          // (Strides by the depth of the layer, but never longer than suit a heap a kilometre and a half deep: on a
+          // tower, strides three times that step clean over its knobs, one line of sight finds a knob in the way of
+          // the sun and the next does not, and its shaded side is speckled and streaked.)
+          float between = 0.0, last = 0.0, shift = fract(start + float(i) * 0.61803399), span = min(depth, 1500.0);
           for (int j = 0; j < 6; j++) {
-            float stride = float(j) + shift, reach = depth * (0.012 + 0.036 * stride * stride);
+            float stride = float(j) + shift, reach = span * (0.012 + 0.036 * stride * stride);
             vec3 q = off + sunDirection * reach;
-            between += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            between += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, -fine, lod + 1.0) * (reach - last);
             last = reach;
           }
           // And away from the sun, in three longer strides: how much cloud the light has still to go through.
           float behind = 0.0;
           last = 0.0;
           for (int j = 0; j < 3; j++) {
-            float stride = float(j) + shift, reach = depth * (0.03 + 0.07 * stride * stride);
+            float stride = float(j) + shift, reach = span * (0.03 + 0.07 * stride * stride);
             vec3 q = off - sunDirection * reach;
-            behind += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, 0.0, lod + 1.0) * (reach - last);
+            behind += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, -fine, lod + 1.0) * (reach - last);
             last = reach;
           }
-          float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;
+          // And straight up, in three: how much cloud the light of the sky has to come down through. (That is not
+          // how much lies toward the sun. On the side of a tower away from a low sun there is the whole tower
+          // toward the sun and open sky overhead.)
+          float over = 0.0;
+          last = 0.0;
+          for (int j = 0; j < 3; j++) {
+            float stride = float(j) + shift, reach = span * (0.02 + 0.1 * stride * stride);
+            over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (reach - last);
+            last = reach;
+          }
+          float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;
           // A cloud is water, which takes up no light: all that goes in comes out, most of it after being scattered
           // many times. Light scattered so often has no direction left and soaks through the cloud as heat does
           // through a wall: of what falls on a cloud, 1 / (1 + k tau) comes out of its far side, tau being how much
@@ -730,7 +791,7 @@ void main() {
           // the ground, which the sun strikes aslant and through more air.)
           vec3 sun = cloudSun * 0.8;
           vec3 shine = sun * ((0.2 + 0.1 * edge) * exp(-sunward) + (0.65 * few + 0.41 * soak) * thick)
-            + above * mix(0.3, 1.0, t) / (1.0 + 0.05 * sunward)
+            + above * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)
             + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t);
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
