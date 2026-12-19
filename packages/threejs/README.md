@@ -98,6 +98,22 @@ settings. AO shades only ambient, hemisphere, and sky fill on opaque Phong
 surfaces, not direct light, emission, the sky dome, or transparent objects.
 Sun and authored shadows can be disabled with `shadows: false`, and hosts can
 set `shadowMapSize` to a power of two from 256 to 8192.
+
+The sun has one shadow map. Over a scene the size of a street it covers
+the whole scene. Over a wider one it is laid about the eye each picture is
+taken from: a circle `shadowReach` scene units in radius, most of it
+before the eye, moved by whole texels so shadows do not crawl. Left out,
+the reach is what keeps a texel of the map to 0.06 units (61 for a map of
+2048, 123 for 4096); what is further off than that casts no shadow, and
+whatever stands between the sun and the circle still shades it. `shadowReach: 0`
+is one map over the whole scene, as it was. The CLI's `render` takes it as
+`--shadow-reach`. A surface is held off its own shadow by a texel and a
+half, as a length, whatever the depth of the map.
+
+A cut-out image (a leaf, a spray of leaves) is a sheet among sheets, and
+its shadow is looked up `sheetLift` (0.9) units toward the sun: leaves
+nearer one another than that do not shade each other, so a crown is lit on
+its sunny side to about that depth and shaded within and beyond.
 Snapshot-based hosts can use `Constructive3DPresentation` for the
 same options and call `dispose()` when done.
 

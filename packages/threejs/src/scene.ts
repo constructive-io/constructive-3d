@@ -191,6 +191,7 @@ export class Constructive3DThreeScene {
   private lights: [AuthoredLight, LightSnapshot, boolean][] = [];
   private shadows = true;
   private shadowMapSize?: number;
+  private sunShadowBounds?: Box3;
   private readonly projectors?: ProjectorPreviews;
   private pluginOverrides: RenderPluginOverrides = {};
   private materialHooks: readonly Constructive3DRenderPlugin[] = [];
@@ -200,6 +201,10 @@ export class Constructive3DThreeScene {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
+    // Before each picture, the sun's shadow map is laid about the eye the picture is taken from.
+    this.scene.onBeforeRender = (_renderer, _scene, camera) => {
+      if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
+    };
   }
 
   getObject(path: string): Object3D | undefined {
@@ -476,6 +481,8 @@ export class Constructive3DThreeScene {
     const bounds = sunShadow || (this.shadows && this.lights.some(([light, sample]) => light.visible && sample.shadow?.enabled))
       ? this.shadowBounds() : undefined;
     if (sunShadow && bounds) this.world.fitShadow(bounds);
+    // And again for each picture, about the eye it is taken from: the renderer asks before it draws the shadows.
+    this.sunShadowBounds = sunShadow && bounds ? bounds : undefined;
     const sphere = bounds && !bounds.isEmpty() ? bounds.getBoundingSphere(new Sphere()) : undefined;
     for (const [light, sample] of this.lights) applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize);
   }

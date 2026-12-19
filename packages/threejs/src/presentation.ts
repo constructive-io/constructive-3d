@@ -21,6 +21,11 @@ export interface PresentationOptions {
   readonly ambientOcclusion?: AmbientOcclusionOptions;
   readonly shadows?: boolean;
   readonly shadowMapSize?: number;
+  /**
+   * How far from the eye the sun's shadows are drawn, in scene units, in a scene wider than that. Left out, as far
+   * as keeps a texel of the shadow map to six hundredths of a unit; 0 for one map over the whole scene.
+   */
+  readonly shadowReach?: number;
   readonly plugins?: readonly Constructive3DRenderPlugin[];
 }
 
@@ -350,7 +355,9 @@ export class Constructive3DPresentation {
 
   constructor(private readonly adapter: Constructive3DThreeScene, private readonly renderer: FrameRenderer,
     private readonly options: PresentationOptions = {}) {
-    const { shadows, shadowMapSize } = options;
+    const { shadows, shadowMapSize, shadowReach } = options;
+    if (shadowReach !== undefined && !(shadowReach >= 0)) throw new RangeError('Shadow reach must be 0 or more');
+    if (shadowReach !== undefined) adapter.world.shadowReach = shadowReach;
     if (shadowMapSize !== undefined && (!Number.isInteger(shadowMapSize) || shadowMapSize < 256 ||
         shadowMapSize > 8192 || (shadowMapSize & (shadowMapSize - 1)) !== 0)) {
       throw new RangeError('Shadow map size must be a power of two from 256 to 8192');
