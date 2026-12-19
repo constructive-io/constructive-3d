@@ -105,29 +105,59 @@ export function barkSurface(look: BarkLook): BarkSurface {
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
       const u = column / width, v = row / height;
-      let ridge: number, level = -1, tone = 1;
-      if (look.pattern === 'furrowed' || look.pattern === 'plates') {
+      let ridge: number, level = -1, tone = 1, crest = 1;
+      if (look.pattern === 'furrowed') {
+        // Furrowed bark is not cells. A cell is closed, and a trunk of closed cells with a dark line round each is
+        // the skin of a lizard. Bark splits as the stem swells, along the stem, and what is left between the
+        // splits is long ridges that run into one another and part again: a braid. The line where a slow noise,
+        // drawn out along the stem, crosses its own middle is such a braid, and that is the furrow.
+        // (Two crossings to a ridge, so the noise is twice as fine as the ridges are many.)
+        // And long: a ridge runs a dozen widths and more before it ends.
+        const fine = around * 2, rows = math.max(1, math.round(along / 2)), lie = v * rows, half = math.max(1, math.round(around * 0.5));
+        // The ridges wander sideways as they go, by about their own width.
+        const x = u * fine + 1.3 * (fractal(u * around * 0.5, v * along, half, along, seed + 20, 2) - 0.5) * 2;
+        const first = fractal(x, lie, fine, rows, seed, 2);
+        // How far a place is from the furrow's line, in ridge widths or so: how far the noise is from its middle,
+        // over how fast it is changing there. (Without the second, a furrow pools wherever the noise lies flat.)
+        const tilt = math.hypot((fractal(x + 0.02, lie, fine, rows, seed, 2) - first) / 0.02, (fractal(x, lie + 0.02, fine, rows, seed, 2) - first) / 0.02 * rows / (2 * fine));
+        const open = math.min(1, math.abs(first - 0.5) / math.max(0.12, tilt));
+        // A furrow is wide in one stretch and tight in the next, and its edge is torn.
+        const torn = (fractal(u * around * 5, v * along * 12, around * 5, along * 12, seed + 65, 2) - 0.5) * 0.06;
+        const gape = math.min(0.5, math.max(0.04, (0.1 + 0.4 * depth) * (0.45 + 1.1 * fractal(u * around * 0.5, v * along, half, along, seed + 60, 2)) + torn));
+        // The second order: fissures half the width, in the tops of the ridges, more in one part than another.
+        const second = math.abs(fractal(x * 2 + 0.37, lie * 4, fine * 2, rows * 4, seed + 5, 2) - 0.5) * 2;
+        const fissured = (1 - step(0.02, 0.11, second)) * (0.3 + 0.7 * step(0.38, 0.62, fractal(u * around, v * along * 2, around, along * 2, seed + 70, 2)));
+        // The third: fractures a few millimetres wide, and the short breaks that cut a ridge across into blocks.
+        const third = math.abs(noise(x * 4 + 1.9, lie * 16, fine * 4, rows * 16, seed + 6) - 0.5) * 2, fractured = 1 - step(0, 0.16, third);
+        const [short, shorter, , upright] = cells(x * 0.5 + 3.3, lie * 12, around, rows * 12, seed + 9);
+        const broken = (1 - step(0, 0.07, shorter - short)) * (1 - upright * upright) * step(0.36, 0.58, fractal(u * around, v * along * 1.5, around, math.max(1, math.round(along * 1.5)), seed + 71, 2));
+        // How far up its ridge a place is: 0 at the furrow's lip, 1 along the top.
+        crest = step(gape, gape + 0.25, open);
+        // The furrow has a floor, dark, and the ridge stands from it by a steep side.
+        ridge = step(0, gape, open) * (1 - 0.6 * depth * fissured * crest) * (1 - 0.6 * depth * broken) * (1 - 0.25 * depth * fractured);
+        level = step(gape * 0.15, gape * 1.5, open) * (0.7 + 0.3 * crest) * (1 - 0.42 * fissured * crest) * (1 - 0.4 * broken) * (1 - 0.12 * fractured);
+        // The ridges either side of a furrow are of different ages, and weather pale along their tops.
+        tone = (0.86 + (first > 0.5 ? 0.05 : 0) + 0.16 * fractal(u * around * 0.5 + 9.2, v * along * 0.5 + 4.4, half, math.max(1, math.round(along * 0.5)), seed + 72, 2)) * (0.9 + 0.14 * crest);
+      } else if (look.pattern === 'plates') {
         // The cracks wander: the place looked up is pushed about by noise before the cells are found.
-        const wander = look.pattern === 'furrowed' ? 0.45 : 0.25;
+        const wander = 0.25;
         const x = u * around + wander * (fractal(u * around, v * along * 2, around, along * 2, seed + 20, 3) - 0.5) * 2;
         const y = v * along + wander * 0.5 * (fractal(u * around, v * along * 2, around, along * 2, seed + 30, 3) - 0.5) * 2;
-        const [nearest, next, own, across] = cells(x, y, around, along, seed);
+        const [nearest, next, own] = cells(x, y, around, along, seed);
         // A crack is wide in one stretch and tight in the next. And bark splits as the stem grows wider, so its open
         // cracks are the ones that run along the stem: where one ridge ends and the next begins above it they are
         // only tight against each other. Its edge is broken, as a thing that has torn.
         const torn = (fractal(u * around * 5, v * along * 12, around * 5, along * 12, seed + 65, 2) - 0.5) * 0.09;
         const gape = (0.1 + 0.3 * depth) * (0.55 + 0.9 * fractal(u * around * 0.5, v * along, math.max(1, math.round(around * 0.5)), along, seed + 60, 2))
-          * (look.pattern === 'furrowed' ? 0.3 + 0.7 * across * across : 1) + torn;
+          + torn;
         // Long ridges break across into blocks: cells again, three to each ridge's length, where a slow noise says.
-        const [short, shorter] = look.pattern === 'furrowed' ? cells(x * 0.5 + 3.3, y * 2, around, along * 2, seed + 9) : [0, 1];
-        const broken = (1 - step(0, 0.07, shorter - short)) * step(0.5, 0.68, fractal(u * around, v * along * 1.5, around, math.max(1, math.round(along * 1.5)), seed + 70, 2));
         // Fine cracks inside the big ridges, at three times the scale and a third of the strength.
         const [fine, finer] = cells(x * 3, y * 3, around * 3, along * 3, seed + 5);
         const cracked = 1 - step(0, 0.25, finer - fine);
-        ridge = step(0, math.max(0.02, gape), next - nearest) * (1 - 0.3 * depth * cracked) * (1 - 0.55 * depth * broken);
+        ridge = step(0, math.max(0.02, gape), next - nearest) * (1 - 0.3 * depth * cracked);
         // How it stands: a plate rises from its crack with a rounded shoulder to a top of its own height, and is cut
         // by what breaks it. And a plate has a tone of its own, some weathered pale and some dark.
-        level = step(0, math.max(0.02, gape) * 2.4, next - nearest) * (0.7 + 0.3 * own) * (1 - 0.5 * broken) * (1 - 0.16 * cracked);
+        level = step(0, math.max(0.02, gape) * 2.4, next - nearest) * (0.7 + 0.3 * own) * (1 - 0.16 * cracked);
         tone = 0.86 + 0.26 * own;
       } else if (look.pattern === 'bands') {
         // Rings round the stem, as on a palm or bamboo: `ridges` of them in the image's height, each a little uneven.
@@ -160,7 +190,8 @@ export function barkSurface(look: BarkLook): BarkSurface {
       const strips = fractal(u * around * 9, v * along * 1.5, around * 9, math.max(1, math.round(along * 1.5)), seed + 85, 2);
       const split = 1 - step(0, 0.1, math.abs(strips - 0.5));
       const flake = fractal(u * around * 3, v * along * 7, around * 3, along * 7, seed + 88, 3);
-      const top = look.pattern === 'furrowed' || look.pattern === 'plates' ? 1 - 0.3 * split - 0.28 * (1 - flake) : 1;
+      // (Furrowed bark is cut by its own finer orders, and its strips are faint.)
+      const top = look.pattern === 'furrowed' ? 1 - 0.1 * split - 0.26 * (1 - flake) : look.pattern === 'plates' ? 1 - 0.3 * split - 0.28 * (1 - flake) : 1;
       stands[row * width + column] = (level < 0 ? ridge : level) * (0.94 + 0.06 * grain) * top - (pit > 0.93 ? 0.05 : 0);
       // Where the wet lingers something grows on it: grey-green, in patches a hand across and larger.
       const grown = step(0.56, 0.72, fractal(u * 2 + 5.5, v * 3, 2, 3, seed + 90, 3)) * ridge;

@@ -2144,15 +2144,25 @@ its trunk has none. The first curve, which grew from nothing, has none.
 
 `pattern` is one of:
 
-- `furrowed`: long ridges with cracks between, `ridges` of them round
-  the stem. The cracks are the lines where two cells of a scattered
-  grid meet (the second-nearest point's distance less the nearest's),
-  with the grid pushed about by noise and a finer set of cracks inside.
-  Bark splits as a stem grows wider, so the cracks that gape are those
-  that run along it; where one ridge ends and another begins above it
-  the two are tight together. Long ridges break across into blocks here
-  and there.
-- `plates`: the same with cells nearer square, as on a pine.
+- `furrowed`: long ridges with furrows between, about `ridges` of them
+  round the stem, that run into one another and part again: a braid,
+  with no closed cells. A furrow is the line where a noise drawn out
+  along the stem (twice as fine across as there are ridges, and a
+  dozen and more ridge widths long) crosses its own middle, the place
+  looked up being pushed sideways by a slower noise so the ridges
+  wander. Its distance from that line is the noise's distance from its
+  middle over its slope there, so a furrow keeps its width where the
+  noise lies flat; the width itself is greater in one stretch than the
+  next, and its edge is torn. Three finer orders cut the ridges:
+  fissures of the same making at twice the fineness, in the ridge tops
+  and more in one part than another; fractures at four times; and
+  short breaks across a ridge that leave it in blocks. Ridges weather
+  paler along their tops, and those either side of a furrow differ a
+  little in tone.
+- `plates`: cells nearer square, as on a pine. The cracks are the lines
+  where two cells of a scattered grid meet (the second-nearest point's
+  distance less the nearest's), with the grid pushed about by noise and
+  a finer set of cracks inside.
 - `bands`: rings round the stem, as on a palm or bamboo.
 - `smooth`: plain bark with short marks across it, as on a birch or
   cherry.
