@@ -19,7 +19,7 @@ export const cloudKinds: PatternKinds = {
       // \`sort\`, which says which a place has).
       big: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.55, 0, 3)', mass: 'fbm(@u * 1, @v * 1, 3, 0.5, 11, 1)',
       few: '1 - worley(@u * 3, @v * 3, 7, 3)', many: '1 - worley(@u * 10, @v * 10, 3, 10)',
-      sort: 'smoothstep(-0.12, 0.12, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))', puff: '@few + (@many - @few) * @sort',
+      sort: 'smoothstep(0.02, 0.22, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))', puff: '@few + (@many - @few) * @sort',
       d: '@big * 0.7 + @puff * 0.3 + @mass * 0.16 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)', edge: '0.86 - @coverage * 0.6',
       thick: 'smoothstep(@edge + 0.02, @edge + 0.2, @d)',
     },

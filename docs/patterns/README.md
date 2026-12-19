@@ -2011,7 +2011,7 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
     "mass": "fbm(@u * 1, @v * 1, 3, 0.5, 11, 1)",
     "few": "1 - worley(@u * 3, @v * 3, 7, 3)",
     "many": "1 - worley(@u * 10, @v * 10, 3, 10)",
-    "sort": "smoothstep(-0.12, 0.12, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))",
+    "sort": "smoothstep(0.02, 0.22, fbm(@u * 2, @v * 2, 2, 0.5, 13, 2))",
     "puff": "@few + (@many - @few) * @sort",
     "d": "@big * 0.7 + @puff * 0.3 + @mass * 0.16 + 0.08 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
     "edge": "0.86 - @coverage * 0.6",
@@ -2664,7 +2664,7 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | Sky | Sun | Light of the sky | Haze | Wet | Cloud |
 | --- | ---: | ---: | --- | ---: | --- |
 | [`clear`](#sky-clear) | 1 | 1 | none | 0 | none |
-| [`fair`](#sky-fair) | 1 | 1 | none | 0 | `cumulus` 0.35, `cirrus` 0.35 |
+| [`fair`](#sky-fair) | 1 | 1 | none | 0 | `cumulus` 0.3, `cirrus` 0.26 |
 | [`hazy`](#sky-hazy) | 0.75 | 1.1 | 0.0012 a unit, thinning over 400 | 0 | `cirrus` 0.55 |
 | [`mackerel`](#sky-mackerel) | 0.85 | 1 | none | 0 | `altocumulus` 0.6 |
 | [`broken`](#sky-broken) | 0.55 | 0.95 | none | 0 | `stratocumulus` 0.7 |
@@ -2719,14 +2719,14 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     
     add /geo/sky-fair-1 clouds
     set kind cumulus
-    set coverage 0.35
+    set coverage 0.3
     add geo
     name sky-fair-1
     connect /geo/sky-fair-1/geometry /obj/sky-fair-1/geometry
     
     add /geo/sky-fair-2 clouds
     set kind cirrus
-    set coverage 0.35
+    set coverage 0.26
     set opacity 0.7
     add geo
     name sky-fair-2

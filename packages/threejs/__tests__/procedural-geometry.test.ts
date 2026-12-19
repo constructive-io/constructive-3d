@@ -452,6 +452,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   draw(null, scene, camera);
   expect([material.uniforms.computed.value, material.uniforms.skyPicture.value === picture]).toEqual([true, true]);
   expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([1.5, 1.2, 0.9]);
+  // Far cloud is lost in the air between: by e for every 24,000 units where the sky does not say, and as it says.
+  expect(material.uniforms.clearRange.value).toBe(24000);
+  expect(material.fragmentShader).toContain('float clear = exp(-far / clearRange);');
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3), clear: 9000 } };
+  draw(null, scene, camera);
+  expect(material.uniforms.clearRange.value).toBe(9000);
   // The image moves 1/18 for each unit of x, the sheet is 5 up, and the step is a fifth of that, toward +x.
   const toSun = (material.uniforms.toSun.value as { toArray(): number[] }).toArray();
   expect(toSun[0]).toBeCloseTo(1 / 18, 6);

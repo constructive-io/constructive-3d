@@ -41,7 +41,7 @@ export const skyKinds: SkyKinds = {
   fair: {
     about: 'A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is seldom covered.',
     sun: 1, light: 1,
-    clouds: [{ kind: 'cumulus', coverage: 0.35 }, { kind: 'cirrus', coverage: 0.35, opacity: 0.7 }],
+    clouds: [{ kind: 'cumulus', coverage: 0.3 }, { kind: 'cirrus', coverage: 0.26, opacity: 0.7 }],
   },
   hazy: {
     about: 'Warm, still air: the distance pales into haze, the sun is softened and the sky is milky with high cloud.',

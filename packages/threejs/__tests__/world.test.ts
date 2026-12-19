@@ -64,6 +64,11 @@ test('HDRI failure keeps its sky fallback and Nishita is lit by its computed sky
   expect(adapter.scene.environment).not.toBe(fallback);
   expect(adapter.world.sun.visible).toBe(false);
   expect(adapter.world.sky.visible).toBe(true);
+  // A sky that is worked out says how far off a cloud is lost in its air: nearer, the dustier the air is.
+  const lost = (): number => (adapter.scene.userData.constructive3dSky as { computed: { clear: number } }).computed.clear;
+  expect(lost()).toBeCloseTo(24000, 6);
+  adapter.applyFrameSnapshot(value(evaluateFrame(compiled('world environment nishita', 'world environment elevation 45', 'world environment dust 5', 'world sun off'), 0)));
+  expect(lost()).toBeCloseTo(60000 / 6.5, 6);
   adapter.dispose();
 });
 
