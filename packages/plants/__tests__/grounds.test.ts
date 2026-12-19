@@ -219,7 +219,7 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
     pixels.push(x > 5 && z > 5 ? 255 : 0, Math.abs(x) < 1 ? 255 : 0, 0, x < -6 ? 40 : x > 6 && z < -6 ? 220 : 128);
   }
   const land = { rect: [-10, -10, 20, 20], mask: { width: n, height: n, pixels }, grid: { extent: [-10, -10, 10, 10], columns: 2, rows: 2, heights: [-0.5, 0.5, -0.5, 0.5] } };
-  type Blades = Mesh & { castShadow?: boolean };
+  type Blades = Mesh & { castShadow?: boolean; facesAlike?: boolean };
   type Sort = { kind: string; matrices: number[]; tints: number[]; cell: number; levels: { distance: number; geometry: Blades | null }[] };
   const sward = (props: Record<string, unknown> = {}, on: unknown = land) => (swardOf(props, on, '/geo/s').geometry as unknown as { kind: string; geometries: Sort[] }).geometries;
   const sorts = sward(), at = (one: Sort) => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16 + 12, i * 16 + 15));
@@ -243,25 +243,33 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
     const [close, mid, off] = sort.levels.map(level => level.geometry);
     expect(sort.levels[3].geometry).toBeNull();
     for (const mesh of [close!, mid!, off!]) { sound(mesh); expect(mesh.castShadow).toBe(false); expect(span(mesh, 1)[0]).toBe(0); expect(span(mesh, 1)[1]).toBeLessThan(0.11); }
-    // A blade near is two sheets of three faces, one facing each way; further off, two of one face.
-    expect(close!.positions.length / 3 / (blades(close!) / 6)).toBe(10);
-    expect(mid!.positions.length / 3 / (blades(mid!) / 2)).toBe(6);
-    expect(Math.abs(blades(close!) / 6 / (blades(mid!) / 2) - 3)).toBeLessThan(0.2);
-    expect(Math.abs(blades(close!) / 6 / (blades(off!) / 2) - 9)).toBeLessThan(0.7);
+    // A blade near is one sheet of five faces: three lengths and a tip. Further off it is one face.
+    expect(close!.positions.length / 3 / (blades(close!) / 5)).toBe(7);
+    expect(mid!.positions.length / 3 / blades(mid!)).toBe(3);
+    expect(Math.abs(blades(close!) / 5 / blades(mid!) - 3)).toBeLessThan(0.2);
+    expect(Math.abs(blades(close!) / 5 / blades(off!) - 9)).toBeLessThan(0.7);
+    // One sheet, seen from both sides and lit alike from both: it says so.
+    for (const mesh of [close!, mid!, off!]) expect(mesh.facesAlike).toBe(true);
     // Its blades stand all over its square and no further.
     expect(span(close!, 0)[0]).toBeGreaterThan(-0.24);
     expect(span(close!, 0)[1]).toBeLessThan(0.24);
     expect(span(close!, 0)[1] - span(close!, 0)[0]).toBeGreaterThan(0.3);
   }
-  // The two sheets of a blade face opposite ways: the faces of a sod, summed, face nowhere.
-  const sum = [0, 0, 0], { positions: p, indices } = sorts[0].levels[0].geometry!;
-  for (let k = 0; k < indices.length; k += 3) {
-    const [a, b, c] = [indices[k] * 3, indices[k + 1] * 3, indices[k + 2] * 3], u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]], v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
-    sum[0] += u[1] * v[2] - u[2] * v[1]; sum[1] += u[2] * v[0] - u[0] * v[2]; sum[2] += u[0] * v[1] - u[1] * v[0];
+  // A blade is narrow at its foot, widest a third of the way up, and narrower again two thirds up: it draws in to
+  // its tip in a curve, and is not a kite. (Its seven corners: two at the foot, two a third up, two higher, the tip
+  // made first.)
+  const first = sorts[0].levels[0].geometry!, corner = (i: number) => [first.positions[i * 3], first.positions[i * 3 + 1], first.positions[i * 3 + 2]];
+  const acrossBlade = (a: number, b: number) => Math.hypot(...corner(a).map((v, c) => v - corner(b)[c]));
+  for (let blade = 0; blade < 20; blade++) {
+    const from = blade * 7, [foot, widest, upper] = [acrossBlade(from + 1, from + 2), acrossBlade(from + 3, from + 4), acrossBlade(from + 5, from + 6)];
+    expect(foot / widest).toBeCloseTo(0.6, 6);
+    expect(upper / widest).toBeCloseTo(0.68, 6);
+    expect(corner(from)[1]).toBeGreaterThan(corner(from + 5)[1]);
+    expect(corner(from + 5)[1]).toBeGreaterThan(corner(from + 3)[1]);
+    expect(corner(from + 1)[1]).toBe(0);
   }
-  expect(Math.hypot(...sum)).toBeLessThan(1e-5);
   // Whole sods are 173 blades (1500 to the square metre), thin ones three in ten of that.
-  const count = (sort: Sort): number => blades(sort.levels[0].geometry!) / 6;
+  const count = (sort: Sort): number => blades(sort.levels[0].geometry!) / 5;
   expect([...new Set(sorts.map(count))].sort((a, b) => a - b)).toEqual([52, 173]);
   // Where the land grows poorly the grass is thin, short and pale (redder for its green); where it grows well,
   // whole, long and deep.
@@ -337,7 +345,7 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
     // How near a blade's nearest neighbour is, for the middle blade, as a share of the way between blades stood in rows.
     return { widths: Math.max(...widths) / Math.min(...widths), gathered: nearest[Math.floor(nearest.length / 2)] / (0.34 / Math.sqrt(blades)) };
   };
-  const whole = sorts.find(sort => count(sort) === 173)!, tufted = standsIn(whole.levels[0].geometry!, 10, 173), spread = standsIn(whole.levels[1].geometry!, 6, 58);
+  const whole = sorts.find(sort => count(sort) === 173)!, tufted = standsIn(whole.levels[0].geometry!, 7, 173), spread = standsIn(whole.levels[1].geometry!, 3, 58);
   expect(tufted.widths).toBeGreaterThan(2.2);
   expect(spread.widths).toBeCloseTo(1, 6);
   expect(tufted.gathered).toBeLessThan(spread.gathered * 0.9);

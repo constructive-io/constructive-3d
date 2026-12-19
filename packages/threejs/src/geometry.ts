@@ -12,6 +12,7 @@ import { roundNormals } from './rounded-normals.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { contactShade } from './contact-shade.js';
+import { facesAlike } from './faces-alike.js';
 import { imageShare } from './image-share.js';
 import { sinkAway } from './sink-away.js';
 import { surfaceDetail } from './surface-detail.js';
@@ -182,6 +183,19 @@ function shared<T extends Material>(material: T, part: unknown): T {
   return own as T;
 }
 
+const liking = new WeakMap<Material, Material>();
+/** A material for a mesh whose two faces are lit alike (`facesAlike`): its own, kept. */
+function alike<T extends Material>(material: T, part: unknown): T {
+  if ((part as { facesAlike?: unknown } | null)?.facesAlike !== true) return material;
+  let own = liking.get(material);
+  if (!own) {
+    own = copied(material);
+    facesAlike(own);
+    liking.set(material, own);
+  }
+  return own as T;
+}
+
 const sinking = new WeakMap<Material, Map<string, Material>>();
 /** A material for things that sink into the ground between two distances from the eye (`sinkAway`): its own, kept. */
 function sunk<T extends Material>(material: T, [from, to]: readonly [number, number]): T {
@@ -246,7 +260,7 @@ function cutOut(image: { pixels: ArrayLike<number> }): boolean {
 function withImage<T extends Material>(material: T, part: unknown): T {
   const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain, blend } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
-  if (!isImage(image)) return detailed(material, part);
+  if (!isImage(image)) return alike(detailed(material, part), part);
   // Ground of several kinds (`blend`): the other kinds, each with how far its image reaches, and the image of
   // weights that says where each lies. Such a surface is one of a kind, and its material is kept by its weights.
   const mixed = isBlend(blend) ? blend : undefined;
@@ -287,7 +301,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
       ...(numbers(beach, 5) && { shore: { slope: beach[0], swash: beach[1], period: beach[2], to: [beach[3], beach[4]], ...(numbers(bed, 3) && { bed: bed as [number, number, number] }) } }) });
     made.set(material, own);
   }
-  return shared(detailed(own as T, part), part);
+  return alike(shared(detailed(own as T, part), part), part);
 }
 
 const skyVertex = /* glsl */`

@@ -2939,10 +2939,21 @@ nothing at the end, each sooner or later by a fifth. `edge` is the same
 toward the edge of the land, over so many units: for land that is not
 the end of the ground, with a country going on beyond it. `herbs` sinks
 as grass does, by its own `far` and `fade`.
- A blade is two sheets a tenth of its width apart, one
-facing each way, both with a normal near the upright: a blade lit by its
-own two faces would be sunlit from one side and dark from the other. The
-meshes carry `castShadow: false`.
+ A blade is one sheet: narrow at its foot (six tenths of its
+width), widest a third of the way up, two thirds of that width higher
+up, and from there to its tip, so that it draws in along a curve; from
+further off it is one face, foot to tip. Its normal is near the upright,
+and its mesh is marked `facesAlike: true`: a blade lit by its own two
+faces would be sunlit from one side and dark from the other. The meshes
+carry `castShadow: false`.
+
+**`facesAlike`.** A mesh with the member `facesAlike: true` is lit by
+its normals as they are given, whichever of its faces is seen. A sheet
+drawn from both sides is otherwise lit on its far side as a thing facing
+the other way, which is right for a wall and wrong for a blade given the
+normal of the ground it stands on: turned about, that normal faces into
+the earth and the blade is black from behind. `@constructive-3d/threejs`
+draws it (`facesAlike(material)`). A renderer may ignore it.
 
 **`castShadow`.** A mesh with the member `castShadow: false` takes shadow
 and casts none. It is for what is too fine for its shadow to be drawn as

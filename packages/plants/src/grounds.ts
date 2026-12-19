@@ -10,7 +10,7 @@ type Rgb = Vec3;
 type Flat = [number, number];
 type Props = Readonly<Record<string, unknown>>;
 type Invalid = (message: string) => never;
-export type GroundMesh = { primitive: 'mesh'; positions: number[]; normals?: number[]; colors: number[]; indices: number[] };
+export type GroundMesh = { primitive: 'mesh'; positions: number[]; normals?: number[]; colors: number[]; indices: number[]; facesAlike?: true };
 type Instances = { kind: 'instances'; geometry: ContextValue; matrices: number[] };
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -365,8 +365,8 @@ function landRead(land: LandRead, x: number, z: number): { earth: number; path: 
 
 /**
  * A sod: `count` blades standing evenly over a square `across` wide, so that sods laid edge to edge make one even
- * cover with no seam and no gap. A blade is two quads and a tip, a little bent, widest a third of the way up,
- * deeper green at the root than at the tip; one in thirty is dead straw. `wide` is a blade's greatest width, taken
+ * cover with no seam and no gap. A blade is one sheet: three lengths and a tip, bent over, widest a third of the
+ * way up and drawing in from there in a curve, deeper green at the root than at the tip; one in thirty is dead straw. `wide` is a blade's greatest width, taken
  * one with another: grass is of fine blades and broad ones together.
  *
  * Grass grows in tufts, a hand or so across, and a sod is so many of them: each blade stands a little toward the
@@ -374,9 +374,8 @@ function landRead(land: LandRead, x: number, z: number): { earth: number; path: 
  * `calm` is how much of the difference between one blade and the next is kept: all of it near, and less the
  * further off the sod is drawn from, where a blade is finer than a pixel and its difference would only glitter.
  */
-function sod(count: number, height: number, across: number, wide: number, color: Rgb, tip: Rgb, straw: Rgb, seed: number, plain = false, calm = 1): GroundMesh & { castShadow: false } {
-  // The two sheets of a blade are a tenth of its width apart: as much as the eye's depth can tell apart where that blade is drawn.
-  const build = new Build(), gap = wide * 0.1;
+function sod(count: number, height: number, across: number, wide: number, color: Rgb, tip: Rgb, straw: Rgb, seed: number, plain = false, calm = 1): GroundMesh & { castShadow: false; facesAlike: true } {
+  const build = new Build();
   for (let b = 0; b < count; b++) {
     // One blade in each square of a grid over the sod, anywhere in its square: even, and no two rows alike.
     const side0 = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / side0), gx = b % side0, gz = Math.floor(b / side0);
@@ -410,23 +409,22 @@ function sod(count: number, height: number, across: number, wide: number, color:
     const normal: Vec3 = [out[0] * 0.2194, 0.9756, out[2] * 0.2194];
     const dead = chance(b, 7, seed) < 0.022, lit = (0.72 + 0.5 * chance(b, 8, seed) ** 1.3) * (0.9 + 0.2 * chance(tuft, 25, seed)), tone = 1 + (lit - 0.96) * calm;
     const low = dead ? mix(color, shade(straw, 0.8), calm) : color, high = dead ? mix(tip, straw, calm) : tip;
-    // A blade is two sheets a hair apart, one facing each way, and each lit as ground facing the sky is. Whichever
-    // side it is seen from, the sheet seen is the near one, and it is in the sun when the lawn is: one sheet seen
-    // from both sides would be sunlit from one and dark from the other, and a lawn of them half black.
-    for (const face of [-1, 1]) {
-      const off: Vec3 = [out[0] * gap * face, 0, out[2] * gap * face];
-      const edge = (p: Vec3, half: number, c: Rgb): [number, number] => [
-        build.point([p[0] - side[0] * half + off[0], p[1], p[2] - side[2] * half + off[2]], normal, c), build.point([p[0] + side[0] * half + off[0], p[1], p[2] + side[2] * half + off[2]], normal, c)];
-      const tri = (a: number, b: number, c: number): void => (face < 0 ? build.tri(a, b, c) : build.tri(a, c, b));
-      const top = build.point([end[0] + off[0], end[1], end[2] + off[2]], normal, shade(high, tone));
-      // From far off a blade is one piece, foot to tip, and of its middle colour at the foot: its root is not seen.
-      if (plain) { const [a0, a1] = edge(foot, broad / 2, shade(mix(low, high, 0.35), tone)); tri(a0, a1, top); continue; }
-      const [a0, a1] = edge(foot, broad * 0.35, shade(low, 0.62 * tone)), [b0, b1] = edge(rise(tall * 0.36, lean * 0.6), broad / 2, shade(mix(low, high, 0.45), tone));
-      tri(a0, a1, b1); tri(a0, b1, b0); tri(b0, b1, top);
-    }
+    // A blade is one sheet, lit as ground facing the sky is from whichever side it is seen (`facesAlike`): lit by
+    // its own two faces it would be sunlit from one side and dark from the other, and a lawn of them half black.
+    const edge = (p: Vec3, half: number, c: Rgb): [number, number] => [
+      build.point([p[0] - side[0] * half, p[1], p[2] - side[2] * half], normal, c), build.point([p[0] + side[0] * half, p[1], p[2] + side[2] * half], normal, c)];
+    const top = build.point(end, normal, shade(high, tone));
+    // From far off a blade is one piece, foot to tip, and of its middle colour at the foot: its root is not seen.
+    if (plain) { const [a0, a1] = edge(foot, broad / 2, shade(mix(low, high, 0.35), tone)); build.tri(a0, a1, top); continue; }
+    // Near, it is narrow at the foot, widest a third of the way up, and from there draws in to its tip in a
+    // curve and not along two straight sides: a blade with straight sides is a kite.
+    const upper: Vec3 = [mid[0] + (end[0] - mid[0]) * 0.36, mid[1] + (end[1] - mid[1]) * 0.36, mid[2] + (end[2] - mid[2]) * 0.36];
+    const [a0, a1] = edge(foot, broad * 0.3, shade(low, 0.62 * tone)), [b0, b1] = edge(rise(tall * 0.32, lean * 0.58), broad / 2, shade(mix(low, high, 0.4), tone));
+    const [c0, c1] = edge(upper, broad * 0.34, shade(mix(low, high, 0.78), tone));
+    build.tri(a0, a1, b1); build.tri(a0, b1, b0); build.tri(b0, b1, c1); build.tri(b0, c1, c0); build.tri(c0, c1, top);
   }
   // A blade's shadow is narrower than anything a shadow drawn over a whole scene can hold: grass takes shadow and casts none.
-  return { ...build.mesh, castShadow: false };
+  return { ...build.mesh, castShadow: false, facesAlike: true };
 }
 
 /** `sward`: grass on a ground's land, in sods, by what the ground is at each place. */

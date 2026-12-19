@@ -568,9 +568,9 @@ ${swardNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
 How many blades it takes depends on how the grass is seen. A line of sight that meets a lawn at a low angle runs a
 long way through the blades before it reaches the earth, so far off a few wide blades hide as much as very many
 narrow ones do close to. Near the eye a sod is all its blades; from \`near\` a third as many, each twice as wide;
-from \`middle\` a ninth; from \`far\` it is not drawn, and the ground's own image is the grass. A blade is two
-sheets a hair apart, one facing each way and each lit as the ground is, so a lawn is not half in its own shade;
-and grass takes shadow but casts none.
+from \`middle\` a ninth; from \`far\` it is not drawn, and the ground's own image is the grass. A blade is one
+sheet that draws in to its tip along a curve, lit as the ground is from whichever side it is seen, so a lawn is
+not half in its own shade; and grass takes shadow but casts none.
 
 | Setting | As it comes | Meaning |
 | --- | ---: | --- |

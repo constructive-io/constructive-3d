@@ -58,6 +58,7 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { roundNormals } from './rounded-normals.js';
 export { cutoutShadow, farCutout } from './far-cutout.js';
 export { contactShade } from './contact-shade.js';
+export { facesAlike } from './faces-alike.js';
 export { imageShare } from './image-share.js';
 export { sinkAway } from './sink-away.js';
 export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
