@@ -204,25 +204,26 @@ test('stones, leaves and twigs lie where the ground says they belong', () => {
   const lying = places(stones), size = (at: number[]): number => Math.hypot(at[0], at[1], at[2]);
   expect(lying.length).toBeGreaterThan(300);
   for (const at of lying) expect(Math.abs(at[12])).toBeLessThan(3.2);
-  // They are in the ground, no two as far: by `sunk`, a half, each from half of that to half as much again of its
+  // They are in the ground, no two as far: by `sunk`, 0.42, each from half of that to half as much again of its
   // height (which is 0.6 of its width, about; its shape is made three tenths sunk, and it is set down by the rest).
   const down = lying.map(at => (landAt(land, at[12], at[14]).height + 0.002 - at[13]) / (size(at) * 0.6) + 0.3);
-  expect(Math.min(...down)).toBeGreaterThanOrEqual(0.25 - 1e-6);
-  expect(Math.max(...down)).toBeLessThanOrEqual(0.75 + 1e-6);
-  expect(Math.max(...down) - Math.min(...down)).toBeGreaterThan(0.4);
+  expect(Math.min(...down)).toBeGreaterThanOrEqual(0.21 - 1e-6);
+  expect(Math.max(...down)).toBeLessThanOrEqual(0.63 + 1e-6);
+  expect(Math.max(...down) - Math.min(...down)).toBeGreaterThan(0.35);
   // With none of it every stone stands on the ground; with all of it none is deeper than 0.85 of its height.
   for (const at of places(strewn('set kind stones\nset sunk 0'))) expect(at[13]).toBeCloseTo(landAt(land, at[12], at[14]).height + 0.002 + size(at) * 0.6 * 0.3, 6);
   expect(Math.max(...places(strewn('set kind stones\nset sunk 1')).map(at => (landAt(land, at[12], at[14]).height + 0.002 - at[13]) / (size(at) * 0.6) + 0.3))).toBeCloseTo(0.85, 6);
   // Under them lies their shade: one flat shape, last, at every place a stone lies, at the ground and not tipped,
-  // smaller under a stone that is deeper in. Its colours are what the ground is multiplied by: 0.4 at its middle
-  // (the kind's `shade` is 0.6), nothing taken at its rim.
+  // smaller under a stone that is deeper in. Its colours are what the ground is multiplied by: 0.62 at its middle
+  // (the kind's `shade` is 0.38), nothing taken at its rim, which is no further out than half as far again as the
+  // stone's foot: wider, a stone a few strides off is a dark dot with no stone in it.
   expect(shades(stones)).toHaveLength(1);
   expect(stones.geometries[stones.geometries.length - 1]).toBe(shades(stones)[0]);
   const under = shades(stones)[0].levels[0].geometry!, lain = all(shades(stones));
   expect(under.positions.filter((_, i) => i % 3 === 1).every(y => y === 0)).toBe(true);
-  expect(under.colors.slice(0, 3)).toEqual([0.4, 0.4, 0.4]);
+  expect(under.colors.slice(0, 3)).toEqual([0.62, 0.62, 0.62]);
   expect(under.colors.slice(-3)).toEqual([1, 1, 1]);
-  expect(Math.max(...under.positions.map(Math.abs))).toBeCloseTo(0.95, 6);
+  expect(Math.max(...under.positions.map(Math.abs))).toBeCloseTo(0.78, 6);
   expect(Math.max(...under.indices)).toBe(under.positions.length / 3 - 1);
   expect(lain).toHaveLength(lying.length);
   const where = new Map(lying.map((at, i) => [at[12] + ' ' + at[14], i]));
@@ -241,6 +242,13 @@ test('stones, leaves and twigs lie where the ground says they belong', () => {
   expect(shades(strewn('set kind stones\nset shade 0'))).toHaveLength(0);
   expect(places(strewn('set kind stones\nset shade 0'))).toEqual(lying);
   expect(shades(strewn('set kind stones\nset shade 1'))[0].levels[0].geometry!.colors.slice(0, 3)).toEqual([0, 0, 0]);
+  // What has shade under it casts no shadow of its own (a stone's is smaller than a shadow over a scene can hold,
+  // and is drawn as a black square); what has none still does.
+  const casts = (strew: typeof stones) => strew.geometries.filter(one => !shades(strew).includes(one)).map(one => (one.levels[0].geometry as { castShadow?: boolean }).castShadow);
+  expect(new Set(casts(stones))).toEqual(new Set([false]));
+  expect(new Set(casts(twigs))).toEqual(new Set([false]));
+  expect(new Set(casts(leaves))).toEqual(new Set([undefined]));
+  expect(new Set(casts(strewn('set kind stones\nset shade 0')))).toEqual(new Set([undefined]));
   expect(lying.filter(at => Math.abs(at[12]) > 1.6).length).toBeGreaterThan(20);
   // Leaves are where leaves fell, and most twigs where they lie thick. A leaf is larger than a stone.
   const fallen = places(leaves);

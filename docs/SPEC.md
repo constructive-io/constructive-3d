@@ -2840,15 +2840,23 @@ the land. The geometry is a `merge` of `instances` values, a few shapes
 in a few colours, each with levels: drawn to `far` metres and not beyond.
 
 What lies on the ground has weight by two things. Some of it is in the
-ground: a stone is `sunk` (0 to 1, a share of its height; a half for the
+ground: a stone is `sunk` (0 to 1, a share of its height; 0.42 for the
 kind `stones`), each by from half of that to half as much again, and
 never more than 0.85, so some stand nearly clear and of some only the
 top shows; at 0 every stone stands on the ground. And the ground about
 it is darker: the last of the `instances` is the `shade` under them all
-(0 to 1: 0.6 under a stone, 0.4 under a twig, none under a leaf; at 0 it
+(0 to 1: 0.38 under a stone, 0.4 under a twig, none under a leaf; at 0 it
 is left out), one flat shape at every place one lies, at the ground,
 turned as the thing is, and smaller under a stone that is deeper in
-(by the root of what stands out). Its mesh is marked `shade: true`.
+(by the root of what stands out). Under a stone it is darkest at the
+stone's foot and gone by half as far again: wider or darker, a stone a
+few strides off is a dark dot with no stone in it. What has shade under
+it carries `castShadow: false`: a stone is smaller than one square of a
+shadow drawn over a whole scene, and its shadow there is that whole
+square, on the ground and on the stone. A stone's normals are leant
+toward the upright and it is darker only at its foot: its sides are lit
+by the ground round it, and under a light from the sky alone the side
+turned from the sun is black. Its mesh is marked `shade: true`.
 
 A mesh marked `shade: true` is not a thing but the shade under one:
 what is behind it is multiplied by its colours at each corner, 1 where

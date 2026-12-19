@@ -28,15 +28,15 @@ export interface StrewKind {
   readonly size: number;
   /** Their colours: each thing is one of them. */
   readonly colors: readonly string[];
-  /** How far one is in the ground, as a share of its height (stones only: no two are as far). A half, left out. */
+  /** How far one is in the ground, as a share of its height (stones only: no two are as far). 0.42, left out. */
   readonly sunk?: number;
-  /** How dark the ground is under one, from 0 (as it was) to 1 (black). Left out: 0.6 under a stone, 0.4 under a twig, none under a leaf. */
+  /** How dark the ground is under one, from 0 (as it was) to 1 (black). Left out: 0.38 under a stone, 0.4 under a twig, none under a leaf. */
   readonly shade?: number;
 }
 export const strewKinds: Readonly<Record<string, StrewKind>> = {
   stones: {
     about: 'Stones: on a path the larger ones that stand proud of it, and beside it the ones kicked out into the grass.',
-    shape: 'stone', density: 30, size: 0.03, colors: ['#b0a48e', '#c2b69f', '#9a8e7a', '#d1c9b8', '#8d8474', '#a98a66'], sunk: 0.5, shade: 0.6,
+    shape: 'stone', density: 30, size: 0.03, colors: ['#b0a48e', '#c2b69f', '#9a8e7a', '#d1c9b8', '#8d8474', '#a98a66'], sunk: 0.42, shade: 0.38,
   },
   leaves: {
     about: 'Fallen leaves, curled and lying every way: thick where they have drifted and one by one beyond.',
@@ -51,9 +51,11 @@ export const strewDefaults = { density: -1, size: -1, seed: 0, far: 24, reach: 0
 
 type Vec3 = [number, number, number];
 type Rgb = Vec3;
-type Mesh = { primitive: 'mesh'; positions: number[]; normals: number[]; colors: number[]; indices: number[]; shade?: true };
+type Mesh = { primitive: 'mesh'; positions: number[]; normals: number[]; colors: number[]; indices: number[]; shade?: true; castShadow?: false };
 
 /** How much of a stone's height is in the ground as its shape is made: the rest is by where it is set down. */
+/** How far a stone's normals are leant toward the upright: as far as its own width is across. */
+const stoneLift = 1;
 const stoneSunk = 0.3;
 /** A stone's height over its width, about: each is flatter or rounder than this. */
 const stoneFlat = 0.6;
@@ -80,9 +82,13 @@ function shadeUnder(rings: readonly (readonly [number, number, number])[], shade
   });
   return { primitive: 'mesh', positions, normals, colors, indices, shade: true };
 }
-/** Under a stone: darkest at its foot, gone by nearly twice its width. Under a twig: long and narrow. */
+/**
+ * Under a stone: darkest at its foot, and gone by half as far again. (No wider and no darker: from a few strides
+ * off a stone is a pixel or two, and shade wider than the stone itself is then a dark dot with no stone in it, a
+ * hole in the path.) Under a twig: long and narrow.
+ */
 const shades = {
-  stone: [[0.42, 0.42, 1], [0.6, 0.6, 0.55], [0.95, 0.95, 0]],
+  stone: [[0.4, 0.4, 1], [0.52, 0.52, 0.55], [0.78, 0.78, 0]],
   twig: [[0.5, 0.035, 1], [0.56, 0.1, 0]],
   leaf: [],
 } as const;
@@ -100,7 +106,7 @@ const smooth = (a: number, b: number, x: number): number => { const t = Math.min
 
 /**
  * A stone one unit across: a ball of thirty-two faces, pushed in and out by chance at every corner, lower than it
- * is wide, and sunk a third into the ground. Its underside is darker, as what lies on the ground is.
+ * is wide, and sunk a third into the ground. Its foot is darker, as what lies on the ground is.
  */
 function stone(color: Rgb, seed: number): Mesh {
   // An octahedron, each face cut in four.
@@ -120,9 +126,13 @@ function stone(color: Rgb, seed: number): Mesh {
     const out = 0.5 * (0.78 + 0.36 * chance(i, 7, seed));
     const p: Vec3 = [x * out * long, y * out * flat, z * out];
     positions.push(p[0], p[1] + 0.5 * flat * 0.3, p[2]);
-    const n: Vec3 = [x / long, y / flat, z], size = Math.hypot(...n);
+    // Its sides are lit from the ground round it, which is in the sun and an arm's length from none of them. A light
+    // from the sky alone leaves the side turned from the sun black, and a stone a few strides off is then a black
+    // dot. So its normals are leant toward the upright (`stoneLift`), which lights a side as ground beside it is
+    // lit, and it is darker only at its very foot.
+    const n: Vec3 = [x / long, y / flat + stoneLift, z], size = Math.hypot(...n);
     normals.push(n[0] / size, n[1] / size, n[2] / size);
-    const lit = (0.5 + 0.5 * Math.min(1, Math.max(0, y * 1.4 + 0.5))) * (0.88 + 0.24 * chance(i, 9, seed));
+    const lit = (0.74 + 0.26 * Math.min(1, Math.max(0, y * 1.4 + 0.5))) * (0.88 + 0.24 * chance(i, 9, seed));
     colors.push(color[0] * lit, color[1] * lit, color[2] * lit);
   });
   return { primitive: 'mesh', positions, normals, colors, indices };
@@ -237,7 +247,10 @@ export function strewOf(land: Land, shape: StrewKind['shape'], options: { densit
   return {
     kind: 'merge',
     geometries: [
-      ...sorts.filter(sort => sort.places.length).map(sort => drawn(sort.places, sort.mesh)),
+      // What has shade under it casts no shadow of its own. A stone is smaller than one square of a shadow drawn
+      // over a whole scene: its shadow there is that whole square, on the ground and on the stone itself, and from
+      // a few strides off the stone is a black dot.
+      ...sorts.filter(sort => sort.places.length).map(sort => drawn(sort.places, shade > 0 && shades[shape].length ? { ...sort.mesh, castShadow: false } : sort.mesh)),
       // The shade under them all, last: one shape, at every place one lies.
       ...(shade > 0 && shades[shape].length && lain.length ? [drawn(lain, shadeUnder(shades[shape], shade))] : []),
     ],
@@ -262,8 +275,8 @@ export function strewNodeTypes(kinds: Readonly<Record<string, StrewKind>> = stre
       if (!(size > 0 && size <= 2)) return invalid('size must be a number above 0, to 2');
       if (!((read.far as number) > 0) || !((read.reach as number) >= 0)) return invalid('far must be above 0, and reach cannot be negative');
       if (!Number.isInteger(read.most) || !((read.most as number) >= 1 && (read.most as number) <= 400000)) return invalid('most must be a whole number from 1 to 400000');
-      const sunk = read.sunk === -1 ? known.sunk ?? 0.5 : read.sunk as number;
-      const shade = read.shade === -1 ? known.shade ?? (known.shape === 'stone' ? 0.6 : known.shape === 'twig' ? 0.4 : 0) : read.shade as number;
+      const sunk = read.sunk === -1 ? known.sunk ?? 0.42 : read.sunk as number;
+      const shade = read.shade === -1 ? known.shade ?? (known.shape === 'stone' ? 0.38 : known.shape === 'twig' ? 0.4 : 0) : read.shade as number;
       if (!(sunk >= 0 && sunk <= 1) || !(shade >= 0 && shade <= 1)) return invalid('sunk and shade are from 0 to 1');
       if (around !== undefined && (!Array.isArray(around) || (around.length !== 2 && around.length !== 3) || !around.every(Number.isFinite))) return invalid('around must be a place: [x, z] or [x, y, z]');
       if (colors !== undefined && (!Array.isArray(colors) || !colors.length || !colors.every(one => typeof one === 'string' && /^#[0-9a-fA-F]{6}$/.test(one)))) return invalid('colors must be a list of colours such as "#8d8a84"');
