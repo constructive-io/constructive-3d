@@ -111,7 +111,8 @@ connect /geo/walk/geometry /geo/land/paths
 Ground need not be a plane, and what lies on it need not be painted on it. `relief` is a grid of heights (the lie
 of the land, the swell of a lawn, the unevenness underfoot) for a ground to lie on: a path is then level across and
 trodden a little below its verges. A ground hands on what it worked out as `land`, and `strew` reads that to lay
-`stones`, `leaves` or `twigs` where they belong, each a shape and not a picture of one. `sward`, of
+`stones`, `leaves` or `twigs` where they belong, each a shape and not a picture of one. A stone is part in the ground
+(`sunk`), no two as far, and stones and twigs darken the ground under them (`shade`). `sward`, of
 `@constructive-3d/plants`, reads the same land to plant the grass itself. A relief with `hills` rises to high
 country far off, and `scatter` gives places on it, in groups, for trees to stand.
 

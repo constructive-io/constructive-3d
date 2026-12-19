@@ -1643,7 +1643,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
 | `scatter` | `count` (40), `width` (40), `depth` (40), `seed` (0), `clear` (0), `apart` (0), `gather` (0.5), `group` (60). Installed by `@constructive-3d/patterns`. | `relief` (object) | `points` (object) |
-| `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
+| `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `sunk`, `shade` (the kind's when -1), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `fade` (0.4), `reach` (0), `edge` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `fade` (0.4), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2838,6 +2838,25 @@ is within `reach` of `around` (`[x, z]` or `[x, y, z]`) is laid. If more
 than `most` (1 to 400,000) would lie, that many are kept, from all over
 the land. The geometry is a `merge` of `instances` values, a few shapes
 in a few colours, each with levels: drawn to `far` metres and not beyond.
+
+What lies on the ground has weight by two things. Some of it is in the
+ground: a stone is `sunk` (0 to 1, a share of its height; a half for the
+kind `stones`), each by from half of that to half as much again, and
+never more than 0.85, so some stand nearly clear and of some only the
+top shows; at 0 every stone stands on the ground. And the ground about
+it is darker: the last of the `instances` is the `shade` under them all
+(0 to 1: 0.6 under a stone, 0.4 under a twig, none under a leaf; at 0 it
+is left out), one flat shape at every place one lies, at the ground,
+turned as the thing is, and smaller under a stone that is deeper in
+(by the root of what stands out). Its mesh is marked `shade: true`.
+
+A mesh marked `shade: true` is not a thing but the shade under one:
+what is behind it is multiplied by its colours at each corner, 1 where
+the ground is to be left as it is and less where it is to be darker. It
+writes no depth, casts no shadow and takes none, and two that overlap
+darken the ground twice. `@constructive-3d/threejs` draws it
+(`contactShade()`). A shadow drawn over a whole scene has no room for
+the shade under a stone, which is smaller than one of its squares.
 
 `sward` plants grass on a land, blade by blade. Blades stand in sods:
 squares a third of a metre across laid edge to edge (larger, when the
