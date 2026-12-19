@@ -149,7 +149,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
     },
     {
       type: 'c3d::roof', inputs: wired, outputs: [...geometry, { name: 'glass', type: 'object' as const }],
-      props: [...numeric(roofDefaults), { name: 'kind', type: 'string', default: 'hip' }, { name: 'footprint', type: 'object' }, ...strings('ridge', 'low', 'color', 'wallColor', 'gableColor', 'trimColor', 'glassColor', 'capColor', 'liningColor')],
+      props: [...numeric(roofDefaults), { name: 'kind', type: 'string', default: 'hip' }, { name: 'footprint', type: 'object' }, ...strings('ridge', 'low', 'finish', 'color', 'wallColor', 'gableColor', 'trimColor', 'glassColor', 'capColor', 'liningColor')],
       evaluate: ({ path, props, inputs }) => split(roofMesh(withFootprint(props, inputs), path)),
     },
     {

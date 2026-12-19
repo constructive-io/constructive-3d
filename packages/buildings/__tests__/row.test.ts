@@ -61,8 +61,10 @@ test('a row is built a run at a time: the houses of one builder to one plan, som
   const stands = all.flatMap((one, which) => places(one as never).map(place => ({ x: place[12], which }))).sort((a, b) => a.x - b.x);
   // No house is the same one as the house beside it.
   expect(stands.filter((each, i) => i > 0 && each.which === stands[i - 1].which)).toEqual([]);
-  // Neighbours of one builder are as high as each other to the millimetre; houses of different plans are not.
-  const high = (one: One) => +Math.max(...one.geometry.positions.filter((_, i) => i % 3 === 1)).toFixed(3);
+  // Neighbours of one builder are alike to the millimetre; houses of different plans are not.
+  // (What stands on a roof is the house's own history, so the height is taken at the front: how far its bay and
+  // its steps come forward is the builder's.)
+  const high = (one: One) => +Math.max(...one.geometry.positions.filter((_, i) => i % 3 === 2)).toFixed(3);
   const tops = stands.map(each => high(all[each.which]));
   const alike = tops.filter((top, i) => i > 0 && top === tops[i - 1]).length;
   expect(alike).toBeGreaterThan(15);

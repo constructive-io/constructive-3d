@@ -11,7 +11,7 @@ import {
   friezeDefaults, friezeMotifs, shinglePatterns, shinglesDefaults,
 } from './ornament.js';
 import {
-  chimneyDefaults, chimneyKinds, deckDefaults, deckStairs, doorDefaults, panelDefaults, panelMotifs, porticoDefaults, roofDefaults, roofKinds, sidingDefaults, stairsDefaults, stairsTurns, storefrontDefaults,
+  chimneyDefaults, chimneyKinds, deckDefaults, deckStairs, doorDefaults, panelDefaults, panelMotifs, porticoDefaults, roofDefaults, roofFinishes, roofKinds, sidingDefaults, stairsDefaults, stairsTurns, storefrontDefaults,
   surfaces, windowDefaults,
 } from './parts.js';
 import { evaluateRow, rowChoices, rowDefaults, rowKinds, rowNotes } from './row.js';
@@ -115,7 +115,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::roof': {
     about: 'A roof over a rectangle, or over any outline given as `footprint`: flat with a parapet, hip, gable, shed or mansard, with dormers.',
-    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor', 'capColor', 'liningColor'], choices: { kind: roofKinds, ridge: ['x', 'y'], low: ['front', 'back'] }, glass: true, on: 'lot',
+    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor', 'capColor', 'liningColor'], choices: { kind: roofKinds, ridge: ['x', 'y'], low: ['front', 'back'], finish: roofFinishes }, glass: true, on: 'lot',
     shown: [...roofKinds.map((kind): [string, Values] => [kind, { kind }]), ['a hip with dormers', { kind: 'hip', dormers: 2, pitch: 38, width: 12 }]],
   },
   'c3d::siding': {
