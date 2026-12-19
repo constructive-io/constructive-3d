@@ -636,6 +636,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // models its knobs, and light that has soaked through, which is all that reaches its base.
   for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
     'float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);']) expect(volume.fragmentShader).toContain(part);
+  // A flat layer's image is never seen twice: the sky is cut into squares smaller than a repeat, three times over,
+  // and each square reads the image from a place of its own. Its shade is read the same way.
+  for (const part of ['vec4 cloudSheet(vec2 at)', 'vec2 p = at * 1.31 + 0.17 + float(n) * vec2(0.3333, 0.6667)', 'vec4 cloud = cloudSheet(vUv);',
+    'float shade = cloudSheet(vUv + toSun * (0.3 + 1.2 * low)).a * 0.6']) expect(volume.fragmentShader).toContain(part);
+  expect(volume.fragmentShader).not.toContain('texture2D(map, vUv');
   // A flat layer that stops less light than most is thin: no billows, no firm edge, and sky through it.
   expect(volume.fragmentShader).toContain('float tau = amount * 5.0 * stops *');
   expect(volume.uniforms.stops.value).toBe(2);
