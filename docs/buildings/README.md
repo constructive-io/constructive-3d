@@ -643,7 +643,8 @@ lamp: a patch of sky of the window's own size. Most lamps are the warm light of 
 cold white of a tube, and here and there a room is lit by a screen, which is never still.
 
 *Cloth.* A quarter of windows have nothing at them; the rest have curtains tied back, curtains drawn, a blind
-part of the way down, in one sheet or in slats, or net. Cloth is lit from outside like anything in the street,
+part of the way down, in one sheet or in slats, or net. It goes by the room: two windows of one room have
+the same, as a rule, and a small window has a blind or net. Cloth is lit from outside like anything in the street,
 and after dark the room's light comes through it.
 
 *Glass.* It passes less and mirrors more the more it is seen aslant (Fresnel's law, by Schlick's approximation).
