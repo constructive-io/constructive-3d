@@ -57,6 +57,7 @@ export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
 export { roundNormals } from './rounded-normals.js';
 export { cutoutShadow, farCutout } from './far-cutout.js';
+export { sinkAway } from './sink-away.js';
 export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';

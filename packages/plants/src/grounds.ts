@@ -319,7 +319,18 @@ export function lawnOf(props: Props, node: string, kinds: Readonly<Record<string
  * its blades; from `near` a third as many, each twice as wide; from `middle` a ninth, wider again; and from `far`
  * it is not drawn, and the ground's own image is the grass.
  */
-export const swardDefaults = { height: -1, blades: 1500, seed: 0, near: 9, middle: 22, far: 45, reach: 0, most: 90000 };
+export const swardDefaults = { height: -1, blades: 1500, seed: 0, near: 9, middle: 22, far: 45, fade: 0.4, reach: 0, edge: 0, most: 90000 };
+/** The squares of ground that what is planted is grouped by, each drawn at the level for its distance. */
+const plantedCell = 8;
+/**
+ * Where what is planted out to `far` sinks into the ground: over `fade` of that distance, and done before the
+ * furthest square of it is dropped whole (a square is dropped by the distance to its middle, and its corner is half
+ * its diagonal nearer). So nothing stops at a line. None when it is drawn at any distance, or `fade` is 0.
+ */
+function sinking(far: number, fade: number): { sink?: [number, number] } {
+  const to = far - plantedCell * Math.SQRT1_2, from = to - far * fade;
+  return far > 0 && fade > 0 && to > 0 ? { sink: [+Math.max(0, from).toFixed(2), +to.toFixed(2)] } : {};
+}
 export const swardColors = ['color', 'tipColor', 'straw'] as const;
 const swardTones = { color: '#2f5a26', tipColor: '#6f9a45', straw: '#b5a268' };
 
@@ -414,7 +425,7 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
   const kind = kindOf(props, kinds, invalid), read = reader(props, { ...swardDefaults, height: kind.height } as unknown as Props, invalid);
   const tone = colors(props, { ...swardTones, color: kind.colors.color, tipColor: kind.colors.tipColor }, swardColors, invalid), land = landOf(given, invalid);
   const height = read('height', 0.01, 3), blades = read('blades', 0, 5000), seed = Math.round(read('seed', -2147483648, 2147483647));
-  const near = read('near', 0, 100000), middle = read('middle', 0, 100000), far = read('far', 0, 100000), reach = read('reach', 0, 100000), most = Math.round(read('most', 1, 400000));
+  const near = read('near', 0, 100000), middle = read('middle', 0, 100000), far = read('far', 0, 100000), reach = read('reach', 0, 100000), most = Math.round(read('most', 1, 400000)), fade = read('fade', 0, 1), edge = read('edge', 0, 100000);
   if (middle < near || far < middle) return invalid('near, middle and far must be in that order');
   const around = props.around === undefined ? undefined : props.around;
   if (around !== undefined && (!Array.isArray(around) || (around.length !== 2 && around.length !== 3) || !around.every(Number.isFinite))) return invalid('around must be a place: [x, z] or [x, y, z]');
@@ -443,7 +454,14 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
   const columns = Math.ceil(width / size), rows = Math.ceil(depth / size);
   for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
     const x = x0 + (i + 0.5) * size, z = z0 + (j + 0.5) * size;
-    if (x > x0 + width || z > z0 + depth || (reach > 0 && Math.hypot(x - eye[0], z - eye[1]) > reach)) continue;
+    if (x > x0 + width || z > z0 + depth) continue;
+    // Toward the end of its reach it gives out, and does not stop at a line: over the last of the way (`fade` of it)
+    // every sod is shorter, down to nothing, each a little sooner or later than the next. And so toward the edge of
+    // its land, over `edge` units, where the land is not the end of the ground and a country goes on beyond it.
+    const out = reach > 0 ? Math.hypot(x - eye[0], z - eye[1]) / reach : 0, sooner = 0.8 + 0.4 * chance(i, j, seed + 28);
+    const within = edge > 0 ? Math.min(1, Math.min(x - x0, x0 + width - x, z - z0, z0 + depth - z) / edge * sooner) : 1;
+    const left = out > 1 ? 0 : Math.min(within, fade > 0 ? Math.min(1, Math.max(0, (1 - out) / fade * sooner)) : 1);
+    if (left < 0.04) continue;
     const here = landRead(land, x, z), luck = chance(i, j, seed + 13);
     // None on a path; through earth and under leaves one sod in three, and that one thin. A sod that lies across
     // the side of a path, or the edge of bare earth, is thin as well: grass gives out along an edge, it does not stop.
@@ -461,7 +479,7 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
     const sort = sorts[(growth * 2 + (thin ? 1 : 0)) * shapes + Math.floor(chance(i, j, seed + 15) * shapes)];
     // Edge to edge, each turned a quarter, a half or three quarters about: a few sods, and no two neighbours alike.
     // How long it has grown is by the turf it is of, a stride or less across, and a little by chance.
-    const turf = noise(x / 0.85, z / 0.85, 3.5, seed + 23), long = (0.8 + 0.42 * turf) * (0.93 + 0.14 * chance(i, j, seed + 18));
+    const turf = noise(x / 0.85, z / 0.85, 3.5, seed + 23), long = (0.8 + 0.42 * turf) * (0.93 + 0.14 * chance(i, j, seed + 18)) * left;
     const place = stood(x, here.height, z, Math.floor(chance(i, j, seed + 16) * 4) * Math.PI / 2, 1.04, long);
     // Grass lies one way over some strides, with the wind and the feet that cross it, and more in one place than in another.
     const way = noise(x / 9, z / 9, 5.5, seed + 24) * Math.PI * 4, lain = long * (0.05 + 0.3 * noise(x / 2.6, z / 2.6, 6.5, seed + 25) ** 1.5);
@@ -476,14 +494,14 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
     sort.tints.push(...[0, 1, 2].map(k => +(grown[k] * stand[k] * light).toFixed(3)));
   }
   const geometries = sorts.filter(sort => sort.places.length).map(sort => ({
-    kind: 'instances', matrices: sort.places, tints: sort.tints, cell: 8,
+    kind: 'instances', matrices: sort.places, tints: sort.tints, cell: plantedCell, ...sinking(far, fade),
     levels: [{ distance: 0, geometry: sort.close }, ...(middle > near ? [{ distance: near, geometry: sort.mid }] : []), ...(far > middle ? [{ distance: middle, geometry: sort.off }] : []), { distance: far, geometry: null }]
       .filter((level, i, all) => i === all.length - 1 || all[i + 1].distance > level.distance),
   }));
   return { geometry: { kind: 'merge', geometries } as unknown as ContextValue };
 }
 
-export const herbsDefaults = { clover: 70, weeds: 2.4, heads: 5, flowers: 0.25, height: 0.085, far: 30, reach: 0, most: 60000, seed: 0 };
+export const herbsDefaults = { clover: 70, weeds: 2.4, heads: 5, flowers: 0.25, height: 0.085, far: 30, fade: 0.4, reach: 0, most: 60000, seed: 0 };
 export const herbsColors = ['cloverColor', 'weedColor', 'headColor', 'flowerColor', 'cloverFlower'] as const;
 const herbsTones = { cloverColor: '#44904a', weedColor: '#4a7a2e', headColor: '#b9a468', flowerColor: '#e8c81e', cloverFlower: '#ece6da' };
 
@@ -565,7 +583,7 @@ export function herbsOf(props: Props, given: unknown, node: string): { geometry:
   const invalid: Invalid = message => fail('invalid-planting', `${node}: ${message}`);
   const read = reader(props, herbsDefaults as unknown as Props, invalid), tone = colors(props, herbsTones, herbsColors, invalid), land = landOf(given, invalid);
   const clover = read('clover', 0, 400), weeds = read('weeds', 0, 100), heads = read('heads', 0, 200), flowers = read('flowers', 0, 1), height = read('height', 0.01, 3);
-  const far = read('far', 0, 100000), reach = read('reach', 0, 100000), most = Math.round(read('most', 1, 400000)), seed = Math.round(read('seed', -2147483648, 2147483647));
+  const far = read('far', 0, 100000), reach = read('reach', 0, 100000), most = Math.round(read('most', 1, 400000)), seed = Math.round(read('seed', -2147483648, 2147483647)), fade = read('fade', 0, 1);
   const around = props.around === undefined ? undefined : props.around;
   if (around !== undefined && (!Array.isArray(around) || (around.length !== 2 && around.length !== 3) || !around.every(Number.isFinite))) return invalid('around must be a place: [x, z] or [x, y, z]');
   const [x0, z0, width, depth] = land.rect;
@@ -630,7 +648,7 @@ export function herbsOf(props: Props, given: unknown, node: string): { geometry:
     plant(want.head * cell * cell * keep, 57, sorts.head, [0.8, 1.25]);
   }
   const geometries = Object.values(sorts).flat().filter(one => one.places.length).map(one => ({
-    kind: 'instances', matrices: one.places, tints: one.tints, cell: 8,
+    kind: 'instances', matrices: one.places, tints: one.tints, cell: plantedCell, ...sinking(far, fade),
     levels: far > 0 ? [{ distance: 0, geometry: one.geometry }, { distance: far, geometry: null }] : [{ distance: 0, geometry: one.geometry }],
   }));
   return { geometry: { kind: 'merge', geometries } as unknown as ContextValue };

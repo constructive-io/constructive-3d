@@ -776,7 +776,9 @@ and grass takes shadow but casts none.
 | `height` | the kind's | How tall the grass is, in metres. |
 | `blades` | 1500 | Blades to the square metre, near the eye. 0: none. |
 | `near`, `middle`, `far` | 9, 22, 45 | How far off a sod is drawn with a third of its blades, with a ninth, and not at all. |
+| `fade` | 0.4 | Grass does not stop at a line: over this share of `far` it sinks into the ground before it stops being drawn, and over this share of `reach` it grows shorter to nothing. 0: it stops. |
 | `around`, `reach` | | A place, `[x, z]` or `[x, y, z]`, and a distance: grass only so far about that place (where the eye is, on a large ground). `reach` 0: everywhere. |
+| `edge` | 0 | Over so many metres from the edge of its land the grass grows shorter to nothing: for land with a country going on beyond it. 0: grass to the edge. |
 | `most` | 90000 | The most sods: a larger ground is given larger ones. |
 | `seed` | 0 | Another sward. |
 | `color`, `tipColor`, `straw` | the kind's | Colours, such as `"#3f7a2c"`: a blade's root, its tip, and a dead blade. |
@@ -805,6 +807,7 @@ out to `far`.
 | `flowers` | 0.25 | The share of rosettes in flower; clover flowers a little over half as often. |
 | `height` | 0.085 | How tall the grass they stand in is, in metres: give it the sward's. |
 | `far` | 30 | How far off they are drawn. 0: at any distance. |
+| `fade` | 0.4 | Over this share of `far` they sink into the ground before they stop being drawn. 0: they stop at a line. |
 | `around`, `reach` | | As on `sward`. |
 | `most` | 60000 | The most plants: more are thinned evenly. |
 | `seed` | 0 | Other patches. |

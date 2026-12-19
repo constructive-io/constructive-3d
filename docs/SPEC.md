@@ -1644,8 +1644,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
 | `scatter` | `count` (40), `width` (40), `depth` (40), `seed` (0), `clear` (0), `apart` (0), `gather` (0.5), `group` (60). Installed by `@constructive-3d/patterns`. | `relief` (object) | `points` (object) |
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
-| `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `reach` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
-| `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
+| `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `fade` (0.4), `reach` (0), `edge` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
+| `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `fade` (0.4), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -1737,7 +1737,13 @@ Two more geometry values are made by nodes and drawn by a renderer:
   may have `tints` as well: three numbers for each place, 0 or more,
   which the mesh's colour is multiplied by there (red, green, blue, as
   light and not as a screen's values). Tints that are not three to a
-  place are left out.
+  place are left out. It may have `sink` too: `[from, to]`, two
+  distances from the camera, the first less than the second. From the
+  first to the second each is drawn shorter (its mesh's own height,
+  about the place it stands), down to nothing, each a little sooner or
+  later than its neighbour. It is for what is drawn only so far off,
+  such as grass: with it there is no line where that stops. Distances
+  that are not two such numbers are left out.
 - `{ "kind": "lod", "levels": [{ "distance": 0, "geometry": ... }, ...] }`:
   the same thing at several levels of detail. Each level is drawn from
   its `distance` from the camera, in scene metres, out to the next
@@ -2835,7 +2841,19 @@ and the lawn's variety there is in its tints. (A line of sight that meets grass
 at a low angle runs far through it before reaching earth, so far off few
 blades hide as much as many do close to.) `near`, `middle` and `far` must
 be in that order; equal distances leave a level out. `around` and `reach`
-are as on `strew`. A blade is two sheets a tenth of its width apart, one
+are as on `strew`.
+
+Grass does not stop at a line. Its value carries `sink`: it sinks into
+the ground over `fade` of `far` (0.4), ending half the diagonal of a
+square of ground short of `far`, since a square is dropped whole by the
+distance to its middle: `[far − 5.66 − fade × far, far − 5.66]` for
+squares 8 across. `fade` 0: no `sink`. Toward the end of `reach`, over
+the last `fade` of it, every sod is shorter in proportion, down to
+nothing at the end, each sooner or later by a fifth. `edge` is the same
+toward the edge of the land, over so many units: for land that is not
+the end of the ground, with a country going on beyond it. `herbs` sinks
+as grass does, by its own `far` and `fade`.
+ A blade is two sheets a tenth of its width apart, one
 facing each way, both with a normal near the upright: a blade lit by its
 own two faces would be sunlit from one side and dark from the other. The
 meshes carry `castShadow: false`.
