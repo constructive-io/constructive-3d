@@ -245,7 +245,7 @@ function gableEnds(points: readonly Pt[], ridge: unknown): boolean[] {
 
 /** A roof over any outline, with any courtyards left open, from its straight skeleton. */
 function outlineRoof(mesh: Mesh, kind: string, points: Pt[], holes: Pt[][], read: (name: string, min?: number, max?: number) => number,
-  ridge: unknown, color: Rgb, wall: Rgb, gableColor: Rgb, rakeColor: Rgb | undefined, paneOf: (width: number, height: number) => PartMesh): void {
+  ridge: unknown, color: Rgb, wall: Rgb, gableColor: Rgb, rakeColor: Rgb | undefined, paneOf: (width: number, height: number) => PartMesh, capColor: Rgb, lining: Rgb): void {
   const loops = [points, ...holes], tan = Math.tan(read('pitch', 0, 85) * Math.PI / 180);
   // The way an edge faces, out of the building: for a courtyard's edge, into the courtyard.
   const out = (i: number, loop = 0): [number, number] => {
@@ -316,12 +316,14 @@ function outlineRoof(mesh: Mesh, kind: string, points: Pt[], holes: Pt[][], read
     if (!(p > 0)) return;
     // The low wall round each edge: its top is the strip the outline sweeps in moving in by its thickness.
     const inner = skeleton(loops, { until: 0.22 });
-    for (const face of inner.faces) mesh.face(face.corners.map(([x, y]) => [x, y, p] as Vec3), wall, [0, 0, 1]);
+    for (const face of inner.faces) mesh.face(face.corners.map(([x, y]) => [x, y, p] as Vec3), capColor, [0, 0, 1]);
     walls(() => p);
+    const up = Math.min(p * 0.55, 0.16);
     for (const ring of inner.loops) {
       ring.forEach((a, i) => {
-        const b = ring[(i + 1) % ring.length];
-        mesh.face([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], p], [a[0], a[1], p]], wall, [-(b[1] - a[1]), b[0] - a[0], 0]);
+        const b = ring[(i + 1) % ring.length], toward: Vec3 = [-(b[1] - a[1]), b[0] - a[0], 0];
+        mesh.face([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], up], [a[0], a[1], up]], shade(color, 0.9), toward);
+        mesh.face([[a[0], a[1], up], [b[0], b[1], up], [b[0], b[1], p], [a[0], a[1], p]], lining, toward);
       });
     }
     return;
@@ -369,6 +371,8 @@ export function roofMesh(props: Props, node: string): PartMesh {
   const over = kind === 'flat' || kind === 'mansard' ? 0 : read('overhang', 0, 5);
   const color = colorOf(props, 'color', '#5c5148', invalid), wall = colorOf(props, 'wallColor', '#c9b79a', invalid);
   const gableColor = props.gableColor === undefined ? wall : colorOf(props, 'gableColor', '', invalid);
+  // A parapet's cap is folded metal, and its inside is lined: neither is the paint of the wall outside.
+  const capColor = colorOf(props, 'capColor', '#9b9d99', invalid), lining = props.liningColor === undefined ? shade(capColor, 0.72) : colorOf(props, 'liningColor', '', invalid);
   const rakeColor = props.trimColor === undefined ? undefined : colorOf(props, 'trimColor', '', invalid);
   /** The window of a dormer. */
   const paneOf = (width: number, height: number) => windowMesh({
@@ -383,7 +387,7 @@ export function roofMesh(props: Props, node: string): PartMesh {
     if (typeof made === 'string') return invalid(made);
     if (props.ridge !== undefined && props.ridge !== 'x' && props.ridge !== 'y') return invalid('ridge must be x or y');
     const mesh = new Mesh();
-    outlineRoof(mesh, kind, made.outline, made.holes, read, props.ridge, color, wall, gableColor, rakeColor, paneOf);
+    outlineRoof(mesh, kind, made.outline, made.holes, read, props.ridge, color, wall, gableColor, rakeColor, paneOf, capColor, lining);
     return mesh.mesh;
   }
   const mesh = new Mesh();
@@ -399,10 +403,21 @@ export function roofMesh(props: Props, node: string): PartMesh {
     const p = read('parapet', 0, 5), t = Math.min(0.22, w / 4, d / 4);
     mesh.face([[0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0]], color, [0, 0, 1]);
     if (p > 0) {
-      mesh.box([0, 0, 0], [w, t, p], wall);
-      mesh.box([0, d - t, 0], [w, d, p], wall);
-      mesh.box([0, t, 0], [t, d - t, p], wall);
-      mesh.box([w - t, t, 0], [w, d - t, p], wall);
+      // The low wall round the edge, in three layers: the roofing turned up its inside, a lining over that, and a
+      // folded metal cap across the top whose lip stands past both faces.
+      const up = Math.min(p * 0.55, 0.16), lip = 0.03, fold = 0.035;
+      const outer: Pt[] = [[0, 0], [w, 0], [w, d], [0, d]], inner: Pt[] = [[t, t], [w - t, t], [w - t, d - t], [t, d - t]];
+      for (let i = 0; i < 4; i++) {
+        const a = outer[i], b = outer[(i + 1) % 4], ia = inner[i], ib = inner[(i + 1) % 4];
+        const n: Vec3 = [Math.sign(b[1] - a[1]), -Math.sign(b[0] - a[0]), 0], back: Vec3 = [-n[0], -n[1], 0];
+        mesh.face([[a[0], a[1], 0], [b[0], b[1], 0], [b[0], b[1], p], [a[0], a[1], p]], wall, n);
+        mesh.face([[ib[0], ib[1], 0], [ia[0], ia[1], 0], [ia[0], ia[1], up], [ib[0], ib[1], up]], shade(color, 0.9), back);
+        mesh.face([[ib[0], ib[1], up], [ia[0], ia[1], up], [ia[0], ia[1], p], [ib[0], ib[1], p]], lining, back);
+      }
+      mesh.box([-lip, -lip, p], [w + lip, t + lip, p + fold], capColor);
+      mesh.box([-lip, d - t - lip, p], [w + lip, d + lip, p + fold], capColor);
+      mesh.box([-lip, t + lip, p], [t + lip, d - t - lip, p + fold], capColor);
+      mesh.box([w - t - lip, t + lip, p], [w + lip, d - t - lip, p + fold], capColor);
     }
   } else if (kind === 'shed') {
     // `low back` turns it round: the high edge at y = 0, as a lean-to has it against the house it was built on to.
@@ -954,7 +969,7 @@ export function chimneyMesh(props: Props, node: string): PartMesh {
       const mid = (i + 0.5) * Math.PI / 4 + Math.PI / 8;
       mesh.face([at(i, r0, from), at(i + 1, r0, from), at(i + 1, r1, to), at(i, r1, to)], tone, [Math.cos(mid), Math.sin(mid), (r0 - r1) / Math.max(1e-6, to - from)]);
     }
-    if (lid && r1 > 1e-6) mesh.face(Array.from({ length: 8 }, (_, i) => at(i, r1, to)), shade(tone, 0.55), [0, 0, 1]);
+    if (lid && r1 > 1e-6) mesh.face(Array.from({ length: 8 }, (_, i) => at(i, r1, to)), shade(tone, 0.12), [0, 0, 1]);
   };
   if (kind === 'flue') {
     const r = Math.min(w, d) / 2, cx = w / 2, cy = d / 2;
@@ -963,10 +978,15 @@ export function chimneyMesh(props: Props, node: string): PartMesh {
     round(cx, cy, h - 0.07, h + 0.05, r * 1.7, 0, shade(color, 0.9), false);
     return mesh.mesh;
   }
+  // Where masonry comes through a roof the roofing is turned up it, and a sheet of metal let into the brick laps
+  // over that: an apron wider than the shaft, and a second edge above it.
+  const flashing = colorOf(props, 'flashingColor', '#5b5e5d', invalid);
+  mesh.box([-0.07, -0.07, 0], [w + 0.07, d + 0.07, 0.07], flashing);
+  mesh.box([-0.025, -0.025, 0.07], [w + 0.025, d + 0.025, 0.2], shade(flashing, 1.25));
   if (kind === 'stub') {
     const low = Math.min(h, 1);
     mesh.box([0, 0, 0], [w, d, low], color);
-    mesh.box([-0.04, -0.04, low], [w + 0.04, d + 0.04, low + 0.04], pot);
+    mesh.box([-0.06, -0.06, low], [w + 0.06, d + 0.06, low + 0.04], pot);
     return mesh.mesh;
   }
   mesh.box([0, 0, 0], [w, d, h - 0.34], color);

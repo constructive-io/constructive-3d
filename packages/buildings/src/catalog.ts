@@ -115,7 +115,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::roof': {
     about: 'A roof over a rectangle, or over any outline given as `footprint`: flat with a parapet, hip, gable, shed or mansard, with dormers.',
-    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor'], choices: { kind: roofKinds, ridge: ['x', 'y'], low: ['front', 'back'] }, glass: true, on: 'lot',
+    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor', 'capColor', 'liningColor'], choices: { kind: roofKinds, ridge: ['x', 'y'], low: ['front', 'back'] }, glass: true, on: 'lot',
     shown: [...roofKinds.map((kind): [string, Values] => [kind, { kind }]), ['a hip with dormers', { kind: 'hip', dormers: 2, pitch: 38, width: 12 }]],
   },
   'c3d::siding': {
@@ -233,7 +233,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::chimney': {
     about: 'What stands up from a roof, on a rectangle: a brick shaft with its courses stepped out and two pots; the same cut down and capped (`stub`); or a metal pipe under a cone (`flue`).',
-    defaults: chimneyDefaults, colors: ['color', 'potColor'], choices: { kind: chimneyKinds }, on: 'lot',
+    defaults: chimneyDefaults, colors: ['color', 'potColor', 'flashingColor'], choices: { kind: chimneyKinds }, on: 'lot',
     shown: [['as it comes', { color: '#8a4f3d' }], ['wide', { width: 1.4, height: 3, color: '#8a4f3d' }], ['cut down', { kind: 'stub', color: '#8a4f3d', potColor: '#6e6f70' }], ['a flue', { kind: 'flue', width: 0.2, depth: 0.2, height: 1.1, color: '#8c8d8a' }]],
   },
   'c3d::storefront': {
