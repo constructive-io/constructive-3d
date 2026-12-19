@@ -653,11 +653,12 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | \`wind\`, \`speed\` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's \`time\` input. |
 | \`depth\` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as \`cirrus\` is. |
 | \`heap\` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
-| \`density\` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.22 for \`cirrus\`, which is thin ice: sky shows through its strands. |
+| \`density\` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for \`cirrus\`, which is thin ice: sky shows through its strands. |
+| \`fall\`, \`shear\`, \`veer\` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail \`shear × fall² / 2\` long, lying upwind and hooked. \`cirrus\` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | \`opacity\` | 1 | Thinner cloud, from 0 to 1. |
 | \`horizon\` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as \`stratus\` and \`overcast\` do. |
 | \`reach\` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
-| \`resolution\` | the kind's own | The size of its image: 256, and 512 for \`cirrus\`, which is filaments. |
+| \`resolution\` | the kind's own | The size of its image: 256, and 512 for \`cirrus\`, whose cells of ice are small. |
 | \`colors\` | | \`lit\` and \`base\`: the cloud in the light, and under its thick middle. |
 
 ### How the clouds are worked out

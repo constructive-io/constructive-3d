@@ -1938,11 +1938,12 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast, in scene units a second: the layer drifts with the node's `time` input. |
 | `depth` | the kind's own | How deep the layer is, base to top, in scene units. At 0 it is a sheet with no depth, as `cirrus` is. |
 | `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
-| `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.22 for `cirrus`, which is thin ice: sky shows through its strands. |
+| `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for `cirrus`, which is thin ice: sky shows through its strands. |
+| `fall`, `shear`, `veer` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail `shear × fall² / 2` long, lying upwind and hooked. `cirrus` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
 | `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
-| `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, which is filaments. |
+| `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, whose cells of ice are small. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
 
 ### How the clouds are worked out
@@ -2168,7 +2169,7 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
 
 ![cirrus](../gallery/catalog/patterns/clouds-cirrus.jpg)
 
-High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.
+High thin streaks of ice. It forms in small tufts and falls from them into slower wind, which draws each one out into a strand: white tufts with long tails that all lie one way, gently hooked, in sheaves, with sky showing through and between them.
 
 It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of it is 14000 across. Colours: `lit` #ffffff, `base` #e6eaf0.
 
@@ -2181,8 +2182,11 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     "height": 9000,
     "depth": 0,
     "heap": 0,
-    "density": 0.22,
-    "resolution": 512
+    "density": 0.7,
+    "resolution": 512,
+    "fall": 1800,
+    "shear": 0.004,
+    "veer": 18
   },
   "params": {
     "coverage": {
@@ -2201,12 +2205,13 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     "base": "#e6eaf0"
   },
   "let": {
-    "bend": "fbm(@u * 2, @v * 2, 3, 0.5, 3, 2) * 0.14",
-    "streak": "ridged(@u * 2, (@v + @bend) * 12, 4, 0.6, 0, 2, 12)",
-    "fibre": "ridged(@u * 5, (@v + @bend * 1.2) * 70, 3, 0.55, 5, 5, 70)",
-    "field": "0.5 + 0.5 * fbm(@u * 2, @v * 4, 4, 0.5, 7, 2, 4)",
-    "patch": "smoothstep(0.55 - @coverage * 0.45, 1.05 - @coverage * 0.45, @field)",
-    "d": "(@streak * 0.4 + @fibre * 0.75) * @patch"
+    "moist": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.55, 7, 2)",
+    "patch": "smoothstep(0.58 - @coverage / 3, 0.92 - @coverage / 3, @moist)",
+    "group": "0.5 + 0.5 * fbm(@u * 6, @v * 6, 3, 0.5, 3, 6)",
+    "tuft": "1 - worley(@u * 56, @v * 56, 5, 56)",
+    "strong": "cell(@u * 56, @v * 56, 5, 56)",
+    "d": "@tuft * (0.45 + 0.55 * @strong) * smoothstep(0.3, 0.7, @group) * @patch",
+    "veil": "smoothstep(0.5, 1, @patch) * smoothstep(0.35, 0.8, @group) * 0.2"
   },
   "color": {
     "mix": [
@@ -2215,7 +2220,7 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
     ],
     "by": "@d * 0.6"
   },
-  "alpha": "smoothstep(0.3 - @softness * 0.4, 0.3 + @softness * 1.1, @d) * 0.8"
+  "alpha": "max(smoothstep(0.36 - @softness * 0.3, 0.36 + @softness, @d), @veil)"
 }
 ```
 
