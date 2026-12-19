@@ -451,6 +451,15 @@ in through its core, the one rising column at its middle, nor out past
 the outline of its base: it is neither a head floating over its foot
 nor a cap on a stalk.
 
+What a layer is inside can be looked at. `constructive-3d render` with
+`--cloud-cut` draws, in place of the picture, a cut through the scene's
+layers: white where the cloud is thickest and black where there is
+none. Four numbers are a level cut (its height, its middle's x and z,
+and how far it reaches each way, north at the top); six are an upright
+one (from x, z to x, z along the ground, and from a level up to a
+level). It is how much cloud the sky's shader finds at each place, with
+nothing of light in it. It is no part of a scene.
+
 Clouds shade the ground. Before each picture the renderer makes a map
 of how much of the sun's beam (the moon's, by night) gets down to each
 place on the ground round the eye: the beam is followed up from the
@@ -3099,9 +3108,9 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 A kind is one definition, and the whole of the kind is in it: the
 pattern, and beside it a `layer`, the layer of cloud the pattern makes.
 A `layer` is an object with any of `height`, `depth`, `heap`, `density`,
-`horizon`, `resolution`, `fall`, `shear`, `veer` and `fuzz`, each as the
-setting of that name below and within the same limits; one it leaves out
-is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0 and 0.
+`horizon`, `resolution`, `fall`, `shear`, `veer`, `fuzz` and `lens`, each
+as the setting of that name below and within the same limits; one it
+leaves out is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0, 0 and 0.
 A setting the node leaves as it comes is the kind's own. So a scene that
 names a kind, a seed and what it changes has said a whole sky:
 
@@ -3137,6 +3146,7 @@ over.)
 | `heap` | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base; at 0 the layer is as wide at its top as at its base. Left out (or −1), the kind's own. |
 | `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, 0.7 for `cirrus`, 1.6 for `altocumulus` and 2 for `stratocumulus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
 | `fuzz` (−1: the kind's own) | From 0 to 1, for a layer with depth: how far a cloud thins away from its middle. At 0 it has a firm skin, as rising air pushing into clear air has; toward 1 it has no firm edge anywhere, as a thin patch of cloud mixing into the air round it has. The kinds' own are 0, 0.2 for `stratocumulus` and 0.8 for `altocumulus`. Above 0 the mesh carries `fuzz`, and a renderer that draws the layer as a volume widens the cloud's edge by it and pushes its skin out into knobs the less. |
+| `lens` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much each cloud of it is a lens. At 0 a cloud stands on the layer's base, from there up to wherever its top is. Toward 1 it is thickest at its middle and thins toward its edge from above and from below at once: where the pattern is nearly all cloud the layer is full, where it is a tenth cloud there is a sliver two fifths of the way up, and between them the cloud reaches as far up and down from that level as the square root of how much there is. A gap between two clouds is then wide at the top and bottom and narrow between, and no two levels of the layer have the same outline. The kinds' own are 0, and 1 for `stratocumulus`. Above 0 the mesh carries `lens`, and a renderer that draws the layer as a volume shapes it so. |
 | `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
 | `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
 | `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |

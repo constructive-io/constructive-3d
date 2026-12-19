@@ -30,6 +30,8 @@ const usage = `Usage:
       [--ao|--no-ao] [--ao-radius <units>] [--ao-strength <0..1>] [--ao-samples <1..64>]
       [--ao-resolution-scale <0..1>] [--shadow-map-size <256..8192>] [--shadow-reach <units>]
       [--size <width>x<height>]
+  A cut through the scene's clouds, in place of its picture (white is thick cloud, black none):
+      [--cloud-cut "<level> <x> <z> <half>" | "<x1> <z1> <x2> <z2> <low> <high>"]
   constructive-3d view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
       [--builders <module.mjs>] [--no-open] [--no-controls] [--fps <fps>] [--frame-count <count>]
   constructive-3d photo <image> --source <buildings.pmtiles|buildings.fgb URL> --out <dir>
@@ -147,6 +149,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         'ao-resolution-scale': { type: 'string' },
         'shadow-map-size': { type: 'string' },
         'shadow-reach': { type: 'string' },
+        'cloud-cut': { type: 'string' },
         size: { type: 'string' },
       } as const : {}),
       ...(command === 'view' ? {
@@ -247,6 +250,15 @@ async function run([command, ...args]: string[]): Promise<number> {
     const resolutionScale = quality('ao-resolution-scale', x => x > 0 && x <= 1);
     const shadowMapSize = quality('shadow-map-size', x => Number.isInteger(x) && x >= 256 && x <= 8192 && (x & (x - 1)) === 0);
     const shadowReach = quality('shadow-reach', x => x >= 0);
+    // A cut through the clouds: level (a height, a middle and how far each way) or upright (from a place to a place,
+    // and from a level up to a level).
+    let cloudCut: readonly number[] | undefined;
+    if (typeof values['cloud-cut'] === 'string') {
+      cloudCut = values['cloud-cut'].trim().split(/\s+/).map(Number);
+      if (![4, 6].includes(cloudCut.length) || !cloudCut.every(Number.isFinite) || (cloudCut.length === 4 ? cloudCut[3] <= 0 : cloudCut[5] <= cloudCut[4] || (cloudCut[0] === cloudCut[2] && cloudCut[1] === cloudCut[3]))) {
+        throw new Error('Invalid --cloud-cut: ' + values['cloud-cut'] + ' (use "<level> <x> <z> <half>" or "<x1> <z1> <x2> <z2> <low> <high>")');
+      }
+    }
     const ambientOcclusion = values['no-ao'] ? false : [radius, strength, samples, resolutionScale].some(x => x !== undefined)
       ? { radius, strength, samples, resolutionScale } : values.ao;
     // The picture is 960 by 540 unless a size is given.
@@ -258,7 +270,7 @@ async function run([command, ...args]: string[]): Promise<number> {
       size = [Number(wide), Number(high)];
     }
     const diagnostics = await renderPngs(
-      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }) },
+      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }) },
       frameAt, base, values.out, values.browser, digits,
     );
     return diagnostics ? report(diagnostics) : 0;

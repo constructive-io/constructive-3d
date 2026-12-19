@@ -680,6 +680,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(volume.uniforms.fuzz.value).toBe(0);
   expect(volume.fragmentShader).toContain('float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);');
   expect(volume.fragmentShader).toContain('* (1.0 - 0.75 * fuzz);');
+  // And how much each of its clouds is a lens: the least cloud there has to be over a place grows as the square of
+  // how far a level is from the lens's middle, so thin cloud is a sliver there and only thick cloud fills the
+  // layer; and what is over a place high up is not what is over it low down.
+  expect(volume.uniforms.lens.value).toBe(0);
+  expect(volume.fragmentShader).toContain('need = mix(need, 0.1 + 2.0 * (t - 0.4) * (t - 0.4), lens);');
+  expect(volume.fragmentShader).toContain('at += lens * perMetre * slant * volume.x * 1.1 * (t - 0.4);');
   apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 300, heap: 0.75, fuzz: 0.8 });
   const soft = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
   (soft.onBeforeRender as unknown as typeof draw)(null, scene, camera);

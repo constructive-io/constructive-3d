@@ -22,6 +22,9 @@ test.each([
   [['--frames', '0-0', '--shadow-map-size', '1000'], 'Invalid --shadow-map-size'],
   [['--frames', '0-0', '--size', '1200'], 'Invalid --size'],
   [['--frames', '0-0', '--size', '8x9000'], 'Invalid --size'],
+  [['--frames', '0-0', '--cloud-cut=1800 0 0'], 'Invalid --cloud-cut'],
+  [['--frames', '0-0', '--cloud-cut=1800 0 0 0'], 'Invalid --cloud-cut'],
+  [['--frames', '0-0', '--cloud-cut=0 0 9 0 2000 1000'], 'Invalid --cloud-cut'],
 ] as const)('rejects invalid render arguments %j', (args, message) => {
   const result = spawnSync(process.execPath, [cli, 'render', example, '--out', 'unused', ...args], { encoding: 'utf8' });
   expect(result.status).toBe(1);

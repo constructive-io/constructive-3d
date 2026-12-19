@@ -9,6 +9,8 @@ export interface RenderData extends PresentationOptions {
   count: number;
   background?: Vec3;
   size?: readonly [width: number, height: number];
+  /** A cut through the scene's clouds, drawn in place of its picture. */
+  cloudCut?: readonly number[];
   photo?: PhotoSearch;
   beam?: BeamPlan & {
     mask?: readonly number[];
