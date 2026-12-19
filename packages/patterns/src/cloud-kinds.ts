@@ -163,18 +163,25 @@ export const cloudKinds: CloudKinds = {
     alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
   },
   puffs: {
-    about: 'Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.',
-    size: 5000,
+    about: 'Small fair-weather puffs, low and wider than they are tall. They stand in loose groups over the warmest ground, a few of some size among more that are small and some that are no more than shreds, with wide lanes of clear sky between the groups: the sky of a settled afternoon.',
+    size: 7000,
     layer: { height: 1200, depth: 380, heap: 1 },
     params: { coverage: { default: 0.25, min: 0, max: 1 }, softness: { default: 0.06, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#a9b0bc' },
     let: {
-      big: '0.5 + 0.5 * fbm(@u * 4, @v * 4, 4, 0.5, 2, 4)', puff: '1 - worley(@u * 11, @v * 11, 5, 11)',
-      d: '@big * 0.4 + @puff * 0.6 + 0.08 * fbm(@u * 30, @v * 30, 3, 0.5, 7, 30)', edge: '0.9 - @coverage * 0.6',
-      thick: 'smoothstep(@edge + 0.02, @edge + 0.2, @d)',
+      // Thermals come off the ground where it is warmest: stretches a kilometre or two across, and between them the
+      // air is sinking and nothing forms. So puffs are not strewn evenly: they are in groups, with lanes between.
+      warm: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 3, 0.5, 2, 3)', rising: 'smoothstep(0.65 - @coverage * 0.6, 0.85 - @coverage * 0.6, @warm)',
+      // In a group each thermal makes a puff, and most thermals are weak: a few puffs of some size, more that are
+      // small, and many places where there is none at all.
+      puff: '1 - worley(@u * 15, @v * 15, 5, 15)', strong: 'cell(@u * 15, @v * 15, 5, 15)', reach: '0.5 + 0.5 * @strong',
+      d: '@puff * @reach * (0.55 + 0.45 * @rising) * step(0.02, @rising) + 0.05 * fbm(@u * 42, @v * 42, 3, 0.5, 7, 42)',
+      // One puff in five is past its time, its thermal cut off under it: a shred, thinning away.
+      old: 'step(cell(@u * 15, @v * 15, 23, 15), 0.2)',
+      thick: 'smoothstep(0.49, 0.67, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.7' },
-    alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
+    alpha: 'smoothstep(0.47 - @softness, 0.47 + @softness * 0.3, @d) * (1 - 0.6 * @old)',
   },
   nimbus: {
     // What is seen of a rain cloud is its underside, and all the light there has come down through the cloud: it

@@ -267,6 +267,40 @@ test('altocumulus is cloudlets in banks, with clear sky between the banks, and n
   expect(refused('add /geo/sky clouds\nset fuzz 2')).toContain('fuzz must be a number from 0 to 1');
 });
 
+test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {
+  const { pixels, width } = bakePattern(cloudKinds.puffs, { resolution: 256 }).image, block = 32;
+  // Looked at a kilometre at a time, most of the sky has no puff in it at all, and some of it has plenty.
+  let empty = 0, busy = 0, blocks = 0;
+  for (let by = 0; by < width; by += block) for (let bx = 0; bx < width; bx += block) {
+    let sum = 0;
+    for (let y = 0; y < block; y++) for (let x = 0; x < block; x++) sum += pixels[((by + y) * width + bx + x) * 4 + 3] / 255;
+    blocks++;
+    if (sum / (block * block) < 0.01) empty++;
+    if (sum / (block * block) > 0.12) busy++;
+  }
+  expect(empty / blocks).toBeGreaterThan(0.35);
+  expect(busy / blocks).toBeGreaterThan(0.08);
+  // The puffs are of every size: counted by the runs of cloud along each row, the longest is several times the middling.
+  const runs: number[] = [];
+  for (let y = 0; y < width; y++) {
+    let run = 0;
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] > 128) run++;
+      else if (run) { runs.push(run); run = 0; }
+    }
+  }
+  runs.sort((a, b) => a - b);
+  expect(runs.length).toBeGreaterThan(40);
+  expect(runs[runs.length - 1]).toBeGreaterThan(runs[Math.floor(runs.length / 2)] * 3);
+  // And some are shreds, thinner than the rest: cloud that is neither clear sky nor solid.
+  let shreds = 0, solid = 0;
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] > 230) solid++;
+    else if (pixels[i] > 70 && pixels[i] < 120) shreds++;
+  }
+  expect(shreds).toBeGreaterThan(solid * 0.04);
+});
+
 test('cirrus is ice that falls and is drawn out by the wind under it', () => {
   type Ice = Sheet & { ice?: { sources: PatternImage; fall: number; trail: number[]; veer: number }; depth?: number };
   const { fall, shear, veer } = cloudKinds.cirrus.layer!;
