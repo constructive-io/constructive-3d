@@ -18,8 +18,8 @@ const refused = (text: string): string => {
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
 };
 
-test('a row is a building on every lot, a few made and each drawn where it is given, no two neighbours alike', () => {
-  const built = row({ count: 40 });
+test('a row of houses each to its own plan: a few made and each drawn where it is given, no two neighbours alike', () => {
+  const built = row({ count: 40, run: 1, histories: 1 });
   // Every different building is one thing drawn at its lots, with its three levels of detail.
   expect(built.geometry.geometries).toHaveLength(rowDefaults.variety);
   expect(built.geometry.geometries.reduce((sum, one) => sum + one.matrices.length / 16, 0)).toBe(40);
@@ -42,18 +42,43 @@ test('a row is a building on every lot, a few made and each drawn where it is gi
   expect(reach).toBeCloseTo(0, 6);
   expect(stands[0].z).toBeLessThan(-rowDefaults.depth / 2 - 2);
   // A longer row stores no more, and draws more.
-  const long = measureGeometry(row({ count: 400 }).geometry), short = measureGeometry(built.geometry);
+  const long = measureGeometry(row({ count: 400, run: 1, histories: 1 }).geometry), short = measureGeometry(built.geometry);
   expect(long.stored).toBe(short.stored);
   expect(long.drawn).toBeGreaterThan(short.drawn * 8);
   // The same seed is the same row; another is another.
-  expect(row({ count: 40 })).toEqual(built);
-  expect(row({ count: 40, seed: 2 })).not.toEqual(built);
+  expect(row({ count: 40, run: 1, histories: 1 })).toEqual(built);
+  expect(row({ count: 40, seed: 2, run: 1, histories: 1 })).not.toEqual(built);
+});
+
+test('a row is built a run at a time: the houses of one builder to one plan, some as mirrored pairs, each with a life of its own', () => {
+  const built = row({ count: 60, detail: 'full' });
+  type One = { matrices: number[]; geometry: { positions: number[]; colors: number[]; indices: number[] } };
+  const all = built.geometry.geometries as unknown as One[];
+  // More different houses than plans, and no more than a plan's lives and its two hands allow.
+  expect(all.length).toBeGreaterThan(rowDefaults.variety);
+  expect(all.length).toBeLessThanOrEqual(rowDefaults.variety * rowDefaults.histories * 2);
+  expect(all.reduce((sum, one) => sum + one.matrices.length / 16, 0)).toBe(60);
+  const stands = all.flatMap((one, which) => places(one as never).map(place => ({ x: place[12], which }))).sort((a, b) => a.x - b.x);
+  // No house is the same one as the house beside it.
+  expect(stands.filter((each, i) => i > 0 && each.which === stands[i - 1].which)).toEqual([]);
+  // Neighbours of one builder are as high as each other to the millimetre; houses of different plans are not.
+  const high = (one: One) => +Math.max(...one.geometry.positions.filter((_, i) => i % 3 === 1)).toFixed(3);
+  const tops = stands.map(each => high(all[each.which]));
+  const alike = tops.filter((top, i) => i > 0 && top === tops[i - 1]).length;
+  expect(alike).toBeGreaterThan(15);
+  expect(alike).toBeLessThan(50);
+  // With `run 1` and `histories 1` a plan is one house.
+  expect(row({ count: 60, detail: 'full', run: 1, histories: 1 }).geometry.geometries).toHaveLength(rowDefaults.variety);
+  expect(row({ count: 60, detail: 'full' })).toEqual(built);
+  for (const [props, wrong] of [[{ run: 0 }, 'run must be a whole number from 1 to 12'], [{ histories: 9 }, 'histories must be a whole number from 1 to 8']] as const) {
+    expect(() => row(props)).toThrow(wrong);
+  }
 });
 
 test('a row takes its kinds, its lots as points with the way each faces, and what every building of it takes', () => {
   expect(rowKinds).toEqual(['italianate', 'victorian', 'queenanne', 'edwardian']);
   // One level asked for: plain instances of that level.
-  const panels = row({ detail: 'panels', kinds: ['edwardian'], variety: 3, count: 9 });
+  const panels = row({ detail: 'panels', kinds: ['edwardian'], variety: 3, count: 9, run: 1, histories: 1 });
   expect(panels.geometry.geometries.map(one => [one.kind, one.levels, one.geometry!.indices.length < 1500])).toEqual(Array(3).fill(['instances', undefined, true]));
   expect(row({ detail: 'mass', count: 3 }).glass.geometries.map(one => (one.geometry as unknown as { grid: number[] }).grid[0])).toEqual([3.4, 3.4, 3.4]);
   // Each building is a `building` of one of the kinds, as wide as its lot less the gap.

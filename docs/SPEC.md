@@ -1813,11 +1813,11 @@ for `add` and at evaluation for `/geo` nodes.
 | `parkSteps` | `kind` (`flight`; `terrace`, `ramp`) or `definition` (object), `width`, `rise`, `steps`, `tread` (numbers: the kind's own), `sides` (`walls`; `open`, `rails`), `color`, `rail` (colours) | `geometry` |
 | `plaza` | `kind` (`square`; `court`, `terrace`) or `definition` (object), `width`, `depth`, `panel`, `band`, `border`, `raised`, `seed` (numbers: the kind's own), `paving` (`panels`; `checker`, `plain`), `color`, `bandColor`, `borderColor` (colours) | `geometry` |
 | `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
-| `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
+| `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `run` (3), `histories` (3), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
 | `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
-| `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `window`, `door`, `roof`, `siding`, `cornice`, `wallPanel`, `stairs`, `deck`, `fence`, `portico`, `chimney`, `bracket`, `frieze`, `balustrade`, `column`, `shingles`, `pediment`, `turret`, `storefront` | The parts of a building, from `@constructive-3d/buildings`; see "Buildings" below. | — (`roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
 | `mesh` | `positions` (object, required), `indices`, `uvs`, `normals`, `colors` (objects), `smooth` (boolean) | — | `geometry` (object) |
@@ -4201,6 +4201,15 @@ the seed picks among them. So one kind and ten seeds are ten different
 buildings of one family. A number given on the node replaces the seed's
 choice and leaves every other choice as it was.
 
+A kind's `later` lists those of its numbers that are not how the house
+was built but what was done to it since: the four San Francisco kinds
+list what stands at the back (`rear`, `hand`, `tail`, `wing`), a garage
+cut in under the bay and the rail of the steps. With a `history`, a
+whole number, those numbers and the paint are drawn from it and not
+from the seed. Houses of one seed and different histories are one
+builder's houses, alike in every height and moulding, each with the
+paint and the back its own life gave it.
+
 A `definition` has `rules`, `width`, `depth`, `floors`, `params`,
 `palettes` and `parts`. With a `kind` of its own it is that kind with
 changes: its `params` and `parts` are added to the kind's and the rest
@@ -4380,9 +4389,18 @@ building and its setback, left out). Without `points` it is `count` lots
 side by side along x about the origin, their fronts on the x axis,
 looking toward +z.
 
-It makes `variety` different buildings, the first of the first kind in
-`kinds`, the next of the next, each with a seed of its own, and gives
-each lot one of them so that no two neighbours are the same. A building
+It has `variety` plans, the first of the first kind in `kinds`, the
+next of the next, each with a seed of its own. Lots are built on a run
+at a time, as a builder did: from 1 to `run` lots side by side get
+houses to one plan, no run to the plan of the run before, and in six
+runs of ten the houses of a run are each the mirror of the one beside
+it (their `flip`). Every house then has one of `histories` lives (its
+`history`), which gives it paint and a back of its own, and never the
+life of the house beside it. So neighbours of one builder share their
+floor heights, bays and cornice line, and differ as their owners made
+them; no two neighbours are the same house. With `run 1` and
+`histories 1` each lot has a plan of its own, a plan is one house, and
+no two neighbours have the same plan. A building
 is as wide as its lot less `gap` and `depth` deep, or as deep as its lot
 leaves. Its front wall stands `setback` behind the front of the lot;
 with −1 that is as far as the longest steps among the row's buildings
@@ -4396,8 +4414,8 @@ Each different building is one `instances` value in `geometry` and one
 in `glass`, drawn at every lot it was given. With `detail lod` each has
 its three levels (`full`, `panels` from `near`, `mass` from `far`, whose
 glass is windows drawn on a sheet), grouped by squares of ground `cell` wide; with
-another `detail` each is that one level. A row makes no more than 96
-different buildings: lots of many sizes each need their own.
+another `detail` each is that one level. Each plan, life and hand of each size of lot is a different building,
+made when a lot asks for it; a row makes no more than 192.
 
 **One part, many places.** `instances "on"` (on `buildingGrammar` and
 `building`) makes each part once and lists where it goes: a part of

@@ -56,7 +56,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
       props: [
         { name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'floors', type: 'number' },
         { name: 'width', type: 'number' }, { name: 'depth', type: 'number' }, { name: 'params', type: 'object' },
-        { name: 'colors', type: 'object' }, { name: 'paint', type: 'string' }, { name: 'parts', type: 'object' }, { name: 'seed', type: 'number', default: 1 },
+        { name: 'colors', type: 'object' }, { name: 'paint', type: 'string' }, { name: 'parts', type: 'object' }, { name: 'seed', type: 'number', default: 1 }, { name: 'history', type: 'number' },
         { name: 'detail', type: 'string', default: 'full' }, { name: 'distance', type: 'number' },
         { name: 'near', type: 'number' }, { name: 'far', type: 'number' }, { name: 'surfaces', type: 'string', default: 'mesh' }, { name: 'instances', type: 'string', default: 'off' },
         { name: 'footprint', type: 'object' }, { name: 'fronts', type: 'string', default: 'facing' },
