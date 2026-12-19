@@ -6,7 +6,7 @@ import {
 } from 'three';
 
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
-import { createGeometry, disposeProceduralGeometry, isLine, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
+import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
 import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugins.js';
@@ -201,9 +201,11 @@ export class Constructive3DThreeScene {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
-    // Before each picture, the sun's shadow map is laid about the eye the picture is taken from.
+    // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
+    // the sky are put in the order they are drawn for an eye at its height.
     this.scene.onBeforeRender = (_renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
+      orderSky(this.scene, camera.matrixWorld.elements[13]);
     };
   }
 

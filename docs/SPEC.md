@@ -434,6 +434,18 @@ most at the top of the cloud, and the light of the sunlit ground under
 it. The sun on a cloud is the colour the air has left it: white at noon,
 and at sunset paler than the sun itself.
 
+A layer with depth is the same layer from any height. The renderer
+walks each line of sight from where it comes into the layer to where it
+leaves: up from the base for an eye under it, down from the top for an
+eye over it, and from the eye itself for one inside it, where the cloud
+is all round and is drawn in front of everything. So one `clouds` node
+is the sky over a street, the heaps beside an aircraft and the floor of
+cloud under it; nothing else is made or kept for the view from above. A
+sheet with no depth is seen from over it as from under it, and its
+falling ice hangs below it either way. Haze lies low (most of it is gone
+two kilometres up), so cloud seen from height is clear to several times
+the distance it is from the ground.
+
 The clouds are also put into the picture the scene is lit by and mirrors
 (`Constructive3DWorld.lit`), lit the same way. So water, window glass and car
 paint show the clouds over them, and the light of an overcast sky is grey.
@@ -3093,9 +3105,11 @@ that the layer meets the horizon and passes under it.
 A mesh with `sky: true` and an `image` is drawn in the sky, not as a
 surface:
 
-- It is drawn where it is from the camera, with perspective, but behind
-  everything else, however far away that is, and in front of the sky and
-  its stars. A camera with no perspective does not draw it.
+- It is drawn where it is from the camera, with perspective, and in
+  front of the sky and its stars. Seen from under it, it is behind
+  everything else, however far away that is. Seen from over it, it is
+  where it is: in front of the ground and of whatever stands under it.
+  A camera with no perspective does not draw it.
 - Of two of them the higher is drawn first, so that a low layer hides a
   high one, whichever the scene made first.
 - Its colour is the image's own bytes times the light of the time of
@@ -3115,7 +3129,11 @@ surface:
   dust)` scene units (24,000 at the dust a sky has unless told); for a
   sheet without depth, which is high cloud seen through thinner air, 1.6
   times that. So the far edge of a field of cloud pales into the
-  horizon, and sooner in dusty air.
+  horizon, and sooner in dusty air. That is from the ground. Haze thins
+  with height, by e for every 2000 units, and `d` is counted by how
+  thin the air is between the eye and the cloud against the air between
+  the ground and it: cloud seen from over it is clear to several times
+  as far.
 
 A renderer that does not know `sky` draws the mesh as any other that
 carries an image. The Blender exporter sends such a mesh with each
