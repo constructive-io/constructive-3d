@@ -640,7 +640,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(volume.fragmentShader).toContain('float tau = amount * 5.0 * stops *');
   expect(volume.uniforms.stops.value).toBe(2);
   // A heap's top is several heads of different heights, not one level.
-  for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'tall = min(tall, 1.0);']) expect(volume.fragmentShader).toContain(part);
+  // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
+  for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 0.74 + 0.44 * turrets, volume.y), 1.0);',
+    'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3, t));']) expect(volume.fragmentShader).toContain(part);
+  // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.
+  for (const part of ['if (s > dt) { s -= dt; stepped = dt * 0.25; before = 0.0; continue; }', 'float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, dir.y)) * deep);']) expect(volume.fragmentShader).toContain(part);
   // A deeper layer is walked in more steps, and a billow smaller than a few pixels is left out.
   for (const part of ['float deep = clamp(depth / 1100.0, 1.0, 2.4);', 'if (s >= path || i >= most) break;', 'cloudGrain = (far + s) * spans;']) expect(volume.fragmentShader).toContain(part);
   scene.userData.constructive3dSky = { light: new Color(1, 0.5, 0.25), transform: true };
