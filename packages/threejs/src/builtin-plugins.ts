@@ -567,6 +567,8 @@ export interface FilmLookPluginOptions {
   readonly vignette?: number;
   /** How much each pixel is pushed away from its neighbours, 0 to 1. Default 0.3. */
   readonly sharpen?: number;
+  /** How much the brightest light is rolled off toward white and not cut off there, 0 to 1. Default 1. */
+  readonly shoulder?: number;
   /** How low the sun is, 0 (high) to 1 (on the horizon): asked for each frame. Default: no low sun. */
   readonly golden?: () => number;
   /**
@@ -601,6 +603,7 @@ uniform float sharpen;
 uniform float golden;
 uniform sampler2D tMeter;
 uniform vec3 meter;
+uniform float shoulder;
 varying vec2 vUv;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 void main() {
@@ -628,6 +631,17 @@ void main() {
   // Dull colours gain more than vivid ones, so nothing turns to paint.
   float peak = max(c.r, max(c.g, c.b)), vivid = peak > 0.0 ? (peak - min(c.r, min(c.g, c.b))) / peak : 0.0;
   c = max(mix(vec3(l), c, 1.0 + look.y * (1.0 - vivid)), 0.0);
+  // The brightest light is rolled off, as film does it, and not cut off: up to three fifths of white a colour is
+  // left as it is, and past that it nears white and never gets there. Done to each of red, green and blue by itself
+  // that bleaches whatever is bright (a red sky goes yellow and then white); done to the brightest of the three and
+  // the others kept in step, the colour is kept and nothing ever burns out. Half of each keeps a sunset red and
+  // still lets the sun burn.
+  peak = max(c.r, max(c.g, c.b));
+  if (peak > 0.6) {
+    vec3 each = mix(c, 0.6 + 0.4 * (1.0 - exp(-(c - 0.6) / 0.4)), step(0.6, c));
+    c = mix(c, mix(each, c / peak * (0.6 + 0.4 * (1.0 - exp(-(peak - 0.6) / 0.4))), 0.5), shoulder);
+    l = max(dot(c, LUMA), 1e-5);
+  }
   // Low sun: warm where it is bright, cool where it is not.
   float bright = smoothstep(0.18, 1.2, l), dark = 1.0 - smoothstep(0.0, 0.14, l), low = golden * look.z;
   c *= mix(vec3(1.0), vec3(1.08, 1.0, 0.88), bright * low) * mix(vec3(1.0), vec3(0.92, 1.0, 1.12), dark * low);
@@ -643,19 +657,20 @@ void main() {
  * edges sharpened. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, golden, meter = 0.6, open, key } = options;
+  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);
   check('Film look vignette', vignette, 0, 1);
   check('Film look sharpen', sharpen, 0, 1);
+  check('Film look shoulder', shoulder, 0, 1);
   check('Film look meter', meter, 0, 1);
   const quad = new Fullscreen();
   const metering = quad.material(filmMeter, { tColor: { value: null } });
   let read: WebGLRenderTarget | undefined;
   const material = quad.material(filmLook, {
     tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
-    sharpen: { value: sharpen }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
+    sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
   });
   return {
     name: 'constructive-3d-film-look',

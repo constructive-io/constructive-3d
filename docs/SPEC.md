@@ -299,9 +299,12 @@ highlights for display. The Blender CLI can override this choice with
 Use `view look none|film` to say how the finished picture is graded. `none`
 is the default: the picture is left as drawn. `film` does what a camera and a
 colourist do: it meters the light in view and moves the exposure part of the
-way toward a middle grey (a darker one once the sun is down, so dusk is
-dusk and night stays night), adds a
-little contrast, deepens dull colours more than vivid ones, warms the light
+way toward a middle grey (a brighter one while the sun is low, whose light
+is the picture, and a darker one once the sun is some degrees down, so dusk
+is dusk and night stays night), adds a
+little contrast, rolls the brightest light off toward white and does not cut
+it off (half by each colour, which lets the sun burn out, and half by the
+brightest of the three, which keeps a sunset red), deepens dull colours more than vivid ones, warms the light
 and cools the shadows when the sun is low, darkens the corners and sharpens.
 It is done to the scene's light before the display transform, so it works
 with either. It is `FrameSnapshot.displayLook`; the viewer and `render` apply
@@ -431,7 +434,10 @@ light in a metre; a level layer three tenths of that). From those come
 three parts of the sun's light. Light scattered once goes mostly straight
 on: it is the silver edge of a cloud with the sun behind it. Light
 scattered a few times still knows where the sun is, and models the
-cloud's knobs and creases. Light scattered many times soaks through as
+cloud's knobs and creases; it still leans the way it was going too, half
+as much with each scattering, so cloud looked at toward the sun is
+brighter than the same cloud looked at across it, and the top of a fog
+glows under a low sun. Light scattered many times soaks through as
 heat does through a wall: of what falls on a cloud `1 / (1 + k tau)`
 comes out of its far side (`k` 0.09 for a level sheet, 0.17 for a heap,
 which leaks light from its sides), and that is all that reaches the base.
@@ -536,7 +542,11 @@ is all round and is drawn in front of everything. So one `clouds` node
 is the sky over a street, the heaps beside an aircraft and the floor of
 cloud under it; nothing else is made or kept for the view from above. A
 sheet with no depth is seen from over it as from under it, and its
-falling ice hangs below it either way. Haze lies low (most of it is gone
+falling ice hangs below it either way. Seen from under it a layer thins
+into the air toward the horizon; looked down on it is a floor, solid all
+the way there and paling into the sky's colour as it goes, and its top is
+as white as any cloud in the same light, whatever grey its kind paints
+its underside. Haze lies low (most of it is gone
 two kilometres up), so cloud seen from height is clear to several times
 the distance it is from the ground.
 
@@ -557,7 +567,9 @@ and on water with `foam` the crests break white. `chop` (0 to 1) is how rough
 the ripples are, `level` and `swell` where the surface lies and how high its
 crests stand. Water takes shadows and casts none.
 
-Under a computed sky distance fades into the sky's own colour. A scene with no
+Under a computed sky distance fades into the sky's own colour, and into the
+sky that is behind the thing: at sunset a hill toward the sun is lost in the
+glow and one the other way in the dusk. A scene with no
 `world haze` still has the air: it pales a hill a few kilometres off and hides
 one at fifty, more with more `dust`. A `world haze` is as thick as it says, takes
 its brightness from the sky at the horizon and keeps only its tint. The
@@ -3160,9 +3172,9 @@ Every kind is pictured in [the catalogue](patterns/README.md#clouds).
 A kind is one definition, and the whole of the kind is in it: the
 pattern, and beside it a `layer`, the layer of cloud the pattern makes.
 A `layer` is an object with any of `height`, `depth`, `heap`, `density`,
-`horizon`, `resolution`, `fall`, `shear`, `veer`, `fuzz` and `lens`, each
-as the setting of that name below and within the same limits; one it
-leaves out is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0, 0 and 0.
+`horizon`, `resolution`, `fall`, `shear`, `veer`, `fuzz`, `lens` and `roll`,
+each as the setting of that name below and within the same limits; one it
+leaves out is 1500, 0, 0.5, 1, 0, 256, 0, 0.004, 0, 0, 0 and 0.
 A setting the node leaves as it comes is the kind's own. So a scene that
 names a kind, a seed and what it changes has said a whole sky:
 
@@ -3199,6 +3211,7 @@ over.)
 | `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, 0.7 for `cirrus`, 1.6 for `altocumulus` and 2 for `stratocumulus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
 | `fuzz` (−1: the kind's own) | From 0 to 1, for a layer with depth: how far a cloud thins away from its middle. At 0 it has a firm skin, as rising air pushing into clear air has; toward 1 it has no firm edge anywhere, as a thin patch of cloud mixing into the air round it has. The kinds' own are 0, 0.2 for `stratocumulus` and 0.8 for `altocumulus`. Above 0 the mesh carries `fuzz`, and a renderer that draws the layer as a volume widens the cloud's edge by it and pushes its skin out into knobs the less. |
 | `lens` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much each cloud of it is a lens. At 0 a cloud stands on the layer's base, from there up to wherever its top is. Toward 1 it is thickest at its middle and thins toward its edge from above and from below at once: where the pattern is nearly all cloud the layer is full, where it is a tenth cloud there is a sliver two fifths of the way up, and between them the cloud reaches as far up and down from that level as the square root of how much there is. A gap between two clouds is then wide at the top and bottom and narrow between, and no two levels of the layer have the same outline. The kinds' own are 0, and 1 for `stratocumulus`. Above 0 the mesh carries `lens`, and a renderer that draws the layer as a volume shapes it so. |
+| `roll` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much its top rolls. At 0 the top is level. Toward 1 it rolls in swells a kilometre or two across with smaller ones on them, down to billows a hundred metres across near the eye, and the hollows between are as deep as three fifths of the layer; the top is soft, thinning over half the cloud's depth there. It is the top of a sheet or a fog seen from above: with the sun low each swell is lit toward the sun and shades the hollow behind it, far enough to reach the next swell, and the floor of a hollow has the sky overhead and not the horizon, so at sunset the crests are gold and the hollows blue. From beneath the layer is as it was. The kinds' own are 0, and 0.6 for `stratus`. |
 | `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
 | `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
 | `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |
@@ -3278,8 +3291,9 @@ an object for each layer of cloud. A scene includes it:
     world datetime 2026-06-18T16:30:00-07:00
     include skies/broken.c3d
 
-`@constructive-3d/patterns` has eight, as data (`skyKinds`): `clear`, `fair`,
-`hazy`, `mackerel`, `broken`, `overcast`, `mist` and `storm`. Each is
+`@constructive-3d/patterns` has eleven, as data (`skyKinds`): `clear`, `fair`,
+`hazy`, `mackerel`, `broken`, `overcast`, `fog`, `marine`, `mist`, `storm`
+and `rain`. Each is
 pictured, with its file, in [the catalogue](patterns/README.md#skies).
 The time of day is not part of a sky: it is the scene's `world datetime`.
 

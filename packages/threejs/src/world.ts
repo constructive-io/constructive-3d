@@ -179,6 +179,8 @@ export class Constructive3DWorld {
     return target.setRGB(found[0], found[1], found[2]);
   };
   readonly skyAbove = new Color();
+  /** The part of that light that comes from overhead, without the part from round the horizon: what the floor of a hollow in the top of a cloud layer is lit by. */
+  readonly skyOverhead = new Color();
   readonly sunDirection = new Vector3(0, 1, 0);
   /** The computed sky, while the scene has one (`world environment nishita`). */
   atmosphere?: WorldAtmosphere;
@@ -272,6 +274,7 @@ export class Constructive3DWorld {
       const high = this.cloudSunOf(2.7);
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
+      this.skyOverhead.setRGB(zenith[0] * 0.85, zenith[1] * 0.85, zenith[2] * 0.85);
       this.sunDirection.copy(direction);
       this.cloud(sun.direction);
       this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,

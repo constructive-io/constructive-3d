@@ -1,0 +1,41 @@
+# marine: A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud rolling to the horizon like a sea, and with the sun low its swells are gold and its hollows blue.
+world sky on
+world sky lighting on
+world sun on
+world sun intensity 1
+world sky intensity 1
+world environment nishita
+world environment intensity 1
+world environment dust 1
+world haze density 0.00012
+world haze height 1500
+world haze color 1 1 1
+world wet 0
+
+add /geo/sky-marine-1 clouds
+set kind stratus
+set height 170
+set depth 300
+set density 0.45
+set roll 1
+add geo
+name sky-marine-1
+connect /geo/sky-marine-1/geometry /obj/sky-marine-1/geometry
+
+add /geo/sky-marine-2 clouds
+set kind stratus
+set height 2700
+set depth 0
+set coverage 0.32
+set softness 0.2
+set seed 3
+add geo
+name sky-marine-2
+connect /geo/sky-marine-2/geometry /obj/sky-marine-2/geometry
+
+add /geo/sky-marine-3 clouds
+set kind cirrus
+set coverage 0.5
+add geo
+name sky-marine-3
+connect /geo/sky-marine-3/geometry /obj/sky-marine-3/geometry

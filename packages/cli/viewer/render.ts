@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame } from '@constructive-3d/threejs';
+import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import { unpackImages } from '../src/pack-images.js';
@@ -25,9 +25,14 @@ export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7
 export function finishing(nishita: boolean, look: string | undefined) {
   const low = (): number => { const up = waterFrame.sun.value.y, t = Math.min(1, Math.max(0, (up - 0.1) / 0.4)); return 1 - t * t * (3 - 2 * t); };
   // How much of the day is left: 1 under the sun, 0 once it is down and there is only the sky, the moon and the lamps.
-  const day = (): number => { const sun = Math.max(waterFrame.sunColor.value.x, waterFrame.sunColor.value.y, waterFrame.sunColor.value.z), t = Math.min(1, Math.max(0, (sun - 0.05) / 0.55)); return t * t * (3 - 2 * t); };
+  // (By where the sun is, not by how strong it is on the ground. A sun on the horizon is weak there and red, and the sky and
+  // every cloud above the ground is ablaze with it: that is a sunset, and it is exposed for as a day is. It is dusk once the
+  // sun is down, and night when it is six degrees down.)
+  // (The sun, not the moon that lights the scene after it: how dark it is out is what the windows go by too.)
+  const day = (): number => { const t = Math.min(1, Math.max(0, (1 - windowFrame.night.value.x) / 0.46)); return t * t * (3 - 2 * t); };
   // After dark the exposure opens less and aims lower, so dusk is dusk and night does not come out looking like day.
-  const open = (): number => 1.15 + 0.55 * day(), key = (): number => 0.075 + 0.105 * day();
+  // (And a low sun is exposed for more brightly than a high one: its light is the picture, and it is let fill it.)
+  const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day(), key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day();
   return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open, key })] : [])];
 }
 

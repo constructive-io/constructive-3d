@@ -333,11 +333,11 @@ export class Constructive3DThreeScene {
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
-      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, above: this.world.skyAbove,
+      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
         // The dustier the air, the nearer a cloud is lost in it.
         clear: 60000 / (1.5 + atmosphere.air.dust) } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
-      atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust });
+      atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust, picture: atmosphere.texture });
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];
     for (const sample of snapshot.objects) {

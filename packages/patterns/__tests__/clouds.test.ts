@@ -180,7 +180,7 @@ test('a kind of cloud is one definition: its pattern, and the layer it makes', (
   expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
   // And a layer is checked as the node's own settings are.
   const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
-  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz, lens");
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz, lens, roll");
   expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
   expect(said(4)).toContain('layer must be an object');
   // A host's kind carries its layer too.
@@ -272,6 +272,14 @@ test('altocumulus is cloudlets in banks, with clear sky between the banks, and n
   expect((made({ kind: 'cumulus', resolution: 16, lens: 0.5 }) as Lens).lens).toBe(0.5);
   expect((made({ kind: 'stratocumulus', resolution: 16, depth: 0 }) as Lens).lens).toBeUndefined();
   expect(refused('add /geo/sky clouds\nset lens 2')).toContain('lens must be a number from 0 to 1');
+  // And how much its top rolls in swells: a level sheet's does, a field of heaps has none unless it is asked for.
+  type Rolling = Sheet & { roll?: number };
+  expect((made({ kind: 'stratus', resolution: 16 }) as Rolling).roll).toBe(0.6);
+  expect((made({ kind: 'cumulus', resolution: 16 }) as Rolling).roll).toBeUndefined();
+  expect((made({ kind: 'cumulus', resolution: 16, roll: 0.5 }) as Rolling).roll).toBe(0.5);
+  expect((made({ kind: 'stratus', resolution: 16, roll: 0 }) as Rolling).roll).toBeUndefined();
+  expect((made({ kind: 'stratus', resolution: 16, depth: 0 }) as Rolling).roll).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset roll 2')).toContain('roll must be a number from 0 to 1');
 });
 
 test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {

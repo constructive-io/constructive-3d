@@ -325,7 +325,19 @@ connect /geo/sky/geometry /obj/clouds/geometry
   return { name, shown: [shown], scene, size: [1200, 460] };
 }
 /** A sky over a few plain buildings on a lawn, to show its light and its shadows as well as its cloud. */
-function weatherPicture(name: string, sky: string, label: string, when = '16:30'): PatternPicture {
+function weatherPicture(name: string, sky: string, label: string, when = '16:30', above = false): PatternPicture {
+  // From above: an eye over the cloud, looking along it toward where the sun sets, with three hills standing out of it.
+  const hill = (id: string, at: readonly number[], size: readonly number[]): string => `
+add /geo/${id} sphere
+set segments 48
+add geo
+name ${id}
+position ${at[0]} 0 ${at[1]}
+scale ${size[0]} ${size[1]} ${size[0]}
+diffuse 0.42 0.4 0.14 1
+roughness 1
+connect /geo/${id}/geometry /obj/${id}/geometry
+`;
   const block = (id: string, kind: string, size: readonly number[], at: readonly number[]): string => `
 add /geo/${id} box
 set width ${size[0]}
@@ -343,17 +355,14 @@ connect /geo/${id}-wall/geometry /obj/${id}/geometry
 world timezone America/Los_Angeles
 world datetime 2026-06-18T${when}:00-07:00
 include ${skyFile(sky)}
-view transform agx
+${above ? 'view transform standard\nview look film' : 'view transform agx'}
 display none
 
 # ${name}: ${label}.
 
 s Cam0
-position 4 1.7 50
-camera lookat -4 10 0
-fovy 40
-zfar 6000
-
+${above ? 'position 0 560 0\ncamera lookat -7290 -70 -6845\nfovy 45\nznear 20\nzfar 120000' : 'position 4 1.7 50\ncamera lookat -4 10 0\nfovy 40\nzfar 6000'}
+${above ? hill('hill-a', [-6907, -5770], [1050, 610]) + hill('hill-b', [-5062, -6195], [800, 640]) + hill('hill-c', [-6000, -6021], [560, 555]) : ''}
 add /geo/lawn surfacePattern
 set kind grass
 set width 1600
@@ -362,7 +371,7 @@ add geo
 name lawn
 connect /geo/lawn/geometry /obj/lawn/geometry
 ${block('hall', 'plaster', [9, 12, 9], [-16, 6])}${block('shed', 'brick', [7, 7, 12], [6, 12])}${block('tower', 'concrete', [10, 22, 10], [-2, -34])}${block('store', 'plaster', [14, 8, 10], [26, -12])}${block('barn', 'wood', [12, 6, 8], [-42, -18])}`;
-  return { name, shown: [{ label, props: {} }], scene, size: [1200, 460] };
+  return { name, shown: [{ label, props: {} }], scene, size: above ? [1200, 750] : [1200, 460] };
 }
 /** How much water each kind is pictured with. */
 const waterViews: Readonly<Record<string, number>> = { pond: 40, pool: 24, lake: 200, river: 120, harbour: 160, sea: 400 };
@@ -385,7 +394,8 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     name, about: sky.about ?? '', sky, file: skyFile(name), text: skyScene(name, sky), picture: weatherPicture('sky-' + name, name, name),
   }));
   const skiesByDay = ([['broken', 'dawn', '05:50'], ['mackerel', 'dusk', '20:25'], ['fair', 'night', '23:00']] as const).filter(([name]) => Object.hasOwn(weathers, name))
-    .map(([name, label, when]) => weatherPicture(`sky-${name}-at-${label}`, name, `${name} at ${label}`, when));
+    .map(([name, label, when]) => weatherPicture(`sky-${name}-at-${label}`, name, `${name} at ${label}`, when))
+    .concat(Object.hasOwn(weathers, 'marine') ? [weatherPicture('sky-marine-from-above-at-sunset', 'marine', 'marine from above at sunset', '20:27', true)] : []);
   const water = Object.entries(waters).map(([name, kind]) => ({
     name, about: kind.about ?? '', waves: kind.waves ?? [], ...(kind.flow && { flow: kind.flow }), surface: described({ [name]: kind.surface })[0],
     picture: waterPicture('water-' + name, { label: name, props: { kind: name } }, waterViews[name] ?? 100),
@@ -895,6 +905,6 @@ the ground is, which shows on what is drawn at \`realism fine\`; the number afte
     const lines = sky.text.trimEnd().split('\n');
     page += `### Sky: \`${sky.name}\`\n\n![${sky.name}](${images}/${sky.picture.name}.jpg)\n\n${sky.about} [\`${sky.file}\`](${sky.file}):\n\n${lines.map(line => '    ' + line).join('\n')}\n\n`;
   }
-  page += `### At other times of day\n\n${catalog.skiesByDay.map(one => `![${one.shown[0].label}](${images}/${one.name}.jpg)\n`).join('\n')}`;
+  page += `### At other times of day, and from above\n\n${catalog.skiesByDay.map(one => `![${one.shown[0].label}](${images}/${one.name}.jpg)\n`).join('\n')}`;
   return page;
 }

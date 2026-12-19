@@ -1,6 +1,5 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
-import { AgXToneMapping, BoxGeometry, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, Group,
-  LinearToneMapping, LineSegments, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
+import { AgXToneMapping, BoxGeometry, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, Group, LinearToneMapping, LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
 
 import { BUILTIN_TEXTURES, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene,createExtrudeGeometry, createMeshGeometry } from '../dist/index.js';
 import { isExrEnvironment } from '../dist/world.js';
@@ -504,6 +503,11 @@ test('a Nishita sky is worked out from the air: its sun takes the colour the air
   expect(deck[2] / deck[0]).toBeLessThan(ice[2] / ice[0]);
   expect(fog[0]).toBeLessThan(deck[0]);
   expect(deck[0]).toBeLessThan(ice[0]);
+  // The sky's light on a cloud is the sky overhead and the sky round the horizon. The part from overhead is kept by
+  // itself too, for what cannot see the horizon: at sunset it is the bluer of the two and much the weaker.
+  const all = adapter.world.skyAbove.toArray(), overhead = adapter.world.skyOverhead.toArray();
+  expect(overhead[0]).toBeLessThan(all[0] * 0.5);
+  expect(overhead[2] / overhead[0]).toBeGreaterThan(all[2] / all[0]);
   expect(adapter.world.sun.color.b).toBeLessThan(0.3);
   expect(adapter.world.sun.intensity).toBeLessThan(1);
   apply('world environment elevation 60', 'world environment dust 8');
@@ -531,5 +535,14 @@ test('under a computed sky distance fades into the sky: the air itself where no 
   expect(tinted.density).toBe(0.01);
   expect(tinted.color.r).toBeCloseTo(sky[0], 6);
   expect(tinted.color.g).toBeCloseTo(sky[1] * 0.5, 6);
+  // And a thing fades into the sky behind it, read from the sky's own picture, not into the horizon taken as one colour.
+  const program = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '', fragmentShader: '' };
+  (adapter as unknown as { haze: { use<T>(material: T): T } }).haze.use(new MeshBasicMaterial()).onBeforeCompile(program as never, undefined as never);
+  expect(program.uniforms.constructive3dHazePicture.value).toBe(adapter.world.atmosphere!.texture);
+  expect(program.uniforms.constructive3dHazeToward.value).toBe(1);
+  expect((program.uniforms.constructive3dHazeTint.value as { toArray(): number[] }).toArray()).toEqual([1, 0.5, 1]);
+  apply('world sky on', 'world haze density 0.01');
+  expect(program.uniforms.constructive3dHazePicture.value).toBeNull();
+  expect(program.uniforms.constructive3dHazeToward.value).toBe(0);
   adapter.dispose();
 });

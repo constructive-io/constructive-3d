@@ -1,5 +1,5 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
-import { FogExp2, type Material, type Scene } from 'three';
+import { FogExp2, type Material, type Scene, type Texture, Vector3 } from 'three';
 
 export const hazeOpticalDepth = /* glsl */ `
 float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
@@ -20,17 +20,25 @@ export class Constructive3DHaze {
   private readonly fog = new FogExp2(0xffffff, 0);
   private readonly density = { value: 0 };
   private readonly height = { value: 0 };
+  private readonly picture: { value: Texture | null } = { value: null };
+  private readonly tint = { value: new Vector3(1, 1, 1) };
+  private readonly toward = { value: 0 };
 
   /**
    * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
    * into the sky's own colour: the scene's haze takes its brightness from the sky and keeps only its tint, and a
    * scene with no haze still has the air itself, which pales a hill a few kilometres off and hides one at fifty.
+   * With the sky's `picture` a thing fades into the sky at the horizon behind it, and not into the horizon all round
+   * taken as one colour: at sunset a hill toward the sun is lost in the glow, and one the other way in the dusk.
    */
-  apply(scene: Scene, world?: WorldSnapshot, air?: { readonly horizon: Vec3; readonly dust: number }): void {
+  apply(scene: Scene, world?: WorldSnapshot, air?: { readonly horizon: Vec3; readonly dust: number; readonly picture?: Texture }): void {
     const set = world?.haze && world.haze.density > 0 ? world.haze : undefined;
     const haze = set ?? (air && world ? { density: AIR_DENSITY * Math.max(air.dust, 0.05), height: AIR_HEIGHT, color: [1, 1, 1] as Vec3 } : undefined);
     this.density.value = haze?.density ?? 0;
     this.height.value = haze?.height ?? 0;
+    this.picture.value = haze && air?.picture ? air.picture : null;
+    this.toward.value = this.picture.value ? 1 : 0;
+    if (haze) { const peak = Math.max(...haze.color, 1e-6); this.tint.value.set(haze.color[0] / peak, haze.color[1] / peak, haze.color[2] / peak); }
     if (haze && haze.density > 0) {
       if (air) {
         const peak = Math.max(...haze.color, 1e-6);
@@ -49,6 +57,9 @@ export class Constructive3DHaze {
       compile.call(material, shader, renderer);
       shader.uniforms.constructive3dHazeDensity = this.density;
       shader.uniforms.constructive3dHazeHeight = this.height;
+      shader.uniforms.constructive3dHazePicture = this.picture;
+      shader.uniforms.constructive3dHazeTint = this.tint;
+      shader.uniforms.constructive3dHazeToward = this.toward;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
@@ -73,13 +84,21 @@ export class Constructive3DHaze {
             varying vec3 constructive3dWorldPosition;
             uniform float constructive3dHazeDensity;
             uniform float constructive3dHazeHeight;
+            uniform sampler2D constructive3dHazePicture;
+            uniform vec3 constructive3dHazeTint;
+            uniform float constructive3dHazeToward;
             ${hazeOpticalDepth}
           #endif`)
         .replace('#include <fog_fragment>', `
           #ifdef USE_FOG
             if (constructive3dHazeDensity > 0.0) {
               float tau = hazeOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dHazeDensity, constructive3dHazeHeight);
-              gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(-tau));
+              vec3 constructive3dInto = fogColor;
+              if (constructive3dHazeToward > 0.0) {
+                vec3 way = normalize(constructive3dWorldPosition - cameraPosition);
+                constructive3dInto = texture2D(constructive3dHazePicture, vec2(atan(way.z, way.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb * constructive3dHazeTint;
+              }
+              gl_FragColor.rgb = mix(gl_FragColor.rgb, constructive3dInto, 1.0 - exp(-tau));
             } else {
               #include <fog_fragment>
             }

@@ -20,6 +20,10 @@ import type { PatternDefinition } from './pattern.js';
  * a cloud is a lens: thickest at its middle, thinning toward its edge from above and from below at once, so that
  * its thin parts float within the layer and a gap between two clouds is wide at the top and the bottom and narrow
  * between.
+ *
+ * \`roll\` is for a layer with depth as well: at 0 its top is level, and toward 1 it rolls, in swells a kilometre
+ * or two across with smaller ones on them and hollows between as deep as three fifths of the layer. It is the top
+ * of a sheet or a fog seen from above, which a low sun lights along its swells and leaves dark in its hollows.
  */
 export interface CloudLayer {
   readonly height?: number;
@@ -33,6 +37,7 @@ export interface CloudLayer {
   readonly veer?: number;
   readonly fuzz?: number;
   readonly lens?: number;
+  readonly roll?: number;
 }
 /** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
 export interface CloudDefinition extends PatternDefinition {
@@ -40,10 +45,10 @@ export interface CloudDefinition extends PatternDefinition {
 }
 export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
 /** What a layer is where neither the node nor the kind says. */
-export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0, lens: 0 };
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0, lens: 0, roll: 0 };
 /** The least and the most each of a layer's numbers can be. */
 export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
-  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1], lens: [0, 1],
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1], lens: [0, 1], roll: [0, 1],
 };
 
 /**
@@ -149,9 +154,9 @@ export const cloudKinds: CloudKinds = {
     alpha: 'max(smoothstep(0.36 - @softness * 0.3, 0.36 + @softness, @d), @veil)',
   },
   stratus: {
-    about: 'A low even sheet: grey, featureless, thinning here and there to let a paler patch through.',
+    about: 'A low even sheet: grey and featureless from beneath, thinning here and there to let a paler patch through. From above its top rolls in long swells, which a low sun lights along their crests.',
     size: 12000,
-    layer: { height: 700, depth: 380, heap: 0.1, horizon: 1 },
+    layer: { height: 700, depth: 380, heap: 0.1, horizon: 1, roll: 0.6 },
     params: { coverage: { default: 0.9, min: 0, max: 1 }, softness: { default: 0.35, min: 0.01, max: 1 } },
     colors: { lit: '#dfe3e8', base: '#9aa1ac' },
     let: { d: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.5, 0, 3)', edge: '0.85 - @coverage * 0.7', thick: 'smoothstep(@edge, @edge + 0.4, @d)' },

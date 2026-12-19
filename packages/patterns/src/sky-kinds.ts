@@ -4,6 +4,9 @@ export interface SkyClouds {
   readonly coverage?: number;
   readonly softness?: number;
   readonly height?: number;
+  readonly depth?: number;
+  readonly density?: number;
+  readonly roll?: number;
   readonly scale?: number;
   readonly opacity?: number;
   readonly horizon?: number;
@@ -67,6 +70,11 @@ export const skyKinds: SkyKinds = {
     about: 'A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.',
     sun: 1, light: 1, haze: { density: 0.05, height: 9, color: [1, 1, 1] },
     clouds: [{ kind: 'cirrus', coverage: 0.3, opacity: 0.6 }],
+  },
+  marine: {
+    about: 'A marine layer: fog come in off the sea, three hundred metres deep, under broken sheets of middle cloud and wisps of ice. Under it the day is grey. From a hill or a tower that stands out of it, it is a floor of cloud rolling to the horizon like a sea, and with the sun low its swells are gold and its hollows blue.',
+    sun: 1, light: 1, haze: { density: 0.00012, height: 1500 },
+    clouds: [{ kind: 'stratus', height: 170, depth: 300, density: 0.45, roll: 1 }, { kind: 'stratus', height: 2700, depth: 0, coverage: 0.32, softness: 0.2, seed: 3 }, { kind: 'cirrus', coverage: 0.5 }],
   },
   mist: {
     about: 'Low cloud down to the rooftops and mist under it: things a street away are pale, and further off are gone.',

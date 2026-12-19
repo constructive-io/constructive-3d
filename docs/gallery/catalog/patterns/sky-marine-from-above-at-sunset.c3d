@@ -1,0 +1,114 @@
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T20:27:00-07:00
+include skies/marine.c3d
+view transform standard
+view look film
+display none
+
+# sky-marine-from-above-at-sunset: marine from above at sunset.
+
+s Cam0
+position 0 560 0
+camera lookat -7290 -70 -6845
+fovy 45
+znear 20
+zfar 120000
+
+add /geo/hill-a sphere
+set segments 48
+add geo
+name hill-a
+position -6907 0 -5770
+scale 1050 610 1050
+diffuse 0.42 0.4 0.14 1
+roughness 1
+connect /geo/hill-a/geometry /obj/hill-a/geometry
+
+add /geo/hill-b sphere
+set segments 48
+add geo
+name hill-b
+position -5062 0 -6195
+scale 800 640 800
+diffuse 0.42 0.4 0.14 1
+roughness 1
+connect /geo/hill-b/geometry /obj/hill-b/geometry
+
+add /geo/hill-c sphere
+set segments 48
+add geo
+name hill-c
+position -6000 0 -6021
+scale 560 555 560
+diffuse 0.42 0.4 0.14 1
+roughness 1
+connect /geo/hill-c/geometry /obj/hill-c/geometry
+
+add /geo/lawn surfacePattern
+set kind grass
+set width 1600
+set depth 1600
+add geo
+name lawn
+connect /geo/lawn/geometry /obj/lawn/geometry
+
+add /geo/hall box
+set width 9
+set height 12
+set depth 9
+add /geo/hall-wall surfacePattern
+set kind plaster
+connect /geo/hall/geometry /geo/hall-wall/geometry
+add geo
+name hall
+position -16 6 6
+connect /geo/hall-wall/geometry /obj/hall/geometry
+
+add /geo/shed box
+set width 7
+set height 7
+set depth 12
+add /geo/shed-wall surfacePattern
+set kind brick
+connect /geo/shed/geometry /geo/shed-wall/geometry
+add geo
+name shed
+position 6 3.5 12
+connect /geo/shed-wall/geometry /obj/shed/geometry
+
+add /geo/tower box
+set width 10
+set height 22
+set depth 10
+add /geo/tower-wall surfacePattern
+set kind concrete
+connect /geo/tower/geometry /geo/tower-wall/geometry
+add geo
+name tower
+position -2 11 -34
+connect /geo/tower-wall/geometry /obj/tower/geometry
+
+add /geo/store box
+set width 14
+set height 8
+set depth 10
+add /geo/store-wall surfacePattern
+set kind plaster
+connect /geo/store/geometry /geo/store-wall/geometry
+add geo
+name store
+position 26 4 -12
+connect /geo/store-wall/geometry /obj/store/geometry
+
+add /geo/barn box
+set width 12
+set height 6
+set depth 8
+add /geo/barn-wall surfacePattern
+set kind wood
+connect /geo/barn/geometry /geo/barn-wall/geometry
+add geo
+name barn
+position -42 3 -18
+connect /geo/barn-wall/geometry /obj/barn/geometry
