@@ -356,6 +356,20 @@ float cloudNoise3(vec3 p) {
     mix(mix(cloudHash3(i + vec3(0.0, 0.0, 1.0)), cloudHash3(i + vec3(1.0, 0.0, 1.0)), u.x), mix(cloudHash3(i + vec3(0.0, 1.0, 1.0)), cloudHash3(i + vec3(1.0, 1.0, 1.0)), u.x), u.y), u.z);
 }
 /**
+ * Domes standing side by side, of different sizes, each the upper half of a ball: how high the highest of them is
+ * over a place, from 0 to 1. One stands somewhere in every square of a grid.
+ */
+float cloudDomes(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float best = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), d = g + vec2(cloudHash(i + g), cloudHash(i + g + 17.3)) - f;
+    float r = 0.5 + 0.45 * cloudHash(i + g + 5.1);
+    best = max(best, 1.0 - dot(d, d) / (r * r));
+  }
+  return sqrt(max(best, 0.0));
+}
+/**
  * The image of a layer repeats, and looked along, toward the horizon, its repeats would stand in rows. So a place is
  * read from the image a little way off, by an amount that wanders over two or three repeats and never repeats itself.
  */
@@ -404,10 +418,14 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   float tower = clamp((volume.x - 2000.0) / 800.0, 0.0, 1.0);
   over /= 1.0 + 1.4 * tower;
   float heads = cloudNoise(over / 520.0 + 7.7) * 0.62 + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * over / 210.0 + 2.9) * 0.38;
+  // And each head is itself turrets, a hundred metres and more across: domes, each the top of a ball, with a
+  // crease where one meets the next. The top of a heap is a cauliflower, against the sky from wherever it is seen.
+  // (One too small to be walked over or drawn is left out, and its place taken by what such come to on the whole.)
+  float turrets = volume.y > 0.0 ? mix(0.6, cloudDomes(mat2(0.8, -0.6, 0.6, 0.8) * over / 170.0 + 4.1), 1.0 - smoothstep(0.1, 0.3, cloudGrain / 170.0)) : 0.6;
   // (Round: it rises faster from the edge than over the middle.)
   float inward = 1.0 - clamp((blurred.g * more - 0.05) / (0.9 - 0.4 * tower), 0.0, 1.0);
   float tall = mix(1.0, (0.16 + 0.84 * (1.0 - pow(inward, 1.5))) * (0.5 + 0.28 * tower + (0.62 - 0.2 * tower) * heads), volume.y);
-  tall = min(tall, 1.0);
+  tall = min(tall * mix(1.0, 0.74 + 0.44 * turrets, volume.y), 1.0);
   // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
   // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
   // as plates laid on glass.
@@ -416,6 +434,9 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0) return 0.0;
   t /= tall;
   if (t >= 1.0) return 0.0;
+  // Its foot is the image's own outline, firm; above that its sides lean in, as the image blurred does. (Shaped by
+  // the outline all the way up, a heap is a plate with a wall round it and a dome set on top.)
+  within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3, t));
   if (fine > 0.0) {
     // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
     // of them toward the top, where a heap is all knobs, than at its level base.
@@ -443,7 +464,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // at its base to wherever there is any.
   float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
   // Its base is level and its edge there is firm; higher up the edge is softer.
-  return smoothstep(need, need + mix(0.08, 0.24, t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
+  return smoothstep(need, need + mix(0.08, mix(0.24, 0.07, volume.y), t), within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
 }
 void main() {
   vec4 cloud = texture2D(map, vUv);
@@ -465,8 +486,10 @@ void main() {
       // And more the deeper the layer: a step is a length of cloud, and a tower of it three kilometres tall walked
       // in the steps of a fair-weather heap has a furred edge.
       float deep = clamp(depth / 1100.0, 1.0, 2.4);
-      float count = floor(mix(80.0, 44.0, smoothstep(0.12, 0.7, dir.y)) * deep);
-      int most = int(200.0 * deep), fineUntil = int(150.0 * deep);
+      // (And never so long a step that the walk can pass over the head of a heap between one step and the next:
+      // some lines of sight would find it and their neighbours miss it, and the cloud's top would be fur.)
+      float count = floor(mix(170.0, 56.0, smoothstep(0.1, 0.7, dir.y)) * deep);
+      int most = int(380.0 * deep), fineUntil = int(300.0 * deep);
       float path = min(depth / max(dir.y, 0.03), depth * 7.0), dt = path / count;
       float fine = exp(-far / 45000.0), spans = max(length(dFdx(dir)), length(dFdy(dir)));
       // How coarsely the image is read is by how much of it a pixel spans. Near the horizon a pixel spans far more
@@ -479,11 +502,11 @@ void main() {
       float clear = 1.0, edge = min(forward(mu, 0.72), 9.0), before = 0.0;
       vec3 sum = vec3(0.0), own = vec3(0.0);
       // Clear air is walked in long steps. Where a step finds cloud, it is taken back and the cloud walked in steps
-      // a third as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
+      // a quarter as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
       float s = start * dt, stepped = dt;
       bool close = false;
       int empty = 0;
-      for (int i = 0; i < 480; i++) {
+      for (int i = 0; i < 920; i++) {
         if (s >= path || i >= most) break;
         vec3 off = dir * s;
         float t = off.y / depth;
@@ -494,7 +517,9 @@ void main() {
         if (!close && here > 0.002 && i < fineUntil) {
           close = true;
           empty = 0;
-          if (s > dt) { s -= dt * 0.6667; stepped = dt * 0.3333; before = 0.0; continue; }
+          // (All the way back, to where there was none: taken back part of the way, the walk begins again
+          // already inside the cloud, by a different amount on each line of sight, and the cloud's edge is fur.)
+          if (s > dt) { s -= dt; stepped = dt * 0.25; before = 0.0; continue; }
         }
         float d = 0.5 * (here + before);
         before = here;
@@ -559,7 +584,7 @@ void main() {
           empty = here > 0.002 ? 0 : empty + 1;
           if (empty >= 3 || i >= fineUntil) close = false;
         }
-        stepped = close ? dt * 0.3333 : dt;
+        stepped = close ? dt * 0.25 : dt;
         s += stepped;
       }
       float solid = 1.0 - clear;

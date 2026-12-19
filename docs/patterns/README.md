@@ -1949,14 +1949,16 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 
 A cloud is water in drops too small to fall, and light does not stop at its surface: it goes in and is scattered
 from drop to drop. So a cloud is drawn as what it is, a volume. The line of sight is walked through the layer, a
-few dozen steps from its base to its top, and at each step three things are asked.
+few dozen steps from its base to its top, or a couple of hundred where it looks toward the horizon and is longest, and at each step three things are asked.
 
 *How much cloud is here.* The layer's image says where there is cloud, seen from below. Read blurred, it says how
 far inside a cloud a place is, and a heap is that: widest at its level base, where rising air first cools enough to
 make cloud, and narrower the higher. Only the middle of a broad cloud reaches the top of the layer; a small puff is
 low. Its top is not one dome but several, of different heights: each is the head of a thermal of its own, some
 hundreds of metres across, and they do not all rise as far. (Heaps all cut off level at the top of their layer are
-a stack of plates.) Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
+a stack of plates.) Each head is itself turrets, domes a hundred metres and more across with a crease where one
+meets the next: the top of a heap is a cauliflower. Its foot is the image's own outline, and above that its sides
+lean in. Billows push the skin out in one place and in at another, rounded with creases between, at three sizes, more
 of them toward the top; they turn over slowly as the layer drifts (Schneider, *The Real-time Volumetric Cloudscapes
 of Horizon Zero Dawn*, 2015).
 
@@ -1972,14 +1974,19 @@ amount that wanders over two or three repeats. Over one stretch the image is rea
 turned a third of a right angle. And a sky of heaps is not even: there is more cloud over one stretch of country
 than the next, by tens of kilometres, which is laid over all of it.
 
-*How much light reaches it.* The light has come through more cloud on its way from the sun, and is dimmer by Beer's
-law: by half for every so much cloud passed. That is found by walking a few steps from the place toward the sun,
-in strides that differ from one place to the next: with the same strides everywhere each would leave the cloud at
-its own height, and the shade would come in terraces.
-Light scattered many times goes much further into a cloud than light scattered once, and the light of the whole sky
-soaks down with it, which is why the base of a thick cloud is grey and not black, and grey and not the sun's colour
-(Wrenninge, Kulla and Lundqvist, *Oz: The Great and Volumetric*, 2013). Drops throw light forward far more than
-back, so the thin edge of a cloud with the sun behind it is silver (Henyey and Greenstein's phase function).
+*How much light reaches it.* Cloud is water and takes up no light: all that goes in comes out. What matters is how
+much cloud lies between a place and the sun, and how much beyond it, and both are found by walking a few steps
+toward the sun and a few away, in strides that differ from one place to the next (with the same strides everywhere
+each would leave the cloud at its own height, and the shade would come in terraces). A heap stops a thirtieth of
+the light in a metre.
+Light scattered once goes mostly straight on, so the thin edge of a cloud with the sun behind it is silver (Henyey
+and Greenstein's phase function). Light scattered a few times goes further and still knows where the sun is: it is
+what makes a knob in the sun stand out from the crease beside it (Wrenninge, Kulla and Lundqvist, *Oz: The Great
+and Volumetric*, 2013). Light scattered many times has no direction left and soaks through the cloud as heat does
+through a wall: of what falls on a cloud `1 / (1 + k tau)` comes out of the far side, `tau` being how much cloud
+there is to cross (the two-stream solution for a scatterer that absorbs nothing). That is all that lights a base,
+which is why a heap is white above and grey beneath, and the thicker it is, the darker beneath. The sky lights the
+top of a cloud most, and the sunlit ground its base.
 
 *How much of it gets out.* What a place sends toward the eye is dimmed by the cloud between, and once nothing more
 would get through, the walk stops. Clear air is walked in long steps; where a step finds cloud it is taken back and
