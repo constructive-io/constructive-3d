@@ -993,6 +993,8 @@ export interface SkyLight {
   /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
   readonly computed?: {
     readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color;
+    /** The sun as it lights a cloud at a height (scene units), written into the colour given: a layer is lit by the sun at its own height. */
+    readonly cloudSunAt?: (height: number, target: Color) => Color;
     /** How far off a heap of cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. A sheet with no depth keeps itself 1.6 times as far. */
     readonly clear?: number;
   };
@@ -1178,7 +1180,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.skyPicture.value = computed?.picture ?? null;
     if (computed) {
       uniforms.sunDirection.value.copy(computed.sunDirection);
-      uniforms.cloudSun.value.copy(computed.cloudSun);
+      if (computed.cloudSunAt) computed.cloudSunAt(height + depth * 0.5, uniforms.cloudSun.value);
+      else uniforms.cloudSun.value.copy(computed.cloudSun);
       uniforms.above.value.copy(computed.above);
       uniforms.clearRange.value = computed.clear ?? 24000;
       // A step toward the sun across the sheet, a fifth of the layer's height long.

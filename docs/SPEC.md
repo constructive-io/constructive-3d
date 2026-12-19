@@ -439,7 +439,12 @@ So a heap is white above and on its sunward side and grey beneath, and
 the thicker it is the darker its base. To that are added the sky's light,
 most at the top of the cloud, and the light of the sunlit ground under
 it. The sun on a cloud is the colour the air has left it: white at noon,
-and at sunset paler than the sun itself.
+and at sunset a little paler than the sun itself. And it is the sun as
+it stands at the cloud's own height. Near sunset that is a great deal:
+fog lying on the sea is in light that has come the length of the lower
+air and is red and weak, a deck three kilometres up is in orange, and
+ice nine kilometres up is still in gold. A sunset's layers are each
+their own colour.
 
 A layer deeper than 2000 units is one of great heaps (wholly so from
 2800), and a great heap is not a small one stretched tall. A small heap

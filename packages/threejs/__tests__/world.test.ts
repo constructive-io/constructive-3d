@@ -1,5 +1,5 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
-import { AgXToneMapping, BoxGeometry, BufferGeometry, DataTexture, DataUtils, EquirectangularReflectionMapping, Group,
+import { AgXToneMapping, BoxGeometry, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, Group,
   LinearToneMapping, LineSegments, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
 
 import { BUILTIN_TEXTURES, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene,createExtrudeGeometry, createMeshGeometry } from '../dist/index.js';
@@ -495,6 +495,15 @@ test('a Nishita sky is worked out from the air: its sun takes the colour the air
   const low = adapter.world.cloudSun.toArray(), sun = adapter.world.sun.color.toArray();
   expect(low[2] / low[0]).toBeLessThan(0.6);
   expect(low[2] / low[0]).toBeGreaterThan(sun[2] / sun[0]);
+  // And a cloud is lit by the sun at its own height: at sunset fog on the sea is in redder and weaker light than a
+  // deck three kilometres up, and ice nine kilometres up is in the whitest and strongest. At noon they are alike.
+  const at = (height: number) => adapter.world.cloudSunAt(height, new Color()).toArray();
+  const fog = at(300), deck = at(2700), ice = at(9000);
+  expect(deck).toEqual(low);
+  expect(fog[2] / fog[0]).toBeLessThan(deck[2] / deck[0]);
+  expect(deck[2] / deck[0]).toBeLessThan(ice[2] / ice[0]);
+  expect(fog[0]).toBeLessThan(deck[0]);
+  expect(deck[0]).toBeLessThan(ice[0]);
   expect(adapter.world.sun.color.b).toBeLessThan(0.3);
   expect(adapter.world.sun.intensity).toBeLessThan(1);
   apply('world environment elevation 60', 'world environment dust 8');

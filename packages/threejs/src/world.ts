@@ -149,6 +149,12 @@ export interface WorldAtmosphere {
 type Nishita = Extract<EnvironmentSettings, { kind: 'nishita' }>;
 
 /** Sky dome, sun and ambient light driven by a frame's `world` snapshot. */
+/**
+ * Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on
+ * it: by this much of how coloured the sun is.
+ */
+const PALE = 0.3;
+
 export class Constructive3DWorld {
   readonly group = new Group();
   readonly sky: Mesh<SphereGeometry, ShaderMaterial>;
@@ -158,6 +164,20 @@ export class Constructive3DWorld {
   readonly cloudLight = new Color(1, 1, 1);
   /** Under a computed sky: the sun as it lights a cloud up where the cloud is, and the light of the sky on it. */
   readonly cloudSun = new Color();
+  /** The sun as it lights a cloud at each height asked about (in kilometres, by tenths), until the sun has moved. */
+  private readonly cloudSuns = new Map<number, readonly [number, number, number]>();
+  private cloudSunOf?: (kilometres: number) => readonly [number, number, number];
+  /**
+   * The sun as it lights a cloud \`height\` scene units up, written into \`target\`: the sun at the height of a
+   * middling deck where the sky is not a computed one.
+   */
+  readonly cloudSunAt = (height: number, target: Color): Color => {
+    if (!this.cloudSunOf) return target.copy(this.cloudSun);
+    const kilometres = Math.max(0.1, Math.min(14, Math.round(height / 100) / 10));
+    let found = this.cloudSuns.get(kilometres);
+    if (!found) this.cloudSuns.set(kilometres, found = this.cloudSunOf(kilometres));
+    return target.setRGB(found[0], found[1], found[2]);
+  };
   readonly skyAbove = new Color();
   readonly sunDirection = new Vector3(0, 1, 0);
   /** The computed sky, while the scene has one (`world environment nishita`). */
@@ -239,9 +259,17 @@ export class Constructive3DWorld {
       // and by the sky above it.
       // Light soaks through a cloud and comes out paler than it went in, so the deep red of a setting sun is orange on
       // it: by as much as the sun is coloured. A high sun is left as it is, and cloud under it is white.
-      const red = sunAt(direction.y, 2.7, computed.air), peak = Math.max(...red), { zenith, horizon } = computed;
-      const coloured = Math.min(1, Math.max(0, (1 - Math.min(...red) / Math.max(peak, 1e-9) - 0.25) * 2)), pale = 0.65 * coloured;
-      const high = [red[0] * (1 - pale) + peak * pale, red[1] * (1 - pale) + peak * pale * 0.7, red[2] * (1 - pale) + peak * pale * 0.48];
+      // (And by the sun as it is at the cloud's own height. Near sunset that is a great deal: fog lying on the sea
+      // is in light that has come the length of the lower air and is red, and ice nine kilometres up is still in
+      // gold. All lit as cloud at one height, a sunset's layers are one colour, and it is a dull one.)
+      const { zenith, horizon, air } = computed, sine = direction.y;
+      this.cloudSuns.clear();
+      this.cloudSunOf = (kilometres: number) => {
+        const red = sunAt(sine, kilometres, air), peak = Math.max(...red);
+        const coloured = Math.min(1, Math.max(0, (1 - Math.min(...red) / Math.max(peak, 1e-9) - 0.25) * 2)), pale = PALE * coloured;
+        return [red[0] * (1 - pale) + peak * pale, red[1] * (1 - pale) + peak * pale * 0.7, red[2] * (1 - pale) + peak * pale * 0.48];
+      };
+      const high = this.cloudSunOf(2.7);
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
       this.sunDirection.copy(direction);

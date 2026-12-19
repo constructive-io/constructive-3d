@@ -592,6 +592,16 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   draw(null, scene, camera);
   expect([material.uniforms.computed.value, material.uniforms.skyPicture.value === picture]).toEqual([true, true]);
   expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([1.5, 1.2, 0.9]);
+  // Where the sky can say what the sun is at a height, a layer asks for the sun at its own.
+  const asked: number[] = [];
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3),
+    cloudSunAt: (height: number, target: InstanceType<typeof Color>) => { asked.push(height); return target.setRGB(0.5, 0.25, 0.125); } } };
+  draw(null, scene, camera);
+  expect(asked.length).toBe(1);
+  expect(asked[0]).toBeGreaterThan(0);
+  expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([0.5, 0.25, 0.125]);
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3) } };
+  draw(null, scene, camera);
   // Far cloud is lost in the air between: by e for every 24,000 units where the sky does not say, and as it says.
   expect(material.uniforms.clearRange.value).toBe(24000);
   // A heap by that range; a sheet with no depth, which is higher and seen through thinner air, by 1.6 times it.
