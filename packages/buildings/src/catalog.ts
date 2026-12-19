@@ -183,7 +183,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::stairs': {
     about: 'Steps down from a door, out from the wall, between two walls that slope with them or two rails on balusters.',
-    defaults: stairsDefaults, colors: ['color', 'wallColor', 'trimColor', 'balusterColor', 'postColor', 'accentColor'], choices: { kind: balusterKinds, turn: stairsTurns },
+    defaults: stairsDefaults, colors: ['padColor', 'color', 'wallColor', 'trimColor', 'balusterColor', 'postColor', 'accentColor'], choices: { kind: balusterKinds, turn: stairsTurns },
     on: 'wall',
     shown: [['walls each side', { wallColor: wall }], ['timber, turning at a landing', { timber: 1, turn: 'right', balusters: 1, kind: 'square', wall: 0.09, landing: 0, width: 1.1, color: '#8d7a63', wallColor: trim, balusterColor: trim, postColor: trim }], ['turned balusters', { balusters: 1, wallColor: wall, balusterColor: trim, postColor: trim }], ['square balusters', { balusters: 1, kind: 'square', wallColor: wall, balusterColor: trim, postColor: trim }]],
   },

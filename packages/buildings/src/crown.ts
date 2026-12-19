@@ -7,7 +7,7 @@ import { windowMesh } from './parts.js';
 /** What stands at the top of a painted house front: a decorated gable, and a round turret with a pointed roof. */
 export const gableFields = ['shingles', 'boards', 'plain'] as const;
 export const gableDefaults = {
-  width: 7, height: 3, pitch: 40, barge: 0.24, out: 0.3, eave: 0.3, finial: 0.9, sunburst: 0.4, window: 0.8, windowHeight: 1.1, size: 0.17, truss: 0, scrolls: 1, deep: 0,
+  width: 7, height: 3, pitch: 40, barge: 0.24, out: 0.3, eave: 0.3, finial: 0.9, sunburst: 0.4, window: 0.8, windowHeight: 1.1, size: 0.17, truss: 0, scrolls: 1, deep: 0, returns: 0,
 };
 
 /** A turned spike: a neck, a ball, and a point. */
@@ -88,6 +88,14 @@ export function gableMesh(props: Props, node: string): PartMesh {
       const far = (p: Vec3): Vec3 => [p[0], p[1] + 0.012, -deep], up = (p: Vec3): Vec3 => [p[0], p[1] + 0.012, p[2] + 0.03];
       mesh.face([up(foot), up(peak), far(peak), far(foot)], roofColor, [side * tan, 1, 0]);
       mesh.face([up(foot), up(peak), [peak[0], peak[1], out + 0.03], [foot[0], foot[1], out + 0.03]], roofColor, [0, 0, 1]);
+      const returns = read('returns', 0, 5);
+      if (returns > 0) {
+        // At the foot the board turns level and runs a little way in along the wall: the end of the eave that
+        // goes down the side of the house, brought round the corner.
+        const a = side < 0 ? foot[0] : foot[0] - returns, b = side < 0 ? foot[0] + returns : foot[0];
+        mesh.box([a, foot[1] - barge, 0], [b, foot[1], out], bargeColor);
+        mesh.box([a - 0.01, foot[1], 0], [b + 0.01, foot[1] + 0.03, out + 0.03], roofColor);
+      }
       if (isOn(read('scrolls'))) {
         mesh.disc(foot[0] - side * barge * 0.45, foot[1] - barge * 0.55, barge * 0.62, out + 0.02, 12, gold);
         mesh.disc(foot[0] - side * barge * 0.45, foot[1] - barge * 0.55, barge * 0.26, out + 0.035, 8, shade(gold, 0.6));
