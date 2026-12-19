@@ -441,40 +441,57 @@ most at the top of the cloud, and the light of the sunlit ground under
 it. The sun on a cloud is the colour the air has left it: white at noon,
 and at sunset paler than the sun itself.
 
-A layer deeper than 2000 units is one of towers (wholly so from 2800),
-and a tower is not a heap stretched tall. A heap is a lid over its
-image, so high over each place. A tower shaped that way is a cone, with
-flutes down its sides wherever its billows moved the lid. So a tower is
-shaped by how far inside it a place is, in units, every way at once:
-inside its image's outline, which stands straight up; under a top that
-closes over as it climbs; above its level base. The top is the image
-blurred broadly, a hill over each tower, of which less and less is left
-as the level rises: so a tower is a dome and not a cone, a broad tower
-is taller than a slight one, and one tower has several heads at
-different heights. Any cloud of the image is at least a low mound about
-as tall as it is broad, which is the small heaps beside a tower and
-between towers.
+A layer deeper than 2000 units is one of great heaps (wholly so from
+2800), and a great heap is not a small one stretched tall. A small heap
+is a lid over its image, so high over each place; stretched to several
+kilometres that is a cone, with flutes down its sides wherever a billow
+moved the lid. A great heap is shaped by how far inside it a place is,
+in units, every way at once. Three things say so. Its image's outline,
+which draws in by a quarter of the climb, so that the cloud stands on a
+base broader than its shoulders. A dome: the image blurred broadly is a
+hill over each cloud, highest where the cloud is broadest, and less and
+less of it is left as the level rises, beginning from what the hill
+comes to at a cloud's outline, so the cloud draws in from its base up
+and rounds over, about as tall as it is broad. And its base, which is
+level. Any cloud of the image is at least a low rounded mound: the
+small heaps beside a great one and between them.
 
-A tower's middle is a line that leans and wanders as it climbs, each
-tower its own way, and it swells and draws in over a kilometre or so.
-Billows move its skin out and in by so many units whichever way the
-skin faces, so one on its side is as round as one on its crown. They
+Neither the outline nor the hill is a distance as it comes: each rises
+steeply in one place and hardly at all in another, and a billow added
+to it moves the cloud's skin a little where it is steep and tears
+pieces off where it is not. Each is divided by how fast it rises, found
+from the image a little to the east and a little to the south, which
+makes of it a distance in units, and the way it rises fastest is the
+way in. (So the blurred image is kept finely, not in 256 steps, or the
+side of a cloud would be facets.) Where one of the three takes over
+from another they are run together over some hundreds of units.
+
+Billows move the skin out and in by so many units. Each is read where
+the cloud's skin is nearest, half way back to the place asked about, so
+it is nearly the same along a line through the skin: it moves the skin
+and leaves no piece of cloud out in clear air and no hole inside. They
 come in three sizes, each standing out in proportion to its breadth,
-and they take more from the skin than they add to it: a billow that
-stood out further than it is broad would be a flake in clear air.
+over surges a kilometre or so across; there are none at the base. The
+base is ragged by some tens of units and the cloud's sides turn in to
+meet it, as the underside of a cushion does. The skin is crisp where
+the cloud is growing, toward its top; in other places it thins away
+into the air over a couple of hundred units.
 
-A tower is a tower wherever it stands. How much cloud there is over one
-stretch of country and the next changes how many heaps there are and how
-big, by a great deal; it moves a tower's height by little.
+A great heap's middle is a line that leans and wanders as it climbs,
+each its own way. It is one wherever it stands: how much cloud there is
+over one stretch of country and the next changes how many small heaps
+there are and how big, by a great deal; it moves a great heap's height
+by little.
 
-The light finds a tower with its largest billows on it, so that one
-billow shades the next: without that its sunward side is one white
-sheet. It looks toward the sun in strides no longer than suit a heap
-1500 units deep, however deep the layer, since longer strides step over
-a billow on one line of sight and not on the next. And the sky's light
-on any heap is dimmed by how much cloud is overhead, not by how much
-lies toward the sun: the side of a tower away from a low sun has the
-whole tower between it and the sun, and open sky above it.
+The light finds a great heap with its largest billows on it, so that
+one billow shades the next: without that its sunward side is one white
+sheet. The way toward the sun is cut into six stretches, each longer
+than the last and the same on every line of sight, and the cloud is
+asked about once somewhere along each; they reach no further than suits
+a heap 1500 units deep, however deep the layer. And the sky's light on
+any heap is dimmed by how much cloud is overhead, not by how much lies
+toward the sun: the side of a cloud away from a low sun has the whole
+cloud between it and the sun, and open sky above it.
 
 Heaps stand on one level, where rising air cools to its dew point: a
 base wanders from it by a sixth of a shallow layer's depth and never by
