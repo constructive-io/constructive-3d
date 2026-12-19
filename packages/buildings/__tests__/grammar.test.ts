@@ -972,7 +972,8 @@ test('kinds take the new parts as options: a shop, dormers, raked fins', () => {
   expect(extent(shaded.mesh, 2)[1]).toBeGreaterThan(extent(shop.mesh, 2)[1]);
   // Dormers on the roof, more glass with more of them, and none when turned off.
   expect(made('georgian', { dormers: 0 }).glass.indices.length).toBeLessThan(made('georgian', {}).glass.indices.length);
-  expect(made('queenanne', { dormers: 2 }).glass.indices.length).toBeGreaterThan(made('queenanne', {}).glass.indices.length);
+  // (A roof with a cross gable has no dormers beside it.)
+  expect(made('queenanne', { dormers: 2, cross: 0 }).glass.indices.length).toBeGreaterThan(made('queenanne', { dormers: 0, cross: 0 }).glass.indices.length);
   // A fin's top is cut on a slope: with no rake it is the same building with level tops.
   const raked = made('contemporary', {}), level = made('contemporary', { rake: 0 });
   expect(triangles(raked.mesh)).toBe(triangles(level.mesh));
@@ -1652,10 +1653,10 @@ test('a fire escape is iron platforms and ladders; a dish, a heater box and a hi
 test('a cross gable, soffits, eave returns, paving and a bay\'s cap are there', () => {
   const part = (type: string, ...props: string[]) => value(evaluate(['add /geo/p ' + type, ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
   const roof = (...more: string[]) => part('roof', 'set kind gable', 'set ridge y', 'set width 8', 'set depth 12', 'set pitch 40', 'set overhang 0.2', ...more);
-  // A cross gable adds to the roof and stays under its ridge and within its eaves.
+  // A cross gable adds to the roof and stays under its ridge.
   const plain = roof(), cross = roof('set cross 5');
   expect(cross.indices.length).toBeGreaterThan(plain.indices.length);
-  for (const axis of [0, 1, 2]) expect(extent(cross, axis).map(v => +v.toFixed(3))).toEqual(extent(plain, axis).map(v => +v.toFixed(3)));
+  expect(extent(cross, 1)[1]).toBeCloseTo(extent(plain, 1)[1], 3);
   // Without an overhang there is nothing under the eave to close.
   expect(roof().indices.length).toBeGreaterThan(part('roof', 'set kind gable', 'set ridge y', 'set width 8', 'set depth 12', 'set pitch 40', 'set overhang 0').indices.length);
   // A return adds a level piece at each foot of a gable; a pad lies on the ground at the foot of a flight.
@@ -1669,6 +1670,24 @@ test('a cross gable, soffits, eave returns, paving and a bay\'s cap are there', 
   expect(extent(part('deck', 'set screen 1.8'), 1)[1] - extent(part('deck'), 1)[1]).toBeGreaterThan(0.7);
   expect([names('italianate', { rear: 3.5, screen: 1 }).has('DeckRightScreen') || names('italianate', { rear: 3.5, screen: 1 }).has('DeckLeftScreen'),
     names('italianate', { rear: 3.5, screen: 0 }).has('DeckRightScreen') || names('italianate', { rear: 3.5, screen: 0 }).has('DeckLeftScreen')]).toEqual([true, false]);
+});
+
+test('flats have a landing and stairs at the back of every floor; a cross gable has a wall of its own', () => {
+  const built = (params: Record<string, number>) => value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 5', 'set floors 3',
+    'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;
+  const count = (params: Record<string, number>, name: string) => (built(params).points as unknown as Point[]).filter(point => point.symbol === name).length;
+  // Three floors: the ground deck serves the first, and each of the two above has its own landing and flight.
+  expect([count({ rear: 3.5, tier: 1 }, 'TierDeck'), count({ rear: 3.5, tier: 1 }, 'TierStair'), count({ rear: 3.5, tier: 0 }, 'TierDeck')]).toEqual([2, 2, 0]);
+  // The stairs stay behind the house and above the ground.
+  const mesh = built({ rear: 3.5, tier: 1 }).geometry as unknown as Mesh, plain = built({ rear: 3.5, tier: 0 }).geometry as unknown as Mesh;
+  expect(extent(mesh, 1)[0]).toBeCloseTo(extent(plain, 1)[0], 6);
+  expect(extent(mesh, 2)[0]).toBeGreaterThan(extent(plain, 2)[0] - 3.5);
+  // A deck left open has the gap in its rail and no flight of its own.
+  const part = (...props: string[]) => value(evaluate(['add /geo/p deck', 'set height 0.2', 'set out 1.5', 'set stairs front', ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  expect(extent(part('set open 1'), 2)[1]).toBeLessThan(extent(part(), 2)[1]);
+  // A cross gable's wall stands out past the eave.
+  const roof = (...more: string[]) => value(evaluate(['add /geo/p roof', 'set kind gable', 'set ridge x', 'set width 12', 'set depth 8', 'set pitch 40', 'set overhang 0.2', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  expect(extent(roof(), 1)[0] - extent(roof('set cross 5'), 1)[0]).toBeGreaterThan(0.1);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {

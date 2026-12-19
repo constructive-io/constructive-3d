@@ -243,16 +243,16 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'Open ? hand < 0.5 = split(x) { 0.15: Rear | 2.8: DeckWall | ~1: StairWall | 0.12: Pipe | 0.15: Rear }',
   'Open = split(x) { 0.15: Rear | 0.12: Pipe | ~1: StairWallLeft | 2.8: DeckWallLeft | 0.15: Rear }',
   ...(hidden ? [
-  'DeckWall ? ridge < 0.55 = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
-  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | 0.1: Rear }',
+  'DeckWall ? ridge < 0.55 = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
   ] : [
-  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
   ]),
   ...(hidden ? [
-  'DeckWallLeft ? ridge < 0.55 = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
-  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | 0.1: Rear }',
+  'DeckWallLeft ? ridge < 0.55 = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
   ] : [
-  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
   ]),
   // Some decks have had a screen put up on the neighbour's side.
   'DeckLow ? screen > 0.62 = Rear DeckRightScreen',
@@ -260,6 +260,12 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'DeckLowLeft ? screen > 0.62 = Rear DeckLeftScreen',
   'DeckLowLeft = Rear DeckLeft',
   'DeckFloor = split(x) { ~1: Rear | 1.7: GlazedUp | ~1: Rear }',
+  // Flats: every floor has its own door at the back, a landing outside it, and a flight of two halves down to the
+  // landing below. Posts from the ground carry the landings.
+  'TierFloor ? tier < 0.4 = BackFloor',
+  'TierFloor = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStair ]',
+  'TierPosts ? tier < 0.4 = Nil',
+  'TierPosts = [ move(0, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ] [ move(w - 0.12, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ]',
   ...(hidden ? [
   'StairWall ? ridge < 0.55 = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
   'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | 0.1: Rear }',
@@ -277,7 +283,7 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'StairLowLeft = split(x) { ~1: Rear | 0.95: YardDoorUp | 0.4: Rear }',
 ];
 /** What is built on at the back, as settings of the house. */
-const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1], roofdeck: [0, 1], solar: [0, 1], dish: [0, 1], unit: [0, 1], escape: [0, 1], screen: [0, 1] } as const;
+const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1], roofdeck: [0, 1], solar: [0, 1], dish: [0, 1], unit: [0, 1], escape: [0, 1], screen: [0, 1], tier: 0 } as const;
 /** What an owner changes: the back, the garage, the rail of the steps. The builder chose the rest. */
 const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack', 'reroof', 'entry', 'roofdeck', 'solar', 'dish', 'unit', 'escape', 'screen'] as const;
 const rearNotes = {
@@ -291,6 +297,7 @@ const rearNotes = {
   roofdeck: 'From 0.6, a hatch onto the roof; from 0.84, a small house over the head of the stair and a railed deck.',
   solar: 'From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one.',
   escape: 'A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.)',
+  tier: 'From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below.',
   screen: 'From 0.62, a deck at the back has a screen of boards on the neighbour\'s side.',
   dish: 'From 0.78, a dish on a pole at the back of a flat roof.',
   unit: 'From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one.',
@@ -407,6 +414,8 @@ const backParts = {
   CourtDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   StepDeck: { type: 'c3d::deck', out: 1.3, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRight: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  TierDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1.8, open: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  TierStair: { type: 'c3d::stairs', timber: 1, turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
   DeckLeft: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRightScreen: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckLeftScreen: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, screen: 1.8, skirtColor: '@Wall', color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
@@ -588,7 +597,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
-      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], shop: 0, awning: 0,
+      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], tier: [0, 1], shop: 0, awning: 0,
     },
     later,
     rules: [
