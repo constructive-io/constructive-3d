@@ -2387,11 +2387,15 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
     "base": "#7f8794"
   },
   "let": {
-    "big": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.5, 4, 2)",
-    "puff": "1 - worley(@u * 3, @v * 3, 7, 3)",
-    "d": "@big * 0.6 + @puff * 0.4 + 0.04 * fbm(@u * 16, @v * 16, 3, 0.5, 5, 16)",
-    "edge": "0.88 - @coverage * 0.6",
-    "thick": "smoothstep(@edge + 0.02, @edge + 0.16, @d)"
+    "warm": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 4, 2)",
+    "rising": "smoothstep(0.78 - @coverage, 1.02 - @coverage, @warm)",
+    "core": "1 - worley(@u * 4, @v * 4, 7, 4)",
+    "strong": "cell(@u * 4, @v * 4, 7, 4)",
+    "main": "@core * (0.55 + 0.45 * @strong)",
+    "child": "1 - worley(@u * 11, @v * 11, 9, 11)",
+    "beside": "@child * 0.92 * smoothstep(0.3, 0.55, @main)",
+    "d": "max(@main, @beside) * (0.62 + 0.38 * @rising) * step(0.02, @rising) + 0.035 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)",
+    "thick": "smoothstep(0.5, 0.64, @d)"
   },
   "color": {
     "mix": [
@@ -2400,7 +2404,7 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
     ],
     "by": "@thick * 0.9"
   },
-  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)"
+  "alpha": "smoothstep(0.47 - @softness, 0.47 + @softness * 0.3, @d)"
 }
 ```
 
