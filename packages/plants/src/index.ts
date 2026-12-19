@@ -5,7 +5,7 @@ import { type BarkPattern } from './bark-image.js';
 import { type PlantCatalog, plantCatalog } from './catalog.js';
 import {
   bedColors, bedDefaults, type BedKind, bedKinds, bedOf, hedgeColors, hedgeDefaults, type HedgeKind, hedgeKinds, hedgeOf, lawnColors, lawnDefaults,
-  type LawnKind, lawnKinds, lawnOf, swardColors, swardDefaults, swardOf,
+  type LawnKind, lawnKinds, lawnOf, swardColors, swardDefaults, swardOf, herbsColors, herbsDefaults, herbsOf,
 } from './grounds.js';
 import {
   evaluatePlant, evaluateStamp, flowerDefaults, flowerMesh, fruitDefaults, fruitMesh, leafDefaults, leafMesh, type PlantKinds,
@@ -24,7 +24,7 @@ export { type CrownOptions, type CrownShape, crownShapes, growCrown } from './cr
 export {
   bedColors, bedDefaults, type BedKind, bedKinds, bedMost, type BedPlant, type GroundMesh, hedgeColors, hedgeDefaults, type HedgeKind, hedgeKinds,
   lawnColors, lawnDefaults, type LawnKind, lawnKinds, lawnMost,
-  swardColors, swardDefaults, swardOf,
+  swardColors, swardDefaults, swardOf, herbsColors, herbsDefaults, herbsOf,
 } from './grounds.js';
 export { type LeafImage, leafImage, type LeafLook, type Venation, venations } from './leaf-image.js';
 export { flowerMesh, fruitMesh, leafMesh, leafShapes, type PlantKinds, type PlantMesh, tubeMesh,type TubeOptions } from './plant.js';
@@ -108,6 +108,11 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       type: 'c3d::sward', inputs: ports('object', 'land'), outputs: ports('object', 'geometry'),
       props: [{ name: 'kind', type: 'string', default: 'lawn' }, ...numeric(swardDefaults), { name: 'around', type: 'object' }, ...ports('string', ...swardColors)],
       evaluate: ({ path, props, inputs }) => swardOf(props, inputs.land, path, lawns),
+    },
+    {
+      type: 'c3d::herbs', inputs: ports('object', 'land'), outputs: ports('object', 'geometry'),
+      props: [...numeric(herbsDefaults), { name: 'around', type: 'object' }, ...ports('string', ...herbsColors)],
+      evaluate: ({ path, props, inputs }) => herbsOf(props, inputs.land, path),
     },
     {
       type: 'c3d::hedge', inputs: [], outputs: ports('object', 'geometry'),

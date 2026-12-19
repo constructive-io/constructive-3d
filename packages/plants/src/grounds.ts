@@ -483,6 +483,159 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
   return { geometry: { kind: 'merge', geometries } as unknown as ContextValue };
 }
 
+export const herbsDefaults = { clover: 70, weeds: 2.4, heads: 5, flowers: 0.25, height: 0.085, far: 30, reach: 0, most: 60000, seed: 0 };
+export const herbsColors = ['cloverColor', 'weedColor', 'headColor', 'flowerColor', 'cloverFlower'] as const;
+const herbsTones = { cloverColor: '#44904a', weedColor: '#4a7a2e', headColor: '#b9a468', flowerColor: '#e8c81e', cloverFlower: '#ece6da' };
+
+/**
+ * A triangle wound so that it faces `toward`. A sheet drawn with both its faces in one place is lit as whichever
+ * is drawn last, and one of the two is turned from the light: so a leaf that lies is given the face that looks
+ * up, and a sheet that stands is given two, a hair apart, each looking out its own way.
+ */
+function facing(build: Build, a: number, b: number, c: number, toward: Vec3): void {
+  const p = build.positions, u = [p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]], v = [p[c * 3] - p[a * 3], p[c * 3 + 1] - p[a * 3 + 1], p[c * 3 + 2] - p[a * 3 + 2]];
+  const out = (u[1] * v[2] - u[2] * v[1]) * toward[0] + (u[2] * v[0] - u[0] * v[2]) * toward[1] + (u[0] * v[1] - u[1] * v[0]) * toward[2];
+  if (out >= 0) build.tri(a, b, c); else build.tri(a, c, b);
+}
+
+/** A clump of clover: a few stalks from one place, each with its three leaflets held level at the top. */
+function cloverClump(height: number, color: Rgb, seed: number): GroundMesh & { castShadow: false } {
+  const build = new Build(), up: Vec3 = [0, 1, 0], stalks = 8 + Math.floor(chance(seed, 1, 9) * 5);
+  for (let s = 0; s < stalks; s++) {
+    // Clover holds its leaves at the top of the grass or it is not there long: as tall as the grass, give or take.
+    const turn = chance(seed, 10 + s, 9) * Math.PI * 2, out = 0.012 + 0.055 * chance(seed, 30 + s, 9), tall = height * (0.8 + 0.4 * chance(seed, 50 + s, 9));
+    const x = Math.cos(turn) * out, z = Math.sin(turn) * out, leaflet = 0.012 + 0.008 * chance(seed, 70 + s, 9), spin = chance(seed, 90 + s, 9) * Math.PI * 2;
+    const heart = build.point([x, tall, z], up, shade(color, 0.78));
+    for (let l = 0; l < 3; l++) {
+      // A leaflet: widest beyond its middle, round at the end, and a little raised or lowered from level.
+      const way = spin + l * Math.PI * 2 / 3, dx = Math.cos(way), dz = Math.sin(way), lift = (chance(seed, 110 + s * 3 + l, 9) - 0.35) * leaflet * 0.6;
+      const tone = 0.86 + 0.28 * chance(seed, 140 + s * 3 + l, 9);
+      const left = build.point([x + (dx * 0.62 - dz * 0.46) * leaflet, tall + lift * 0.6, z + (dz * 0.62 + dx * 0.46) * leaflet], up, shade(color, tone));
+      const right = build.point([x + (dx * 0.62 + dz * 0.46) * leaflet, tall + lift * 0.6, z + (dz * 0.62 - dx * 0.46) * leaflet], up, shade(color, tone));
+      // (The pale mark across a clover leaflet is toward its end.)
+      const end = build.point([x + dx * leaflet * 1.08, tall + lift, z + dz * leaflet * 1.08], up, shade(color, tone * 1.22));
+      facing(build, heart, left, end, up); facing(build, heart, end, right, up);
+    }
+  }
+  return { ...build.mesh, castShadow: false };
+}
+
+/** A rosette: the leaves of a weed that grows where grass is trodden, flat to the ground round one root. */
+function rosette(reach: number, color: Rgb, seed: number): GroundMesh & { castShadow: false } {
+  const build = new Build(), up: Vec3 = [0, 1, 0], leaves = 7 + Math.floor(chance(seed, 1, 12) * 5);
+  for (let l = 0; l < leaves; l++) {
+    const way = (l + 0.6 * chance(seed, 10 + l, 12)) / leaves * Math.PI * 2, dx = Math.cos(way), dz = Math.sin(way);
+    const long = reach * (0.6 + 0.4 * chance(seed, 30 + l, 12)), wide = long * (0.2 + 0.1 * chance(seed, 50 + l, 12)), tone = 0.82 + 0.3 * chance(seed, 70 + l, 12);
+    // It rises a little from the root and its end comes back down to the grass: three stations along it.
+    const stations = [[0.04, 0.3, 0.004], [0.55, 1, 0.006 + long * 0.16], [1, 0.12, 0.005 + long * 0.05]].map(([along, share, y]) => {
+      const cx = dx * long * along, cz = dz * long * along, half = wide * share;
+      return [build.point([cx - dz * half, y, cz + dx * half], up, shade(color, tone * (0.8 + 0.25 * along))), build.point([cx + dz * half, y, cz - dx * half], up, shade(color, tone * (0.85 + 0.25 * along)))];
+    });
+    for (let k = 0; k < 2; k++) { facing(build, stations[k][0], stations[k][1], stations[k + 1][1], up); facing(build, stations[k][0], stations[k + 1][1], stations[k + 1][0], up); }
+  }
+  return { ...build.mesh, castShadow: false };
+}
+
+/** A stem of grass gone to seed: a thin stalk, leaning, with a head at the top of it. Two strips crossed. */
+function seedHead(height: number, stalk: Rgb, head: Rgb, seed: number): GroundMesh & { castShadow: false } {
+  const build = new Build(), up: Vec3 = [0, 1, 0], tall = height * (0.8 + 0.4 * chance(seed, 1, 14)), lean = (chance(seed, 2, 14) - 0.5) * 0.5, way = chance(seed, 3, 14) * Math.PI * 2;
+  const at = (share: number): Vec3 => [Math.cos(way) * lean * tall * share * share, tall * share, Math.sin(way) * lean * tall * share * share];
+  for (const [ax, az] of [[1, 0], [0, 1]]) for (const side of [1, -1]) {
+    // The strip's own face looks along the other axis: this sheet of it looks one way, a hair that way out.
+    const out: Vec3 = [az * side, 0, ax * side], gap = 0.0004;
+    const strip = ([[0, 0.0016, stalk], [0.72, 0.0012, stalk], [0.8, 0.006, head], [0.93, 0.0045, head], [1, 0.0006, head]] as [number, number, Rgb][]).map(([share, half, color]) => {
+      const p = at(share);
+      return [build.point([p[0] - ax * half + out[0] * gap, p[1], p[2] - az * half + out[2] * gap], up, color), build.point([p[0] + ax * half + out[0] * gap, p[1], p[2] + az * half + out[2] * gap], up, shade(color, 0.86))];
+    });
+    for (let k = 0; k + 1 < strip.length; k++) { facing(build, strip[k][0], strip[k][1], strip[k + 1][1], out); facing(build, strip[k][0], strip[k + 1][1], strip[k + 1][0], out); }
+  }
+  return { ...build.mesh, castShadow: false };
+}
+
+/**
+ * `herbs`: what grows in grass that is not grass, by what the ground is at each place.
+ *
+ * A lawn that is all one plant is a carpet. In a real one clover has taken the stretches where the grass does
+ * well enough and the soil is poor in what clover makes for itself, in patches some strides across with soft
+ * edges; flat rosettes of weeds stand where feet have worn the grass thin, along a path and round bare earth,
+ * because a rosette lies under the tread that kills a blade; and where the grass grows long and is left, it goes to
+ * seed. Each is read from the ground's `land`: how well its cover grows, where it is bare, where a path runs.
+ */
+export function herbsOf(props: Props, given: unknown, node: string): { geometry: ContextValue } {
+  const invalid: Invalid = message => fail('invalid-planting', `${node}: ${message}`);
+  const read = reader(props, herbsDefaults as unknown as Props, invalid), tone = colors(props, herbsTones, herbsColors, invalid), land = landOf(given, invalid);
+  const clover = read('clover', 0, 400), weeds = read('weeds', 0, 100), heads = read('heads', 0, 200), flowers = read('flowers', 0, 1), height = read('height', 0.01, 3);
+  const far = read('far', 0, 100000), reach = read('reach', 0, 100000), most = Math.round(read('most', 1, 400000)), seed = Math.round(read('seed', -2147483648, 2147483647));
+  const around = props.around === undefined ? undefined : props.around;
+  if (around !== undefined && (!Array.isArray(around) || (around.length !== 2 && around.length !== 3) || !around.every(Number.isFinite))) return invalid('around must be a place: [x, z] or [x, y, z]');
+  const [x0, z0, width, depth] = land.rect;
+  const eye: Flat = around ? [(around as number[])[0], (around as number[])[(around as number[]).length - 1]] : [x0 + width / 2, z0 + depth / 2];
+  const shapes = 3, sort = (make: (shape: number) => GroundMesh) => Array.from({ length: shapes }, (_, shape) => ({ places: [] as number[], tints: [] as number[], geometry: make(shape) }));
+  const sorts = {
+    clover: sort(shape => cloverClump(height, tone.cloverColor, seed + shape * 17)),
+    weed: sort(shape => rosette(Math.max(0.05, height * 1.05), tone.weedColor, seed + 101 + shape * 19)),
+    head: sort(shape => seedHead(height * 3.1, mix(tone.headColor, tone.weedColor, 0.35), tone.headColor, seed + 211 + shape * 23)),
+    flower: sort(shape => ({ ...bloom(height * 1.5, tone.flowerColor, tone.weedColor, seed + 307 + shape * 29), castShadow: false })),
+    white: sort(shape => ({ ...bloom(height * 1.25, tone.cloverFlower, mix(tone.cloverColor, tone.cloverFlower, 0.25), seed + 401 + shape * 31), castShadow: false })),
+  };
+  // How much of each a place has, to the square unit. Clover: where its own patches fall (a couple of strides
+  // across, soft at the edge) and the grass does no worse than middling. Weeds: the worse the cover does, short of
+  // bare; and one here and there anywhere. Seed heads: where it does well, in stretches.
+  const unit = (v: number): number => Math.min(1, Math.max(0, v)), eased = (v: number): number => { const u = unit(v); return u * u * (3 - 2 * u); };
+  const wants = (x: number, z: number): { clover: number; weed: number; head: number } => {
+    const here = landRead(land, x, z);
+    if (here.path > 0.5 || here.earth > 0.6) return { clover: 0, weed: 0, head: 0 };
+    const open = 1 - unit(Math.max(here.earth, here.leaves * 0.85) / 0.6);
+    const patch = eased((noise(x / 2.3 + 17.1, z / 2.3 + 5.9, 9.5, seed + 31) - 0.56) / 0.14) * (0.35 + 0.65 * noise(x / 0.45, z / 0.45, 1.5, seed + 32));
+    const left = eased((noise(x / 3.1 + 3.3, z / 3.1 + 8.2, 12.5, seed + 33) - 0.55) / 0.2);
+    return {
+      clover: clover * patch * unit((here.grows - 0.3) / 0.15) * open,
+      weed: weeds * (unit((0.5 - here.grows) / 0.16) * 0.92 + 0.08) * (0.3 + 0.7 * open) * (here.path > 0.15 ? 1.6 : 1),
+      head: heads * left * unit((here.grows - 0.42) / 0.12) * open,
+    };
+  };
+  const cell = 0.5, columns = Math.ceil(width / cell), rows = Math.ceil(depth / cell);
+  let expected = 0;
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
+    if (reach > 0 && Math.hypot(x - eye[0], z - eye[1]) > reach) continue;
+    const want = wants(x, z);
+    expected += (want.clover + want.weed + want.head) * cell * cell;
+  }
+  const keep = Math.min(1, most / Math.max(1, expected * (1 + flowers * 0.5)));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const cx = x0 + (i + 0.5) * cell, cz = z0 + (j + 0.5) * cell;
+    if (reach > 0 && Math.hypot(cx - eye[0], cz - eye[1]) > reach) continue;
+    const want = wants(cx, cz);
+    const plant = (wanted: number, salt: number, into: typeof sorts.clover, sized: [number, number], flower?: [typeof sorts.clover, number]): void => {
+      const count = Math.floor(wanted) + (chance(i, j, seed + salt) < wanted - Math.floor(wanted) ? 1 : 0);
+      for (let n = 0; n < count; n++) {
+        const own = (j * columns + i) * 64 + n, x = cx + (chance(own, 1, seed + salt) - 0.5) * cell, z = cz + (chance(own, 2, seed + salt) - 0.5) * cell;
+        if (x < x0 || x > x0 + width || z < z0 || z > z0 + depth) continue;
+        const here = landRead(land, x, z);
+        if (here.path > 0.6) continue;
+        const big = sized[0] + (sized[1] - sized[0]) * chance(own, 3, seed + salt), turn = chance(own, 4, seed + salt) * Math.PI * 2;
+        const one = into[Math.floor(chance(own, 5, seed + salt) * shapes)], light = 0.84 + 0.32 * chance(own, 6, seed + salt), warm = chance(own, 7, seed + salt);
+        one.places.push(...stood(x, here.height, z, turn, big));
+        one.tints.push(+(light * (0.92 + 0.2 * warm)).toFixed(3), +light.toFixed(3), +(light * (1.06 - 0.16 * warm)).toFixed(3));
+        if (flower && chance(own, 8, seed + salt) < flower[1]) {
+          const head = flower[0][Math.floor(chance(own, 9, seed + salt) * shapes)];
+          head.places.push(...stood(x, here.height, z, turn, 0.8 + 0.5 * chance(own, 10, seed + salt)));
+          head.tints.push(1, 1, 1);
+        }
+      }
+    };
+    plant(want.clover * cell * cell * keep, 51, sorts.clover, [0.8, 1.35], [sorts.white, flowers * 0.6]);
+    plant(want.weed * cell * cell * keep, 53, sorts.weed, [0.7, 1.5], [sorts.flower, flowers]);
+    plant(want.head * cell * cell * keep, 57, sorts.head, [0.8, 1.25]);
+  }
+  const geometries = Object.values(sorts).flat().filter(one => one.places.length).map(one => ({
+    kind: 'instances', matrices: one.places, tints: one.tints, cell: 8,
+    levels: far > 0 ? [{ distance: 0, geometry: one.geometry }, { distance: far, geometry: null }] : [{ distance: 0, geometry: one.geometry }],
+  }));
+  return { geometry: { kind: 'merge', geometries } as unknown as ContextValue };
+}
+
 /** A kind of hedge: how tall and wide, how round its top, how lumpy, and its leaves. */
 export interface HedgeKind {
   readonly about: string;

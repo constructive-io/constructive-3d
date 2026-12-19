@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type GroundMark, groundMarks, measureGeometry, type Result } from '@constructive-3d/core';
 
-import { bedKinds, bedMost, hedgeKinds, lawnKinds, lawnMost, plants, swardOf } from '../dist/index.js';
+import { bedKinds, bedMost, hedgeKinds, herbsOf, lawnKinds, lawnMost, plants, swardOf } from '../dist/index.js';
 
 const contexts = plants();
 function value<T>(result: Result<T>): T {
@@ -419,4 +419,93 @@ test('a stand is one kind of tree at many places, and no two of them alike', () 
   expect(refused('c3d::stand', 'set points [[0, 0]]', 'set sorts 0')).toContain('sorts must be a whole number from 1 to 12');
   expect(refused('c3d::stand', 'set points [[0, 0]]', 'set vary 1')).toContain('vary must be a number from 0 to 0.6');
   expect(refused('c3d::stand', 'set points [[0]]')).toContain('points[0] must be [x, z], [x, y, z] or have such a position');
+});
+
+test('herbs grow in grass by what the ground is: clover in patches, rosettes where it is trodden, seed heads where it is left', () => {
+  // A land forty metres square: a path down its middle, bare earth in one corner, poor growth on the west side,
+  // good growth on the east.
+  const n = 80, pixels: number[] = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = -20 + (i + 0.5) / n * 40, z = -20 + (j + 0.5) / n * 40;
+    pixels.push(x > 12 && z > 12 ? 255 : 0, Math.abs(x) < 1.5 ? 255 : 0, 0, x < -4 ? 50 : x > 4 ? 200 : 128);
+  }
+  const land = { rect: [-20, -20, 40, 40], mask: { width: n, height: n, pixels }, grid: { extent: [-20, -20, 20, 20], columns: 2, rows: 2, heights: [1, 1, 1, 1] } };
+  type Sort = { kind: string; matrices: number[]; tints: number[]; cell: number; levels: { distance: number; geometry: (Mesh & { castShadow?: boolean }) | null }[] };
+  const herbs = (props: Record<string, unknown> = {}, on: unknown = land) => (herbsOf(props, on, '/geo/h').geometry as unknown as { kind: string; geometries: Sort[] }).geometries;
+  const at = (sorts: Sort[]) => sorts.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => one.matrices.slice(i * 16 + 12, i * 16 + 15)));
+  // One thing at a time, so each can be counted: three shapes of each.
+  const clover = herbs({ weeds: 0, heads: 0, flowers: 0 }), weeds = herbs({ clover: 0, heads: 0, flowers: 0 }), heads = herbs({ clover: 0, weeds: 0, flowers: 0 });
+  for (const sorts of [clover, weeds, heads]) {
+    expect(sorts).toHaveLength(3);
+    for (const one of sorts) {
+      expect(one.kind).toBe('instances');
+      expect(one.tints).toHaveLength(one.matrices.length / 16 * 3);
+      expect(one.levels.map(level => level.distance)).toEqual([0, 30]);
+      expect(one.levels[0].geometry!.castShadow).toBe(false);
+      expect(one.levels[1].geometry).toBeNull();
+    }
+  }
+  const where = (places: number[][], test: (x: number, z: number) => boolean) => places.filter(([x, , z]) => test(x, z)).length;
+  const west = (x: number) => x < -5, east = (x: number) => x > 5;
+  // Nothing on the path or the bare earth, and everything on the land's own height.
+  for (const places of [at(clover), at(weeds), at(heads)]) {
+    expect(places.length).toBeGreaterThan(100);
+    expect(where(places, x => Math.abs(x) < 1)).toBe(0);
+    expect(where(places, (x, z) => x > 13 && z > 13)).toBe(0);
+    expect(places.every(([, y]) => y === 1)).toBe(true);
+  }
+  // Clover and seed heads keep to where the cover does well enough; rosettes are many times thicker where it does badly.
+  expect(where(at(clover), west)).toBe(0);
+  expect(where(at(heads), west)).toBe(0);
+  expect(where(at(clover), east)).toBeGreaterThan(500);
+  expect(where(at(heads), east)).toBeGreaterThan(50);
+  expect(where(at(weeds), west)).toBeGreaterThan(where(at(weeds), east) * 4);
+  expect(where(at(weeds), east)).toBeGreaterThan(0);
+  // Clover is in patches: of squares four metres across on the good side, some have a great deal and some none.
+  const squares = new Map<string, number>();
+  for (let gx = 6; gx < 12; gx += 4) for (let gz = -20; gz < 12; gz += 4) squares.set(`${gx},${gz}`, 0);
+  for (const [x, , z] of at(clover)) { const key = `${6 + Math.floor((x - 6) / 4) * 4},${-20 + Math.floor((z + 20) / 4) * 4}`; if (squares.has(key)) squares.set(key, squares.get(key)! + 1); }
+  const counts = [...squares.values()].sort((a, b) => a - b);
+  expect(counts[0]).toBeLessThan(counts.at(-1)! * 0.1);
+  expect(counts.at(-1)).toBeGreaterThan(16 * 10);
+  // Flowers: on some of the rosettes and some of the clover, where those stand, and on none when told none.
+  const flowering = herbs({ heads: 0 }), plain = herbs({ heads: 0, flowers: 0 });
+  expect(flowering).toHaveLength(plain.length * 2);
+  const stood = new Set(at(plain).map(place => place.join()));
+  const blooms = at(flowering).length - at(plain).length;
+  expect(blooms).toBeGreaterThan(at(weeds).length * 0.1);
+  expect(blooms).toBeLessThan(at(plain).length * 0.5);
+  expect(at(flowering).every(place => stood.has(place.join()))).toBe(true);
+  // A clump of clover is leaflets in threes, held about as high as the grass; a rosette lies low; a seed head stands three times as tall.
+  const tall = (one: Sort) => Math.max(...one.levels[0].geometry!.positions.filter((_, i) => i % 3 === 1));
+  for (const one of clover) { expect(tall(one)).toBeGreaterThan(0.085 * 0.8); expect(tall(one)).toBeLessThan(0.085 * 1.4); expect(one.levels[0].geometry!.indices.length % 18).toBe(0); }
+  // What lies is drawn once, by the face that looks up: two faces in one place are lit as the one turned from the
+  // light. What stands has a face each way.
+  const faces = (one: Sort) => {
+    const { positions: p, indices } = one.levels[0].geometry!;
+    let upward = 0, downward = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [indices[i] * 3, indices[i + 1] * 3, indices[i + 2] * 3];
+      const y = (p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]);
+      if (y > 1e-12) upward++; else if (y < -1e-12) downward++;
+    }
+    return { upward, downward, all: indices.length / 3 };
+  };
+  for (const one of [...clover, ...weeds]) { expect(faces(one).downward).toBe(0); expect(faces(one).upward).toBe(faces(one).all); }
+  for (const one of heads) expect(faces(one).all).toBe(2 * 2 * 4 * 2);
+  for (const one of weeds) expect(tall(one)).toBeLessThan(0.04);
+  for (const one of heads) { expect(tall(one)).toBeGreaterThan(0.085 * 2.4); expect(tall(one)).toBeLessThan(0.085 * 3.8); }
+  expect(tall(herbs({ weeds: 0, heads: 0, flowers: 0, height: 0.2 })[0])).toBeGreaterThan(0.16);
+  // The settings: how far, how many, where, and another seed.
+  expect(herbs({ far: 0 })[0].levels.map(level => level.distance)).toEqual([0]);
+  for (const [x, , z] of at(herbs({ around: [10, 0, -5], reach: 4 }))) expect(Math.hypot(x - 10, z + 5)).toBeLessThanOrEqual(4 + 0.36);
+  expect(at(herbs({ most: 300 })).length).toBeLessThan(400);
+  expect(herbs({ clover: 0, weeds: 0, heads: 0 })).toEqual([]);
+  expect(herbs()).toEqual(herbs());
+  expect(at(herbs({ seed: 5 }))).not.toEqual(at(herbs()));
+  expect(() => herbsOf({}, undefined, '/geo/h')).toThrow('land must be what a ground hands on');
+  expect(() => herbsOf({ clover: 500 }, land, '/geo/h')).toThrow('clover must be a number from 0 to 400');
+  expect(() => herbsOf({ cloverColor: 'green' }, land, '/geo/h')).toThrow('cloverColor must be a colour');
+  expect(() => herbsOf({ around: 'here' }, land, '/geo/h')).toThrow('around must be a place');
+  expect(refused('c3d::herbs')).toContain('land must be what a ground hands on');
 });

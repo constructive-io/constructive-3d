@@ -1645,6 +1645,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `scatter` | `count` (40), `width` (40), `depth` (40), `seed` (0), `clear` (0), `apart` (0), `gather` (0.5), `group` (60). Installed by `@constructive-3d/patterns`. | `relief` (object) | `points` (object) |
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `reach` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
+| `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps` (objects) |
@@ -2776,6 +2777,29 @@ every sod is a little lighter or darker than the next. Its length is by
 noise under a metre across. And it lies over: the upright of a sod's
 matrix leans, by up to a third of its height, the way the grass round it
 leans, which turns over some metres.
+
+`herbs` plants what grows in grass that is not grass, from the same
+`land`, as `instances` with `tints`. It works in squares half a unit
+across. With `g` how well the cover grows there (0.5 as it is) and `o`
+how open the place is (1, less `max(earth, 0.85 × leaves) / 0.6`, never
+below 0), a square unit has:
+
+- `clover × p × clamp((g − 0.3) / 0.15) × o` clumps of clover, where
+  `p` is its patches: a noise 2.3 units across, eased from 0.56 to 0.7,
+  times `0.35 + 0.65 ×` a noise 0.45 across, so a patch is thick in one
+  place and thin in the next.
+- `weeds × (0.92 × clamp((0.5 − g) / 0.16) + 0.08) × (0.3 + 0.7 × o)`
+  rosettes, and 1.6 times as many within a path's edge.
+- `heads × s × clamp((g − 0.42) / 0.12) × o` seed heads, where `s` is
+  a noise 3.1 units across eased from 0.55 to 0.75.
+
+None where the land is more than half path or more than 0.6 earth. A
+fraction of a plant is one plant that often. `flowers` is the share of
+rosettes with a flower on a stalk; six tenths of that share of clover
+clumps carry one. More than `most` in all are thinned evenly. Each
+plant is turned any way, between 0.7 and 1.5 times its size, and
+tinted a little lighter or darker and warmer or cooler than the next.
+They take shadow and cast none, and are not drawn beyond `far`.
 
 Within a sod the blades stand in tufts a hand across: each a little
 toward the middle of its tuft and leaning out from it, a tuft's blades

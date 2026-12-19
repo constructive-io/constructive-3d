@@ -759,6 +759,9 @@ and broad ones together.
     add /geo/grass sward
     set height 0.09
     connect /geo/land/land /geo/grass/land
+    add /geo/herbs herbs
+    set height 0.09
+    connect /geo/land/land /geo/herbs/land
 
 How many blades it takes depends on how the grass is seen. A line of sight that meets a lawn at a low angle runs a
 long way through the blades before it reaches the earth, so far off a few wide blades hide as much as very many
@@ -777,6 +780,35 @@ and grass takes shadow but casts none.
 | `most` | 90000 | The most sods: a larger ground is given larger ones. |
 | `seed` | 0 | Another sward. |
 | `color`, `tipColor`, `straw` | the kind's | Colours, such as `"#3f7a2c"`: a blade's root, its tip, and a dead blade. |
+
+### `c3d::herbs`
+
+What grows in grass that is not grass, planted from the same `land` as the sward (the scene above has both). A
+lawn that is all one plant is a carpet. Here each thing stands where the ground suits it:
+
+- **Clover**, in patches a couple of strides across with soft edges, where the cover grows middling or better.
+  A clump is a few stalks from one place, each holding three leaflets level at the top of the grass; some carry a
+  white flower.
+- **Rosettes**, the flat weeds of trodden ground: the worse the cover grows the more of them, most along a path and
+  round bare earth, and one here and there anywhere. Some carry a yellow flower on a stalk.
+- **Seed heads**, where the grass grows well and has been left, in stretches: thin leaning stalks three times the
+  height of the grass.
+
+None stands on a path or on bare earth. Each is a few shapes drawn at every place one stands, tinted one by one,
+out to `far`.
+
+| Setting | As it comes | Meaning |
+| --- | ---: | --- |
+| `clover` | 70 | Clumps of clover to the square metre, in the thick of a patch. 0: none. |
+| `weeds` | 2.4 | Rosettes to the square metre where the cover does worst. 0: none. |
+| `heads` | 5 | Seed heads to the square metre where the grass is left long. 0: none. |
+| `flowers` | 0.25 | The share of rosettes in flower; clover flowers a little over half as often. |
+| `height` | 0.085 | How tall the grass they stand in is, in metres: give it the sward's. |
+| `far` | 30 | How far off they are drawn. 0: at any distance. |
+| `around`, `reach` | | As on `sward`. |
+| `most` | 60000 | The most plants: more are thinned evenly. |
+| `seed` | 0 | Other patches. |
+| `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` | | Colours, such as `"#44904a"`. |
 
 ## How heavy each kind is
 
