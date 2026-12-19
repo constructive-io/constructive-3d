@@ -115,7 +115,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::roof': {
     about: 'A roof over a rectangle, or over any outline given as `footprint`: flat with a parapet, hip, gable, shed or mansard, with dormers.',
-    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor'], choices: { kind: roofKinds, ridge: ['x', 'y'] }, glass: true, on: 'lot',
+    defaults: roofDefaults, colors: ['color', 'wallColor', 'gableColor', 'trimColor', 'glassColor'], choices: { kind: roofKinds, ridge: ['x', 'y'], low: ['front', 'back'] }, glass: true, on: 'lot',
     shown: [...roofKinds.map((kind): [string, Values] => [kind, { kind }]), ['a hip with dormers', { kind: 'hip', dormers: 2, pitch: 38, width: 12 }]],
   },
   'c3d::siding': {

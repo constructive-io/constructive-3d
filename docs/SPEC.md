@@ -3991,7 +3991,8 @@ floors.
 It can name the node's `params`, `width`, `height` and `depth`; the
 current box's sizes `w`, `h` and `d`; and `index` and `count`, the
 shape's place in the split that made it (from 0) and how many parts that
-split made.
+split made; and `outlined`, 1 for a shape with an outline (a lot that is
+not a rectangle) and 0 for a box.
 
 **Which rule.** Rules for a name are tried in the order written, and
 the first whose condition holds is used, so a rule with no condition
@@ -4053,7 +4054,8 @@ at the origin and the wall face at z = 0. The opening is cut back
 
 Roof kinds: `flat`; `hip`, four slopes, as high as half the shorter side
 times tan(`pitch`); `gable`, two slopes and a triangle of wall at each
-end; `shed`, one slope rising along y; `mansard`, steep slopes then a
+end; `shed`, one slope rising along y (with `low back` on a rectangle,
+falling along y, as a lean-to against a house); `mansard`, steep slopes then a
 flat top.
 
 In a grammar's `parts`, an entry is a part's `type` and props. The part
