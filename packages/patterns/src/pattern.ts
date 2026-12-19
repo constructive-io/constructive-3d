@@ -76,8 +76,9 @@ export function bakePattern(definition: PatternDefinition, options: BakeOptions 
   if (!Number.isFinite(time)) return invalid('time must be a number');
   const size = options.size ?? definition.size ?? 1;
   if (typeof size !== 'number' || !(size > 0) || !Number.isFinite(size)) return invalid('size must be a number above 0');
+  // (A kind of cloud is a pattern that also says the layer it makes: baked as a pattern, its `layer` is passed over.)
   for (const key of Object.keys(definition)) {
-    if (!['about', 'size', 'params', 'notes', 'colors', 'let', 'color', 'height', 'relief', 'roughness', 'alpha'].includes(key)) return invalid(`a pattern has no '${key}'`);
+    if (!['about', 'size', 'params', 'notes', 'colors', 'let', 'color', 'height', 'relief', 'roughness', 'alpha', 'layer'].includes(key)) return invalid(`a pattern has no '${key}'`);
   }
   const { params = {}, let: named = {} } = definition;
   if (!isRecord(params) || !isRecord(named)) return invalid('params and let must be objects');

@@ -54,7 +54,9 @@ For the image to repeat with no seam, give each noise the number of units a tile
 
 ## Clouds
 
-`clouds` is a layer of cloud. A kind of cloud is a pattern too: its `alpha` is where there is cloud.
+`clouds` is a layer of cloud. A kind of cloud is a pattern too: its `alpha` is where there is cloud. Beside the pattern a kind
+says its `layer` (how high it floats, how deep and how heaped it is, how much light it stops), so the whole of a kind is one
+definition, and a scene that names a kind and a seed has said a whole sky.
 
 ```
 add /geo/sky clouds
@@ -170,7 +172,7 @@ const scene = compileScene({ path: 'wall.c3d', text }, { contexts: patterns() })
 
 A host with extension contexts of its own passes them in: `patterns(otherContexts)`. The Constructive3D command line
 installs the nodes for every scene. A host can add patterns and clouds of its own by name:
-`patterns([], { kinds: { slate: { color: ..., height: ... } }, clouds: { smoke: { color: ..., alpha: ... } }, waters: { mud: { surface: { color: ... } } } })`. `bakePattern(definition, options)` makes the
+`patterns([], { kinds: { slate: { color: ..., height: ... } }, clouds: { smoke: { layer: { height: 200, depth: 90 }, color: ..., alpha: ... } }, waters: { mud: { surface: { color: ... } } } })`. `bakePattern(definition, options)` makes the
 images with no scene at all.
 
 ## What the nodes need from a renderer

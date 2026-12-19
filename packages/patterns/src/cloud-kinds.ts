@@ -1,15 +1,44 @@
-import type { PatternKinds } from './pattern.js';
+import type { PatternDefinition } from './pattern.js';
+
+/**
+ * The layer a kind of cloud makes, where the node's own settings are left as they come: how high it floats, how
+ * deep it is base to top (a layer with depth is drawn as a volume: seen from the side it has sides, and it shades
+ * itself), how heaped (1 is domes on a level base, 0 a layer as wide at its top as at its base), how much light it
+ * stops against the common run of cloud, how much of it holds to the horizon (a sheet of cloud does, scattered cloud
+ * thins away), and how many pixels across its image is.
+ */
+export interface CloudLayer {
+  readonly height?: number;
+  readonly depth?: number;
+  readonly heap?: number;
+  readonly density?: number;
+  readonly horizon?: number;
+  readonly resolution?: number;
+}
+/** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
+export interface CloudDefinition extends PatternDefinition {
+  readonly layer?: CloudLayer;
+}
+export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
+/** What a layer is where neither the node nor the kind says. */
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256 };
+/** The least and the most each of a layer's numbers can be. */
+export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024],
+};
 
 /**
  * The clouds `clouds` knows by name. Each is a pattern, as a texture is: its `alpha` is where there is cloud,
  * and its colour how bright the cloud is there, seen from below (thick cloud is grey under its middle and white at
  * its edges). A tile is several kilometres across. Every one has the numbers `coverage` (how much of the sky it
- * fills) and `softness` (how far its edges fade), which the node sets.
+ * fills) and `softness` (how far its edges fade), which the node sets. Its `layer` is the layer it makes: cirrus
+ * is ice too thin to have depth, and stops a fifth of the light.
  */
-export const cloudKinds: PatternKinds = {
+export const cloudKinds: CloudKinds = {
   cumulus: {
     about: 'Fair-weather heaps: separate white clouds with firm edges and grey bases, with blue between them. They come in every size, a few broad ones where several have run together and many small ones round them, and gather over one stretch of country and leave the next clear.',
     size: 6000,
+    layer: { height: 1500, depth: 1100, heap: 1 },
     params: { coverage: { default: 0.4, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#9aa2b0' },
     let: {
@@ -29,6 +58,7 @@ export const cloudKinds: PatternKinds = {
   stratocumulus: {
     about: 'Low rolls and patches packed close, grey underneath, with gaps of sky between the rolls.',
     size: 7000,
+    layer: { height: 1800, depth: 450, heap: 0.6 },
     params: { coverage: { default: 0.7, min: 0, max: 1 }, softness: { default: 0.2, min: 0.01, max: 1 } },
     colors: { lit: '#f4f5f7', base: '#8e96a3' },
     let: {
@@ -41,6 +71,7 @@ export const cloudKinds: PatternKinds = {
   altocumulus: {
     about: 'A high field of small white puffs in rows: a mackerel sky.',
     size: 9000,
+    layer: { height: 4500, depth: 260, heap: 0.75 },
     params: { coverage: { default: 0.55, min: 0, max: 1 }, softness: { default: 0.18, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#c3c9d3' },
     let: {
@@ -54,6 +85,7 @@ export const cloudKinds: PatternKinds = {
   cirrus: {
     about: 'High thin streaks of ice, combed out by the wind: white strands, and sky showing through and between them.',
     size: 14000,
+    layer: { height: 9000, depth: 0, heap: 0, density: 0.22, resolution: 512 },
     params: { coverage: { default: 0.5, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#e6eaf0' },
     let: {
@@ -72,6 +104,7 @@ export const cloudKinds: PatternKinds = {
   stratus: {
     about: 'A low even sheet: grey, featureless, thinning here and there to let a paler patch through.',
     size: 12000,
+    layer: { height: 700, depth: 380, heap: 0.1, horizon: 1 },
     params: { coverage: { default: 0.9, min: 0, max: 1 }, softness: { default: 0.35, min: 0.01, max: 1 } },
     colors: { lit: '#dfe3e8', base: '#9aa1ac' },
     let: { d: '0.5 + 0.5 * fbm(@u * 3, @v * 3, 5, 0.5, 0, 3)', edge: '0.85 - @coverage * 0.7', thick: 'smoothstep(@edge, @edge + 0.4, @d)' },
@@ -81,6 +114,7 @@ export const cloudKinds: PatternKinds = {
   overcast: {
     about: 'A whole sky of cloud with no breaks: darker and lighter greys in slow swells.',
     size: 12000,
+    layer: { height: 1200, depth: 800, heap: 0.15, horizon: 1 },
     params: { coverage: { default: 1, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
     colors: { lit: '#c4c9d1', base: '#7e8591' },
     let: { d: '0.5 + 0.5 * fbm(@u * 4, @v * 4, 5, 0.55, 0, 4)', low: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 8, 2)' },
@@ -90,6 +124,7 @@ export const cloudKinds: PatternKinds = {
   towering: {
     about: 'Towering cumulus: a few great heaps far apart, each as tall as it is broad or taller and several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.',
     size: 15000,
+    layer: { height: 1300, depth: 5200, heap: 1 },
     params: { coverage: { default: 0.3, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#7f8794' },
     let: {
@@ -103,6 +138,7 @@ export const cloudKinds: PatternKinds = {
   puffs: {
     about: 'Small fair-weather puffs, low and wider than they are tall, far apart: the sky of a settled afternoon.',
     size: 5000,
+    layer: { height: 1200, depth: 380, heap: 1 },
     params: { coverage: { default: 0.25, min: 0, max: 1 }, softness: { default: 0.06, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#a9b0bc' },
     let: {
@@ -119,6 +155,7 @@ export const cloudKinds: PatternKinds = {
     // scud, ragged shreds of cloud in the wet air under the base, hangs below it.
     about: 'Rain cloud: a deep, dark layer, its underside lighter where it thins and darker in broad masses, with ragged scud under it.',
     size: 12000,
+    layer: { height: 600, depth: 1800, heap: 0.3, horizon: 1 },
     params: { coverage: { default: 0.95, min: 0, max: 1 }, softness: { default: 0.3, min: 0.01, max: 1 } },
     colors: { lit: '#a9adb5', base: '#2b2e35' },
     let: {

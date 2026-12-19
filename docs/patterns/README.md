@@ -2011,6 +2011,11 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
 ```json
 {
   "size": 6000,
+  "layer": {
+    "height": 1500,
+    "depth": 1100,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.4,
@@ -2064,6 +2069,11 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
 ```json
 {
   "size": 7000,
+  "layer": {
+    "height": 1800,
+    "depth": 450,
+    "heap": 0.6
+  },
   "params": {
     "coverage": {
       "default": 0.7,
@@ -2113,6 +2123,11 @@ It floats at 4500, is 260 deep (heaped 0.75), covers 0.55 of the sky and a tile 
 ```json
 {
   "size": 9000,
+  "layer": {
+    "height": 4500,
+    "depth": 260,
+    "heap": 0.75
+  },
   "params": {
     "coverage": {
       "default": 0.55,
@@ -2162,6 +2177,13 @@ It floats at 9000, is a sheet with no depth, covers 0.5 of the sky and a tile of
 ```json
 {
   "size": 14000,
+  "layer": {
+    "height": 9000,
+    "depth": 0,
+    "heap": 0,
+    "density": 0.22,
+    "resolution": 512
+  },
   "params": {
     "coverage": {
       "default": 0.5,
@@ -2212,6 +2234,12 @@ It floats at 700, is 380 deep (heaped 0.1), covers 0.9 of the sky and a tile of 
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 700,
+    "depth": 380,
+    "heap": 0.1,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 0.9,
@@ -2259,6 +2287,12 @@ It floats at 1200, is 800 deep (heaped 0.15), covers 1 of the sky and a tile of 
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 1200,
+    "depth": 800,
+    "heap": 0.15,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 1,
@@ -2305,6 +2339,11 @@ It floats at 1300, is 5200 deep (heaped 1), covers 0.3 of the sky and a tile of 
 ```json
 {
   "size": 15000,
+  "layer": {
+    "height": 1300,
+    "depth": 5200,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.3,
@@ -2354,6 +2393,11 @@ It floats at 1200, is 380 deep (heaped 1), covers 0.25 of the sky and a tile of 
 ```json
 {
   "size": 5000,
+  "layer": {
+    "height": 1200,
+    "depth": 380,
+    "heap": 1
+  },
   "params": {
     "coverage": {
       "default": 0.25,
@@ -2403,6 +2447,12 @@ It floats at 600, is 1800 deep (heaped 0.3), covers 0.95 of the sky and a tile o
 ```json
 {
   "size": 12000,
+  "layer": {
+    "height": 600,
+    "depth": 1800,
+    "heap": 0.3,
+    "horizon": 1
+  },
   "params": {
     "coverage": {
       "default": 0.95,
