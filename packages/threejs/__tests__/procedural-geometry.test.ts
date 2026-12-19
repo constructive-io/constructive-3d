@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compileScene, evaluateFrame, sampleNoise2D, type ContextValue, type Result } from '@constructive-3d/core';
-import { BoxGeometry, BufferGeometry, Group, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
+import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 import { Constructive3DPlayer, Constructive3DThreeScene, contactShade } from '../dist/index.js';
 
@@ -618,6 +618,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   (deep.onBeforeRender as unknown as typeof draw)(null, scene, camera);
   const [depth, heap, stops, drift] = (volume.uniforms.volume.value as { toArray(): number[] }).toArray();
   expect([depth, heap, drift]).toEqual([500, 1, 40]);
+  // The blurred image a volume is shaped by is kept finely, not in 256 steps: a cloud's shape is found from how
+  // fast it rises from place to place, and in steps the side of a cloud is facets.
+  expect((volume.uniforms.soft.value as { type: number }).type).toBe(HalfFloatType);
   // (A heap stops a thirtieth of the light in a metre; a level layer three tenths of that, but never so little
   // that the whole of it is clear.)
   expect(stops).toBeCloseTo(0.03 * 2, 9);
@@ -636,7 +639,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
-  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
+  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
     'float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);']) expect(volume.fragmentShader).toContain(part);
   // A flat layer's image is never seen twice: the sky is cut into squares smaller than a repeat, three times over,
   // and each square reads the image from a place of its own. Its shade is read the same way.
@@ -737,6 +740,30 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
   for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 1.0 + 0.44 * crown * (turrets - 0.6) + mix(0.004, 0.0, tower), volume.y), 1.0);',
     'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3 * mix(1.0, 1100.0 / volume.x, tower), t));']) expect(volume.fragmentShader).toContain(part);
+  // A great heap is shaped by how far inside it a place is, in metres, every way at once: inside its image's outline
+  // (which draws in as it climbs), under a dome that begins at its base, above a level base. Shaped as a small heap
+  // is, a lid so high over each place, it is a cone with flutes down its sides.
+  for (const part of ['float level = 0.24 + 0.6 * pow(t, 1.5);', 'float fa = blurred.r * more - 0.42, fb = blurred.g * grown * (1.0 + 0.15 * (cloudHeads(over) - 0.5)) - level;',
+    'float walled = (da - 0.28 * up) / 1.038;', 'float slope = up / 500.0, lc = sqrt(1.0 + slope * slope), dc = (da - up * up / 1000.0) / lc;', 'if (tower >= 1.0) return towered;',
+    'n = cloudKnobs(q, seen, vec3(0.5, 0.3, 0.2));']) expect(volume.fragmentShader).toContain(part);
+  // Each of the two fields is made a distance by dividing it by how fast it rises, found from the image a little to
+  // the east and south: a billow added to a field that hardly rises tears pieces off the cloud.
+  for (const part of ['vec3 east = cloudSoft(at + vec2(by * perMetre.x, 0.0), lod), south = cloudSoft(at + vec2(0.0, by * perMetre.y), lod);', 'float la = max(length(ga), 0.0005), lb = max(length(gb), 0.00005);',
+    'float da = fa / la, db = fb / lb;', 'float cloudHeads(vec2 over) { return cloudNoise(over / 520.0 + 7.7); }']) expect(volume.fragmentShader).toContain(part);
+  // Billows are read where the cloud's skin is nearest (half way back to the place), so they move the skin and leave
+  // nothing out in clear air; each size is as much of the whole as it is broad; and there are none at the base.
+  for (const part of ['vec3 q = (place - 0.5 * way * clamp(inside, -700.0, 700.0)) / 460.0', 'way /= max(length(way), 0.2);',
+    'inside += abs(fine) * smoothstep(0.0, 350.0, up) * (560.0 * (cloudKnobs(q, seen, vec3(0.62, 0.26, 0.12)) - 0.45) + 360.0 * (swell - 0.5));']) expect(volume.fragmentShader).toContain(part);
+  // The base is level but ragged, the sides turn in to meet it, and the skin is crisp in one place and thins away
+  // over a couple of hundred metres in another.
+  for (const part of ['round = 150.0;', 'inside = inside < round && lower < round ? round - length(max(vec2(round - inside, round - lower), 0.0)) : min(inside, lower);',
+    'towered = smoothstep(0.0, mix(50.0, 220.0, old), inside);', 'towered *= mix(1.0, towered, old);']) expect(volume.fragmentShader).toContain(part);
+  // The light finds a great heap with its largest billows on it, so one billow shades the next; it looks toward the
+  // sun over stretches that are the same on every line of sight, no further than suits a heap however deep the
+  // layer; and the sky's light is dimmed by the cloud overhead, not by the cloud toward the sun.
+  for (const part of ['vec3 seen = fine < 0.0 ? vec3(1.0, 0.0, 0.0) :', 'span = min(depth, 1500.0);', 'reach = span * (0.004 * stride + 0.03 * stride * stride), next = float(j + 1), upto = span * (0.004 * next + 0.03 * next * next);',
+    'between += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, -fine, lod + 1.0) * (upto - last);', 'over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (upto - last);',
+    'above * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)']) expect(volume.fragmentShader).toContain(part);
   // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
   for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.3 * tower) * smoothstep(0.02, 0.2, within)', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.
