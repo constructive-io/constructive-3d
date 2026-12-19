@@ -1679,7 +1679,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
 | `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
 | `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `copy` | `points` (object), `orient` (`full`), `instances` (`off`) | `points` (object, overrides prop), `geometry` (object, required) | `geometry` (object) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass` (objects) |
 | `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
 | `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
 | `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
@@ -1727,7 +1727,6 @@ for `add` and at evaluation for `/geo` nodes.
 | `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0.3), `setback` (−1), `variety` (8), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
 | `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
-| `stamp` | `type` (string, required), `props`, `bind`, `points` (objects), `orient` (`full`), `instances` (`on`) | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
 | `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
@@ -1985,7 +1984,34 @@ receiving object.
 - `none` ignores the orientation vectors. A bare XYZ point just
   translates in every mode; scaling is applied when specified on a sample.
 
-It is a shortcut for the FBP pattern `core:forEach(items = points)` whose
+**A node made at each point.** With a `type`, `copy` takes no
+`geometry`: it makes a node of that type afresh for each point, with
+settings from the point's own data, and places what it gives there.
+`type` is any node type of the context but `copy`. `props` are settings
+every making shares. `bind` maps a setting of the node to a field of
+the point, read from the point itself and then from its `attributes`:
+`{"seed": "seed"}`, or for a number
+`{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`; `index`
+is the point's place in the list. A field that is a word is given as it
+is, so a point can name a kind or a colour; a point without the field
+leaves the node its own setting. A setting a host adds to every node,
+set on the copy, is given to the node made.
+
+    add /geo/posts copy
+    set type box
+    set points [{"position": [0, 0, 0], "attributes": {"tall": 2}}, {"position": [3, 0, 0], "attributes": {"tall": 5}}]
+    set bind {"height": "tall"}
+
+Points that give the same values share one making. With `instances
+off` each point has a `transform` of its making; with `instances on`
+the result is one `instances` value for each mesh of each different
+making, with a matrix for every point that asked for it. `glass` is the
+node's `glass` output given the same way, and an empty merge where the
+node has none or `type` is not set. A `type` that names no node, a
+setting the node does not have, or a `bind` that is not a field name or
+`{ from, scale, offset }` is an `invalid-copy` error.
+
+Without a `type` it is a shortcut for the FBP pattern `core:forEach(items = points)` whose
 subnet runs `place` on the shared `geometry` and the `item`, followed
 by `merge` over the collected list, and returns the same value.
 To vary the copies per point (a building whose floors come from a point
@@ -2418,7 +2444,7 @@ that give the same values share one copy. When the node gives meshes the
 result is one mesh, so a thousand leaves are one object to draw. `orient`
 is as for `copy`. A field that is a word is given as it is, so a point can
 name a kind or a colour. A stamp cannot stamp `plantStamp` or `plant`;
-`stamp`, of `@constructive-3d/cities`, makes any node (see "Cities").
+`copy` with a `type` makes any node (see "Copy to points").
 
 ```
 add /geo/shoots lsystem
@@ -4479,35 +4505,18 @@ A setting out of its range, a plan that does not fit its land, or a
 `route` that is not a list of places is an `invalid-city` error that
 names the node and the setting.
 
-**Stamp.** `stamp` makes a node of `type` at every point and moves it
-there, as `plantStamp` does, for any node type installed before
-`@constructive-3d/cities` (but `stamp` and `plantStamp`). `props` are
-settings every copy shares, and `bind` maps a setting to a field of
-the point, read from the point itself and then from its `attributes`:
-`{"seed": "seed"}`, or for a number
-`{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`. A field
-that is a word is given as it is. Points that give the same values
-share one copy.
+With these, `copy` with a `type` (see "Copy to points") makes the
+houses, cars and trees of a city each from the data of its place:
 
     add /geo/lots attributeRandom
     set seed 3
     set attributes [{"name": "kind", "type": "choice", "choices": ["victorian", "edwardian"]}]
     connect /geo/hill/sites /geo/lots/points
-    add /geo/houses stamp
+    add /geo/houses copy
+    set instances on
     set type building
     set bind {"seed": "seed", "kind": "kind", "width": "width", "depth": "depth"}
     connect /geo/lots/points /geo/houses/points
-
-With `instances on`, as it comes, `geometry` is a merge of one
-`instances` value for each mesh of each different copy, with a matrix
-for every point that asked for it. With `instances off` the copies'
-meshes are joined into one, or, where a copy is not a mesh, each is
-placed by a `transform`. `glass` is the node's `glass` output given the
-same way, and empty where the node has none. `orient` is as for `copy`.
-The geometry of a `car`, `motorcycle` or `tram` is marked
-`surface: 'paint'` and a `person`'s `surface: 'soft'`, as those nodes'
-own is. A `type` there is none of, or that is a stamp, is an
-`invalid-stamp` error.
 
 #### Heightfields and draping
 

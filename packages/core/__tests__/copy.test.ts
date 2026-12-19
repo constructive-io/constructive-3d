@@ -198,3 +198,25 @@ test('normalization shares plugin output branches but still rejects cycles', () 
   expect(Object.isFrozen(leaf)).toBe(false);
   expect(evaluateFrame(scene, 1)).toMatchObject({ diagnostics: [{ code: 'invalid-extension-output' }] });
 });
+
+test('with a type, a node is made at each point from the point\'s data, and each different making once', () => {
+  const sites = [
+    { position: [0, 0, 0], attributes: { wide: 2, tall: 3 } }, { position: [5, 0, 0], attributes: { wide: 2, tall: 3 } },
+    { position: [10, 0, 0], wide: 4, attributes: { wide: 9, tall: 1 } }, [15, 0, 0],
+  ];
+  const typed = (...more: string[]) => evaluateFrame(value(compile(node, 'set type box', set('points', sites), ...more)), 0);
+  const made = geometry(typed(set('props', { depth: 7 }), set('bind', { width: 'wide', height: { from: 'tall', scale: 2, offset: 1 } }))) as { geometries: { geometry: { args: number[] }; translate: number[] }[] };
+  // A field of the point itself comes before its attributes; a number is scaled and moved; a point with no data
+  // leaves the node its own settings.
+  expect(made.geometries.map(one => [one.translate[0], ...one.geometry.args])).toEqual([[0, 2, 7, 7], [5, 2, 7, 7], [10, 4, 3, 7], [15, 1, 1, 7]]);
+  expect(made.geometries[0].geometry).toBe(made.geometries[1].geometry);
+  const drawn = geometry(typed('set instances on', set('bind', { width: 'wide' }))) as { geometries: { kind: string; matrices: number[] }[] };
+  expect(drawn.geometries.map(one => [one.kind, one.matrices.length / 16])).toEqual([['instances', 2], ['instances', 1], ['instances', 1]]);
+  // A box has no glass, so the copy gives none.
+  expect(value(typed()).contexts.geo[0].outputs.glass).toEqual({ kind: 'merge', geometries: [] });
+  for (const [wrong, message] of [
+    ['set type copy', 'type must name a node type'], ['set type nothing', 'type must name a node type'],
+    [set('bind', { girth: 'wide' }), 'c3d::box has no setting girth'], [set('props', { girth: 1 }), 'c3d::box has no setting girth'],
+    [set('bind', { width: 3 }), 'bind width must name a point field'],
+  ]) expect(typed(wrong)).toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining(message) }] });
+});

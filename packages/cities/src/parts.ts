@@ -37,13 +37,13 @@ export const cityParts: readonly Part[] = [
       glass: 'The windows of its houses, for an object with low `roughness`.',
       land: 'The land alone.', streets: 'The road, its sidewalks and the slab under each lot.', houses: 'The houses alone, without their glass.',
       lots: 'The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them.',
-      sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `stamp` makes a `building` at each.',
+      sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each.',
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
       route: 'The middle of the road as a curve, at the road\'s height.',
       trees: 'Places for street trees, in the sidewalk by the curb.', lamps: 'Places for lamps, each turned to the road.', parking: 'Places for cars at the curb, each along the road and tilted as it is.',
     },
     tables: [{
-      title: 'Data', about: 'Every place a city gives carries data in its `attributes`, for `stamp` to bind a setting to and `attributeSet` to reckon with:',
+      title: 'Data', about: 'Every place a city gives carries data in its `attributes`, for `copy` to bind a setting to and `attributeSet` to reckon with:',
       rows: {
         seed: 'A whole number of its own, the same for the same city: bind it to a node\'s `seed` and no two copies are alike.',
         station: 'How far along the road it is, from the road\'s start.', way: '1 on the left of the road, -1 on its right.',

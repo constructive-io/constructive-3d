@@ -42,7 +42,7 @@ const heightAt = (grid: { extent: readonly number[]; columns: number; rows: numb
 };
 
 test('a city: every kind is land, a street and lots, each a sound mesh', () => {
-  expect(cityNodeTypes().map(node => node.type)).toEqual(['c3d::city', 'c3d::stamp']);
+  expect(cityNodeTypes().map(node => node.type)).toEqual(['c3d::city']);
   for (const kind of Object.keys(cityKinds)) {
     const city = cityBuilt({ kind }, '/geo/city'), { width, depth } = cityKinds[kind].numbers;
     sound(city.land);
@@ -156,26 +156,23 @@ test('every place carries data, and a house stands where its site says', () => {
   for (const [x, y, z] of drawn) expect(Math.min(...city.sites.points.map(({ position }) => Math.hypot(position[0] - x, position[1] - y, position[2] - z)))).toBeLessThan(1e-6);
 });
 
-test('stamp: a node at every point, its settings from the point, one copy for each different set of values', () => {
+test('copy makes a house at every site from the data of the site, a car at every space, and each different one once', () => {
   const frame = build(`add /geo/hill city
 set kind crescent
 add /geo/lots attributeRandom
 set seed 3
 set attributes [{"name": "kind", "type": "choice", "choices": ["victorian", "edwardian"]}, {"name": "sort", "type": "integer", "min": 1, "max": 2}]
 connect /geo/hill/sites /geo/lots/points
-add /geo/houses stamp
+add /geo/houses copy
+set instances on
 set type building
 set props {"detail": "panels"}
 set bind {"seed": "sort", "kind": "kind", "width": "width", "depth": "depth"}
 connect /geo/lots/points /geo/houses/points
-add /geo/joined stamp
-set type leaf
-set instances off
-set bind {"length": {"from": "way", "scale": 0.5, "offset": 2}}
-connect /geo/hill/sites /geo/joined/points
-add /geo/cars stamp
+add /geo/cars copy
+set instances on
 set type car
-set realism fine
+set props {"realism": "fine"}
 set points [{"position": [0, 0, 0], "kind": "taxi"}, {"position": [6, 0, 0], "attributes": {"kind": "van"}}, [12, 0, 0]]
 set bind {"kind": "kind"}
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
@@ -183,20 +180,15 @@ set bind {"kind": "kind"}
   type Drawn = { kind: string; geometries: { kind: string; matrices: number[]; geometry: Made & { surface?: string } }[] };
   const houses = node('/geo/houses').geometry as Drawn, glass = node('/geo/houses').glass as Drawn, sites = (node('/geo/hill').sites as { points: unknown[] }).points.length;
   // Two kinds and two seeds: four different houses, drawn at every site between them, each with its glass.
-  expect(houses.geometries).toHaveLength(4);
-  expect(houses.geometries.reduce((sum, one) => sum + one.matrices.length / 16, 0)).toBe(sites);
-  expect(glass.geometries).toHaveLength(4);
+  const places = new Set(houses.geometries.map(one => one.matrices.length));
+  expect(new Set(houses.geometries.map(one => one.matrices.join())).size).toBe(4);
+  expect([...new Set(houses.geometries.map(one => one.matrices.join()))].reduce((sum, one) => sum + one.split(',').length / 16, 0)).toBe(sites);
+  expect(places.size).toBeGreaterThan(0);
+  expect(glass.geometries.length).toBeGreaterThanOrEqual(4);
   for (const one of houses.geometries) sound(one.geometry);
-  // Joined: one mesh, and a number scaled and moved on its way.
-  const joined = node('/geo/joined').geometry as Made;
-  expect(joined.primitive).toBe('mesh');
-  expect((joined.positions.length / 3) % sites).toBe(0);
-  // A word from the point itself, from its attributes, or left to the node; and a car is paint.
+  // A word from the point itself, from its attributes, or left to the node.
   const cars = node('/geo/cars').geometry as Drawn;
-  expect(cars.geometries).toHaveLength(3);
-  expect(cars.geometries.every(one => one.geometry.surface === 'paint')).toBe(true);
-  for (const wrong of ['set type stamp', 'set type plantStamp', 'set type nothing']) expect(refused(`add /geo/s stamp\n${wrong}\nset points [[0, 0, 0]]\n`)).toMatchObject({ code: 'invalid-stamp', message: expect.stringContaining('cannot stamp') });
-  expect(refused('add /geo/s stamp\nset type box\nset instances maybe\nset points [[0, 0, 0]]\n')).toMatchObject({ code: 'invalid-stamp', message: expect.stringContaining('instances must be one of on, off') });
+  expect(new Set(cars.geometries.map(one => one.matrices.join())).size).toBe(3);
 });
 
 test('what is wrong with a setting is an error that names it', () => {

@@ -137,10 +137,10 @@ importers:
       '@constructive-3d/patterns':
         specifier: workspace:^
         version: link:../patterns/dist
+    devDependencies:
       '@constructive-3d/plants':
         specifier: workspace:^
         version: link:../plants/dist
-    devDependencies:
       '@constructive-3d/streets':
         specifier: workspace:^
         version: link:../streets/dist
