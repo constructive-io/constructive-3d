@@ -798,7 +798,7 @@ test('the nodes are installed beside a host\'s own, and a host can add kinds', (
     evaluate: () => ({ geometry: { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] } }) };
   const withHost = plants([{ name: 'geo', stage: 'geo', nodeTypes: [dot] }]);
   expect(withHost).toHaveLength(1);
-  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host::dot', 'c3d::branchTube', 'c3d::leaf', 'c3d::flower', 'c3d::fruit', 'c3d::plantStamp', 'c3d::plant', 'c3d::lawn', 'c3d::sward', 'c3d::hedge', 'c3d::plantBed', 'c3d::stand']);
+  expect(withHost[0].nodeTypes.map(node => node.type)).toEqual(['host::dot', 'c3d::branchTube', 'c3d::leaf', 'c3d::flower', 'c3d::fruit', 'c3d::plantStamp', 'c3d::plant', 'c3d::lawn', 'c3d::sward', 'c3d::herbs', 'c3d::hedge', 'c3d::plantBed', 'c3d::stand']);
   const stamped = value(evaluateFrame(value(compileScene({ path: 'p.c3d', text:
     'add /geo/s plantStamp\nset type host::dot\nset points [{"position": [0, 0, 0]}, {"position": [5, 0, 0]}]' }, { contexts: withHost })), 0));
   expect((stamped.contexts.geo[0].outputs.geometry as unknown as Mesh).positions).toHaveLength(18);
