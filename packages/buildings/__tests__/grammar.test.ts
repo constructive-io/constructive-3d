@@ -216,7 +216,8 @@ test('roofs over a rectangle: flat, hip, gable, shed and mansard', () => {
   // A shed rises across the depth; a mansard is as high as asked; a flat roof has a low wall round it.
   expect(extent(roof('shed', 'set pitch 45'), 2)).toEqual([0, 6]);
   expect(extent(roof('mansard', 'set rise 2'), 2)).toEqual([0, 2]);
-  expect(extent(roof('flat', 'set parapet 0.4'), 2)).toEqual([0, 0.4]);
+  // A flat roof's low wall, and the fold of its metal cap over it, its lip past the wall all round.
+  expect(extent(roof('flat', 'set parapet 0.4'), 2)).toEqual([0, 0.435]);
   // Every sloping face looks up, so the roof is lit from above.
   for (const kind of ['hip', 'gable', 'shed', 'mansard']) {
     const mesh = roof(kind);
@@ -1508,8 +1509,8 @@ test('a roof leaves a courtyard open, and a building of any kind stands round on
       expect([name, kind, ...over(mesh, loops, kind === 'mansard' ? undefined : [1, 0, 0])]).toEqual([name, kind, round(openArea(loops)), false]);
       expect([name, kind, facesOut(mesh)]).toEqual([name, kind, true]);
     }
-    // A flat roof's deck is the same, and its low wall runs round the court too.
-    const flat = roof(loops, 'set kind flat', 'set color "#ff0000"', 'set wallColor "#00ff00"');
+    // A flat roof's deck is the same, and its low wall runs round the court too, under its metal cap.
+    const flat = roof(loops, 'set kind flat', 'set color "#ff0000"', 'set wallColor "#0000ff"', 'set capColor "#00ff00"');
     expect([name, ...over(flat, loops, [1, 0, 0])]).toEqual([name, round(openArea(loops)), false]);
     expect(over(flat, loops, [0, 1, 0])[0]).toBeGreaterThan(0.2 * loops.flat().length);
   }
@@ -1570,6 +1571,25 @@ test('place puts a rectangle on a flat shape, and keeps it on a shape with an ou
   expect(stood.find(point => point.symbol === 'BoxTop')!.position.map(round)).toEqual([-4, 6.5, 3]);
   expect(message(['Box = place(1, 1, 1, 1) A'], ...box)).toContain('place needs a flat shape');
   expect(message(['Box = place(1, 1) A'], ...box)).toContain('place takes a place and a size');
+});
+
+test('a square front can hide a ridge: one cornice to the street, a flat roof or a roof of two slopes behind it', () => {
+  const house = (kind: string, ridge: number, more: Record<string, number> = {}) => value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 4', 'set params ' + JSON.stringify({ ridge, stack: 0, rear: 3.5, reroof: 0, ...more })].join('\n'))).contexts.geo[0].outputs;
+  for (const kind of ['italianate', 'victorian']) {
+    const flat = house(kind, 0), hidden = house(kind, 1);
+    const names = (built: typeof flat) => new Set((built.points as unknown as Point[]).map(point => point.symbol));
+    expect([kind, names(flat).has('LowGable'), names(flat).has('FlatRoof')]).toEqual([kind, false, true]);
+    expect([kind, names(hidden).has('LowGable'), names(hidden).has('LowEnd'), names(hidden).has('FlatRoof')]).toEqual([kind, true, true, false]);
+    // From the street they are as high as each other, to the top of the cornice; the ridge is below that.
+    const top = (built: typeof flat, symbol: string) => Math.max(...(built.points as unknown as Point[]).filter(point => point.symbol === symbol).map(point => point.position[1] + point.size[1]));
+    expect(top(hidden, 'Cornice')).toBeCloseTo(top(flat, 'Cornice'), 6);
+    // With no chimney and nothing standing over the bay, nothing of the house with the ridge is higher than the
+    // low wall round the flat roof of the other.
+    const bare = { stack: 3, gablet: 0 };
+    expect(extent(house(kind, 1, bare).geometry as unknown as Mesh, 1)[1]).toBeLessThanOrEqual(extent(house(kind, 0, bare).geometry as unknown as Mesh, 1)[1]);
+  }
+  // A recovered roof is another roof: paler, under a new cap.
+  expect(new Set((house('italianate', 0, { reroof: 1 }).points as unknown as Point[]).map(point => point.symbol)).has('NewRoof')).toBe(true);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {

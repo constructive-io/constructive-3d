@@ -42,7 +42,7 @@ const hole = (name: string, part: string, width: number, sill: number, height: n
   `${name}Up = split(y) { ${sill}: Wall | ${height}: ${part} | ~1: Wall }`,
 ];
 /** What every painted house has besides its paint. */
-const common = { Glass: '#566b78', Tile: '#4a4540', Brick: '#8a4f3d', Step: '#b3aea4' };
+const common = { Glass: '#566b78', Tile: '#57493d', Lead: '#5b5e5d', Tin: '#a4a6a2', Brick: '#8a4f3d', Step: '#b3aea4' };
 const painted = (paint: Record<string, string>): Record<string, string> => ({ ...common, Side: paint.Wall, Shingle: paint.Wall, ...paint });
 
 /**
@@ -110,7 +110,7 @@ const stoop = (sideFloor = 'split(y) { 0.18: Belt | ~1: SideHole }') => [
  * `hand` says which side the wing, the steps and the downpipe are on. `height` is the house's height, as its own
  * rules reckon it, `top` what its rules call its roof, and `gable` whether that roof ends in a gable at the back.
  */
-const back = (height: string, top: string, gable = false) => [
+const back = (height: string, top: string, gable = false, hidden = false) => [
   // A lot that is not a rectangle is built on whole, with a plain wall for a back.
   `Lot ? outlined > 0 = extrude(${height}) Whole`,
   `Whole = comp { front: Front | side: Side | top: ${top} }`,
@@ -118,7 +118,19 @@ const back = (height: string, top: string, gable = false) => [
   'Lot ? rear < 2 = split(y) { ~1: MainLot | tail * 0.62: SunLot }',
   'Lot ? rear < 3 = split(y) { ~1: MainLot | tail * 0.72: KitchenTail }',
   'Lot = split(y) { ~1: MainLot | tail * 0.5: Nil }',
-  `MainLot = extrude(${height}) Mass`,
+  // A square front can hide a roof of two slopes: the front is a wall as high as its cornice, and behind it the
+  // house is lower, under a long ridge running back, with the roof's own end to the yard.
+  ...(hidden ? [
+    `MainLot ? ridge < 0.55 = extrude(${height}) Mass`,
+    'MainLot = split(y) { 0.45: FaceLot | ~1: BodyLot }',
+    `FaceLot = extrude(${height}) Face`,
+    'Face = comp { front: Front | back: Rear | side: Side | top: Coping }',
+    'Coping = extrude(0.05) Tin',
+    `BodyLot = extrude(${height} - crown + 0.1) Body`,
+    'Body = comp { back: BodyBack | side: Side | top: LowTop }',
+    'BodyBack = BackBody [ move(0, h, 0.02) size(w, 3, 0) LowEnd ]',
+    'LowTop = LowGable [ place(w * 0.62, h * 0.3, 0.75, 0.6) Stack ]',
+  ] : [`MainLot = extrude(${height}) Mass`]),
   // A board up each corner, as the front has.
   // Under a roof of two slopes the back has the roof's own end: boards, a small window, a plain board up each slope.
   gable ? 'Back = BackBody [ move(0, h, 0.02) size(w, 3, 0) BackGable ]' : 'Back = BackBody',
@@ -130,14 +142,21 @@ const back = (height: string, top: string, gable = false) => [
   'BackWall = Open',
   // The wall over something built on: blind as high as the floor above it, then a window or two at every floor.
   // A sill is 0.95 over its floor, so it is clear of any roof that stops near the floor.
+  ...(hidden ? [
+  'Floors ? ridge < 0.55 = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
+  'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
+  ]),
   'BackFloor = split(x) { ~3.4: BackBay * }',
   'BackBay = split(x) { ~1: Rear | 1: BackWindowUp | ~1: Rear }',
   'BackWindowUp = split(y) { 0.95: Rear | 1.7: BackWindow | ~1: Rear }',
   'SmallWindowUp = split(y) { 1.25: Rear | 1.1: BackWindow | ~1: Rear }',
   'BackDoorUp = split(y) { 2.05: BackDoor | ~1: Rear }',
   'GlazedUp = split(y) { 2.3: GlazedDoors | ~1: Rear }',
-  'Pipe = extrude(0.09) Trim',
+  // A downpipe: a box at the roof's edge that the water falls into, and a pipe standing off the wall under it. Under
+  // a roof of two slopes the water goes to the sides, and the back has none.
+  ...(gable ? ['Pipe = Rear'] : ['Pipe = Rear [ split(y) { ~1: Down | 0.3: Hopper } ]', 'Down = move(0.02, 0, 0.03) size(0.08, h, 0) extrude(0.08) Lead', 'Hopper = extrude(0.17) Lead']),
   'Board = extrude(0.03) Trim',
   'Sill = extrude(0.07) Trim',
   'Post = extrude(0.05) Trim',
@@ -157,8 +176,18 @@ const back = (height: string, top: string, gable = false) => [
   'WingFloor = split(x) { ~1: Rear | 0.8: SmallWindowUp | ~1: Rear }',
   'WingSide ? hand < 0.5 = split(x) { width * wing - 0.12: Hidden | 0.12: Pipe | ~1: Court }',
   'WingSide = split(x) { ~1: Court | 0.12: Pipe | width * wing - 0.12: Hidden }',
+  ...(hidden ? [
+  'Hidden ? ridge < 0.55 = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
+  'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
+  ]),
+  ...(hidden ? [
+  'Court ? ridge < 0.55 = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
+  'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
+  ]),
   'CourtLow = Rear CourtDeck',
   'CourtFloor = split(x) { ~1: Rear | 1.1: GlazedUp | ~1: Rear }',
 
@@ -194,49 +223,79 @@ const back = (height: string, top: string, gable = false) => [
   'KitchenInRow = split(x) { ~1: Rear | 0.7: BackWindow | ~1: Rear }',
   'KitchenSide ? hand < 0.5 = split(x) { width * wing - 0.12: Floors | 0.12: Pipe | ~1: Recess }',
   'KitchenSide = split(x) { ~1: Recess | 0.12: Pipe | width * wing - 0.12: Floors }',
+  ...(hidden ? [
+  'Recess ? ridge < 0.55 = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
+  'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
+  ]),
   'RecessLow = Rear StepDeck',
   'RecessFloor = split(x) { ~1: Rear | 0.95: BackDoorUp | ~1: Rear }',
 
   // Nothing built on: a deck, and its flight down along the house's own wall.
   'Open ? hand < 0.5 = split(x) { 0.15: Rear | 2.8: DeckWall | ~1: StairWall | 0.12: Pipe | 0.15: Rear }',
   'Open = split(x) { 0.15: Rear | 0.12: Pipe | ~1: StairWallLeft | 2.8: DeckWallLeft | 0.15: Rear }',
+  ...(hidden ? [
+  'DeckWall ? ridge < 0.55 = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  ]),
+  ...(hidden ? [
+  'DeckWallLeft ? ridge < 0.55 = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: BackFloor * | crown: Rear }',
+  ]),
   'DeckLow = Rear DeckRight',
   'DeckLowLeft = Rear DeckLeft',
   'DeckFloor = split(x) { ~1: Rear | 1.7: GlazedUp | ~1: Rear }',
+  ...(hidden ? [
+  'StairWall ? ridge < 0.55 = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
+  'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
+  ]),
+  ...(hidden ? [
+  'StairWallLeft ? ridge < 0.55 = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
+  'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | 0.1: Rear }',
+  ] : [
   'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
+  ]),
   // The door to the yard is by the deck, where the flight overhead is highest.
   'StairLow = split(x) { 0.4: Rear | 0.95: BackDoorUp | ~1: Rear }',
   'StairLowLeft = split(x) { ~1: Rear | 0.95: BackDoorUp | 0.4: Rear }',
 ];
 /** What is built on at the back, as settings of the house. */
-const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1] } as const;
+const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1] } as const;
 /** What an owner changes: the back, the garage, the rail of the steps. The builder chose the rest. */
-const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack'] as const;
+const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack', 'reroof', 'entry'] as const;
 const rearNotes = {
   rear: 'What is built on at the back. Below 1, flats: a service wing with a landing and steps in the court beside it. Below 2, an enclosed porch under a lean-to roof. Below 3, a kitchen built out over part of the width, with the back door in the recess. From 3, a deck with steps down along the wall.',
   hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
   tail: 'How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again.',
   wing: 'The width of the wing or the kitchen at the back, as a share of the house.',
   stack: 'What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone.',
+  ridge: 'From 0.55, in the kinds with a square front, the front hides a roof of two slopes: a long low ridge runs back behind the cornice, and the back of the house is that roof\'s end.',
+  reroof: 'From 0.6, a flat roof has been covered again: a paler, cooler sheet in long strips, under a new cap.',
   light: 'From 0.45, a skylight over the stair.',
   flip: 'Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder\'s pair of houses are each other\'s mirror.',
 } as const;
 /** What stands on a roof: the chimney as its history left it, a skylight over the stair, and the vents of the drains and the furnace. */
 const roofRules = [
+  'RoofCover ? reroof < 0.6 = FlatRoof',
+  'RoofCover = NewRoof',
   'Stack ? stack < 1.3 = Chimney',
   'Stack ? stack < 2.2 = Stub',
   'Stack = Nil',
   'Sky ? light < 0.45 = Nil',
-  'Sky = extrude(0.14) SkyBox',
+  // A skylight: flashing round its foot, a box standing at the opening, a metal frame on that, and the glass in it.
+  'Sky = [ extrude(0.025) Lead ] [ inset(0.1) extrude(0.24) SkyBox ]',
   'SkyBox = comp { side: Trim | top: SkyTop }',
-  'SkyTop = Trim [ inset(0.07) extrude(0.03) slope(0, 0.32) Glass ]',
+  'SkyTop = [ extrude(0.03) Tin ] [ inset(0.06) extrude(0.035) slope(0, 0.3) Glass ]',
 ] as const;
 /** On a flat roof at `x` of its width: the chimney, with the skylight and the vents clear of it. */
-const flatTop = (x: number): string => `[ place(w * ${x}, h * 0.3, 0.75, 0.6) Stack ] [ place(w * ${x < 0.5 ? 0.62 : 0.16}, h * 0.46, 1, 1.6) Sky ] [ place(w * ${x < 0.5 ? 0.7 : 0.24}, h * 0.74, 0.11, 0.11) Vent ] [ place(w * ${x < 0.5 ? 0.3 : 0.7}, h * 0.86, 0.16, 0.16) Flue ]`;
+const flatTop = (x: number): string => `RoofCover [ place(w * ${x}, h * 0.3, 0.75, 0.6) Stack ] [ place(w * ${x < 0.5 ? 0.62 : 0.16}, h * 0.46, 1, 1.6) Sky ] [ place(w * ${x < 0.5 ? 0.7 : 0.24}, h * 0.74, 0.11, 0.11) Vent ] [ place(w * ${x < 0.5 ? 0.3 : 0.7}, h * 0.86, 0.16, 0.16) Flue ]`;
 /** The parts of a back. */
 const backParts = {
   // The boards of the back: plainer and wider than the front's.
@@ -250,6 +309,8 @@ const backParts = {
   DeckRight: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckLeft: { type: 'c3d::deck', out: 2.4, stairs: 'left', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   WingRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.12, color: '@Tile', wallColor: '@Side' },
+  LowGable: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: 11, overhang: 0.1, color: '@Tile', wallColor: '@Side', gableColor: '@Side' },
+  LowEnd: { type: 'c3d::pediment', pitch: 11, field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.13, out: 0.14, window: 0, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim' },
   SunRoof: { type: 'c3d::roof', kind: 'shed', low: 'back', pitch: 14, overhang: 0.25, color: '@Tile', wallColor: '@Side' },
 } as const;
 /** The parts they share. */
@@ -264,7 +325,8 @@ const ladyParts = {
   Stub: { type: 'c3d::chimney', kind: 'stub', height: 0.9, color: '@Brick', potColor: '#77797a' },
   Vent: { type: 'c3d::chimney', kind: 'flue', height: 0.55, color: '#3a3b3c' },
   Flue: { type: 'c3d::chimney', kind: 'flue', height: 1.1, color: '#8d8f8e' },
-  FlatRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.2, color: '@Tile', wallColor: '@Wall' },
+  FlatRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.28, color: '@Tile', wallColor: '@Wall', capColor: '#8e8f8a' },
+  NewRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.28, color: '#8f9695', wallColor: '@Wall', capColor: '#c9cbc8', liningColor: '#6f7574' },
 } as const;
 
 export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
@@ -282,7 +344,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     later,
     rules: [
-      ...back('base + floors * storey + crown', 'Top'),
+      ...back('base + floors * storey + crown', 'Top', false, true),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
       'Front ? flip < 0.5 = split(x) { edge: Corner | ~1: EntrySide | bay: BaySide | edge: Corner }',
       'Front = split(x) { edge: Corner | bay: BaySide | ~1: EntrySide | edge: Corner }',
@@ -299,7 +361,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'BayFloor = split(y) { 0.18: Belt | 0.66: Apron | ~1: BayWin | 0.3: BayHead }',
       'Apron = split(x) { 0.08: Trim | ~1: Panel | 0.08: Trim }',
       'BayWin = split(x) { 0.14: Trim | ~1: BayWindow | 0.14: Trim }',
-      `Top = FlatRoof ${flatTop(0.6)}`,
+      `Top = ${flatTop(0.6)}`,
       ...roofRules,
     ],
     palettes: paintedLadies,
@@ -327,7 +389,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     },
     later,
     rules: [
-      ...back('base + floors * storey + crown', 'Top'),
+      ...back('base + floors * storey + crown', 'Top', false, true),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
       'Front ? flip < 0.5 = split(x) { 0.2: Corner | ~1: EntrySide | bay: BaySide | 0.2: Corner }',
       'Front = split(x) { 0.2: Corner | bay: BaySide | ~1: EntrySide | 0.2: Corner }',
@@ -347,7 +409,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'BayWin = split(x) { 0.14: Stick | ~1: BayWindow | 0.12: Stick | ~1: BayWindow | 0.14: Stick }',
       'BayCheek = split(y) { ~storey: CheekFloor * | crown: Crown }',
       'CheekFloor = split(y) { 0.18: Belt | ~1: Wall | 0.36: BayHead }',
-      `Top = FlatRoof ${flatTop(0.62)}`,
+      `Top = ${flatTop(0.62)}`,
       ...roofRules,
     ],
     palettes: paintedLadies,
@@ -420,18 +482,18 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // over the ground floor; a deep cornice straight across on plain blocks, with garlands in its frieze on some.
   edwardian: {
     about: 'San Francisco after 1906: a flat classical front in two or three colours, of two or three floors. A slanted bay over the garage with two windows on its face and panels under them; the door set back behind two round columns up two steps; a band of small blocks over the ground floor; a deep cornice straight across.',
-    notes: { ...rearNotes, base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', garage: 'From 0.5, a garage door under the bay; below it, a window.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.' },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garage: 'What the ground floor under the bay became. Below 0.5 it is the raised basement still, a small door and a short window; to 0.95 a garage with one wide door; above that an early garage, a pair of doors under a deep beam.', entry: 'From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood.', garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.' },
     width: [7.6, 8.8], depth: [14, 18], floors: [2, 3],
     params: {
       ...rear,
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
-      garlands: [0, 1], garage: [0.5, 1], shop: 0, awning: 0,
+      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], shop: 0, awning: 0,
     },
     later,
     rules: [
       ...back('base + 0.3 + floors * storey + crown', 'Top'),
       'Mass = comp { front: Front | back: Back | side: Side | top: Top }',
-      `Top = Roof ${flatTop(0.3)}`,
+      `Top = ${flatTop(0.3)}`,
       ...roofRules,
       'Front = split(y) { ~1: Body | crown: Crown }',
       'Crown ? garlands > 0.5 = Garlands',
@@ -441,15 +503,27 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'Corner = split(y) { base: Base | ~1: extrude(0.06) Trim }',
       'EntrySide = split(y) { base: EntryGround | 0.3: Band | ~storey: SideFloor * }',
       'EntryGround = split(x) { ~1: Base | 1.9: Porch | ~1: Base }',
-      'Porch = Portico [ size(w, 0.36, 0) Steps ] split(x) { 0.34: Base | ~1: DoorUp | 0.34: Base }',
+      'Porch ? entry < 0.55 = Portico [ size(w, 0.36, 0) Steps ] split(x) { 0.34: Base | ~1: DoorUp | 0.34: Base }',
+      // Or the porch is gone: the doors of the two flats side by side, deep in the wall under a light over them
+      // and a plain hood on the wall.
+      'Porch = [ size(w, 0.36, 0) Steps ] split(x) { 0.18: Base | ~1: DeepUp | 0.18: Base }',
+      'DeepUp = split(y) { 0.36: Base | 2.62: DeepDoor | 0.16: Hood | ~1: Base }',
+      'Hood = extrude(0.3) Trim',
       'DoorUp = split(y) { 0.36: Base | 2.3: Door | ~1: Base }',
       'SideFloor = SideHole',
       ...hole('SideHole', 'Window', 1.05, 0.8, 1.85),
       'BaySide = split(y) { base: GarageGround | 0.3: Band | ~1: BayUp }',
       // With a shop, the ground floor under the bay is a shop front; the flats keep their own door beside it.
       'GarageGround ? shop > 0.5 = Shop',
+      // An early conversion: a pair of doors under a deep beam. A later one: one wide door. Never converted: the
+      // raised basement as it was, a door for the dustbins and a short window.
+      'GarageGround ? garage > 0.95 = split(x) { ~1: Base | 2.45: OldUp | ~1: Base }',
       'GarageGround ? garage > 0.5 = split(x) { ~1: Base | 2.6: GarageUp | ~1: Base }',
-      'GarageGround = split(x) { ~1: Base | 1.6: ShopUp | ~1: Base }',
+      'GarageGround = split(x) { ~0.7: Base | 0.9: ServiceUp | ~0.5: Base | 1.15: LowUp | ~0.7: Base }',
+      'OldUp = split(y) { 2.05: OldGarage | 0.3: Lintel | ~1: Base }',
+      'Lintel = extrude(0.09) Trim',
+      'ServiceUp = split(y) { 2.02: Service | ~1: Base }',
+      'LowUp = split(y) { 1.2: Base | 0.8: Cellar | ~1: Base }',
       'GarageUp = split(y) { 2.2: Garage | ~1: Base }',
       'ShopUp = split(y) { 0.9: Base | 1.5: Window | ~1: Base }',
       'BayUp = bay(out, cut) { front: BayFront | side: BayCheek | top: Trim | bottom: Trim }',
@@ -480,7 +554,12 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       Steps: { type: 'c3d::stairs', landing: 0.5, tread: 0.3, wall: 0, color: '#d8d4cc' },
       Door: { type: 'c3d::door', glazed: 0.34, panels: 3, columns: 1, trim: 0.08, depth: 0.5, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
       Garage: { type: 'c3d::door', panels: 4, columns: 4, trim: 0.08, frame: 0.05, depth: 0.2, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
-      Roof: { type: 'c3d::roof', kind: 'flat', parapet: 0.3, color: '@Tile', wallColor: '@Wall' },
+      OldGarage: { type: 'c3d::door', panels: 3, columns: 4, glazed: 0.22, trim: 0, frame: 0.07, depth: 0.42, color: '@Door', glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim' },
+      Service: { type: 'c3d::door', panels: 2, columns: 1, trim: 0.07, depth: 0.22, color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
+      Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.07, sill: 0.06, depth: 0.16, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },
+      DeepDoor: { type: 'c3d::door', transom: 0.2, glazed: 0.45, panels: 2, columns: 2, trim: 0.09, depth: 0.85, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
+      FlatRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.3, color: '@Tile', wallColor: '@Wall', capColor: '#8e8f8a' },
+      NewRoof: { type: 'c3d::roof', kind: 'flat', parapet: 0.3, color: '#8f9695', wallColor: '@Wall', capColor: '#c9cbc8', liningColor: '#6f7574' },
       Shop: { type: 'c3d::storefront', awning: '$awning', bays: 3, color: '@Accent', fasciaColor: '@Trim', bulkheadColor: '@Accent', glassColor: '@Glass', wallColor: '@Base', doorColor: '@Door', awningColor: '@Accent', awningAltColor: '@Trim' },
     },
   },

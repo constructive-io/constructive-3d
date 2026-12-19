@@ -50,6 +50,8 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `stack` | 0 to 3 | What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone. |
 | `light` | 0 to 1 | From 0.45, a skylight over the stair. |
+| `reroof` | 0 to 1 | From 0.6, a flat roof has been covered again: a paler, cooler sheet in long strips, under a new cap. |
+| `ridge` | on or off | From 0.55, in the kinds with a square front, the front hides a roof of two slopes: a long low ridge runs back behind the cornice, and the back of the house is that roof's end. |
 | `base` | 2.4 to 2.8 | The height of the ground floor. |
 | `storey` | 3.7 to 4 | The height of each floor above the ground floor. |
 | `bay` | 3.3 to 3.6 | The width of the bay. |
@@ -64,9 +66,9 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
-**Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
+**Colours** (`colors`): `Glass`, `Tile`, `Lead`, `Tin`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
+**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `LowGable` a [`c3d::roof`](#c3droof), `LowEnd` a [`c3d::pediment`](#c3dpediment), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `NewRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `victorian`
 
@@ -93,6 +95,8 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `stack` | 0 to 3 | What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone. |
 | `light` | 0 to 1 | From 0.45, a skylight over the stair. |
+| `reroof` | 0 to 1 | From 0.6, a flat roof has been covered again: a paler, cooler sheet in long strips, under a new cap. |
+| `ridge` | on or off | From 0.55, in the kinds with a square front, the front hides a roof of two slopes: a long low ridge runs back behind the cornice, and the back of the house is that roof's end. |
 | `base` | 2.5 to 2.9 | The height of the ground floor. |
 | `storey` | 3.5 to 3.9 | The height of each floor above the ground floor. |
 | `bay` | 2.7 to 3 | The width of the bay. |
@@ -104,9 +108,9 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
-**Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
+**Colours** (`colors`): `Glass`, `Tile`, `Lead`, `Tin`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Gablet` a [`c3d::pediment`](#c3dpediment), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
+**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `LowGable` a [`c3d::roof`](#c3droof), `LowEnd` a [`c3d::pediment`](#c3dpediment), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `NewRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Gablet` a [`c3d::pediment`](#c3dpediment), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor).
 
 ### `queenanne`
 
@@ -133,6 +137,8 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `stack` | 0 to 3 | What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone. |
 | `light` | 0 to 1 | From 0.45, a skylight over the stair. |
+| `reroof` | 0 to 1 | From 0.6, a flat roof has been covered again: a paler, cooler sheet in long strips, under a new cap. |
+| `ridge` | on or off | From 0.55, in the kinds with a square front, the front hides a roof of two slopes: a long low ridge runs back behind the cornice, and the back of the house is that roof's end. |
 | `base` | 2.5 to 2.8 | The height of the ground floor. |
 | `storey` | 3.3 to 3.6 | The height of each floor above the ground floor. |
 | `bay` | 3.3 to 3.6 | The width of the bay. |
@@ -149,9 +155,9 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
-**Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
+**Colours** (`colors`): `Glass`, `Tile`, `Lead`, `Tin`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Eave` a [`c3d::frieze`](#c3dfrieze), `Shingles` a [`c3d::shingles`](#c3dshingles), `BackGable` a [`c3d::pediment`](#c3dpediment), `Gable` a [`c3d::pediment`](#c3dpediment), `Turret` a [`c3d::turret`](#c3dturret), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
+**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `LowGable` a [`c3d::roof`](#c3droof), `LowEnd` a [`c3d::pediment`](#c3dpediment), `SunRoof` a [`c3d::roof`](#c3droof), `Wall` a [`c3d::siding`](#c3dsiding), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Stairs` a [`c3d::stairs`](#c3dstairs), `Garage` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `FlatRoof` a [`c3d::roof`](#c3droof), `NewRoof` a [`c3d::roof`](#c3droof), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Eave` a [`c3d::frieze`](#c3dfrieze), `Shingles` a [`c3d::shingles`](#c3dshingles), `BackGable` a [`c3d::pediment`](#c3dpediment), `Gable` a [`c3d::pediment`](#c3dpediment), `Turret` a [`c3d::turret`](#c3dturret), `Portico` a [`c3d::portico`](#c3dportico), `Door` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof).
 
 ### `edwardian`
 
@@ -178,6 +184,8 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `flip` | 0 to 1 | Below 0.5, the door is on one side of the front and the bay on the other; from 0.5, the other way round. A builder's pair of houses are each other's mirror. |
 | `stack` | 0 to 3 | What became of the chimney. Below 1.3 it stands as built; below 2.2 it was cut down and capped; above that it is gone. |
 | `light` | 0 to 1 | From 0.45, a skylight over the stair. |
+| `reroof` | 0 to 1 | From 0.6, a flat roof has been covered again: a paler, cooler sheet in long strips, under a new cap. |
+| `ridge` | on or off | From 0.55, in the kinds with a square front, the front hides a roof of two slopes: a long low ridge runs back behind the cornice, and the back of the house is that roof's end. |
 | `base` | 2.9 to 3.2 | The height of the ground floor. |
 | `storey` | 3.2 to 3.5 | The height of each floor above the ground floor. |
 | `wide` | 3.9 to 4.3 | The width of the bay. |
@@ -185,15 +193,16 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `cut` | 0.55 to 0.7 | How much narrower the bay's front is at each end than its foot: the slant of its sides. |
 | `crown` | 1 to 1.15 | The height of the cornice across the top. |
 | `garlands` | on or off | From 0.5, garlands in the cornice's frieze on scrolled brackets set wide, in place of plain blocks set close. |
-| `garage` | on or off | From 0.5, a garage door under the bay; below it, a window. |
+| `garage` | 0 to 1.3 | What the ground floor under the bay became. Below 0.5 it is the raised basement still, a small door and a short window; to 0.95 a garage with one wide door; above that an early garage, a pair of doors under a deep beam. |
+| `entry` | on or off | From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood. |
 | `shop` | off | From 0.5, a shop front under the bay in place of either, with the flats' own door beside it. |
 | `awning` | 0 | How far the shop's awning reaches out; 0 is none. |
 
 **Paints** (`paint`): `ivory`, `fog`, `sand`, `slate`, `mint`, `brick`, `white`.
 
-**Colours** (`colors`): `Glass`, `Tile`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
+**Colours** (`colors`): `Glass`, `Tile`, `Lead`, `Tin`, `Brick`, `Step`, `Side`, `Shingle`, `Wall`, `Trim`, `Accent`, `Accent2`, `Sash`, `Gold`, `Door`, `Base`.
 
-**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `SunRoof` a [`c3d::roof`](#c3droof), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `Wall` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Band` a [`c3d::frieze`](#c3dfrieze), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Garlands` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `Roof` a [`c3d::roof`](#c3droof), `Shop` a [`c3d::storefront`](#c3dstorefront).
+**Parts** (`parts`): `Rear` a [`c3d::siding`](#c3dsiding), `BackWindow` a [`c3d::window`](#c3dwindow), `SunWindow` a [`c3d::window`](#c3dwindow), `BackDoor` a [`c3d::door`](#c3ddoor), `GlazedDoors` a [`c3d::door`](#c3ddoor), `CourtDeck` a [`c3d::deck`](#c3ddeck), `StepDeck` a [`c3d::deck`](#c3ddeck), `DeckRight` a [`c3d::deck`](#c3ddeck), `DeckLeft` a [`c3d::deck`](#c3ddeck), `WingRoof` a [`c3d::roof`](#c3droof), `LowGable` a [`c3d::roof`](#c3droof), `LowEnd` a [`c3d::pediment`](#c3dpediment), `SunRoof` a [`c3d::roof`](#c3droof), `Chimney` a [`c3d::chimney`](#c3dchimney), `Stub` a [`c3d::chimney`](#c3dchimney), `Vent` a [`c3d::chimney`](#c3dchimney), `Flue` a [`c3d::chimney`](#c3dchimney), `Wall` a [`c3d::siding`](#c3dsiding), `Window` a [`c3d::window`](#c3dwindow), `BayWindow` a [`c3d::window`](#c3dwindow), `Panel` a [`c3d::wallPanel`](#c3dwallPanel), `Band` a [`c3d::frieze`](#c3dfrieze), `BayHead` a [`c3d::frieze`](#c3dfrieze), `Cornice` a [`c3d::cornice`](#c3dcornice), `Garlands` a [`c3d::cornice`](#c3dcornice), `Portico` a [`c3d::portico`](#c3dportico), `Steps` a [`c3d::stairs`](#c3dstairs), `Door` a [`c3d::door`](#c3ddoor), `Garage` a [`c3d::door`](#c3ddoor), `OldGarage` a [`c3d::door`](#c3ddoor), `Service` a [`c3d::door`](#c3ddoor), `Cellar` a [`c3d::window`](#c3dwindow), `DeepDoor` a [`c3d::door`](#c3ddoor), `FlatRoof` a [`c3d::roof`](#c3droof), `NewRoof` a [`c3d::roof`](#c3droof), `Shop` a [`c3d::storefront`](#c3dstorefront).
 
 ### `georgian`
 
@@ -730,7 +739,7 @@ A roof over a rectangle, or over any outline given as `footprint`: flat with a p
 | `kind` | `flat`, `hip`, `gable`, `shed`, `mansard` |
 | `ridge` | `x`, `y` |
 | `low` | `front`, `back` |
-| Colours | `color`, `wallColor`, `gableColor`, `trimColor`, `glassColor` |
+| Colours | `color`, `wallColor`, `gableColor`, `trimColor`, `glassColor`, `capColor`, `liningColor` |
 | Outputs | `geometry`, `glass` |
 
 ### `c3d::siding`
@@ -1044,7 +1053,7 @@ What stands up from a roof, on a rectangle: a brick shaft with its courses stepp
 | --- | --- |
 | As it comes | `width` 0.7, `depth` 0.7, `height` 2.4 |
 | `kind` | `brick`, `stub`, `flue` |
-| Colours | `color`, `potColor` |
+| Colours | `color`, `potColor`, `flashingColor` |
 | Outputs | `geometry` |
 
 ### `c3d::storefront`
@@ -1107,12 +1116,12 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 18,377 | 16,225 | 364 | 20 | 15,989 |
-| `victorian` | 16,537 | 14,113 | 432 | 20 | 15,637 |
-| `queenanne` | 19,552 | 17,696 | 420 | 20 | 18,994 |
-| `edwardian` | 12,478 | 9,648 | 518 | 20 | 9,932 |
-| `georgian` | 23,935 | 7,669 | 1,160 | 20 | 10,069 |
-| `modern` | 1,660 | 918 | 146 | 20 | 1,300 |
-| `contemporary` | 4,814 | 1,606 | 456 | 20 | 4,114 |
-| `warehouse` | 13,341 | 9,031 | 586 | 20 | 3,351 |
-| `tower` | 7,764 | 7,764 | 5,598 | 20 | 6,196 |
+| `italianate` | 15,333 | 12,571 | 826 | 20 | 12,603 |
+| `victorian` | 16,551 | 13,937 | 464 | 20 | 15,693 |
+| `queenanne` | 15,800 | 13,772 | 410 | 20 | 15,242 |
+| `edwardian` | 12,692 | 9,596 | 562 | 20 | 10,146 |
+| `georgian` | 23,983 | 7,717 | 1,160 | 20 | 10,117 |
+| `modern` | 1,708 | 966 | 146 | 20 | 1,348 |
+| `contemporary` | 4,862 | 1,654 | 456 | 20 | 4,162 |
+| `warehouse` | 13,365 | 9,055 | 586 | 20 | 3,375 |
+| `tower` | 7,884 | 7,884 | 5,598 | 20 | 6,316 |
