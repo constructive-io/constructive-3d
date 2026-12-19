@@ -271,7 +271,12 @@ const room = /* glsl */`
     float through = 0.9;
     vec3 inside = mean;
     float cover = 0.0, sheer = 0.0, pleat = 1.0;
-    vec3 cloth = c3dWinCloth(h6);
+    // What hangs at a window goes by its room: two windows of one room have the same, as a rule, and a small
+    // window, a bathroom's or a pantry's, has a blind or nets and not curtains.
+    vec3 roomKey = floor(c3dWinMid / vec3(3.4, 3.0, 3.4)) + floor(c3dN + 0.5) * 5.0;
+    float hc = mix(c3dWinHash(roomKey + 139.0), h6, step(0.7, h5));
+    hc = mix(hc, 0.6 + 0.39 * h6, step(c3dWinHalf.x, 0.3) * step(0.05, c3dWinHalf.x));
+    vec3 cloth = c3dWinCloth(hc);
     if (abs(c3dN.y) < 0.7 && c3dWinHalf.x > 0.0) {
       // The window's own frame: across it, up it, and into the room.
       vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), c3dN)), up = cross(c3dN, across);
@@ -355,7 +360,7 @@ const room = /* glsl */`
       inside = mix(mean, inside, seen);
       // Cloth, a hand's width behind the glass.
       vec2 c = (o.xy + d.xy / d.z * 0.09) / max(c3dWinHalf, vec2(0.05));
-      float hung = h6 * 0.999 + lit * 0.12 * step(h6, 0.24);
+      float hung = hc * 0.999 + lit * 0.12 * step(hc, 0.24);
       // Folds: no two the same width, and none of them quite straight.
       float run = c.x * c3dWinHalf.x * (30.0 + 20.0 * h2);
       float folds = 0.87 + 0.09 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.04 * cos(run * 2.3 + h1 * 9.0);
