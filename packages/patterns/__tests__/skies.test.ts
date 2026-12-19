@@ -46,9 +46,9 @@ test('a sky is included by name: it sets the sun, the light of the sky and the a
   expect(storm[1]).toMatchObject({ kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } });
   // A marine layer is three: a fog with a rolling top, a sheet with no depth over it, and ice over that.
   const marine = built(`${header}include skies/marine.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
-  expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 0.45, roll: 1 });
-  expect(marine[1]).toMatchObject({ kind: 'stratus', height: 2700, depth: 0, coverage: 0.32 });
-  expect(marine[2]).toMatchObject({ kind: 'cirrus', coverage: 0.5 });
+  expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 1.5, roll: 0.6 });
+  expect(marine[1]).toMatchObject({ kind: 'stratus', height: 2700, depth: 0, coverage: 0.22, softness: 0.35, scale: 2.5 });
+  expect(marine[2]).toMatchObject({ kind: 'cirrus', coverage: 0.55, opacity: 0.7 });
 });
 
 test('the time of day stays the scene\'s own, and a line after the include changes the sky', () => {
@@ -143,7 +143,7 @@ test('the catalogue has every sky, each with its file and a scene that builds', 
   expect(catalog.skies.map(sky => sky.name)).toEqual(names);
   for (const sky of [...catalog.skies.map(one => one.picture), ...catalog.skiesByDay]) {
     const made = built(sky.scene);
-    // (From the ground, over a lawn and five buildings; or from above the cloud, with three hills standing out of it.)
+    // (From the ground, over a lawn and five buildings; or from above the cloud, with a range of hills standing out of it.)
     const above = sky.name.includes('from-above');
     expect(made.objects.filter(path => !path.startsWith('/obj/sky-')).length).toBeGreaterThan(above ? 3 : 5);
     expect(sky.size).toEqual(above ? [1200, 750] : [1200, 460]);

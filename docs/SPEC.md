@@ -548,7 +548,10 @@ the way there and paling into the sky's colour as it goes, and its top is
 as white as any cloud in the same light, whatever grey its kind paints
 its underside. Haze lies low (most of it is gone
 two kilometres up), so cloud seen from height is clear to several times
-the distance it is from the ground.
+the distance it is from the ground. The air is measured to where the
+cloud that is seen lies, not to where its layer is entered: a floor of
+cloud looked along from just over it pales with distance as a plain
+does.
 
 The clouds are also put into the picture the scene is lit by and mirrors
 (`Constructive3DWorld.lit`), lit the same way. So water, window glass and car
@@ -572,7 +575,17 @@ sky that is behind the thing: at sunset a hill toward the sun is lost in the
 glow and one the other way in the dusk. A scene with no
 `world haze` still has the air: it pales a hill a few kilometres off and hides
 one at fifty, more with more `dust`. A `world haze` is as thick as it says, takes
-its brightness from the sky at the horizon and keeps only its tint. The
+its brightness from the sky at the horizon and keeps only its tint. It is
+one haze for everything in the scene. A cloud is seen through as much of
+it as a hill the same way off, and fades with it into the same tint. The sun is seen through
+it too: by how much of it lies over the eye and how low the sun is, the
+sun's disc is dimmed, and what the haze takes from it is thrown round it
+as a pale light with no edge, cream nearest the sun and the sun's own
+colour further out; the lowest few degrees of sky go the haze's colour.
+And the haze stands between the sun and each cloud, so a fog at sunset
+under a hazy sky is in weaker light than under a clear one, and ice far
+above the haze is in the same. With no `world haze` none of this is
+changed. The
 Constructive3D viewer and `render` also let light brighter than the picture can
 hold glow (the sun, its path on water, a lit lamp) for such scenes, and add
 shafts of light: with the sun ahead of the camera and something partly in its
@@ -3211,7 +3224,7 @@ over.)
 | `density` (−1: the kind's own) | From 0.05 to 10: multiplies how much light the cloud stops. The kinds' own are 1, 0.7 for `cirrus`, 1.6 for `altocumulus` and 2 for `stratocumulus`. Where it is not 1 the mesh carries `density`, with or without a depth. |
 | `fuzz` (−1: the kind's own) | From 0 to 1, for a layer with depth: how far a cloud thins away from its middle. At 0 it has a firm skin, as rising air pushing into clear air has; toward 1 it has no firm edge anywhere, as a thin patch of cloud mixing into the air round it has. The kinds' own are 0, 0.2 for `stratocumulus` and 0.8 for `altocumulus`. Above 0 the mesh carries `fuzz`, and a renderer that draws the layer as a volume widens the cloud's edge by it and pushes its skin out into knobs the less. |
 | `lens` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much each cloud of it is a lens. At 0 a cloud stands on the layer's base, from there up to wherever its top is. Toward 1 it is thickest at its middle and thins toward its edge from above and from below at once: where the pattern is nearly all cloud the layer is full, where it is a tenth cloud there is a sliver two fifths of the way up, and between them the cloud reaches as far up and down from that level as the square root of how much there is. A gap between two clouds is then wide at the top and bottom and narrow between, and no two levels of the layer have the same outline. The kinds' own are 0, and 1 for `stratocumulus`. Above 0 the mesh carries `lens`, and a renderer that draws the layer as a volume shapes it so. |
-| `roll` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much its top rolls. At 0 the top is level. Toward 1 it rolls in swells a kilometre or two across with smaller ones on them, down to billows a hundred metres across near the eye, and the hollows between are as deep as three fifths of the layer; the top is soft, thinning over half the cloud's depth there. It is the top of a sheet or a fog seen from above: with the sun low each swell is lit toward the sun and shades the hollow behind it, far enough to reach the next swell, and the floor of a hollow has the sky overhead and not the horizon, so at sunset the crests are gold and the hollows blue. From beneath the layer is as it was. The kinds' own are 0, and 0.6 for `stratus`. |
+| `roll` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much its top rolls. At 0 the top is level. Toward 1 it is a sea. It lies in long low swells, kilometres across, with hollows as deep as two fifths of the layer. On them it billows, in masses two or three hundred metres across with lesser ones on them down to thirty metres near the eye; they are not the same from one height to the next, so a billow can overhang, and between billows the cloud is torn thin, never clear. The top is soft, thinning over three tenths of the cloud's depth. It is the top of a sheet or a fog seen from above: with the sun low each billow is lit toward the sun and shades what is behind it, far enough to reach the next swell; a level top has the sky overhead more than the sky round the horizon, and is shaded by whatever cloud is over it, so at sunset the lit cloud is rose and gold and its hollows lavender. From beneath the layer is as it was. The kinds' own are 0, and 0.6 for `stratus`. |
 | `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
 | `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
 | `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |

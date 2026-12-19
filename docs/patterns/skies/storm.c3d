@@ -8,7 +8,7 @@ world environment nishita
 world environment intensity 0.5
 world environment dust 3
 world haze density 0.0008
-world haze height 500
+world haze height 150
 world haze color 0.1 0.11 0.13
 world wet 0
 

@@ -1,7 +1,7 @@
 import type { EnvironmentSettings, Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
   BackSide, Box3, type Camera, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
-  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3,
+  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3,
 } from 'three';
 
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
@@ -25,6 +25,7 @@ uniform bool computed;
 uniform sampler2D skyPicture;
 uniform vec3 sunColor;
 uniform float night;
+uniform vec2 sunHaze;
 varying vec3 vDirection;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
@@ -46,7 +47,21 @@ void main() {
     // The air worked out: the picture of the sky, with the sun's disc and the glare round it laid over it.
     // Below the horizon the dome goes on as the haze at the horizon does: a scene's own ground is what is seen there.
     sky = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(max(h, 0.012)) / 3.14159265 + 0.5)).rgb;
-    sky += sunVisible * sunColor * (smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(max(cosSun, 0.0), 1800.0) * 0.9 + pow(max(cosSun, 0.0), 90.0) * 0.04) * smoothstep(-0.02, 0.02, h);
+    // A scene's haze is between the eye and the sun too. What it takes from the disc it throws about it: through a
+    // thick haze and low down the sun has no edge, and is a wide soft light with its brightest place where the sun is.
+    // (How much haze the line of sight goes through: what is over the eye, by how aslant the line is.)
+    float past = exp(-sunHaze.x * exp(-max(cameraPosition.y, 0.0) / sunHaze.y) / max(h + 0.02, 0.03)), toward = max(cosSun, 0.0);
+    // And the sky itself is seen through it: low down, where the line of sight is long in the haze, the sky is the
+    // haze's own colour, which is the sky a degree up, and the last dark degree over the horizon is not seen.
+    // (Low down only. Higher, the haze between the eye and the sky is lit by the sky over it, and is not that bright.)
+    if (sunHaze.x > 0.0) sky = mix(sky, texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb, (1.0 - past) * (1.0 - smoothstep(0.02, 0.12, h)));
+    // (What haze throws on forward is not the sun's own colour close in. The light nearest the sun's line has been
+    // turned least, by the largest drops, which turn every colour alike and many times over: it is pale, a cream
+    // where the sun itself is orange, and the colour comes back with the angle.)
+    vec3 cream = max(sunColor.r, max(sunColor.g, sunColor.b)) * vec3(1.0, 0.86, 0.7);
+    sky += sunVisible * (sunColor * ((smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(toward, 1800.0) * 0.9) * past + pow(toward, 90.0) * 0.04)
+      + (1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4
+        + sunColor * (pow(toward, 60.0) * 0.5 + pow(toward, 9.0) * 0.07))) * smoothstep(-0.02, 0.02, h);
     float bright = hash(cell);
     sky += vec3(0.85, 0.92, 1.0) * step(0.9985, bright) * (0.3 + 0.7 * fract(bright * 917.0)) * night * smoothstep(0.02, 0.3, h);
   }
@@ -208,7 +223,7 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 } },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 }, sunHaze: { value: new Vector2(0, 1) } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -251,6 +266,9 @@ export class Constructive3DWorld {
       // The sun is the colour the air has left it, and as strong: white at noon, amber low down.
       const { light } = computed;
       uniforms.sunColor.value.set(...light.sun);
+      // The haze over the ground, as an optical depth straight up, and the height it thins over.
+      const haze = world.haze && world.haze.density > 0 ? world.haze : undefined, over = haze ? haze.height > 0 ? haze.height : 1500 : 1;
+      uniforms.sunHaze.value.set(haze ? haze.density * over : 0, over);
       uniforms.night.value = light.night;
       this.sun.position.set(...light.direction).multiplyScalar(SUN_DISTANCE);
       this.sun.color.setRGB(...light.color);
@@ -269,7 +287,11 @@ export class Constructive3DWorld {
       this.cloudSunOf = (kilometres: number) => {
         const red = sunAt(sine, kilometres, air), peak = Math.max(...red);
         const coloured = Math.min(1, Math.max(0, (1 - Math.min(...red) / Math.max(peak, 1e-9) - 0.25) * 2)), pale = PALE * coloured;
-        return [red[0] * (1 - pale) + peak * pale, red[1] * (1 - pale) + peak * pale * 0.7, red[2] * (1 - pale) + peak * pale * 0.48];
+        // The scene's haze is between the sun and the cloud too, as much of it as is above the cloud and by how aslant
+        // the sun's light comes through it. (Three tenths of what it takes from the beam: the rest it throws on forward,
+        // and that lights the cloud all the same.)
+        const through = haze ? Math.exp(-0.3 * haze.density * over * Math.exp(-kilometres * 1000 / over) / Math.max(sine + 0.02, 0.03)) : 1;
+        return [(red[0] * (1 - pale) + peak * pale) * through, (red[1] * (1 - pale) + peak * pale * 0.7) * through, (red[2] * (1 - pale) + peak * pale * 0.48) * through];
       };
       const high = this.cloudSunOf(2.7);
       this.cloudSun.setRGB(high[0], high[1], high[2]);

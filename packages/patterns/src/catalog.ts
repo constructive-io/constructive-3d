@@ -326,17 +326,29 @@ connect /geo/sky/geometry /obj/clouds/geometry
 }
 /** A sky over a few plain buildings on a lawn, to show its light and its shadows as well as its cloud. */
 function weatherPicture(name: string, sky: string, label: string, when = '16:30', above = false): PatternPicture {
-  // From above: an eye over the cloud, looking along it toward where the sun sets, with three hills standing out of it.
-  const hill = (id: string, at: readonly number[], size: readonly number[]): string => `
-add /geo/${id} sphere
-set segments 48
+  // From above: an eye over the cloud, looking along it toward where the sun sets. The country round is a relief
+  // whose far hills stand out of the cloud, range behind range, in dry grass.
+  const country = `
+add /geo/country-grid relief
+set width 30000
+set depth 30000
+set cell 100
+set rise 0
+set roll 0
+set rough 0
+set hills 750
+set beyond 3000
+set ridge 3500
+set seed 4
+add /geo/country ground
+set params {"dry": 0.9}
+set width 30000
+set depth 30000
+connect /geo/country-grid/grid /geo/country/relief
 add geo
-name ${id}
-position ${at[0]} 0 ${at[1]}
-scale ${size[0]} ${size[1]} ${size[0]}
-diffuse 0.42 0.4 0.14 1
-roughness 1
-connect /geo/${id}/geometry /obj/${id}/geometry
+name country
+position 0 -1 0
+connect /geo/country/geometry /obj/country/geometry
 `;
   const block = (id: string, kind: string, size: readonly number[], at: readonly number[]): string => `
 add /geo/${id} box
@@ -362,7 +374,7 @@ display none
 
 s Cam0
 ${above ? 'position 0 560 0\ncamera lookat -7290 -70 -6845\nfovy 45\nznear 20\nzfar 120000' : 'position 4 1.7 50\ncamera lookat -4 10 0\nfovy 40\nzfar 6000'}
-${above ? hill('hill-a', [-6907, -5770], [1050, 610]) + hill('hill-b', [-5062, -6195], [800, 640]) + hill('hill-c', [-6000, -6021], [560, 555]) : ''}
+${above ? country : ''}
 add /geo/lawn surfacePattern
 set kind grass
 set width 1600
@@ -395,7 +407,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
   }));
   const skiesByDay = ([['broken', 'dawn', '05:50'], ['mackerel', 'dusk', '20:25'], ['fair', 'night', '23:00']] as const).filter(([name]) => Object.hasOwn(weathers, name))
     .map(([name, label, when]) => weatherPicture(`sky-${name}-at-${label}`, name, `${name} at ${label}`, when))
-    .concat(Object.hasOwn(weathers, 'marine') ? [weatherPicture('sky-marine-from-above-at-sunset', 'marine', 'marine from above at sunset', '20:27', true)] : []);
+    .concat(Object.hasOwn(weathers, 'marine') ? [weatherPicture('sky-marine-from-above-at-sunset', 'marine', 'marine from above at sunset', '20:26', true)] : []);
   const water = Object.entries(waters).map(([name, kind]) => ({
     name, about: kind.about ?? '', waves: kind.waves ?? [], ...(kind.flow && { flow: kind.flow }), surface: described({ [name]: kind.surface })[0],
     picture: waterPicture('water-' + name, { label: name, props: { kind: name } }, waterViews[name] ?? 100),
