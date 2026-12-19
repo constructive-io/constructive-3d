@@ -1577,7 +1577,7 @@ test('place puts a rectangle on a flat shape, and keeps it on a shape with an ou
 test('a square front can hide a ridge: one cornice to the street, a flat roof or a roof of two slopes behind it', () => {
   const house = (kind: string, ridge: number, more: Record<string, number> = {}) => value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 4', 'set params ' + JSON.stringify({ ridge, stack: 0, rear: 3.5, reroof: 0, ...more })].join('\n'))).contexts.geo[0].outputs;
   for (const kind of ['italianate', 'victorian']) {
-    const flat = house(kind, 0), hidden = house(kind, 1);
+    const flat = house(kind, 0), hidden = house(kind, 0.7);
     const names = (built: typeof flat) => new Set((built.points as unknown as Point[]).map(point => point.symbol));
     expect([kind, names(flat).has('LowGable'), [...names(flat)].some(name => /^Gravel[LR]$/.test(name))]).toEqual([kind, false, true]);
     expect([kind, names(hidden).has('LowGable'), names(hidden).has('LowEnd'), [...names(hidden)].some(name => /^Gravel[LR]$/.test(name))]).toEqual([kind, true, true, false]);
@@ -1587,7 +1587,7 @@ test('a square front can hide a ridge: one cornice to the street, a flat roof or
     // With no chimney and nothing standing over the bay, nothing of the house with the ridge is higher than the
     // low wall round the flat roof of the other.
     const bare = { stack: 3, gablet: 0 };
-    expect(extent(house(kind, 1, bare).geometry as unknown as Mesh, 1)[1]).toBeLessThanOrEqual(extent(house(kind, 0, bare).geometry as unknown as Mesh, 1)[1]);
+    expect(extent(house(kind, 0.7, bare).geometry as unknown as Mesh, 1)[1]).toBeLessThanOrEqual(extent(house(kind, 0, bare).geometry as unknown as Mesh, 1)[1]);
   }
   // A recovered roof is another roof: a white sheet under a new cap.
   expect((house('italianate', 0, { reroof: 1 }).points as unknown as Point[]).some(point => /^White[LR]$/.test(point.symbol))).toBe(true);
@@ -1621,9 +1621,32 @@ test('a flat roof falls to a drain and has a covering; what stands on it is wher
   // History: the covering, the chimney's fate, a way up, a deck, panels. An untouched roof has none of the last three.
   const names = (points: Point[]) => new Set(points.map(point => point.symbol));
   expect(['PentRoof', 'TerraceRail', 'Cell', 'HatchBox'].filter(name => names(one).has(name))).toEqual([]);
-  expect(['PentRoof', 'TerraceRail', 'Cell'].filter(name => names(house({ roofdeck: 1, solar: 1 })).has(name))).toEqual(['PentRoof', 'TerraceRail', 'Cell']);
+  expect(['PentRoof', 'TerraceRail', 'Cell'].filter(name => names(house({ roofdeck: 1, solar: 1, reroof: 0.7 })).has(name))).toEqual(['PentRoof', 'TerraceRail', 'Cell']);
   expect([...names(house({ reroof: 0.1 }))].some(name => /^Gravel/.test(name))).toBe(true);
   expect([...names(house({ reroof: 0.95, stack: 1.8 }))].filter(name => /^White|^Stub$|^Cowl$/.test(name)).length).toBe(3);
+});
+
+test('a fire escape is iron platforms and ladders; a dish, a heater box and a hipped roof are there when the history says', () => {
+  const part = (type: string, ...props: string[]) => value(evaluate(['add /geo/p ' + type, ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  // An iron platform stands on nothing: it is off the wall at its height, with its rail, and its ladder hangs below.
+  const iron = part('deck', 'set iron 1', 'set width 2.4', 'set height 0.45', 'set out 0.85', 'set rail 0.95');
+  expect(extent(iron, 1).map(v => +v.toFixed(2))).toEqual([-0.28, 1.4]);
+  expect(extent(iron, 2).map(v => +v.toFixed(2))).toEqual([0, 0.85]);
+  expect(extent(part('deck', 'set iron 1', 'set width 2.4', 'set height 0.45', 'set out 0.85', 'set ladder 3.4'), 1)[0]).toBeCloseTo(0.45 - 3.4, 6);
+  for (const kind of ['dish', 'unit']) expect([kind, part('chimney', 'set kind ' + kind, 'set width 0.6', 'set depth 0.6', 'set height 1').indices.length > 30]).toEqual([kind, true]);
+  const names = (kind: string, params: Record<string, number>, ...more: string[]) => new Set((value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 3', ...more,
+    'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[]).map(point => point.symbol));
+  // One platform a floor, the lowest with the short ladder.
+  const flats = names('edwardian', { escape: 1 }, 'set floors 3');
+  expect([flats.has('Iron'), flats.has('IronLow'), names('edwardian', { escape: 0 }).has('Iron')]).toEqual([true, true, false]);
+  // Panels and a heater's box go with a roof that is not an old one, and a new roof takes the chimney down.
+  const roof = { rear: 3.5, solar: 1, unit: 1, dish: 1, stack: 0 };
+  const old = names('edwardian', { ...roof, reroof: 0.1 }), late = names('edwardian', { ...roof, reroof: 0.95 });
+  expect(['Cell', 'Unit', 'Dish', 'Chimney', 'Stub'].filter(name => old.has(name))).toEqual(['Dish', 'Chimney']);
+  expect(['Cell', 'Unit', 'Dish', 'Chimney', 'Stub'].filter(name => late.has(name))).toEqual(['Cell', 'Unit', 'Dish', 'Stub']);
+  // Behind a square front the roof is a gable, or now and then a hip, which has no end to show.
+  const hip = names('italianate', { ridge: 0.9 }), gable = names('italianate', { ridge: 0.7 });
+  expect([hip.has('LowHip'), hip.has('LowEnd'), gable.has('LowGable'), gable.has('LowEnd')]).toEqual([true, false, true, true]);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {

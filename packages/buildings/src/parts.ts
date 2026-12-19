@@ -781,6 +781,7 @@ const hexOf = (color: Rgb): string => '#' + color.map(c => Math.round(255 * (c <
 
 export const deckDefaults = {
   width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28, turn: 0,
+  iron: 0, ladder: 0,
 };
 export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 
@@ -789,7 +790,9 @@ export const deckStairs = ['none', 'front', 'left', 'right'] as const;
  * posts no more than `bay` apart, with a railing round its three open sides (`rail` its height, 0 for none).
  * `stairs` runs a timber flight `steps` wide down to the ground from the front or from one side, and the railing leaves a
  * gap for it; with `turn` the flight comes down to a landing and back beside itself, toward the wall when it leaves
- * a side. `skirt` closes in the space under the floor with upright boards. A low deck has no posts to see.
+ * a side. With `iron` it is a platform of a fire escape and stands on nothing: a floor of flat bars in a frame, held
+ * off the wall by a bracket at each end, with a rail of thin bars round it, and at one end a `ladder` that long
+ * hanging down through a hole in the floor to the platform below. `skirt` closes in the space under the floor with upright boards. A low deck has no posts to see.
  */
 export function deckMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -802,6 +805,35 @@ export function deckMesh(props: Props, node: string): PartMesh {
   const frame = tone('frameColor', shade(color, 0.8)), postColor = tone('postColor', frame), railColor = tone('railColor', postColor);
   const baluster = tone('balusterColor', railColor), skirtColor = tone('skirtColor', frame);
   const mesh = new Mesh();
+  if (isOn(read('iron'))) {
+    const bar = 0.03, hole = 0.62, ladder = read('ladder', 0, 12), high = Math.max(rail, 0.9);
+    // The frame, and flat bars across it from the wall out. The last stretch is left open for the ladder.
+    for (const z of [0, out - bar]) mesh.box([0, h - 0.05, z], [w, h, z + bar], color);
+    for (const x of [0, w - bar]) mesh.box([x, h - 0.05, 0], [x + bar, h, out], color);
+    const slats = Math.max(2, Math.round(out / 0.11)), solid = ladder > 0 ? w - hole : w;
+    for (let k = 0; k < slats; k++) mesh.box([0, h - 0.02, (k + 0.25) * out / slats], [solid, h - 0.008, (k + 0.75) * out / slats], frame);
+    // A bracket under each end: a bar from the frame's outer edge back down to the wall.
+    for (const x of [0, w - bar]) {
+      mesh.face([[x, h - 0.05, out], [x + bar, h - 0.05, out], [x + bar, h - 0.05 - out * 0.8, 0], [x, h - 0.05 - out * 0.8, 0]], color, [0, -1, 1]);
+      mesh.face([[x + bar, h - 0.05, out], [x, h - 0.05, out], [x, h - 0.05 - out * 0.8, 0], [x + bar, h - 0.05 - out * 0.8, 0]], color, [0, 1, -1]);
+    }
+    // The rail: two bars round the three open sides, and uprights between them.
+    const edge = out - bar / 2;
+    for (const y of [h + high, h + high * 0.5]) {
+      mesh.box([0, y - 0.02, out - bar], [w, y, out], railColor);
+      for (const x of [0, w - bar]) mesh.box([x, y - 0.02, 0], [x + bar, y, out - bar], railColor);
+    }
+    const posts = Math.max(2, Math.round(w / 0.16));
+    for (let k = 0; k <= posts; k++) mesh.box([Math.min(w - 0.016, w * k / posts), h, edge - 0.008], [Math.min(w, w * k / posts + 0.016), h + high, edge + 0.008], baluster);
+    for (const x of [bar / 2, w - bar / 2]) for (let k = 1; k * 0.16 < out - bar; k++) mesh.box([x - 0.008, h, k * 0.16 - 0.008], [x + 0.008, h + high, k * 0.16 + 0.008], baluster);
+    if (ladder > 0) {
+      // Two rails and a rung every 0.3, down from above the floor so there is something to hold.
+      const x0 = w - hole + 0.1, x1 = w - 0.14, z = out * 0.55, low = h - ladder;
+      for (const x of [x0, x1]) mesh.box([x - 0.015, low, z - 0.02], [x + 0.015, h + 0.9, z + 0.02], railColor);
+      for (let y = low + 0.15; y < h + 0.85; y += 0.3) mesh.box([x0, y - 0.012, z - 0.012], [x1, y + 0.012, z + 0.012], railColor);
+    }
+    return mesh.mesh;
+  }
   const thick = 0.04, beam = Math.min(0.22, h * 0.5), under = h - thick;
   // The floor: boards along the wall, a narrow gap between each. They pass the frame a little on the open sides.
   const rows = Math.max(1, Math.round(out / board)), deep = out / rows;
@@ -1026,14 +1058,16 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
 }
 
 export const chimneyDefaults = { width: 0.7, depth: 0.7, height: 2.4, cap: 0 };
-export const chimneyKinds = ['brick', 'stub', 'flue', 'mushroom', 'cowl'] as const;
+export const chimneyKinds = ['brick', 'stub', 'flue', 'mushroom', 'cowl', 'dish', 'unit'] as const;
 
 /**
  * What stands up from a roof, on a rectangle. `brick`: a shaft that steps out in three courses near its top, and
  * two round pots. `stub`: the same shaft cut down to a metre and capped with a sheet, the fireplace no longer
  * used. `flue`: a metal pipe with a cone over it, the vent of a furnace or a drain. `mushroom`: a short wide pipe
  * under a round hood, which lets the air out of a room below. `cowl`: a square duct under a flat cover on four
- * legs, the end of a kitchen's or a bathroom's fan. A brick chimney with a `cap` has a sheet on legs over its
+ * legs, the end of a kitchen's or a bathroom's fan. `dish`: a pole with a round dish on it, tilted to the sky, and
+ * the arm that holds its eye. `unit`: a metal box on two feet with a grille in its top, the outside half of a
+ * heater or a cooler. A brick chimney with a `cap` has a sheet on legs over its
  * flues in place of pots. Its brick shows a line every few courses.
  */
 export function chimneyMesh(props: Props, node: string): PartMesh {
@@ -1053,6 +1087,31 @@ export function chimneyMesh(props: Props, node: string): PartMesh {
     }
     if (lid && r1 > 1e-6) mesh.face(Array.from({ length: 8 }, (_, i) => at(i, r1, to)), shade(tone, 0.12), [0, 0, 1]);
   };
+  if (kind === 'dish') {
+    // The dish is a shallow cone of eight sides about a line tilted up from level, its face toward +y.
+    const r = Math.min(w, d) / 2, cx = w / 2, cy = d * 0.35, top = h - r * 0.75, tilt = 0.6;
+    mesh.box([cx - 0.025, cy - 0.025, 0], [cx + 0.025, cy + 0.025, top], shade(color, 0.6));
+    mesh.box([cx - 0.09, cy - 0.09, 0], [cx + 0.09, cy + 0.09, 0.02], shade(color, 0.6));
+    const way: Vec3 = [0, Math.cos(tilt), Math.sin(tilt)], up: Vec3 = [0, -Math.sin(tilt), Math.cos(tilt)];
+    const rim = (i: number): Vec3 => { const a = i * Math.PI / 4, u = Math.cos(a) * r, v = Math.sin(a) * r; return [cx + u, cy + 0.05 + up[1] * v + way[1] * 0.07, top + up[2] * v + way[2] * 0.07]; };
+    const hub: Vec3 = [cx, cy + 0.05, top];
+    for (let i = 0; i < 8; i++) {
+      mesh.face([hub, rim(i), rim(i + 1)], color, way);
+      mesh.face([hub, rim(i + 1), rim(i)], shade(color, 0.7), [-way[0], -way[1], -way[2]]);
+    }
+    const eye: Vec3 = [cx, cy + 0.05 + way[1] * r * 0.9, top + way[2] * r * 0.9 - r * 0.35];
+    mesh.box([eye[0] - 0.03, eye[1] - 0.03, eye[2] - 0.03], [eye[0] + 0.03, eye[1] + 0.03, eye[2] + 0.03], shade(color, 0.45));
+    mesh.face([[cx - 0.012, cy + 0.05 - up[1] * -r, top - up[2] * r], [cx + 0.012, cy + 0.05 - up[1] * -r, top - up[2] * r], [eye[0] + 0.012, eye[1], eye[2]], [eye[0] - 0.012, eye[1], eye[2]]], shade(color, 0.45), [0, -0.5, 1]);
+    return mesh.mesh;
+  }
+  if (kind === 'unit') {
+    for (const x of [0.05, w - 0.13]) mesh.box([x, 0.04, 0], [x + 0.08, d - 0.04, 0.1], shade(color, 0.5));
+    mesh.box([0, 0, 0.1], [w, d, h], color);
+    mesh.face([[0.07, 0.07, h + 0.004], [w - 0.07, 0.07, h + 0.004], [w - 0.07, d - 0.07, h + 0.004], [0.07, d - 0.07, h + 0.004]], shade(color, 0.3), [0, 0, 1]);
+    // Louvres down the side that faces the back.
+    for (let z = 0.2; z < h - 0.1; z += 0.09) mesh.face([[0.06, d + 0.003, z], [w - 0.06, d + 0.003, z], [w - 0.06, d + 0.003, z + 0.035], [0.06, d + 0.003, z + 0.035]], shade(color, 0.45), [0, 1, 0]);
+    return mesh.mesh;
+  }
   if (kind === 'mushroom') {
     const r = Math.min(w, d) / 2, cx = w / 2, cy = d / 2;
     round(cx, cy, 0, 0.05, r * 1.6, r, shade(color, 0.8), false);
