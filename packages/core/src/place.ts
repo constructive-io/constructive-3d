@@ -1,7 +1,7 @@
 import { isRecord, matches } from './contexts.js';
 import { groundMarks, placeMarks } from './marks.js';
 import { cross, length, worldUp } from './math.js';
-import { type ContextValue, type ExtensionNodeEvalContext, fail, type Vec3 } from './types.js';
+import { type ContextValue, type ContextValues, type ExtensionNodeEvalContext, fail, type Vec3 } from './types.js';
 
 type Invalid = (message: string) => never;
 export type Orient = 'full' | 'horizontal' | 'none';
@@ -91,6 +91,92 @@ export function evaluatePlace({ path, props, inputs }: ExtensionNodeEvalContext)
   const point = inputs.point ?? props.point;
   if (point === undefined) return invalid('expected a point');
   return { kind: 'transform', geometry, ...placement(point, orient, invalid) };
+}
+
+/** A point's own field, then one of its `attributes`, as a number or a word. */
+function fieldOf(point: unknown, name: string): number | string | undefined {
+  if (!isRecord(point)) return;
+  const direct = point[name], held = isRecord(point.attributes) ? point.attributes[name] : undefined;
+  if (typeof direct === 'number' || typeof direct === 'string') return direct;
+  return typeof held === 'number' || typeof held === 'string' ? held : undefined;
+}
+
+const copySettings = new Set(['points', 'orient', 'instances', 'type', 'props', 'bind']);
+
+/**
+ * `copy` with a `type`: the thing copied is not a finished geometry but a node, made afresh for each point from
+ * the point's own data. `bind` names, for a setting of the node, the field of the point to take it from; points
+ * that give the same values share one making. Gives the node's `geometry`, and its `glass` where it has one.
+ */
+function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
+  const { path, props, inputs } = context;
+  const invalid = (message: string): never => fail('invalid-copy', path + ': ' + message);
+  const { orient, instances = 'off', type, bind } = props;
+  if (!isOrient(orient)) return invalid('orient must be full, horizontal or none');
+  if (instances !== 'off' && instances !== 'on') return invalid('instances must be off or on');
+  const found = typeof type === 'string' ? context.nodeType?.(type) : undefined;
+  if (!found || found.type === 'c3d::copy') return invalid(`type must name a node type to make at each point, and not copy: ${String(type)}`);
+  if (props.props !== undefined && !isRecord(props.props)) return invalid('props must be an object of settings');
+  if (bind !== undefined && !isRecord(bind)) return invalid('bind must be an object of setting: point field');
+  const bound = Object.entries((bind ?? {}) as Record<string, unknown>).map(([name, value]) => {
+    if (typeof value === 'string') return { name, from: value, scale: 1, offset: 0 };
+    if (isRecord(value) && typeof value.from === 'string') {
+      const { scale = 1, offset = 0 } = value;
+      if (typeof scale !== 'number' || typeof offset !== 'number') return invalid(`bind ${name}: scale and offset must be numbers`);
+      return { name, from: value.from, scale, offset };
+    }
+    return invalid(`bind ${name} must name a point field, or be { from, scale, offset }`);
+  });
+  const known = new Map(found.props.map(prop => [prop.name, prop]));
+  for (const name of [...Object.keys((props.props ?? {}) as object), ...bound.map(one => one.name)]) {
+    if (!known.has(name)) return invalid(`${found.type} has no setting ${name}`);
+  }
+  // The node's own defaults, then what a host set on every node and so on this one, then `props`.
+  const base: Record<string, ContextValue> = {};
+  for (const prop of found.props) if (prop.default !== undefined) base[prop.name] = prop.default;
+  for (const [name, value] of Object.entries(props)) if (!copySettings.has(name) && known.has(name) && value !== undefined) base[name] = value;
+  Object.assign(base, props.props);
+  const points = inputs.points ?? props.points, samples = isRecord(points) ? points.points ?? points.samples : points;
+  if (!Array.isArray(samples)) return invalid('points must be an array or a wrapper with a points or samples array');
+  const made = new Map<string, { index: number; values: ContextValues; places: Placement[] }>();
+  samples.forEach((point, index) => {
+    const own = { ...base };
+    for (const { name, from, scale, offset } of bound) {
+      const value = from === 'index' ? index : fieldOf(point, from);
+      // A word is given as it is; a number may be scaled and moved.
+      if (value !== undefined) own[name] = typeof value === 'number' ? value * scale + offset : value;
+    }
+    for (const prop of found.props) if (prop.required && own[prop.name] === undefined) invalid(`point ${index}: ${found.type} needs ${prop.name}`);
+    const key = JSON.stringify(bound.map(({ name }) => own[name]));
+    let one = made.get(key);
+    if (!one) {
+      const values: ContextValues = (found.evaluate({ ...context, path: `${path}/${index}`, props: own, inputs: {} }) as ContextValues | undefined) ?? {};
+      if (!isRecord(values.geometry)) return invalid(`${found.type} gives no geometry`);
+      made.set(key, one = { index, values, places: [] });
+    }
+    one.places.push(placement(point, orient, message => invalid(`point ${index}: ${message}`)));
+  });
+  const meshes = (value: unknown): ContextValue[] => (isRecord(value) && value.kind === 'merge' && Array.isArray(value.geometries) ? value.geometries.flatMap(meshes) : [value as ContextValue]);
+  return Object.fromEntries(['geometry', 'glass'].map(name => {
+    const geometries: ContextValue[] = [], all: unknown[] = [];
+    for (const { values, places } of made.values()) {
+      const geometry = values[name];
+      if (!isRecord(geometry)) continue;
+      const marks = name === 'geometry' ? groundMarks(geometry) : [];
+      if (marks.length) all.push(...places.flatMap(place => placeMarks(marks, placementMatrix(place))));
+      if (instances === 'on') {
+        // Each mesh of each different making once, and every place it stands.
+        const matrices = places.flatMap(placementMatrix);
+        geometries.push(...meshes(geometry).map(mesh => ({ kind: 'instances', geometry: mesh, matrices })));
+      } else geometries.push(...places.map(place => ({ kind: 'transform', geometry, ...place })));
+    }
+    return [name, { kind: 'merge', geometries, ...(all.length && { marks: all as unknown as ContextValue }) }];
+  }));
+}
+
+/** What `copy` gives: one geometry at every point, or with a `type` a node made for each point from its data. */
+export function evaluateCopies(context: ExtensionNodeEvalContext): ContextValues {
+  return context.props.type === undefined ? { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] } } : evaluateCopyOf(context);
 }
 
 export function evaluateCopy({ path, props, inputs }: ExtensionNodeEvalContext): ContextValue {

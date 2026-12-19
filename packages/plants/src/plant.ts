@@ -860,8 +860,7 @@ export interface StampOptions {
   readonly outputs?: readonly string[];
   /** Node types it refuses: a stamp may not stamp itself. */
   readonly refused?: readonly string[];
-  /** Each different copy is made once and drawn at every point that asked for it, in place of one joined mesh. */
-  readonly instances?: boolean;
+
 }
 
 /** A stamp's `geometry`: a node of `type` made at every point, with settings bound to the point's own data. */
@@ -891,7 +890,7 @@ export function evaluateStamps(
   const samples = pointsOf(inputs.points ?? props.points, invalid);
   // Points that set the same values share one copy of the template.
   const made = new Map<string, ContextValues>();
-  const gathered = wanted.map(() => ({ meshes: new Gathered(), placed: [] as ContextValue[], allMeshes: true, drawn: new Map<string, { geometry: ContextValue; matrices: number[] }>() }));
+  const gathered = wanted.map(() => ({ meshes: new Gathered(), placed: [] as ContextValue[], allMeshes: true }));
   samples.forEach((point, index) => {
     const own: Record<string, ContextValue> = { ...base };
     for (const [name, { from, scale, offset }] of bound) {
@@ -911,12 +910,6 @@ export function evaluateStamps(
     wanted.forEach((name, which) => {
       const geometry = outputs![name], into = gathered[which];
       if (!isRecord(geometry)) return;
-      if (options.instances) {
-        let one = into.drawn.get(key);
-        if (!one) into.drawn.set(key, one = { geometry, matrices: [] });
-        one.matrices.push(...frameOf(point, orient, wrong));
-        return;
-      }
       if (into.allMeshes && isMesh(geometry)) addPlaced(into.meshes.into(geometry), geometry, point, orient, wrong);
       else into.allMeshes = false;
       into.placed.push({ kind: 'transform', geometry, ...placement(point, orient, wrong) });
@@ -924,10 +917,7 @@ export function evaluateStamps(
   });
   // Meshes are joined into one, so a thousand leaves are one object to draw. Anything else is placed as copy does.
   return Object.fromEntries(wanted.map((name, which): [string, ContextValue] => {
-    const { meshes, placed, allMeshes, drawn } = gathered[which];
-    // What is drawn at many places is a mesh: a thing made of several (a tree's wood and its leaves) is drawn as each.
-    const parts = (geometry: ContextValue): ContextValue[] => (isRecord(geometry) && geometry.kind === 'merge' && Array.isArray(geometry.geometries) ? geometry.geometries.flatMap(parts) : [geometry]);
-    if (options.instances) return [name, { kind: 'merge', geometries: [...drawn.values()].flatMap(one => parts(one.geometry).map(geometry => ({ kind: 'instances', matrices: one.matrices, geometry }))) } as unknown as ContextValue];
+    const { meshes, placed, allMeshes } = gathered[which];
     if (!allMeshes) return [name, { kind: 'merge', geometries: placed }];
     const joined = meshes.meshes;
     for (const mesh of joined) if (mesh.colors && mesh.colors.length !== mesh.positions.length) delete mesh.colors;

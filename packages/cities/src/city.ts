@@ -55,7 +55,7 @@ interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
 /** A lot: its middle, the way its front looks, the way along its front, its size, the height it is level at, and its corners. */
 interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number }
 
-/** Places that carry data: each point has `attributes`, for `stamp` and `attributeSet` to read. */
+/** Places that carry data: each point has `attributes`, for `copy` and `attributeSet` to read. */
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
 export interface BuiltCity {

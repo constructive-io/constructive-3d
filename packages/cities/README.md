@@ -39,9 +39,8 @@ connect /geo/hill/glass /obj/glass/geometry
   as they were left (for `ground`, `drape` and `scatter`), the `route`, and places for `trees`, `lamps` and
   `parking` for `copy` to stand things at.
 
-- `stamp` makes a node of any type at every point, each with settings bound to the point's own data: every place
-  a city gives has a `seed` and more in its `attributes`, and `attributeRandom` and `attributeSet` add to them. It
-  makes any node installed before this package, so install `cities()` last: `cities(buildings(vehicles(plants())))`.
+- Every place a city gives has a `seed` and more in its `attributes`. `copy` with a `type` makes a node at every
+  point from that data, so the houses, cars and trees of a city can each be made from the data of their place.
 
 [The catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/cities/README.md) shows every kind with its numbers. The
 Constructive3D command line installs the node for every scene.

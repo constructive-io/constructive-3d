@@ -365,6 +365,8 @@ export interface ExtensionNodeEvalContext {
   readonly props: ContextValues;
   readonly inputs: ContextValues;
   readonly snapshot?: FrameSnapshot;
+  /** A node type of the node's own context by name, as a scene writes it: every one the host installed. */
+  readonly nodeType?: (type: string) => ExtensionNodeType | undefined;
 }
 
 export interface AudioFrameData {

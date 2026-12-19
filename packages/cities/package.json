@@ -33,10 +33,10 @@
     "@constructive-3d/buildings": "workspace:^",
     "@constructive-3d/core": "workspace:^",
     "@constructive-3d/kit": "workspace:^",
-    "@constructive-3d/patterns": "workspace:^",
-    "@constructive-3d/plants": "workspace:^"
+    "@constructive-3d/patterns": "workspace:^"
   },
   "devDependencies": {
+    "@constructive-3d/plants": "workspace:^",
     "@constructive-3d/streets": "workspace:^",
     "@constructive-3d/vehicles": "workspace:^",
     "makage": "^0.8.0"

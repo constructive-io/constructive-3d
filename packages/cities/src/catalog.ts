@@ -72,9 +72,10 @@ connect /geo/${node}/sites /geo/lots/points
 add /geo/sorted attributeSet
 set attributes [{"name": "sort", "expression": "@seed % 6 + 1"}]
 connect /geo/lots/points /geo/sorted/points
-add /geo/houses stamp
-set realism fine
+add /geo/houses copy
+set instances on
 set type building
+set props {"realism": "fine"}
 set bind {"seed": "sort", "kind": "kind", "width": "width", "depth": "depth"}
 connect /geo/sorted/points /geo/houses/points
 add geo
@@ -92,8 +93,8 @@ add /geo/spaces attributeRandom
 set seed 5
 set attributes [{"name": "kind", "type": "choice", "choices": ["sedan", "hatchback", "suv", "pickup", "van", "taxi"], "weights": [5, 4, 2, 2, 1, 1]}, {"name": "color", "type": "choice", "choices": ["#8e2f2a", "#2f4a6e", "#d9d6cf", "#2c2d30", "#8d9296", "#3f5f4a", "#b9a57a"]}]
 connect /geo/${node}/parking /geo/spaces/points
-add /geo/cars stamp
-set realism fine
+add /geo/cars copy
+set instances on
 set type car
 set props {"realism": "fine"}
 set bind {"kind": "kind", "color": "color"}
@@ -107,11 +108,11 @@ add /geo/pits attributeRandom
 set seed 9
 set attributes [{"name": "height", "type": "choice", "choices": [4.6, 5.6, 6.6]}, {"name": "sort", "type": "integer", "min": 1, "max": 4}]
 connect /geo/${node}/trees /geo/pits/points
-add /geo/trees stamp
-set realism fine
+add /geo/trees copy
+set instances on
 set type plant
 set orient none
-set props {"kind": "tree", "spread": 3.6}
+set props {"kind": "tree", "spread": 3.6, "realism": "fine"}
 set bind {"seed": "sort", "height": "height"}
 connect /geo/pits/points /geo/trees/points
 add geo
@@ -195,10 +196,9 @@ lot it is given to, so a city of a hundred and thirty houses stores eight.
 
 ## Stamped from data
 
-\`copy\` puts one finished thing at many places, and every copy is the same. \`stamp\` makes a node of any \`type\` at
-every point, and each point sets the node's settings from its own data: \`bind\` names, for a setting, the field of
-the point to take it from. Points that give the same values share one copy, which is made once and drawn at each
-of them.
+\`copy\` puts one finished thing at many places, and every copy is the same. Given a \`type\` in place of a geometry,
+it makes that node afresh at every point, and each point sets the node's settings from its own data: \`bind\` names,
+for a setting, the field of the point to take it from. Points that give the same values share one making.
 
 Every place a city gives carries data (the table above), and \`attributeRandom\` and \`attributeSet\` write more: a
 kind of house for each lot, a make and a colour for each car. So the points are a description of everything that
@@ -209,25 +209,24 @@ stands in the city, and can be changed, filtered or written by a program before 
     set seed 3
     set attributes [{"name": "kind", "type": "choice", "choices": ["italianate", "victorian", "queenanne", "edwardian"]}]
     connect /geo/hill/sites /geo/lots/points
-    add /geo/houses stamp
+    add /geo/houses copy
+    set instances on
     set type building
     set bind {"seed": "seed", "kind": "kind", "width": "width", "depth": "depth"}
     connect /geo/lots/points /geo/houses/points
 
-Draw \`land\` and \`streets\` of the city, and \`geometry\` and \`glass\` of the stamp. With \`seed\` bound to the lot's own
+Draw \`land\` and \`streets\` of the city, and \`geometry\` and \`glass\` of the copy. With \`seed\` bound to the lot's own
 seed every house is a house of its own, which is a great deal to make and to store for a whole city; an attribute
 with a few values (\`"expression": "@seed % 6 + 1"\`) makes six of each kind and draws them many times.
 
-| Setting of \`stamp\` | Meaning |
+| Setting of \`copy\` | Meaning |
 | --- | --- |
-| \`type\` | The node to make: any that was installed before this package. Not a stamp. |
+| \`type\` | The node to make at each point: any the host has installed, but \`copy\`. |
 | \`props\` | Settings every copy shares. |
 | \`bind\` | Settings taken from each point: \`{"seed": "seed"}\`, or for a number \`{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}\`. A field is the point's own, or one of its \`attributes\`; a word is given as it is. |
-| \`points\` | The places, a setting or an input, as \`copy\` takes them. |
-| \`orient\` (\`full\`) | As for \`copy\`: \`full\`, \`horizontal\` or \`none\`. |
-| \`instances\` (\`on\`) | \`on\`: each different copy made once and drawn at its points. \`off\`: meshes joined into one. |
+| \`points\`, \`orient\`, \`instances\` | As \`copy\` always takes them. With \`instances on\` each different making is stored once and drawn at its points. |
 
-It gives \`geometry\`, and \`glass\` where the node has glass of its own (a building's windows, a car's).
+It gives \`geometry\`, and \`glass\` where the node has glass of its own (a building's windows).
 
 ## Its houses
 

@@ -64,7 +64,7 @@ Each is the first of these unless the kind has its own: `switchback` plan `switc
 
 `route`: A road of your own in place of the kind's plan: places `[x, z]` along it, whose corners are rounded. `houses`: The kinds of building its houses are, by turns: any of `building`'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`. `params`: Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`. `parts`: Changes to the parts of every house, as `building` takes them. `houseColors`: Colours given to every house, as `building` takes `colors`.
 
-Every place a city gives carries data in its `attributes`, for `stamp` to bind a setting to and `attributeSet` to reckon with:
+Every place a city gives carries data in its `attributes`, for `copy` to bind a setting to and `attributeSet` to reckon with:
 
 | Data | What it is |
 | --- | --- |
@@ -77,7 +77,7 @@ Every place a city gives carries data in its `attributes`, for `stamp` to bind a
 
 Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b.
 
-Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `stamp` makes a `building` at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height. `trees`: Places for street trees, in the sidewalk by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is.
+Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height. `trees`: Places for street trees, in the sidewalk by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is.
 
 ## How it is worked out
 
@@ -100,10 +100,9 @@ lot it is given to, so a city of a hundred and thirty houses stores eight.
 
 ## Stamped from data
 
-`copy` puts one finished thing at many places, and every copy is the same. `stamp` makes a node of any `type` at
-every point, and each point sets the node's settings from its own data: `bind` names, for a setting, the field of
-the point to take it from. Points that give the same values share one copy, which is made once and drawn at each
-of them.
+`copy` puts one finished thing at many places, and every copy is the same. Given a `type` in place of a geometry,
+it makes that node afresh at every point, and each point sets the node's settings from its own data: `bind` names,
+for a setting, the field of the point to take it from. Points that give the same values share one making.
 
 Every place a city gives carries data (the table above), and `attributeRandom` and `attributeSet` write more: a
 kind of house for each lot, a make and a colour for each car. So the points are a description of everything that
@@ -114,25 +113,24 @@ stands in the city, and can be changed, filtered or written by a program before 
     set seed 3
     set attributes [{"name": "kind", "type": "choice", "choices": ["italianate", "victorian", "queenanne", "edwardian"]}]
     connect /geo/hill/sites /geo/lots/points
-    add /geo/houses stamp
+    add /geo/houses copy
+    set instances on
     set type building
     set bind {"seed": "seed", "kind": "kind", "width": "width", "depth": "depth"}
     connect /geo/lots/points /geo/houses/points
 
-Draw `land` and `streets` of the city, and `geometry` and `glass` of the stamp. With `seed` bound to the lot's own
+Draw `land` and `streets` of the city, and `geometry` and `glass` of the copy. With `seed` bound to the lot's own
 seed every house is a house of its own, which is a great deal to make and to store for a whole city; an attribute
 with a few values (`"expression": "@seed % 6 + 1"`) makes six of each kind and draws them many times.
 
-| Setting of `stamp` | Meaning |
+| Setting of `copy` | Meaning |
 | --- | --- |
-| `type` | The node to make: any that was installed before this package. Not a stamp. |
+| `type` | The node to make at each point: any the host has installed, but `copy`. |
 | `props` | Settings every copy shares. |
 | `bind` | Settings taken from each point: `{"seed": "seed"}`, or for a number `{"length": {"from": "value", "scale": 0.1, "offset": 0.3}}`. A field is the point's own, or one of its `attributes`; a word is given as it is. |
-| `points` | The places, a setting or an input, as `copy` takes them. |
-| `orient` (`full`) | As for `copy`: `full`, `horizontal` or `none`. |
-| `instances` (`on`) | `on`: each different copy made once and drawn at its points. `off`: meshes joined into one. |
+| `points`, `orient`, `instances` | As `copy` always takes them. With `instances on` each different making is stored once and drawn at its points. |
 
-It gives `geometry`, and `glass` where the node has glass of its own (a building's windows, a car's).
+It gives `geometry`, and `glass` where the node has glass of its own (a building's windows).
 
 ## Its houses
 
