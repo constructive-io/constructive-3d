@@ -543,6 +543,50 @@ test('drawn bark stands in relief, is as wide on a trunk as on a bough, and is d
   }
 });
 
+test('young wood has less bark than old: by `young`, cut into the mesh or drawn', () => {
+  // A stem that narrows from 0.5 to 0.02 over its length.
+  const tube = (...extra: string[]) => node('/geo/t', ['add /geo/t branchTube', 'set sides 8', 'set bark 0.4', 'set ridges 4', 'set color "#806040"', 'set barkColor "#201810"', ...extra,
+    'set paths [{"vertices": [[0, 0, 0], [0, 4, 0], [0, 8, 0], [0, 12, 0]], "radii": [0.5, 0.3, 0.1, 0.02]}]'].join('\n')).geometry as Mesh & { imageShares?: number[]; image?: Image };
+  // Drawn: without `young` the mesh says nothing and every corner takes all of the image. With it, each corner
+  // says how much it takes: all of it where the stem is three times `young` wide or more, an eighth where it is
+  // no wider than `young`, and between the two more as it widens.
+  const whole = tube('set detail image'), aged = tube('set detail image', 'set young 0.1');
+  expect(whole.imageShares).toBeUndefined();
+  expect(aged.positions).toEqual(whole.positions);
+  expect(aged.imageShares).toHaveLength(aged.positions.length / 3);
+  const wide = (mesh: Mesh, i: number) => Math.hypot(mesh.positions[i * 3], mesh.positions[i * 3 + 2]);
+  aged.imageShares!.forEach((share, i) => {
+    // (The last corner is the middle of the stem's flat end, and is as the ring round it.)
+    const width = i === aged.imageShares!.length - 1 ? 0.02 : wide(aged, i), eased = Math.max(0, Math.min(1, (width - 0.1) / 0.2));
+    expect(share).toBeCloseTo(0.125 + 0.875 * eased * eased * (3 - 2 * eased), 6);
+  });
+  expect(Math.max(...aged.imageShares!)).toBe(1);
+  expect(Math.min(...aged.imageShares!)).toBe(0.125);
+  // Cut into the mesh: the thin end is as much nearer a plain tube, and as much less dark in its furrows.
+  const cut = tube(), smooth = tube('set young 0.1');
+  // How rough a stretch of it is: how far its corners are from the round of their ring, as a share of its width.
+  const rough = (mesh: Mesh, from: number, to: number) => {
+    const rings = new Map<number, number[]>();
+    for (let i = 0; i < mesh.positions.length / 3 - 1; i++) {
+      const y = +mesh.positions[i * 3 + 1].toFixed(6);
+      if (y >= from && y <= to) rings.set(y, [...(rings.get(y) ?? []), wide(mesh, i)]);
+    }
+    let sum = 0, count = 0;
+    for (const ring of rings.values()) {
+      const middle = ring.reduce((a, b) => a + b, 0) / ring.length;
+      for (const one of ring) { sum += Math.abs(one - middle) / middle; count++; }
+    }
+    return sum / count;
+  };
+  expect(smooth.positions).toHaveLength(cut.positions.length);
+  expect(rough(smooth, 0, 2)).toBeCloseTo(rough(cut, 0, 2), 9);
+  expect(rough(smooth, 9, 12)).toBeLessThan(rough(cut, 9, 12) * 0.2);
+  const darkest = (mesh: Mesh, from: number) => Math.min(...mesh.colors!.filter((_, i) => i % 3 === 0 && mesh.positions[Math.floor(i / 3) * 3 + 1] >= from));
+  expect(darkest(smooth, 0)).toBeCloseTo(darkest(cut, 0), 9);
+  expect(darkest(smooth, 9)).toBeGreaterThan(darkest(cut, 9) * 1.5);
+  expect(codes('add /geo/t branchTube\nset paths []\nset young -1')).toEqual(['invalid-geometry']);
+});
+
 test('furrowed bark is long ridges that run together and part, not closed cells, and is cut by finer cracks', () => {
   const bark = (pattern: string) => (node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(6)"',
     'add /geo/t branchTube', 'set sides 8', 'set bark 0.3', 'set ridges 12', 'set detail image', 'set resolution 256', `set pattern ${pattern}`,
@@ -584,6 +628,15 @@ test('furrowed bark is long ridges that run together and part, not closed cells,
     return most;
   };
   expect(lying(furrowed)).toBeLessThan(width / 12 * 1.5);
+  // A furrow is not one line from root to crown: in stretches it is shut, or all but, and opens again further on.
+  // Up any one line of the stem, the dark comes in many separate lengths, and none of them is most of the image.
+  const lengths: number[] = [], dark = floor(furrowed);
+  for (let column = 0; column < width; column += 4) for (let row = 0, run = 0; row <= height; row++) {
+    if (row < height && light(furrowed, column, row) < dark) run++;
+    else { if (run) lengths.push(run); run = 0; }
+  }
+  expect(Math.max(...lengths)).toBeLessThan(height * 0.6);
+  expect(lengths.length).toBeGreaterThan(width / 4 * 2);
   // Orders of crack: there is detail at the width of a ridge, at a third of it and at a tenth, each weaker than the
   // last and none of them missing. (The difference between the image and itself moved so far round the stem.)
   const differs = (shift: number) => {
@@ -744,11 +797,15 @@ test('a limb grows out of the stem it leaves: it runs into it in a curve, tapers
   expect(begun.length).toBeGreaterThanOrEqual(9);
   expect(begun.every(place => place.outside < 0)).toBe(true);
   expect(Math.min(...Array.from({ length: 9 }, (_, j) => corner(joined, 27 + j)[1]))).toBeCloseTo(2 - 0.4 * 1.2, 1);
-  // Past that, no place of it is nearer its middle than its own width, nor further than the reach of the join
-  // beyond that: the collar of the lesser of the two widths.
+  // Past that, no place of it that can be seen is nearer its middle than its own width, nor further than the
+  // join is followed beyond that: twice its reach, which is the collar of the lesser of the two widths.
   const all = places(joined).filter(place => place.along >= 0.3);
-  expect(Math.min(...all.map(place => place.own))).toBeGreaterThan(0.1 - 1e-9);
-  expect(Math.max(...all.map(place => place.own))).toBeLessThanOrEqual(0.1 + 0.5 * 0.1 + 1e-9);
+  expect(Math.min(...all.filter(place => place.outside > 0).map(place => place.own))).toBeGreaterThan(0.1 - 1e-9);
+  expect(Math.max(...all.filter(place => place.outside > 0).map(place => place.own))).toBeLessThanOrEqual(0.1 + 2 * 0.5 * 0.1 + 1e-9);
+  // What is the trunk's own skin and not the bough's is drawn under the trunk's, a twentieth of its width at the
+  // most (and what was left standing out of it where a spoke was not followed to its end, as far again as it stood).
+  expect(Math.min(...all.map(place => place.outside))).toBeGreaterThan(-(0.4 + 0.1));
+  expect(all.filter(place => place.own > 0.1 + 1e-4 && place.outside < 0 && place.outside > -0.4 * 0.05 - 1e-9).length).toBeGreaterThan(0);
   // What is moved and can be seen lies just off the trunk's surface, where the two run together, and faces partly
   // the way the trunk faces there: more the nearer the crease. Away from the trunk the bough faces only its own way.
   const seen = all.filter(place => place.own > 0.1 + 1e-4 && place.outside > 1e-6);

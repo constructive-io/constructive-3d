@@ -120,6 +120,11 @@ closes up as a crown does, with no pattern across the picture. Its shadow
 is drawn by the same test (`cutoutShadow(material)` is the material, set
 as a mesh's `customDepthMaterial`), so shade is as thick as what casts it.
 
+A mesh with an image and `imageShares` (one number to a corner, 0 to 1)
+takes that much of the image at each place (`imageShare(material, mean)`):
+less of it is the image's shade drawn toward its mean, and its relief
+shallower. Bark is fainter on a tree's young limbs by it.
+
 An `instances` value with `sink: [from, to]` is drawn shorter from the
 first distance from the camera to the second, down to nothing
 (`sinkAway(material, from, to)`): grass drawn only so far off sinks into

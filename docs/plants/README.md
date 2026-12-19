@@ -532,7 +532,7 @@ A kind is a **definition**: the numbers that can be set, a skeleton of stems tha
 
 [The specification](../SPEC.md#plants) says what each part of a definition means. A program that reads scenes adds definitions by name, and they are then kinds like the ones above: `plants(contexts, { kinds: { reed: { ... } } })`. [Digital assets](../assets.md) says how kinds and definitions work across every package.
 
-Two more nodes are what a plant is made with, for a plant put together by hand. `branchTube` wraps a tube round each curve of its `paths`, at `radius`, with `sides` sides; `bark` (0 to 1) cuts furrows that deep and `ridges` is how many run round the stem, in `barkColor`. With `detail image` the bark is drawn instead, as an image of its shade and one of how it stands, `resolution` pixels across: ridges of their own height and tone, cracks that gape along the stem, and each ridge split and flaking. `span` is how much bark one image is across, so that a ridge is as wide on a trunk as on a bough, and `damp` is how high the wet of the ground darkens the wood. `collar` joins every stem to the one it grew from: a limb runs into its stem in a curve and is lit across the join, the limb that carries a stem on tapers out of it, and a stem's end is rounded over. `plantStamp` makes a node of `type` at every point: `props` are the settings every copy shares, `bind` takes a setting from each point, and `orient` is how each copy is turned.
+Two more nodes are what a plant is made with, for a plant put together by hand. `branchTube` wraps a tube round each curve of its `paths`, at `radius`, with `sides` sides; `bark` (0 to 1) cuts furrows that deep and `ridges` is how many run round the stem, in `barkColor`. With `detail image` the bark is drawn instead, as an image of its shade and one of how it stands, `resolution` pixels across: ridges of their own height and tone, cracks that gape along the stem, and each ridge split and flaking. `span` is how much bark one image is across, so that a ridge is as wide on a trunk as on a bough, and `damp` is how high the wet of the ground darkens the wood. `collar` joins every stem to the one it grew from: a limb runs into its stem in a curve and is lit across the join, the limb that carries a stem on tapers out of it, and a stem's end is rounded over. `young` is the width under which wood has not cracked yet: a stem no wider has an eighth of the bark, one three times as wide all of it. `plantStamp` makes a node of `type` at every point: `props` are the settings every copy shares, `bind` takes a setting from each point, and `orient` is how each copy is turned.
 
     add /geo/shoots lsystem
     set axiom "^(90)!(0.06)A(6)"
@@ -821,7 +821,7 @@ drawn on the stem.
 | Kind | `detail "mesh"` | `detail "image"` |
 | --- | ---: | ---: |
 | `tree` | 91,360 | 17,850 |
-| `oak` | 138,457 | 114,823 |
+| `oak` | 138,835 | 115,201 |
 | `conifer` | 25,592 | 16,768 |
 | `palm` | 11,548 | 6,908 |
 | `shrub` | 10,175 | 5,575 |
