@@ -577,11 +577,14 @@ export function panelMesh(props: Props, node: string): PartMesh {
   return mesh.mesh;
 }
 
-export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15 };
+export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0 };
 
 /**
  * Steps down from a door to the ground, out from the wall. Each side has a low wall, or with `balusters` a rail on
  * turned balusters over a low string; a post with a ball on it stands at the foot of each.
+ *
+ * With `timber` it is a carpenter's flight and not a mason's: a board for each tread with nothing under it, carried
+ * on a sloping string each side, with a pair of posts under the strings of a long flight. One can see through it.
  */
 export function stairsMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -594,12 +597,38 @@ export function stairsMesh(props: Props, node: string): PartMesh {
   const post = props.postColor === undefined ? wall : colorOf(props, 'postColor', '', invalid);
   const kind = oneOf(props, 'kind', balusterKinds, 'turned', invalid);
   const mesh = new Mesh();
-  const steps = Math.max(1, Math.round(h / 0.18)), riser = h / steps;
+  const steps = Math.max(1, Math.round(h / 0.18)), riser = h / steps, timber = isOn(read('timber'));
   let z = 0;
   for (let k = 0; k < steps; k++) {
     const top = h - k * riser, run = k ? tread : landing + tread;
-    mesh.box([side, 0, z], [w - side, top, z + run], color);
+    mesh.box([side, timber ? top - 0.045 : 0, z], [w - side, top, z + run + (timber ? 0.025 : 0)], k % 2 && timber ? shade(color, 0.94) : color);
     z += run;
+  }
+  if (timber) {
+    // A string each side: a deep board on edge, its top the line the balusters stand on (or the treads' noses).
+    const rail = open ? 0.2 : 0.06, foot = Math.max(rail, riser + rail), deep = 0.3, high = 0.72, thick = Math.max(side, 0.05);
+    for (const x of side > 0 ? [0, w - side] : [0, w - thick]) {
+      const a: Vec3[] = [[x, h + rail, landing], [x, foot, z], [x, Math.max(0, foot - deep), z], [x, h + rail - deep, landing]];
+      const b = a.map(([, y, zz]): Vec3 => [x + thick, y, zz]);
+      mesh.face(a, wall, [-1, 0, 0]);
+      mesh.face(b, wall, [1, 0, 0]);
+      mesh.face([a[0], b[0], b[1], a[1]], cap, [0, 1, 1]);
+      mesh.face([a[3], b[3], b[2], a[2]], shade(wall, 0.8), [0, -1, -1]);
+      mesh.face([a[1], b[1], b[2], a[2]], wall, [0, 0, 1]);
+      if (landing > 0) mesh.box([x, h + rail - deep, 0], [x + thick, h + rail, landing], wall);
+      // A long flight has a post under each string at the middle of its run.
+      if (steps > 9) {
+        const at = landing + (z - landing) / 2, under = (h + rail + foot) / 2 - deep;
+        mesh.box([x, 0, at - 0.05], [x + thick, under, at + 0.05], post);
+      }
+      if (open && side > 0) {
+        const mid = x + side / 2, spacing = read('spacing', 0.03);
+        if (landing > 0.2) balusterRun(mesh, [mid, h + rail, 0.02], [mid, h + rail, landing], high, spacing, kind, side * 0.55, 0.06, baluster, cap);
+        balusterRun(mesh, [mid, h + rail, landing], [mid, foot, z], high, spacing, kind, side * 0.55, 0.06, baluster, cap);
+        newelPost(mesh, x + side / 2, 0, z + side / 2 + 0.04, side + 0.08, foot + high + 0.06, post, cap, props.accentColor === undefined ? undefined : colorOf(props, 'accentColor', '', invalid));
+      }
+    }
+    return mesh.mesh;
   }
   if (side > 0) {
     // A wall each side: level beside the landing, then sloping down with the steps. With balusters it is a low
@@ -635,7 +664,7 @@ export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 /**
  * A deck against a wall: a floor of boards `height` above the ground and `out` from the wall, on a frame carried by
  * posts no more than `bay` apart, with a railing round its three open sides (`rail` its height, 0 for none).
- * `stairs` runs a flight `steps` wide down to the ground from the front or from one side, and the railing leaves a
+ * `stairs` runs a timber flight `steps` wide down to the ground from the front or from one side, and the railing leaves a
  * gap for it. `skirt` closes in the space under the floor with upright boards. A low deck has no posts to see.
  */
 export function deckMesh(props: Props, node: string): PartMesh {
@@ -705,7 +734,7 @@ export function deckMesh(props: Props, node: string): PartMesh {
   if (flight) {
     // The flight is the stairs part, turned to run down from the edge it leaves.
     const steps = stairsMesh({
-      width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03),
+      width: wide, height: h, landing: 0, tread: read('tread', 0.1, 1), wall: rail > 0 ? 0.09 : 0, balusters: rail > 0 ? 1 : 0, kind, spacing: read('spacing', 0.03), timber: 1,
       color: hexOf(color), wallColor: hexOf(frame), trimColor: hexOf(railColor), balusterColor: hexOf(baluster), postColor: hexOf(postColor),
     }, node);
     if (stairs === 'front') mesh.place(steps, [gap[0], 0, out], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
