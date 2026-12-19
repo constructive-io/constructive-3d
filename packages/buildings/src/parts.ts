@@ -704,7 +704,7 @@ export function panelMesh(props: Props, node: string): PartMesh {
   return mesh.mesh;
 }
 
-export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0, pad: 0 };
+export const stairsDefaults = { width: 1.6, height: 2.6, tread: 0.28, landing: 1, wall: 0.16, balusters: 0, spacing: 0.15, timber: 0, pad: 0, under: 0, lifts: 0, lift: 0 };
 export const stairsTurns = ['none', 'left', 'right'] as const;
 
 /**
@@ -743,9 +743,12 @@ export function stairsMesh(props: Props, node: string): PartMesh {
     mesh.box([x0, mid - 0.25, out], [x1, mid - 0.045, out + 0.06], wall);
     mesh.box([x0, mid - 0.25, far - 0.06], [x1, mid - 0.045, far], wall);
     for (const x of [x0, x1 - 0.06]) mesh.box([x, mid - 0.25, out + 0.06], [x + 0.06, mid - 0.045, far - 0.06], wall);
+    // Where the flight stands on something that is itself off the ground, the landing's posts go on down past
+    // the flight's foot to the ground: `under`, and `lifts` times `lift` more.
+    const ground = -(read('under', 0, 60) + Math.round(read('lifts', 0, 40)) * read('lift', 0, 20));
     for (const x of [x0, x1 - thick]) {
-      mesh.box([x, 0, out], [x + thick, mid - 0.25, out + thick], post);
-      mesh.box([x, 0, far - thick], [x + thick, open ? mid + high : mid - 0.045, far], post);
+      mesh.box([x, ground, out], [x + thick, mid - 0.25, out + thick], post);
+      mesh.box([x, ground, far - thick], [x + thick, open ? mid + high : mid - 0.045, far], post);
     }
     if (open) {
       const spacing = read('spacing', 0.03), half = thick / 2;
