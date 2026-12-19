@@ -738,9 +738,15 @@ test('a limb grows out of the stem it leaves: it runs into it in a curve, tapers
   // and it goes on past the bough, so it is not rounded over.
   expect(places(plain).every(place => Math.abs(place.own - 0.1) < 1e-9)).toBe(true);
   expect(joined.positions.slice(0, 81)).toEqual(plain.positions.slice(0, 81));
-  // Joined, no place of it is nearer its middle than its own width, nor further than the reach of the join beyond
-  // that: the collar of the lesser of the two widths.
-  const all = places(joined);
+  // Joined, it begins inside the trunk, back down the trunk's middle from where it leaves (so its open end does
+  // not stand out of the trunk's side), and turns into its own way there: all of that is within the trunk.
+  const begun = places(joined).filter(place => place.along < 0.3);
+  expect(begun.length).toBeGreaterThanOrEqual(9);
+  expect(begun.every(place => place.outside < 0)).toBe(true);
+  expect(Math.min(...Array.from({ length: 9 }, (_, j) => corner(joined, 27 + j)[1]))).toBeCloseTo(2 - 0.4 * 1.2, 1);
+  // Past that, no place of it is nearer its middle than its own width, nor further than the reach of the join
+  // beyond that: the collar of the lesser of the two widths.
+  const all = places(joined).filter(place => place.along >= 0.3);
   expect(Math.min(...all.map(place => place.own))).toBeGreaterThan(0.1 - 1e-9);
   expect(Math.max(...all.map(place => place.own))).toBeLessThanOrEqual(0.1 + 0.5 * 0.1 + 1e-9);
   // What is moved and can be seen lies just off the trunk's surface, where the two run together, and faces partly

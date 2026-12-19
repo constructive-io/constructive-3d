@@ -2160,7 +2160,10 @@ several). With 0 a limb is a plain tube standing in another. With more:
   that eased distance grows, which turns from the limb's own way to the
   stem's, so light runs across the join with no break. Its colour is
   darker toward the crease, by up to three tenths. The limb is given
-  more rings about the stem's surface to hold the curve.
+  more rings about the stem's surface to hold the curve, and it begins
+  inside the stem, 1.2 of the stem's width back down the stem's middle
+  from where it leaves: begun at that place itself, its open end would
+  stand out of the stem's side on a limb that leaves at a small angle.
 - **The limb that carries a stem on tapers out of it.** Where a stem
   ends and forks, what it forks into is thinner than it is, and would
   stand on its end like a thinner pipe pushed into a thicker. The

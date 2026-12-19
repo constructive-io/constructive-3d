@@ -556,6 +556,12 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
     const blend = collar && grewFrom >= 0 && !leads[which] && own >= thickest * radius * 0.1 ? collar * math.min(own, grewAt) : 0;
     const wood = blend ? woodOf([grewFrom, ...beside], centers[0], sizes[0] * 4 + blend) : undefined;
     if (wood) {
+      // A limb begins inside the stem, back down the stem's own middle from where it leaves it: begun at that
+      // place itself, the open end of it, which is square to the way the limb goes and not to the stem, would
+      // stand out of the stem's side on a limb that leaves at a small angle.
+      const stem = curves[grewFrom].vertices, at = stem.findIndex(p => joint(p) === joint(curve.vertices[0])), was = normalize(sub(stem[at], stem[at - 1]));
+      centers.unshift([centers[0][0] - was[0] * grewAt * 1.2, centers[0][1] - was[1] * grewAt * 1.2, centers[0][2] - was[2] * grewAt * 1.2]);
+      sizes.unshift(sizes[0]);
       // The join needs rings close enough together to hold its curve: about the stem's surface, one to every
       // half of the blend's reach.
       for (let k = centers.length - 2; k >= 0; k--) {
