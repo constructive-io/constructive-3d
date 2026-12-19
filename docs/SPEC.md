@@ -2831,6 +2831,12 @@ surface:
   (1 at 9 degrees, 0 at 1), it is as solid as `alpha × f + horizon[3] ×
   (1 − f)`, times `opacity`, and its colour is the image's and the
   horizon's weighted by those two terms.
+- Under a sky that is worked out (`world environment nishita`), a layer
+  with depth is seen through the air between: at a distance `d` along
+  the line of sight its colour is `exp(−d / range)` its own and the rest
+  the sky's at the horizon, where `range` is `60000 / (1.5 + dust)`
+  scene units (24,000 in clear air). So the far edge of a field of
+  cloud pales into the horizon, and sooner in dusty air.
 
 A renderer that does not know `sky` draws the mesh as any other that
 carries an image. The Blender exporter sends such a mesh with each

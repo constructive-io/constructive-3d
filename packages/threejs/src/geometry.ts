@@ -287,6 +287,7 @@ uniform vec3 cloudSun;
 uniform vec3 above;
 uniform vec2 toSun;
 uniform float billowScale;
+uniform float clearRange;
 uniform vec2 perMetre;
 uniform vec4 volume;
 // How much light the cloud stops, against how much its kind commonly does: under 1 it is thin, as ice cloud is.
@@ -338,7 +339,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0 || t >= 1.0) return 0.0;
   // A sky of heaps is not even: there is more cloud over one stretch of country than over the next, by tens of
   // kilometres. That is laid over the image, which repeats, so that no two of its repeats are alike.
-  float more = mix(1.0, 0.5 + 1.1 * smoothstep(0.15, 0.85, cloudBroad(at)), volume.y);
+  float more = mix(1.0, 0.3 + 1.35 * smoothstep(0.22, 0.8, cloudBroad(at)), volume.y);
   at = cloudPlace(at);
   // Blurred over a quarter of the layer's depth, and for how broad the cloud is, over most of it.
   // And over one stretch the image is read as it lies, over the next turned a third of a right angle: a gap in it
@@ -516,7 +517,10 @@ void main() {
     vec3 color = (cloudSun * (0.72 + 0.08 * edge) * (0.22 + 0.78 * lit) + above * mix(0.7, 1.2, through)) * mix(vec3(1.0), own, 0.85);
     // Far cloud is seen through a great deal of air, and goes the colour of the sky at the horizon.
     vec3 haze = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
-    float clear = exp(-far / 60000.0);
+    // (Air in which the horizon is quite clear is rare. On a fine day a cloud thirty kilometres off, low down, is a
+    // pale shape a little lighter than the sky behind it, and the far edge of a field of heaps is lost in it: which
+    // is what says the sky goes on, and is not a ceiling with clouds painted to its edge.)
+    float clear = exp(-far / clearRange);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
     gl_FragColor = vec4(mix(haze, color, clear), min(1.0, solid + veil) * opacity);
@@ -549,7 +553,11 @@ export interface SkyLight {
   readonly light: Color;
   transform: boolean;
   /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
-  readonly computed?: { readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color };
+  readonly computed?: {
+    readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color;
+    /** How far off a cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. */
+    readonly clear?: number;
+  };
 }
 
 const softenedImages = new WeakMap<object, Map<string, DataTexture>>();
@@ -629,7 +637,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
@@ -679,6 +687,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       uniforms.sunDirection.value.copy(computed.sunDirection);
       uniforms.cloudSun.value.copy(computed.cloudSun);
       uniforms.above.value.copy(computed.above);
+      uniforms.clearRange.value = computed.clear ?? 24000;
       // A step toward the sun across the sheet, a fifth of the layer's height long.
       const flat = Math.hypot(computed.sunDirection.x, computed.sunDirection.z) || 1, step = height * 0.2;
       // Billows a fifth of the layer's height across.
