@@ -882,7 +882,7 @@ A deck against a wall: a floor of boards on a frame and posts, a railing round i
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 4, `height` 2.6, `out` 2.6, `board` 0.14, `rail` 1, `posts` 0.14, `spacing` 0.12, `bay` 2.4, `skirt` 0, `steps` 1.1, `tread` 0.28 |
+| As it comes | `width` 4, `height` 2.6, `out` 2.6, `board` 0.14, `rail` 1, `posts` 0.14, `spacing` 0.12, `bay` 2.4, `skirt` 0, `steps` 1.1, `tread` 0.28, `turn` 0 |
 | `kind` | `turned`, `square`, `spindle` |
 | `stairs` | `none`, `front`, `left`, `right` |
 | Colours | `color`, `frameColor`, `postColor`, `railColor`, `balusterColor`, `skirtColor` |
@@ -890,13 +890,14 @@ A deck against a wall: a floor of boards on a frame and posts, a railing round i
 
 ### `c3d::stairs`
 
-![walls each side, turned balusters, square balusters](../gallery/catalog/buildings/part-stairs.jpg)
+![walls each side, timber, turning at a landing, turned balusters, square balusters](../gallery/catalog/buildings/part-stairs.jpg)
 
 Left to right:
 
 1. walls each side: `wallColor "#c2ae8e"`
-2. turned balusters: `balusters 1`, `wallColor "#c2ae8e"`, `balusterColor "#f3ecd2"`, `postColor "#f3ecd2"`
-3. square balusters: `balusters 1`, `kind "square"`, `wallColor "#c2ae8e"`, `balusterColor "#f3ecd2"`, `postColor "#f3ecd2"`
+2. timber, turning at a landing: `timber 1`, `turn "right"`, `balusters 1`, `kind "square"`, `wall 0.09`, `landing 0`, `width 1.1`, `color "#8d7a63"`, `wallColor "#f3ecd2"`, `balusterColor "#f3ecd2"`, `postColor "#f3ecd2"`
+3. turned balusters: `balusters 1`, `wallColor "#c2ae8e"`, `balusterColor "#f3ecd2"`, `postColor "#f3ecd2"`
+4. square balusters: `balusters 1`, `kind "square"`, `wallColor "#c2ae8e"`, `balusterColor "#f3ecd2"`, `postColor "#f3ecd2"`
 
 Steps down from a door, out from the wall, between two walls that slope with them or two rails on balusters.
 
@@ -904,6 +905,7 @@ Steps down from a door, out from the wall, between two walls that slope with the
 | --- | --- |
 | As it comes | `width` 1.6, `height` 2.6, `tread` 0.28, `landing` 1, `wall` 0.16, `balusters` 0, `spacing` 0.15, `timber` 0 |
 | `kind` | `turned`, `square`, `spindle` |
+| `turn` | `none`, `left`, `right` |
 | Colours | `color`, `wallColor`, `trimColor`, `balusterColor`, `postColor`, `accentColor` |
 | Outputs | `geometry` |
 
@@ -1105,10 +1107,10 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 17,625 | 15,473 | 364 | 20 | 15,237 |
-| `victorian` | 15,761 | 13,337 | 432 | 20 | 14,861 |
-| `queenanne` | 18,776 | 16,920 | 420 | 20 | 18,218 |
-| `edwardian` | 11,702 | 8,872 | 518 | 20 | 9,156 |
+| `italianate` | 18,377 | 16,225 | 364 | 20 | 15,989 |
+| `victorian` | 16,537 | 14,113 | 432 | 20 | 15,637 |
+| `queenanne` | 19,552 | 17,696 | 420 | 20 | 18,994 |
+| `edwardian` | 12,478 | 9,648 | 518 | 20 | 9,932 |
 | `georgian` | 23,935 | 7,669 | 1,160 | 20 | 10,069 |
 | `modern` | 1,660 | 918 | 146 | 20 | 1,300 |
 | `contemporary` | 4,814 | 1,606 | 456 | 20 | 4,114 |

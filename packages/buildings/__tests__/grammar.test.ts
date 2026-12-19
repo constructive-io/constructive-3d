@@ -444,6 +444,16 @@ test('stairs have a step for about every 18 cm, a chimney stands up from its rec
   expect(extent(part('c3d::chimney', 'set kind stub', 'set height 2'), 2)).toEqual([0, 1.04]);
   expect(extent(part('c3d::chimney', 'set kind flue', 'set width 0.2', 'set depth 0.2', 'set height 1'), 2)).toEqual([0, 1.05]);
   expect(() => part('c3d::chimney', 'set kind tall')).toThrow('kind must be one of brick, stub, flue');
+  // A timber flight that turns: half the way down to a landing, and back beside itself. It reaches half as far out,
+  // is twice as wide, and ends near the wall it left.
+  const straight = part('c3d::stairs', 'set timber 1', 'set landing 0', 'set width 1', 'set height 2.88', 'set wall 0');
+  const turned = part('c3d::stairs', 'set timber 1', 'set landing 0', 'set width 1', 'set height 2.88', 'set wall 0', 'set turn right');
+  expect(extent(straight, 2)[1]).toBeGreaterThan(4.4);
+  expect(extent(turned, 2)[1]).toBeLessThan(3.3);
+  expect(extent(turned, 0).map(v => +v.toFixed(2))).toEqual([0, 2]);
+  expect(extent(part('c3d::stairs', 'set timber 1', 'set landing 0', 'set width 1', 'set height 2.88', 'set wall 0', 'set turn left'), 0).map(v => +v.toFixed(2))).toEqual([-1, 1]);
+  expect(extent(turned, 1).map(v => +v.toFixed(2))).toEqual([0, 2.94]);
+  expect(() => part('c3d::stairs', 'set turn back')).toThrow('turn must be one of none, left, right');
   expect(extent(chimney, 0)).toEqual([-0.09, 0.79]);
   const plain = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2');
   const topped = part('c3d::window', 'set width 1', 'set height 2', 'set hood 0.2', 'set pediment 1');
