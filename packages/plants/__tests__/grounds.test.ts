@@ -350,6 +350,29 @@ test('a sward is grass planted by what the ground is: none on a path, thin throu
   expect(Math.max(...sward({ blades: 100 }).map(count))).toBe(12);
   expect(sward({ blades: 0 })).toEqual([]);
   for (const [x, , z] of sward({ around: [4, 0, 4], reach: 3 }).flatMap(at)) expect(Math.hypot(x - 4, z - 4)).toBeLessThanOrEqual(3);
+  // It does not stop at a line. Out to `far` it sinks into the ground over `fade` of that distance (`sink`, for the
+  // renderer), done before the furthest square of it is dropped whole: a square 8 across is dropped by its middle.
+  const sinks = (props: Record<string, unknown> = {}) => (sward(props) as unknown as { sink?: number[] }[]).map(sort => sort.sink);
+  expect(sinks().every(sink => sink![0] === +(45 - 8 * Math.SQRT1_2 - 45 * 0.4).toFixed(2) && sink![1] === +(45 - 8 * Math.SQRT1_2).toFixed(2))).toBe(true);
+  expect(sinks({ far: 60, fade: 0.5, middle: 22 })[0]).toEqual([24.34, 54.34]);
+  expect(sinks({ near: 5, middle: 8, far: 10, fade: 1 })[0]).toEqual([0, 4.34]);
+  expect(sinks({ fade: 0 }).every(sink => sink === undefined)).toBe(true);
+  // Toward the end of its reach every sod is shorter, down to nothing; and so toward the edge of its land, where asked.
+  const sodHeights = (props: Record<string, unknown>, far: (x: number, z: number) => number) => (sward(props) as Sort[])
+    .flatMap(sort => Array.from({ length: sort.matrices.length / 16 }, (_, i) => ({ long: sort.matrices[i * 16 + 5], out: far(sort.matrices[i * 16 + 12], sort.matrices[i * 16 + 14]) })));
+  const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+  const reached = sodHeights({ around: [-5, 0, -4], reach: 4 }, (x, z) => Math.hypot(x + 5, z + 4) / 4);
+  const inner = mean(reached.filter(sod => sod.out < 0.5).map(sod => sod.long)), outer = mean(reached.filter(sod => sod.out > 0.85).map(sod => sod.long));
+  expect(outer).toBeLessThan(inner * 0.45);
+  expect(Math.min(...reached.filter(sod => sod.out > 0.9).map(sod => sod.long))).toBeLessThan(inner * 0.15);
+  const stopped = sodHeights({ around: [-5, 0, -4], reach: 4, fade: 0 }, (x, z) => Math.hypot(x + 5, z + 4) / 4);
+  expect(mean(stopped.filter(sod => sod.out > 0.85).map(sod => sod.long))).toBeGreaterThan(inner * 0.8);
+  expect(stopped.length).toBeGreaterThan(reached.length);
+  const edged = sodHeights({ edge: 2 }, (x, z) => 10 - Math.max(Math.abs(x), Math.abs(z)));
+  const field = mean(edged.filter(sod => sod.out > 3).map(sod => sod.long)), rim = edged.filter(sod => sod.out < 0.5).map(sod => sod.long);
+  expect(mean(rim)).toBeLessThan(field * 0.3);
+  expect(mean(sodHeights({}, (x, z) => 10 - Math.max(Math.abs(x), Math.abs(z))).filter(sod => sod.out < 0.5).map(sod => sod.long))).toBeGreaterThan(field * 0.8);
+  expect(() => swardOf({ fade: 2 }, land, '/geo/s')).toThrow('fade must be a number from 0 to 1');
   expect(sward({ most: 400 }).flatMap(at).length).toBeLessThanOrEqual(400);
   expect(sward({ far: 22 })[0].levels.map(level => level.distance)).toEqual([0, 9, 22]);
   expect(sward({ near: 0, middle: 0, far: 30 })[0].levels.map(level => level.distance)).toEqual([0, 30]);
@@ -498,6 +521,11 @@ test('herbs grow in grass by what the ground is: clover in patches, rosettes whe
   expect(tall(herbs({ weeds: 0, heads: 0, flowers: 0, height: 0.2 })[0])).toBeGreaterThan(0.16);
   // The settings: how far, how many, where, and another seed.
   expect(herbs({ far: 0 })[0].levels.map(level => level.distance)).toEqual([0]);
+  // They sink into the ground before they are too far off to be drawn, as grass does, and do not stop at a line.
+  const sinking = (props: Record<string, unknown> = {}) => (herbs(props) as unknown as { sink?: number[] }[]).map(one => one.sink);
+  expect(sinking().every(sink => sink![0] === 12.34 && sink![1] === 24.34)).toBe(true);
+  expect(sinking({ far: 0 }).every(sink => sink === undefined)).toBe(true);
+  expect(sinking({ fade: 0 }).every(sink => sink === undefined)).toBe(true);
   for (const [x, , z] of at(herbs({ around: [10, 0, -5], reach: 4 }))) expect(Math.hypot(x - 10, z + 5)).toBeLessThanOrEqual(4 + 0.36);
   expect(at(herbs({ most: 300 })).length).toBeLessThan(400);
   expect(herbs({ clover: 0, weeds: 0, heads: 0 })).toEqual([]);

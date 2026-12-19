@@ -623,6 +623,45 @@ test('draws one mesh at many places, and changes level of detail with distance',
   expect(adapter.getObject(path).children[0]).not.toBe(shaded);
   apply({ ...(tinted as object), tints: [1, 1, 1] } as unknown as ContextValue);
   expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).instanceColor).toBeNull();
+  // Sinking: with `sink`, each is drawn shorter from the first distance from the eye to the second, down to nothing,
+  // so that what is drawn only so far off does not stop at a line. It is a material of its own, kept, and the plain
+  // one is left as it was; the height that shrinks is the mesh's own, about the place it stands.
+  const plainly = (adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material;
+  const sinking = { ...(tinted as object), tints: undefined, sink: [20, 30] } as unknown as ContextValue;
+  apply(sinking);
+  const low = adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>;
+  expect(low.material).not.toBe(plainly);
+  const sunk = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' };
+  (low.material as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(sunk, undefined);
+  expect(sunk.uniforms.c3dSink.value).toEqual([20, 30]);
+  expect(sunk.vertexShader).toMatch(/^#include <common>\nuniform vec2 c3dSink;\n#include <begin_vertex>\s+#ifdef USE_INSTANCING/);
+  expect(sunk.vertexShader).toMatch(/vec3 c3dSinkAt = \(modelMatrix \* instanceMatrix \* vec4\(0\.0, 0\.0, 0\.0, 1\.0\)\)\.xyz;/);
+  expect(sunk.vertexShader).toMatch(/float c3dSinkGone = \(distance\(c3dSinkAt, cameraPosition\) - c3dSink\.x\) \/ max\(c3dSink\.y - c3dSink\.x, 1e-4\);\s+transformed\.y \*= 1\.0 - smoothstep\(0\.0, 1\.0, c3dSinkGone \* \(1\.0 \+ 0\.6 \* c3dSinkOwn\)\);/);
+  apply(sinking);
+  expect(adapter.getObject(path).children[0]).toBe(low);
+  // Other distances are another thing, with a material of its own; the same distances again share one.
+  apply({ ...(sinking as object), sink: [20, 40] } as unknown as ContextValue);
+  expect(adapter.getObject(path).children[0]).not.toBe(low);
+  expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material).not.toBe(low.material);
+  apply({ ...(sinking as object), matrices: [...at(0), ...at(7)] } as unknown as ContextValue);
+  expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material).toBe(low.material);
+  // Distances that are not two numbers in order are left out.
+  for (const bad of [[30, 20], [20], [-1, 5], ['a', 'b'], 20]) {
+    apply({ ...(sinking as object), sink: bad } as unknown as ContextValue);
+    expect((adapter.getObject(path).children[0] as InstanceType<typeof InstancedMesh>).material).toBe(plainly);
+  }
+  // With levels, every level of every group sinks.
+  apply({ ...(leveled as object), sink: [100, 180] } as unknown as ContextValue);
+  for (const group of adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[]) for (const level of group.levels.slice(0, 2)) {
+    const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
+    ((level.object as InstanceType<typeof InstancedMesh>).material as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(shader, undefined);
+    expect(shader.uniforms.c3dSink.value).toEqual([100, 180]);
+  }
+  const sunkGroups = adapter.getObject(path).children[0];
+  apply({ ...(leveled as object), sink: [100, 180] } as unknown as ContextValue);
+  expect(adapter.getObject(path).children[0]).toBe(sunkGroups);
+  apply({ ...(leveled as object), sink: [90, 180] } as unknown as ContextValue);
+  expect(adapter.getObject(path).children[0]).not.toBe(sunkGroups);
   // With levels, each group's meshes are tinted by the places they draw, at every level.
   apply({ ...(leveled as object), tints: [1, 1, 1, 0.5, 0.5, 0.5, 0.25, 0.75, 1] } as unknown as ContextValue);
   const [close, away] = adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[];

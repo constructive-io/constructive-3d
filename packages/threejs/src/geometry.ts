@@ -11,6 +11,7 @@ import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
+import { sinkAway } from './sink-away.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
 import { waterMirror } from './water-mirror.js';
@@ -163,6 +164,20 @@ function copied<T extends Material>(material: T): T {
   own.onBeforeCompile = material.onBeforeCompile;
   own.customProgramCacheKey = material.customProgramCacheKey;
   return own;
+}
+
+const sinking = new WeakMap<Material, Map<string, Material>>();
+/** A material for things that sink into the ground between two distances from the eye (`sinkAway`): its own, kept. */
+function sunk<T extends Material>(material: T, [from, to]: readonly [number, number]): T {
+  let made = sinking.get(material);
+  if (!made) sinking.set(material, made = new Map());
+  let own = made.get(from + ' ' + to);
+  if (!own) {
+    own = copied(material);
+    sinkAway(own, from, to);
+    made.set(from + ' ' + to, own);
+  }
+  return own as T;
 }
 
 const details = new WeakMap<Material, Map<string, Material>>();
@@ -913,6 +928,10 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       const given = (value as { tints?: unknown }).tints;
       const tints = Array.isArray(given) && given.length === matrices.length / 16 * 3 && given.every(part => typeof part === 'number' && part >= 0) ? given as number[] : undefined;
       const tint = new Color();
+      // And it may sink into the ground before it is too far off to be drawn: `sink` is where that begins and ends.
+      const sinks = (value as { sink?: unknown }).sink;
+      const sink = Array.isArray(sinks) && sinks.length === 2 && sinks.every(Number.isFinite) && sinks[0] >= 0 && sinks[1] > sinks[0] ? sinks as [number, number] : undefined;
+      const drawn = (material: Material | Material[]): Material => (sink ? sunk(material as Material, sink) : material as Material);
       if (Array.isArray(levels)) {
         // With levels of its own: the places are grouped by squares of ground, and each group shows the level for
         // its distance from the camera. Each level's mesh is one geometry, however many groups draw it.
@@ -921,7 +940,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         if (!steps.length) return;
         const size = (value as { cell?: unknown }).cell, cell = typeof size === 'number' && size > 0 ? size : 64;
         if (previous instanceof Group && previous.userData.primitive === 'instances-lod' && previous.userData.cell === cell
-          && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.distances, steps.map(step => step.distance))
+          && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.sink ?? [], sink ?? []) && sameNumbers(previous.userData.distances, steps.map(step => step.distance))
           && steps.every((step, i) => previous.userData.levelsOf[i] === step.geometry)) return previous;
         ancestors.add(value);
         const meshes = steps.map(step => {
@@ -946,7 +965,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           steps.forEach((step, level) => {
             const one = meshes[level];
             if (!one) return void lod.addLevel(new Group(), step.distance);
-            const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, one.material as Material, members.length));
+            const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, drawn(one.material), members.length));
             mesh.castShadow = one.castShadow;
             members.forEach((i, n) => {
               matrix.fromArray(places, i);
@@ -963,13 +982,13 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           });
           all.add(lod);
         }
-        all.userData = { primitive: 'instances-lod', key: matrices, tints, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
+        all.userData = { primitive: 'instances-lod', key: matrices, tints, sink, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
         return all;
       }
-      if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? [])) {
+      if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.sink ?? [], sink ?? [])) {
         // The same part at the same places: only its material is brought up to date, as a mesh's is.
         const part = geometry as { primitive?: unknown; colors?: unknown; image?: unknown } | null;
-        previous.material = part?.primitive === 'mesh' && Array.isArray(part.colors) ? withImage(materials.color(), part) : material;
+        previous.material = drawn(part?.primitive === 'mesh' && Array.isArray(part.colors) ? withImage(materials.color(), part) : material);
         return cast(previous);
       }
       ancestors.add(value);
@@ -979,7 +998,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         if (one) disposeProceduralGeometry(one);
         return;
       }
-      const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, one.material as Material, matrices.length / 16));
+      const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, drawn(one.material), matrices.length / 16));
       mesh.castShadow = one.castShadow;
       const matrix = new Matrix4();
       for (let i = 0; i < mesh.count; i++) {
@@ -988,7 +1007,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       }
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
-      mesh.userData = { primitive: 'instances', instancesOf: geometry, key: matrices, tints };
+      mesh.userData = { primitive: 'instances', instancesOf: geometry, key: matrices, tints, sink };
       return mesh;
     }
     if (kind === 'lod') {

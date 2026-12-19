@@ -578,7 +578,9 @@ and grass takes shadow but casts none.
 | \`height\` | the kind's | How tall the grass is, in metres. |
 | \`blades\` | ${swardDefaults.blades} | Blades to the square metre, near the eye. 0: none. |
 | \`near\`, \`middle\`, \`far\` | ${swardDefaults.near}, ${swardDefaults.middle}, ${swardDefaults.far} | How far off a sod is drawn with a third of its blades, with a ninth, and not at all. |
+| \`fade\` | ${swardDefaults.fade} | Grass does not stop at a line: over this share of \`far\` it sinks into the ground before it stops being drawn, and over this share of \`reach\` it grows shorter to nothing. 0: it stops. |
 | \`around\`, \`reach\` | | A place, \`[x, z]\` or \`[x, y, z]\`, and a distance: grass only so far about that place (where the eye is, on a large ground). \`reach\` 0: everywhere. |
+| \`edge\` | ${swardDefaults.edge} | Over so many metres from the edge of its land the grass grows shorter to nothing: for land with a country going on beyond it. 0: grass to the edge. |
 | \`most\` | ${swardDefaults.most} | The most sods: a larger ground is given larger ones. |
 | \`seed\` | 0 | Another sward. |
 | \`color\`, \`tipColor\`, \`straw\` | the kind's | Colours, such as \`"#3f7a2c"\`: a blade's root, its tip, and a dead blade. |
@@ -607,6 +609,7 @@ out to \`far\`.
 | \`flowers\` | ${herbsDefaults.flowers} | The share of rosettes in flower; clover flowers a little over half as often. |
 | \`height\` | ${herbsDefaults.height} | How tall the grass they stand in is, in metres: give it the sward's. |
 | \`far\` | ${herbsDefaults.far} | How far off they are drawn. 0: at any distance. |
+| \`fade\` | ${herbsDefaults.fade} | Over this share of \`far\` they sink into the ground before they stop being drawn. 0: they stop at a line. |
 | \`around\`, \`reach\` | | As on \`sward\`. |
 | \`most\` | ${herbsDefaults.most} | The most plants: more are thinned evenly. |
 | \`seed\` | 0 | Other patches. |

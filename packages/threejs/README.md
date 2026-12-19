@@ -119,6 +119,11 @@ number hashed from where on its own sheet it falls, so sheet behind sheet
 closes up as a crown does, with no pattern across the picture. Its shadow
 is drawn by the same test (`cutoutShadow(material)` is the material, set
 as a mesh's `customDepthMaterial`), so shade is as thick as what casts it.
+
+An `instances` value with `sink: [from, to]` is drawn shorter from the
+first distance from the camera to the second, down to nothing
+(`sinkAway(material, from, to)`): grass drawn only so far off sinks into
+the ground and does not stop at a line.
 Snapshot-based hosts can use `Constructive3DPresentation` for the
 same options and call `dispose()` when done.
 
