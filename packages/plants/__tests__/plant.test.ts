@@ -543,6 +543,65 @@ test('drawn bark stands in relief, is as wide on a trunk as on a bough, and is d
   }
 });
 
+test('furrowed bark is long ridges that run together and part, not closed cells, and is cut by finer cracks', () => {
+  const bark = (pattern: string) => (node('/geo/t', ['add /geo/l lsystem', 'set seed 1', 'set axiom "^(90)!(0.5)F(6)"',
+    'add /geo/t branchTube', 'set sides 8', 'set bark 0.3', 'set ridges 12', 'set detail image', 'set resolution 256', `set pattern ${pattern}`,
+    'connect /geo/l/polylines /geo/t/paths'].join('\n')).geometry as Mesh & { image: Image }).image;
+  const furrowed = bark('furrowed'), plates = bark('plates'), { width, height } = furrowed;
+  // What is furrow: the darkest of the image. A share of it, and the ridges the larger share.
+  const light = (image: Image, column: number, row: number) => image.pixels[(((row % height) + height) % height * width + ((column % width) + width) % width) * 4 + 1];
+  const floor = (image: Image) => {
+    const sorted = image.pixels.filter((_, i) => i % 4 === 1).sort((a, b) => a - b);
+    return (sorted[Math.floor(sorted.length * 0.5)] + sorted[0]) / 2;
+  };
+  // How far the dark runs, up the stem and round it, on average: the image repeats, so runs go round its edges.
+  const runs = (image: Image) => {
+    const under = floor(image), is = (column: number, row: number) => light(image, column, row) < under;
+    let dark = 0, up = 0, ups = 0, across = 0, crosses = 0;
+    for (let row = 0; row < height; row++) for (let column = 0; column < width; column++) {
+      if (!is(column, row)) continue;
+      dark++;
+      if (!is(column, row - 1)) { let n = 1; while (n < height && is(column, row + n)) n++; up += n; ups++; }
+      if (!is(column - 1, row)) { let n = 1; while (n < width && is(column + n, row)) n++; across += n; crosses++; }
+    }
+    return { share: dark / (width * height), up: up / ups, across: across / crosses };
+  };
+  const long = runs(furrowed), square = runs(plates);
+  expect(long.share).toBeGreaterThan(0.04);
+  expect(long.share).toBeLessThan(0.4);
+  // A furrow runs many times further along the stem than it is wide, and far more so than the crack round a plate.
+  expect(long.up / long.across).toBeGreaterThan(5);
+  expect(long.up / long.across).toBeGreaterThan(square.up / square.across * 1.8);
+  // No closed cells: a cell has a crack across its top and its bottom, so a line drawn round the stem through
+  // plates meets long stretches of crack lying along it. Round furrowed bark it never runs along a furrow for long.
+  const lying = (image: Image) => {
+    const under = floor(image);
+    let most = 0;
+    for (let row = 0; row < height; row++) for (let column = 0, run = 0; column < width * 2; column++) {
+      run = light(image, column, row) < under ? run + 1 : 0;
+      most = Math.max(most, Math.min(run, width));
+    }
+    return most;
+  };
+  expect(lying(furrowed)).toBeLessThan(width / 12 * 1.5);
+  // Orders of crack: there is detail at the width of a ridge, at a third of it and at a tenth, each weaker than the
+  // last and none of them missing. (The difference between the image and itself moved so far round the stem.)
+  const differs = (shift: number) => {
+    let sum = 0;
+    for (let row = 0; row < height; row += 3) for (let column = 0; column < width; column += 3) sum += Math.abs(light(furrowed, column, row) - light(furrowed, column + shift, row));
+    return sum;
+  };
+  const ridge = width / 12;
+  expect(differs(Math.round(ridge / 10))).toBeGreaterThan(differs(Math.round(ridge)) * 0.25);
+  expect(differs(Math.round(ridge / 3))).toBeGreaterThan(differs(Math.round(ridge / 10)) * 1.2);
+  expect(differs(Math.round(ridge))).toBeGreaterThan(differs(Math.round(ridge / 3)) * 1.05);
+  // It repeats: its two sides meet, and its top and bottom.
+  let seam = 0, inside = 0;
+  for (let row = 0; row < height; row++) { seam += Math.abs(light(furrowed, 0, row) - light(furrowed, width - 1, row)); inside += Math.abs(light(furrowed, 100, row) - light(furrowed, 99, row)); }
+  expect(seam).toBeLessThan(inside * 2);
+  expect(bark('furrowed').pixels).toEqual(furrowed.pixels);
+});
+
 test('a crown is grown into its shape by competing for space', () => {
   const grow = (crown: object, extra = '') => node('/geo/p', `add /geo/p plant\nset definition ${JSON.stringify({
     fit: false, params: { height: 6, spread: 4, thickness: 0.2 }, skeleton: { crown: { points: 150, ...crown } },
