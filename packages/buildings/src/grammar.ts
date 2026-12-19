@@ -643,7 +643,8 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
   const scaled = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
   for (const { name, scope: at } of pieces) {
     const [sx, sy, sz] = at.size;
-    if (sx <= 1e-9 || sy <= 1e-9) continue;
+    // A piece thinner than a millimetre is what a split had left over: nothing is made of it.
+    if (sx < 1e-3 || sy < 1e-3) continue;
     if (at.shape) {
       let tone = tones.get(name);
       if (!tone) tones.set(name, tone = colors[name] === undefined ? shadeOf(name) : linear(colors[name], 'colors.' + name, invalid));
