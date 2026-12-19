@@ -254,20 +254,26 @@ const build = (...props: string[]) => {
   return { points: outputs.points as unknown as Point[], mesh: outputs.geometry as unknown as Mesh };
 };
 
-test.each(['italianate', 'victorian', 'queenanne', 'edwardian'])('the back of the %s kind is built on: a wing and a deck, a sun porch, or a deck the width of the house', kind => {
+test.each(['italianate', 'victorian', 'queenanne', 'edwardian'])('the back of the %s kind is built on: flats with a wing, an enclosed porch, a kitchen built out, or a deck', kind => {
   const backOf = (rear: number, hand = 0.2) => build(`set kind ${kind}`, 'set seed 4', 'set width 8', 'set depth 14', `set params {"rear": ${rear}, "hand": ${hand}}`);
   const named = (points: Point[]) => new Set(points.map(point => point.symbol));
-  const wing = named(backOf(0.5).points), porch = named(backOf(1.5).points), deck = named(backOf(2.5).points);
+  const wing = named(backOf(0.5).points), porch = named(backOf(1.5).points), kitchen = named(backOf(2.5).points), deck = named(backOf(3.5).points);
   // Each has what the others have not.
-  expect(['WingRoof', 'CourtDeck', 'SunRoof', 'SunWindow', 'WideDeck'].map(name => [wing.has(name), porch.has(name), deck.has(name)])).toEqual([
-    [true, false, false], [true, false, false], [false, true, false], [false, true, false], [false, false, true],
+  expect(['WingRoof', 'CourtDeck', 'SunWindow', 'StepDeck', 'DeckRight'].map(name => [wing.has(name), porch.has(name), kitchen.has(name), deck.has(name)])).toEqual([
+    [true, false, false, false], [true, false, false, false], [false, true, false, false], [false, false, true, false], [false, false, false, true],
   ]);
-  for (const names of [wing, porch, deck]) expect(names.has('BackWindow') && names.has('BackDoor')).toBe(true);
+  expect(named(backOf(3.5, 0.8).points).has('DeckLeft')).toBe(true);
+  // Every one has windows and a door at the level of the yard; a porch and a kitchen have a lean-to roof.
+  for (const names of [wing, porch, kitchen, deck]) expect(names.has('BackWindow') && names.has('BackDoor')).toBe(true);
+  expect([wing, porch, kitchen, deck].map(names => names.has('SunRoof'))).toEqual([false, true, true, false]);
   expect(wing.has('GlazedDoors') && deck.has('GlazedDoors')).toBe(true);
   // What is built on is within the lot: nothing stands behind it but a deck and its steps.
   const behind = (mesh: Mesh) => { let far = Infinity; for (let i = 2; i < mesh.positions.length; i += 3) far = Math.min(far, mesh.positions[i]); return far; };
   expect(behind(backOf(0.5).mesh)).toBeGreaterThan(-14 - 0.6);
   expect(behind(backOf(1.5).mesh)).toBeGreaterThan(-14 - 0.6);
+  // The flight from a deck runs along the house's own wall: it does not pass the house's sides by much.
+  const across = (mesh: Mesh) => { let most = 0; for (let i = 0; i < mesh.positions.length; i += 3) most = Math.max(most, Math.abs(mesh.positions[i])); return most; };
+  expect(across(backOf(3.5).mesh)).toBeLessThan(across(backOf(1.5).mesh) + 1.2);
   // The other hand is the same back turned round.
   expect(backOf(0.5, 0.8).mesh.positions).not.toEqual(backOf(0.5).mesh.positions);
 });
