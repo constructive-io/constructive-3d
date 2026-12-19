@@ -434,6 +434,16 @@ most at the top of the cloud, and the light of the sunlit ground under
 it. The sun on a cloud is the colour the air has left it: white at noon,
 and at sunset paler than the sun itself.
 
+A layer deeper than 2000 units is one of towers (wholly so from 2800),
+and a tower is not a heap stretched tall. Its middle is a line that
+leans and wanders as it climbs, each tower its own way. Its crown is
+heads about as tall as they are broad, and one tower is further grown
+than the next. It swells and draws in as it climbs, in tiers a
+kilometre or so deep, differently on each side. Its skin is never pushed
+in through its core, the one rising column at its middle, nor out past
+the outline of its base: it is neither a head floating over its foot
+nor a cap on a stalk.
+
 A layer with depth is the same layer from any height. The renderer
 walks each line of sight from where it comes into the layer to where it
 leaves: up from the base for an eye under it, down from the top for an

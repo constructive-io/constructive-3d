@@ -669,6 +669,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   order(0);
   // (A sheet of ice hangs below where it formed, seen from over it as from under it.)
   expect(volume.fragmentShader).toContain('if (trail.z > 0.0 && dir.y != 0.0) {');
+  // A tower (a layer deeper than two kilometres) is not a heap stretched tall. Its middle leans and wanders as it
+  // climbs; its crown is heads as tall as they are broad, not spires; it has shoulders in tiers; one tower is
+  // further grown than the next; and its skin is never pushed in through its core nor out past its base.
+  for (const part of ['float tower = clamp((volume.x - 2000.0) / 800.0, 0.0, 1.0);', 'at -= tower * perMetre * (lean * 1100.0 * t * sqrt(t) + wander * 130.0 * smoothstep(0.0, 0.25, t));',
+    'float crown = mix(1.0, 900.0 / volume.x, tower)', 'float core = tower * smoothstep(0.5, 0.78, blurred.g * more);', 'float tiers = (swell - 0.38) * 0.42;',
+    'push = clamp(push, -0.5 * (1.0 - core), mix(push, need - least + 0.03, tower));']) expect(volume.fragmentShader).toContain(part);
   // A layer says how far its clouds thin away from their middles with no firm skin, and is drawn so: a wider edge,
   // and less of the knobs that push a skin out.
   expect(volume.uniforms.fuzz.value).toBe(0);
@@ -710,8 +716,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(((unsaid.material as InstanceType<typeof ShaderMaterial>).uniforms.ice.value)).toBeNull();
   // A heap's top is several heads of different heights, not one level.
   // Each head is turrets (domes side by side), and above its foot a heap's sides lean in.
-  for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 0.74 + 0.44 * turrets, volume.y), 1.0);',
-    'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3, t));']) expect(volume.fragmentShader).toContain(part);
+  for (const part of ['float heads = cloudNoise(over / 520.0 + 7.7)', 'float cloudDomes(vec2 p)', 'tall = min(tall * mix(1.0, 1.0 + 0.44 * crown * (turrets - 0.6) + mix(0.004, 0.0, tower), volume.y), 1.0);',
+    'within = mix(within, blurred.r * more, volume.y * smoothstep(0.0, 0.3 * mix(1.0, 1100.0 / volume.x, tower), t));']) expect(volume.fragmentShader).toContain(part);
   // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
   for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within)', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.

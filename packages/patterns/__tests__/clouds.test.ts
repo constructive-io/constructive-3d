@@ -351,6 +351,39 @@ test('stratocumulus is a deck of pads with channels between them, not a field of
   expect(broken.share).toBeGreaterThan(0.15);
 });
 
+test('towering cumulus stands on updrafts: strong cores of unequal strength, smaller ones round them, clear sky between', () => {
+  const size = 256, { pixels } = bakePattern(cloudKinds.towering, { resolution: size }).image;
+  const cloud = (i: number) => pixels[i * 4 + 3] > 128, seen = new Uint8Array(size * size), pieces: number[] = [];
+  for (let start = 0; start < size * size; start++) {
+    if (!cloud(start) || seen[start]) continue;
+    let piece = 0;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const i = stack.pop()!, x = i % size, y = (i - x) / size;
+      piece++;
+      for (const j of [y * size + (x + 1) % size, y * size + (x + size - 1) % size, ((y + 1) % size) * size + x, ((y + size - 1) % size) * size + x]) {
+        if (!seen[j] && cloud(j)) { seen[j] = 1; stack.push(j); }
+      }
+    }
+    pieces.push(piece);
+  }
+  pieces.sort((a, b) => a - b);
+  const all = pieces.reduce((sum, piece) => sum + piece, 0), metres = cloudKinds.towering.size! / size;
+  // Most of the sky is clear, and the cloud is in several masses, not one and not a scatter of specks.
+  expect(all / (size * size)).toBeGreaterThan(0.05);
+  expect(all / (size * size)).toBeLessThan(0.4);
+  const masses = pieces.filter(piece => piece * metres * metres > 500 * 500);
+  expect(masses.length).toBeGreaterThanOrEqual(3);
+  // They are not of a size: the greatest is several times the least of them, and is kilometres across.
+  expect(masses[masses.length - 1]).toBeGreaterThan(masses[0] * 3);
+  expect(Math.sqrt(masses[masses.length - 1]) * metres).toBeGreaterThan(2000);
+  // More coverage is more of the country with towers over it.
+  const share = (coverage: number) => cover(bakePattern(cloudKinds.towering, { resolution: 64, params: { coverage } }).image);
+  expect(share(0.6)).toBeGreaterThan(share(0.3) * 1.4);
+  expect(share(0.1)).toBeLessThan(share(0.3) * 0.6);
+});
+
 test('cirrus is ice that falls and is drawn out by the wind under it', () => {
   type Ice = Sheet & { ice?: { sources: PatternImage; fall: number; trail: number[]; veer: number }; depth?: number };
   const { fall, shear, veer } = cloudKinds.cirrus.layer!;
