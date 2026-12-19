@@ -266,6 +266,11 @@ test('a spray is a twig of leaves drawn as one image, and a tuft is several leav
   expect(corner[3]).toBe(0);
   expect(corner[1]).toBeGreaterThan(corner[0]);
   expect(corner[1]).toBeGreaterThan(corner[2]);
+  // A shoot is not ruled: of nine leaves one or two may be missing, and those there are no two a size. (Each
+  // leaf's own shade marks it out: a spray of nine has several, and never more than nine.)
+  const shades = new Set<string>();
+  for (let at = 0; at < image.pixels.length; at += 4) if (image.pixels[at + 3]) shades.add(image.pixels.slice(at, at + 3).join(','));
+  expect(shades.size).toBeGreaterThan(20);
   // The twig runs up the middle from the bottom edge.
   const middle = (image.width / 2) * 4 + 8 * image.width * 4;
   expect(image.pixels[middle + 3]).toBe(255);
@@ -303,6 +308,86 @@ test('a spray is a twig of leaves drawn as one image, and a tuft is several leav
   expect(kept.image).toBeUndefined();
   expect(grown(', "spray": 7, "tuft": 2').indices).toHaveLength(3 * 8 * 3 * 2);
   expect(codes('add /geo/p plant\nset definition {"skeleton": {"axiom": "FL"}, "leaves": {"L": {"tuft": 0}}}')).toEqual(['invalid-plant']);
+});
+
+test('a shoot is a tuft set along its twig, and leaves deep in a crown are darker and bluer than those at its edge', () => {
+  const grown = (leaf: object) => node('/geo/p', `add /geo/p plant\nset seed 3\nset definition ${JSON.stringify({
+    fit: false, params: { height: 6, spread: 5, thickness: 0.2 }, skeleton: { crown: { points: 260 } }, stems: { exponent: 2.3, tip: 0.01 },
+    leaves: { L: { length: 0.3, width: 0.15, segments: 1, arch: 0, fold: 0, droop: false, ...leaf } } })}`) as unknown as
+    { leaves: Mesh & { colors: number[] }; points: { position: number[]; tangent: number[]; along: number[]; back: number }[] };
+  // A leaf here is one strip of four triangles on six corners; its first corner is at its stalk's side, where it stands.
+  const feet = (mesh: Mesh) => Array.from({ length: mesh.positions.length / 18 }, (_, n) =>
+    [0, 1, 2].map(c => (mesh.positions[n * 18 + c] + mesh.positions[n * 18 + 6 + c]) / 2));
+  const ways = (mesh: Mesh) => Array.from({ length: mesh.positions.length / 18 }, (_, n) => {
+    const d = [0, 1, 2].map(c => mesh.positions[n * 18 + 12 + c] - mesh.positions[n * 18 + 6 + c] + mesh.positions[n * 18 + 9 + c] - mesh.positions[n * 18 + c]), size = Math.hypot(...d);
+    return d.map(part => part / size);
+  });
+  const burst = grown({ tuft: 4 }), shoot = grown({ tuft: 4, shoot: 1 }), { points } = shoot;
+  expect(shoot.leaves.positions).toHaveLength(burst.leaves.positions.length);
+  expect(points.length * 4 * 18).toBe(shoot.leaves.positions.length);
+  // A crown says of each mark which way its twig runs there and how far back the twig is straight.
+  for (const point of points) {
+    expect(Math.hypot(...point.along)).toBeCloseTo(1, 6);
+    expect(point.back).toBeGreaterThan(0);
+  }
+  let off = 0, behind = 0, burstLean = 0, shootLean = 0, burstRise = 0, shootRise = 0;
+  const burstFeet = feet(burst.leaves), shootFeet = feet(shoot.leaves), burstWays = ways(burst.leaves), shootWays = ways(shoot.leaves);
+  points.forEach((point, n) => {
+    for (let k = 0; k < 4; k++) {
+      const at = n * 4 + k, from = (foot: number[]) => foot.map((part, c) => part - point.position[c]);
+      // A tuft's leaves all stand at the mark. A shoot's first does; each of the rest stands back along the twig,
+      // no further than the twig is straight.
+      expect(Math.hypot(...from(burstFeet[at]))).toBeLessThan(1e-6);
+      const back = -from(shootFeet[at]).reduce((sum, part, c) => sum + part * point.along[c], 0), aside = Math.hypot(...from(shootFeet[at]).map((part, c) => part + point.along[c] * back));
+      expect(aside).toBeLessThan(1e-6);
+      if (k === 0) expect(Math.abs(back)).toBeLessThan(1e-6);
+      else {
+        expect(back).toBeGreaterThan(0);
+        expect(back).toBeLessThanOrEqual(point.back + 1e-9);
+        behind++;
+      }
+      const lean = (way: number[]) => Math.acos(Math.max(-1, Math.min(1, way.reduce((sum, part, c) => sum + part * point.along[c], 0))));
+      burstLean += lean(burstWays[at]); shootLean += lean(shootWays[at]);
+      burstRise += Math.abs(burstWays[at][1]); shootRise += Math.abs(shootWays[at][1]);
+      off++;
+    }
+  });
+  expect(behind).toBe(points.length * 3);
+  // They lean on along the twig more than out from it, and lie nearer level.
+  expect(shootLean / off).toBeLessThan(burstLean / off * 0.8);
+  expect(shootRise / off).toBeLessThan(burstRise / off * 0.75);
+  // Half a shoot is half way between.
+  const half = ways(grown({ tuft: 4, shoot: 0.5 }).leaves);
+  let halfRise = 0;
+  for (const way of half) halfRise += Math.abs(way[1]);
+  expect(halfRise / off).toBeLessThan(burstRise / off);
+  expect(halfRise / off).toBeGreaterThan(shootRise / off);
+
+  // `inner`: each leaf is one shade all over, as it was made. Deep in the crown it is darker, and bluer; at the edge it is not.
+  const plain = grown({}), shaded = grown({ inner: 1 }), halfway = grown({ inner: 0.5 });
+  expect(shaded.leaves.positions).toEqual(plain.leaves.positions);
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (const point of plain.points) for (let c = 0; c < 3; c++) { low[c] = Math.min(low[c], point.position[c]); high[c] = Math.max(high[c], point.position[c]); }
+  let deep = 0, deepLight = 0, deepBlue = 0, rim = 0, rimLight = 0;
+  plain.points.forEach((point, n) => {
+    const far = Math.hypot(...point.position.map((part, c) => (part - (low[c] + high[c]) / 2) / ((high[c] - low[c]) / 2) * (c === 1 && part < (low[1] + high[1]) / 2 ? Math.sqrt(0.35) : 1)));
+    const [r, g, b] = [0, 1, 2].map(c => shaded.leaves.colors[n * 18 + c] / plain.leaves.colors[n * 18 + c]);
+    // One leaf, one tint: every corner the same.
+    for (let corner = 1; corner < 6; corner++) expect(shaded.leaves.colors[n * 18 + corner * 3 + 1] / plain.leaves.colors[n * 18 + corner * 3 + 1]).toBeCloseTo(g, 6);
+    expect(halfway.leaves.colors[n * 18 + 1] / plain.leaves.colors[n * 18 + 1]).toBeCloseTo((1 + g) / 2, 6);
+    if (far < 0.35) { deep++; deepLight += g; deepBlue += b / r; expect([round(r), round(g), round(b)]).toEqual([0.62, 0.72, 0.8]); }
+    if (far > 0.95) { rim++; rimLight += g; expect([round(r), round(g), round(b)]).toEqual([1.08, 1.05, 0.9]); }
+    expect(g).toBeGreaterThanOrEqual(0.72 - 1e-9);
+    expect(g).toBeLessThanOrEqual(1.05 + 1e-9);
+  });
+  expect(deep).toBeGreaterThan(0);
+  expect(rim).toBeGreaterThan(0);
+  expect(deepLight / deep).toBeLessThan(rimLight / rim - 0.25);
+  expect(deepBlue / deep).toBeGreaterThan(1.2);
+  const bad = (leaf: string) => codes(`add /geo/p plant\nset definition {"skeleton": {"axiom": "FL"}, "leaves": {"L": {${leaf}}}}`);
+  expect([bad('"shoot": 2'), bad('"shoot": -0.1'), bad('"inner": 1.5')]).toEqual([['invalid-plant'], ['invalid-plant'], ['invalid-plant']]);
+  // The oak is in shoots at `realism fine`, and shaded within at any.
+  expect((plantKinds.oak.leaves as { L: { inner: number; fine: { shoot: number; tuft: number } } }).L).toMatchObject({ inner: 0.7, fine: { shoot: 1, tuft: 5 } });
 });
 
 test('a plant drawn with leaf images uses far fewer triangles, and its leaves share one image', () => {
