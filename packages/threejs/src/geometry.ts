@@ -426,9 +426,12 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0 || t >= 1.0) return 0.0;
   // A sky of heaps is not even: there is more cloud over one stretch of country than over the next, by tens of
   // kilometres. That is laid over the image, which repeats, so that no two of its repeats are alike.
-  float more = mix(1.0, 0.3 + 1.35 * smoothstep(0.22, 0.8, cloudBroad(at)), volume.y);
   // (A tower, in a layer deeper than two kilometres.)
   float tower = clamp((volume.x - 2000.0) / 800.0, 0.0, 1.0);
+  // (Towers less so. How tall a heap stands goes by how much cloud there is where it is, and a tower that stood a
+  // third as tall over one stretch of country as over the next would be no tower there.)
+  float broad = smoothstep(0.22, 0.8, cloudBroad(at));
+  float more = mix(1.0, mix(0.3 + 1.35 * broad, 0.85 + 0.3 * broad, tower), volume.y);
   if (tower > 0.0) {
     // A tower does not stand plumb. The air it rises through is moving, faster higher up, and each tower is
     // carried over as it climbs, its own way and not in a straight line: its middle is a leaning, wandering line.
@@ -467,20 +470,50 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // (One too small to be walked over or drawn is left out, and its place taken by what such come to on the whole.)
   float turrets = volume.y > 0.0 ? mix(0.6, cloudDomes(mat2(0.8, -0.6, 0.6, 0.8) * over / 170.0 + 4.1), 1.0 - smoothstep(0.1, 0.3, cloudGrain / (170.0 + 100.0 * tower))) : 0.6;
   // (Round: it rises faster from the edge than over the middle.)
-  float inward = 1.0 - clamp((blurred.g * more - 0.05 + 0.02 * tower) / (0.9 - 0.54 * tower), 0.0, 1.0);
+  float inward = 1.0 - clamp((blurred.g * more - 0.05 + 0.02 * tower) / (0.9 - 0.2 * tower), 0.0, 1.0);
   // (A head is about as tall as it is broad. On a heap a kilometre deep that is half its height; on a tower five
   // kilometres deep it is a sixth, or its crown would be a row of spires. And towers are not all one height: one is
   // still climbing and its neighbour has reached the top, by stretches of country several kilometres across.)
-  float crown = mix(1.0, 900.0 / volume.x, tower), stage = mix(1.0, 0.6 + 0.4 * smoothstep(0.2, 0.75, cloudNoise(over / 2900.0 + 13.1)), tower);
+  float crown = mix(1.0, 1800.0 / volume.x, tower), stage = mix(1.0, 0.6 + 0.4 * smoothstep(0.2, 0.75, cloudNoise(over / 2900.0 + 13.1)), tower);
   float tall = mix(1.0, (0.16 + 0.84 * (1.0 - pow(inward, 1.5))) * mix(0.5 + 0.62 * heads, 1.0 + 0.62 * crown * (heads - 0.6), tower) * stage, volume.y);
   tall = min(tall * mix(1.0, 1.0 + 0.44 * crown * (turrets - 0.6) + mix(0.004, 0.0, tower), volume.y), 1.0);
+  // (A tower does not go straight up from its outline. Round its foot it is no taller than the heaps beside it, and
+  // it climbs from there to its full height over half a kilometre in: it has a skirt, and tapers.)
+  tall *= mix(1.0, 0.3 + 0.7 * smoothstep(0.42, 0.98, blurred.r * more), tower);
   // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
   // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
   // as plates laid on glass.
-  float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1));
+  // (By a share of a shallow layer's depth, and by metres in a deep one: some sixty over a few kilometres and
+  // twenty-five more over one, and no more however deep. Towers a kilometre apart do not stand on different floors.)
+  float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1)) * min(1.0, 545.0 / volume.x);
   t = (t - base) / (1.0 - base);
   if (t <= 0.0) return 0.0;
-  t /= tall;
+  float n = 0.4;
+  if (fine > 0.0) {
+    // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
+    // of them toward the top, where a heap is all knobs, than at its level base.
+    // A knob is taller than it is broad: it is air going up. (And it has to be: the skin is pushed sideways by far
+    // more than up, and knobs as low as they are broad would be drawn out into shelves, one above another.)
+    // (A tower's are bigger: each is a turret of it.)
+    float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);
+    vec3 q = vec3(at.x / perMetre.x, t * volume.x * 0.65, at.y / perMetre.y) / knob + vec3(0.0, volume.w * 0.0004, 0.0);
+    // A knob smaller than a few pixels is not drawn: it would be a bristle on the cloud's edge, and it would
+    // crawl as the eye moved. Its place is taken by what knobs of its size come to on the whole.
+    vec3 seen = 1.0 - smoothstep(0.2, 0.6, cloudGrain * vec3(1.0, 2.3, 5.06) / knob);
+    // Each size is rounded on top with a crease between one knob and the next, as a cauliflower is.
+    // The noise is made on a grid of cubes, and it is level where it crosses each layer of them: laid square to the
+    // sky, every cloud would have a shelf at each layer, like a pagoda. So each size of it is turned out of true,
+    // each a different way.
+    vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
+    vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
+    vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
+    n = mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * 0.5 + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * 0.3
+      + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
+  }
+  // A heap's top is as high as its breadth says. A tower's is knobbed besides: its sides are not walls but the tops
+  // of the heaps round its foot, climbing, and a top that only its breadth shaped would be as smooth as a haystack.
+  // Each knob lifts the top over it or lets it down, by as much as a few hundred metres, and one overhangs the next.
+  t /= tall * (1.0 + tower * fine * 0.45 * (n - 0.4));
   if (t >= 1.0) return 0.0;
   // Its foot is the image's own outline, firm; above that its sides lean in, as the image blurred does. (Shaped by
   // the outline all the way up, a heap is a plate with a wall round it and a dome set on top.)
@@ -492,34 +525,16 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // Round, not pointed: it keeps most of its width to half its height and closes over quickly above that.
   // A level layer is cloud only where its image is half cloud or more, so the gaps in it stay open; a heap spreads
   // at its base to wherever there is any.
-  float least = mix(0.45, 0.15, volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
+  // (A tower stands on its image's own outline, and no wider.)
+  float least = mix(0.45, mix(0.15, 0.4, tower), volume.y), need = least + (0.92 - least) * (1.0 - sqrt(max(0.0, 1.0 - t * t))) * volume.y;
   // A lens: the least cloud there has to be over a place grows as the square of how far a level is from the
   // lens's middle, both ways. Thin cloud is then a sliver about that middle, thicker cloud reaches further up and
   // down from it, and only the thickest fills the layer: weak parts taper out before dense ones.
   need = mix(need, 0.1 + 2.0 * (t - 0.4) * (t - 0.4), lens);
   if (fine > 0.0) {
-    // Billows push the skin of the cloud out in one place and in at another: knobs, at three sizes. There are more
-    // of them toward the top, where a heap is all knobs, than at its level base.
-    // A knob is taller than it is broad: it is air going up. (And it has to be: the skin is pushed sideways by far
-    // more than up, and knobs as low as they are broad would be drawn out into shelves, one above another.)
-    // (A tower's are bigger: each is a turret of it.)
-    float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);
-    vec3 q = vec3(at.x / perMetre.x, t * tall * volume.x * 0.65, at.y / perMetre.y) / knob + vec3(0.0, volume.w * 0.0004, 0.0);
-    // A knob smaller than a few pixels is not drawn: it would be a bristle on the cloud's edge, and it would
-    // crawl as the eye moved. Its place is taken by what knobs of its size come to on the whole.
-    vec3 seen = 1.0 - smoothstep(0.2, 0.6, cloudGrain * vec3(1.0, 2.3, 5.06) / knob);
-    // Each size is rounded on top with a crease between one knob and the next, as a cauliflower is.
-    // The noise is made on a grid of cubes, and it is level where it crosses each layer of them: laid square to the
-    // sky, every cloud would have a shelf at each layer, like a pagoda. So each size of it is turned out of true,
-    // each a different way.
-    vec3 q1 = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * q;
-    vec3 q2 = mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * q1 * 2.3 + 5.0;
-    vec3 q3 = mat3(0.64, 0.48, -0.60, -0.48, 0.36, 0.80, 0.60, -0.80, 0.00) * q2 * 2.2 + 11.0;
-    float n = mix(0.5, abs(cloudNoise3(q1) * 2.0 - 1.0), seen.x) * 0.5 + (seen.y > 0.0 ? mix(0.5, abs(cloudNoise3(q2) * 2.0 - 1.0), seen.y) : 0.5) * 0.3
-      + (seen.z > 0.0 ? mix(0.5, abs(cloudNoise3(q3) * 2.0 - 1.0), seen.z) : 0.5) * 0.2;
-    // (Less on a tower, and less again toward its top. A tower's sides slope more gently than a small heap's, so
-    // the same push moves its skin further: far enough, and pieces of it float free.)
-    float push = (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.6 * tower)) * (1.1 - 0.55 * tower) * smoothstep(0.02, 0.2, within) * (1.0 - 0.75 * fuzz);
+    // (A little less on a tower. A tower's sides slope more gently than a small heap's, so the same push moves its
+    // skin further: far enough, and pieces of it float free.)
+    float push = (n - 0.27) * fine * (0.35 + 0.75 * t * (1.0 - 0.3 * tower)) * (1.1 - 0.3 * tower) * smoothstep(0.02, 0.2, within) * (1.0 - 0.75 * fuzz);
     if (tower > 0.0) {
       // And a tower has shoulders: it swells out and draws in as it climbs, differently on each side, in tiers a
       // kilometre or so deep. Each is a surge of the air that built it, and the next one came up through it.
@@ -538,7 +553,8 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   // pushing out a skin, but a thin patch of cloud mixing into the clear air round it, has no firm edge anywhere: it
   // thins away from its middle, by its \`fuzz\`.)
   float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
-  return smoothstep(need, need + edge, within) * smoothstep(0.0, mix(0.08, 0.13, volume.y), t) * (1.0 - smoothstep(0.88, 1.0, t));
+  // (It comes in over its lowest hundred and fifty metres at most, however deep the layer.)
+  return smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - min(0.12, 150.0 / (volume.x * tall)), 1.0, t));
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
