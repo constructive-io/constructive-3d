@@ -155,7 +155,8 @@ export async function renderPngs(
       fail(new Error('Chrome exited before capturing all PNGs (exit ' + code + ')'));
       resolve(code);
     }));
-    timeout = setTimeout(() => fail(new Error('Timed out waiting for Chrome to capture PNGs')), 60_000);
+    // Chrome builds the scene before its first picture, and a scene with a lawn's grass in it takes a minute of that.
+    timeout = setTimeout(() => fail(new Error('Timed out waiting for Chrome to capture PNGs')), 300_000);
     const diagnostics = await done;
     if (diagnostics) return diagnostics;
     mkdirSync(output, { recursive: true });

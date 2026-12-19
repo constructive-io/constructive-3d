@@ -9,7 +9,7 @@ import {
 import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import { subtractMeshes } from './difference.js';
 import { roundNormals } from './rounded-normals.js';
-import { farCutout } from './far-cutout.js';
+import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { surfaceDetail } from './surface-detail.js';
 import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
@@ -874,6 +874,13 @@ export type RoofMaterial = (asset: string | undefined) => SurfaceMaterial;
 
 function shadowed<T extends Mesh>(mesh: T): T {
   mesh.castShadow = mesh.receiveShadow = true;
+  return cast(mesh);
+}
+
+/** A mesh of cut-outs casts the shadow of what is drawn of it: brought up to date whenever its material is. */
+function cast<T extends Mesh>(mesh: T): T {
+  const shadow = Array.isArray(mesh.material) ? undefined : cutoutShadow(mesh.material);
+  if (shadow) mesh.customDepthMaterial = shadow; else delete (mesh as { customDepthMaterial?: Material }).customDepthMaterial;
   return mesh;
 }
 
@@ -963,7 +970,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         // The same part at the same places: only its material is brought up to date, as a mesh's is.
         const part = geometry as { primitive?: unknown; colors?: unknown; image?: unknown } | null;
         previous.material = part?.primitive === 'mesh' && Array.isArray(part.colors) ? withImage(materials.color(), part) : material;
-        return previous;
+        return cast(previous);
       }
       ancestors.add(value);
       const one = update(undefined, geometry, closeStack);
@@ -1084,7 +1091,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         previous.material = primitive === 'extrude'
           ? [material, roofMaterial(typeof roof === 'string' ? roof : undefined)]
           : (Array.isArray(colors) ? withImage(materials.color(), value) : material);
-        return previous;
+        return cast(previous as Mesh);
       }
       if (primitive === 'extrude' && Array.isArray(footprint) && typeof height === 'number') {
         const mesh = shadowed(new Mesh(createExtrudeGeometry(footprint, height, typeof base === 'number' ? base : 0),

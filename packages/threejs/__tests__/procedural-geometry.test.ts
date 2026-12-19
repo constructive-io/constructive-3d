@@ -409,6 +409,36 @@ test('a mesh that carries images is drawn with them: its colours, its relief and
   apply({ ...mesh, normalImage: undefined, roughnessImage: undefined, image: { width: 2, height: 2, pixels: [20, 90, 20, 255, 20, 90, 20, 0, 20, 90, 20, 255, 20, 90, 20, 255] } });
   expect(written()).toMatch(/textureSize\(map, 0\)[\s\S]*if \(diffuseColor\.a < mix\(alphaTest, [^;]*smoothstep\(1\.0, 3\.0, c3dCutLevel\)\)\) discard;[\s\S]*#else\s+#include <alphatest_fragment>/);
   expect((material() as unknown as { alphaTest: number }).alphaTest).toBe(0.5);
+  // The number belongs to the place on the sheet, not to the pixel of the picture. One that went with the pixel was
+  // the same for every sheet behind it: all let the sky through at the same pixels, and a far crown was a net, woven
+  // at the slant the numbers were dealt in. Hashed from where on its own sheet a pixel falls, in steps about a pixel
+  // across, the cover of sheet behind sheet multiplies up, and what is left is grain that stays on the leaves.
+  const whole = (of: unknown) => {
+    const program = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <shadowmap_vertex>', fragmentShader: '#include <common>\n#include <alphatest_fragment>' };
+    (of as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(program, undefined);
+    return program;
+  };
+  expect(whole(material()).vertexShader).toMatch(/^#include <common>\nvarying vec3 c3dCutAt;\n#include <begin_vertex>\nc3dCutAt = position;\n/);
+  const test = whole(material()).fragmentShader;
+  expect(test).toMatch(/^#include <common>\s+varying vec3 c3dCutAt;\s[\s\S]*float c3dCutHash\(vec3 cell\)/);
+  expect(test).toMatch(/float c3dCutFine = -log2\(max\(max\(length\(dFdx\(c3dCutAt\)\), length\(dFdy\(c3dCutAt\)\)\), 1e-7\)\);/);
+  expect(test).toMatch(/mix\(c3dCutHash\(floor\(exp2\(floor\(c3dCutFine\)\) \* c3dCutAt\)\), c3dCutHash\(floor\(exp2\(ceil\(c3dCutFine\)\) \* c3dCutAt\)\), c3dCutPart\)/);
+  expect(test).not.toContain('gl_FragCoord');
+  // The shadow of a cut-out is drawn by the same test: a shadow is a coarse picture from the light, where cut against
+  // a half a spray casts none. So the shade under a tree is as thick as the tree. An image with no see-through
+  // places casts its shadow as any mesh does.
+  const { MeshDepthMaterial, RGBADepthPacking } = jest.requireActual('three') as typeof import('three');
+  const cast = () => (adapter.getObject(path).children[0] as InstanceType<typeof Mesh>).customDepthMaterial as (InstanceType<typeof MeshDepthMaterial> & { side: number }) | undefined;
+  expect(cast()).toBeInstanceOf(MeshDepthMaterial);
+  expect([cast()!.map, cast()!.alphaTest, cast()!.side, cast()!.depthPacking]).toEqual([material().map, 0.5, DoubleSide, RGBADepthPacking]);
+  expect(whole(cast()).fragmentShader).toBe(test);
+  expect(whole(cast()).vertexShader).toBe('#include <common>\nvarying vec3 c3dCutAt;\n#include <begin_vertex>\nc3dCutAt = position;\n#include <shadowmap_vertex>');
+  const leaves = cast();
+  apply({ ...mesh, normalImage: undefined, roughnessImage: undefined, image: image(7, 8, 9) });
+  expect(cast()).toBeUndefined();
+  apply({ ...mesh, normalImage: undefined, roughnessImage: undefined, image: { width: 2, height: 2, pixels: [20, 90, 20, 255, 20, 90, 20, 0, 20, 90, 20, 255, 20, 90, 20, 255] } });
+  expect(cast()).toBeInstanceOf(MeshDepthMaterial);
+  expect(cast()).not.toBe(leaves);
   // A cut-out is a sheet among sheets. Under the sun its shadow is looked up some way toward the light, along the
   // way the shadow's own depth runs, and not along its normal: so the leaves of one spray do not shade one another,
   // and a leaf whose normal points away from the sun is not put behind itself.
