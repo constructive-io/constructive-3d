@@ -2062,19 +2062,21 @@ It floats at 1500, is 1100 deep (heaped 1), covers 0.4 of the sky and a tile of 
 
 ![stratocumulus](../gallery/catalog/patterns/clouds-stratocumulus.jpg)
 
-Low rolls and patches packed close, grey underneath, with gaps of sky between the rolls.
+A low deck broken into pads a kilometre or two across, each grey in its middle, with channels between them where the air sinks: narrow cracks of light over most of the deck, opening in some stretches into lanes and breaks of clear sky.
 
-It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of it is 7000 across. Colours: `lit` #f4f5f7, `base` #8e96a3.
+It floats at 1800, is 450 deep (heaped 0.45), covers 0.7 of the sky and a tile of it is 9000 across. Colours: `lit` #f4f5f7, `base` #8e96a3.
 
 <details><summary>Its definition</summary>
 
 ```json
 {
-  "size": 7000,
+  "size": 9000,
   "layer": {
     "height": 1800,
     "depth": 450,
-    "heap": 0.6
+    "heap": 0.45,
+    "density": 2,
+    "fuzz": 0.2
   },
   "params": {
     "coverage": {
@@ -2093,11 +2095,19 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
     "base": "#8e96a3"
   },
   "let": {
-    "roll": "1 - worley(@u * 6, @v * 6, 1, 6)",
-    "lump": "0.5 + 0.5 * fbm(@u * 5, @v * 5, 5, 0.55, 2, 5)",
-    "d": "@roll * 0.55 + @lump * 0.45",
-    "edge": "0.9 - @coverage * 0.6",
-    "thick": "smoothstep(@edge, @edge + 0.25, @d)"
+    "du": "@u + 0.035 * fbm(@u * 3, @v * 3, 3, 0.5, 31, 3) + 0.014 * fbm(@u * 16, @v * 16, 3, 0.55, 33, 16)",
+    "dv": "@v + 0.035 * fbm(@u * 3, @v * 3, 3, 0.5, 32, 3) + 0.014 * fbm(@u * 16, @v * 16, 3, 0.55, 34, 16)",
+    "between": "worley2(@du * 7, @dv * 7, 1, 7)",
+    "broken": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 4, 2)",
+    "lanes": "smoothstep(0.16 + @coverage * 0.4, 0.5 + @coverage * 0.4, @broken)",
+    "gone": "step(cell(@du * 7, @dv * 7, 1, 7), @lanes * 0.6 + (0.7 - @coverage) * 0.5)",
+    "lump": "0.5 + 0.5 * fbm(@u * 14, @v * 14, 4, 0.55, 2, 14)",
+    "ragged": "0.5 + 0.5 * fbm(@u * 6, @v * 6, 2, 0.5, 12, 6)",
+    "width": "lerp(0.03, 0.42, @lanes) + (0.7 - @coverage) * 0.3",
+    "joined": "smoothstep(0.5, 0.62, 0.5 + 0.5 * fbm(@u * 10, @v * 10, 2, 0.5, 17, 10)) * (1 - @lanes)",
+    "pad": "smoothstep(@width - 0.04, @width + 0.1 + 0.22 * @ragged, @between + 0.16 * (@lump - 0.5))",
+    "d": "max(@pad, @joined) * (1 - @gone) * (0.8 + 0.2 * @lump)",
+    "thick": "smoothstep(0.45, 0.95, @d)"
   },
   "color": {
     "mix": [
@@ -2106,7 +2116,7 @@ It floats at 1800, is 450 deep (heaped 0.6), covers 0.7 of the sky and a tile of
     ],
     "by": "@thick * 0.9"
   },
-  "alpha": "smoothstep(@edge - @softness, @edge + @softness * 0.4, @d)"
+  "alpha": "smoothstep(0.5 - @softness, 0.5 + @softness * 0.4, @d)"
 }
 ```
 
