@@ -209,7 +209,14 @@ export function doorMesh(props: Props, node: string): PartMesh {
 }
 
 export const roofKinds = ['flat', 'hip', 'gable', 'shed', 'mansard'] as const;
-export const roofDefaults = { width: 8, depth: 10, pitch: 30, overhang: 0.3, parapet: 0.5, rise: 2.4, dormers: 0, dormerWidth: 1.3, dormerHeight: 1.4 };
+export const roofDefaults = {
+  width: 8, depth: 10, pitch: 30, overhang: 0.3, parapet: 0.5, rise: 2.4, dormers: 0, dormerWidth: 1.3, dormerHeight: 1.4,
+  fall: 0, drain: -1, age: 0, courses: 0, gutter: 0, bars: 0,
+};
+/** What a flat roof is covered with. */
+export const roofFinishes = ['plain', 'gravel', 'mineral', 'membrane'] as const;
+/** A number from 0 to 1 that is always the same for the same two numbers: where a patch is, how pale a strip. */
+const roofChance = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + 0.5) * 43758.5453; return v - Math.floor(v); };
 
 /**
  * A roof over a rectangle `width` by `depth`.
@@ -401,7 +408,50 @@ export function roofMesh(props: Props, node: string): PartMesh {
   const x0 = -over, x1 = long + over, y0 = -over, y1 = short + over, mid = short / 2;
   if (kind === 'flat') {
     const p = read('parapet', 0, 5), t = Math.min(0.22, w / 4, d / 4);
-    mesh.face([[0, 0, 0], [w, 0, 0], [w, d, 0], [0, d, 0]], color, [0, 0, 1]);
+    // A flat roof is not flat: it falls to its back edge, where the water leaves it. What stands on it stands on
+    // the level of that low edge.
+    const fall = read('fall', 0, 2), finish = oneOf(props, 'finish', roofFinishes, 'plain', invalid), age = read('age', 0, 1), drain = read('drain', -1, 1);
+    const high = (y: number) => fall * (1 - y / d);
+    mesh.face([[0, 0, fall], [w, 0, fall], [w, d, 0], [0, d, 0]], color, [0, 0, 1]);
+    // A piece of the covering, a little over the deck: a lap, a patch, a stain.
+    const sheet = (xa: number, ya: number, xb: number, yb: number, tone: Rgb, lift = 0.006) => mesh.face(
+      [[xa, ya, high(ya) + lift], [xb, ya, high(ya) + lift], [xb, yb, high(yb) + lift], [xa, yb, high(yb) + lift]], tone, [0, 0, 1]);
+    const inside = t + 0.02, x9 = w - inside, y9 = d - inside;
+    if (finish === 'mineral') {
+      // Rolls laid across the fall, each lapped over the one below it: a line every roll's width, and no two rolls
+      // quite one colour.
+      const rolls = Math.max(1, Math.round((d - 2 * inside) / 0.92)), deep = (d - 2 * inside) / rolls;
+      for (let k = 0; k < rolls; k++) {
+        const y = inside + k * deep, tint = 0.93 + 0.14 * roofChance(k, w);
+        if (k % 2) sheet(inside, y, x9, y + deep, shade(color, tint), 0.004);
+        if (k) sheet(inside, y - 0.02, x9, y + 0.02, shade(color, 0.72), 0.008);
+      }
+    } else if (finish === 'membrane') {
+      // Wide sheets run down the fall, welded at their edges: a few long seams, barely paler than the sheet.
+      const sheets = Math.max(1, Math.round((w - 2 * inside) / 2.4)), wide = (w - 2 * inside) / sheets;
+      for (let k = 1; k < sheets; k++) sheet(inside + k * wide - 0.03, inside, inside + k * wide + 0.03, y9, shade(color, 0.9));
+    } else if (finish === 'gravel') {
+      // Stones in tar, held at the edge by a strip of metal, and washed thin where the water gathers.
+      for (const [xa, ya, xb, yb] of [[inside, inside, x9, inside + 0.1], [inside, y9 - 0.1, x9, y9], [inside, inside, inside + 0.1, y9], [x9 - 0.1, inside, x9, y9]]) sheet(xa, ya, xb, yb, capColor, 0.03);
+    }
+    if (age > 0 && finish !== 'plain') {
+      // Dirt where the water slows at the low edge, and a few patches of newer or older covering. More with age.
+      sheet(inside, y9 - 0.5 - age * 0.7, x9, y9, shade(color, 0.86), 0.01);
+      const patches = Math.round(age * 4);
+      for (let k = 0; k < patches; k++) {
+        const pw = 0.7 + 1.5 * roofChance(k, 3), pd = 0.6 + 1.3 * roofChance(k, 5);
+        const px = inside + roofChance(k, w) * Math.max(0, x9 - inside - pw), py = inside + roofChance(k, d) * Math.max(0, y9 - inside - pd);
+        sheet(px, py, Math.min(x9, px + pw), Math.min(y9, py + pd), shade(color, roofChance(k, 9) < 0.5 ? 0.7 : 1.22), 0.014 + k * 0.002);
+      }
+    }
+    if (drain >= 0 && p > 0) {
+      // Where the water leaves: a hole through the low wall at the back, dark, with a metal spout outside it, and
+      // the stain of what has run to it.
+      const dx = Math.min(w - t - 0.3, Math.max(t + 0.3, drain * w));
+      mesh.face([[dx - 0.16, d - t - 0.004, 0.005], [dx + 0.16, d - t - 0.004, 0.005], [dx + 0.16, d - t - 0.004, 0.11], [dx - 0.16, d - t - 0.004, 0.11]], [0.012, 0.012, 0.012], [0, -1, 0]);
+      mesh.box([dx - 0.19, d, -0.02], [dx + 0.19, d + 0.14, 0.13], capColor);
+      if (finish !== 'plain') mesh.face([[dx - 0.2, y9, 0.012], [dx + 0.2, y9, 0.012], [dx + 0.9, y9 - 2.2, high(y9 - 2.2) + 0.012], [dx - 0.9, y9 - 2.2, high(y9 - 2.2) + 0.012]], shade(color, 0.8), [0, 0, 1]);
+    }
     if (p > 0) {
       // The low wall round the edge, in three layers: the roofing turned up its inside, a lining over that, and a
       // folded metal cap across the top whose lip stands past both faces.
@@ -445,6 +495,35 @@ export function roofMesh(props: Props, node: string): PartMesh {
       face([[x0, y1, drop], [x1, y1, drop], [x1, mid, mid * tan], [x0, mid, mid * tan]], color, [0, 1, 1]);
       face([[0, 0, 0], [0, short, 0], [0, mid, mid * tan]], gableColor, [-1, 0, 0]);
       face([[long, 0, 0], [long, short, 0], [long, mid, mid * tan]], gableColor, [1, 0, 0]);
+      const courses = read('courses', 0, 5), bars = Math.round(read('bars', 0, 40));
+      const rise = (y: number) => (y < mid ? y : short - y) * tan;
+      if (courses > 0) {
+        // Shingles lap in courses along the slope: a line of shadow under each few, and a cap folded over the ridge.
+        const count = Math.min(60, Math.floor((mid + over) / courses));
+        for (let k = 1; k <= count; k++) for (const y of [mid - k * courses, mid + k * courses]) {
+          const way = y < mid ? -1 : 1, a = y - way * 0.03, lift = 0.008;
+          face([[x0, y, rise(y) + lift], [x1, y, rise(y) + lift], [x1, a, rise(a) + lift], [x0, a, rise(a) + lift]], shade(color, 0.7), [0, way, 1]);
+        }
+        for (const way of [-1, 1]) face([[x0 - 0.01, mid, mid * tan + 0.03], [x1 + 0.01, mid, mid * tan + 0.03], [x1 + 0.01, mid + way * 0.14, rise(mid + way * 0.14) + 0.025], [x0 - 0.01, mid + way * 0.14, rise(mid + way * 0.14) + 0.025]], shade(color, 0.82), [0, way, 1]);
+      }
+      if (bars > 0) {
+        // A glazed roof: a bar up each slope between the panes, and one along the ridge.
+        const bar = rakeColor ?? capColor;
+        for (let k = 0; k <= bars; k++) {
+          const x = x0 + (x1 - x0) * k / bars, a = Math.max(x0, x - 0.02), b = Math.min(x1, x + 0.02);
+          for (const y of [y0, y1]) face([[a, y, drop + 0.012], [b, y, drop + 0.012], [b, mid, mid * tan + 0.012], [a, mid, mid * tan + 0.012]], bar, [0, y < mid ? -1 : 1, 1]);
+        }
+        face([[x0, mid - 0.025, mid * tan + 0.015], [x1, mid - 0.025, mid * tan + 0.015], [x1, mid + 0.025, mid * tan + 0.015], [x0, mid + 0.025, mid * tan + 0.015]], bar, [0, 0, 1]);
+      }
+      if (isOn(read('gutter'))) {
+        // Along each eave a board under the edge of the roof, and a gutter on it.
+        for (const [y, way] of [[y0, -1], [y1, 1]] as const) {
+          const a = Math.min(y, y + way * 0.11), b = Math.max(y, y + way * 0.11);
+          mesh.box(at(x0, a, drop - 0.12), at(x1, b, drop - 0.02), capColor);
+          const board = Math.min(y, y - way * 0.03), edge = Math.max(y, y - way * 0.03);
+          mesh.box(at(x0, board, drop - 0.2), at(x1, edge, drop - 0.02), rakeColor ?? wall);
+        }
+      }
       if (rakeColor) {
         // Boards along the two slopes of each gable, and one across its foot.
         const board = 0.24, top = mid * tan;
@@ -946,13 +1025,16 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
   return mesh.mesh;
 }
 
-export const chimneyDefaults = { width: 0.7, depth: 0.7, height: 2.4 };
-export const chimneyKinds = ['brick', 'stub', 'flue'] as const;
+export const chimneyDefaults = { width: 0.7, depth: 0.7, height: 2.4, cap: 0 };
+export const chimneyKinds = ['brick', 'stub', 'flue', 'mushroom', 'cowl'] as const;
 
 /**
  * What stands up from a roof, on a rectangle. `brick`: a shaft that steps out in three courses near its top, and
  * two round pots. `stub`: the same shaft cut down to a metre and capped with a sheet, the fireplace no longer
- * used. `flue`: a metal pipe with a cone over it, the vent of a furnace or a drain.
+ * used. `flue`: a metal pipe with a cone over it, the vent of a furnace or a drain. `mushroom`: a short wide pipe
+ * under a round hood, which lets the air out of a room below. `cowl`: a square duct under a flat cover on four
+ * legs, the end of a kitchen's or a bathroom's fan. A brick chimney with a `cap` has a sheet on legs over its
+ * flues in place of pots. Its brick shows a line every few courses.
  */
 export function chimneyMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -971,6 +1053,21 @@ export function chimneyMesh(props: Props, node: string): PartMesh {
     }
     if (lid && r1 > 1e-6) mesh.face(Array.from({ length: 8 }, (_, i) => at(i, r1, to)), shade(tone, 0.12), [0, 0, 1]);
   };
+  if (kind === 'mushroom') {
+    const r = Math.min(w, d) / 2, cx = w / 2, cy = d / 2;
+    round(cx, cy, 0, 0.05, r * 1.6, r, shade(color, 0.8), false);
+    round(cx, cy, 0, h * 0.7, r, r, color, false);
+    round(cx, cy, h * 0.62, h * 0.66, r * 2.1, r * 2.1, shade(color, 0.7), false);
+    round(cx, cy, h * 0.66, h, r * 2.1, r * 0.5, color);
+    return mesh.mesh;
+  }
+  if (kind === 'cowl') {
+    mesh.box([-0.05, -0.05, 0], [w + 0.05, d + 0.05, 0.05], shade(color, 0.75));
+    mesh.box([0, 0, 0], [w, d, h - 0.14], color);
+    mesh.box([0.02, 0.02, h - 0.14], [w - 0.02, d - 0.02, h - 0.05], [0.015, 0.015, 0.015]);
+    mesh.box([-0.06, -0.06, h - 0.05], [w + 0.06, d + 0.06, h], shade(color, 1.1));
+    return mesh.mesh;
+  }
   if (kind === 'flue') {
     const r = Math.min(w, d) / 2, cx = w / 2, cy = d / 2;
     round(cx, cy, 0, 0.06, r * 1.9, r * 1.2, shade(color, 0.8), false);
@@ -993,6 +1090,20 @@ export function chimneyMesh(props: Props, node: string): PartMesh {
   // Three courses, each standing out past the one below, and one back in line over them.
   for (const [k, out] of [0.03, 0.06, 0.09].entries()) mesh.box([-out, -out, h - 0.34 + k * 0.08], [w + out, d + out, h - 0.26 + k * 0.08], shade(color, 0.96 - k * 0.04));
   mesh.box([0, 0, h - 0.1], [w, d, h], shade(color, 0.85));
+  // Brick is laid in courses: a line of shadow at every third joint, up the shaft.
+  for (let z = 0.42; z < h - 0.4; z += 0.225) {
+    for (const [a, b, n] of [[[0, 0], [w, 0], [0, -1, 0]], [[w, 0], [w, d], [1, 0, 0]], [[w, d], [0, d], [0, 1, 0]], [[0, d], [0, 0], [-1, 0, 0]]] as [Pt, Pt, Vec3][]) {
+      const o = 0.004;
+      mesh.face([[a[0] + n[0] * o, a[1] + n[1] * o, z], [b[0] + n[0] * o, b[1] + n[1] * o, z], [b[0] + n[0] * o, b[1] + n[1] * o, z + 0.014], [a[0] + n[0] * o, a[1] + n[1] * o, z + 0.014]], shade(color, 0.62), n);
+    }
+  }
+  if (isOn(read('cap'))) {
+    // A sheet of metal on four legs keeps the rain out of flues that are still used.
+    for (const [x, y] of [[0.04, 0.04], [w - 0.07, 0.04], [0.04, d - 0.07], [w - 0.07, d - 0.07]]) mesh.box([x, y, h], [x + 0.03, y + 0.03, h + 0.16], pot);
+    mesh.box([-0.05, -0.05, h + 0.16], [w + 0.05, d + 0.05, h + 0.19], pot);
+    mesh.box([0.08, 0.08, h], [w - 0.08, d - 0.08, h + 0.01], [0.015, 0.015, 0.015]);
+    return mesh.mesh;
+  }
   const r = Math.min(w * 0.16, d * 0.3);
   for (const x of [w * 0.28, w * 0.72]) {
     round(x, d / 2, h, h + 0.34, r, r * 0.8, pot);

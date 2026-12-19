@@ -837,7 +837,8 @@ test('with instances on, a part put in many places is made once and placed', () 
     return ys;
   }));
   expect(top).toBeLessThanOrEqual(extent(plain.geometry as unknown as Mesh, 1)[1] + 1e-9);
-  expect(top).toBeGreaterThan(extent(plain.geometry as unknown as Mesh, 1)[1] - 2);
+  // Only what stands on the roof is higher than that, and a chimney with its pots is under three metres.
+  expect(top).toBeGreaterThan(extent(plain.geometry as unknown as Mesh, 1)[1] - 3.2);
   // The glass and the points are the same.
   expect((light.glass as unknown as Mesh).indices).toHaveLength((plain.glass as unknown as Mesh).indices.length);
   expect(light.points).toEqual(plain.points);
@@ -1578,8 +1579,8 @@ test('a square front can hide a ridge: one cornice to the street, a flat roof or
   for (const kind of ['italianate', 'victorian']) {
     const flat = house(kind, 0), hidden = house(kind, 1);
     const names = (built: typeof flat) => new Set((built.points as unknown as Point[]).map(point => point.symbol));
-    expect([kind, names(flat).has('LowGable'), names(flat).has('FlatRoof')]).toEqual([kind, false, true]);
-    expect([kind, names(hidden).has('LowGable'), names(hidden).has('LowEnd'), names(hidden).has('FlatRoof')]).toEqual([kind, true, true, false]);
+    expect([kind, names(flat).has('LowGable'), [...names(flat)].some(name => /^Gravel[LR]$/.test(name))]).toEqual([kind, false, true]);
+    expect([kind, names(hidden).has('LowGable'), names(hidden).has('LowEnd'), [...names(hidden)].some(name => /^Gravel[LR]$/.test(name))]).toEqual([kind, true, true, false]);
     // From the street they are as high as each other, to the top of the cornice; the ridge is below that.
     const top = (built: typeof flat, symbol: string) => Math.max(...(built.points as unknown as Point[]).filter(point => point.symbol === symbol).map(point => point.position[1] + point.size[1]));
     expect(top(hidden, 'Cornice')).toBeCloseTo(top(flat, 'Cornice'), 6);
@@ -1588,8 +1589,41 @@ test('a square front can hide a ridge: one cornice to the street, a flat roof or
     const bare = { stack: 3, gablet: 0 };
     expect(extent(house(kind, 1, bare).geometry as unknown as Mesh, 1)[1]).toBeLessThanOrEqual(extent(house(kind, 0, bare).geometry as unknown as Mesh, 1)[1]);
   }
-  // A recovered roof is another roof: paler, under a new cap.
-  expect(new Set((house('italianate', 0, { reroof: 1 }).points as unknown as Point[]).map(point => point.symbol)).has('NewRoof')).toBe(true);
+  // A recovered roof is another roof: a white sheet under a new cap.
+  expect((house('italianate', 0, { reroof: 1 }).points as unknown as Point[]).some(point => /^White[LR]$/.test(point.symbol))).toBe(true);
+});
+
+test('a flat roof falls to a drain and has a covering; what stands on it is where the rooms under it are', () => {
+  const roof = (...props: string[]) => value(evaluate(['add /geo/p roof', 'set kind flat', 'set width 8', 'set depth 12', 'set parapet 0.3', ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  const plain = roof(), count = (mesh: Mesh) => mesh.indices.length / 3;
+  // The fall lifts the front edge; a drain is a spout past the back wall; every covering adds its laps or seams.
+  expect(count(roof('set fall 0.14'))).toBe(count(plain));
+  expect(extent(roof('set drain 0.1'), 1)[1]).toBeCloseTo(12.14, 6);
+  for (const finish of ['gravel', 'mineral', 'membrane']) expect([finish, count(roof('set finish ' + finish)) > count(plain)]).toEqual([finish, true]);
+  // Age is dirt at the low edge and patches: more of them the older it is. The same roof is the same roof.
+  expect(count(roof('set finish mineral', 'set age 1'))).toBeGreaterThan(count(roof('set finish mineral', 'set age 0.3')));
+  expect(roof('set finish mineral', 'set age 1')).toEqual(roof('set finish mineral', 'set age 1'));
+  expect(() => roof('set finish thatch')).toThrow('finish must be one of plain, gravel, mineral, membrane');
+  // A pitched roof's courses, gutters and glazing bars are more of it.
+  const gable = (...props: string[]) => value(evaluate(['add /geo/p roof', 'set kind gable', ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  for (const more of ['set courses 0.3', 'set gutter 1', 'set bars 4']) expect([more, count(gable(more)) > count(gable())]).toEqual([more, true]);
+
+  const house = (params: Record<string, number>) => (value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 3', 'set width 8', 'set depth 15',
+    'set params ' + JSON.stringify({ light: 1, stack: 0, roofdeck: 0, solar: 0, reroof: 0, rear: 3.5, ...params })].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[]);
+  const at = (points: Point[], symbol: string) => points.filter(point => point.symbol === symbol).map(point => point.position[0]);
+  // The skylight is over the stair, on the side the door is; the parlour's chimney on the other. Mirror the house
+  // and they change sides.
+  const one = house({ flip: 0 }), other = house({ flip: 1 });
+  expect(Math.sign(at(one, 'Lantern')[0])).toBe(-Math.sign(at(other, 'Lantern')[0]));
+  expect(Math.sign(at(one, 'Chimney')[0])).toBe(-Math.sign(at(one, 'Lantern')[0]));
+  // The vents are over the kitchen and the bathroom, at the back, on the side of the house's hand.
+  expect(Math.sign(at(house({ hand: 0 }), 'Vent')[0])).toBe(-Math.sign(at(house({ hand: 1 }), 'Vent')[0]));
+  // History: the covering, the chimney's fate, a way up, a deck, panels. An untouched roof has none of the last three.
+  const names = (points: Point[]) => new Set(points.map(point => point.symbol));
+  expect(['PentRoof', 'TerraceRail', 'Cell', 'HatchBox'].filter(name => names(one).has(name))).toEqual([]);
+  expect(['PentRoof', 'TerraceRail', 'Cell'].filter(name => names(house({ roofdeck: 1, solar: 1 })).has(name))).toEqual(['PentRoof', 'TerraceRail', 'Cell']);
+  expect([...names(house({ reroof: 0.1 }))].some(name => /^Gravel/.test(name))).toBe(true);
+  expect([...names(house({ reroof: 0.95, stack: 1.8 }))].filter(name => /^White|^Stub$|^Cowl$/.test(name)).length).toBe(3);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {
