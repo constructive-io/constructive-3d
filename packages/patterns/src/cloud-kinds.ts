@@ -163,18 +163,24 @@ export const cloudKinds: CloudKinds = {
     alpha: 'mix(smoothstep(0.85 - @coverage * 0.7 - @softness, 0.85 - @coverage * 0.7, @d), 1, step(0.999, @coverage))',
   },
   towering: {
-    about: 'Towering cumulus: a few great heaps far apart, each as tall as it is broad or taller and several times as tall as a fair-weather cloud, dazzling on the side the sun is on and dark beneath. The sky of an afternoon that will end in showers.',
+    about: 'Towering cumulus: great heaps several times as tall as a fair-weather cloud, each on a strong updraft with smaller ones round it for shoulders, some further grown than others, leaning as they climb. They stand in groups over the warmest, dampest country with clear sky between. Dazzling on the side the sun is on and dark beneath: the sky of an afternoon that will end in showers.',
     size: 15000,
     layer: { height: 1300, depth: 5200, heap: 1 },
     params: { coverage: { default: 0.3, min: 0, max: 1 }, softness: { default: 0.07, min: 0.01, max: 1 } },
     colors: { lit: '#ffffff', base: '#7f8794' },
     let: {
-      big: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 4, 0.5, 4, 2)', puff: '1 - worley(@u * 3, @v * 3, 7, 3)',
-      d: '@big * 0.6 + @puff * 0.4 + 0.04 * fbm(@u * 16, @v * 16, 3, 0.5, 5, 16)', edge: '0.88 - @coverage * 0.6',
-      thick: 'smoothstep(@edge + 0.02, @edge + 0.16, @d)',
+      // A tower stands on an updraft: one strong column of rising air, a kilometre or two across, where the ground
+      // is warmest and the air dampest. Over such a stretch there are several, some stronger than others, and
+      // between the stretches none.
+      warm: '0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 4, 2)', rising: 'smoothstep(0.78 - @coverage, 1.02 - @coverage, @warm)',
+      core: '1 - worley(@u * 4, @v * 4, 7, 4)', strong: 'cell(@u * 4, @v * 4, 7, 4)', main: '@core * (0.55 + 0.45 * @strong)',
+      // Round each are smaller ones, its shoulders: air drawn up beside the main column, which do not climb as far.
+      child: '1 - worley(@u * 11, @v * 11, 9, 11)', beside: '@child * 0.92 * smoothstep(0.3, 0.55, @main)',
+      d: 'max(@main, @beside) * (0.62 + 0.38 * @rising) * step(0.02, @rising) + 0.035 * fbm(@u * 24, @v * 24, 3, 0.5, 5, 24)',
+      thick: 'smoothstep(0.5, 0.64, @d)',
     },
     color: { mix: ['@lit', '@base'], by: '@thick * 0.9' },
-    alpha: 'smoothstep(@edge - @softness, @edge + @softness * 0.3, @d)',
+    alpha: 'smoothstep(0.47 - @softness, 0.47 + @softness * 0.3, @d)',
   },
   puffs: {
     about: 'Small fair-weather puffs, low and wider than they are tall. They stand in loose groups over the warmest ground, a few of some size among more that are small and some that are no more than shreds, with wide lanes of clear sky between the groups: the sky of a settled afternoon.',
