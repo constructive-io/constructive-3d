@@ -2205,9 +2205,28 @@ Drawn small, such an image is read averaged over many of its pixels, and
 one that is mostly gaps (a spray) would average to under a half
 everywhere and vanish: a tree across a field would stand bare.
 `@constructive-3d/threejs` keeps its cover instead. As the image is read
-more coarsely, a pixel is tested against a number of its own, spread
-evenly from 0 to 1, and not against a half: where a third of the image
-is leaf, a third of the pixels are drawn.
+more coarsely, a pixel is tested against a number spread evenly from 0
+to 1, and not against a half: where a third of the image is leaf, a
+third of the pixels are drawn.
+
+The number belongs to the place on the sheet, not to the pixel of the
+picture. A crown is many sheets one behind another, and a pixel should
+show sky only where every one of them lets it through: through six
+sheets each a third solid, about one pixel in eleven. A number that goes
+with the pixel is the same for all six, so each lets through the same
+two pixels in three, and the crown is a net with the pattern of the
+numbers woven across it. So the number is hashed from where on its own
+sheet the pixel falls, in steps about a pixel across (steps in powers of
+two; between two sizes the two numbers are mixed and the mixture spread
+even again). What is left is grain that stays on the leaves when the eye
+moves. A far oak drawn 130 pixels tall has the cover of the same oak
+enlarged six times to within two parts in a hundred; with a number that
+went with the pixel it had a quarter less.
+
+A cut-out's shadow is drawn by the same test. One pixel of a shadow map
+is some centimetres of leaf, where the image is read averaged; cut
+against a half there, a spray casts no shadow, and the shade under a
+tree is thinner than the tree.
 
 - `venation` is how the veins run. `pinnate`: a midrib with `veins` side
   veins on each side that curve toward the tip. `palmate`: main veins

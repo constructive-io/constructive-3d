@@ -114,6 +114,11 @@ A cut-out image (a leaf, a spray of leaves) is a sheet among sheets, and
 its shadow is looked up `sheetLift` (0.9) units toward the sun: leaves
 nearer one another than that do not shade each other, so a crown is lit on
 its sunny side to about that depth and shaded within and beyond.
+Drawn small, a cut-out keeps its cover: each pixel is tested against a
+number hashed from where on its own sheet it falls, so sheet behind sheet
+closes up as a crown does, with no pattern across the picture. Its shadow
+is drawn by the same test (`cutoutShadow(material)` is the material, set
+as a mesh's `customDepthMaterial`), so shade is as thick as what casts it.
 Snapshot-based hosts can use `Constructive3DPresentation` for the
 same options and call `dispose()` when done.
 
