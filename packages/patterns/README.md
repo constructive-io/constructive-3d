@@ -148,7 +148,7 @@ world datetime 2026-06-18T16:30:00-07:00
 include skies/overcast.c3d
 ```
 
-There are eight: `clear`, `fair`, `hazy`, `mackerel`, `broken`, `overcast`, `mist` and `storm`. The time of day
+There are eleven: `clear`, `fair`, `hazy`, `mackerel`, `broken`, `overcast`, `fog`, `marine`, `mist`, `storm` and `rain`. The time of day
 stays the scene's own. Each is a small scene file of `world` lines and `clouds` nodes, pictured and listed in
 [the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/patterns/README.md#skies); lines after the
 include change it, and a copy beside the scene (`skies/overcast.c3d`) is used in place of the built-in one.

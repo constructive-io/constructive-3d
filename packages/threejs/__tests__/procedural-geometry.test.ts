@@ -592,6 +592,16 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   draw(null, scene, camera);
   expect([material.uniforms.computed.value, material.uniforms.skyPicture.value === picture]).toEqual([true, true]);
   expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([1.5, 1.2, 0.9]);
+  // Where the sky can say what the sun is at a height, a layer asks for the sun at its own.
+  const asked: number[] = [];
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3),
+    cloudSunAt: (height: number, target: InstanceType<typeof Color>) => { asked.push(height); return target.setRGB(0.5, 0.25, 0.125); } } };
+  draw(null, scene, camera);
+  expect(asked.length).toBe(1);
+  expect(asked[0]).toBeGreaterThan(0);
+  expect((material.uniforms.cloudSun.value as InstanceType<typeof Color>).toArray()).toEqual([0.5, 0.25, 0.125]);
+  scene.userData.constructive3dSky = { light: new Color(1, 1, 1), transform: false, computed: { picture, sunDirection, cloudSun: new Color(1.5, 1.2, 0.9), above: new Color(0.1, 0.2, 0.3) } };
+  draw(null, scene, camera);
   // Far cloud is lost in the air between: by e for every 24,000 units where the sky does not say, and as it says.
   expect(material.uniforms.clearRange.value).toBe(24000);
   // A heap by that range; a sheet with no depth, which is higher and seen through thinner air, by 1.6 times it.
@@ -640,7 +650,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
   for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
-    'float few = 0.45 * exp(-sunward) + 0.3 * exp(-sunward * 0.29) + 0.25 * exp(-sunward * 0.083);']) expect(volume.fragmentShader).toContain(part);
+    'float few = 0.45 * exp(-sunward) * ahead.x + 0.3 * exp(-sunward * 0.29) * ahead.y + 0.25 * exp(-sunward * 0.083);',
+    // Light scattered a few times still leans the way it was going: cloud toward the sun is the brighter for it, and none the darker for it.
+    'vec2 ahead = max(vec2(1.0), vec2(min(forward(mu, 0.36), 4.0), forward(mu, 0.18)));']) expect(volume.fragmentShader).toContain(part);
   // A flat layer's image is never seen twice: the sky is cut into squares smaller than a repeat, three times over,
   // and each square reads the image from a place of its own. Its shade is read the same way.
   for (const part of ['vec4 cloudSheet(vec2 at)', 'vec2 p = at * 1.31 + 0.17 + float(n) * vec2(0.3333, 0.6667)', 'vec4 cloud = cloudSheet(vUv);',
@@ -657,7 +669,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
     'place.y += volume.x;', 'place = eye + 1000.0 * vec3(way.x * sin(polar), cos(polar), way.y * sin(polar));',
     'within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back']) expect(volume.vertexShader).toContain(part);
   for (const part of ['if (volume.x > 0.0) {', 'if (ends <= far) discard;', 'vec2 from = vEye.xy + dir.xz * far * perMetre;', 'float t = t0 + off.y / depth;',
-    'float path = min(ends - far, depth * 7.0), dt = path / count;', 'if (!within) solid *= smoothstep(0.012, 0.06, abs(dir.y));']) expect(volume.fragmentShader).toContain(part);
+    'float path = min(ends - far, depth * (7.0 + 33.0 * roll)), dt = path / count;',
+    // A layer thins into the air toward the horizon seen from beneath it. Looked down on it is a floor, solid to the horizon.
+    'bool beneath = !within && dir.y > 0.0;', 'if (beneath) solid *= smoothstep(0.012, 0.06, dir.y);',
+    // And seen from above it is not tinted the grey of its underside.
+    'mix(0.6, 0.0, volume.y) * smoothstep(-0.02, 0.05, dir.y)']) expect(volume.fragmentShader).toContain(part);
   expect(volume.fragmentShader).not.toContain('volume.x > 0.0 && dir.y > 0.0');
   // Before each picture the layers are put in order for the eye: under it (base 5, top 1005), first of all; over
   // it, after everything else; inside it, last.
@@ -686,7 +702,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Heaps stand on one level to within some tens of metres, however deep their layer; and a cloud comes in at its
   // base and goes out at its top over a hundred and fifty metres at most.
   for (const part of ['float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1)) * min(1.0, 545.0 / volume.x);', 'min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall))',
-    '(1.0 - smoothstep(1.0 - min(0.12, 150.0 / (volume.x * tall)), 1.0, t))']) expect(volume.fragmentShader).toContain(part);
+    '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.5, roll), 1.0, t))']) expect(volume.fragmentShader).toContain(part);
   // A layer says how far its clouds thin away from their middles with no firm skin, and is drawn so: a wider edge,
   // and less of the knobs that push a skin out.
   expect(volume.uniforms.fuzz.value).toBe(0);
@@ -698,6 +714,13 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect(volume.uniforms.lens.value).toBe(0);
   expect(volume.fragmentShader).toContain('need = mix(need, 0.1 + 2.0 * (t - 0.4) * (t - 0.4), lens);');
   expect(volume.fragmentShader).toContain('at += lens * perMetre * slant * volume.x * 1.1 * (t - 0.4);');
+  // And how much its top rolls: swells at four sizes, the smallest let go where a pixel is as wide as they are, take
+  // up to three fifths off the layer's height. The sun's light is followed far enough to find the next swell when
+  // the sun is low, and the floor of a hollow has the sky overhead and not the horizon.
+  expect(volume.uniforms.roll.value).toBe(0);
+  for (const part of ['tall *= 1.0 - roll * 0.6 * (1.0 - smoothstep(0.15, 0.85, swells));', 'float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 130.0);',
+    'span = roll > 0.0 ? clamp(0.6 * roll * depth / max(sunDirection.y, 0.02), depth, 6000.0) : min(depth, 1500.0);',
+    'mix(above, overheadSky, roll * (1.0 - smoothstep(0.4, 1.0, t))) * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)']) expect(volume.fragmentShader).toContain(part);
   apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 300, heap: 0.75, fuzz: 0.8 });
   const soft = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
   (soft.onBeforeRender as unknown as typeof draw)(null, scene, camera);
@@ -761,9 +784,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // The light finds a great heap with its largest billows on it, so one billow shades the next; it looks toward the
   // sun over stretches that are the same on every line of sight, no further than suits a heap however deep the
   // layer; and the sky's light is dimmed by the cloud overhead, not by the cloud toward the sun.
-  for (const part of ['vec3 seen = fine < 0.0 ? vec3(1.0, 0.0, 0.0) :', 'span = min(depth, 1500.0);', 'reach = span * (0.004 * stride + 0.03 * stride * stride), next = float(j + 1), upto = span * (0.004 * next + 0.03 * next * next);',
+  for (const part of ['vec3 seen = fine < 0.0 ? vec3(1.0, 0.0, 0.0) :', 'reach = span * (0.004 * stride + 0.03 * stride * stride), next = float(j + 1), upto = span * (0.004 * next + 0.03 * next * next);',
     'between += cloudAt(from + q.xz * perMetre, t0 + q.y / depth, -fine, lod + 1.0) * (upto - last);', 'over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (upto - last);',
-    'above * mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)']) expect(volume.fragmentShader).toContain(part);
+    '* mix(0.3, 1.0, t) / (1.0 + 0.05 * overhead)']) expect(volume.fragmentShader).toContain(part);
   // A tower (a layer deeper than two kilometres) has knobs its own size, pushed less far, least at its top.
   for (const part of ['float knob = min(volume.x * 0.34, 300.0 + 160.0 * tower);', '(1.1 - 0.3 * tower) * smoothstep(0.02, 0.2, within)', 'over /= 1.0 + 0.6 * tower;']) expect(volume.fragmentShader).toContain(part);
   // Where a step of the walk finds cloud it goes all the way back to where there was none, and on in quarter steps.
@@ -1049,6 +1072,9 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
     (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).onBeforeCompile(program as never, undefined as never);
     expect(program.uniforms.constructive3dHazeDensity).toBeDefined();
     expect(program.fragmentShader).toContain('hazeOpticalDepth');
+    // And fades into the sky that is behind it, where the sky is worked out.
+    expect(program.uniforms.constructive3dHazePicture).toBeDefined();
+    expect(program.fragmentShader).toContain('texture2D(constructive3dHazePicture, vec2(atan(way.z, way.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb * constructive3dHazeTint');
     // One of many copies is hazed where it stands, which is where its own matrix puts it.
     expect(program.vertexShader).toMatch(/constructive3dHazeAt = instanceMatrix \* constructive3dHazeAt;[\s\S]*constructive3dWorldPosition = \(modelMatrix \* constructive3dHazeAt\)\.xyz/);
   }

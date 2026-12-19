@@ -24,7 +24,7 @@ const layer = (props: Record<string, unknown>) => (clouds.evaluate({
 } as never) as { geometry: Sheet }).geometry;
 
 test('a sky is included by name: it sets the sun, the light of the sky and the air, and brings its cloud', () => {
-  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'mist', 'storm', 'rain']);
+  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'marine', 'mist', 'storm', 'rain']);
   for (const name of names) {
     const sky = skyKinds[name], made = built(`${header}include skies/${name}.c3d\n`);
     expect([name, made.world.sunIntensity, made.world.skyLightIntensity]).toEqual([name, sky.sun ?? 1, sky.light ?? 1]);
@@ -44,6 +44,11 @@ test('a sky is included by name: it sets the sun, the light of the sky and the a
   // What a sky says of its cloud is what the cloud is given.
   const storm = built(`${header}include skies/storm.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
   expect(storm[1]).toMatchObject({ kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } });
+  // A marine layer is three: a fog with a rolling top, a sheet with no depth over it, and ice over that.
+  const marine = built(`${header}include skies/marine.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
+  expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 0.45, roll: 1 });
+  expect(marine[1]).toMatchObject({ kind: 'stratus', height: 2700, depth: 0, coverage: 0.32 });
+  expect(marine[2]).toMatchObject({ kind: 'cirrus', coverage: 0.5 });
 });
 
 test('the time of day stays the scene\'s own, and a line after the include changes the sky', () => {
@@ -138,9 +143,11 @@ test('the catalogue has every sky, each with its file and a scene that builds', 
   expect(catalog.skies.map(sky => sky.name)).toEqual(names);
   for (const sky of [...catalog.skies.map(one => one.picture), ...catalog.skiesByDay]) {
     const made = built(sky.scene);
-    expect(made.objects.filter(path => !path.startsWith('/obj/sky-')).length).toBeGreaterThan(5);
-    expect(sky.size).toEqual([1200, 460]);
+    // (From the ground, over a lawn and five buildings; or from above the cloud, with three hills standing out of it.)
+    const above = sky.name.includes('from-above');
+    expect(made.objects.filter(path => !path.startsWith('/obj/sky-')).length).toBeGreaterThan(above ? 3 : 5);
+    expect(sky.size).toEqual(above ? [1200, 750] : [1200, 460]);
   }
   for (const sky of catalog.skies) expect([sky.file, sky.text]).toEqual([`skies/${sky.name}.c3d`, skyScene(sky.name, skyKinds[sky.name])]);
-  expect(catalog.skiesByDay.map(one => one.name)).toEqual(['sky-broken-at-dawn', 'sky-mackerel-at-dusk', 'sky-fair-at-night']);
+  expect(catalog.skiesByDay.map(one => one.name)).toEqual(['sky-broken-at-dawn', 'sky-mackerel-at-dusk', 'sky-fair-at-night', 'sky-marine-from-above-at-sunset']);
 });

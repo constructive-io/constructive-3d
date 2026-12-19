@@ -349,6 +349,9 @@ test('the film look meters the picture and grades it into the HDR buffer', () =>
   expect(grade.tMeter.value).toBe(meter.texture);
   expect((grade.look.value as { toArray(): number[] }).toArray()).toEqual([1.2, 0.4, 0.5, 0.2]);
   expect([...(grade.meter.value as Vector3).toArray(), grade.sharpen.value, grade.golden.value]).toEqual([0.5, 1.3, 0.1, 0.1, 0.5]);
+  // The brightest light is rolled off toward white, half by each colour and half by the brightest of the three.
+  expect(grade.shoulder.value).toBe(1);
+  expect(output.materials[2].fragmentShader).toContain('c = mix(c, mix(each, c / peak * (0.6 + 0.4 * (1.0 - exp(-(peak - 0.6) / 0.4))), 0.5), shoulder);');
   expect([graded.width, graded.height]).toEqual([800, 600]);
   expect(graded).not.toBe(sceneTarget);
   expect(output.materials[3].uniforms.tDiffuse.value).toBe(graded.texture);
@@ -364,6 +367,7 @@ test('the film look meters the picture and grades it into the HDR buffer', () =>
   expect(disposed).toHaveBeenCalledTimes(1);
   expect(() => createFilmLookPlugin({ contrast: 3 })).toThrow(RangeError);
   expect(() => createFilmLookPlugin({ meter: -1 })).toThrow(RangeError);
+  expect(() => createFilmLookPlugin({ shoulder: 2 })).toThrow(RangeError);
 });
 
 test('fog then bloom chain through the HDR ping-pong in plugin order alongside water and sky', () => {
