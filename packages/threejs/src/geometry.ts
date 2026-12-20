@@ -12,7 +12,7 @@ import { subtractMeshes } from './difference.js';
 import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { hazeOpticalDepth } from './haze.js';
+import { hazeOpticalDepth, mistOpticalDepth } from './haze.js';
 import { imageShare } from './image-share.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
@@ -358,6 +358,9 @@ uniform vec2 toSun;
 uniform float billowScale;
 uniform float clearRange;
 uniform vec2 hazeAir;
+// The mist over the scene's lowest layer that has any: its top, how much it scatters in a metre there, the height over which it thins.
+uniform vec3 mistAir;
+uniform vec3 mistLight;
 uniform vec3 hazeTint;
 uniform vec2 perMetre;
 uniform vec4 volume;
@@ -708,6 +711,7 @@ vec4 cloudSheetOf(sampler2D image, vec2 at, vec2 dx, vec2 dy) {
 // (How coarsely it is read is by how the place itself changes across a pixel, not by the jump at a square's edge.)
 vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
 ${hazeOpticalDepth}
+${mistOpticalDepth}
 /**
  * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
  * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
@@ -742,10 +746,13 @@ float iceStrands(float along, float across, float grain, float age) {
   float soft = mix(0.15, 0.24, age);
   return 2.0 * smoothstep(0.5 - soft, 0.5 + soft, n);
 }
-/** How far along this line of sight the first solid thing is, where the scene's depth has been drawn: or no distance at all. */
-float solidAt() {
+/**
+ * How far along this line of sight the first solid thing is, where the scene's depth has been drawn: or no distance
+ * at all. (\`aside\`: for the line of sight so many pixels from this one.)
+ */
+float solidAt(vec2 aside) {
   if (solidView.z < 0.5) return 1e9;
-  vec2 uv = gl_FragCoord.xy * solidView.xy;
+  vec2 uv = (gl_FragCoord.xy + aside) * solidView.xy;
   float depth = texture2D(solid, uv).r;
   bool reversed = solidView.w > 0.5;
   if (reversed ? depth <= 0.0 : depth >= 1.0) return 1e9;
@@ -776,7 +783,15 @@ void main() {
       float far = max(0.0, ((rise > 0.0 ? 0.0 : 1.0) - level) * depth / rise), ends = ((rise > 0.0 ? 1.0 : 0.0) - level) * depth / rise;
       // And it ends at the first solid thing, if that is nearer: the cloud behind a hillside is not seen, and only
       // the cloud before it lies over it.
-      ends = min(ends, solidAt());
+      // (The depth is of a pixel's middle. Along the outline of a hill against the fog behind it, a pixel whose
+      // middle is hill is part fog, and that part is drawn: with nothing to draw there it would be a notch of
+      // bare sky in the outline. It is drawn as the fog its neighbours see.)
+      float nearest = solidAt(vec2(0.0));
+      if (solidView.z > 0.5 && nearest <= far) {
+        vec4 beside = vec4(solidAt(vec2(-1.0, -1.0)), solidAt(vec2(1.0, -1.0)), solidAt(vec2(-1.0, 1.0)), solidAt(vec2(1.0, 1.0)));
+        nearest = max(max(beside.x, beside.y), max(beside.z, beside.w));
+      }
+      ends = min(ends, nearest);
       if (ends <= far) discard;
       // Where it begins: the place on the image, and how far up the layer.
       vec2 from = vEye.xy + dir.xz * far * perMetre;
@@ -960,8 +975,12 @@ void main() {
       float away = solid > 1e-4 ? reached / solid : far;
       // (The haze has its tint, as it has over a hill; the clear air has none.)
       float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + dir * away, hazeAir.x, hazeAir.y) : 0.0;
+      // (And through the mist over a layer, its own or another's: the far reaches of a fog seen from just over it
+      // are veiled in what it thins into.)
+      // (Mist is not dust: it is thin cloud, and half the colour of cloud in this light.)
+      float damp = mistOpticalDepth(cameraPosition, cameraPosition + dir * away, mistAir);
       color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
-      gl_FragColor = vec4(mix(haze * hazeTint, color, exp(-murk)), min(1.0, solid + veil) * opacity);
+      gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1052,9 +1071,10 @@ void main() {
     // over 1.6 times the distance.)
     float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));
     float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;
+    float damp = mistOpticalDepth(cameraPosition, cameraPosition + vDirection, mistAir);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(haze * hazeTint, mix(haze, color, clear), exp(-murk)), min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)), min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
@@ -1196,6 +1216,34 @@ export function orderSky(scene: Object3D, eye: number): void {
   });
 }
 
+/**
+ * The mist there is over a scene's cloud: the lowest layer's that has any, since that is the fog or the sheet a
+ * scene is looked at across. It is kept on the scene for whatever is drawn in it. \`userData.constructive3dMist\`:
+ * the height of that layer's top, how much the mist scatters in a metre there, and the height over which it thins;
+ * all nothing where no layer has any. And \`userData.constructive3dMistLight\`: the mist's own colour in the light
+ * there is, which is thin cloud's: the sun's on it at that height and the sky's from over it.
+ */
+export function skyMist(scene: Object3D): Vector3 {
+  const mist = (scene.userData.constructive3dMist ??= new Vector3()) as Vector3, light = (scene.userData.constructive3dMistLight ??= new Color()) as Color;
+  let lowest = Infinity;
+  mist.set(0, 0, 0);
+  scene.traverse(object => {
+    const layer = object.userData.constructive3dLayer as { top: number; mist?: readonly [number, number] } | undefined;
+    if (!layer?.mist) return;
+    for (let shown: Object3D | null = object; shown; shown = shown.parent) if (!shown.visible) return;
+    const top = layer.top + object.matrixWorld.elements[13];
+    if (top < lowest) { lowest = top; mist.set(top, layer.mist[0], layer.mist[1]); }
+  });
+  const sky = scene.userData.constructive3dSky as SkyLight | undefined, computed = sky?.computed;
+  if (computed && mist.y > 0) {
+    if (computed.cloudSunAt) computed.cloudSunAt(mist.x, light); else light.copy(computed.cloudSun);
+    light.multiplyScalar(0.55).add(mistSky.copy(computed.above).multiplyScalar(0.9));
+  } else if (sky) light.copy(sky.light);
+  else light.setRGB(1, 1, 1);
+  return mist;
+}
+const mistSky = new Color();
+
 function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh {
   const image = value.image as SkyImage;
   let material = skyMaterials.get(image);
@@ -1204,7 +1252,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });
@@ -1248,17 +1296,24 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const ice = !depth && perX && perZ && fallen && typeof fallen === 'object' && isImage(fallen.sources) && typeof fallen.fall === 'number' && fallen.fall > 0
     && Array.isArray(fallen.trail) && fallen.trail.length === 2 && fallen.trail.every(part => typeof part === 'number' && Number.isFinite(part))
     ? { sources: skyTexture(fallen.sources as SkyImage), fall: fallen.fall, trail: fallen.trail as [number, number], veer: typeof fallen.veer === 'number' ? fallen.veer * Math.PI / 180 : 0 } : null;
-  mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0 };
+  // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
+  // (A heap stops a thirtieth of the light in a metre: a kilometre of it is thirty times as much cloud as will
+  // dim a beam to a third, as fair-weather cumulus is measured to be. A level layer is thinner stuff.)
+  const sigma = Math.max(4.5 / Math.max(depth, 1), 0.03 * (0.3 + 0.7 * heap)) * density;
+  // A layer with depth can thin into mist over its top: a twenty-fifth as much in a metre as the cloud itself, just
+  // over it, and less by e with each \`mist\` metres up. Seen from far over it that is nothing. Seen from just over
+  // it, along it, it is what the far fog and the foot of a hill standing in it are lost in.
+  const mist = depth > 0 && typeof value.mist === 'number' && value.mist > 0 ? [sigma * 0.04, value.mist] as const : undefined;
+  mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
   mesh.onBeforeRender = (_renderer, scene, camera) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
     uniforms.perMetre.value.set(perX || 1, perZ || 1);
     uniforms.lay.value.set(...lay);
-    // A metre of cloud stops as much light whatever the layer's depth, but a thin layer is not left transparent.
-    // (A heap stops a thirtieth of the light in a metre: a kilometre of it is thirty times as much cloud as will
-    // dim a beam to a third, as fair-weather cumulus is measured to be. A level layer is thinner stuff.)
-    uniforms.volume.value.set(depth, heap, Math.max(4.5 / Math.max(depth, 1), 0.03 * (0.3 + 0.7 * heap)) * density, drift);
+    uniforms.volume.value.set(depth, heap, sigma, drift);
+    if (scene.userData.constructive3dMist) { uniforms.mistAir.value.copy(scene.userData.constructive3dMist as Vector3); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
+    else uniforms.mistAir.value.set(0, 0, 0);
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;

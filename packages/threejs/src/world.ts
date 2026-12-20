@@ -26,6 +26,8 @@ uniform sampler2D skyPicture;
 uniform vec3 sunColor;
 uniform float night;
 uniform vec2 sunHaze;
+uniform vec3 mist;
+uniform vec3 mistLight;
 varying vec3 vDirection;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
@@ -55,6 +57,17 @@ void main() {
     // haze's own colour, which is the sky a degree up, and the last dark degree over the horizon is not seen.
     // (Low down only. Higher, the haze between the eye and the sky is lit by the sky over it, and is not that bright.)
     if (sunHaze.x > 0.0) sky = mix(sky, texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb, (1.0 - past) * (1.0 - smoothstep(0.02, 0.12, h)));
+    // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the
+    // eye, by how aslant the line of sight is. It is a degree or so of the sky, next the horizon, and it is why a
+    // fog seen from just over it has no far edge: the fog goes into the mist, and the mist into the sky.
+    // (Mist is thin cloud, and half the colour of cloud in this light. And the sun is seen through it as through haze.)
+    float over = cameraPosition.y - mist.x;
+    if (mist.y > 0.0 && over >= 0.0) {
+      float damp = exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));
+      vec3 level = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
+      sky = mix(mix(level, mistLight, 0.5), sky, damp);
+      past *= damp;
+    }
     // (What haze throws on forward is not the sun's own colour close in. The light nearest the sun's line has been
     // turned least, by the largest drops, which turn every colour alike and many times over: it is pale, a cream
     // where the sun itself is orange, and the colour comes back with the angle.)
@@ -223,11 +236,17 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 }, sunHaze: { value: new Vector2(0, 1) } },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -Infinity;
+    // The sky is seen through the mist over a scene's cloud, which a scene finds before each picture.
+    this.sky.onBeforeRender = (_renderer, scene) => {
+      const uniforms = this.sky.material.uniforms, mist = scene.userData.constructive3dMist as Vector3 | undefined;
+      if (mist) { uniforms.mist.value.copy(mist); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
+      else uniforms.mist.value.set(0, 0, 0);
+    };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);

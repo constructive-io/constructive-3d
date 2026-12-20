@@ -1,5 +1,5 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
-import { FogExp2, type Material, type Scene, type Texture, Vector3 } from 'three';
+import { Color, FogExp2, type Material, type Scene, type Texture, Vector3 } from 'three';
 
 export const hazeOpticalDepth = /* glsl */ `
 float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
@@ -13,6 +13,22 @@ float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
 }
 `;
 
+/**
+ * How much mist lies along a way. Mist is what a layer of cloud thins into over its top: \`mist\` is that top's
+ * height, how much the mist scatters in a metre there, and the height over which it thins (by e in each). Under the
+ * top there is none: that is the cloud itself. So only as much of the way as is over the top is counted.
+ */
+export const mistOpticalDepth = /* glsl */ `
+float mistOpticalDepth(vec3 start, vec3 end, vec3 mist) {
+  if (mist.y <= 0.0 || mist.z <= 0.0) return 0.0;
+  float a = start.y - mist.x, b = end.y - mist.x, low = max(min(a, b), 0.0), high = max(a, b);
+  if (high <= 0.0) return 0.0;
+  float rise = abs(b - a), span = (high - low) / mist.z;
+  float column = distance(start, end) * (rise > 1e-3 ? (high - low) / rise : 1.0);
+  return mist.y * column * exp(-min(low / mist.z, 40.0)) * (span < 0.001 ? 1.0 : (1.0 - exp(-span)) / span);
+}
+`;
+
 /** Clear air: how much it scatters in a metre at the ground (a hill pales by a third in ten kilometres), and the height over which it thins. */
 export const AIR_DENSITY = 4e-5, AIR_HEIGHT = 1500;
 
@@ -23,6 +39,10 @@ export class Constructive3DHaze {
   private readonly picture: { value: Texture | null } = { value: null };
   private readonly tint = { value: new Vector3(1, 1, 1) };
   private readonly toward = { value: 0 };
+  /** The mist over the scene's lowest layer of cloud that has any: its top, how much it scatters in a metre there, the height over which it thins. */
+  readonly mist = { value: new Vector3() };
+  /** And that mist's own colour in the light there is. */
+  readonly mistLight = { value: new Color(1, 1, 1) };
 
   /**
    * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
@@ -60,6 +80,8 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dHazePicture = this.picture;
       shader.uniforms.constructive3dHazeTint = this.tint;
       shader.uniforms.constructive3dHazeToward = this.toward;
+      shader.uniforms.constructive3dMist = this.mist;
+      shader.uniforms.constructive3dMistLight = this.mistLight;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
@@ -87,7 +109,10 @@ export class Constructive3DHaze {
             uniform sampler2D constructive3dHazePicture;
             uniform vec3 constructive3dHazeTint;
             uniform float constructive3dHazeToward;
+            uniform vec3 constructive3dMist;
+            uniform vec3 constructive3dMistLight;
             ${hazeOpticalDepth}
+            ${mistOpticalDepth}
           #endif`)
         .replace('#include <fog_fragment>', `
           #ifdef USE_FOG
@@ -97,6 +122,13 @@ export class Constructive3DHaze {
               if (constructive3dHazeToward > 0.0) {
                 vec3 way = normalize(constructive3dWorldPosition - cameraPosition);
                 constructive3dInto = texture2D(constructive3dHazePicture, vec2(atan(way.z, way.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb * constructive3dHazeTint;
+              }
+              // And through the mist over a layer of cloud, for as much of the way as is over that layer's top. (Mist
+              // is not dust: it is thin cloud, and half the colour of cloud in this light.)
+              float constructive3dDamp = mistOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dMist);
+              if (constructive3dDamp > 0.0) {
+                constructive3dInto = mix(constructive3dInto, mix(constructive3dInto, constructive3dMistLight, 0.5), constructive3dDamp / (tau + constructive3dDamp));
+                tau += constructive3dDamp;
               }
               gl_FragColor.rgb = mix(gl_FragColor.rgb, constructive3dInto, 1.0 - exp(-tau));
             } else {

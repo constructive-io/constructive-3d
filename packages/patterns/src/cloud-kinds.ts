@@ -25,6 +25,11 @@ import type { PatternDefinition } from './pattern.js';
  * swells, kilometres across, with hollows as deep as two fifths of the layer; on them it billows, in masses two
  * or three hundred metres across with lesser ones on them, and between billows it is torn thin. It is the top of
  * a sheet or a fog seen from above, which a low sun lights along its billows and leaves dark in its hollows.
+ *
+ * \`mist\` is for a layer with depth too, in metres: at 0 the air over its top is clear at once, and otherwise the
+ * layer thins upward into mist, which is less by e with each so many metres up. From high over the layer it is not
+ * seen. From just over it, looking along it, the far cloud pales into the sky and a hill standing in it has no
+ * waterline: its foot is lost by degrees.
  */
 export interface CloudLayer {
   readonly height?: number;
@@ -39,6 +44,7 @@ export interface CloudLayer {
   readonly fuzz?: number;
   readonly lens?: number;
   readonly roll?: number;
+  readonly mist?: number;
 }
 /** A kind of cloud: a pattern, and the layer it makes. The whole of a kind is here. */
 export interface CloudDefinition extends PatternDefinition {
@@ -46,10 +52,10 @@ export interface CloudDefinition extends PatternDefinition {
 }
 export type CloudKinds = Readonly<Record<string, CloudDefinition>>;
 /** What a layer is where neither the node nor the kind says. */
-export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0, lens: 0, roll: 0 };
+export const cloudLayer: Required<CloudLayer> = { height: 1500, depth: 0, heap: 0.5, density: 1, horizon: 0, resolution: 256, fall: 0, shear: 0.004, veer: 0, fuzz: 0, lens: 0, roll: 0, mist: 0 };
 /** The least and the most each of a layer's numbers can be. */
 export const cloudLayerLimits: Readonly<Record<keyof CloudLayer, readonly [number, number]>> = {
-  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1], lens: [0, 1], roll: [0, 1],
+  height: [1, 100000], depth: [0, 20000], heap: [0, 1], density: [0.05, 10], horizon: [0, 1], resolution: [4, 1024], fall: [0, 5000], shear: [0, 0.05], veer: [0, 90], fuzz: [0, 1], lens: [0, 1], roll: [0, 1], mist: [0, 2000],
 };
 
 /**

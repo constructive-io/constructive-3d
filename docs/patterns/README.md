@@ -1942,6 +1942,8 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `heap` | the kind's own | From 0 to 1: how heaped. At 1 each cloud is a dome on a level base, as tall as it is broad; at 0 the layer is as wide at its top as at its base. |
 | `density` | the kind's own | How much light it stops: under 1 it is thinner and softer, over 1 firmer and darker beneath. 1, and 0.7 for `cirrus`, which is thin ice: sky shows through its strands. |
 | `fuzz` | the kind's own | From 0 to 1: how far a cloud thins away from its middle. At 0 it has a firm skin, as a heap has; toward 1 no firm edge anywhere, as the cloudlets of `altocumulus` (0.8) have. |
+| `roll` | the kind's own | From 0 to 1, for a layer with depth: how much its top rolls. At 0 it is level; toward 1 it is a sea, in long low swells with billows on them, as `stratus` (0.6) is seen from above. |
+| `mist` | the kind's own | For a layer with depth: the height, in scene units, over which it thins into the air over its top. At 0 that air is clear at once. With it, looking along the layer from just over it, the far cloud pales into the sky and a hill standing in it has no waterline: its foot is lost by degrees. |
 | `fall`, `shear`, `veer` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail `shear × fall² / 2` long, lying upwind and hooked. `cirrus` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
@@ -3003,6 +3005,7 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     set depth 300
     set density 1.5
     set roll 0.6
+    set mist 40
     add geo
     name sky-marine-1
     connect /geo/sky-marine-1/geometry /obj/sky-marine-1/geometry

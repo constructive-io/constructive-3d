@@ -612,9 +612,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // along from just above is entered near by and seen kilometres off. And the scene's own haze is in the way as
   // well, as much of it as a mesh the same way off is seen through.)
   for (const part of ['reached += clear * taken * (far + s);', 'float away = solid > 1e-4 ? reached / solid : far;', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + dir * away, hazeAir.x, hazeAir.y) : 0.0;',
-    'color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));', 'gl_FragColor = vec4(mix(haze * hazeTint, color, exp(-murk)), min(1.0, solid + veil) * opacity);',
+    'color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));', 'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);',
     'float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;',
-    'gl_FragColor = vec4(mix(haze * hazeTint, mix(haze, color, clear), exp(-murk)), min(1.0, solid + veil) * opacity);'])
+    'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)), min(1.0, solid + veil) * opacity);'])
     expect(material.fragmentShader).toContain(part);
   // (With no haze in the scene there is none over a cloud, and no tint.)
   expect(material.uniforms.hazeAir.value.toArray()).toEqual([0, 0]);

@@ -9,7 +9,7 @@ import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
 import { Constructive3DSolidDepth } from './solid-depth.js';
-import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
+import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
@@ -212,6 +212,9 @@ export class Constructive3DThreeScene {
     this.scene.onBeforeRender = (renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
+      // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
+      // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
+      if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }
       // And where the eye is over a layer of cloud with depth, or in one, how far off the first solid thing is on each line of sight.
       // (For the picture itself: one drawn inside it, as water draws its mirror image, is from another eye.)
       if (this.pictures++ === 0 && renderer && 'shadowMap' in renderer && 'getRenderTarget' in renderer) this.solidDepth.update(renderer as WebGLRenderer, this.scene, camera);

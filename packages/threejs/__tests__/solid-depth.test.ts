@@ -139,8 +139,13 @@ test('a scene draws it for the picture itself, and a layer reads it only in that
   adapter.scene.onAfterRender(gl, adapter.scene, eye);
   // The walk through the layer stops there.
   const fragment = (layer.material as ShaderMaterial).fragmentShader;
-  for (const part of ['uniform sampler2D solid;', 'if (solidView.z < 0.5) return 1e9;', 'vec2 uv = gl_FragCoord.xy * solidView.xy;', 'if (reversed ? depth <= 0.0 : depth >= 1.0) return 1e9;',
+  for (const part of ['uniform sampler2D solid;', 'if (solidView.z < 0.5) return 1e9;', 'vec2 uv = (gl_FragCoord.xy + aside) * solidView.xy;', 'if (reversed ? depth <= 0.0 : depth >= 1.0) return 1e9;',
     'vec4 view = solidInverse * vec4(uv * 2.0 - 1.0, reversed ? depth : depth * 2.0 - 1.0, 1.0);', 'return length(view.xyz / view.w);',
-    'ends = min(ends, solidAt());\n      if (ends <= far) discard;']) expect(fragment).toContain(part);
+    'ends = min(ends, nearest);\n      if (ends <= far) discard;']) expect(fragment).toContain(part);
+  // The depth is of a pixel's middle. On the outline of a hill against fog a pixel whose middle is hill is part fog,
+  // and that part is drawn as the fog its neighbours see: left undrawn it is a notch of bare sky in the outline.
+  for (const part of ['float nearest = solidAt(vec2(0.0));', 'if (solidView.z > 0.5 && nearest <= far) {',
+    'vec4 beside = vec4(solidAt(vec2(-1.0, -1.0)), solidAt(vec2(1.0, -1.0)), solidAt(vec2(-1.0, 1.0)), solidAt(vec2(1.0, 1.0)));',
+    'nearest = max(max(beside.x, beside.y), max(beside.z, beside.w));']) expect(fragment).toContain(part);
   adapter.dispose();
 });
