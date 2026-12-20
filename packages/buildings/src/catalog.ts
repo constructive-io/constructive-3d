@@ -261,7 +261,7 @@ const kindShown: Readonly<Record<string, [string, Values][]>> = {
   tower: [],
 };
 
-type Thing = { type: string; props: Values; glass: boolean; outputs: ContextValues };
+type Thing = { type: string; props: Values; glass: boolean; also?: string[]; outputs: ContextValues };
 const at = 'catalog';
 function building(props: Values, kinds: Readonly<Record<string, BuildingKind>>): Thing {
   return { type: 'c3d::building', props, glass: true, outputs: evaluateBuilding({ path: at, props: { seed: 1, ...props } as ContextValues }, kinds) };
@@ -367,6 +367,7 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
     ['row-georgian', 'a terrace: wider lots, shallow houses', { kinds: ['georgian'], count: 5, lot: 12.5, depth: 10, variety: 5 }],
     ['row-modern', 'wide lots and two kinds by turns', { kinds: ['modern', 'edwardian'], count: 6, lot: 10.5, depth: 13 }],
     ['row-warehouse', 'a street of warehouses', { kinds: ['warehouse'], count: 4, lot: 18, depth: 20, variety: 4 }],
+    ['row-lots', 'the lots laid out: paving, driveways, gardens, yards and fences', { count: 6, seed: 4, ground: 'lots', yard: 8, detail: 'full' }],
   ];
   const row = {
     settings: [
@@ -378,7 +379,7 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
       { name: 'ground', value: '`none`', note: `${list(rowChoices.ground)}. With \`lots\` the row gives the ground of every lot as \`ground\`, and where its garages are as \`drives\`.` },
       { name: 'params`, `parts`, `colors`, `paint`, `floors', value: '', note: 'Given to every building of the row, as `building` takes them.' },
     ],
-    pictures: rows.flatMap(([name, label, props]) => pictures(name, [{ label, props }], given => ({ type: 'c3d::buildingRow', props: given, glass: true, outputs: evaluateRow({ path: at, props: given as ContextValues, inputs: {} }, kinds) }), 1, 1)),
+    pictures: rows.flatMap(([name, label, props]) => pictures(name, [{ label, props }], given => ({ type: 'c3d::buildingRow', props: given, glass: true, ...(given.ground === 'lots' && { also: ['ground'] }), outputs: evaluateRow({ path: at, props: given as ContextValues, inputs: {} }, kinds) }), 1, 1)),
   };
   const options = pictures('detail', ['full', 'panels', 'mass'].map(detail => ({ label: detail, props: { kind: 'victorian', seed: 2, paint: 'sage', detail } })), make, 3, 1.2);
   return { kinds: entries, paints, parts, options, row };
