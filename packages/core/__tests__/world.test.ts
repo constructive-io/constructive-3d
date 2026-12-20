@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  compileScene, createContextRegistry, daylight, evaluateFrame, fromStorageGraph, geodeticToScene, type Result, sceneToGeodetic, solarPosition,
-  toStorageGraph,
+  celestialToScene, compileScene, createContextRegistry, daylight, evaluateFrame, fromStorageGraph, geodeticToScene, lunarPosition, type Result,
+  sceneToGeodetic, siderealTime, solarPosition, toStorageGraph,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -74,6 +74,83 @@ test('sun direction is in the ENU scene frame: +X east, +Y up, -Z north', () => 
   const noon = solarPosition(Date.parse('2026-12-21T12:10:00-08:00'), civic.lat, civic.lon).direction;
   expect(noon[2]).toBeGreaterThan(0.5);
   expect(noon[1]).toBeGreaterThan(0.4);
+});
+
+// Reference: Meeus, Astronomical Algorithms, example 12.b (mean sidereal time at Greenwich, 1987 April 10, 19h21m00s UT).
+test('sidereal time is the right ascension on the meridian, and turns once in a sidereal day', () => {
+  const when = Date.UTC(1987, 3, 10, 19, 21, 0);
+  expect(siderealTime(when, 0)).toBeCloseTo(128.7378734, 4);
+  expect(siderealTime(when, civic.lon)).toBeCloseTo(128.7378734 + civic.lon, 4);
+  // A sidereal day is 23 h 56 min 4.09 s: the stars are back where they were, and the sun is not.
+  expect(siderealTime(when + 86164090.5, 0)).toBeCloseTo(128.7378734, 3);
+  expect(Math.abs(siderealTime(when + 86400000, 0) - 128.7378734 - 0.9856)).toBeLessThan(0.001);
+});
+
+test('the celestial sphere is laid on the scene: the pole to the north at the height of the latitude, the meridian to the south', () => {
+  const sidereal = 77;
+  const pole = celestialToScene(0, 90, civic.lat, sidereal);
+  expect(pole[0]).toBeCloseTo(0, 12);
+  expect(Math.asin(pole[1]) * 180 / Math.PI).toBeCloseTo(civic.lat, 9);
+  expect(pole[2]).toBeLessThan(0);
+  // A star on the equator, on the meridian: due south, as high as the colatitude.
+  const south = celestialToScene(sidereal, 0, civic.lat, sidereal);
+  expect(south[0]).toBeCloseTo(0, 12);
+  expect(south[2]).toBeGreaterThan(0);
+  expect(Math.asin(south[1]) * 180 / Math.PI).toBeCloseTo(90 - civic.lat, 9);
+  // Six hours before it is there it is rising, due east; six hours after, setting due west.
+  expect(celestialToScene(sidereal + 90, 0, civic.lat, sidereal)[0]).toBeCloseTo(1, 12);
+  expect(celestialToScene(sidereal - 90, 0, civic.lat, sidereal)[0]).toBeCloseTo(-1, 12);
+  // The sun is on the sphere too, where its own formula puts it (but for refraction, small this high up): eleven
+  // hours after the June solstice it is 0.46 degrees past six hours of right ascension, as far north as it goes.
+  const time = Date.parse('2026-06-21T12:00:00-07:00'), sun = solarPosition(time, civic.lat, civic.lon);
+  const there = celestialToScene(90.46, 23.436, civic.lat, siderealTime(time, civic.lon));
+  expect(Math.acos(there[0] * sun.direction[0] + there[1] * sun.direction[1] + there[2] * sun.direction[2]) * 180 / Math.PI).toBeLessThan(0.1);
+});
+
+// Reference: Meeus, Astronomical Algorithms, examples 47.a and 48.a (1992 April 12, 0h dynamical time): the moon's
+// right ascension 134.688 and declination +13.768 degrees, 368,410 km off, its phase angle 69.08 degrees and
+// 0.68 of its disc lit.
+test('the moon is where the almanac has it, seen from the place and not the centre of the Earth', () => {
+  const when = Date.UTC(1992, 3, 12, 0, 0, 0) - 59000;
+  // From the pole of the Earth the height of a thing is its declination, less its parallax, plus refraction.
+  const polar = lunarPosition(when, 90, 0);
+  expect(Math.abs(polar.elevation - (13.768 - 0.9920 * Math.cos(13.768 * Math.PI / 180) + 0.07))).toBeLessThan(0.3);
+  expect(Math.abs(polar.distance - 368410)).toBeLessThan(1500);
+  expect(Math.abs(polar.phase - 69.08)).toBeLessThan(0.6);
+  expect(Math.abs(polar.illuminated - 0.6786)).toBeLessThan(0.006);
+  // And its right ascension is the sidereal time at which it is due south.
+  const south = lunarPosition(when, 0, 134.688 - siderealTime(when, 0));
+  expect(Math.abs(south.direction[0])).toBeLessThan(0.006);
+  expect(Math.hypot(...south.direction)).toBeCloseTo(1, 12);
+  // New on 15 June 2026 and full on the 29th: thin and near the sun, then whole and opposite it.
+  const dark = Date.parse('2026-06-15T02:54:00Z'), whole = Date.parse('2026-06-29T23:57:00Z');
+  expect(lunarPosition(dark, civic.lat, civic.lon).illuminated).toBeLessThan(0.005);
+  expect(lunarPosition(whole, civic.lat, civic.lon).illuminated).toBeGreaterThan(0.995);
+  const sun = solarPosition(whole, civic.lat, civic.lon).direction, moon = lunarPosition(whole, civic.lat, civic.lon).direction;
+  expect(sun[0] * moon[0] + sun[1] * moon[1] + sun[2] * moon[2]).toBeLessThan(-0.99);
+  // Half lit a week after new, and the lit fraction grows all that week.
+  let last = 0;
+  for (let day = 1; day <= 14; day++) {
+    const lit = lunarPosition(dark + day * 86400000, civic.lat, civic.lon).illuminated;
+    expect(lit).toBeGreaterThan(last);
+    last = lit;
+  }
+  expect(Math.abs(lunarPosition(Date.parse('2026-06-21T21:55:00Z'), civic.lat, civic.lon).illuminated - 0.5)).toBeLessThan(0.02);
+});
+
+test('a frame says where the moon is and how the stars are turned, once it has a place and a time', () => {
+  const date = '2026-06-18T21:30:00-07:00', frame = value(evaluateFrame(value(compile(...sf, 'world datetime ' + date)), 0));
+  expect(frame.world.moon).toEqual(lunarPosition(Date.parse(date), civic.lat, civic.lon));
+  expect(frame.world.sidereal).toBe(siderealTime(Date.parse(date), civic.lon));
+  // Three and a half days after new: a crescent in the west after sunset, a fifth of it lit.
+  expect(frame.world.moon.elevation).toBeGreaterThan(5);
+  expect(frame.world.moon.azimuth).toBeGreaterThan(240);
+  expect(frame.world.moon.azimuth).toBeLessThan(300);
+  expect(frame.world.moon.illuminated).toBeGreaterThan(0.1);
+  expect(frame.world.moon.illuminated).toBeLessThan(0.3);
+  const still = value(evaluateFrame(value(compile('world environment nishita')), 0));
+  expect(still.world).not.toHaveProperty('moon');
+  expect(still.world).not.toHaveProperty('sidereal');
 });
 
 test('geodetic positions round-trip through scene metres and point east/north correctly', () => {

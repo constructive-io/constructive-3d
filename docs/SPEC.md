@@ -629,7 +629,19 @@ and, once origin and datetime are both set, `sun` with azimuth (degrees
 clockwise from north), apparent elevation (degrees, with atmospheric
 refraction) and `direction`, a unit vector toward the sun in scene axes.
 Sun position follows the NOAA solar calculator (within 0.02° of NREL SPA
-for 1900–2100). `daylight` is `smoothstep` of elevation from −6° to +6°
+for 1900–2100). With them come `moon` and `sidereal`. `moon` has the same
+`azimuth`, `elevation` and `direction` for the moon, as seen from the place
+and not from the centre of the Earth (the two differ by up to a degree, twice
+the moon's width), with `phase` (the angle in degrees between the sun and the
+Earth as seen from the moon: 0 at full moon, 180 at new), `illuminated` (how
+much of its disc is lit, 0 to 1) and `distance` in kilometres. It follows the
+low-precision series of the Astronomical Almanac, within a third of a degree,
+which is less than the moon's own width. `sidereal` is the local sidereal
+time in degrees: the right ascension that is on the meridian. It is the one
+number that turns the stars: `celestialToScene(rightAscension, declination,
+lat, sidereal)` in `@constructive-3d/core` gives the unit vector in scene
+axes toward a place on the celestial sphere, and `lunarPosition` and
+`siderealTime` give the two for any place and time. `daylight` is `smoothstep` of elevation from −6° to +6°
 (0 at night, 1 in daylight, smooth through civil twilight), and 1 when
 there is no sun. `sky`, `sunLight`, `skyLightIntensity` and `sunIntensity` echo the settings (intensities default to 1); without a geographic or Nishita sun the sky is drawn in daylight with no sun light.
 [`docs/examples/world-city.c3d`](examples/world-city.c3d) is a textured city block whose afternoon runs into night (`world timescale 600`).

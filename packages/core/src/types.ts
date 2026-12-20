@@ -186,12 +186,29 @@ export interface SunSnapshot {
   /** Unit vector toward the sun in scene space (+X east, +Y up, -Z north). */
   readonly direction: Vec3;
 }
+export interface MoonSnapshot {
+  /** Degrees clockwise from north. */
+  readonly azimuth: number;
+  /** Apparent degrees above the horizon, as seen from the place and not the Earth's centre, with refraction. */
+  readonly elevation: number;
+  /** Unit vector toward the moon in scene space (+X east, +Y up, -Z north). */
+  readonly direction: Vec3;
+  /** Degrees between the sun and the Earth as seen from the moon: 0 at full moon, 180 at new. */
+  readonly phase: number;
+  /** How much of the disc is lit, from 0 at new moon to 1 at full. */
+  readonly illuminated: number;
+  /** Kilometres from the Earth's centre. */
+  readonly distance: number;
+}
 export interface WorldSnapshot {
   readonly origin?: GeoOrigin;
   readonly timezone?: string;
   readonly time?: string;
   readonly epochMs?: number;
   readonly sun?: SunSnapshot;
+  readonly moon?: MoonSnapshot;
+  /** Local sidereal time in degrees: the right ascension that is on the meridian. It is what turns the stars. */
+  readonly sidereal?: number;
   /** 1 in daylight, 0 at night, smooth through civil twilight. */
   readonly daylight: number;
   readonly sky: boolean;

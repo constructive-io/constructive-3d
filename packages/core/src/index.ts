@@ -37,10 +37,10 @@ export type {
   ContextValues, Diagnostic, DisplayLook, DisplayTransform,   EnvironmentSettings, EvaluateFrameOptions, EvaluateOptions, EvaluationGraph, ExtensionContextDefinition,
   ExtensionContextStage, ExtensionNodeEvalContext, ExtensionNodeType, ExtensionPropDefinition, FrameSnapshot,
   GeometrySnapshot,   GeoOrigin, GraphEdge, GraphEndpoint, GraphNode, GraphPort, GraphPortType, GraphProp, HazeSettings,   LibraryRelease, LightKind,
-  LightShadowSnapshot, LightSnapshot, LiveChannelInput, LiveChannelSample, MaterialSnapshot, Matrix4, ObjectKind, ObjectSnapshot,
+  LightShadowSnapshot, LightSnapshot, LiveChannelInput, LiveChannelSample, MaterialSnapshot, Matrix4, MoonSnapshot, ObjectKind, ObjectSnapshot,
   OperatorCompletion, OperatorIdentity, OperatorLibrary, ParameterRange, PathTracingSettings, Result, SceneSource, SourceLocation, SunSnapshot, TextureSnapshot, Vec3,
   WorldSettings, WorldSnapshot,
 } from './types.js';
 export { fail, freeze } from './types.js';
-export { daylight, geodeticToScene, sceneToGeodetic, solarPosition } from './world.js';
+export { celestialToScene, daylight, geodeticToScene, lunarPosition, sceneToGeodetic, siderealTime, solarPosition } from './world.js';
 export { formatTypeReference, parseTypeReference, parseUse, type TypeReference, type UseDirective } from '@constructive-3d/parser';
