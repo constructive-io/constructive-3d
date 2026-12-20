@@ -756,7 +756,7 @@ An opening with a leaf of raised panels, glass in its upper rows, a light over i
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 1.1, `height` 2.3, `depth` 0.15, `frame` 0.07, `panels` 3, `columns` 2, `transom` 0, `arch` 0, `trim` 0.12, `hood` 0, `glazed` 0 |
+| As it comes | `width` 1.1, `height` 2.3, `depth` 0.15, `frame` 0.07, `panels` 3, `columns` 2, `transom` 0, `arch` 0, `trim` 0.12, `hood` 0, `glazed` 0, `doors` 1 |
 | Colours | `color`, `frameColor`, `glassColor`, `sillColor`, `trimColor`, `wallColor` |
 | Outputs | `geometry`, `glass` |
 

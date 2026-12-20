@@ -1756,3 +1756,16 @@ test('a house says what each of its pieces is made of', () => {
   expect(count(said)[6]).toBe(count(plain)[6]);
   expect(() => house(['set finishes {"Trim": "velvet"}'])).toThrow(/finishes must be/);
 });
+
+test('the doors of two flats stand side by side in one tiled vestibule', () => {
+  type Made = { positions: number[]; indices: number[] };
+  const door = (more: string[] = []) => value(evaluate(['add /geo/d door', 'set width 1.54', 'set height 2.62', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Made;
+  const one = door(), two = door(['set doors 2']), deep = door(['set doors 2', 'set depth 1']);
+  // A second door is a post, panels, a handle and a letter plate more.
+  expect(two.indices.length).toBeGreaterThan(one.indices.length);
+  // Deep enough, the opening has a floor of tiles and panelled sides; nothing of it comes out past the wall but the threshold's nose.
+  expect(deep.indices.length).toBeGreaterThan(two.indices.length + 300);
+  const zs = deep.positions.filter((_, i) => i % 3 === 2);
+  expect(Math.min(...zs)).toBeCloseTo(-1, 5);
+  expect(() => door(['set doors 9'])).toThrow(/doors/);
+});
