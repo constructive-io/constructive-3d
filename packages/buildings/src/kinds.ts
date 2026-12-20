@@ -551,7 +551,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.5, 2.8], storey: [3.3, 3.6], bay: [3.3, 3.6], out: [0.65, 0.8], cant: [0.8, 0.9], crown: 0.5, pitch: [40, 46], sunburst: [0.3, 0.5],
-      turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: [0, 1.7], cross: [0, 1],
+      turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: [0, 0.75], cross: [0, 1],
     },
     later,
     rules: [

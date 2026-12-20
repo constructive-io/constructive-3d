@@ -172,7 +172,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `truss` | on or off | From 0.5, a truss across the gable's peak. |
 | `balusters` | on or off | From 0.5, a rail on balusters each side of the steps; below it, plain walls. |
 | `garage` | on or off | From 0.5, a garage door under the bay; below it, a small window. |
-| `dormers` | 0 to 1.7 | How many dormers on each slope of the roof. |
+| `dormers` | 0 to 0.75 | How many dormers on each slope of the roof. |
 | `cross` | 0 to 1 | From 0.62, a cross gable: a smaller roof running out of one slope over a wall of its own, with a valley each side. |
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
@@ -1159,8 +1159,8 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `italianate` | 20,471 | 16,889 | 444 | 20 | 18,063 |
-| `victorian` | 19,332 | 15,440 | 514 | 20 | 18,364 |
-| `queenanne` | 22,199 | 19,145 | 440 | 20 | 21,597 |
+| `victorian` | 19,352 | 15,460 | 514 | 20 | 18,384 |
+| `queenanne` | 22,219 | 19,165 | 440 | 20 | 21,617 |
 | `edwardian` | 15,584 | 10,932 | 568 | 20 | 12,686 |
 | `georgian` | 25,927 | 8,169 | 1,160 | 20 | 10,729 |
 | `modern` | 2,418 | 1,302 | 146 | 20 | 2,058 |

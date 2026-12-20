@@ -1091,7 +1091,14 @@ export function porticoMesh(props: Props, node: string): PartMesh {
   if (pediment > 0) gablet(mesh, -0.14, w + 0.14, h, pediment, out + 0.14, color);
   else if (balcony > 0) {
     // A balustrade round the flat top: across the front and back along each side.
-    const edge = 0.08, front = out + 0.04, post = 0.13;
+    const edge = 0.08, front = out + 0.04, post = 0.13, tin: Rgb = [0.2, 0.21, 0.22];
+    // The top is a roof: sheet metal laid to fall to the front, seamed, and turned up the wall behind it.
+    mesh.face([[-edge + 0.03, h + 0.035, 0], [w + edge - 0.03, h + 0.035, 0], [w + edge - 0.03, h + 0.012, front - 0.03], [-edge + 0.03, h + 0.012, front - 0.03]], tin, [0, 1, 0]);
+    mesh.box([-edge + 0.03, h + 0.035, 0], [w + edge - 0.03, h + 0.15, 0.012], shade(tin, 1.15));
+    for (let k = 1, seams = Math.max(2, Math.round(w / 0.5)); k < seams; k++) {
+      const x = -edge + (w + 2 * edge) * k / seams;
+      mesh.face([[x - 0.008, h + 0.05, 0.012], [x + 0.008, h + 0.05, 0.012], [x + 0.008, h + 0.027, front - 0.04], [x - 0.008, h + 0.027, front - 0.04]], shade(tin, 1.2), [0, 1, 0]);
+    }
     balusterRun(mesh, [-edge + post, h, front], [w + edge - post, h, front], balcony, 0.13, 'turned', 0.07, 0.06, baluster, color);
     for (const x of [-edge, w + edge]) {
       balusterRun(mesh, [x, h, 0.04], [x, h, front - post / 2], balcony, 0.13, 'turned', 0.07, 0.06, baluster, color);
