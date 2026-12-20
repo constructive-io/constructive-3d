@@ -488,7 +488,8 @@ near ones are whole.
 
 With \`ground lots\` a row lays out its lots, as \`ground\`: connect it to an object of its own. In front of each
 house is paving from the lot's front to the wall, with a slab scored across for each garage and, on some lots, a bed
-at the wall's foot. Behind is a paved place at the back wall and then what the owner made of the rest: grass, more
+at the wall's foot; where the wall stands well back, most have a garden out to the lot's line instead, behind a kerb or
+a low wall, that leaves the steps, the driveway and the way to a door clear. Behind is a paved place at the back wall and then what the owner made of the rest: grass, more
 paving, gravel, a path of slabs, a bed along the back. A fence stands on each line between two yards and along the
 back, from where both neighbours have left off building; each fence has its own height and its own wood, since a
 fence belongs to its line and not to a house. Where a point has a \`slope\` the paving in front is level at the wall
