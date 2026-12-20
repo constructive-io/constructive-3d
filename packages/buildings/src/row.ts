@@ -191,16 +191,41 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       };
       // Something clipped and green: a low dome of leaves, a little uneven.
       const shrub = (x: number, z: number, wide: number, tall: number, color: Rgb, mark: number, base = 0): void => {
-        const rings = [[0, 0.82], [0.42, 1], [0.78, 0.74], [1, 0.2]], sides = 7, turn = chance(mark, seed + 81) * 6.28;
+        // A shrub is a mound of leaves, not a cut stone: round in plan and in section, with two or three swellings
+        // where it has grown more one way than another, and no two alike. Each face says it faces the way the mound
+        // does there, so the light goes round it and not from flat to flat.
+        const rings = [[0, 0.7], [0.15, 0.93], [0.35, 1], [0.55, 0.96], [0.75, 0.8], [0.9, 0.52], [1, 0.14]], sides = 12, turn = chance(mark, seed + 81) * 6.28;
+        const p1 = chance(mark, seed + 87) * 6.28, p2 = chance(mark, seed + 89) * 6.28;
         const at = (ring: number, k: number): Vec3 => {
-          const a = turn + k / sides * 6.283, r = wide / 2 * rings[ring][1] * (0.9 + chance(mark * 7 + k + ring * 13, seed + 83) * 0.2);
-          return to(x + Math.cos(a) * r, base + tall * rings[ring][0], z + Math.sin(a) * r);
+          const a = turn + k / sides * 6.283, t = rings[ring][0];
+          const swell = 1 + 0.13 * Math.sin(3 * a + p1 + 2.2 * t) + 0.08 * Math.sin(5 * a + p2 - 3 * t) + (chance(mark * 7 + (k % sides) + ring * 13, seed + 83) - 0.5) * 0.08;
+          const r = wide / 2 * rings[ring][1] * swell;
+          return to(x + Math.cos(a) * r, base + tall * (t + (ring > 0 && ring < rings.length - 1 ? (chance(mark * 11 + (k % sides) + ring * 17, seed + 91) - 0.5) * 0.06 : 0)), z + Math.sin(a) * r);
         };
-        for (let ring = 0; ring < rings.length - 1; ring++) for (let k = 0; k < sides; k++) {
-          const a = turn + (k + 0.5) / sides * 6.283, out: Vec3 = [m[0] * Math.cos(a) + m[8] * Math.sin(a), 0.5 + ring * 0.6, m[2] * Math.cos(a) + m[10] * Math.sin(a)];
-          paved.face([at(ring, k), at(ring, k + 1), at(ring + 1, k + 1), at(ring + 1, k)], shade(color, 0.86 + ring * 0.09 + chance(mark + k, seed + 85) * 0.08), out);
+        // Every corner is shared by the faces round it and faces the way the mound does there, taken from its
+        // neighbours each way: so the light goes round it and not from flat to flat.
+        const first = paved.positions.length / 3, last = rings.length - 1;
+        for (let ring = 0; ring <= last; ring++) for (let k = 0; k < sides; k++) {
+          const here = at(ring, k), east = at(ring, (k + 1) % sides), west = at(ring, (k + sides - 1) % sides), over = at(Math.min(last, ring + 1), k), under = at(Math.max(0, ring - 1), k);
+          const round: Vec3 = [east[0] - west[0], east[1] - west[1], east[2] - west[2]], up: Vec3 = [over[0] - under[0], over[1] - under[1], over[2] - under[2]];
+          let normal: Vec3 = [up[1] * round[2] - up[2] * round[1], up[2] * round[0] - up[0] * round[2], up[0] * round[1] - up[1] * round[0]];
+          // Outward is away from the shrub's own middle.
+          const middle = to(x, base + tall * 0.4, z), away: Vec3 = [here[0] - middle[0], here[1] - middle[1], here[2] - middle[2]];
+          if (normal[0] * away[0] + normal[1] * away[1] + normal[2] * away[2] < 0) normal = [-normal[0], -normal[1], -normal[2]];
+          const size = Math.hypot(...normal) || 1, a = turn + k / sides * 6.283;
+          paved.positions.push(...here);
+          paved.normals.push(normal[0] / size, normal[1] / size, normal[2] / size);
+          // Darker low down and inside the swellings, lighter where the top takes the sky.
+          paved.colors.push(...shade(color, 0.8 + rings[ring][0] * 0.34 + 0.05 * Math.sin(3 * a + p1 + 2.2 * rings[ring][0])));
         }
-        paved.face(Array.from({ length: sides }, (_, k) => at(rings.length - 1, k)), shade(color, 1.15), [0, 1, 0]);
+        // Which way round a face goes: found once, from one face, since the lot may be turned or mirrored.
+        const p = at(0, 0), q = at(0, 1), r = at(1, 0), c = to(x, base + tall * 0.4, z);
+        const wound = ((q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1])) * (p[0] - c[0]) + ((q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2])) * (p[1] - c[1]) + ((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])) * (p[2] - c[2]) > 0;
+        for (let ring = 0; ring < last; ring++) for (let k = 0; k < sides; k++) {
+          const a = first + ring * sides + k, b = first + ring * sides + (k + 1) % sides, d = a + sides, e = b + sides;
+          if (wound) paved.indices.push(a, b, d, b, e, d); else paved.indices.push(a, d, b, b, d, e);
+        }
+        paved.face(Array.from({ length: sides }, (_, k) => at(last, k)), shade(color, 1.14), [0, 1, 0]);
       };
       const built = build(one.variant, width, deep, 'full', one.life, one.flip);
       const { positions } = built.geometry as unknown as Mesh;
