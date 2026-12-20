@@ -1158,10 +1158,10 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 20,471 | 16,889 | 444 | 20 | 18,063 |
-| `victorian` | 19,352 | 15,460 | 514 | 20 | 18,384 |
-| `queenanne` | 22,219 | 19,165 | 440 | 20 | 21,617 |
-| `edwardian` | 15,584 | 10,932 | 568 | 20 | 12,686 |
+| `italianate` | 20,529 | 16,947 | 454 | 20 | 18,121 |
+| `victorian` | 19,410 | 15,518 | 524 | 20 | 18,442 |
+| `queenanne` | 22,267 | 19,213 | 440 | 20 | 21,665 |
+| `edwardian` | 15,642 | 10,990 | 578 | 20 | 12,744 |
 | `georgian` | 25,927 | 8,169 | 1,160 | 20 | 10,729 |
 | `modern` | 2,418 | 1,302 | 146 | 20 | 2,058 |
 | `contemporary` | 6,640 | 1,834 | 456 | 20 | 5,900 |

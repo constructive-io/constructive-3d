@@ -160,9 +160,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   // A door to the yard has a slab of paving outside it.
   'YardDoorUp = split(y) { 2.05: BackDoor | ~1: Rear } [ move(0 - 0.2, 0, 0) size(w + 0.4, 0.05, 0) extrude(1.1) Paving ]',
   'GlazedUp = split(y) { 2.3: GlazedDoors | ~1: Rear }',
-  // A downpipe: a box at the roof's edge that the water falls into, and a pipe standing off the wall under it. Under
+  // A downpipe: a box at the roof's edge that the water falls into, a pipe standing off the wall under it, and a
+  // shoe at its foot that turns the water out onto the ground. Under
   // a roof of two slopes the water goes to the sides, and the back has none.
-  ...(gable ? ['Pipe = Rear'] : ['Pipe = Rear [ split(y) { ~1: Down | 0.3: Hopper } ]', 'Down = move(0.02, 0, 0.03) size(0.08, h, 0) extrude(0.08) Lead', 'Hopper = extrude(0.17) Lead']),
+  ...(gable ? ['Pipe = Rear'] : ['Pipe = Rear [ split(y) { 0.1: Shoe | ~1: Down | 0.3: Hopper } ]', 'Down = move(0.02, 0, 0.03) size(0.08, h, 0) extrude(0.08) Lead', 'Shoe = move(0.02, 0, 0.03) size(0.08, h, 0) extrude(0.24) Lead', 'Hopper = extrude(0.17) Lead']),
   'Board = extrude(0.03) Trim',
   'Sill = extrude(0.07) Trim',
   'Post = extrude(0.1) Trim',
