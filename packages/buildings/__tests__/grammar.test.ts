@@ -349,15 +349,18 @@ test('siding keeps its boards in line whatever height a piece starts at', () => 
     const ys = mesh.positions.filter((_, i) => i % 3 === 1 && mesh.colors[i - 1] === 1 && mesh.colors[i] === 0);
     return [...new Set(ys.map(y => round(y + offset)))].sort((a, b) => a - b);
   };
-  const whole = (y: number) => Math.abs((y - 0.022) / 0.2 - Math.round((y - 0.022) / 0.2)) < 1e-6 || Math.abs(y / 0.2 - Math.round(y / 0.2)) < 1e-6;
-  // Away from the cut ends of the piece, every edge is a whole number of boards up, or the shadow line above one.
+  const whole = (y: number) => Math.abs((y + 0.0132) / 0.2 - Math.round((y + 0.0132) / 0.2)) < 1e-6 || Math.abs(y / 0.2 - Math.round(y / 0.2)) < 1e-6;
+  // Away from the cut ends of the piece, every edge is a whole number of boards up, or the line of shade under one.
   for (const offset of [0, 0.07, 3.33]) expect(lines(offset).slice(1, -1).every(whole)).toBe(true);
   const mesh = part('c3d::siding', 'set width 2', 'set height 1', 'set board 0.2');
   expect(extent(mesh, 1)).toEqual([0, 1]);
-  expect(extent(mesh, 2)).toEqual([0, 0]);
-  expect(mesh.indices).toHaveLength(5 * 2 * 6);
+  // Each board's foot stands out over the head of the one below: a board, the shade along its head, and the underside of its foot.
+  expect(extent(mesh, 2)).toEqual([0, 0.012]);
+  expect(mesh.indices).toHaveLength((5 * 2 + 4) * 6);
+  expect(extent(part('c3d::siding', 'set width 2', 'set height 1', 'set board 0.2', 'set lip 0'), 2)).toEqual([0, 0]);
+  expect(extent(part('c3d::siding', 'set width 2', 'set height 1', 'set board 0.2', 'set bond 0.2'), 2)).toEqual([0, 0]);
   // A very tall wall gets taller boards, never more than 400 of them.
-  expect(part('c3d::siding', 'set height 100', 'set board 0.02').indices.length).toBeLessThanOrEqual(400 * 12);
+  expect(part('c3d::siding', 'set height 100', 'set board 0.02').indices.length).toBeLessThanOrEqual(400 * 18);
 });
 
 test('detail: panels drops the parts and mass is one box of the same size', () => {
@@ -754,7 +757,7 @@ test('a wall can be one flat piece with an image that repeats, in place of a str
   type Imaged = Mesh & { uvs: number[]; image: { width: number; height: number; pixels: number[]; repeat: boolean } };
   const boards = part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19', 'set surface "image"', 'set color "#ff0000"', 'set lineColor "#000000"') as Imaged;
   expect(triangles(boards)).toBe(2);
-  expect(triangles(part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19'))).toBe(40);
+  expect(triangles(part('c3d::siding', 'set width 2', 'set height 1.9', 'set board 0.19'))).toBe(58);
   // The image repeats once for each board up the wall, and its first rows are the line under a board.
   expect(boards.uvs.map(round)).toEqual([0, 0, 2, 0, 2, 10, 0, 10]);
   expect(boards.image.repeat).toBe(true);

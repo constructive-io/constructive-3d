@@ -440,7 +440,7 @@ const ladyParts = {
   Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
   Panel: { type: 'c3d::wallPanel', color: '@Accent', frameColor: '@Trim', motifColor: '@Accent2' },
   Stairs: { type: 'c3d::stairs', balusters: '$balusters', color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim', accentColor: '@Accent' },
-  Garage: { type: 'c3d::door', panels: 3, columns: 4, trim: 0.09, frame: 0.05, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
+  Garage: { type: 'c3d::door', panels: 3, columns: 4, trim: 0.09, frame: 0.05, depth: 0.36, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
   Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.08, sill: 0.06, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },
   ...roofParts('@Brick', 0.28),
 } as const;
@@ -650,7 +650,9 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'Lintel = extrude(0.09) Trim',
       'ServiceUp = split(y) { 2.02: Service | ~1: Base }',
       'LowUp = split(y) { 1.2: Base | 0.8: Cellar | ~1: Base }',
-      'GarageUp = split(y) { 2.2: Garage | ~1: Base }',
+      // The opening was cut in the old basement wall: its door stands well back in it, under a plain header.
+      'GarageUp = split(y) { 2.2: Garage | 0.2: Header | ~1: Base }',
+      'Header = extrude(0.05) Trim',
       'ShopUp = split(y) { 0.9: Base | 1.5: Window | ~1: Base }',
       'BayUp = bay(out, cut) { front: BayFront | side: BayCheek | top: BayCap | bottom: BayFoot }',
       'BayFront = split(y) { ~storey: BayFloor * }',
@@ -676,7 +678,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       Portico: { type: 'c3d::portico', out: 0.5, column: 0.24, pediment: 0, round: 1, capital: 'ionic', dentils: 1, color: '@Trim', accentColor: '@Accent', capitalColor: '@Trim' },
       Steps: { type: 'c3d::stairs', landing: 0.5, tread: 0.3, wall: 0, color: '#d8d4cc' },
       Door: { type: 'c3d::door', glazed: 0.34, panels: 3, columns: 1, trim: 0.08, depth: 0.5, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
-      Garage: { type: 'c3d::door', panels: 4, columns: 4, trim: 0.08, frame: 0.05, depth: 0.2, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
+      Garage: { type: 'c3d::door', panels: 4, columns: 4, trim: 0.08, frame: 0.05, depth: 0.42, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
       OldGarage: { type: 'c3d::door', panels: 3, columns: 4, glazed: 0.22, trim: 0, frame: 0.07, depth: 0.42, color: '@Door', glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim' },
       Service: { type: 'c3d::door', panels: 2, columns: 1, trim: 0.07, depth: 0.22, color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
       Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.07, sill: 0.06, depth: 0.16, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },

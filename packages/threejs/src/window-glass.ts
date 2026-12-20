@@ -367,12 +367,17 @@ const room = /* glsl */`
       float fine = 1.0 - smoothstep(0.012, 0.05, pixel);
       if (hung < 0.24) {
         // Nothing at the window.
-      } else if (hung < 0.44) {
-        // Curtains drawn back to each side and gathered at a tie.
-        // Widest at the tie, a third of the way up; closing toward the rail, and hanging straight below.
+      } else if (hung < 0.31) {
+        // Curtains drawn back to each side and gathered at a tie: the few rooms that are dressed so.
+        // Widest at the tie, a third of the way up; closing a little toward the rail, and hanging straight below.
         float above = max(c.y + 0.3, 0.0);
-        float gap = clamp(0.42 + 0.32 * h1 - 0.26 * above * above - 0.05 * min(c.y + 0.3, 0.0), 0.14, 0.92);
+        float gap = clamp(0.46 + 0.3 * h1 - 0.17 * above * above - 0.05 * min(c.y + 0.3, 0.0), 0.3, 0.92);
         cover = smoothstep(gap - 0.03, gap + 0.03, abs(c.x));
+        pleat = mix(1.0, folds, fine);
+      } else if (hung < 0.44) {
+        // Curtains pushed to each side and left to hang: straight edges, one side often further over than the other.
+        float gap = 0.42 + 0.4 * h1, lean = (h2 - 0.5) * 0.5;
+        cover = smoothstep(gap - 0.02, gap + 0.02, abs(c.x - lean * (1.0 - gap)));
         pleat = mix(1.0, folds, fine);
       } else if (hung < 0.58) {
         // Curtains drawn.

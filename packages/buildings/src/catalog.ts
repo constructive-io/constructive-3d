@@ -119,7 +119,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
     shown: [...roofKinds.map((kind): [string, Values] => [kind, { kind }]), ['a hip with dormers', { kind: 'hip', dormers: 2, pitch: 38, width: 12 }]],
   },
   'c3d::siding': {
-    about: 'A flat piece of wall in boards, or with `bond` in brick. As a mesh every board is a strip; as an image the wall is one piece.',
+    about: 'A piece of wall in boards, or with `bond` in brick. As a mesh every board is a strip, its foot standing `lip` out over the head of the board below; brick lies flat. As an image the wall is one flat piece.',
     defaults: sidingDefaults, colors: ['color', 'lineColor'], choices: { surface: surfaces },
     shown: [
       ['boards', { color: '#9aa88a' }],
