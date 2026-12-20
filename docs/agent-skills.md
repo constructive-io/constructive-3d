@@ -7,6 +7,9 @@ agent to its `SKILL.md`.
 
 - [`constructive-3d-scenes`](../.agents/skills/constructive-3d-scenes/SKILL.md): author, animate,
   check and export scenes.
+- [`constructive-3d-sky`](../.agents/skills/constructive-3d-sky/SKILL.md): put a sky over a
+  scene, with a reference for each asset: skies by name, `clouds`, day and night,
+  exposure and the film look, and a town's light on the cloud over it.
 - [`constructive-3d-public-data`](../.agents/skills/constructive-3d-public-data/SKILL.md): catalog
   public sources and fetch only the data a view needs, without committing
   downloaded geometry, GeoJSON, elevation or other datasets.
