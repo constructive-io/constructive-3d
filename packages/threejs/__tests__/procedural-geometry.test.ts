@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, evaluateFrame, type Result,sampleNoise
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { Constructive3DPlayer, Constructive3DThreeScene, contactShade } from '../dist/index.js';
+import { Constructive3DPlayer, Constructive3DThreeScene, contactShade, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -757,6 +757,26 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   const soft = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>;
   (soft.onBeforeRender as unknown as typeof draw)(null, scene, camera);
   expect((soft.material as InstanceType<typeof ShaderMaterial>).uniforms.fuzz.value).toBe(0.8);
+  // A layer given the lamps under it has their light on its base: a picture of it, where the picture lies, and
+  // what its brightest pixel stands for, which is nothing by day and all of it once it is dark out.
+  expect((soft.material as InstanceType<typeof ShaderMaterial>).uniforms.glowRegion.value.toArray()).toEqual([0, 0, 1, 0]);
+  const glow = { width: 2, height: 2, pixels: [255, 200, 150, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255], region: [40, -60, 900], peak: 0.15 };
+  apply({ ...sheet, positions: [-9, 5, -9, 9, 5, -9, -9, 5, 9], uvs: [0, 0, 1, 0, 0, -1], indices: [0, 1, 2], image: { ...image, pixels: [...image.pixels] }, depth: 300, heap: 0.1, glow });
+  const lit = adapter.getObject(path).children[0] as InstanceType<typeof Mesh>, town = (lit.material as InstanceType<typeof ShaderMaterial>).uniforms;
+  const dark = windowFrame.night.value.x;
+  windowFrame.night.value.x = 1;
+  (lit.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(town.glowRegion.value.toArray()).toEqual([40, -60, 900, 0.15]);
+  expect([town.glowMap.value.image.width, [...town.glowMap.value.image.data.slice(0, 3)]]).toEqual([2, [255, 200, 150]]);
+  windowFrame.night.value.x = 0;
+  (lit.onBeforeRender as unknown as typeof draw)(null, scene, camera);
+  expect(town.glowRegion.value.w).toBe(0);
+  windowFrame.night.value.x = dark;
+  // It comes in at the base and soaks up through the layer: all of it at the base, and at the top what so thick a
+  // sheet lets through. Its picture holds square roots, and is faded out at its edge.
+  for (const part of ['if (glowRegion.w > 0.0) {', 'vec2 across = (cameraPosition.xz + dir.xz * (far + s) - glowRegion.xy) / (2.0 * glowRegion.z) + 0.5',
+    'shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));'])
+    expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain(part);
   // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
   // head and how far the trail turns. The renderer follows each line of sight down through the fall.
   expect((volume.uniforms.trail.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
