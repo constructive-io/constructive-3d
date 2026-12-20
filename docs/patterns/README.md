@@ -1814,7 +1814,7 @@ higher grain of each showing first, so that no edge is a line.
 | Node | What it is | Settings |
 | --- | --- | --- |
 | `ground` | The land. Inputs `on`, `paths` and `marks` are all read for marks; the three names are for the scene's reader. Input `relief` is a grid of heights for it to lie on. | `kind` (grass), `width`, `depth`, `seed`, `params`, `colors` as on `surfacePattern`; `bare` (earth), `litter` (litter), `path` (granite): the kinds laid over the cover; `response` (1): how much notice the ground takes, 0 for none; `uneven` (0.75 on grass, 0 on any other cover): how unevenly the cover grows of itself, in patches from a metre to tens of metres across; `cell` (0.5): how fine its mesh is on a relief; `sink` (0.04): how far a path is trodden below its verges. |
-| `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest; `hills` (0): how high the country far off stands, none of it within `beyond` (150) of the middle, its crests `ridge` (600) apart. |
+| `relief` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output `grid`. | `width`, `depth`, `seed`, `cell` (0.5); `rise` (0.5), `roll` (0.08), `rough` (0.02): how far the long, the middle and the short waves go above and below the level; `long` (45), `middle` (6), `short` (0.9): from crest to crest; `hills` (0): how high the country far off stands, none of it within `beyond` (150) of the middle, its crests `ridge` (600) apart; `ranges` (0 to 1): how far those hills are a range, long ridges that join, with spurs and saddles and one steep side; `erosion` (0 to 1): how much rain has cut them into valleys. |
 | `scatter` | Places for things to stand, in groups. Input `relief` stands them on its heights. Output `points`. | `count` (40), `width`, `depth`, `seed`; `clear` (0): none this near the middle; `apart` (0): no two nearer than this; `gather` (0.5): from anywhere at 0 to only in groups at 1; `group` (60): how far across a group is. |
 | `strew` | Small things lying where the land says they belong. Input `land`. | `kind`: `stones`, `leaves`, `twigs`; `density`, `size` (the kind's), `seed`, `far` (24): drawn no further off; `around`, `reach`: only so far about a place; `most` (60000); `sunk` (the kind's): how far a stone is in the ground, as a share of its height, no two as far; `shade` (the kind's): how dark the ground is under each stone or twig, 0 for none; `colors`: a list, in place of the kind's. |
 | `path` | A path along `points`. It has no mesh: the ground it crosses draws it. | `width` (1.6), `kind` (granite), `edge` (0.5): the strip its side wanders in; `verge` (1): how far beside it the ground is trodden and stones lie. |
@@ -1864,7 +1864,9 @@ it afterwards.
 Ground does not end where a scene does, and it is by the country far off, standing a little above the horizon
 and paler for the air between, that a place is seen to be somewhere. A relief with `hills` is level country
 near by and rises to hills beyond; it is the same ground at any size and fineness, so the country is a second,
-coarse ground round the first, set a little lower. `scatter` gives places on it in groups, for a `stand` (of
+coarse ground round the first, set a little lower. With `ranges` the hills are long ridges that join, each
+steep on one side and long-backed on the other, and with `erosion` rain has cut valleys down their sides and
+left spurs between: a ridge that goes down into fog is seen to come up out of it further on. `scatter` gives places on it in groups, for a `stand` (of
 `@constructive-3d/plants`) to put a tree at each. Haze does the rest:
 
     world haze density 0.0009

@@ -540,7 +540,18 @@ leaves: up from the base for an eye under it, down from the top for an
 eye over it, and from the eye itself for one inside it, where the cloud
 is all round and is drawn in front of everything. So one `clouds` node
 is the sky over a street, the heaps beside an aircraft and the floor of
-cloud under it; nothing else is made or kept for the view from above. A
+cloud under it; nothing else is made or kept for the view from above.
+
+The walk ends at the first solid thing, where that is nearer than the
+layer's far side. A hill standing in fog is not cut off level at the
+fog's top, as land is by water: its slope goes down into the fog and
+pales as it goes, by how much fog lies before each part of it, and the
+fog that is behind the hill is not seen at all. For this the scene is
+drawn once more before a picture taken from over such a layer or inside
+it, without its sky, for its depth alone, at the picture's size (its
+shadows are drawn with that and not a second time); a picture from
+under every layer costs nothing more. From inside a layer, what is near
+is clear and what is far is lost. A
 sheet with no depth is seen from over it as from under it, and its
 falling ice hangs below it either way. Seen from under it a layer thins
 into the air toward the horizon; looked down on it is a floor, solid all
@@ -1819,7 +1830,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `ground` | `kind` (`grass`), `params`, `colors` (objects), `width` (40), `depth` (40), `seed` (0), `resolution` (128), `bare` (`earth`), `litter` (`litter`), `path` (`granite`), `response` (1), `uneven` (-1), `cell` (0.5), `sink` (0.04). Installed by `@constructive-3d/patterns`: see Ground that answers below. | `on`, `paths`, `marks`, `relief` (objects, optional) | `geometry`, `mask`, `land`, `grid` (objects) |
 | `path` | `points` (object), `width` (1.6), `kind` (`granite`), `edge` (0.5), `verge` (1). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
 | `groundMark` | `field` (`wear`; `shade`, `litter`, `roots`, `surface`, `spill`), `points` (object), `radius` (1), `strength` (1), `soft` (0.6). Installed by `@constructive-3d/patterns`. | `points` (object, overrides prop) | `geometry`, `marks` (objects) |
-| `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
+| `relief` | `width` (40), `depth` (40), `seed` (0), `cell` (0.5), `rise` (0.5), `roll` (0.08), `rough` (0.02), `long` (45), `middle` (6), `short` (0.9), `hills` (0), `beyond` (150), `ridge` (600), `ranges` (0), `erosion` (0). Installed by `@constructive-3d/patterns`. | none | `grid` (object) |
 | `scatter` | `count` (40), `width` (40), `depth` (40), `seed` (0), `clear` (0), `apart` (0), `gather` (0.5), `group` (60). Installed by `@constructive-3d/patterns`. | `relief` (object) | `points` (object) |
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `sunk`, `shade` (the kind's when -1), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `fade` (0.4), `reach` (0), `edge` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
@@ -3001,6 +3012,22 @@ samples, so a relief with hills made wide and coarse (`width 2400`,
 `cell 8`) is the same ground as a fine one of the same `seed` where the
 two overlap: a second `ground` on it, set a little lower, is the country
 round the scene.
+
+Hills as they come are rounded and each stands by itself. `ranges` (0 to
+1, 0 by default) makes them a range: long ridges that join, `ridge`
+apart, each a spine with high points and saddles along it, falling
+steeply on one side and by a long back slope on the other, with spurs
+branching from it and low land between the ridges (ridged noise in five
+octaves, each standing only where the one before it is high, on a plane
+that is bent first and leant one way). `erosion` (0 to 1, 0 by default)
+is how much rain has since run off the far country: drops that fall,
+run down the slope under them, take soil where they can carry more and
+leave it where they can carry less, by the tens of thousands, cut
+valleys that run down the slopes and join, and leave spurs standing
+between them. It is worked out on the grid that is asked for, so a
+finer grid of the same country has finer valleys, and it takes a second
+or two on a grid of a few hundred each way. Neither touches the ground
+within `beyond`.
 
 `scatter` gives places for things to stand: `count` of them (to 2000) in
 a rectangle `width` by `depth` about the origin, as `[x, y, z]`, none

@@ -8,6 +8,7 @@ import {
 import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
+import { Constructive3DSolidDepth } from './solid-depth.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
@@ -185,6 +186,9 @@ export class Constructive3DThreeScene {
   get toneMapping(): ToneMapping | undefined { return this.transform; }
   private readonly haze = new Constructive3DHaze();
   private readonly cloudShade = new Constructive3DCloudShade();
+  private readonly solidDepth = new Constructive3DSolidDepth();
+  /** How many pictures of the scene are being drawn, one inside another. */
+  private pictures = 0;
   private readonly entries = new Map<string, Entry>();
   private cameraPaths: string[] = [];
   private readonly boundsObjects = new Set<Object3D>();
@@ -208,8 +212,15 @@ export class Constructive3DThreeScene {
     this.scene.onBeforeRender = (renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
+      // And where the eye is over a layer of cloud with depth, or in one, how far off the first solid thing is on each line of sight.
+      // (For the picture itself: one drawn inside it, as water draws its mirror image, is from another eye.)
+      if (this.pictures++ === 0 && renderer && 'shadowMap' in renderer && 'getRenderTarget' in renderer) this.solidDepth.update(renderer as WebGLRenderer, this.scene, camera);
       // And the shade its clouds cast on the ground is worked out, for the light there is and the ground about the eye.
       if (renderer && 'shadowMap' in renderer && 'getRenderTarget' in renderer) this.cloudShade.update(renderer as WebGLRenderer, this.scene, camera, this.world.group.parent && this.world.group.visible ? this.world.sun : undefined);
+    };
+    this.scene.onAfterRender = () => {
+      this.pictures = Math.max(0, this.pictures - 1);
+      if (this.pictures === 0) this.solidDepth.done();
     };
   }
 
@@ -552,6 +563,7 @@ export class Constructive3DThreeScene {
     this.cameraPaths = [];
     this.haze.apply(this.scene);
     this.cloudShade.dispose();
+    this.solidDepth.dispose();
     this.boundsObjects.clear();
     this.lights = [];
     this.world.clearEnvironment(this.scene);

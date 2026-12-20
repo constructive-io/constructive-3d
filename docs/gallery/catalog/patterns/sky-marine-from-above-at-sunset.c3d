@@ -18,14 +18,16 @@ zfar 120000
 add /geo/country-grid relief
 set width 30000
 set depth 30000
-set cell 100
+set cell 75
 set rise 0
 set roll 0
 set rough 0
-set hills 750
+set hills 850
 set beyond 3000
-set ridge 3500
-set seed 4
+set ridge 9000
+set ranges 1
+set erosion 1
+set seed 9
 add /geo/country ground
 set params {"dry": 0.9}
 set width 30000
@@ -34,6 +36,7 @@ connect /geo/country-grid/grid /geo/country/relief
 add geo
 name country
 position 0 -1 0
+rotate 60 0 1 0
 connect /geo/country/geometry /obj/country/geometry
 
 add /geo/lawn surfacePattern
