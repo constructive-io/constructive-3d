@@ -1761,6 +1761,20 @@ test('a house says what each of its pieces is made of', () => {
   expect(() => house(['set finishes {"Trim": "velvet"}'])).toThrow(/finishes must be/);
 });
 
+test('a door has a bell and the number of its house when asked', () => {
+  const plain = part('c3d::door'), belled = part('c3d::door', 'set bell 1'), numbered = part('c3d::door', 'set number 1417');
+  // A bell is a plate and a button; a number is a plate and the strokes of its figures, on the wall past the casing.
+  expect(belled.indices.length).toBe(plain.indices.length + 2 * 36);
+  expect(numbered.indices.length).toBeGreaterThan(plain.indices.length + 36 + 4 * 2 * 6);
+  expect(extent(part('c3d::door', 'set number 1417', 'set trim 0.05'), 0)[1]).toBeGreaterThan(extent(part('c3d::door', 'set trim 0.05'), 0)[1]);
+  // Two doors: two bells, two numbers, the second the next but one.
+  expect(part('c3d::door', 'set doors 2', 'set bell 1').indices.length).toBe(part('c3d::door', 'set doors 2').indices.length + 4 * 36);
+  // A house has a number of its own, odd, the same each time, and takes one it is given.
+  const house = (more: string[] = []) => value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 4', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  expect(house().positions).toEqual(house().positions);
+  expect(house(['set params {"number": 8}']).positions).not.toEqual(house().positions);
+});
+
 test('the doors of two flats stand side by side in one tiled vestibule', () => {
   type Made = { positions: number[]; indices: number[] };
   const door = (more: string[] = []) => value(evaluate(['add /geo/d door', 'set width 1.54', 'set height 2.62', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Made;
