@@ -739,11 +739,19 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // each let go where a pixel is as wide as it is; and between billows it is torn thin, but never clear. The sun's
   // light is followed far enough to find the next swell when the sun is low, while straight up there is never more
   // than the layer's own depth; and a level top has the sky overhead more than the sky round the horizon, and is
-  // shaded by what cloud is over it.
+  // shaded by what cloud is over it. A sea is not the same all over: the swells are longer in one stretch of
+  // country than the next, and some stretches lie calmer, their swells lower and their billows smaller and less torn.
+  // A hollow has the light of the swells round it as well as the sky's; and under a low sun the light that has soaked
+  // through the cloud is less where there is much cloud toward the sun, so a billow standing up into the sun shows
+  // from down sun too.
   expect(volume.uniforms.roll.value).toBe(0);
-  for (const part of ['tall *= 1.0 - roll * 0.4 * (1.0 - smoothstep(0.2, 0.8, swells));', 'float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 240.0);',
+  for (const part of ['tall *= 1.0 - roll * 0.4 * mix(0.4, 1.0, lively) * (1.0 - smoothstep(0.2, 0.8, swells));', 'vec2 country = mat2(0.6, -0.8, 0.8, 0.6) * ground;',
+    'float lively = smoothstep(0.2, 0.6, cloudNoise(country / 9500.0 + 21.7)), lengths = cloudNoise(country / 6700.0 + 55.1) - 0.5;',
+    'cloudNoise(ground / 4200.0 + 12.4) * (0.42 + 0.3 * lengths)', '* (0.18 - 0.3 * lengths)', 'const float hollowLight = 0.16;',
+    '+ sun * hollowLight * min(roll * 2.0, 1.0) * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0);',
+    'soak *= mix(1.0, clamp(3.0 * max(sunDirection.y, 0.0) + exp(-0.15 * sunward), 0.0, 1.0), min(roll, 0.5));', 'float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 240.0);',
     'vec3 place = vec3(ground.x, t * volume.x * 1.4, ground.y) + vec3(0.0, volume.w * 0.0004, 0.0);', 'vec3 kept = 1.0 - smoothstep(0.2, 0.6, cloudGrain / vec3(280.0, 95.0, 34.0));',
-    'lid = (billow - 0.5) * 0.6 * roll;', 'torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll);',
+    'lid = (billow - 0.5) * 0.6 * roll * mix(0.6, 1.0, lively);', 'torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll * mix(0.5, 1.0, lively));',
     '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid)) * torn, towered, tower);',
     'span = roll > 0.0 ? clamp(0.4 * roll * depth / max(sunDirection.y, 0.02), depth, 6000.0) : min(depth, 1500.0);', 'float rise = min(depth, 1500.0), stride = float(j) + shift, reach = rise * (0.02 * stride + 0.1 * stride * stride)',
     '+ mix(above, overheadSky, min(roll * 2.0, 1.0) * (0.5 + 0.5 * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0))) * mix(0.3, 1.0, t) / (1.0 + mix(0.05, 0.35, min(roll * 2.0, 1.0)) * overhead)'])

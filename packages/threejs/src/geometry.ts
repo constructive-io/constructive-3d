@@ -361,6 +361,8 @@ uniform vec2 hazeAir;
 // The mist over the scene's lowest layer that has any: its top, how much it scatters in a metre there, the height over which it thins.
 uniform vec3 mistAir;
 uniform vec3 mistLight;
+// How much of the light of the swells round it a hollow in a rolling top has.
+const float hollowLight = 0.16;
 uniform vec3 hazeTint;
 uniform vec2 perMetre;
 uniform vec4 volume;
@@ -525,9 +527,15 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     // crease beside it, and no two sizes of them lie the same way. The smallest are let go where a pixel is as wide
     // as they are: far off they would only glitter.)
     float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 240.0);
-    float swells = cloudNoise(ground / 4200.0 + 12.4) * 0.42 + cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 1700.0 + 3.1) * 0.3
-      + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * ground / 640.0 + 8.6) * 0.18 + mix(0.5, cloudNoise(mat2(0.28, 0.96, -0.96, 0.28) * ground / 240.0 + 4.9), near) * 0.1;
-    tall *= 1.0 - roll * 0.4 * (1.0 - smoothstep(0.2, 0.8, swells));
+    // And not the same sea everywhere. Over one stretch of country, ten kilometres and more across, it is lively:
+    // deep hollows, heaped billows, torn between them. Over the next it is calmer: a lower swell, smaller billows,
+    // less torn. And where one stretch is mostly long swells the next is mostly short ones. A top that is the same
+    // all the way to the horizon is a pattern, and seen along, its hollows line up in bands across the view.
+    vec2 country = mat2(0.6, -0.8, 0.8, 0.6) * ground;
+    float lively = smoothstep(0.2, 0.6, cloudNoise(country / 9500.0 + 21.7)), lengths = cloudNoise(country / 6700.0 + 55.1) - 0.5;
+    float swells = cloudNoise(ground / 4200.0 + 12.4) * (0.42 + 0.3 * lengths) + cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 1700.0 + 3.1) * 0.3
+      + cloudNoise(mat2(0.6, 0.8, -0.8, 0.6) * ground / 640.0 + 8.6) * (0.18 - 0.3 * lengths) + mix(0.5, cloudNoise(mat2(0.28, 0.96, -0.96, 0.28) * ground / 240.0 + 4.9), near) * 0.1;
+    tall *= 1.0 - roll * 0.4 * mix(0.4, 1.0, lively) * (1.0 - smoothstep(0.2, 0.8, swells));
     // And it is not a skin drawn over those swells. It is cloud: it billows, in masses two or three hundred metres
     // across with lesser ones on them, which are not the same from one height to the next, so that a billow can
     // overhang; and between billows it is torn, thin enough there to see down into. Each size is let go where a
@@ -537,9 +545,9 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
     float billow = mix(0.5, cloudNoise3(mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * place / 280.0 + vec3(5.1, 2.7, 9.4)), kept.x) * 0.52
       + mix(0.5, cloudNoise3(mat3(0.64, 0.60, -0.48, -0.60, 0.00, -0.80, 0.48, -0.80, -0.36) * place / 95.0 + vec3(1.3, 8.8, 4.2)), kept.y) * 0.32
       + mix(0.5, cloudNoise3(mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * place / 34.0 + vec3(7.7, 3.1, 0.6)), kept.z) * 0.16;
-    lid = (billow - 0.5) * 0.6 * roll;
+    lid = (billow - 0.5) * 0.6 * roll * mix(0.6, 1.0, lively);
     // (Thin, not gone: what is seen down a gap is the cloud under it in shade, not the ground.)
-    torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll);
+    torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll * mix(0.5, 1.0, lively));
   }
   // Heaps stand on one level, where the rising air cools to its dew point, but not to the metre: the air under one
   // is a little damper than under the next, and a base is ragged with scud. A field of bases ruled dead level reads
@@ -917,6 +925,12 @@ void main() {
           // face has the rest of the cloud behind it and to every side, whatever lies straight behind.)
           float k = mix(0.09, 0.17, volume.y), backed = lee + 4.0 * volume.y * exp(-0.5 * sunward);
           float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));
+          // (That is for a cloud the sun strikes squarely. The level top of a sheet under a low sun it strikes aslant:
+          // a square metre of the top has the sine of the sun's height of what a square metre facing the sun has,
+          // which at a degree up is a sixtieth. So the level reaches of a rolling top at sunset are in the light of
+          // the sky, and it is the billows that stand up into the sun's way, with little cloud between them and
+          // it, that are in the sun: seen from down sun too, where no shade is in view to show their shape.)
+          soak *= mix(1.0, clamp(3.0 * max(sunDirection.y, 0.0) + exp(-0.15 * sunward), 0.0, 1.0), min(roll, 0.5));
           // Cloud too thin to have scattered the light more than once has only that once: little of it sideways,
           // and a great deal nearly straight on, which is the silver edge of a cloud with the sun behind it.
           float thick = whole / (whole + 1.5);
@@ -938,7 +952,10 @@ void main() {
             // has half of it at most. The sky lights it from above only, where it lights a heap from every side, so
             // what cloud is over a place in it shades that place the more.)
             + mix(above, overheadSky, min(roll * 2.0, 1.0) * (0.5 + 0.5 * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0))) * mix(0.3, 1.0, t) / (1.0 + mix(0.05, 0.35, min(roll * 2.0, 1.0)) * overhead)
-            + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t);
+            + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t)
+            // (And a hollow is not lit by the sky alone. The swells round it are cloud in the sun, as white as
+            // anything there is, and it is in their light: the shade in a sea of cloud is pale, never dark.)
+            + sun * hollowLight * min(roll * 2.0, 1.0) * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0);
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           reached += clear * taken * (far + s);
