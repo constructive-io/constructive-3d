@@ -20,6 +20,7 @@
  */
 import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 
+import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { patchMaterialShader } from './material-shader.js';
 
 /** What every window reads each frame: the scene keeps it up to date. */
@@ -434,9 +435,11 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
     material.roughness = Math.min(material.roughness, 0.05);
     material.metalness = 0;
   }
+  // A window with a room behind it mirrors the street it looks on, not only the sky (see `glassStreet`).
+  const street = fine ? glassStreet(material) : undefined;
   material.userData.constructive3dDetail = far ? 'windows' : fine ? 'window' : 'pane';
   const remove = patchMaterialShader(material, 'constructive-3d-window-' + (far ? 'far' : fine ? 'fine' : 'plain'), shader => {
-    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowGrid: grid });
+    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowGrid: grid }, fine ? glassStreetUniforms : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex)
       .replace('#include <project_vertex>', '#include <project_vertex>' + project);
@@ -446,9 +449,21 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
       // A far wall is a wall between its windows, and rough as one.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (far ? '\n  roughnessFactor = mix(max(roughnessFactor, 0.8), 0.1, c3dWinPane);' : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
+    // What the glass mirrors of the street: where the picture of it holds something, that, as strongly as glass
+    // mirrors at the angle it is seen at; elsewhere the sky, as the material mirrors it already.
+    if (fine) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform samplerCube c3dStreet;\nuniform float c3dStreetOn;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  if (c3dStreetOn > 0.5) {
+    vec3 c3dStreetWay = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+    vec4 c3dStreetSeen = textureCube(c3dStreet, c3dStreetWay);
+    float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
+    reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * c3dStreetShare, saturate(c3dStreetSeen.a));
+  }`);
   });
   return () => {
     remove();
+    street?.();
     if (fine && before && material instanceof MeshStandardMaterial) Object.assign(material, before);
     delete material.userData.constructive3dDetail;
   };
