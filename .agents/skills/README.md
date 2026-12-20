@@ -9,6 +9,7 @@ datasets and can be used on their own or together.
 | [`constructive-3d-sky`](constructive-3d-sky/SKILL.md) | Put a sky over a scene: weather by name, cloud and fog, a real time of day with its moon and stars, and a town lighting the fog over it. |
 | [`constructive-3d-public-data`](constructive-3d-public-data/SKILL.md) | Catalog public endpoints and choose bounded readers for geometry, GeoJSON, elevation and other data. |
 | [`constructive-3d-city-gis`](constructive-3d-city-gis/SKILL.md) | Build a Constructive3D city view from those layers, preview it in Three.js, and bake a Cycles render. |
+| [`constructive-3d-buildings-cities`](constructive-3d-buildings-cities/SKILL.md) | Make procedural houses, rows, hill streets and whole cities, and stamp a different house on every lot from point data. |
 
 ## Scene authoring
 
@@ -36,7 +37,7 @@ from a Constructive3D checkout. For a first install:
 constructive3d_src="$(mktemp -d)"
 git clone --depth 1 https://github.com/constructive-io/constructive-3d.git "$constructive3d_src/constructive-3d"
 mkdir -p .agents/skills
-for skill in constructive-3d-scenes constructive-3d-sky constructive-3d-public-data constructive-3d-city-gis; do
+for skill in constructive-3d-scenes constructive-3d-sky constructive-3d-public-data constructive-3d-city-gis constructive-3d-buildings-cities; do
   cp -R "$constructive3d_src/constructive-3d/.agents/skills/$skill" .agents/skills/
 done
 ~~~

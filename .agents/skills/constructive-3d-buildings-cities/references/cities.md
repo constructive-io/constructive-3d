@@ -1,0 +1,55 @@
+# A city on a hill: `city`
+
+`use @constructive-3d/cities`. Pictures, every number and how it is worked out:
+[docs/cities](https://github.com/constructive-io/constructive-3d/blob/main/docs/cities/README.md). Street furniture: [docs/streets](https://github.com/constructive-io/constructive-3d/blob/main/docs/streets/README.md).
+
+Land with a slope and hills of its own, a road graded over it with a sidewalk each side, level lots along the road
+and a house on every lot. Centred on the origin, the low side toward +z. Kinds: `switchback` (long runs joined by
+hairpin bends), `crescent` (one curve across the slope), `climb` (straight up a steep hill).
+
+- `seed` changes the hills and the houses; `houses` names the kinds of building; `params`, `parts`, `paint` and
+  `floors` go to every house.
+- `set route [[x, z], …]` is a road of your own in place of the kind's plan.
+- `cars`, `trees`, `lamps` set how much stands along the street; `gap` the space between houses.
+
+## Places, and what stands at them
+
+`city` gives `land`, `streets`, `houses`, `yards`, and points: `lots` and `sites` (one per house, with `seed`,
+`height`, `slope`, `width`, `depth`), `trees`, `lamps`, `parking`. Stand one thing at each with `copy`:
+
+```constructive-3d
+use @constructive-3d/plants
+use @constructive-3d/streets
+
+add /geo/tree plant
+set kind tree
+add /geo/trees copy
+set orient none
+set instances on
+connect /geo/hill/trees /geo/trees/points
+connect /geo/tree/geometry /geo/trees/geometry
+
+add /geo/lamp streetLamp
+add /geo/lamps copy
+set orient horizontal
+set instances on
+connect /geo/hill/lamps /geo/lamps/points
+connect /geo/lamp/geometry /geo/lamps/geometry
+add light
+name lights
+light point
+light intensity 60
+position 0 4.2 0
+connect /geo/hill/lamps /obj/lights/points
+```
+
+## Stamped from data
+
+To choose each house from data, write attributes on the points (`attributeRandom`, `attributeSet`, or a program)
+and let `copy` make a `building` afresh at each: `set type building`, `set bind {"seed": "seed", "kind": "kind",
+"width": "width", "depth": "depth"}`, `set instances on`, points from `/geo/hill/sites`. Then draw the city's
+`land`, `streets` and `yards` and the copy's `geometry` and `glass`. A bound attribute with few values
+(`"expression": "@seed % 6 + 1"`) keeps a whole city to a handful of stored houses.
+
+For a road of your own, `set route [[x, z], …]`. For another node's houses, connect `lots` to a `buildingRow`
+with `set ground lots`, which lays each lot to meet the sidewalk on the slope.
