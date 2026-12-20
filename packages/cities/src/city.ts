@@ -20,8 +20,8 @@ export const cityKinds: PartKinds = {
   switchback: {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
-      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 56, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
-      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
-      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,7 +37,7 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9,
-      lot: 8, plot: 19, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
   },
@@ -53,13 +53,13 @@ type Flat = [number, number];
 /** A place along the route: where it is, which way the road goes there, its left, how far along, and how high. */
 interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
 /** A lot: its middle, the way its front looks, the way along its front, its size, the height it is level at, and its corners. */
-interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number }
+interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number; lean: number }
 
 /** Places that carry data: each point has `attributes`, for `copy` and `attributeSet` to read. */
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
 export interface BuiltCity {
-  land: Made; streets: Made; houses: unknown; glass: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
+  land: Made; streets: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   route: { primitive: 'curve'; vertices: Vec3[] };
 }
@@ -197,13 +197,13 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (let k = 1; k < count; k++) lengths.push(lengths[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
     const total = lengths[count - 1], fit = Math.floor(total / lot), lead = (total - fit * lot) / 2;
     let k = 0;
-    const where = (s: number): [Flat, number] => {
+    const where = (s: number): [Flat, number, number] => {
       while (k < count - 2 && lengths[k + 1] < s) k++;
       const t = (s - lengths[k]) / Math.max(1e-9, lengths[k + 1] - lengths[k]);
-      return [[line[k][0] + (line[k + 1][0] - line[k][0]) * t, line[k][1] + (line[k + 1][1] - line[k][1]) * t], t < 0.5 ? k : k + 1];
+      return [[line[k][0] + (line[k + 1][0] - line[k][0]) * t, line[k][1] + (line[k + 1][1] - line[k][1]) * t], t < 0.5 ? k : k + 1, stations[k].y + (stations[k + 1].y - stations[k].y) * t];
     };
     for (let j = 0; j < fit; j++) {
-      const [a] = where(lead + j * lot), [, mid] = where(lead + (j + 0.5) * lot), [b] = where(lead + (j + 1) * lot);
+      const [a, , ya] = where(lead + j * lot), [, mid] = where(lead + (j + 0.5) * lot), [b, , yb] = where(lead + (j + 1) * lot);
       const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (chord < lot - 0.6) continue;
       const along: Flat = [(b[0] - a[0]) / chord, (b[1] - a[1]) / chord], side = stations[mid].left;
@@ -211,7 +211,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       const turn = (along[1] * side[0] - along[0] * side[1]) * way > 0 ? 1 : -1, back: Flat = [along[1] * turn, -along[0] * turn];
       const front: Flat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], middle: Flat = [front[0] + back[0] * plot / 2, front[1] + back[1] * plot / 2];
       const corner = (u: number, v: number): Flat => [front[0] + along[0] * u + back[0] * v, front[1] + along[1] * u + back[1] * v];
-      const one: Lot = { middle, out: [-back[0], -back[1]], along, width: lot, deep: plot, y: stations[mid].y + curb, corners: [corner(-lot / 2, 0), corner(lot / 2, 0), corner(lot / 2, plot), corner(-lot / 2, plot)], station: stations[mid].s, way, slope: (stations[Math.min(count - 1, mid + 2)].y - stations[Math.max(0, mid - 2)].y) / Math.max(1e-9, stations[Math.min(count - 1, mid + 2)].s - stations[Math.max(0, mid - 2)].s) };
+      const one: Lot = { middle, out: [-back[0], -back[1]], along, width: lot, deep: plot, y: (ya + yb) / 2 + curb, corners: [corner(-lot / 2, 0), corner(lot / 2, 0), corner(lot / 2, plot), corner(-lot / 2, plot)], station: stations[mid].s, way, slope: (stations[Math.min(count - 1, mid + 2)].y - stations[Math.max(0, mid - 2)].y) / Math.max(1e-9, stations[Math.min(count - 1, mid + 2)].s - stations[Math.max(0, mid - 2)].s), lean: turn * (yb - ya) / chord };
       if (one.corners.some(([x, z]) => Math.abs(x) > width / 2 - 2 || Math.abs(z) > depth / 2 - 2)) continue;
       let clear = true;
       for (let u = -2; u <= 2 && clear; u++) for (let v = 0; v <= 4 && clear; v++) {
@@ -275,6 +275,45 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   for (let col = 0; col < columns - 1; col++) { wall(col, col + 1, [0, 0, -1]); wall((rows - 1) * columns + col, (rows - 1) * columns + col + 1, [0, 0, 1]); }
   for (let row = 0; row < rows - 1; row++) { wall(row * columns, (row + 1) * columns, [-1, 0, 0]); wall(row * columns + columns - 1, (row + 1) * columns + columns - 1, [1, 0, 0]); }
 
+  // A house on every lot, by the buildings package: a few made, each drawn on every lot it is given to.
+  const named = props.houses ?? rowKinds;
+  // Every place a city gives carries data: a seed of its own, where it is along the road and on which side.
+  const own = (index: number, sort: number): number => 1 + Math.floor(chance(index, sort, seed) * 999983);
+  const round = (value: number): number => Math.round(value * 1000) / 1000;
+  const places: Sites = { points: lots.map((one, index) => ({
+    position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep], slope: one.lean,
+    attributes: { seed: own(index, 1), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
+  })) };
+  const built = lots.length ? evaluateRow({
+    path: node, inputs: {}, props: {
+      points: places as unknown as ContextValues[string], kinds: named as ContextValues[string], depth: Math.min(house, plot - 1), gap, variety, detail, near, far, seed, ground: 'lots',
+      ...(props.params !== undefined && { params: props.params }), ...(props.parts !== undefined && { parts: props.parts }), ...(props.houseColors !== undefined && { colors: props.houseColors }),
+      ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
+    } as ContextValues,
+  }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] }, ground: { kind: 'merge', geometries: [] as unknown[] }, drives: { points: [] as unknown[] } };
+
+  // Where each house stands, for a scene that makes its own: the middle of the house the row stood on the lot, with
+  // its width and depth. The row sets every house of a size the same way back, so one of its houses says how far.
+  let stood = Math.min(house, plot - 1), behind = (plot - stood) / 2;
+  const first = (built.geometry as { geometries: { matrices: number[] }[] }).geometries[0]?.matrices;
+  if (first) {
+    const x = first[12], z = first[14], one = lots.reduce((best, each) => (Math.hypot(each.middle[0] - x, each.middle[1] - z) < Math.hypot(best.middle[0] - x, best.middle[1] - z) ? each : best));
+    const offset = (x - one.middle[0]) * one.out[0] + (z - one.middle[1]) * one.out[1], back = plot / 2 - offset - house / 2;
+    if (house <= plot - back + 1e-6) { stood = house; behind = back; } else { behind = -2 * offset; stood = plot - behind; }
+  }
+  // Where a garage opens on the street the curb drops for it. Each is found along the road, and on its side.
+  const cuts: { s: number; way: number; half: number }[] = [];
+  for (const drive of (built.drives as unknown as { points: { position: Vec3; width: number }[] }).points) {
+    const [k] = nearest(drive.position[0], drive.position[2]), station = stations[k], dx = drive.position[0] - station.at[0], dz = drive.position[2] - station.at[1];
+    cuts.push({ s: station.s + dx * station.along[0] + dz * station.along[1], way: dx * station.left[0] + dz * station.left[1] > 0 ? 1 : -1, half: drive.width / 2 + 0.25 });
+  }
+  /** How far the curb is dropped at a place along the road, on one side: 1 across a driveway, less on the flare each side of it. */
+  const dropped = (s: number, way: number): number => {
+    let most = 0;
+    for (const cut of cuts) if (cut.way === way) most = Math.max(most, Math.min(1, (cut.half + 0.7 - Math.abs(s - cut.s)) / 0.7));
+    return most;
+  };
+
   // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
   // sidewalk, so that where the land falls away beside it nothing is seen under the street.
   const streets = new Mesh(), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
@@ -289,8 +328,18 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     strip(k, -half, half, 0, 0, shade(asphalt, 0.94 + 0.12 * chance(Math.floor(stations[k].s / 14), 3, seed)), up);
     for (const way of [1, -1]) {
       if (walk > 0) {
-        strip(k, way * half, way * edge, curb, curb, shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), up);
-        if (curb > 0) strip(k, way * half, way * half, 0, curb, stone, station => [-station.left[0] * way, 0, -station.left[1] * way]);
+        const tone = shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), a = stations[k], b = stations[k + 1];
+        const da = dropped(a.s, way), db = dropped(b.s, way);
+        if (da > 0 || db > 0) {
+          // A driveway: the curb is low, and the walk ramps up from it to its own height.
+          const la = curb * (1 - 0.85 * da), lb = curb * (1 - 0.85 * db), ramp = Math.min(walk * 0.6, 0.9);
+          streets.face([across(a, way * half, la), across(a, way * (half + ramp), curb), across(b, way * (half + ramp), curb), across(b, way * half, lb)], shade(tone, 0.93), [0, 1, 0]);
+          strip(k, way * (half + ramp), way * edge, curb, curb, tone, up);
+          if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, [-a.left[0] * way, 0, -a.left[1] * way]);
+        } else {
+          strip(k, way * half, way * edge, curb, curb, tone, up);
+          if (curb > 0) strip(k, way * half, way * half, 0, curb, stone, station => [-station.left[0] * way, 0, -station.left[1] * way]);
+        }
       }
       strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
     }
@@ -298,10 +347,13 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, -0.06, 0.06, 0.012, 0.012, paint, up);
   }
 
-  // Under each lot a level slab, down into the hill: a lot is a step above the one below it.
+  // Under each lot a level slab, down into the hill: a lot is a step above the one below it. It begins at the
+  // house's front wall: the ground in front of that is the row's, and leans to meet the sidewalk.
   for (const one of lots) {
     const low = Math.min(...one.corners.map(([x, z]) => Math.min(natural(x, z), heightAt(x, z))), one.y - sink) - 0.8;
-    const top = one.corners.map(([x, z]): Vec3 => [x, one.y, z]), foot = one.corners.map(([x, z]): Vec3 => [x, low, z]);
+    const share = Math.min(1, Math.max(0, (plot - behind - stood) / plot)), [a, b, c, d] = one.corners;
+    const under: Flat[] = [[a[0] + (d[0] - a[0]) * share, a[1] + (d[1] - a[1]) * share], [b[0] + (c[0] - b[0]) * share, b[1] + (c[1] - b[1]) * share], c, d];
+    const top = under.map(([x, z]): Vec3 => [x, one.y - 0.03, z]), foot = under.map(([x, z]): Vec3 => [x, low, z]);
     streets.face(top, yard, [0, 1, 0]);
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, out: Vec3 = [(top[i][0] + top[j][0]) / 2 - one.middle[0], 0, (top[i][2] + top[j][2]) / 2 - one.middle[1]];
@@ -309,32 +361,6 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
   }
 
-  // A house on every lot, by the buildings package: a few made, each drawn on every lot it is given to.
-  const named = props.houses ?? rowKinds;
-  // Every place a city gives carries data: a seed of its own, where it is along the road and on which side.
-  const own = (index: number, sort: number): number => 1 + Math.floor(chance(index, sort, seed) * 999983);
-  const round = (value: number): number => Math.round(value * 1000) / 1000;
-  const places: Sites = { points: lots.map((one, index) => ({
-    position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep],
-    attributes: { seed: own(index, 1), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
-  })) };
-  const built = lots.length ? evaluateRow({
-    path: node, inputs: {}, props: {
-      points: places as unknown as ContextValues[string], kinds: named as ContextValues[string], depth: Math.min(house, plot - 1), gap, variety, detail, near, far, seed,
-      ...(props.params !== undefined && { params: props.params }), ...(props.parts !== undefined && { parts: props.parts }), ...(props.houseColors !== undefined && { colors: props.houseColors }),
-      ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
-    } as ContextValues,
-  }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] } };
-
-  // Where each house stands, for a scene that makes its own: the middle of the house the row stood on the lot, with
-  // its width and depth. The row sets every house of a size the same way back, so one of its houses says how far.
-  let stood = Math.min(house, plot - 1), behind = (plot - stood) / 2;
-  const first = (built.geometry as { geometries: { matrices: number[] }[] }).geometries[0]?.matrices;
-  if (first) {
-    const x = first[12], z = first[14], one = lots.reduce((best, each) => (Math.hypot(each.middle[0] - x, each.middle[1] - z) < Math.hypot(best.middle[0] - x, best.middle[1] - z) ? each : best));
-    const offset = (x - one.middle[0]) * one.out[0] + (z - one.middle[1]) * one.out[1], back = plot / 2 - offset - house / 2;
-    if (house <= plot - back + 1e-6) { stood = house; behind = back; } else { behind = -2 * offset; stood = plot - behind; }
-  }
   const sites: Sites = { points: lots.map((one, index) => {
     const from = one.deep / 2 - behind - stood / 2;
     return {
@@ -354,11 +380,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (const way of [1, -1]) {
       if (treesApart > 0) for (let s = treesApart * (way > 0 ? 0.5 : 1); s < total; s += treesApart) {
         const position = across(at(s), way * (half + Math.min(0.9, walk / 2)), curb);
-        if (inside(position)) trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(s), way } });
+        if (inside(position) && !dropped(s, way)) trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(s), way } });
       }
       if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
         const station = at(s), position = across(station, way * (half + 0.45), curb);
-        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
+        if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
       }
     }
   }
@@ -367,12 +393,13 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (chance(n, way, seed + 5) >= cars) continue;
       const station = at(s), position = across(station, way * (half - 1.08), 0), slope = tilt(s), length = Math.hypot(1, slope);
       // A car keeps to the right: on the left of the route it faces back down it.
-      if (inside(position)) parking.points.push({ position, tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length], side: [way * station.along[1], 0, -way * station.along[0]], attributes: { seed: own(n, 8 + way), station: round(s), way, slope: round(slope) } });
+      // No one parks across a driveway.
+      if (inside(position) && !dropped(s - 2.2, way) && !dropped(s, way) && !dropped(s + 2.2, way)) parking.points.push({ position, tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length], side: [way * station.along[1], 0, -way * station.along[0]], attributes: { seed: own(n, 8 + way), station: round(s), way, slope: round(slope) } });
     }
   }
 
   return {
-    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), houses: built.geometry, glass: built.glass, lots: places, sites, trees, lamps, parking,
+    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), houses: built.geometry, glass: built.glass, yards: built.ground, lots: places, sites, trees, lamps, parking,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
   };

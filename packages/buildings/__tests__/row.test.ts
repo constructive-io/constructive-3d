@@ -132,3 +132,37 @@ test('in a scene, and what is wrong is said', () => {
   expect(refused('add /geo/row buildingRow\nset points [[0,0]]')).toBe('/geo/row: points[0] must be a place: three numbers, or an object with a position');
   expect(refused('add /geo/row buildingRow\nset points [{"position":[0,0,0],"side":[0,1,0]}]')).toBe('/geo/row: points[0].side must be a direction along the ground');
 });
+
+test('the ground of each lot: paving and a driveway in front, a yard behind, a fence on each line, and where the garages are', () => {
+  type Ground = { ground: { geometries: (Mesh & Partial<Placed> & { surface?: string })[] }; drives: { points: { position: number[]; side: number[]; width: number }[] } };
+  const none = row({ count: 6, seed: 4 }) as unknown as Ground & ReturnType<typeof row>;
+  expect([none.ground.geometries.length, none.drives.points.length]).toEqual([0, 0]);
+  const lots = row({ count: 6, seed: 4, ground: 'lots', yard: 9 }) as unknown as Ground & ReturnType<typeof row>;
+  // The houses are as they were: the ground is its own thing.
+  expect(lots.geometry.geometries.map(one => one.matrices.filter((_, i) => i % 16 !== 14))).toEqual(none.geometry.geometries.map(one => one.matrices.filter((_, i) => i % 16 !== 14)));
+  const flat = lots.ground.geometries.filter(one => !one.matrices), fences = lots.ground.geometries.filter(one => one.matrices);
+  // Paving, and grass marked as grass.
+  expect(flat.map(one => one.surface).sort()).toEqual(['grass', undefined]);
+  // A fence along the back of every lot and one on every line between two yards, and at each end: none twice.
+  const runs = fences.flatMap(one => places(one as Placed));
+  expect(runs.filter(m => Math.abs(m[0]) > 0.99)).toHaveLength(6);
+  const sides = runs.filter(m => Math.abs(m[0]) < 0.01).map(m => +m[12].toFixed(2)).sort((a, b) => a - b);
+  expect(sides).toEqual([-24, -16, -8, 0, 8, 16, 24]);
+  expect(new Set(fences.map(one => one.levels![0].geometry!.positions.length)).size).toBeGreaterThan(1);
+  // A driveway for each garage, at the front of its lot and looking the way the lot does.
+  expect(lots.drives.points.length).toBeGreaterThan(1);
+  for (const drive of lots.drives.points) {
+    expect([+drive.position[2].toFixed(3), drive.side]).toEqual([0, [0, 0, 1]]);
+    expect(drive.width).toBeGreaterThan(2.4);
+  }
+  // Where the street climbs across a lot, its paving meets the sidewalk at the lot's line and is level at the wall.
+  const point = (slope: number) => ({ points: [{ position: [0, 0, 0], side: [0, 0, 1], lot: [8, 22], slope }] });
+  const heights = (slope: number) => {
+    const { positions } = (row({ seed: 4, ground: 'lots', detail: 'full' }, point(slope)) as unknown as Ground).ground.geometries.find(one => !one.matrices && !one.surface)!;
+    const front = Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3)).filter(([, y, z]) => Math.abs(z - 11) < 1e-6 && y > -1).map(([, y]) => y);
+    return [Math.min(...front), Math.max(...front)].map(y => +y.toFixed(1));
+  };
+  expect(heights(0)).toEqual([0, 0]);
+  expect(heights(0.1)).toEqual([-0.4, 0.4]);
+  expect(refused('add /geo/r buildingRow\nset points [{"position": [0, 0, 0], "slope": 3}]\n')).toContain('slope must be how much the street rises');
+});

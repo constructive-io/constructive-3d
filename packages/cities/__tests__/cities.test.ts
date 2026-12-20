@@ -133,8 +133,8 @@ set variety 2
 connect /geo/hill/lots /geo/row/points
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
   const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
-  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['geometry', 'glass', 'grid', 'houses', 'lamps', 'land', 'lots', 'parking', 'route', 'sites', 'streets', 'trees']);
-  expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(3);
+  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['geometry', 'glass', 'grid', 'houses', 'lamps', 'land', 'lots', 'parking', 'route', 'sites', 'streets', 'trees', 'yards']);
+  expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(4);
   expect((node('/geo/trees').geometry as { kind: string }).kind).toBeDefined();
   expect((node('/geo/row').geometry as { geometries: unknown[] }).geometries.length).toBeGreaterThan(0);
 });

@@ -1724,3 +1724,16 @@ test('what a kind stands on its roof stays on the roof, whatever the lot', () =>
     }
   }
 });
+
+test('a fire escape, set or not, changes nothing else about a house', () => {
+  type Point = { symbol: string; position: number[]; size: number[] };
+  const pieces = (escape: number) => (value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 3', 'set history 5', 'set floors 3', `set params {"escape": ${escape}}`].join('\n'))).contexts.geo[0].outputs.points as unknown as Point[]);
+  // Where the escape hangs the wall is cut into floors for it; everything not on that strip of wall is the same piece in the same place.
+  const rest = (points: Point[]) => points.filter(point => !/^(Iron|IronLow|Side|SideHole)/.test(point.symbol)).map(point => [point.symbol, ...point.position.map(v => +v.toFixed(3)), ...point.size.map(v => +v.toFixed(3))].join(' ')).sort();
+  const on = pieces(1), off = pieces(0);
+  expect(on.some(point => point.symbol === 'Iron')).toBe(true);
+  expect(off.some(point => point.symbol === 'Iron')).toBe(false);
+  const there = new Set(rest(on));
+  expect(rest(off).filter(piece => !there.has(piece)).length).toBeLessThan(rest(off).length * 0.08);
+  for (const name of ['Chimney', 'Dish', 'Unit', 'Stub', 'Cell', 'TierDeck', 'BackDoorUp']) expect([name, on.filter(point => point.symbol === name).length]).toEqual([name, off.filter(point => point.symbol === name).length]);
+});

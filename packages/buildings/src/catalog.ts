@@ -370,11 +370,12 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
   ];
   const row = {
     settings: [
-      { name: 'points', value: '', note: 'The lots, wired in or written: each a place, or an object with a `position`, `side` (the way its front looks, +z left out) and `lot` (its width and depth). A grid of streets gives them as `lots`. Left out: a row of `count` lots along x, their fronts on the x axis, looking toward +z.' },
+      { name: 'points', value: '', note: 'The lots, wired in or written: each a place, or an object with a `position`, `side` (the way its front looks, +z left out), `lot` (its width and depth) and `slope` (how much the street rises in a metre along the lot\'s front, toward its right as you face it). A grid of streets gives them as `lots`. Left out: a row of `count` lots along x, their fronts on the x axis, looking toward +z.' },
       { name: 'kinds', value: list(rowKinds), note: 'The kinds of building in the row, taken by turns as the different buildings are made.' },
       ...Object.entries(rowDefaults).map(([name, value]) => ({ name, value: String(value), note: rowNotes[name] })),
       { name: 'detail', value: '`lod`', note: `${list(rowChoices.detail)}. With \`lod\` every building has its three levels and each group of them shows the one for its distance.` },
       { name: 'surfaces', value: '`mesh`', note: `${list(rowChoices.surfaces)}, as a building takes it.` },
+      { name: 'ground', value: '`none`', note: `${list(rowChoices.ground)}. With \`lots\` the row gives the ground of every lot as \`ground\`, and where its garages are as \`drives\`.` },
       { name: 'params`, `parts`, `colors`, `paint`, `floors', value: '', note: 'Given to every building of the row, as `building` takes them.' },
     ],
     pictures: rows.flatMap(([name, label, props]) => pictures(name, [{ label, props }], given => ({ type: 'c3d::buildingRow', props: given, glass: true, outputs: evaluateRow({ path: at, props: given as ContextValues, inputs: {} }, kinds) }), 1, 1)),
@@ -484,6 +485,15 @@ The buildings stand in one line: with \`setback -1\` their front walls are as fa
 the longest steps among them reach. From \`near\` a group of them is drawn as flat panels and from \`far\` as boxes;
 the groups are squares of ground \`cell\` wide, so the houses at the far end of a long street are light while the
 near ones are whole.
+
+With \`ground lots\` a row lays out its lots, as \`ground\`: connect it to an object of its own. In front of each
+house is paving from the lot's front to the wall, with a slab scored across for each garage and, on some lots, a bed
+at the wall's foot. Behind is a paved place at the back wall and then what the owner made of the rest: grass, more
+paving, gravel, a path of slabs, a bed along the back. A fence stands on each line between two yards and along the
+back, from where both neighbours have left off building; each fence has its own height and its own wood, since a
+fence belongs to its line and not to a house. Where a point has a \`slope\` the paving in front is level at the wall
+and leans to meet the sidewalk at the lot's line, and steps have a footing down to it. \`drives\` gives a place at
+the front of the lot for each garage, with its \`width\`: a street drops its curb there.
 
 ## Blocks
 

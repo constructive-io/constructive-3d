@@ -1843,9 +1843,9 @@ for `add` and at evaluation for `/geo` nodes.
 | `parkSteps` | `kind` (`flight`; `terrace`, `ramp`) or `definition` (object), `width`, `rise`, `steps`, `tread` (numbers: the kind's own), `sides` (`walls`; `open`, `rails`), `color`, `rail` (colours) | `geometry` |
 | `plaza` | `kind` (`square`; `court`, `terrace`) or `definition` (object), `width`, `depth`, `panel`, `band`, `border`, `raised`, `seed` (numbers: the kind's own), `paving` (`panels`; `checker`, `plain`), `color`, `bandColor`, `borderColor` (colours) | `geometry` |
 | `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
-| `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `gap` (0), `setback` (−1), `variety` (8), `run` (3), `histories` (3), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass` (objects) |
+| `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `yard` (0), `gap` (0), `setback` (−1), `ground` (`none`; `lots`), `variety` (8), `run` (3), `histories` (3), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass`, `ground`, `drives` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
-| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
+| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
 | `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
@@ -4499,6 +4499,34 @@ building as `building` takes them: `kinds ["edwardian"]` with
 `params {"shop": 1, "awning": 1.1}` is a street of shops, a shop front
 and an awning under every bay and the flats over it.
 
+**Lots.** With `ground lots` a row lays out the ground of its lots and
+gives it as `ground`, apart from the houses: `geometry` is the same with
+it or without. Without `points`, `yard` is how deep the open ground
+behind each building is; a point's lot has what its own depth leaves.
+In front, from the lot's front to the wall, is paving, with a darker
+slab scored across for each garage, a joint on each side line and, on
+six lots in ten where there is room, a bed at the wall's foot between
+the steps and the garage. Behind is a paved place at the back wall and
+then, by the lot: all paving; grass; grass with a path of slabs; or
+gravel; and in most yards a bed along the back. Grass is a mesh of its
+own marked `surface: 'grass'`. A fence stands on the line at each
+lot's right from where both it and its neighbour have left off
+building (no fence is wanted beside a wall), on its left where no lot
+stands against it, and along its back. Each is a `fence` of boards,
+from 1.5 to 1.95 high and of one of six woods, by its line and not by
+its house; between a higher lot and a lower it stands on the higher.
+With `detail lod` a fence is a plain slab from `near`.
+
+A point may have `slope`: how much the street rises in a metre along
+the lot's front, toward the lot's right as one faces it (from −1 to
+1). The paving in front is then level at the wall and leans to meet the
+sidewalk at the lot's line, closed down to the ground at each side;
+steps stand level on a footing down to it; and no bed is planted.
+
+`drives` is a point for each garage, at the lot's front in the middle
+of the garage's slab, with `side` (the way the lot looks) and `width`.
+A street drops its curb there.
+
 Each different building is one `instances` value in `geometry` and one
 in `glass`, drawn at every lot it was given. With `detail lod` each has
 its three levels (`full`, `panels` from `near`, `mass` from `far`, whose
@@ -4659,7 +4687,7 @@ middle: `double`, `dashed` or `none`.
 **The lots.** Along the back of each sidewalk (`sides`: `both`, `left`
 or `right` of the route) one lot follows another, each `lot` wide and
 `plot` deep, level at the height of the sidewalk at its middle, with a
-slab under it down into the land. A lot is left out when its front
+slab under it, from the house's front wall back, down into the land. A lot is left out when its front
 would be shorter than `lot` by more than 0.6 (inside a bend), when any
 of it would be nearer the road's middle than the back of the sidewalk,
 when it would lie over a lot already placed, or when it would come
@@ -4679,13 +4707,20 @@ edge. With `land none` it is left out of `geometry`.
 its `kinds` (the four painted houses of San Francisco, left out),
 `house` its `depth`, and `gap`, `variety`, `detail`, `near`, `far`,
 `params`, `parts`, `paint`, `floors` (0: as each kind has them) and
-`houseColors` (its `colors`) are passed to it.
+`houseColors` (its `colors`) are passed to it. It lays out the lots too
+(`ground lots`), given as `yards`, and every lot has its `slope`, so
+the paving in front of a house meets the sidewalk as it climbs. Where
+the row has a garage (`drives`) the curb is dropped to 0.15 of its
+height across the driveway and 0.25 beyond each side, with a flare of
+0.7 back up to the whole curb, and the sidewalk ramps up from it over
+0.9 (or 0.6 of its width). No tree, lamp or parked car is given a
+place in a driveway.
 
 | Output | What it is |
 | --- | --- |
-| `geometry` | The land, the street and the houses, merged. |
+| `geometry` | The land, the street, the lots and the houses, merged. |
 | `glass` | The houses' windows. |
-| `land`, `streets`, `houses` | Each alone: the land; the road, sidewalks and slabs; the houses without glass. |
+| `land`, `streets`, `yards`, `houses` | Each alone: the land; the road, sidewalks and slabs; the ground of the lots, with their fences; the houses without glass. |
 | `lots` | Points: the middle of each lot, with `side` (the way its front looks) and `lot` (its width and depth). |
 | `sites` | Points: the middle of each house as the row stood it, with `side`. |
 | `trees`, `lamps` | Points in the sidewalk by the curb, `trees` and `lamps` apart along each side (0: none). A lamp has `tangent` and `side` so that `copy` with `orient horizontal` turns its +z to the road. |
