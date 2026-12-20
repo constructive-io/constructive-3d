@@ -663,7 +663,13 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
-  for (const part of ['float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
+  // Under a low sun the shade on a rolling top lies in lanes along the sun's way, as much longer than wide as the
+  // sun is low (ten times at most, and not at all from seven degrees up), with edges that wander by a billow's
+  // width: down one lane the sun reaches into the hollows, down the next only the crests.
+  for (const part of ['if (roll > 0.0 && sunDirection.y < 0.12 && sunDirection.y > -0.02) {', 'float drawn = clamp(0.12 / max(sunDirection.y, 0.012), 1.0, 10.0);',
+    'along = vec2(dot(ground, vec2(-way.y, way.x)), dot(ground, way) / drawn);', 'along.x += (mix(0.5, cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 310.0 + 13.9), 1.0 - smoothstep(0.2, 0.6, cloudGrain / 310.0)) - 0.5) * 240.0;',
+    'sunward *= mix(1.0, 0.1 + 1.5 * smoothstep(0.22, 0.78, shade), min(roll * 2.0, 1.0) * smoothstep(1.0, 4.0, drawn));']) expect(volume.fragmentShader).toContain(part);
+  for (const part of ['float sunward = between * sigma, lee = behind * sigma;', 'float whole = sunward + lee, overhead = over * sigma;', 'float soak = (1.0 + 2.0 * k * backed) / (2.0 * (1.0 + k * (sunward + backed)));',
     'float few = 0.45 * exp(-sunward) * ahead.x + 0.3 * exp(-sunward * 0.29) * ahead.y + 0.25 * exp(-sunward * 0.083);',
     // Light scattered a few times still leans the way it was going: cloud toward the sun is the brighter for it, and none the darker for it.
     'vec2 ahead = max(vec2(1.0), vec2(min(forward(mu, 0.36), 4.0), forward(mu, 0.18)));']) expect(volume.fragmentShader).toContain(part);
