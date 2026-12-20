@@ -1,0 +1,55 @@
+# Exposure and the film look
+
+Three `view` commands decide how a sky's light becomes a picture.
+
+| Command | As it comes | Meaning |
+| --- | --- | --- |
+| `view transform standard\|agx` | `standard` | The display transform. Use `standard` with the film look. |
+| `view look none\|film` | `none` | `film` meters and grades the picture, as a camera and a colourist do. |
+| `view exposure auto\|STOPS` | `auto` | A fixed exposure in stops, -12 to 12, in place of the meter. 0 is the light as given. |
+
+## What `view look film` does
+
+- **Meters** the light in view and moves the exposure part of the way
+  toward a middle grey: a brighter one while the sun is low, a darker one
+  once it is down, so dusk is dusk and night stays night.
+- **Opens up after sunset**: up to six times by the end of dusk and twelve
+  by night. That shows a moonlit night and leaves a moonless one nearly
+  black.
+- **Never closes further than leaves the brightest part white**: a view
+  filled with fog in the sun is white, not grey.
+- **Balances for a high sun**: what the noon sun lights squarely is white
+  and the sky a little bluer. None of that is left by the time the sun is
+  six degrees up, which leaves a sunset its warmth.
+- **By night**, shows dim parts as an eye in the dark sees them: without
+  colour and a little blue.
+- Adds a little contrast, rolls bright light off toward white, warms the
+  light and cools the shadows when the sun is low, darkens the corners.
+
+With the worked-out sky (`world environment nishita`) bright things also
+bloom: the sun's disc, a lantern, a lit window.
+
+## When to fix the exposure
+
+The meter hides what the light did. To compare two moments, two settings
+or a light on and off, give every picture the same stops:
+
+```text
+view look film
+view exposure 2
+```
+
+After sunset a scene's light is already given as a camera that has
+followed the dusk has it. Two pictures at different times of night at the
+same stops are therefore not a truly fixed camera; pictures at the same
+moment are.
+
+## Reading a picture's brightness
+
+- A lit thing that comes out pure white with no surface left is over what
+  the picture can hold. Lower that light, do not close the whole picture.
+- A night picture that is flat grey has been opened too far by a meter
+  with nothing bright in view. Fix the exposure, or put the moon, a lamp
+  or the horizon glow in view.
+- A noon picture that is grey where it should be white is a sign the film
+  look is off: check `view look film` is there.
