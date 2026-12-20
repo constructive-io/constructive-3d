@@ -214,7 +214,7 @@ function gablet(mesh: Mesh, x0: number, x1: number, y: number, pitch: number, ou
 }
 
 export const doorDefaults = {
-  width: 1.1, height: 2.3, depth: 0.15, frame: 0.07, panels: 3, columns: 2, transom: 0, arch: 0, trim: 0.12, hood: 0, glazed: 0, doors: 1,
+  width: 1.1, height: 2.3, depth: 0.15, frame: 0.07, panels: 3, columns: 2, transom: 0, arch: 0, trim: 0.12, hood: 0, glazed: 0, doors: 1, bell: 0, number: 0,
 };
 
 /**
@@ -223,6 +223,42 @@ export const doorDefaults = {
  * panels, handle and letter plate. An opening 0.6 deep or more is a vestibule: its floor is tiled, and its sides
  * are panelled to the height of a chair rail.
  */
+/** The ten figures, each a line drawn through points on a grid two wide and four high. */
+const figures: readonly (readonly [number, number])[][] = [
+  [[0, 0.6], [0.6, 0], [1.4, 0], [2, 0.6], [2, 3.4], [1.4, 4], [0.6, 4], [0, 3.4], [0, 0.6]],
+  [[0.5, 3.2], [1.2, 4], [1.2, 0]],
+  [[0, 3.4], [0.6, 4], [1.4, 4], [2, 3.4], [2, 2.6], [0, 0], [2, 0]],
+  [[0, 4], [2, 4], [1, 2.4], [2, 1.6], [2, 0.6], [1.4, 0], [0.6, 0], [0, 0.6]],
+  [[1.5, 0], [1.5, 4], [0, 1.2], [2, 1.2]],
+  [[2, 4], [0, 4], [0, 2.3], [1.4, 2.3], [2, 1.7], [2, 0.6], [1.4, 0], [0, 0]],
+  [[2, 4], [0.8, 4], [0, 3], [0, 0.6], [0.6, 0], [1.4, 0], [2, 0.6], [2, 1.6], [1.4, 2.2], [0, 2.2]],
+  [[0, 4], [2, 4], [0.7, 0]],
+  [[0.5, 2.1], [0, 2.7], [0, 3.4], [0.6, 4], [1.4, 4], [2, 3.4], [2, 2.7], [1.5, 2.1], [0.5, 2.1], [0, 1.5], [0, 0.6], [0.6, 0], [1.4, 0], [2, 0.6], [2, 1.5], [1.5, 2.1]],
+  [[0, 0], [1.2, 0], [2, 1], [2, 3.4], [1.4, 4], [0.6, 4], [0, 3.4], [0, 2.4], [0.6, 1.8], [2, 1.8]],
+];
+
+/**
+ * A house's number: a dark plate on the wall with brass figures standing off it, `tall` high. `x` and `y` are the
+ * plate's left (its middle, with `middle`) and foot; `proud` is how far what it is fixed to stands off the wall. Each stroke of a figure is a flat strip between two points of its line.
+ */
+function numberPlate(mesh: Mesh, number: number, x: number, y: number, tall: number, proud = 0, middle = false): void {
+  const digits = String(Math.round(number)), unit = tall / 4, pad = tall * 0.3, step = unit * 3.1, thick = unit * 0.42;
+  const wide = pad * 2 + step * digits.length - unit * 1.1;
+  if (middle) x -= wide / 2;
+  mesh.box([x, y, 0], [x + wide, y + tall + pad * 2, proud + 0.012], [0.09, 0.09, 0.1]);
+  const brass: Rgb = [0.72, 0.6, 0.26];
+  [...digits].forEach((digit, place) => {
+    const line = figures[Number(digit)], ox = x + pad + place * step, oy = y + pad;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, ay] = line[i], [bx, by] = line[i + 1], long = Math.hypot(bx - ax, by - ay) || 1;
+      // Across the stroke, half its thickness; and along it, as much again past each end, so strokes meet.
+      const nx = -(by - ay) / long * thick / 2, ny = (bx - ax) / long * thick / 2, ex = (bx - ax) / long * thick / 2, ey = (by - ay) / long * thick / 2;
+      const at = (px: number, py: number): Vec3 => [ox + px, oy + py, proud + 0.017];
+      mesh.face([at(ax * unit - ex - nx, ay * unit - ey - ny), at(bx * unit + ex - nx, by * unit + ey - ny), at(bx * unit + ex + nx, by * unit + ey + ny), at(ax * unit - ex + nx, ay * unit - ey + ny)], brass, [0, 0, 1]);
+    }
+  });
+}
+
 export function doorMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
   const read = reader(props, doorDefaults, invalid);
@@ -308,6 +344,10 @@ export function doorMesh(props: Props, node: string): PartMesh {
       const x0 = edge + (w - 2 * edge) * i / nx, x1 = edge + (w - 2 * edge) * (i + 1) / nx, z0 = -depth + 0.04 + edge + (depth - 0.04 - 2 * edge) * k / nz, z1 = -depth + 0.04 + edge + (depth - 0.04 - 2 * edge) * (k + 1) / nz;
       if ((i + k) % 2 === 0) mesh.face([[x0, 0.0375, z0], [x1, 0.0375, z0], [x1, 0.0375, z1], [x0, 0.0375, z1]], pale, [0, 1, 0]);
     }
+    // A lamp hung from its ceiling: a short rod and a pale glass shade.
+    mesh.box([w / 2 - 0.012, h - 0.1, -depth / 2 - 0.012], [w / 2 + 0.012, h, -depth / 2 + 0.012], [0.3, 0.26, 0.16]);
+    mesh.box([w / 2 - 0.05, h - 0.13, -depth / 2 - 0.05], [w / 2 + 0.05, h - 0.1, -depth / 2 + 0.05], [0.42, 0.36, 0.2]);
+    mesh.box([w / 2 - 0.085, h - 0.3, -depth / 2 - 0.085], [w / 2 + 0.085, h - 0.13, -depth / 2 + 0.085], [0.95, 0.92, 0.82]);
     // Its sides: a skirting, a panel in a frame, and a rail over them.
     for (const [x, out] of [[0, 1], [w, -1]] as const) {
       const z0 = -depth + 0.06, z1 = -0.04, rail = Math.min(1.0, spring * 0.42), sx = (by: number): number => x + out * by;
@@ -319,7 +359,20 @@ export function doorMesh(props: Props, node: string): PartMesh {
       slab(0.24, rail - 0.13, z0 + 0.16, z1 - 0.16, 0.01, shade(frameColor, 0.95));
     }
   }
-  surround(mesh, w, h, { arch, trim: read('trim', 0, 1), sill: 0, hood: read('hood', 0, 1), color: trimColor, sillColor: trimColor });
+  const cased = read('trim', 0, 1);
+  surround(mesh, w, h, { arch, trim: cased, sill: 0, hood: read('hood', 0, 1), color: trimColor, sillColor: trimColor });
+  // A bell for each door, on the casing by the latch: a brass plate and its button.
+  if (isOn(read('bell'))) for (let door = 0; door < doors; door++) {
+    // (One door's is on its own frame, where a column beside the door cannot hide it.)
+    const x = doors === 1 ? w - frame / 2 : w + Math.max(cased, 0.06) / 2, y = 1.18 + door * 0.13, z = doors === 1 ? front : 0.04;
+    mesh.box([x - 0.02, y - 0.045, z - 0.04], [x + 0.02, y + 0.045, z + 0.008], shade(brass, 1.15));
+    mesh.box([x - 0.009, y - 0.009, z + 0.008], [x + 0.009, y + 0.009, z + 0.016], [0.12, 0.1, 0.08]);
+  }
+  // The house's number on the wall beside the door, and the next one under it for each further door.
+  const number = Math.round(read('number', 0, 99999));
+  // One door with a casing wide enough has it over the door, in the middle of the casing's head.
+  if (number > 0 && doors === 1 && cased >= 0.075 && !(arch > 0)) numberPlate(mesh, number, w / 2, h + cased / 2 - 0.036, 0.045, 0.05, true);
+  else if (number > 0) for (let door = 0; door < doors; door++) numberPlate(mesh, number + door * 2, w + cased + 0.07, 1.55 - door * 0.15, 0.075);
   return mesh.mesh;
 }
 

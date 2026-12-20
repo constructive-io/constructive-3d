@@ -973,6 +973,9 @@ export function evaluateBuilding({ path, props }: { path: string; props: Context
   const numbers: Record<string, number> = { floors };
   for (const [name, range] of Object.entries(chosen.params)) numbers[name] = pick('params.' + name, range, params[name]);
   for (const [name, value] of Object.entries(params)) if (!(name in numbers)) numbers[name] = pick('params.' + name, value, value);
+  // The house's number in its street, for the plate by its door: odd, from the seed by itself, so that it takes
+  // no draw from the rest. `params` may say another.
+  if (!('number' in numbers)) numbers.number = 101 + 2 * Math.floor(seededRandom(seed * 7919 + 13)() * 1450);
   // A house is built once and then lived in. With a `history`, what its owners did to it since (the kind's `later`
   // numbers, and its paint) is drawn from that and not from the seed: houses of one seed and different histories
   // are one builder's houses, each with a life of its own.

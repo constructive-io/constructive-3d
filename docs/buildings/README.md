@@ -760,7 +760,7 @@ An opening with a leaf of raised panels, glass in its upper rows, a light over i
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 1.1, `height` 2.3, `depth` 0.15, `frame` 0.07, `panels` 3, `columns` 2, `transom` 0, `arch` 0, `trim` 0.12, `hood` 0, `glazed` 0, `doors` 1 |
+| As it comes | `width` 1.1, `height` 2.3, `depth` 0.15, `frame` 0.07, `panels` 3, `columns` 2, `transom` 0, `arch` 0, `trim` 0.12, `hood` 0, `glazed` 0, `doors` 1, `bell` 0, `number` 0 |
 | Colours | `color`, `frameColor`, `glassColor`, `sillColor`, `trimColor`, `wallColor` |
 | Outputs | `geometry`, `glass` |
 
@@ -1163,10 +1163,10 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 20,629 | 17,047 | 454 | 20 | 18,185 |
-| `victorian` | 19,394 | 15,502 | 524 | 20 | 18,456 |
-| `queenanne` | 22,251 | 19,197 | 440 | 20 | 21,661 |
-| `edwardian` | 15,578 | 10,926 | 578 | 20 | 12,776 |
+| `italianate` | 20,691 | 17,109 | 454 | 20 | 18,247 |
+| `victorian` | 19,456 | 15,564 | 524 | 20 | 18,518 |
+| `queenanne` | 22,313 | 19,259 | 440 | 20 | 21,723 |
+| `edwardian` | 15,640 | 10,988 | 578 | 20 | 12,838 |
 | `georgian` | 26,359 | 8,601 | 1,160 | 20 | 10,969 |
 | `modern` | 2,418 | 1,302 | 146 | 20 | 2,058 |
 | `contemporary` | 6,640 | 1,834 | 456 | 20 | 5,900 |
