@@ -196,6 +196,14 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
           vec2 flat2 = c3dDetailFlat(c3dDetailAt, c3dDetailFacing);
           float leaf = c3dDetailLeaf(diffuseColor.rgb), wall = 1.0 - smoothstep(0.5, 0.8, abs(c3dDetailFacing.y));
+          {
+            // Stucco, concrete and stone are sand and stones in a paste: darker and lighter grains a few millimetres
+            // across, and clouds a step across where the mix or the weather differed.
+            float stone = 1.0 - step(0.5, abs(c3dDetailFinish - 7.0));
+            float grit = c3dDetailNoise(flat2 * 190.0) * (1.0 - smoothstep(0.002, 0.008, pixel));
+            float cloud = c3dDetailNoise(flat2 * 1.7 + 31.0) * (1.0 - smoothstep(0.15, 0.6, pixel));
+            diffuseColor.rgb *= 1.0 + stone * ((grit - 0.5) * 0.24 + (cloud - 0.5) * 0.26);
+          }
           // Weathering in patches a few steps across, a mottle a hand across and a grain finer than that. Each is
           // left out before it is as small as a pixel: drawn smaller than that it is static, and it crawls.
           float patches = c3dDetailNoise(flat2 * 0.33 + 17.0) - 0.5, mottle = c3dDetailNoise(flat2 * 2.9) - 0.5, grain = c3dDetailNoise(flat2 * 23.0) - 0.5;
@@ -305,7 +313,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // What the mesh says a face is made of. Joinery is painted in oil and takes a soft light from the sky;
           // sheet metal is smoother still; brick, stone and concrete have no sheen whatever the scene says.
           float c3dDetailOil = 1.0 - step(0.5, abs(c3dDetailFinish - 5.0)), c3dDetailSheet = 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)), c3dDetailStone = 1.0 - step(0.5, abs(c3dDetailFinish - 7.0));
-          roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.36), c3dDetailOil);
+          // (Not a mirror's gloss: the sun in a face of it is a soft light, not a spark.)
+          roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.45), c3dDetailOil);
+          // The boards of a wall are painted flatter than the joinery round them: a sheen, where the trim has a gloss.
+          roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.66), 1.0 - step(0.5, abs(c3dDetailFinish - 8.0)));
           roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.3), c3dDetailSheet);
           roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.96), c3dDetailStone);
         }`;

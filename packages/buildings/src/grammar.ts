@@ -562,7 +562,7 @@ function shadeOf(name: string): Rgb {
  * have no sheen at all. `plain` is whatever the scene's material says. A renderer that knows them draws each as
  * what it is; any other ignores them. (1 to 4 are the finishes of a vehicle.)
  */
-export const finishNumbers: Readonly<Record<string, number>> = { plain: 0, paint: 5, metal: 6, masonry: 7 };
+export const finishNumbers: Readonly<Record<string, number>> = { plain: 0, paint: 5, metal: 6, masonry: 7, satin: 8 };
 /** What a part is made of, unless `finishes` says otherwise for its name. Siding is masonry where it is laid in a bond. */
 const partFinishes: Readonly<Record<string, string>> = {
   'c3d::window': 'paint', 'c3d::door': 'paint', 'c3d::bracket': 'paint', 'c3d::cornice': 'paint', 'c3d::frieze': 'paint', 'c3d::pediment': 'paint',
@@ -663,7 +663,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     const said = (finished as Record<string, string>)[name], part = parts[name] as Record<string, ContextValue> | undefined;
     if (said !== undefined) return finishNumbers[said];
     if (!part) return 0;
-    if (part.type === 'c3d::siding') return typeof part.bond === 'number' && part.bond > 0 ? finishNumbers.masonry : 0;
+    if (part.type === 'c3d::siding') return typeof part.bond === 'number' && part.bond > 0 ? finishNumbers.masonry : finishNumbers.satin;
     return finishNumbers[partFinishes[part.type as string] ?? 'plain'];
   };
   for (const { name, scope: at } of pieces) {
