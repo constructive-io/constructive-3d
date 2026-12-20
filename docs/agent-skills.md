@@ -15,6 +15,8 @@ agent to its `SKILL.md`.
   downloaded geometry, GeoJSON, elevation or other datasets.
 - [`constructive-3d-city-gis`](../.agents/skills/constructive-3d-city-gis/SKILL.md): compose
   those layers in a Constructive3D scene, preview in Three.js, and bake a view for Cycles.
+- [`constructive-3d-buildings-cities`](../.agents/skills/constructive-3d-buildings-cities/SKILL.md): make
+  procedural houses, rows, hill streets and whole cities, and stamp a different house on every lot from point data.
 
 Give a city repository its own skill for local endpoints, fields and quirks
 beside the installed skills. The [San Francisco guide](../readme.md#credits) is a
