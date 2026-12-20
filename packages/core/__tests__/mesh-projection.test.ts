@@ -141,7 +141,7 @@ test('retains both nearest hits at an authored section with opposing edge jumps'
 
 test('splits a ribbon step at the intersection of its opposing edge jumps', () => {
   const scene = projection('mesh', opposingSteps,
-  { kind: 'ribbon', sections: [[[0, 0], [0, 1]], [[2, 0], [2, 1]]] });
+    { kind: 'ribbon', sections: [[[0, 0], [0, 1]], [[2, 0], [2, 1]]] });
   const { positions, indices } = value(evaluateFrame(scene, 0)).contexts.geo
     .find(node => node.path === '/geo/map')!.outputs.geometry as { positions: number[]; indices: number[] };
   const seamFaces = [];

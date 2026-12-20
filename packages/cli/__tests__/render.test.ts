@@ -196,7 +196,7 @@ const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</sc
 });
 
 test('a frame is sent with its images as bytes, and the page gets them back, the same image for the same bytes', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+   
   const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
   const pixels = Array.from({ length: 16 * 16 * 4 }, (_, i) => (i * 7) % 256), image = { width: 16, height: 16, pixels, repeat: true };
   const positions = [0, 0, 0, 1, 0, 0, 1, 1, 0];

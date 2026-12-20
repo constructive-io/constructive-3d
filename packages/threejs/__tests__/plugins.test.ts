@@ -6,9 +6,9 @@ import {
 } from 'three';
 
 import {
+  Constructive3DPlayer, Constructive3DPresentation, type Constructive3DRenderPlugin, Constructive3DThreeScene,
   mergePluginOverrides, pluginsNeedPipeline, pluginsNeedReversedDepth, pluginsSampleCount,
-  type RenderPassContext, Constructive3DPlayer, Constructive3DPresentation, type Constructive3DRenderPlugin, Constructive3DThreeScene,
-} from '../dist/index.js';
+  type RenderPassContext, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 24, frameCount: 4 });

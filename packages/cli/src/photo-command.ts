@@ -12,9 +12,9 @@ import { readPhotoPose } from './photo-exif.js';
 import type { PhotoFit, PhotoSearch } from './photo-fit.js';
 import { beamCommands, type BeamPlan, loadPhotoTerrain, photoBeamRays } from './photo-terrain.js';
 import { sceneReader } from './read-scene.js';
-import { loadUsed } from './use.js';
 import { renderPngs } from './render.js';
 import type { RenderData } from './render-data.js';
+import { loadUsed } from './use.js';
 
 export async function runPhoto(args: string[], usage: string, report: (diagnostics: readonly Diagnostic[]) => number): Promise<number> {
   const { values, positionals } = parseArgs({

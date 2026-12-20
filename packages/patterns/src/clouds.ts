@@ -64,18 +64,18 @@ export function iceTrails(sources: PatternImage, trail: readonly [number, number
     if (done) return done;
     const { pixels } = sources, out = new Array<number>(pixels.length);
     for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let sum = 0;
-      for (const [du, dv, left] of ages) {
-        const fx = x - du, fy = y - dv, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
-        const a = wrap(x0, width), b = wrap(x0 + 1, width), c = wrap(y0, height) * width, d = wrap(y0 + 1, height) * width;
-        sum += left * ((pixels[(c + a) * 4 + 3] * (1 - tx) + pixels[(c + b) * 4 + 3] * tx) * (1 - ty) + (pixels[(d + a) * 4 + 3] * (1 - tx) + pixels[(d + b) * 4 + 3] * tx) * ty);
+      for (let x = 0; x < width; x++) {
+        let sum = 0;
+        for (const [du, dv, left] of ages) {
+          const fx = x - du, fy = y - dv, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+          const a = wrap(x0, width), b = wrap(x0 + 1, width), c = wrap(y0, height) * width, d = wrap(y0 + 1, height) * width;
+          sum += left * ((pixels[(c + a) * 4 + 3] * (1 - tx) + pixels[(c + b) * 4 + 3] * tx) * (1 - ty) + (pixels[(d + a) * 4 + 3] * (1 - tx) + pixels[(d + b) * 4 + 3] * tx) * ty);
+        }
+        const at = (y * width + x) * 4;
+        out[at] = pixels[at]; out[at + 1] = pixels[at + 1]; out[at + 2] = pixels[at + 2];
+        // (Ice all the way up the fall would stop this share of the light: see the renderer's own sum.)
+        out[at + 3] = Math.round(255 * (1 - Math.exp(-ICE_STOPS * sum / whole / 255)));
       }
-      const at = (y * width + x) * 4;
-      out[at] = pixels[at]; out[at + 1] = pixels[at + 1]; out[at + 2] = pixels[at + 2];
-      // (Ice all the way up the fall would stop this share of the light: see the renderer's own sum.)
-      out[at + 3] = Math.round(255 * (1 - Math.exp(-ICE_STOPS * sum / whole / 255)));
-    }
     }
     return done = Object.freeze(out) as number[];
   };

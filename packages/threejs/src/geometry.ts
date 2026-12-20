@@ -1,26 +1,26 @@
+import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide, Group, HalfFloatType, InstancedMesh, Line, LineBasicMaterial, LinearFilter,
-  LinearMipmapLinearFilter, LineSegments, LOD, type Material, Matrix4, Mesh,
+  BoxGeometry, BufferGeometry, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
+  LinearMipmapLinearFilter, LineBasicMaterial, LineSegments, LOD, type Material, Matrix4, Mesh,
   type MeshPhongMaterial, type MeshPhysicalMaterial, Object3D,
-  PlaneGeometry, Points, PointsMaterial, RGBAFormat, ShaderMaterial,
-  Float32BufferAttribute, RingGeometry, ShapeUtils, SphereGeometry, RepeatWrapping, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4,
+  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RGBAFormat, RingGeometry, ShaderMaterial,
+  ShapeUtils, SphereGeometry, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4,
 } from 'three';
 
-import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
+import { contactShade } from './contact-shade.js';
 import { subtractMeshes } from './difference.js';
-import { hazeOpticalDepth } from './haze.js';
-import { roundNormals } from './rounded-normals.js';
+import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { contactShade } from './contact-shade.js';
-import { facesAlike } from './faces-alike.js';
+import { hazeOpticalDepth } from './haze.js';
 import { imageShare } from './image-share.js';
+import { type OpeningLayout, planOpenings } from './openings.js';
+import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
 import { surfaceDetail } from './surface-detail.js';
-import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
-import { type OpeningLayout, planOpenings } from './openings.js';
+import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
 
 export function isLine(primitive: string): boolean {
   return primitive === 'curve' || primitive === 'ellipse' || primitive === 'circle';
@@ -58,30 +58,30 @@ function ellipse(primitive: string, args: readonly number[]): BufferGeometry {
 
 export function createGeometry({ primitive, args, vertices }: GeometrySnapshot): BufferGeometry {
   switch (primitive) {
-    case 'gable': case 'hip': case 'baywindow': return architecture(primitive, args);
-    case 'curve': return new BufferGeometry().setFromPoints((vertices ?? []).map(point => new Vector3(...point)));
-    case 'cube': return new BoxGeometry(10, 10, 10).translate(5, 5, 5);
-    case 'grid': return grid(args);
-    case 'sphere': {
-      const [width = 10, height = width, detail = 32] = args;
-      return new SphereGeometry(1, segments(detail, 3), segments(detail / 2, 2)).scale(width, height, width);
+  case 'gable': case 'hip': case 'baywindow': return architecture(primitive, args);
+  case 'curve': return new BufferGeometry().setFromPoints((vertices ?? []).map(point => new Vector3(...point)));
+  case 'cube': return new BoxGeometry(10, 10, 10).translate(5, 5, 5);
+  case 'grid': return grid(args);
+  case 'sphere': {
+    const [width = 10, height = width, detail = 32] = args;
+    return new SphereGeometry(1, segments(detail, 3), segments(detail / 2, 2)).scale(width, height, width);
+  }
+  case 'ellipse': case 'ellipseFace': case 'circle': case 'circleFace': return ellipse(primitive, args);
+  case 'ring': {
+    const [x = 10, b, detail = 32, width] = args;
+    const y = args.length >= 3 ? b : x;
+    const halfWidth = width === undefined ? 0.5 : width / 0.5;
+    const geometry = new RingGeometry(1, 2, segments(args.length === 2 ? b : detail, 3));
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const px = positions.getX(i), py = positions.getY(i);
+      const radius = Math.hypot(px, py);
+      const side = radius < 1.5 ? -1 : 1;
+      positions.setXY(i, px / radius * (x + side * halfWidth), py / radius * (y + side * halfWidth));
     }
-    case 'ellipse': case 'ellipseFace': case 'circle': case 'circleFace': return ellipse(primitive, args);
-    case 'ring': {
-      const [x = 10, b, detail = 32, width] = args;
-      const y = args.length >= 3 ? b : x;
-      const halfWidth = width === undefined ? 0.5 : width / 0.5;
-      const geometry = new RingGeometry(1, 2, segments(args.length === 2 ? b : detail, 3));
-      const positions = geometry.attributes.position;
-      for (let i = 0; i < positions.count; i++) {
-        const px = positions.getX(i), py = positions.getY(i);
-        const radius = Math.hypot(px, py);
-        const side = radius < 1.5 ? -1 : 1;
-        positions.setXY(i, px / radius * (x + side * halfWidth), py / radius * (y + side * halfWidth));
-      }
-      return geometry;
-    }
-    default: throw new Error('Unsupported Constructive3D geometry: ' + primitive);
+    return geometry;
+  }
+  default: throw new Error('Unsupported Constructive3D geometry: ' + primitive);
   }
 }
 

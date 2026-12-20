@@ -1,6 +1,6 @@
 import { applyTerrainEditInPlace, Heightfield, type HeightGrid, type TerrainDirtyBounds, type TerrainEdit } from '@constructive-3d/core';
 import { BufferGeometry, type Camera, DynamicDrawUsage, Float32BufferAttribute, LineBasicMaterial, LineSegments,
-  Mesh, MeshPhongMaterial, type Material, Raycaster, Sphere, Vector2, Vector3 } from 'three';
+  type Material,   Mesh, MeshPhongMaterial, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 
 import type { Constructive3DViewControls } from './controls.js';
 

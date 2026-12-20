@@ -1,4 +1,5 @@
 import type { Material, Texture } from 'three';
+
 import { patchMaterialShader } from './material-shader.js';
 
 /**

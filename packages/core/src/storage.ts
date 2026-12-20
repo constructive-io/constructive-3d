@@ -110,11 +110,11 @@ type BoundaryType = typeof GRAPH_INPUT | typeof GRAPH_OUTPUT;
 
 function storageNodeType(type: string): string {
   switch (type) {
-    case 'subnet': return SUBNET;
-    case 'graphInput': return GRAPH_INPUT;
-    case 'graphOutput': return GRAPH_OUTPUT;
-    case 'graphProp': return 'core:graphProp';
-    default: return type;
+  case 'subnet': return SUBNET;
+  case 'graphInput': return GRAPH_INPUT;
+  case 'graphOutput': return GRAPH_OUTPUT;
+  case 'graphProp': return 'core:graphProp';
+  default: return type;
   }
 }
 
@@ -702,7 +702,7 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts' | 'l
       invalid('Invalid world settings');
     }
   }
-    if (ambientOcclusion !== undefined) {
+  if (ambientOcclusion !== undefined) {
     const { enabled, radius, strength } = ambientOcclusion;
     if (typeof enabled !== 'boolean' || !(radius > 0) || !(strength >= 0 && strength <= 1)) invalid('Invalid ambient occlusion settings');
   }

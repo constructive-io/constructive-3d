@@ -6,10 +6,10 @@ import {
 } from 'three';
 
 import {
-  type AmbientOcclusionOptions, createGtaoPlugin, type GtaoPlugin, mergePluginOverrides, pluginsNeedPipeline,
+  type AmbientOcclusionOptions,   type Constructive3DRenderPlugin,
+  createGtaoPlugin, type GtaoPlugin, mergePluginOverrides, pluginsNeedPipeline,
   pluginsSampleCount, type RenderPassContext, type RenderPassStage, type RenderPluginOverrides,
   type RenderPluginPass, type RenderSceneContext, resolveAmbientOcclusion, type SceneAmbientOcclusion,
-  type Constructive3DRenderPlugin,
 } from './plugins.js';
 import type { Constructive3DThreeScene } from './scene.js';
 

@@ -8,9 +8,9 @@ import {
 } from 'three';
 
 import {
+  Constructive3DPlayer, type Constructive3DRenderPlugin,
   createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
-  type RenderMaterialContext, Constructive3DPlayer, type Constructive3DRenderPlugin,
-} from '../dist/index.js';
+  type RenderMaterialContext, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 24, frameCount: 4 });

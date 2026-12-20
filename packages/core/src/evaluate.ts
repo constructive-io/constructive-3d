@@ -1,18 +1,18 @@
+import { type ChannelHistory,createChannelSampler } from './ch-operators.js';
 import { cyclic, sample } from './channels.js';
-import { createChannelSampler, type ChannelHistory } from './ch-operators.js';
 import { checkAudioFrame, createContextEvaluation } from './contexts.js';
-import { applyRange } from './ranges.js';
-import { worldSnapshot } from './world.js';
-import { sampleRamp } from './ramp.js';
 import { evaluateExpression, type Expression } from './expression.js';
-import { instancePointLights } from './point-cloud.js';
 import { add, aim, aimDirection, column, direction, euler, identity, inverseDirection, matrix, multiply, normalize,
   point, sampleOpenPath, scale, sub, worldUp, wrap } from './math.js';
-import { active, channelPath, copyState, isColor, objectPath, plans, positionStep, rotations,
-  scales, translations, vector, worldStep, type Channel, type ChannelPort, type SceneObject } from './model.js';
-import { EvaluationError, fail, finite, freeze, type CompiledScene, type EvaluateFrameOptions, type FrameSnapshot,
-  type LiveChannelInput, type LiveChannelSample, type Matrix4, type ObjectSnapshot, type Result,
-  type LightKind, type LightSnapshot, type SourceLocation, type Vec3 } from './types.js';
+import { active, type Channel, channelPath, type ChannelPort, copyState, isColor, objectPath, plans, positionStep, rotations,
+  scales, type SceneObject,translations, vector, worldStep } from './model.js';
+import { instancePointLights } from './point-cloud.js';
+import { sampleRamp } from './ramp.js';
+import { applyRange } from './ranges.js';
+import { type CompiledScene, type EvaluateFrameOptions, EvaluationError, fail, finite, type FrameSnapshot,
+  freeze,   type LightKind, type LightSnapshot,   type LiveChannelInput, type LiveChannelSample, type Matrix4, type ObjectSnapshot, type Result,
+  type SourceLocation, type Vec3 } from './types.js';
+import { worldSnapshot } from './world.js';
 
 const channelHistories = new WeakMap<CompiledScene, Map<string, ChannelHistory>>();
 

@@ -4,7 +4,7 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import type { CompiledScene } from '@constructive-3d/core';
 import type { Camera, PerspectiveCamera, Scene } from 'three';
 
-import type { FrameScheduler, ViewControlsOptions, Constructive3DEditRequest } from '../dist/index.js';
+import type { Constructive3DEditRequest,FrameScheduler, ViewControlsOptions } from '../dist/index.js';
 
 Object.assign(globalThis, { TextDecoder, TextEncoder });
 const { compileScene } = require('@constructive-3d/core') as typeof import('@constructive-3d/core');

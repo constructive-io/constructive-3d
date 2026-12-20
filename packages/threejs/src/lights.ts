@@ -1,6 +1,6 @@
 import type { LightSnapshot } from '@constructive-3d/core';
 import {
-  AmbientLight, Box3, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, PointLight, Sphere, SpotLight,
+  AmbientLight, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, PointLight, Sphere, SpotLight,
   Vector3,
 } from 'three';
 

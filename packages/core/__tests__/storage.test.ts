@@ -1,5 +1,5 @@
-import Ajv from 'ajv';
 import publishedSchema from '@fbp/spec/graph.schema.json';
+import Ajv from 'ajv';
 
 import {
   compileScene, evaluateFrame, fromStorageGraph, hashStorageGraph, type Result, serializeStorageGraph, type StorageGraph,

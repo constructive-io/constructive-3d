@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { compileScene, type CompiledScene, type FrameSnapshot } from '@constructive-3d/core';
+
+import { type CompiledScene, compileScene, type FrameSnapshot } from '@constructive-3d/core';
 import { Camera, PerspectiveCamera, Vector2, Vector3 } from 'three';
-import { Constructive3DPlayer, type FrameScheduler, Constructive3DPresentation } from '../dist/index.js';
+
+import { Constructive3DPlayer, Constructive3DPresentation,type FrameScheduler } from '../dist/index.js';
 
 function compiled(text: string, frameCount = 4): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 10, frameCount });

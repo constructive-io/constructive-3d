@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { compileScene, evaluateFrame } from '@constructive-3d/core';
 
 import { cyclesSource } from '../src/cycles-source';
-import { toRenderScene, type RenderScene } from '../src/export';
+import { type RenderScene,toRenderScene } from '../src/export';
 import { renderWithBlender } from '../src/render';
 
 const scene: RenderScene = {

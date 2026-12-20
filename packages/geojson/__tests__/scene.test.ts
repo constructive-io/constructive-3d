@@ -1,6 +1,6 @@
 import { geodeticToScene, Heightfield } from '@constructive-3d/core';
 
-import { toSceneCurves, toScenePoints, toSceneRibbons, type Feature } from '../dist/index.js';
+import { type Feature,toSceneCurves, toScenePoints, toSceneRibbons } from '../dist/index.js';
 
 const origin = { lat: 37.7749, lon: -122.4194, elevation: 0 };
 

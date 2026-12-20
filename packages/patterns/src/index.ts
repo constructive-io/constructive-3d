@@ -4,6 +4,7 @@ import { type PatternCatalog, patternCatalog } from './catalog.js';
 import { type CloudKinds, cloudKinds } from './cloud-kinds.js';
 import { cloudNodeTypes } from './clouds.js';
 import { groundNodeTypes } from './ground.js';
+import { libraryRelease } from './library.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
 import { reliefNodeTypes } from './relief.js';
@@ -13,21 +14,19 @@ import { waterNodeTypes } from './water.js';
 import { type WaterKinds, waterKinds } from './water-kinds.js';
 import { wear } from './wear.js';
 
-import { libraryRelease } from './library.js';
-
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/patterns';
 export { type CatalogPattern, type PatternCatalog, patternCatalogMarkdown, type PatternPicture, type PatternShown } from './catalog.js';
 export { type CloudDefinition, type CloudKinds, cloudKinds, type CloudLayer, cloudLayer, cloudLayerLimits } from './cloud-kinds.js';
 export { cloudDefaults, cloudDensities, cloudDepths, cloudHeaps, cloudHeights, cloudHorizons, cloudResolutions, ICE_STOPS, iceDrawn, iceLeft, iceTrails } from './clouds.js';
-export { groundAnswer, groundDefaults, groundFields, groundUneven, groundFieldsOf, groundNodeTypes, isLand, type Land, landAt } from './ground.js';
-export { type StrewKind, strewDefaults, strewKinds, strewNodeTypes, strewOf } from './strew.js';
-export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
+export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes, groundUneven, isLand, type Land, landAt } from './ground.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
+export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
+export { type SeaState, seaState } from './sea-state.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
 export { type SkyClouds, type SkyDefinition, type SkyKinds, skyKinds } from './sky-kinds.js';
-export { type SeaState, seaState } from './sea-state.js';
+export { strewDefaults, type StrewKind, strewKinds, strewNodeTypes, strewOf } from './strew.js';
 export { type Shore, shoreAt, shoreOf, shoreSides, waterDefaults, waveAt } from './water.js';
 export { type WaterDefinition, type WaterKinds, waterKinds, type Wave } from './water-kinds.js';
 

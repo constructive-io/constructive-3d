@@ -17,6 +17,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # Lint as it is, without fixing: an error fails the check.
+      - run: pnpm -r exec eslint .
       - run: pnpm test
       - name: Every scene of the starter compiles
         run: |

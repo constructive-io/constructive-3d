@@ -3,9 +3,9 @@ import {
   type Result, type SceneSource,
 } from '@constructive-3d/core';
 import {
-  type FrameRenderer, mountConstructive3DOverlay, type ViewControlsOptions, type ViewState, Constructive3DCommandPalette, type Constructive3DOverlay,
+  Constructive3DCommandPalette, type Constructive3DOverlay,
   Constructive3DPlayer, Constructive3DViewControls,
-} from '@constructive-3d/threejs';
+  type FrameRenderer, mountConstructive3DOverlay, type ViewControlsOptions, type ViewState, } from '@constructive-3d/threejs';
 import {
   createElement, type CSSProperties,
   forwardRef, useEffect, useImperativeHandle, useRef, } from 'react';

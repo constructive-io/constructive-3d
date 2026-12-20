@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { geodeticToScene } from '@constructive-3d/core';
-import { type Feature, type FeatureCollection, eachPosition } from '@constructive-3d/geojson';
+import { eachPosition,type Feature, type FeatureCollection } from '@constructive-3d/geojson';
 
 type Origin = Parameters<typeof geodeticToScene>[0];
 type Bounds = [number, number, number, number, number, number];

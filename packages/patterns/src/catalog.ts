@@ -2,12 +2,12 @@ import { type ContextValues, sceneValue, showcase } from '@constructive-3d/core'
 
 import { type CloudDefinition, type CloudKinds, cloudKinds, cloudLayer } from './cloud-kinds.js';
 import { groundFields } from './ground.js';
-import { strewKinds } from './strew.js';
 import type { PatternDefinition, PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
+import { type SeaState, seaState } from './sea-state.js';
 import { skyFile, skyScene } from './skies.js';
 import { type SkyDefinition, type SkyKinds, skyKinds } from './sky-kinds.js';
-import { type SeaState, seaState } from './sea-state.js';
+import { strewKinds } from './strew.js';
 import { type WaterKinds, waterKinds, type Wave } from './water-kinds.js';
 
 /**
@@ -555,9 +555,9 @@ ${groundNodes.trimEnd().split('\n').map(line => '    ' + line).join('\n')}
 | \`ground\` | The land. Inputs \`on\`, \`paths\` and \`marks\` are all read for marks; the three names are for the scene's reader. Input \`relief\` is a grid of heights for it to lie on. | \`kind\` (grass), \`width\`, \`depth\`, \`seed\`, \`params\`, \`colors\` as on \`surfacePattern\`; \`bare\` (earth), \`litter\` (litter), \`path\` (granite): the kinds laid over the cover; \`response\` (1): how much notice the ground takes, 0 for none; \`uneven\` (0.75 on grass, 0 on any other cover): how unevenly the cover grows of itself, in patches from a metre to tens of metres across; \`cell\` (0.5): how fine its mesh is on a relief; \`sink\` (0.04): how far a path is trodden below its verges. |
 | \`relief\` | Ground that is not a plane: a grid of heights, three sizes of wave on one another. Output \`grid\`. | \`width\`, \`depth\`, \`seed\`, \`cell\` (0.5); \`rise\` (0.5), \`roll\` (0.08), \`rough\` (0.02): how far the long, the middle and the short waves go above and below the level; \`long\` (45), \`middle\` (6), \`short\` (0.9): from crest to crest; \`hills\` (0): how high the country far off stands, none of it within \`beyond\` (150) of the middle, its crests \`ridge\` (600) apart. |
 | \`scatter\` | Places for things to stand, in groups. Input \`relief\` stands them on its heights. Output \`points\`. | \`count\` (40), \`width\`, \`depth\`, \`seed\`; \`clear\` (0): none this near the middle; \`apart\` (0): no two nearer than this; \`gather\` (0.5): from anywhere at 0 to only in groups at 1; \`group\` (60): how far across a group is. |
-| \`strew\` | Small things lying where the land says they belong. Input \`land\`. | \`kind\`: ${Object.keys(strewKinds).map(name => '\`' + name + '\`').join(', ')}; \`density\`, \`size\` (the kind's), \`seed\`, \`far\` (24): drawn no further off; \`around\`, \`reach\`: only so far about a place; \`most\` (60000); \`sunk\` (the kind's): how far a stone is in the ground, as a share of its height, no two as far; \`shade\` (the kind's): how dark the ground is under each stone or twig, 0 for none; \`colors\`: a list, in place of the kind's. |
+| \`strew\` | Small things lying where the land says they belong. Input \`land\`. | \`kind\`: ${Object.keys(strewKinds).map(name => '`' + name + '`').join(', ')}; \`density\`, \`size\` (the kind's), \`seed\`, \`far\` (24): drawn no further off; \`around\`, \`reach\`: only so far about a place; \`most\` (60000); \`sunk\` (the kind's): how far a stone is in the ground, as a share of its height, no two as far; \`shade\` (the kind's): how dark the ground is under each stone or twig, 0 for none; \`colors\`: a list, in place of the kind's. |
 | \`path\` | A path along \`points\`. It has no mesh: the ground it crosses draws it. | \`width\` (1.6), \`kind\` (granite), \`edge\` (0.5): the strip its side wanders in; \`verge\` (1): how far beside it the ground is trodden and stones lie. |
-| \`groundMark\` | Any effect at a place, or along a line of places. | \`field\`: one of ${groundFields.map(name => '\`' + name + '\`').join(', ')}; \`points\`, \`radius\` (1), \`strength\` (1), \`soft\` (0.6): how much of the radius it fades over. |
+| \`groundMark\` | Any effect at a place, or along a line of places. | \`field\`: one of ${groundFields.map(name => '`' + name + '`').join(', ')}; \`points\`, \`radius\` (1), \`strength\` (1), \`soft\` (0.6): how much of the radius it fades over. |
 
 | Field | Left by | What the ground makes of it |
 | --- | --- | --- |

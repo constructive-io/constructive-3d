@@ -1,6 +1,6 @@
 import {
-  BUILTIN_CONTEXTS, compileScene, createContextRegistry, evaluateFrame, fromStorageGraph, toStorageGraph,
-  type CompileOptions, type ExtensionContextDefinition, type ExtensionNodeType, type Result,
+  BUILTIN_CONTEXTS,   type CompileOptions, compileScene, createContextRegistry, evaluateFrame, type ExtensionContextDefinition, type ExtensionNodeType, fromStorageGraph, type Result,
+  toStorageGraph,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {

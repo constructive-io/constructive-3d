@@ -1,7 +1,7 @@
 import {
   type Camera, Color, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, type Material, Matrix4, type Mesh, type Object3D, PerspectiveCamera, Plane,
-  type Scene, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer,
-} from 'three';
+  type Scene, Vector2, Vector3, Vector4, type WebGLRenderer,
+  WebGLRenderTarget, } from 'three';
 
 /**
  * Water that mirrors the scene, and not only its sky.

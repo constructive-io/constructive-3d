@@ -54,10 +54,10 @@ function coordinates(meta: TerrainGridMeta, length: number) {
 
 function weight(falloff: TerrainBrushFalloff, t: number): number {
   switch (falloff) {
-    case 'flat': return 1;
-    case 'linear': return 1 - t;
-    case 'gaussian': return Math.exp(-4.5 * t * t);
-    case 'smooth': return (1 - t) ** 2 * (1 + 2 * t);
+  case 'flat': return 1;
+  case 'linear': return 1 - t;
+  case 'gaussian': return Math.exp(-4.5 * t * t);
+  case 'smooth': return (1 - t) ** 2 * (1 + 2 * t);
   }
 }
 

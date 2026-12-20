@@ -7,7 +7,7 @@ import {
 
 import { hazeOpticalDepth } from './haze.js';
 import { patchMaterialShader } from './material-shader.js';
-import type { RenderPassContext, Constructive3DRenderPlugin } from './plugins.js';
+import type { Constructive3DRenderPlugin,RenderPassContext } from './plugins.js';
 import { waterFrame } from './water-surface.js';
 
 function check(name: string, value: number, min: number, max = Infinity): number {

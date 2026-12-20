@@ -74,6 +74,8 @@ export type MathFunction = keyof typeof functions;
 
 export function parseExpression(text: string, source: SourceLocation, options: { attributes?: boolean } = {}): Expression {
   let pos = 0;
+  // A quoted name holds no control characters: they are named here to keep them out.
+  // eslint-disable-next-line no-control-regex
   const token = /[ \t]*(\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?|\$?[a-zA-Z][a-zA-Z0-9]*|@[a-zA-Z_][a-zA-Z0-9_]*(?:\.[xyz])?|'[^'\x00-\x1f\x7f]*'|"[^"\x00-\x1f\x7f]*"|[()+*/%^-]|,)/y;
   let current = '';
   function next() {
@@ -163,11 +165,11 @@ export function bindExpression(
 ): Expression {
   const bind = (expr: Expression) => bindExpression(expr, resolve);
   switch (ast.kind) {
-    case 'reference': return { ...ast, path: resolve(ast.path, ast.name), ...(ast.time && { time: bind(ast.time) }) };
-    case 'unary': return { ...ast, operand: bind(ast.operand) };
-    case 'binary': return { ...ast, left: bind(ast.left), right: bind(ast.right) };
-    case 'call': return { ...ast, args: ast.args.map(bind) };
-    default: return ast;
+  case 'reference': return { ...ast, path: resolve(ast.path, ast.name), ...(ast.time && { time: bind(ast.time) }) };
+  case 'unary': return { ...ast, operand: bind(ast.operand) };
+  case 'binary': return { ...ast, left: bind(ast.left), right: bind(ast.right) };
+  case 'call': return { ...ast, args: ast.args.map(bind) };
+  default: return ast;
   }
 }
 
@@ -185,38 +187,38 @@ export function evaluateExpression(ast: Expression, context: ExpressionContext):
   const visit = (node: Expression): number => {
     let value: number;
     switch (node.kind) {
-      case 'number': return node.value;
-      case 'variable':
-        if (node.name === '$NFRAMES' && frameCount === undefined) {
-          fail('missing-frame-count', '$NFRAMES requires a configured frame count', source);
-        }
-        value = { $F: frame, $T: frame / fps, $FPS: fps, $NFRAMES: frameCount,
-          $PI: Math.PI, $TAU: Math.PI * 2, $E: Math.E }[node.name];
-        break;
-      case 'reference': {
-        const time = node.time ? visit(node.time) : frame;
-        if (node.name === 'chramp') return read(node.path, frame, time);
-        return read(node.path, finite(node.name === 'cht' ? time * fps : time, 'Sample frame', source));
+    case 'number': return node.value;
+    case 'variable':
+      if (node.name === '$NFRAMES' && frameCount === undefined) {
+        fail('missing-frame-count', '$NFRAMES requires a configured frame count', source);
       }
-      case 'attribute':
-        if (!attribute) fail('expression-syntax', 'Point attributes are only allowed in point expressions', source);
-        value = attribute(node.name, node.component);
-        break;
-      case 'unary': return node.op === '-' ? -visit(node.operand) : visit(node.operand);
-      case 'binary': {
-        const a = visit(node.left);
-        const b = visit(node.right);
-        switch (node.op) {
-          case '+': value = a + b; break;
-          case '-': value = a - b; break;
-          case '*': value = a * b; break;
-          case '/': value = a / b; break;
-          case '%': value = a % b; break;
-          case '^': value = a ** b; break;
-        }
-        break;
+      value = { $F: frame, $T: frame / fps, $FPS: fps, $NFRAMES: frameCount,
+        $PI: Math.PI, $TAU: Math.PI * 2, $E: Math.E }[node.name];
+      break;
+    case 'reference': {
+      const time = node.time ? visit(node.time) : frame;
+      if (node.name === 'chramp') return read(node.path, frame, time);
+      return read(node.path, finite(node.name === 'cht' ? time * fps : time, 'Sample frame', source));
+    }
+    case 'attribute':
+      if (!attribute) fail('expression-syntax', 'Point attributes are only allowed in point expressions', source);
+      value = attribute(node.name, node.component);
+      break;
+    case 'unary': return node.op === '-' ? -visit(node.operand) : visit(node.operand);
+    case 'binary': {
+      const a = visit(node.left);
+      const b = visit(node.right);
+      switch (node.op) {
+      case '+': value = a + b; break;
+      case '-': value = a - b; break;
+      case '*': value = a * b; break;
+      case '/': value = a / b; break;
+      case '%': value = a % b; break;
+      case '^': value = a ** b; break;
       }
-      case 'call': value = (functions[node.name][2] as (...args: number[]) => number)(...node.args.map(visit)); break;
+      break;
+    }
+    case 'call': value = (functions[node.name][2] as (...args: number[]) => number)(...node.args.map(visit)); break;
     }
     return finite(value, 'Expression value', source);
   };

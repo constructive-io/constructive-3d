@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, type ContextValue, type Result } from '@constructive-3d/core';
+import { compileScene, type ContextValue, evaluateFrame, type Result } from '@constructive-3d/core';
 import { DirectionalLight, type Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderLib, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
 
 import { cloudShadeFragment, Constructive3DCloudShade, drawCloudCut } from '../dist/cloud-shade.js';

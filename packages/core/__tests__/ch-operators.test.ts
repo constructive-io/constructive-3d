@@ -1,4 +1,4 @@
-import { BUILTIN_CONTEXTS, compileScene, evaluateFrame, type CompiledScene, type CompileOptions, type Result } from '../dist/index.js';
+import { BUILTIN_CONTEXTS, type CompiledScene, type CompileOptions, compileScene, evaluateFrame, type Result } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
