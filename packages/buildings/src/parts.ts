@@ -171,10 +171,15 @@ function gablet(mesh: Mesh, x0: number, x1: number, y: number, pitch: number, ou
 }
 
 export const doorDefaults = {
-  width: 1.1, height: 2.3, depth: 0.15, frame: 0.07, panels: 3, columns: 2, transom: 0, arch: 0, trim: 0.12, hood: 0, glazed: 0,
+  width: 1.1, height: 2.3, depth: 0.15, frame: 0.07, panels: 3, columns: 2, transom: 0, arch: 0, trim: 0.12, hood: 0, glazed: 0, doors: 1,
 };
 
-/** A door: the opening, a leaf with raised panels, a light over it, and its surround. */
+/**
+ * A door: the opening, a leaf with raised panels, a light over it, and its surround. `doors` over 1 is that many
+ * doors side by side in the one opening, as the flats of a house have: a post between them, and each with its own
+ * panels, handle and letter plate. An opening 0.6 deep or more is a vestibule: its floor is tiled, and its sides
+ * are panelled to the height of a chair rail.
+ */
 export function doorMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
   const read = reader(props, doorDefaults, invalid);
@@ -198,16 +203,39 @@ export function doorMesh(props: Props, node: string): PartMesh {
   mesh.box([0, 0, -depth], [frame, spring, front], frameColor);
   mesh.box([w - frame, 0, -depth], [w, spring, front], frameColor);
   if (!(arch > 0)) mesh.box([frame, h - frame, -depth], [w - frame, h, front], frameColor);
+  const doors = Math.round(read('doors', 1, 4));
   // A wide door is two leaves that meet in the middle, each with its own panels and its own handle.
-  const leaves = w > 1.35 ? 2 : 1, across = Math.max(columns, leaves);
+  const leaves = doors === 1 && w > 1.35 ? 2 : 1, across = Math.max(columns, leaves);
   // Dark paint still has to show its panels: the raised field is lifted a little whatever the colour, and the
   // groove round it is darker.
   const lift = (tone: Rgb, by: number): Rgb => [Math.min(1, tone[0] * 1.2 + by), Math.min(1, tone[1] * 1.2 + by), Math.min(1, tone[2] * 1.2 + by)];
   const field = lift(leaf, 0.03), groove = shade(leaf, 0.55), stileTone = lift(leaf, 0.012);
   // Raised panels, in rows; the upper `glazed` share of the rows is glass. The bottom rail is deeper than the rest.
   const gap = 0.09, kick = Math.min(0.22, head * 0.1), inner = [frame + gap, w - frame - gap], low = kick, high = head - frame / 2 - gap;
-  mesh.box([frame, 0.03, -depth], [w - frame, kick - 0.03, -depth + 0.012], stileTone);
-  for (let row = 0; row < panels; row++) {
+  const brass: Rgb = [0.6, 0.5, 0.2], grip = head * 0.43;
+  const each = (w - frame * (doors + 1)) / doors;
+  for (let door = 0; door < doors && doors > 1; door++) {
+    // One door of several: between its posts, a bottom rail, its panels, a handle at its right and a plate for letters.
+    const a = frame + door * (each + frame), b = a + each, cols = Math.max(1, Math.round(columns / doors));
+    if (door) {
+      mesh.box([a - frame, 0, -depth], [a, h, front], frameColor);
+      mesh.box([a - frame - 0.012, 0, front], [a + 0.012, h, front + 0.012], shade(frameColor, 0.94));
+    }
+    mesh.box([a, 0.03, -depth], [b, kick - 0.03, -depth + 0.012], stileTone);
+    for (let row = 0; row < panels; row++) for (let column = 0; column < cols; column++) {
+      const x0 = a + gap + (each - 2 * gap) * column / cols + (column ? gap / 2 : 0), x1 = a + gap + (each - 2 * gap) * (column + 1) / cols - (column < cols - 1 ? gap / 2 : 0);
+      const y0 = low + (high - low) * row / panels + (row ? gap / 2 : 0), y1 = low + (high - low) * (row + 1) / panels - (row < panels - 1 ? gap / 2 : 0);
+      if (row >= panels - Math.round(glazed * panels)) { mesh.box([x0, y0, -depth], [x1, y1, -depth + 0.008], glass, true); continue; }
+      mesh.box([x0, y0, -depth], [x1, y1, -depth + 0.004], groove);
+      const edge = Math.min(0.035, (x1 - x0) / 5, (y1 - y0) / 5);
+      mesh.box([x0 + edge, y0 + edge, -depth], [x1 - edge, y1 - edge, -depth + 0.024], field);
+    }
+    mesh.box([b - 0.075, grip - 0.09, -depth], [b - 0.025, grip + 0.09, -depth + 0.012], shade(brass, 0.8));
+    mesh.box([b - 0.07, grip - 0.02, -depth], [b - 0.03, grip + 0.02, -depth + 0.065], brass);
+    mesh.box([(a + b) / 2 - 0.11, grip - 0.3, -depth], [(a + b) / 2 + 0.11, grip - 0.25, -depth + 0.03], shade(brass, 0.9));
+  }
+  if (doors === 1) mesh.box([frame, 0.03, -depth], [w - frame, kick - 0.03, -depth + 0.012], stileTone);
+  for (let row = 0; row < panels && doors === 1; row++) {
     for (let column = 0; column < across; column++) {
       const x0 = inner[0] + (inner[1] - inner[0]) * column / across + (column ? gap / 2 : 0);
       const x1 = inner[0] + (inner[1] - inner[0]) * (column + 1) / across - (column < across - 1 ? gap / 2 : 0);
@@ -222,13 +250,32 @@ export function doorMesh(props: Props, node: string): PartMesh {
   }
   if (leaves === 2) mesh.box([w / 2 - 0.007, 0.03, -depth], [w / 2 + 0.007, head - frame / 2, -depth + 0.006], shade(leaf, 0.35));
   // The handle: a plate on the stile and a knob standing off it. On two leaves, one each side of where they meet.
-  const brass: Rgb = [0.6, 0.5, 0.2], grip = head * 0.43;
-  for (const x of leaves === 2 ? [w / 2 - 0.085, w / 2 + 0.035] : [w - frame - 0.14]) {
+  for (const x of doors > 1 ? [] : leaves === 2 ? [w / 2 - 0.085, w / 2 + 0.035] : [w - frame - 0.14]) {
     mesh.box([x, grip - 0.09, -depth], [x + 0.05, grip + 0.09, -depth + 0.012], shade(brass, 0.8));
     mesh.box([x + 0.005, grip - 0.02, -depth], [x + 0.045, grip + 0.02, -depth + 0.065], brass);
   }
   // The threshold: a worn board across the foot of the opening, its nose a little out past the frame.
   mesh.box([0, 0, -depth], [w, 0.035, 0.025], colorOf(props, 'sillColor', '#8d8478', invalid));
+  if (depth >= 0.6) {
+    // A vestibule. Its floor: small tiles of two colours, laid as a chequer inside a border.
+    const pale: Rgb = [0.72, 0.69, 0.62], dark: Rgb = [0.3, 0.22, 0.19], edge = 0.07, tile = 0.14;
+    const nx = Math.max(1, Math.round((w - 2 * edge) / tile)), nz = Math.max(1, Math.round((depth - 0.06 - 2 * edge) / tile));
+    mesh.face([[0, 0.036, -depth + 0.04], [w, 0.036, -depth + 0.04], [w, 0.036, 0], [0, 0.036, 0]], shade(dark, 1.1), [0, 1, 0]);
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const x0 = edge + (w - 2 * edge) * i / nx, x1 = edge + (w - 2 * edge) * (i + 1) / nx, z0 = -depth + 0.04 + edge + (depth - 0.04 - 2 * edge) * k / nz, z1 = -depth + 0.04 + edge + (depth - 0.04 - 2 * edge) * (k + 1) / nz;
+      if ((i + k) % 2 === 0) mesh.face([[x0, 0.0375, z0], [x1, 0.0375, z0], [x1, 0.0375, z1], [x0, 0.0375, z1]], pale, [0, 1, 0]);
+    }
+    // Its sides: a skirting, a panel in a frame, and a rail over them.
+    for (const [x, out] of [[0, 1], [w, -1]] as const) {
+      const z0 = -depth + 0.06, z1 = -0.04, rail = Math.min(1.0, spring * 0.42), sx = (by: number): number => x + out * by;
+      const slab = (y0: number, y1: number, za: number, zb: number, by: number, tone: Rgb) => mesh.box([Math.min(x, sx(by)), y0, za], [Math.max(x, sx(by)), y1, zb], tone);
+      slab(0.036, 0.16, z0, z1, 0.022, frameColor);
+      slab(rail - 0.05, rail, z0, z1, 0.03, frameColor);
+      slab(0.16, rail - 0.05, z0, z0 + 0.08, 0.014, frameColor);
+      slab(0.16, rail - 0.05, z1 - 0.08, z1, 0.014, frameColor);
+      slab(0.24, rail - 0.13, z0 + 0.16, z1 - 0.16, 0.01, shade(frameColor, 0.95));
+    }
+  }
   surround(mesh, w, h, { arch, trim: read('trim', 0, 1), sill: 0, hood: read('hood', 0, 1), color: trimColor, sillColor: trimColor });
   return mesh.mesh;
 }

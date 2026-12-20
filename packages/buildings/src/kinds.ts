@@ -683,7 +683,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       OldGarage: { type: 'c3d::door', panels: 3, columns: 4, glazed: 0.22, trim: 0, frame: 0.07, depth: 0.42, color: '@Door', glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim' },
       Service: { type: 'c3d::door', panels: 2, columns: 1, trim: 0.07, depth: 0.22, color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
       Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.07, sill: 0.06, depth: 0.16, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },
-      DeepDoor: { type: 'c3d::door', transom: 0.2, glazed: 0.45, panels: 2, columns: 2, trim: 0.09, depth: 0.85, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
+      DeepDoor: { type: 'c3d::door', transom: 0.2, glazed: 0.45, panels: 2, columns: 2, doors: 2, trim: 0.09, depth: 1.0, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
       Shop: { type: 'c3d::storefront', awning: '$awning', bays: 3, color: '@Accent', fasciaColor: '@Trim', bulkheadColor: '@Accent', glassColor: '@Glass', wallColor: '@Base', doorColor: '@Door', awningColor: '@Accent', awningAltColor: '@Trim' },
     },
   },
