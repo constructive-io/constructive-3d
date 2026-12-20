@@ -855,7 +855,24 @@ void main() {
             over += cloudAt(at, t + reach / depth, -fine, lod + 1.0) * (upto - last);
             last = upto;
           }
-          float sunward = between * sigma, lee = behind * sigma, whole = sunward + lee, overhead = over * sigma;
+          float sunward = between * sigma, lee = behind * sigma;
+          // A rolling top under a low sun is in the shade of billows further toward the sun than the light is
+          // followed, and of ones too small to be found in six strides. A billow's shade is as wide as the billow and
+          // as long as its height over the sun's slope, so with the sun a degree up the shade lies in streaks along
+          // the sun's way, eight or ten times as long as wide; with the sun seven degrees up it is no longer than
+          // wide, and is what the strides find. (A crest has little cloud between it and the sun, and stays lit in any lane.)
+          if (roll > 0.0 && sunDirection.y < 0.12 && sunDirection.y > -0.02) {
+            float drawn = clamp(0.12 / max(sunDirection.y, 0.012), 1.0, 10.0);
+            vec2 way = normalize(sunDirection.xz), ground = at / perMetre + vec2(volume.w * 0.6, 0.0), along = vec2(dot(ground, vec2(-way.y, way.x)), dot(ground, way) / drawn);
+            // (A lane's edge is not ruled: it falls on billows, and wanders by a billow's width.)
+            along.x += (mix(0.5, cloudNoise(mat2(0.8, -0.6, 0.6, 0.8) * ground / 310.0 + 13.9), 1.0 - smoothstep(0.2, 0.6, cloudGrain / 310.0)) - 0.5) * 240.0;
+            vec2 seen = 1.0 - smoothstep(0.2, 0.6, cloudGrain / vec2(520.0, 190.0));
+            float shade = mix(0.5, cloudNoise(along / 520.0 + 7.3), seen.x) * 0.62 + mix(0.5, cloudNoise(along / 190.0 + 2.9), seen.y) * 0.38;
+            // (Down one lane the sun comes over low cloud and reaches into the hollows; down the next it is behind a
+            // billow and reaches nothing but the crests.)
+            sunward *= mix(1.0, 0.1 + 1.5 * smoothstep(0.22, 0.78, shade), min(roll * 2.0, 1.0) * smoothstep(1.0, 4.0, drawn));
+          }
+          float whole = sunward + lee, overhead = over * sigma;
           // A cloud is water, which takes up no light: all that goes in comes out, most of it after being scattered
           // many times. Light scattered so often has no direction left and soaks through the cloud as heat does
           // through a wall: of what falls on a cloud, 1 / (1 + k tau) comes out of its far side, tau being how much
