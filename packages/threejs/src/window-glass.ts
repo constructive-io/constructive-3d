@@ -272,6 +272,8 @@ const room = /* glsl */`
     float through = 0.9;
     vec3 inside = mean;
     float cover = 0.0, sheer = 0.0, pleat = 1.0;
+    float hangs = 0.0;
+    vec2 rod2 = vec2(-1.0, 0.0);
     // What hangs at a window goes by its room: two windows of one room have the same, as a rule, and a small
     // window, a bathroom's or a pantry's, has a blind or nets and not curtains.
     // (The faces of a bay look three ways out of one room, so which way a window faces is no part of it: only
@@ -306,15 +308,19 @@ const room = /* glsl */`
         float doorAt = left + wide * (0.18 + 0.64 * h6);
         float door = step(abs(q.x - doorAt), 0.41) * step(q.y, low + 2.03);
         float panel = step(abs(q.x - doorAt), 0.33) * step(low + 0.2, q.y) * step(q.y, low + 1.93) * step(0.06, abs(q.y - low - 1.0));
-        vec2 hung = vec2(left + wide * fract(h6 + 0.42 + 0.2 * h1), low + 1.55 + 0.2 * h5), size = vec2(0.26 + 0.24 * h1, 0.2 + 0.2 * h2);
+        vec2 hung = vec2(left + wide * fract(h6 + 0.42 + 0.2 * h1), low + 1.3 + 0.6 * h5), size = vec2(0.2 + 0.3 * h1, 0.18 + 0.3 * h2);
         vec2 off = abs(q.xy - hung);
-        float frame = step(off.x, size.x + 0.035) * step(off.y, size.y + 0.035), canvas = step(off.x, size.x) * step(off.y, size.y);
+        // Two rooms in five have no picture on this wall; one that has it has a pale mount round it inside the frame.
+        float has = step(0.4, fract(h3 * 5.3 + h6));
+        float frame = has * step(off.x, size.x + 0.03) * step(off.y, size.y + 0.03), mount = has * step(off.x, size.x) * step(off.y, size.y);
+        float canvas = has * step(off.x, size.x * 0.72) * step(off.y, size.y * 0.72);
         float chestAt = left + wide * fract(h6 + 0.74), chest = step(abs(q.x - chestAt), 0.5 + 0.3 * h2) * step(q.y, low + 0.75 + 0.5 * h1);
         tone = mix(tone, vec3(0.9), skirt);
         tone = mix(tone, mix(vec3(0.34, 0.24, 0.16), vec3(0.2, 0.2, 0.22), step(0.5, h2)), chest * (1.0 - door));
         tone = mix(tone, vec3(0.16, 0.12, 0.1), frame * (1.0 - door));
         // A picture: two quiet colours, the lower the darker, as land under a sky is.
-        vec3 paint = (0.42 + 0.16 * cos(6.2832 * (h1 * 3.0 + vec3(0.0, 0.33, 0.67)))) * mix(0.62, 1.12, step(hung.y - size.y * (0.5 - h2), q.y));
+        vec3 paint = (0.4 + 0.07 * cos(6.2832 * (h1 * 3.0 + vec3(0.0, 0.33, 0.67)))) * mix(0.7, 1.08, step(hung.y - size.y * (0.36 - 0.72 * h2), q.y));
+        tone = mix(tone, vec3(0.8, 0.78, 0.72), mount * (1.0 - door));
         tone = mix(tone, paint, canvas * (1.0 - door));
         tone = mix(tone, mix(vec3(0.86), vec3(0.42, 0.28, 0.18), step(0.55, h5)) * (0.86 + 0.14 * panel), door);
       } else if (far == tx) {
@@ -366,8 +372,14 @@ const room = /* glsl */`
       float hung = hc * 0.999 + lit * 0.12 * step(hc, 0.24);
       // Folds: no two the same width, and none of them quite straight.
       float run = c.x * c3dWinHalf.x * (30.0 + 20.0 * h2);
-      float folds = 0.87 + 0.09 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.04 * cos(run * 2.3 + h1 * 9.0);
+      float folds = 0.82 + 0.13 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.05 * cos(run * 2.3 + h1 * 9.0);
+      // Under the rod the cloth is gathered: twice the folds, and closer.
+      folds *= mix(1.0, 0.86 + 0.14 * cos(run * 2.0 + h2 * 4.0), smoothstep(0.66, 0.86, c.y));
+      // The edge of a curtain wavers as its folds do.
+      float waver = 0.007 * sin(c.y * c3dWinHalf.y * 5.0 + h1 * 7.0) + 0.004 * sin(c.y * c3dWinHalf.y * 13.0 + h2 * 9.0);
       float fine = 1.0 - smoothstep(0.012, 0.05, pixel);
+      hangs = step(0.15, hung) * step(hung, 0.58);
+      rod2 = vec2(c.y - 0.9, 0.018 / max(c3dWinHalf.y, 0.05));
       if (hung < 0.15) {
         // Nothing at the window: the few rooms that are left so.
       } else if (hung < 0.21) {
@@ -375,13 +387,15 @@ const room = /* glsl */`
         // Widest at the tie, a third of the way up; closing a little toward the rail, and hanging straight below.
         float above = max(c.y + 0.3, 0.0);
         float gap = clamp(0.46 + 0.3 * h1 - 0.17 * above * above - 0.05 * min(c.y + 0.3, 0.0), 0.3, 0.92);
-        cover = smoothstep(gap - 0.03, gap + 0.03, abs(c.x));
-        pleat = mix(1.0, folds, fine);
+        gap += waver;
+        cover = smoothstep(gap - 0.008, gap + 0.008, abs(c.x));
+        pleat = mix(1.0, folds, fine) * mix(0.72, 1.0, smoothstep(gap, gap + 0.09, abs(c.x)));
       } else if (hung < 0.44) {
         // Curtains pushed to each side and left to hang: straight edges, one side often further over than the other.
         float gap = 0.42 + 0.4 * h1, lean = (h2 - 0.5) * 0.5;
-        cover = smoothstep(gap - 0.02, gap + 0.02, abs(c.x - lean * (1.0 - gap)));
-        pleat = mix(1.0, folds, fine);
+        gap += waver;
+        cover = smoothstep(gap - 0.008, gap + 0.008, abs(c.x - lean * (1.0 - gap)));
+        pleat = mix(1.0, folds, fine) * mix(0.72, 1.0, smoothstep(gap, gap + 0.09, abs(c.x - lean * (1.0 - gap))));
       } else if (hung < 0.58) {
         // Curtains drawn.
         cover = 1.0;
@@ -400,6 +414,14 @@ const room = /* glsl */`
         cloth = vec3(0.9, 0.9, 0.88);
         pleat = mix(1.0, 0.86 + 0.14 * folds, fine);
       }
+    }
+    // Curtains hang from a rod across the head of the window, and the room shows over it.
+    if (hangs > 0.5) {
+      cover *= step(rod2.x, 0.0);
+      float rod = step(abs(rod2.x), rod2.y) * (1.0 - smoothstep(0.03, 0.08, pixel));
+      cloth = mix(cloth, vec3(0.2, 0.15, 0.1), rod);
+      pleat = mix(pleat, 1.0, rod);
+      cover = max(cover, rod);
     }
     float hides = cover * mix(1.0, 0.55, sheer);
     // The cloth is lit from outside as anything in the street is; glass itself has no colour of its own.
