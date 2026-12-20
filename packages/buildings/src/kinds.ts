@@ -589,7 +589,9 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       Eave: { type: 'c3d::frieze', motif: 'dentils', spacing: 0.16, mould: 0.08, out: 0.12, color: '@Trim', motifColor: '@Accent2' },
       Shingles: { type: 'c3d::shingles', pattern: 'fishscale', size: 0.17, color: '@Shingle', altColor: '@Shingle' },
       BackGable: { type: 'c3d::pediment', pitch: '$pitch', field: 'boards', sunburst: 0, truss: 0, scrolls: 0, finial: 0, barge: 0.16, out: 0.12, returns: 0.45, window: 0.7, windowHeight: 0.95, color: '@Side', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile', glassColor: '@Glass', sashColor: '@Sash' },
-      Gable: { type: 'c3d::pediment', pitch: '$pitch', sunburst: '$sunburst', truss: '$truss', window: 0.9, windowHeight: 1.15, color: '@Shingle', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile', finialColor: '@Gold', glassColor: '@Glass', sashColor: '@Sash' },
+      // The boards along the slopes stop at the house's own two sides, where the next house's begin, and at each
+      // foot the eave turns level and runs in along the wall.
+      Gable: { type: 'c3d::pediment', pitch: '$pitch', sunburst: '$sunburst', truss: '$truss', eave: 0, scrolls: 0, returns: 0.55, window: 0.9, windowHeight: 1.15, color: '@Shingle', sunColor: '@Gold', sunAltColor: '@Accent', trimColor: '@Trim', bargeColor: '@Trim', roofColor: '@Tile', finialColor: '@Gold', glassColor: '@Glass', sashColor: '@Sash' },
       Turret: { type: 'c3d::turret', cone: 2.9, bands: 2, windows: 3, color: '@Wall', bandColor: '@Accent', roofColor: '@Tile', trimColor: '@Trim', glassColor: '@Glass', finialColor: '@Gold' },
       Portico: { type: 'c3d::portico', out: 1, column: 0.24, pediment: 0, round: 1, capital: 'doric', arch: 0.9, balcony: 0.8, color: '@Trim', accentColor: '@Accent', capitalColor: '@Gold', balusterColor: '@Trim' },
       Door: { type: 'c3d::door', glazed: 0.34, panels: 3, trim: 0.1, depth: 0.2, color: '@Door', glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim' },

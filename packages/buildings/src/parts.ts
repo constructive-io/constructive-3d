@@ -67,7 +67,16 @@ function surround(mesh: Mesh, w: number, h: number, { arch, trim, sill, hood, co
     if (rise > 0) archBand(mesh, w, top, rise, 0, trim, stand, color);
     else mesh.box([-trim, h, 0], [w + trim, h + trim, stand], color);
   }
-  if (sill > 0) mesh.box([-trim - 0.04, -0.07, 0], [w + trim + 0.04, 0, sill], sillColor);
+  if (sill > 0) {
+    // The sill stands out past the casing each side and falls to its front edge; a board under it closes the
+    // joint with the wall, and the sill's nose throws a line of shade on that.
+    const x0 = -trim - 0.04, x1 = w + trim + 0.04, fall = Math.min(0.02, sill * 0.25);
+    mesh.box([x0, -0.07, 0], [x1, -fall, sill], sillColor);
+    mesh.face([[x0, 0, 0], [x1, 0, 0], [x1, -fall, sill], [x0, -fall, sill]], sillColor, [0, 1, 0.2]);
+    mesh.face([[x0, -fall, 0], [x0, 0, 0], [x0, -fall, sill]], shade(sillColor, 0.9), [-1, 0, 0]);
+    mesh.face([[x1, -fall, 0], [x1, 0, 0], [x1, -fall, sill]], shade(sillColor, 0.9), [1, 0, 0]);
+    mesh.box([-trim, -0.15, 0], [w + trim, -0.07, Math.min(0.022, sill * 0.4)], shade(sillColor, 0.97));
+  }
   if (hood > 0 && rise > 0) {
     // A hood that follows the arch, further out than the casing, coming down on a block each side.
     archBand(mesh, w, top, rise, trim, trim + 0.08, hood * 0.6, color);
@@ -92,6 +101,45 @@ function surround(mesh: Mesh, w: number, h: number, { arch, trim, sill, hood, co
   }
 }
 
+/**
+ * A double-hung window, as a joiner makes it. The frame lines the opening: a jamb each side and a head, and a sill
+ * that slopes out to shed water. In it two sashes, each a frame of stiles and rails round its own glass: the upper
+ * is the outer one, the lower stands a sash's thickness behind it, and their meeting rails overlap. So from the
+ * street the glass of the lower half is deeper in the wall than the glass of the upper, each sash throws its own
+ * line of shade, and the jamb shows its depth. `depth` is from the face of the wall to the lower sash's glass.
+ */
+function hung(mesh: Mesh, w: number, h: number, depth: number, frame: number, columns: number, tones: { wall: Rgb; trimColor: Rgb; frameColor: Rgb; sash: Rgb; glass: Rgb }): void {
+  const { wall, trimColor, frameColor, sash, glass } = tones;
+  opening(mesh, w, h, depth, 0, wall, shade(trimColor, 0.8));
+  // From the back: the lower sash's glass, the lower sash, the upper sash's glass, the upper sash.
+  const thick = 0.036, set = 0.018, lower = -depth + set, upper = lower + thick + 0.004, stop = upper + 0.012;
+  const stile = frame * 0.8, rail = frame * 0.8, foot = frame * 1.35, meet = (h + frame * 0.6) / 2, lap = frame * 0.42;
+  // The frame: jambs and head as deep as both sashes and the stop that keeps the outer one in.
+  mesh.box([0, 0, -depth], [frame * 0.55, h, stop], frameColor, false, 'bld');
+  mesh.box([w - frame * 0.55, 0, -depth], [w, h, stop], frameColor, false, 'brd');
+  mesh.box([frame * 0.55, h - frame * 0.55, -depth], [w - frame * 0.55, h, stop], frameColor, false, 'blr');
+  // The sill inside the opening: it rises a little toward the sash, so rain runs off its front.
+  const lip = frame * 0.5;
+  mesh.face([[0, 0, 0], [w, 0, 0], [w, lip, lower], [0, lip, lower]], shade(frameColor, 1.02), [0, 1, 0.2]);
+  const x0 = frame * 0.55, x1 = w - frame * 0.55;
+  const one = (y0: number, y1: number, face: number, low: number, high: number): void => {
+    // A sash: two stiles, a rail under and a rail over, its glass set back from their face, and its bars.
+    // (What of a sash is behind its glass is not seen, and is not made.)
+    const back = face - set;
+    mesh.box([x0, y0, back], [x0 + stile, y1, face], sash, false, 'bl');
+    mesh.box([x1 - stile, y0, back], [x1, y1, face], sash, false, 'br');
+    mesh.box([x0 + stile, y0, back], [x1 - stile, y0 + low, face], sash, false, 'blr');
+    mesh.box([x0 + stile, y1 - high, back], [x1 - stile, y1, face], sash, false, 'blr');
+    mesh.face([[x0 + stile, y0 + low, face - set], [x1 - stile, y0 + low, face - set], [x1 - stile, y1 - high, face - set], [x0 + stile, y1 - high, face - set]], glass, [0, 0, 1], true);
+    for (let i = 1; i < columns; i++) {
+      const x = x0 + stile + (x1 - x0 - 2 * stile) * i / columns, bar = frame * 0.4;
+      mesh.box([x - bar / 2, y0 + low, face - set], [x + bar / 2, y1 - high, face - 0.006], sash, false, 'btd');
+    }
+  };
+  one(lip, meet + lap, lower, foot, rail);
+  one(meet - lap, h - frame * 0.55, upper, rail, rail);
+}
+
 export const windowDefaults = {
   width: 1.1, height: 1.5, depth: 0.12, frame: 0.06, columns: 1, rows: 2, arch: 0, trim: 0.1, sill: 0.08, hood: 0, pediment: 0, scroll: 0, keystone: 0,
   colonnettes: 0,
@@ -111,41 +159,36 @@ export function windowMesh(props: Props, node: string): PartMesh {
   const trimColor = props.trimColor === undefined ? frameColor : colorOf(props, 'trimColor', '', invalid);
   const sillColor = props.sillColor === undefined ? trimColor : colorOf(props, 'sillColor', '', invalid);
   const mesh = new Mesh();
-  const top = opening(mesh, w, h, depth, arch, wall, shade(trimColor, 0.8));
-  const spring = top[0][1];
-  // The glass, in one piece: the upright part and whatever is under the arch.
-  mesh.face([[0, 0, -depth], [w, 0, -depth], ...[...top].reverse()], glass, [0, 0, 1], true);
-  // The frame and its bars stand a little proud of the glass.
-  const front = -depth + 0.035, bar = frame * 0.55;
-  mesh.box([0, 0, -depth], [frame, spring, front], frameColor, false, 'bld');
-  mesh.box([w - frame, 0, -depth], [w, spring, front], frameColor, false, 'brd');
-  mesh.box([frame, 0, -depth], [w - frame, frame, front], frameColor, false, 'bdlr');
-  mesh.box([frame, spring - frame, -depth], [w - frame, spring, front], frameColor, false, 'blr');
   const sash = props.sashColor === undefined ? frameColor : colorOf(props, 'sashColor', '', invalid);
-  if (props.sashColor !== undefined) {
+  // A window of two sashes that slide past each other, one over the other, is built as that: see `hung`.
+  if (rows === 2 && !(arch > 0) && h > 0.8) hung(mesh, w, h, Math.max(depth, 0.13), frame, columns, { wall, trimColor, frameColor, sash, glass });
+  else {
+    const top = opening(mesh, w, h, depth, arch, wall, shade(trimColor, 0.8));
+    const spring = top[0][1];
+    // The glass, in one piece: the upright part and whatever is under the arch.
+    mesh.face([[0, 0, -depth], [w, 0, -depth], ...[...top].reverse()], glass, [0, 0, 1], true);
+    // The frame and its bars stand a little proud of the glass.
+    const front = -depth + 0.035, bar = frame * 0.55;
+    mesh.box([0, 0, -depth], [frame, spring, front], frameColor, false, 'bld');
+    mesh.box([w - frame, 0, -depth], [w, spring, front], frameColor, false, 'brd');
+    mesh.box([frame, 0, -depth], [w - frame, frame, front], frameColor, false, 'bdlr');
+    mesh.box([frame, spring - frame, -depth], [w - frame, spring, front], frameColor, false, 'blr');
+    if (props.sashColor !== undefined) {
     // The sash inside the frame, in its own colour.
-    const edge = frame * 0.6, proud = front - 0.008;
-    mesh.box([frame, frame, -depth], [frame + edge, spring - frame, proud], sash);
-    mesh.box([w - frame - edge, frame, -depth], [w - frame, spring - frame, proud], sash);
-    mesh.box([frame + edge, frame, -depth], [w - frame - edge, frame + edge, proud], sash);
-    mesh.box([frame + edge, spring - frame - edge, -depth], [w - frame - edge, spring - frame, proud], sash);
-  }
-  for (let i = 1; i < columns; i++) {
-    const x = frame + (w - 2 * frame) * i / columns;
-    mesh.box([x - bar / 2, frame, -depth], [x + bar / 2, spring - frame, front], sash, false, 'btd');
-  }
-  for (let i = 1; i < rows; i++) {
-    const y = frame + (spring - 2 * frame) * i / rows;
-    // The middle bar of a sash window is the meeting rail, heavier than the rest.
-    const thick = rows === 2 ? frame * 0.8 : bar;
-    mesh.box([frame, y - thick / 2, -depth], [w - frame, y + thick / 2, front + (rows === 2 ? 0.015 : 0)], sash, false, 'blr');
-  }
-  if (rows === 2 && !(arch > 0) && spring > 0.8) {
-    // Two sashes slide past each other: the upper one is the outer, a little proud of the lower, with stiles and a
-    // top rail of its own.
-    const meet = frame + (spring - 2 * frame) / 2, stile = frame * 0.55, out = front + 0.028;
-    for (const x of [frame, w - frame - stile]) mesh.box([x, meet, -depth], [x + stile, spring - frame, out], sash, false, 'bt');
-    mesh.box([frame + stile, spring - frame - stile, -depth], [w - frame - stile, spring - frame, out], sash, false, 'blr');
+      const edge = frame * 0.6, proud = front - 0.008;
+      mesh.box([frame, frame, -depth], [frame + edge, spring - frame, proud], sash);
+      mesh.box([w - frame - edge, frame, -depth], [w - frame, spring - frame, proud], sash);
+      mesh.box([frame + edge, frame, -depth], [w - frame - edge, frame + edge, proud], sash);
+      mesh.box([frame + edge, spring - frame - edge, -depth], [w - frame - edge, spring - frame, proud], sash);
+    }
+    for (let i = 1; i < columns; i++) {
+      const x = frame + (w - 2 * frame) * i / columns;
+      mesh.box([x - bar / 2, frame, -depth], [x + bar / 2, spring - frame, front], sash, false, 'btd');
+    }
+    for (let i = 1; i < rows; i++) {
+      const y = frame + (spring - 2 * frame) * i / rows;
+      mesh.box([frame, y - bar / 2, -depth], [w - frame, y + bar / 2, front], sash, false, 'blr');
+    }
   }
   const trim = read('trim', 0, 1), hood = read('hood', 0, 1), pediment = read('pediment', 0, 1);
   surround(mesh, w, h, {

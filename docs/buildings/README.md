@@ -1163,12 +1163,12 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 20,529 | 16,947 | 454 | 20 | 18,121 |
-| `victorian` | 19,410 | 15,518 | 524 | 20 | 18,442 |
-| `queenanne` | 22,267 | 19,213 | 440 | 20 | 21,665 |
-| `edwardian` | 15,642 | 10,990 | 578 | 20 | 12,744 |
-| `georgian` | 25,927 | 8,169 | 1,160 | 20 | 10,729 |
+| `italianate` | 20,629 | 17,047 | 454 | 20 | 18,185 |
+| `victorian` | 19,394 | 15,502 | 524 | 20 | 18,456 |
+| `queenanne` | 22,251 | 19,197 | 440 | 20 | 21,661 |
+| `edwardian` | 15,578 | 10,926 | 578 | 20 | 12,776 |
+| `georgian` | 26,359 | 8,601 | 1,160 | 20 | 10,969 |
 | `modern` | 2,418 | 1,302 | 146 | 20 | 2,058 |
 | `contemporary` | 6,640 | 1,834 | 456 | 20 | 5,900 |
-| `warehouse` | 13,653 | 9,343 | 586 | 20 | 3,663 |
+| `warehouse` | 14,501 | 10,191 | 586 | 20 | 3,727 |
 | `tower` | 7,884 | 7,884 | 5,598 | 20 | 6,316 |

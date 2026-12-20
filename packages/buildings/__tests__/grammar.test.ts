@@ -171,12 +171,14 @@ test('a window is an opening set back into the wall, with glass, bars and a surr
   const dressed = part('c3d::window', 'set width 1', 'set height 2', 'set trim 0.1', 'set sill 0.08', 'set hood 0.2');
   expect(extent(dressed, 2)[1]).toBe(0.2);
   expect(extent(dressed, 0)[0]).toBeLessThan(-0.1);
-  expect(extent(dressed, 1)).toEqual([-0.07, 2.19]);
-  expect(part('c3d::window', 'set columns 3', 'set rows 4').indices.length).toBeGreaterThan(part('c3d::window').indices.length);
+  // (Under the sill is a board that closes its joint with the wall.)
+  expect(extent(dressed, 1)).toEqual([-0.15, 2.19]);
+  expect(part('c3d::window', 'set columns 3', 'set rows 4').indices.length).toBeGreaterThan(part('c3d::window', 'set rows 3').indices.length);
+  expect(part('c3d::window', 'set columns 3').indices.length).toBeGreaterThan(part('c3d::window').indices.length);
   // An arch keeps the same opening and adds the wall left above it.
-  const arched = part('c3d::window', 'set width 1', 'set height 2', 'set arch 1', 'set trim 0', 'set sill 0');
+  const arched = part('c3d::window', 'set width 1', 'set height 2', 'set arch 1', 'set rows 1', 'set trim 0', 'set sill 0');
   expect(extent(arched, 1)).toEqual([0, 2]);
-  expect(arched.indices.length).toBeGreaterThan(plain.indices.length);
+  expect(arched.indices.length).toBeGreaterThan(part('c3d::window', 'set width 1', 'set height 2', 'set rows 1', 'set trim 0', 'set sill 0').indices.length);
   expect(codes(part, 'c3d::window', 'set arch 2')).toBe('invalid-geometry');
   expect(codes(part, 'c3d::window', 'set glassColor "blue"')).toBe('invalid-geometry');
 });
@@ -410,9 +412,11 @@ test('bay makes an angled bay on a face: a front standing out, a slanted face ea
 test('glass comes out as a mesh of its own', () => {
   const outputs = value(evaluate('add /geo/p window\nset glassColor "#0000ff"')).contexts.geo[0].outputs;
   const glass = outputs.glass as unknown as Mesh, rest = outputs.geometry as unknown as Mesh;
-  // One pane: four corners, all blue. None of the blue is left in the frame's mesh's triangles.
-  expect(glass.positions).toHaveLength(12);
-  expect(glass.indices).toHaveLength(6);
+  // Two sashes, a pane each: four corners apiece, all blue, the upper sash's a sash's thickness in front of the
+  // lower's. None of the blue is left in the frame's mesh's triangles.
+  expect(glass.positions).toHaveLength(24);
+  expect(glass.indices).toHaveLength(12);
+  expect(round(glass.positions[14] - glass.positions[2])).toBe(0.04);
   expect(glass.colors.slice(0, 3)).toEqual([0, 0, 1]);
   expect(rest.indices.some(index => rest.colors[index * 3 + 2] === 1 && rest.colors[index * 3] === 0)).toBe(false);
   // A building gathers the glass of all its windows, and pieces named in `glass`.
