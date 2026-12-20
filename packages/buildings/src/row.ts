@@ -237,8 +237,18 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
         if (lean && from < until) {
           const x0 = from - 0.06, x1 = until + 0.06, z1 = Math.min(line, reach + 0.06), tone = shade(concrete, 0.9);
           lay(paved, x0, x1, front, z1, y + 0.001, tone);
+          // It is a low retaining wall, darker than the paving, under a coping that stands out past its face and
+          // throws a line of shade on it.
+          const lip = 0.045, cap = 0.07, pale = shade(concrete, 1.03);
           for (const [a, b] of [[[x0, front], [x0, z1]], [[x0, z1], [x1, z1]], [[x1, z1], [x1, front]]]) {
-            paved.face([to(a[0], -1.2, a[1]), to(b[0], -1.2, b[1]), to(b[0], y, b[1]), to(a[0], y, a[1])], shade(tone, 0.82), [m[0] * (b[1] - a[1]) + m[8] * (a[0] - b[0]), 0, m[2] * (b[1] - a[1]) + m[10] * (a[0] - b[0])]);
+            const toward: Vec3 = [m[0] * (b[1] - a[1]) + m[8] * (a[0] - b[0]), 0, m[2] * (b[1] - a[1]) + m[10] * (a[0] - b[0])];
+            paved.face([to(a[0], -1.2, a[1]), to(b[0], -1.2, b[1]), to(b[0], y, b[1]), to(a[0], y, a[1])], shade(tone, 0.7), toward);
+          }
+          const ring: [number, number][] = [[x0 - lip, front], [x0 - lip, z1 + lip], [x1 + lip, z1 + lip], [x1 + lip, front]];
+          lay(paved, x0 - lip, x1 + lip, front, z1 + lip, y + 0.012, pale);
+          for (let k = 0; k + 1 < ring.length; k++) {
+            const a = ring[k], b = ring[k + 1], toward: Vec3 = [m[0] * (b[1] - a[1]) + m[8] * (a[0] - b[0]), 0, m[2] * (b[1] - a[1]) + m[10] * (a[0] - b[0])];
+            paved.face([to(a[0], y + 0.012 - cap, a[1]), to(b[0], y + 0.012 - cap, b[1]), to(b[0], y + 0.012, b[1]), to(a[0], y + 0.012, a[1])], shade(pale, 0.9), toward);
           }
         }
         for (const piece of (built.points as unknown as { symbol: string; position: Vec3; tangent: Vec3; normal: Vec3; size: Vec3 }[] | undefined) ?? []) {

@@ -4649,7 +4649,9 @@ A point may have `slope`: how much the street rises in a metre along
 the lot's front, toward the lot's right as one faces it (from −1 to
 1). The paving in front is then level at the wall and leans to meet the
 sidewalk at the lot's line, closed down to the ground at each side;
-steps stand level on a footing down to it; and no bed is planted.
+steps stand level on a footing down to it, a low retaining wall darker
+than the paving under a coping that stands out past its face; and no bed
+is planted.
 
 `drives` is a point for each garage, at the lot's front in the middle
 of the garage's slab, with `side` (the way the lot looks) and `width`.
