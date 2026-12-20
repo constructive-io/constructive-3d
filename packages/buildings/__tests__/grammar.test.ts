@@ -1740,3 +1740,19 @@ test('a fire escape, set or not, changes nothing else about a house', () => {
   expect(rest(off).filter(piece => !there.has(piece)).length).toBeLessThan(rest(off).length * 0.08);
   for (const name of ['Chimney', 'Dish', 'Unit', 'Stub', 'Cell', 'TierDeck', 'BackDoorUp']) expect([name, on.filter(point => point.symbol === name).length]).toEqual([name, off.filter(point => point.symbol === name).length]);
 });
+
+test('a house says what each of its pieces is made of', () => {
+  type Made = { positions: number[]; finishes?: number[] };
+  const house = (more: string[] = []) => value(evaluate(['add /geo/b building', 'set kind victorian', 'set seed 4', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Made;
+  const count = (mesh: Made) => { const all: Record<number, number> = {}; for (const one of mesh.finishes ?? []) all[one] = (all[one] ?? 0) + 1; return all; };
+  const plain = house();
+  expect(plain.finishes?.length).toBe(plain.positions.length / 3);
+  // Joinery is paint (5), the sheet metal of gutters and flashing metal (6), the footing masonry (7), and the boards whatever the scene says (0).
+  expect(Object.keys(count(plain)).map(Number).sort()).toEqual([0, 5, 6, 7]);
+  // Saying otherwise for one name changes those corners and no others, and nothing about the shape.
+  const said = house(['set finishes {"Trim": "plain"}']);
+  expect(said.positions).toEqual(plain.positions);
+  expect(count(said)[5]).toBeLessThan(count(plain)[5]);
+  expect(count(said)[6]).toBe(count(plain)[6]);
+  expect(() => house(['set finishes {"Trim": "velvet"}'])).toThrow(/finishes must be/);
+});

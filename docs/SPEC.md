@@ -3482,6 +3482,8 @@ grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
 corners saying what that corner is made of where it is not paint: 1 plated metal (drawn as a mirror of no colour), 2 the lens of a lamp, 3 a coloured
 lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
+Any other fine mesh may carry `finishes` too: 5 the oil paint of joinery (smoother than a wall, so a door or a cornice takes a soft light from
+the sky), 6 bare sheet metal, 7 masonry (no sheen, whatever the material says). Buildings write it for each of their pieces.
 A part that is `paint` or `soft` and brings no normals may be
 drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
 edges turned over a small radius. It adds no geometry and should fade out with
@@ -4101,6 +4103,7 @@ and the same rules on another lot give another building.
 | `colors` | The colour of final pieces by name: `{"Wall": "#c9b79a"}`. A name without one gets a grey fixed by the name. |
 | `parts` | A part to build at final pieces, by name: `{"Window": {"type": "c3d::window", "arch": 1}}`. See "Parts" below. |
 | `glass` | Names of final pieces that are glass (`["Glass"]`). |
+| `finishes` | What named pieces are made of: `{"Trim": "paint", "Lead": "metal"}`. Each is `paint` (the oil paint of joinery, which takes a soft light), `metal` (bare sheet metal), `masonry` (brick, stone and concrete, with no sheen at all) or `plain` (whatever the scene's material says). The mesh says it at every corner in `finishes`, as 5, 6 and 7, and a renderer that draws `realism fine` draws each as what it is. A piece with a part and no entry goes by its part: windows, doors, cornices, brackets, friezes, pediments, porticos, balustrades, columns, storefronts and wall panels are `paint`, chimneys and siding laid in a bond `masonry`. A `building` gives the names every kind uses (`Trim` paint, `Lead` and `Tin` metal, `Stone`, `Footing`, `Paving`, `Slab` and `Base` masonry) and takes `finishes` to say otherwise. |
 | `seed` | Chooses between rules with weights (1). |
 
 A rule is `Name = successor`, `Name ? condition = successor`, and either
