@@ -81,7 +81,7 @@ test('a row takes its kinds, its lots as points with the way each faces, and wha
   expect(rowKinds).toEqual(['italianate', 'victorian', 'queenanne', 'edwardian']);
   // One level asked for: plain instances of that level.
   const panels = row({ detail: 'panels', kinds: ['edwardian'], variety: 3, count: 9, run: 1, histories: 1 });
-  expect(panels.geometry.geometries.map(one => [one.kind, one.levels, one.geometry!.indices.length < 2100])).toEqual(Array(3).fill(['instances', undefined, true]));
+  expect(panels.geometry.geometries.map(one => [one.kind, one.levels, one.geometry!.indices.length < 2400])).toEqual(Array(3).fill(['instances', undefined, true]));
   expect(row({ detail: 'mass', count: 3 }).glass.geometries.map(one => (one.geometry as unknown as { grid: number[] }).grid[0])).toEqual([3.4, 3.4, 3.4]);
   // Each building is a `building` of one of the kinds, as wide as its lot less the gap.
   const node = buildingNodeTypes().find(one => one.type === 'c3d::building')!;

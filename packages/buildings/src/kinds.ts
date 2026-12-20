@@ -264,11 +264,15 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   // landing below. Posts from the ground carry the landings.
   'TierFloor ? tier < 0.4 = BackFloor',
   // (The ground floor and the first floor are the first two pieces of this wall.)
-  'TierFloor ? index < 3 = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStair ]',
-  'TierFloor ? index < 4 = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStairTwo ]',
-  'TierFloor = DeckFloor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(0.5, 0 - storey, 1.5) size(0.9, storey, 0) TierStairThree ]',
+  'TierFloor ? index < 3 = TierDoor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(1.12, 0 - storey, 1.5) size(0.82, storey, 0) TierStair ]',
+  'TierFloor ? index < 4 = TierDoor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(1.12, 0 - storey, 1.5) size(0.82, storey, 0) TierStairTwo ]',
+  'TierFloor = TierDoor [ move(0, 0 - 0.2, 0) size(w, 0.2, 0) TierDeck ] [ move(1.12, 0 - storey, 1.5) size(0.82, storey, 0) TierStairThree ]',
+  // The door is at one side of its landing and the flights come up at the other, so nothing crosses it.
+  'TierDoor = split(x) { 0.12: Rear | 0.95: BackDoorUp | ~1: Rear }',
   'TierPosts ? tier < 0.4 = Nil',
-  'TierPosts = [ move(0, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ] [ move(w - 0.12, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ]',
+  // The posts run from the ground past every landing to a beam over the top one, and a roof on it.
+  'TierPosts = [ move(0, 0, 1.38) size(0.12, h - crown - storey + 2.3, 0) extrude(0.12) Trim ] [ move(w - 0.12, 0, 1.38) size(0.12, h - crown - storey + 2.3, 0) extrude(0.12) Trim ]'
+    + ' [ move(0, h - crown - storey + 2.3, 1.38) size(w, 0.16, 0) extrude(0.12) Trim ] [ move(0 - 0.12, h - crown - storey + 2.46, 0) size(w + 0.24, 0.05, 0) extrude(1.7) Tile ]',
   ...(hidden ? [
     'StairWall ? ridge < 0.55 = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
     'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | 0.1: Rear }',
@@ -299,7 +303,7 @@ const rearNotes = {
   reroof: 'What a flat roof is covered with, oldest to newest. Below 0.3, stones in tar, patched and stained; below 0.6, rolls with a mineral face; below 0.85, a grey sheet; above that a white one under a new cap.',
   roofdeck: 'From 0.6, a hatch onto the roof; from 0.84, a small house over the head of the stair and a railed deck.',
   solar: 'From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one.',
-  escape: 'A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.)',
+  escape: 'A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.9, on Edwardian flats of three floors or more. Most rows have none. (A house has its back stairs for a second way out.)',
   tier: 'From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below.',
   screen: 'From 0.62, a deck at the back has a screen of boards on the neighbour\'s side.',
   dish: 'From 0.78, a dish on a pole at the back of a flat roof.',
@@ -417,7 +421,7 @@ const backParts = {
   CourtDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   StepDeck: { type: 'c3d::deck', out: 1.3, stairs: 'front', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   DeckRight: { type: 'c3d::deck', out: 2.4, stairs: 'right', steps: 1, turn: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
-  TierDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1.8, open: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
+  TierDeck: { type: 'c3d::deck', out: 1.5, stairs: 'front', steps: 1.64, at: 1.12, open: 1, rail: 1, color: '@Step', frameColor: '@Base', postColor: '@Trim', railColor: '@Trim', balusterColor: '@Trim' },
   TierStair: { type: 'c3d::stairs', timber: 1, under: '$base', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
   TierStairTwo: { type: 'c3d::stairs', timber: 1, under: '$base', lifts: 1, lift: '$storey', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
   TierStairThree: { type: 'c3d::stairs', timber: 1, under: '$base', lifts: 2, lift: '$storey', turn: 'right', landing: 0, balusters: 1, wall: 0.09, color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim' },
@@ -571,7 +575,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'Apron = split(x) { 0.08: Trim | ~1: Panel | 0.08: Trim }',
       'BayWin = split(x) { 0.12: extrude(0.07) Trim | ~1: BayWindow | 0.12: extrude(0.07) Trim }',
       // Now and then a second roof runs out of one slope, over a wall of its own: a cross gable.
-      'Top ? cross > 0.62 = CrossRoof [ place(w * 0.14, h * 0.55, 0.75, 0.6) Stack ]',
+      'Top ? cross > 0.62 = CrossRoof [ place(w * 0.14, h * 0.24, 0.75, 0.6) Stack ]',
       'Top = Roof [ place(w * 0.14, h * 0.55, 0.75, 0.6) Stack ]',
       ...roofRules,
     ],
@@ -589,7 +593,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       Portico: { type: 'c3d::portico', out: 1, column: 0.24, pediment: 0, round: 1, capital: 'doric', arch: 0.9, balcony: 0.8, color: '@Trim', accentColor: '@Accent', capitalColor: '@Gold', balusterColor: '@Trim' },
       Door: { type: 'c3d::door', glazed: 0.34, panels: 3, trim: 0.1, depth: 0.2, color: '@Door', glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim' },
       Roof: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: '$pitch', overhang: 0.16, courses: 0.3, gutter: 1, capColor: '#77797a', dormers: '$dormers', color: '@Tile', wallColor: '@Wall', gableColor: '@Shingle', glassColor: '@Glass' },
-      CrossRoof: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: '$pitch', overhang: 0.16, courses: 0.3, gutter: 1, capColor: '#77797a', dormers: 0, cross: 5, crossSide: '$flip', crossAt: 0.62, color: '@Tile', wallColor: '@Wall', gableColor: '@Shingle', glassColor: '@Glass' },
+      CrossRoof: { type: 'c3d::roof', kind: 'gable', ridge: 'y', pitch: '$pitch', overhang: 0.16, courses: 0.3, gutter: 1, capColor: '#77797a', dormers: 0, cross: 4.4, crossSide: '$flip', crossAt: 0.62, color: '@Tile', wallColor: '@Wall', gableColor: '@Shingle', glassColor: '@Glass' },
     },
   },
   // San Francisco after 1906: the Edwardian. A flat, classical front in two or three colours. A slanted bay over
@@ -627,7 +631,9 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       'DoorUp = split(y) { 0.36: Base | 2.3: Door | ~1: Base }',
       // Flats were made to have a second way out: an iron platform at each floor's window over the door, and a
       // ladder from each to the one below. The lowest hangs short of the ground.
-      'SideFloor ? escape < 0.7 = SideHole',
+      // Iron on the front is for a tall house of flats, and for few of those.
+      'SideFloor ? escape < 0.9 = SideHole',
+      'SideFloor ? floors < 3 = SideHole',
       // (The ground floor and the band over it are the first two pieces of this wall; the lowest floor is the third.)
       'SideFloor ? index < 3 = SideHole [ size(w, 0.45, 0) IronLow ]',
       'SideFloor = SideHole [ size(w, 0.45, 0) Iron ]',

@@ -56,7 +56,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `solar` | 0 to 1 | From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one. |
 | `dish` | 0 to 1 | From 0.78, a dish on a pole at the back of a flat roof. |
 | `unit` | 0 to 1 | From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one. |
-| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.) |
+| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.9, on Edwardian flats of three floors or more. Most rows have none. (A house has its back stairs for a second way out.) |
 | `screen` | 0 to 1 | From 0.62, a deck at the back has a screen of boards on the neighbour's side. |
 | `tier` | 0 | From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below. |
 | `base` | 2.4 to 2.8 | The height of the ground floor. |
@@ -108,7 +108,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `solar` | 0 to 1 | From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one. |
 | `dish` | 0 to 1 | From 0.78, a dish on a pole at the back of a flat roof. |
 | `unit` | 0 to 1 | From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one. |
-| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.) |
+| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.9, on Edwardian flats of three floors or more. Most rows have none. (A house has its back stairs for a second way out.) |
 | `screen` | 0 to 1 | From 0.62, a deck at the back has a screen of boards on the neighbour's side. |
 | `tier` | 0 | From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below. |
 | `base` | 2.5 to 2.9 | The height of the ground floor. |
@@ -157,7 +157,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `solar` | 0 to 1 | From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one. |
 | `dish` | 0 to 1 | From 0.78, a dish on a pole at the back of a flat roof. |
 | `unit` | 0 to 1 | From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one. |
-| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.) |
+| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.9, on Edwardian flats of three floors or more. Most rows have none. (A house has its back stairs for a second way out.) |
 | `screen` | 0 to 1 | From 0.62, a deck at the back has a screen of boards on the neighbour's side. |
 | `tier` | 0 | From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below. |
 | `base` | 2.5 to 2.8 | The height of the ground floor. |
@@ -212,7 +212,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `solar` | 0 to 1 | From 0.7, rows of panels at the front of a flat roof, if the roof is not an old one. |
 | `dish` | 0 to 1 | From 0.78, a dish on a pole at the back of a flat roof. |
 | `unit` | 0 to 1 | From 0.72, the outside box of a heater on a flat roof, if the roof is not an old one. |
-| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.7, on the Edwardian flats. (A house has its back stairs for a second way out.) |
+| `escape` | 0 to 1 | A fire escape on the front, an iron platform at each floor over the door and ladders between: from 0.9, on Edwardian flats of three floors or more. Most rows have none. (A house has its back stairs for a second way out.) |
 | `screen` | 0 to 1 | From 0.62, a deck at the back has a screen of boards on the neighbour's side. |
 | `tier` | 0 to 1 | From 0.4, in flats, every upper floor has a door at the back, a landing, and stairs down to the landing below. |
 | `base` | 2.9 to 3.2 | The height of the ground floor. |
@@ -745,7 +745,7 @@ An opening with a leaf of raised panels, glass in its upper rows, a light over i
 | Numbers | |
 | --- | --- |
 | As it comes | `width` 1.1, `height` 2.3, `depth` 0.15, `frame` 0.07, `panels` 3, `columns` 2, `transom` 0, `arch` 0, `trim` 0.12, `hood` 0, `glazed` 0 |
-| Colours | `color`, `frameColor`, `glassColor`, `trimColor`, `wallColor` |
+| Colours | `color`, `frameColor`, `glassColor`, `sillColor`, `trimColor`, `wallColor` |
 | Outputs | `geometry`, `glass` |
 
 ### `c3d::roof`
@@ -922,7 +922,7 @@ A deck against a wall: a floor of boards on a frame and posts, a railing round i
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 4, `height` 2.6, `out` 2.6, `board` 0.14, `rail` 1, `posts` 0.14, `spacing` 0.12, `bay` 2.4, `skirt` 0, `steps` 1.1, `tread` 0.28, `turn` 0, `iron` 0, `ladder` 0, `screen` 0, `open` 0 |
+| As it comes | `width` 4, `height` 2.6, `out` 2.6, `board` 0.14, `rail` 1, `posts` 0.14, `spacing` 0.12, `bay` 2.4, `skirt` 0, `steps` 1.1, `tread` 0.28, `turn` 0, `iron` 0, `ladder` 0, `screen` 0, `open` 0, `at` -1 |
 | `kind` | `turned`, `square`, `spindle` |
 | `stairs` | `none`, `front`, `left`, `right` |
 | Colours | `color`, `frameColor`, `postColor`, `railColor`, `balusterColor`, `skirtColor` |
@@ -1147,12 +1147,12 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 18,615 | 16,223 | 444 | 20 | 16,251 |
-| `victorian` | 17,490 | 14,880 | 514 | 20 | 16,632 |
-| `queenanne` | 20,283 | 18,245 | 440 | 20 | 19,725 |
-| `edwardian` | 13,200 | 10,096 | 568 | 20 | 10,654 |
-| `georgian` | 24,239 | 7,973 | 1,160 | 20 | 10,373 |
-| `modern` | 1,708 | 966 | 146 | 20 | 1,348 |
-| `contemporary` | 4,862 | 1,654 | 456 | 20 | 4,162 |
-| `warehouse` | 13,365 | 9,055 | 586 | 20 | 3,375 |
+| `italianate` | 19,161 | 16,769 | 444 | 20 | 16,753 |
+| `victorian` | 17,930 | 15,320 | 514 | 20 | 16,962 |
+| `queenanne` | 21,063 | 19,025 | 440 | 20 | 20,461 |
+| `edwardian` | 13,916 | 10,812 | 568 | 20 | 11,018 |
+| `georgian` | 24,435 | 8,169 | 1,160 | 20 | 10,569 |
+| `modern` | 2,044 | 1,302 | 146 | 20 | 1,684 |
+| `contemporary` | 5,042 | 1,834 | 456 | 20 | 4,342 |
+| `warehouse` | 13,653 | 9,343 | 586 | 20 | 3,663 |
 | `tower` | 7,884 | 7,884 | 5,598 | 20 | 6,316 |

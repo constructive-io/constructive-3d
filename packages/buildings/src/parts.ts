@@ -140,6 +140,13 @@ export function windowMesh(props: Props, node: string): PartMesh {
     const thick = rows === 2 ? frame * 0.8 : bar;
     mesh.box([frame, y - thick / 2, -depth], [w - frame, y + thick / 2, front + (rows === 2 ? 0.015 : 0)], sash, false, 'blr');
   }
+  if (rows === 2 && !(arch > 0) && spring > 0.8) {
+    // Two sashes slide past each other: the upper one is the outer, a little proud of the lower, with stiles and a
+    // top rail of its own.
+    const meet = frame + (spring - 2 * frame) / 2, stile = frame * 0.55, out = front + 0.028;
+    for (const x of [frame, w - frame - stile]) mesh.box([x, meet, -depth], [x + stile, spring - frame, out], sash, false, 'bt');
+    mesh.box([frame + stile, spring - frame - stile, -depth], [w - frame - stile, spring - frame, out], sash, false, 'blr');
+  }
   const trim = read('trim', 0, 1), hood = read('hood', 0, 1), pediment = read('pediment', 0, 1);
   surround(mesh, w, h, {
     arch, trim, sill: read('sill', 0, 1), hood, color: trimColor, sillColor, scroll: isOn(read('scroll')), keystone: read('keystone', 0, 1),
@@ -191,19 +198,37 @@ export function doorMesh(props: Props, node: string): PartMesh {
   mesh.box([0, 0, -depth], [frame, spring, front], frameColor);
   mesh.box([w - frame, 0, -depth], [w, spring, front], frameColor);
   if (!(arch > 0)) mesh.box([frame, h - frame, -depth], [w - frame, h, front], frameColor);
-  // Raised panels, in rows; the upper `glazed` share of the rows is glass.
-  const gap = 0.09, inner = [frame + gap, w - frame - gap], low = gap, high = head - frame / 2 - gap;
+  // A wide door is two leaves that meet in the middle, each with its own panels and its own handle.
+  const leaves = w > 1.35 ? 2 : 1, across = Math.max(columns, leaves);
+  // Dark paint still has to show its panels: the raised field is lifted a little whatever the colour, and the
+  // groove round it is darker.
+  const lift = (tone: Rgb, by: number): Rgb => [Math.min(1, tone[0] * 1.2 + by), Math.min(1, tone[1] * 1.2 + by), Math.min(1, tone[2] * 1.2 + by)];
+  const field = lift(leaf, 0.03), groove = shade(leaf, 0.55), stileTone = lift(leaf, 0.012);
+  // Raised panels, in rows; the upper `glazed` share of the rows is glass. The bottom rail is deeper than the rest.
+  const gap = 0.09, kick = Math.min(0.22, head * 0.1), inner = [frame + gap, w - frame - gap], low = kick, high = head - frame / 2 - gap;
+  mesh.box([frame, 0.03, -depth], [w - frame, kick - 0.03, -depth + 0.012], stileTone);
   for (let row = 0; row < panels; row++) {
-    for (let column = 0; column < columns; column++) {
-      const x0 = inner[0] + (inner[1] - inner[0]) * column / columns + (column ? gap / 2 : 0);
-      const x1 = inner[0] + (inner[1] - inner[0]) * (column + 1) / columns - (column < columns - 1 ? gap / 2 : 0);
+    for (let column = 0; column < across; column++) {
+      const x0 = inner[0] + (inner[1] - inner[0]) * column / across + (column ? gap / 2 : 0);
+      const x1 = inner[0] + (inner[1] - inner[0]) * (column + 1) / across - (column < across - 1 ? gap / 2 : 0);
       const y0 = low + (high - low) * row / panels + (row ? gap / 2 : 0), y1 = low + (high - low) * (row + 1) / panels - (row < panels - 1 ? gap / 2 : 0);
       const isGlass = row >= panels - Math.round(glazed * panels);
-      mesh.box([x0, y0, -depth], [x1, y1, -depth + (isGlass ? 0.008 : 0.022)], isGlass ? glass : shade(leaf, 1.25), isGlass);
+      if (isGlass) { mesh.box([x0, y0, -depth], [x1, y1, -depth + 0.008], glass, true); continue; }
+      // A groove, then the field standing out of it with a narrower face.
+      mesh.box([x0, y0, -depth], [x1, y1, -depth + 0.004], groove);
+      const edge = Math.min(0.035, (x1 - x0) / 5, (y1 - y0) / 5);
+      mesh.box([x0 + edge, y0 + edge, -depth], [x1 - edge, y1 - edge, -depth + 0.024], field);
     }
   }
-  // The handle.
-  mesh.box([w - frame - 0.16, head * 0.45, -depth], [w - frame - 0.1, head * 0.45 + 0.14, -depth + 0.06], [0.6, 0.5, 0.2]);
+  if (leaves === 2) mesh.box([w / 2 - 0.007, 0.03, -depth], [w / 2 + 0.007, head - frame / 2, -depth + 0.006], shade(leaf, 0.35));
+  // The handle: a plate on the stile and a knob standing off it. On two leaves, one each side of where they meet.
+  const brass: Rgb = [0.6, 0.5, 0.2], grip = head * 0.43;
+  for (const x of leaves === 2 ? [w / 2 - 0.085, w / 2 + 0.035] : [w - frame - 0.14]) {
+    mesh.box([x, grip - 0.09, -depth], [x + 0.05, grip + 0.09, -depth + 0.012], shade(brass, 0.8));
+    mesh.box([x + 0.005, grip - 0.02, -depth], [x + 0.045, grip + 0.02, -depth + 0.065], brass);
+  }
+  // The threshold: a worn board across the foot of the opening, its nose a little out past the frame.
+  mesh.box([0, 0, -depth], [w, 0.035, 0.025], colorOf(props, 'sillColor', '#8d8478', invalid));
   surround(mesh, w, h, { arch, trim: read('trim', 0, 1), sill: 0, hood: read('hood', 0, 1), color: trimColor, sillColor: trimColor });
   return mesh.mesh;
 }
@@ -521,32 +546,46 @@ export function roofMesh(props: Props, node: string): PartMesh {
         face([[x0, y0, drop - 0.006], [x1, y0, drop - 0.006], [x1, 0, -0.006], [x0, 0, -0.006]], soffit, [0, -0.3, -1]);
         face([[x0, y1, drop - 0.006], [x1, y1, drop - 0.006], [x1, short, -0.006], [x0, short, -0.006]], soffit, [0, 0.3, -1]);
       }
-      const cw = Math.min(read('cross', 0, 30) / 2, mid * 0.92, long / 2 - 0.3);
-      if (cw >= 0.8) {
-        // A second, smaller roof of two slopes runs out of one slope of this one, its ridge square to the main
-        // ridge, over a wall of its own at the eave. Where the two roofs meet there is a valley each side, lined
-        // with metal: the water of both runs down it.
+      // A cross gable on a house in a row has no room to come down to the ground as a wing: the wall under it is the
+      // lot line. So it stands on the roof, a little back from the eave: a wall with a window on a sill, a small
+      // triangle of wall each side back to the slope, and a roof of two slopes whose ridge runs back into the main
+      // roof. Where the two roofs meet there is a valley each side, lined with metal.
+      const yin = 0.45, rises = 1.15, cw = Math.min(read('cross', 0, 30) / 2, mid * 0.94 - yin - rises / tan, long / 2 - 0.3);
+      if (cw >= 0.7) {
         const far = isOn(read('crossSide')), yy = (y: number) => (far ? short - y : y), way = far ? 1 : -1;
-        const xc = Math.min(long - cw - 0.2, Math.max(cw + 0.2, long * read('crossAt', 0, 1))), rh = cw * tan, eave = Math.min(over, 0.25);
-        // Its wall stands a little out past the eave and the gutter, and comes down over them: the main roof's
-        // edge stops against its sides.
-        const yf = -over - 0.17, foot = drop - 0.24, trim = rakeColor ?? shade(wall, 1.08);
+        const xc = Math.min(long - cw - 0.2, Math.max(cw + 0.2, long * read('crossAt', 0, 1))), eave = 0.14;
+        const z0 = yin * tan, z1 = z0 + rises, zr = z1 + cw * tan, ye = z1 / tan, yr = zr / tan, trim = rakeColor ?? shade(wall, 1.08);
         for (const side of [-1, 1]) {
-          face([[xc + side * cw, yy(yf - eave), 0.004], [xc, yy(yf - eave), rh], [xc, yy(cw), rh], [xc + side * cw, yy(0), 0.004]], color, [side * tan, 0, 1]);
-          face([[xc + side * cw, yy(0), 0.014], [xc, yy(cw), rh + 0.014], [xc + side * 0.14, yy(cw), rh + 0.014], [xc + side * (cw + 0.14), yy(0), 0.014]], capColor, [0, way, 1]);
-          face([[xc + side * cw, yy(yf), foot], [xc + side * cw, yy(yf), 0], [xc + side * cw, yy(0), 0], [xc + side * cw, yy(0), foot]], gableColor, [side, 0, 0]);
-          face([[xc + side * cw, yy(yf - eave), 0.004], [xc, yy(yf - eave), rh], [xc, yy(yf - eave), rh - 0.16], [xc + side * cw, yy(yf - eave), -0.156]], trim, [0, way, 0]);
+          const xs = xc + side * cw, xe = xc + side * (cw + eave);
+          face([[xe, yy(yin - eave), z1 - eave * tan], [xc, yy(yin - eave), zr], [xc, yy(yr), zr], [xe, yy(ye - eave), z1 - eave * tan]], color, [side * tan, 0, 1]);
+          face([[xe, yy(ye - eave), z1 - eave * tan + 0.012], [xc, yy(yr), zr + 0.012], [xc + side * 0.16, yy(yr), zr + 0.012], [xe + side * 0.16, yy(ye - eave), z1 - eave * tan + 0.012]], capColor, [0, way, 1]);
+          face([[xs, yy(yin), z0], [xs, yy(yin), z1], [xs, yy(ye), z1]], gableColor, [side, 0, 0]);
+          // The board up each edge of its roof, and the end of the eave brought round the corner.
+          face([[xe, yy(yin - eave), z1 - eave * tan], [xc, yy(yin - eave), zr], [xc, yy(yin - eave), zr - 0.15], [xe, yy(yin - eave), z1 - eave * tan - 0.15]], trim, [0, way, 0]);
+          face([[xe, yy(yin - eave), z1 - eave * tan - 0.15], [xe, yy(yin - eave), z1 - eave * tan], [xe, yy(ye - eave), z1 - eave * tan], [xe, yy(ye - eave), z1 - eave * tan - 0.15]], trim, [side, 0, 0]);
+          face([[xs, yy(yin - eave), z1 - eave * tan - 0.15], [xe, yy(yin - eave), z1 - eave * tan - 0.15], [xe, yy(ye - eave), z1 - eave * tan - 0.15], [xs, yy(ye - eave), z1 - eave * tan - 0.15]], shade(trim, 0.8), [0, 0, -1]);
         }
-        face([[xc - cw, yy(yf), 0], [xc + cw, yy(yf), 0], [xc, yy(yf), rh]], gableColor, [0, way, 0]);
-        face([[xc - cw, yy(yf), foot], [xc + cw, yy(yf), foot], [xc + cw, yy(yf), 0], [xc - cw, yy(yf), 0]], gableColor, [0, way, 0]);
-        face([[xc - cw, yy(yf), foot], [xc + cw, yy(yf), foot], [xc + cw, yy(0), foot], [xc - cw, yy(0), foot]], shade(gableColor, 0.8), [0, 0, -1]);
-        // A board along its foot, and a window in it: the attic room this roof was built to light.
-        face([[xc - cw - 0.02, yy(yf - 0.02), foot - 0.02], [xc + cw + 0.02, yy(yf - 0.02), foot - 0.02], [xc + cw + 0.02, yy(yf - 0.02), foot + 0.14], [xc - cw - 0.02, yy(yf - 0.02), foot + 0.14]], trim, [0, way, 0]);
-        const ww = Math.min(0.5, cw * 0.3), w0 = rh * 0.12, w1 = Math.min(rh * 0.62, w0 + 1.3);
-        const pane = (half: number, a: number, b: number, out: number, tone: Rgb) => face([[xc - half, yy(yf - out), a], [xc + half, yy(yf - out), a], [xc + half, yy(yf - out), b], [xc - half, yy(yf - out), b]], tone, [0, way, 0]);
-        pane(ww + 0.09, w0 - 0.09, w1 + 0.09, 0.03, trim);
-        pane(ww, w0, w1, 0.04, props.glassColor === undefined ? [0.03, 0.045, 0.06] : colorOf(props, 'glassColor', '', invalid));
-        pane(ww, (w0 + w1) / 2 - 0.02, (w0 + w1) / 2 + 0.02, 0.05, trim);
+        face([[xc - cw, yy(yin), z0], [xc + cw, yy(yin), z0], [xc + cw, yy(yin), z1], [xc - cw, yy(yin), z1]], gableColor, [0, way, 0]);
+        face([[xc - cw, yy(yin), z1], [xc + cw, yy(yin), z1], [xc, yy(yin), zr]], gableColor, [0, way, 0]);
+        // Flashing along the foot of its wall, where it stands on the slope.
+        face([[xc - cw - 0.05, yy(yin - 0.12), z0 - 0.12 * tan + 0.015], [xc + cw + 0.05, yy(yin - 0.12), z0 - 0.12 * tan + 0.015], [xc + cw + 0.05, yy(yin - 0.01), z0 + 0.1], [xc - cw - 0.05, yy(yin - 0.01), z0 + 0.1]], capColor, [0, way, 1]);
+        // The window: a casing proud of the wall, the glass set back in it, a rail where the two sashes meet, and a
+        // sill with a nose that throws a line of shadow.
+        const ww = Math.min(0.55, cw * 0.34), w0 = z0 + 0.3, w1 = z1 + Math.min(0.25, cw * tan * 0.3);
+        const sheet = (a: number, b: number, low: number, high: number, out: number, tone: Rgb) => face([[a, yy(yin - out), low], [b, yy(yin - out), low], [b, yy(yin - out), high], [a, yy(yin - out), high]], tone, [0, way, 0]);
+        const block = (a: number, b: number, low: number, high: number, out: number, tone: Rgb) => {
+          sheet(a, b, low, high, out, tone);
+          face([[a, yy(yin - out), high], [b, yy(yin - out), high], [b, yy(yin), high], [a, yy(yin), high]], tone, [0, 0, 1]);
+          face([[a, yy(yin - out), low], [b, yy(yin - out), low], [b, yy(yin), low], [a, yy(yin), low]], shade(tone, 0.75), [0, 0, -1]);
+          for (const [x, side] of [[a, -1], [b, 1]] as const) face([[x, yy(yin - out), low], [x, yy(yin - out), high], [x, yy(yin), high], [x, yy(yin), low]], shade(tone, 0.9), [side, 0, 0]);
+        };
+        const glass: Rgb = props.glassColor === undefined ? [0.03, 0.045, 0.06] : colorOf(props, 'glassColor', '', invalid);
+        for (const x of [xc - ww - 0.1, xc + ww]) block(x, x + 0.1, w0, w1, 0.045, trim);
+        block(xc - ww - 0.13, xc + ww + 0.13, w1, w1 + 0.12, 0.06, trim);
+        block(xc - ww - 0.15, xc + ww + 0.15, w0 - 0.07, w0, 0.11, trim);
+        sheet(xc - ww, xc + ww, w0, w1, 0.004, glass);
+        block(xc - ww, xc + ww, (w0 + w1) / 2 - 0.025, (w0 + w1) / 2 + 0.025, 0.03, trim);
+        block(xc - 0.015, xc + 0.015, (w0 + w1) / 2, w1, 0.02, trim);
       }
       if (isOn(read('gutter'))) {
         // Along each eave a board under the edge of the roof, and a gutter on it.
@@ -820,7 +859,7 @@ const hexOf = (color: Rgb): string => '#' + color.map(c => Math.round(255 * (c <
 
 export const deckDefaults = {
   width: 4, height: 2.6, out: 2.6, board: 0.14, rail: 1, posts: 0.14, spacing: 0.12, bay: 2.4, skirt: 0, steps: 1.1, tread: 0.28, turn: 0,
-  iron: 0, ladder: 0, screen: 0, open: 0,
+  iron: 0, ladder: 0, screen: 0, open: 0, at: -1,
 };
 export const deckStairs = ['none', 'front', 'left', 'right'] as const;
 
@@ -895,7 +934,9 @@ export function deckMesh(props: Props, node: string): PartMesh {
   // The gap for the stairs is between two posts of its own.
   // From the front, a flight that turns comes back on its right: the two of them are in the middle together, or
   // the first is as far left as it can be, so that neither is past the deck's end.
-  const turned = isOn(read('turn')), first = turned ? Math.max(post + 0.05, (w - 2 * wide) / 2) : (w - wide) / 2;
+  // `at` says where along the front the gap starts; without it the gap is in the middle.
+  const placed = read('at', -1, 200);
+  const turned = isOn(read('turn')), first = placed >= 0 ? Math.min(placed, w - post - wide) : turned ? Math.max(post + 0.05, (w - 2 * wide) / 2) : (w - wide) / 2;
   const gap: [number, number] = stairs === 'front' ? [first, first + wide] : [out - post - wide, out - post];
   if (flight && stairs === 'front') for (const x of gap) stands.push([x + (x < w / 2 ? -half : half), out - half]);
   if (flight && stairs !== 'front') stands.push([stairs === 'left' ? half : w - half, gap[0] - half]);
