@@ -308,6 +308,7 @@ function compile(
   let display: 'none' | undefined;
   let transform: NonNullable<CompiledScene['view']>['transform'];
   let look: NonNullable<CompiledScene['view']>['look'];
+  let exposure: number | undefined;
   let worldUsed = false, latlonUsed = false, sky = true, sun = true, timescale = 1;
   let skyLighting: boolean | undefined;
   let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined;
@@ -459,7 +460,14 @@ function compile(
         checkArity(command, args, [2], source);
         if (args[1] !== 'none' && args[1] !== 'film') fail('invalid-operands', 'Expected view look none|film', source);
         look = args[1] === 'none' ? undefined : args[1];
-      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B, view transform standard|agx or view look none|film', source);
+      } else if (args[0] === 'exposure') {
+        checkArity(command, args, [2], source);
+        if (args[1] === 'auto') exposure = undefined;
+        else {
+          [exposure] = numbers([args[1]]);
+          if (!(exposure >= -12 && exposure <= 12)) fail('invalid-operands', 'Expected view exposure auto or a number of stops from -12 to 12', source);
+        }
+      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B, view transform standard|agx, view look none|film or view exposure auto|STOPS', source);
     } else if (command === 'world') {
       const [key, ...values] = args;
       if (key === 'origin') {
@@ -899,12 +907,13 @@ function compile(
   }
   return finishScene({
     fps, frameCount: options.frameCount, ranges,
-    ...((viewCamera || backgroundColor || display || transform || look) && { view: {
+    ...((viewCamera || backgroundColor || display || transform || look || exposure !== undefined) && { view: {
       ...(viewCamera && { camera: objectPath(viewCamera) }),
       ...(backgroundColor && { backgroundColor }),
       ...(display && { display }),
       ...(transform && { transform }),
       ...(look && { look }),
+      ...(exposure !== undefined && { exposure }),
     } }),
     ...(worldUsed && { world: worldSettings() }),
     ...(ambientOcclusion && { ambientOcclusion: freeze(ambientOcclusion) }),

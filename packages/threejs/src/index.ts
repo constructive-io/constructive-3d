@@ -1,6 +1,7 @@
 export const name = '@constructive-3d/threejs';
 export {
-  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, type SkyPicture, skyPicture, sunAt, transmittance,
+  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, type MoonSettings, nightGain, nightLux, type SkyPicture, skyPicture,
+  sunAt, transmittance,
 } from './atmosphere.js';
 export type {
   AnalyserLike, RecordedChannelTable, WebAudioConnectOptions, WebAudioMicrophoneOptions, WebAudioSourceOptions,
@@ -13,7 +14,7 @@ export { applyBeam, createBeam } from './beam.js';
 export type {
   BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, LightShaftsPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
-export { createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
+export { createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
 export { type CloudCut, Constructive3DCloudShade, drawCloudCut } from './cloud-shade.js';
 export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
 export { contactShade } from './contact-shade.js';
@@ -68,4 +69,5 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export { catalogueStars, Constructive3DStars, faintStars, type Star, starColour, starLux } from './stars.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';

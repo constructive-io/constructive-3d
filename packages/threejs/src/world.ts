@@ -4,7 +4,8 @@ import {
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3,
 } from 'three';
 
-import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
+import { Constructive3DStars } from './stars.js';
 
 const skyVertex = /* glsl */`
 varying vec3 vDirection;
@@ -24,7 +25,8 @@ uniform vec3 groundColor;
 uniform bool computed;
 uniform sampler2D skyPicture;
 uniform vec3 sunColor;
-uniform float night;
+uniform vec3 moonDirection;
+uniform vec3 moonLight;
 uniform vec2 sunHaze;
 uniform vec3 mist;
 uniform vec3 mistLight;
@@ -75,8 +77,20 @@ void main() {
     sky += sunVisible * (sunColor * ((smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(toward, 1800.0) * 0.9) * past + pow(toward, 90.0) * 0.04)
       + (1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4
         + sunColor * (pow(toward, 60.0) * 0.5 + pow(toward, 9.0) * 0.07))) * smoothstep(-0.02, 0.02, h);
-    float bright = hash(cell);
-    sky += vec3(0.85, 0.92, 1.0) * step(0.9985, bright) * (0.3 + 0.7 * fract(bright * 917.0)) * night * smoothstep(0.02, 0.3, h);
+    // The moon: a ball half a degree across, lit from where the sun is, so its phase and the way its horns point
+    // are worked out and not drawn. Seen through the haze and the mist as the sun is. Its dark part is not quite
+    // dark: the Earth lights it.
+    float toMoon = dot(dir, moonDirection);
+    if (moonLight.g > 0.0 && toMoon > 0.99998) {
+      vec3 across = normalize(cross(moonDirection, vec3(0.0, 1.0, 0.0))), upward = cross(across, moonDirection);
+      vec2 on = vec2(dot(dir, across), dot(dir, upward)) / 0.00452;
+      float out2 = dot(on, on);
+      if (out2 < 1.0) {
+        vec3 face = on.x * across + on.y * upward - sqrt(1.0 - out2) * moonDirection;
+        float struck = dot(face, normalize(sunDirection));
+        sky += moonLight * (smoothstep(-0.02, 0.1, struck) * (0.55 + 0.45 * max(struck, 0.0)) + 0.004) * past * smoothstep(1.0, 0.86, out2) * smoothstep(-0.01, 0.01, h);
+      }
+    }
   }
   bool useGround = hasGround && h < 0.0;
   if (useGround) {
@@ -193,19 +207,37 @@ export class Constructive3DWorld {
   /** Under a computed sky: the sun as it lights a cloud up where the cloud is, and the light of the sky on it. */
   readonly cloudSun = new Color();
   /** The sun as it lights a cloud at each height asked about (in kilometres, by tenths), until the sun has moved. */
-  private readonly cloudSuns = new Map<number, readonly [number, number, number]>();
-  private cloudSunOf?: (kilometres: number) => readonly [number, number, number];
+  private readonly cloudSuns = new Map<number, readonly [number, number, number, number]>();
+  /** Red, green and blue of the light on a cloud so high, and 1 when that light is the moon's. */
+  private cloudSunOf?: (kilometres: number) => readonly [number, number, number, number];
   /**
    * The sun as it lights a cloud \`height\` scene units up, written into \`target\`: the sun at the height of a
    * middling deck where the sky is not a computed one.
    */
   readonly cloudSunAt = (height: number, target: Color): Color => {
     if (!this.cloudSunOf) return target.copy(this.cloudSun);
-    const kilometres = Math.max(0.1, Math.min(14, Math.round(height / 100) / 10));
-    let found = this.cloudSuns.get(kilometres);
-    if (!found) this.cloudSuns.set(kilometres, found = this.cloudSunOf(kilometres));
+    const found = this.cloudLightOf(height);
     return target.setRGB(found[0], found[1], found[2]);
   };
+  /**
+   * Where the light on a cloud \`height\` scene units up comes from, written into \`target\`: the sun, or the moon
+   * once the sun has left that height and the moon gives it more. (A high cloud is still in the sun when a low one
+   * is in moonlight.)
+   */
+  readonly cloudSunDirectionAt = (height: number, target: Vector3): Vector3 => {
+    if (!this.cloudSunOf) return target.copy(this.sunDirection);
+    return this.cloudLightOf(height)[3] ? target.copy(this.moonDirection) : target.copy(this.trueSun);
+  };
+  private cloudLightOf(height: number): readonly [number, number, number, number] {
+    const kilometres = Math.max(0.1, Math.min(14, Math.round(height / 100) / 10));
+    let found = this.cloudSuns.get(kilometres);
+    if (!found) this.cloudSuns.set(kilometres, found = this.cloudSunOf!(kilometres));
+    return found;
+  }
+  /** The stars, under a computed sky. */
+  readonly stars = new Constructive3DStars();
+  private readonly moonDirection = new Vector3(0, 1, 0);
+  private readonly trueSun = new Vector3(0, 1, 0);
   readonly skyAbove = new Color();
   /** The part of that light that comes from overhead, without the part from round the horizon: what the floor of a hollow in the top of a cloud layer is lit by. */
   readonly skyOverhead = new Color();
@@ -236,7 +268,7 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, night: { value: 0 }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() } },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -253,7 +285,8 @@ export class Constructive3DWorld {
     this.sun.shadow.bias = -0.0005;
     this.sun.shadow.normalBias = 0.05;
     this.ambient.name = '@world/ambient';
-    this.group.add(this.sky, this.sun, this.sun.target, this.ambient);
+    this.stars.points.visible = false;
+    this.group.add(this.sky, this.stars.points, this.sun, this.sun.target, this.ambient);
   }
 
   apply(world: WorldSnapshot | undefined): void {
@@ -274,7 +307,11 @@ export class Constructive3DWorld {
     this.ambient.color.setRGB(0.16, 0.2, 0.34).lerp(new Color(0.62, 0.74, 0.95), daylight);
     this.ambient.groundColor.setRGB(0.05, 0.05, 0.07).lerp(new Color(0.35, 0.32, 0.28), daylight);
     this.ambient.intensity = world.skyLighting || world.environment ? 0 : (0.6 + 0.25 * daylight) * (world.skyLightIntensity ?? 1);
-    const computed = world.environment?.kind === 'nishita' && sun ? this.compute(world.environment, sun.direction) : undefined;
+    // The moon of the scene's place and time, when it has them. (A sun put somewhere by hand is never below the
+    // horizon, so a sky with no date has no night to want a moon for.)
+    const lunar: MoonSettings | undefined = world.moon && { direction: world.moon.direction, phase: world.moon.phase };
+    const computed = world.environment?.kind === 'nishita' && sun ? this.compute(world.environment, sun.direction, lunar) : undefined;
+    this.stars.points.visible = Boolean(computed) && world.sky;
     if (!computed) this.clearAtmosphere();
     uniforms.computed.value = Boolean(computed);
     uniforms.skyPicture.value = computed?.texture ?? null;
@@ -288,10 +325,25 @@ export class Constructive3DWorld {
       // The haze over the ground, as an optical depth straight up, and the height it thins over.
       const haze = world.haze && world.haze.density > 0 ? world.haze : undefined, over = haze ? haze.height > 0 ? haze.height : 1500 : 1;
       uniforms.sunHaze.value.set(haze ? haze.density * over : 0, over);
-      uniforms.night.value = light.night;
+      // The stars turn with the clock, and are as bright beside the sky as the dusk has left them.
+      if (world.origin && world.sidereal !== undefined) this.stars.turn(world.origin.lat, world.sidereal);
+      this.stars.gain = light.gain;
+      this.stars.points.material.uniforms.sunHaze.value.copy(uniforms.sunHaze.value);
+      // The moon's face: all the light of a full moon, from a disc that is 64 millionths of the sky.
+      if (lunar) {
+        const face = moonAt({ direction: lunar.direction, phase: 0 }, direction.y, 0.02 + computed.air.altitude / 1000, computed.air, nightLux(lunar, computed.air));
+        uniforms.moonDirection.value.set(...lunar.direction).normalize();
+        // (By night that is thousands of times what a picture exposed for the night can hold, and all of it past
+        // the first little would only be glare, which makes a ball of a crescent: a lens that kept the moon's shape
+        // is what is drawn, and its face is no more than 2, which is white in such a picture with some over to glow.)
+        const glare = Math.min(1, 2 * 6.4e-5 / Math.max(face[0], face[1], face[2], 1e-12));
+        uniforms.moonLight.value.set(face[0] / 6.4e-5 * glare, face[1] / 6.4e-5 * glare, face[2] / 6.4e-5 * glare);
+        this.moonDirection.copy(uniforms.moonDirection.value);
+      } else uniforms.moonLight.value.set(0, 0, 0);
+      this.trueSun.copy(direction);
       this.sun.position.set(...light.direction).multiplyScalar(SUN_DISTANCE);
       this.sun.color.setRGB(...light.color);
-      // By night the light is the moon's, so a scene after dark is dim and blue and never black.
+      // By night the light is the moon's when it is up, and with no moon there is none but the sky's.
       this.sun.visible = world.sunLight;
       this.sun.intensity = light.power * (world.sunIntensity ?? 1) * world.environment.intensity;
       // Cloud is lit by the sun as it is up where the cloud is, which is whiter and later than the sun on the ground,
@@ -310,14 +362,18 @@ export class Constructive3DWorld {
         // the sun's light comes through it. (Three tenths of what it takes from the beam: the rest it throws on forward,
         // and that lights the cloud all the same.)
         const through = haze ? Math.exp(-0.3 * haze.density * over * Math.exp(-kilometres * 1000 / over) / Math.max(sine + 0.02, 0.03)) : 1;
-        return [(red[0] * (1 - pale) + peak * pale) * through, (red[1] * (1 - pale) + peak * pale * 0.7) * through, (red[2] * (1 - pale) + peak * pale * 0.48) * through];
+        const lit: [number, number, number] = [(red[0] * (1 - pale) + peak * pale) * through, (red[1] * (1 - pale) + peak * pale * 0.7) * through, (red[2] * (1 - pale) + peak * pale * 0.48) * through];
+        // Once the sun has left a cloud, the moon is its light, if the moon is up where the cloud is.
+        if (!lunar || peak > 0.02) return [...lit, 0];
+        const shone = moonAt(lunar, sine, kilometres, air), by = haze ? Math.exp(-0.3 * haze.density * over * Math.exp(-kilometres * 1000 / over) / Math.max(this.moonDirection.y + 0.02, 0.03)) : 1;
+        return Math.max(...shone) * by > Math.max(...lit) ? [shone[0] * by, shone[1] * by, shone[2] * by, 1] : [...lit, 0];
       };
       const high = this.cloudSunOf(2.7);
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
       this.skyOverhead.setRGB(zenith[0] * 0.85, zenith[1] * 0.85, zenith[2] * 0.85);
-      this.sunDirection.copy(direction);
-      this.cloud(sun.direction);
+      this.sunDirection.copy(high[3] ? this.moonDirection : direction);
+      this.cloud(high[3] ? [this.moonDirection.x, this.moonDirection.y, this.moonDirection.z] : sun.direction);
       this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,
         high[2] * 0.33 + (zenith[2] * 0.85 + horizon[2] * 0.42) * 1.6);
       this.sun.target.position.set(0, 0, 0);
@@ -409,14 +465,14 @@ export class Constructive3DWorld {
   }
 
   /** The sky for this sun and this air: worked out again only when either has changed enough to show. */
-  private compute(settings: Nishita, direction: Vec3): WorldAtmosphere {
+  private compute(settings: Nishita, direction: Vec3, moon?: MoonSettings): WorldAtmosphere {
     const round = (value: number) => Math.round(value * 400) / 400;
     const air: AtmosphereSettings = { air: settings.air, dust: settings.dust, ozone: settings.ozone, altitude: settings.altitude };
-    const key = JSON.stringify([direction.map(round), air, settings.ground]);
+    const key = JSON.stringify([direction.map(round), air, settings.ground, moon && [moon.direction.map(round), Math.round(moon.phase)]]);
     if (this.atmosphere && key === this.atmosphereKey) return this.atmosphere;
-    const picture = skyPicture(direction, air, settings.ground, 128, 64), old = this.atmosphere?.texture;
+    const picture = skyPicture(direction, air, settings.ground, 128, 64, moon), old = this.atmosphere?.texture;
     this.picture = picture;
-    this.atmosphere = { light: atmosphereLight(direction, air), texture: pictureTexture(picture.data, picture.width, picture.height),
+    this.atmosphere = { light: atmosphereLight(direction, air, moon), texture: pictureTexture(picture.data, picture.width, picture.height),
       zenith: picture.zenith, horizon: picture.horizon, air };
     this.atmosphereKey = key;
     // Whoever is lit by the old picture is given the new one before the old is let go.

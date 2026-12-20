@@ -1,6 +1,6 @@
 world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
-world datetime 2026-06-18T23:00:00-07:00
+world datetime 2026-06-24T23:00:00-07:00
 include skies/fair.c3d
 view transform agx
 display none

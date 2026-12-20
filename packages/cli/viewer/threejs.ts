@@ -64,7 +64,7 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const help = (payload.controls === false ? [] : ['drag orbits', 'shift-drag pans', 'scroll zooms', 'right-drag + WASD flies', ': commands', '? keys'])
     .concat('space plays/pauses', '←/→ steps').join(' · ');
-  const glow = finishing(result.value.world?.environment?.kind === 'nishita', result.value.view?.look);
+  const glow = finishing(result.value.world?.environment?.kind === 'nishita', result.value.view?.look, result.value.view?.exposure);
   const player = new Constructive3DPlayer(result.value, {
     renderer, loop: true, camera: payload.view?.camera, plugins: glow,
     onFrame: ({ frame }) => {

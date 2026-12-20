@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import { unpackImages } from '../src/pack-images.js';
@@ -20,20 +20,33 @@ export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7
 /**
  * What is done to the finished picture of a scene. Under a sky that is worked out the light is real, so what is
  * brighter than the picture can hold glows: the sun, its path on water, a lit lamp. And a scene that asks for a
- * look (`view look film`) is graded, more warmly the lower its sun is.
+ * look (`view look film`) is graded, more warmly the lower its sun is. A scene that fixes its exposure
+ * (`view exposure`) is given that many stops and not metered.
  */
-export function finishing(nishita: boolean, look: string | undefined) {
-  const low = (): number => { const up = waterFrame.sun.value.y, t = Math.min(1, Math.max(0, (up - 0.1) / 0.4)); return 1 - t * t * (3 - 2 * t); };
+export function finishing(nishita: boolean, look: string | undefined, stops?: number) {
+  // How low the sun is: the sun itself, by its height in degrees (the fourth of the numbers the windows go by), and
+  // not the light of the scene, which after dark is the moon's.
+  const low = (): number => {
+    const degrees = windowFrame.night.value.w, up = degrees < 90 ? Math.sin(degrees * Math.PI / 180) : waterFrame.sun.value.y, t = Math.min(1, Math.max(0, (up - 0.1) / 0.4));
+    return 1 - t * t * (3 - 2 * t);
+  };
   // How much of the day is left: 1 under the sun, 0 once it is down and there is only the sky, the moon and the lamps.
   // (By where the sun is, not by how strong it is on the ground. A sun on the horizon is weak there and red, and the sky and
   // every cloud above the ground is ablaze with it: that is a sunset, and it is exposed for as a day is. It is dusk once the
   // sun is down, and night when it is six degrees down.)
   // (The sun, not the moon that lights the scene after it: how dark it is out is what the windows go by too.)
   const day = (): number => { const t = Math.min(1, Math.max(0, (1 - windowFrame.night.value.x) / 0.46)); return t * t * (3 - 2 * t); };
-  // After dark the exposure opens less and aims lower, so dusk is dusk and night does not come out looking like day.
+  // How far the dusk has gone toward night: 0 until the sun is six degrees down, 1 when it is thirteen down.
+  const deep = (): number => { const t = Math.min(1, Math.max(0, (-6 - windowFrame.night.value.w) / 7)); return t * t * (3 - 2 * t); };
+  // After sunset the exposure follows the light down, as a camera's does, and aims lower as it goes, so that dusk
+  // is dusk and night does not come out looking like day: it may open six times by the end of dusk and twelve
+  // times by night, for a picture a quarter as bright as a day's. That is enough for a moonlit night to be seen
+  // by, and leaves a night with no moon very nearly black, which it is.
   // (And a low sun is exposed for more brightly than a high one: its light is the picture, and it is let fill it.)
-  const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day(), key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day();
-  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: low, open, key })] : [])];
+  const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day() + (1 - day()) * (4.85 + 6 * deep());
+  const key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day() + (1 - day()) * (0.035 - 0.07 * deep());
+  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), open, key, night: () => 0.7 * deep(), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
+    : stops !== undefined ? [createExposurePlugin(2 ** stops)] : [])];
 }
 
 export async function capturePngs(): Promise<void> {
@@ -51,7 +64,7 @@ export async function capturePngs(): Promise<void> {
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
     const first = count > 0 ? await load(0) : undefined;
-    const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook);
+    const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure);
     const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);

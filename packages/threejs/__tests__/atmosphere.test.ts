@@ -1,4 +1,4 @@
-import { atmosphereLight, clearAir, cloudedPicture, type CloudSheet, skyPicture, sunAt, transmittance } from '../src/atmosphere';
+import { atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, transmittance } from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
   Array.from(picture.data.slice((y * picture.width + x) * 4, (y * picture.width + x) * 4 + 3));
@@ -12,7 +12,8 @@ test('the air takes blue out of a low sun and leaves a high one nearly white', (
 });
 
 test('the light is a white sun at noon, an amber one low down and the moon at night', () => {
-  const noon = atmosphereLight([0, 1, 0]), dusk = atmosphereLight([1, 0.04, 0]), night = atmosphereLight([0.5, -0.6, 0.2]);
+  const full = { direction: [-0.5, 0.6, -0.2] as const, phase: 0 };
+  const noon = atmosphereLight([0, 1, 0]), dusk = atmosphereLight([1, 0.04, 0]), night = atmosphereLight([0.5, -0.6, 0.2], clearAir, full);
   expect(noon.moon).toBe(false);
   expect(noon.power).toBeGreaterThan(1.5);
   expect(noon.power).toBeLessThan(2.1);
@@ -24,6 +25,129 @@ test('the light is a white sun at noon, an amber one low down and the moon at ni
   expect(night.night).toBe(1);
   expect(night.direction[1]).toBeGreaterThan(0.4);
   expect(night.sun).toEqual([0, 0, 0]);
+  // It is the moon of the scene's place and time: where that moon is, a sixth of the noon sun when it is full
+  // and high, and nearly white. A crescent four days old has a hundredth of that light, and is given as a tenth, as
+  // an eye that has followed it into the dark has it. A moon that is down gives nothing.
+  const length = Math.hypot(...full.direction);
+  expect(night.direction[0]).toBeCloseTo(full.direction[0] / length, 9);
+  expect(night.power).toBeGreaterThan(0.2);
+  expect(night.power).toBeLessThan(0.34);
+  expect(Math.min(...night.color)).toBeGreaterThan(0.7);
+  expect(Math.max(...night.color)).toBe(1);
+  const crescent = atmosphereLight([0.5, -0.6, 0.2], clearAir, { ...full, phase: 135 });
+  expect(crescent.moon).toBe(true);
+  expect(crescent.power).toBeLessThan(night.power * 0.15);
+  expect(crescent.power).toBeGreaterThan(night.power * 0.04);
+  expect(crescent.gain).toBeGreaterThan(night.gain * 4);
+  for (const none of [atmosphereLight([0.5, -0.6, 0.2]), atmosphereLight([0.5, -0.6, 0.2], clearAir, { direction: [0.3, -0.4, 0.1], phase: 0 })]) {
+    expect(none.moon).toBe(false);
+    expect(none.power).toBe(0);
+    expect(none.direction).toEqual([0, 1, 0]);
+    expect(none.night).toBe(1);
+  }
+  // With the sun up the moon changes nothing, though it is in the sky.
+  const both = atmosphereLight([1, 0.04, 0], clearAir, full);
+  expect({ ...both, gain: 0 }).toEqual({ ...dusk, gain: 0 });
+  expect(both.gain / dusk.gain).toBeCloseTo(1, 3);
+});
+
+test('what a lux is worth rises as the dusk falls, so the night keeps its own strengths and nothing is switched on', () => {
+  const sine = (degrees: number) => Math.sin(degrees * Math.PI / 180);
+  // By day a unit is 55,000 lux, which is the noon sun at 1.8. By night a full moon's quarter of a lux is 0.3.
+  expect(1 / nightGain(sine(60))).toBeGreaterThan(50000);
+  expect(1 / nightGain(sine(60))).toBeLessThan(60000);
+  // By night it is what the night's own light lets it be: 1.2 under a full moon above the air, whose quarter of
+  // a lux is then 0.3; and with a hundredth of that light ten times as much, so a tenth is what is seen. With no
+  // moon there is starlight, two thousandths of a lux, and a lux is worth 14.
+  expect(nightGain(-1, moonlight(0))).toBeCloseTo(1.2, 1);
+  expect(moonlight(0) * nightGain(-1, moonlight(0))).toBeGreaterThan(0.28);
+  expect(moonlight(0) * nightGain(-1, moonlight(0))).toBeLessThan(0.34);
+  expect(nightGain(-1, moonlight(0) / 100) / nightGain(-1, moonlight(0))).toBeCloseTo(10, 0);
+  expect(nightGain(-1)).toBeGreaterThan(13);
+  expect(nightGain(-1)).toBeLessThan(14);
+  expect(nightGain(-1, 0)).toBe(nightGain(-1));
+  expect(nightLux()).toBe(0.002);
+  expect(nightLux({ direction: [0, 1, 0], phase: 0 })).toBeGreaterThan(0.2);
+  expect(nightLux({ direction: [0, 1, 0], phase: 0 })).toBeLessThan(moonlight(0));
+  expect(nightLux({ direction: [1, -0.2, 0], phase: 0 })).toBe(0.002);
+  // Under a full moon it has done rising when the sun is some fourteen degrees down; with no moon it goes on to eighteen.
+  expect(nightGain(sine(-14), 0.2) / nightGain(-1, 0.2)).toBeGreaterThan(0.9);
+  expect(nightGain(sine(-14)) / nightGain(-1)).toBeLessThan(0.7);
+  expect(nightGain(sine(-18)) / nightGain(-1)).toBeGreaterThan(0.97);
+  // It only ever rises as the sun goes down, and never by a jump.
+  for (let degrees = 40; degrees > -20; degrees -= 0.25) {
+    const before = nightGain(sine(degrees)), after = nightGain(sine(degrees - 0.25));
+    expect(after).toBeGreaterThanOrEqual(before);
+    expect(after).toBeLessThan(before * 1.3);
+  }
+  // The moon above the air: a quarter of a lux when full, a tenth of that at the half (not a half: rough ground
+  // shades itself), a hundredth as a crescent three days old, and next to nothing when new.
+  expect(moonlight(0)).toBeCloseTo(0.263, 2);
+  expect(moonlight(90) / moonlight(0)).toBeGreaterThan(0.07);
+  expect(moonlight(90) / moonlight(0)).toBeLessThan(0.13);
+  expect(moonlight(135) / moonlight(0)).toBeGreaterThan(0.007);
+  expect(moonlight(135) / moonlight(0)).toBeLessThan(0.02);
+  expect(moonlight(-135)).toBe(moonlight(135));
+  expect(moonlight(180) / moonlight(0)).toBeLessThan(0.0005);
+  // While there is any dusk left the moon is nothing beside it: when the sun is two degrees down, where the
+  // moon takes the sun's place as the light, a full moon overhead gives a thousandth of a unit, and the sky then
+  // gives a twentieth. And a moon near the horizon is dim and warm, as a low sun is.
+  const full = { direction: [0, 1, 0] as const, phase: 0 }, early = moonAt(full, sine(-2), 0.02), late = moonAt(full, sine(-18), 0.02);
+  expect(Math.max(...early)).toBeLessThan(0.001);
+  const dusk = skyPicture([1, sine(-2), 0], clearAir, undefined, 64, 32);
+  expect(Math.max(...early)).toBeLessThan(Math.max(...dusk.zenith) * 0.05);
+  expect(Math.max(...late)).toBeGreaterThan(0.2);
+  const rising = moonAt({ direction: [1, 0.03, 0], phase: 0 }, sine(-18), 0.02);
+  expect(Math.max(...rising)).toBeLessThan(Math.max(...late));
+  expect(Math.max(...rising) / nightGain(sine(-18), nightLux({ direction: [1, 0.03, 0], phase: 0 }))).toBeLessThan(Math.max(...late) / nightGain(sine(-18), nightLux(full)) * 0.5);
+  // (As amber as a low sun, with most of that gone, as a dim light is seen.)
+  expect(rising[0]).toBeGreaterThan(rising[2] * 1.15);
+  expect(rising[0]).toBeLessThan(rising[2] * 2);
+  expect(late[2]).toBeGreaterThan(late[0]);
+  // A cloud nine kilometres up sees a moon that the ground cannot yet.
+  expect(Math.max(...moonAt({ direction: [1, -0.02, 0], phase: 0 }, sine(-18), 9))).toBeGreaterThan(Math.max(...moonAt({ direction: [1, -0.02, 0], phase: 0 }, sine(-18), 0.02)) * 3);
+});
+
+test('the night sky is the glow of the air with no moon, and the same air lit by the moon with one', () => {
+  const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const sun = [0.2, -0.8, 0.1] as const;
+  const dark = skyPicture(sun, clearAir, undefined, 64, 32);
+  // A natural night sky is two ten-thousandths of a lux to the steradian: with a lux at 14, fourteen times that.
+  expect(luma(dark.zenith)).toBeGreaterThan(2e-3);
+  expect(luma(dark.zenith)).toBeLessThan(3.5e-3);
+  expect(luma(dark.horizon)).toBeGreaterThan(luma(dark.zenith));
+  for (const value of dark.data) expect(Number.isFinite(value)).toBe(true);
+  // A full moon makes the sky some fifty times that in light, which is seen as several times: and blue, and
+  // brightest round the moon.
+  const moon = { direction: [-1, 0.5, 0] as const, phase: 0 }, moonlit = skyPicture(sun, clearAir, undefined, 64, 32, moon);
+  const worth = (m?: typeof moon) => nightGain(sun[1] / Math.hypot(...sun), nightLux(m));
+  expect(luma(moonlit.zenith) / worth(moon)).toBeGreaterThan(luma(dark.zenith) / worth() * 20);
+  expect(luma(moonlit.zenith) / worth(moon)).toBeLessThan(luma(dark.zenith) / worth() * 200);
+  expect(luma(moonlit.zenith)).toBeGreaterThan(luma(dark.zenith) * 2.5);
+  expect(luma(moonlit.zenith)).toBeLessThan(luma(dark.zenith) * 10);
+  expect(moonlit.zenith[2]).toBeGreaterThan(moonlit.zenith[0] * 2);
+  // (Columns run round from -x, where this moon is: column 0, a third of the way up the sky.)
+  expect(luma(at(moonlit, 0, 21))).toBeGreaterThan(luma(at(moonlit, 32, 21)) * 1.5);
+  // A crescent adds little to the glow of the air: its sky is seen much as a sky with no moon is. A moon that is
+  // down adds nothing.
+  const thin = { ...moon, phase: 135 }, crescent = skyPicture(sun, clearAir, undefined, 64, 32, thin);
+  expect(luma(crescent.zenith) / worth(thin)).toBeGreaterThan(luma(dark.zenith) / worth());
+  expect(luma(crescent.zenith) / worth(thin)).toBeLessThan(luma(dark.zenith) / worth() * 2);
+  expect(luma(crescent.zenith) / luma(dark.zenith)).toBeGreaterThan(0.8);
+  expect(luma(crescent.zenith) / luma(dark.zenith)).toBeLessThan(1.25);
+  expect(Array.from(skyPicture(sun, clearAir, undefined, 64, 32, { direction: [-1, -0.5, 0], phase: 0 }).data)).toEqual(Array.from(dark.data));
+  // And by day or at sunset the moon is in the sky and does not show in it: not by a thousandth.
+  const sunset = skyPicture([1, 0.01, 0], clearAir, undefined, 64, 32), withMoon = skyPicture([1, 0.01, 0], clearAir, undefined, 64, 32, moon);
+  for (let i = 0; i < sunset.data.length; i += 4) expect(Math.abs(withMoon.data[i + 1] - sunset.data[i + 1])).toBeLessThanOrEqual(sunset.data[i + 1] * 0.001);
+  // From sunset to night the sky only darkens (to a fiftieth), and never by a jump: less than a third in half a
+  // degree of the sun.
+  let last = Infinity;
+  for (let degrees = 0; degrees >= -20; degrees -= 0.5) {
+    const sky = skyPicture([Math.cos(degrees * Math.PI / 180), Math.sin(degrees * Math.PI / 180), 0], clearAir, undefined, 32, 16), light = luma(sky.zenith);
+    expect(light).toBeLessThanOrEqual(last * 1.02);
+    if (last < Infinity) expect(light).toBeGreaterThan(last * 0.6);
+    last = light;
+  }
 });
 
 test('a cloud is still lit after the ground is dark', () => {
@@ -48,7 +172,7 @@ test('the sky at sunset is warm toward the sun and dark at night', () => {
   expect(toward[0]).toBeGreaterThan(toward[2]);
   expect(toward[0]).toBeGreaterThan(away[0] * 1.5);
   const night = skyPicture([0.2, -0.8, 0.1], clearAir, undefined, 64, 32);
-  expect(Math.max(...night.zenith)).toBeLessThan(0.03);
+  expect(Math.max(...night.zenith)).toBeLessThan(0.005);
   expect(night.zenith[2]).toBeGreaterThan(night.zenith[0]);
 });
 

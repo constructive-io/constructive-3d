@@ -1108,6 +1108,8 @@ export interface SkyLight {
     readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color; readonly overhead?: Color; readonly haze?: readonly [number, number, number, number, number];
     /** The sun as it lights a cloud at a height (scene units), written into the colour given: a layer is lit by the sun at its own height. */
     readonly cloudSunAt?: (height: number, target: Color) => Color;
+    /** Where the light on a cloud at a height comes from: the sun's place, or the moon's once the moon is its light. */
+    readonly sunDirectionAt?: (height: number, target: Vector3) => Vector3;
     /** How far off a heap of cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. A sheet with no depth keeps itself 1.6 times as far. */
     readonly clear?: number;
   };
@@ -1334,7 +1336,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.computed.value = Boolean(computed);
     uniforms.skyPicture.value = computed?.picture ?? null;
     if (computed) {
-      uniforms.sunDirection.value.copy(computed.sunDirection);
+      const toLight = computed.sunDirectionAt ? computed.sunDirectionAt(height + depth * 0.5, uniforms.sunDirection.value) : uniforms.sunDirection.value.copy(computed.sunDirection);
       if (computed.cloudSunAt) computed.cloudSunAt(height + depth * 0.5, uniforms.cloudSun.value);
       else uniforms.cloudSun.value.copy(computed.cloudSun);
       uniforms.above.value.copy(computed.above);
@@ -1343,10 +1345,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       uniforms.hazeTint.value.set(computed.haze?.[2] ?? 1, computed.haze?.[3] ?? 1, computed.haze?.[4] ?? 1);
       uniforms.clearRange.value = computed.clear ?? 24000;
       // A step toward the sun across the sheet, a fifth of the layer's height long.
-      const flat = Math.hypot(computed.sunDirection.x, computed.sunDirection.z) || 1, step = height * 0.2;
+      const flat = Math.hypot(toLight.x, toLight.z) || 1, step = height * 0.2;
       // Billows a fifth of the layer's height across.
       uniforms.billowScale.value = 1 / Math.max(1e-9, Math.abs(perX || perZ) * height * 0.2);
-      uniforms.toSun.value.set(computed.sunDirection.x / flat * step * perX, computed.sunDirection.z / flat * step * perZ);
+      uniforms.toSun.value.set(toLight.x / flat * step * perX, toLight.z / flat * step * perZ);
     }
   };
   return mesh;
