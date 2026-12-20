@@ -3,8 +3,8 @@ import { type CompiledScene, type Diagnostic, evaluateFrame, type FrameSnapshot,
 import { type Camera, OrthographicCamera, PerspectiveCamera, Vector2, WebGLRenderer } from 'three';
 
 import { isometricTarget } from './isometric.js';
-import { pluginsNeedPipeline, pluginsNeedReversedDepth, type Constructive3DRenderPlugin } from './plugins.js';
-import { type FrameRenderer, type PresentationOptions, Constructive3DPresentation } from './presentation.js';
+import { type Constructive3DRenderPlugin,pluginsNeedPipeline, pluginsNeedReversedDepth } from './plugins.js';
+import { Constructive3DPresentation,type FrameRenderer, type PresentationOptions } from './presentation.js';
 import { Constructive3DThreeScene } from './scene.js';
 import type { TextureLoaderFunction } from './textures.js';
 import type { EnvironmentLoader } from './world.js';

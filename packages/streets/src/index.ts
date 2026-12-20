@@ -4,10 +4,9 @@ import { personParts } from '@constructive-3d/people';
 import { vehicleParts } from '@constructive-3d/vehicles';
 
 import { gridChoices, gridDefaults, gridOf, junctionChoices, junctionDefaults, junctionOf } from './junction.js';
+import { libraryRelease } from './library.js';
 import { streetParts } from './parts.js';
 import { type StreetKinds, streetKinds, streetOf } from './street.js';
-
-import { libraryRelease } from './library.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/streets';

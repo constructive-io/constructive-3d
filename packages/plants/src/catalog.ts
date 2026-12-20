@@ -6,9 +6,9 @@ import {
   bedDefaults, type BedKind, bedKinds, hedgeDefaults, type HedgeKind, hedgeKinds, herbsDefaults, lawnDefaults, type LawnKind, lawnKinds, swardDefaults,
 } from './grounds.js';
 import { venations } from './leaf-image.js';
-import { standDefaults } from './stand.js';
 import { flowerDefaults, fruitDefaults, leafDefaults, leafShapes, type PlantKinds } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
+import { standDefaults } from './stand.js';
 
 /**
  * The catalogue: every plant the package grows by name and every part it makes, described as data. Each comes with
@@ -574,7 +574,7 @@ not half in its own shade; and grass takes shadow but casts none.
 
 | Setting | As it comes | Meaning |
 | --- | ---: | --- |
-| \`kind\` | \`${lawns[0]}\` | ${lawns.map(name => '\`' + name + '\`').join(', ')}: a kind of lawn, for its height and colours. |
+| \`kind\` | \`${lawns[0]}\` | ${lawns.map(name => '`' + name + '`').join(', ')}: a kind of lawn, for its height and colours. |
 | \`height\` | the kind's | How tall the grass is, in metres. |
 | \`blades\` | ${swardDefaults.blades} | Blades to the square metre, near the eye. 0: none. |
 | \`near\`, \`middle\`, \`far\` | ${swardDefaults.near}, ${swardDefaults.middle}, ${swardDefaults.far} | How far off a sod is drawn with a third of its blades, with a ninth, and not at all. |

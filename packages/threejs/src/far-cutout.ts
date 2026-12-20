@@ -1,4 +1,5 @@
 import { DoubleSide, type Material, MeshDepthMaterial, RGBADepthPacking, ShaderChunk, type Texture } from 'three';
+
 import type { MaterialShaderPatch } from './material-shader.js';
 import { patchMaterialShader } from './material-shader.js';
 
@@ -67,11 +68,11 @@ export function cutoutShadow(material: unknown): MeshDepthMaterial | undefined {
 
 /** The test itself, written into a shader: the one a cut-out is drawn with, and the one its shadow is. */
 const cut: MaterialShaderPatch = shader => {
-    // Where on its own sheet a pixel falls: the place as the mesh has it, before it is stood anywhere or moved.
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 c3dCutAt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nc3dCutAt = position;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
+  // Where on its own sheet a pixel falls: the place as the mesh has it, before it is stood anywhere or moved.
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 c3dCutAt;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nc3dCutAt = position;');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec3 c3dCutAt;
       // A number from 0 to 1 for a whole-numbered place: no two places near each other alike.
       float c3dCutHash(vec3 cell) {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph, type Result, type Vec3 } from '../dist/index.js';
+
+import { compileScene, evaluateFrame, fromStorageGraph, type Result, toStorageGraph, type Vec3 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));

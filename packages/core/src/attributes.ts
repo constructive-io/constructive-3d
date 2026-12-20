@@ -75,12 +75,12 @@ const timeVariables = new Set(['$F', '$T', '$FPS', '$NFRAMES']);
 
 function timeVariable(ast: Expression): string | undefined {
   switch (ast.kind) {
-    case 'variable': return timeVariables.has(ast.name) ? ast.name : undefined;
-    case 'unary': return timeVariable(ast.operand);
-    case 'binary': return timeVariable(ast.left) ?? timeVariable(ast.right);
-    case 'call': return ast.args.map(timeVariable).find(Boolean);
-    case 'reference': return ast.time && timeVariable(ast.time);
-    default: return undefined;
+  case 'variable': return timeVariables.has(ast.name) ? ast.name : undefined;
+  case 'unary': return timeVariable(ast.operand);
+  case 'binary': return timeVariable(ast.left) ?? timeVariable(ast.right);
+  case 'call': return ast.args.map(timeVariable).find(Boolean);
+  case 'reference': return ast.time && timeVariable(ast.time);
+  default: return undefined;
   }
 }
 

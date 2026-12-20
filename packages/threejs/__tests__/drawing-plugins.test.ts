@@ -7,9 +7,9 @@ import {
 } from 'three';
 
 import {
-  composeRenderPlugins, createFrameRenderer, createOutlinePlugin, createSectionCutPlugin,
-  createStudioLightingPlugin, patchMaterialShader, Constructive3DDisplay, Constructive3DPlayer, type Constructive3DRenderPlugin,
-} from '../dist/index.js';
+  composeRenderPlugins, Constructive3DDisplay, Constructive3DPlayer, type Constructive3DRenderPlugin,
+  createFrameRenderer, createOutlinePlugin, createSectionCutPlugin,
+  createStudioLightingPlugin, patchMaterialShader, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
   const result = compileScene({ path: 'memory', text }, { fps: 24, frameCount: 4 });

@@ -1,8 +1,10 @@
 import { wrap } from './math.js';
-import { readNumber, type ChannelPort, type Table } from './model.js';
+import { type ChannelPort, readNumber, type Table } from './model.js';
 import { fail, finite, type SourceLocation } from './types.js';
 
-export const validSegment = (text: string) => !!text && text !== '.' && text !== '..' && !/[\/\x00-\x1f\x7f]/.test(text);
+// Control characters are what this is looking for.
+// eslint-disable-next-line no-control-regex
+export const validSegment = (text: string) => !!text && text !== '.' && text !== '..' && !/[/\x00-\x1f\x7f]/.test(text);
 export const boundaryMode = (value: unknown): value is Table['boundary'] =>
   value === 'hold' || value === 'cycle' || value === 'clamp' || value === 'wrap';
 export const cyclic = (mode: Table['boundary']) => mode === 'wrap' || mode === 'cycle';

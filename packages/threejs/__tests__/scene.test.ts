@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { compileScene, evaluateFrame, type FrameSnapshot, fromStorageGraph, type Result, toStorageGraph } from '@constructive-3d/core';
 import {
   AmbientLight, BoxGeometry, DirectionalLight, Group, HemisphereLight, Line, Mesh, MeshPhongMaterial, PerspectiveCamera, PointLight,
   SpotLight, Texture, Vector3,
 } from 'three';
+
 import { Constructive3DThreeScene } from '../dist/index.js';
 
 const fixtures = join(__dirname, '../../../conformance/compiler');

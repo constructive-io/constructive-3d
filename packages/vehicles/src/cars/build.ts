@@ -1,8 +1,8 @@
 // The cars themselves: a hull lofted from tail to nose, a cabin of glass, lamps, wheels and what is painted on.
 // First written for the San Francisco starter (packages/sf-scenes/src/vehicles/vehicle.mjs and car-wheel-layout.mjs).
 import {
-  applyMat4, box, compactBox, facetedBox, facetedPrism, loftPoints, type M4, roundedLoft, type RoundedLoftOptions, mat4FromTRS, mat4Multiply, mat4RotateY, mat4Translate, orient, type P,
-  quadSlab, type Solid, strut, transformMesh, xDisc,
+  applyMat4, box, compactBox, facetedBox, facetedPrism, loftPoints, type M4, mat4FromTRS, mat4Multiply, mat4RotateY, mat4Translate, orient, type P,
+  quadSlab, roundedLoft, type RoundedLoftOptions, type Solid, strut, transformMesh, xDisc,
 } from '@constructive-3d/kit';
 
 import { convertibleCabin } from './convertible.js';

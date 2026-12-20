@@ -1,5 +1,5 @@
-import { drapeFeature, geodeticToScene, ribbonMesh, type DrapeOptions, type GeometrySnapshot, type GeoOrigin,
-  type Heightfield, type RibbonSection, type Vec3 } from '@constructive-3d/core';
+import { drapeFeature, type DrapeOptions, geodeticToScene, type GeometrySnapshot, type GeoOrigin,
+  type Heightfield, ribbonMesh, type RibbonSection, type Vec3 } from '@constructive-3d/core';
 import earcut from 'earcut';
 
 import type { GeoJSON, Geometry, Position, Properties } from './types.js';

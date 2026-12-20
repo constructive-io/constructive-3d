@@ -3,10 +3,10 @@ import {
   Vector2, Vector3,
 } from 'three';
 
-import { DEFAULT_DISPLAY, isDisplayHelper, Constructive3DDisplay, type Constructive3DDisplayState, type Constructive3DDisplayToggle } from './display.js';
+import { Constructive3DDisplay, type Constructive3DDisplayState, type Constructive3DDisplayToggle,DEFAULT_DISPLAY, isDisplayHelper } from './display.js';
 import { isometricTarget } from './isometric.js';
-import { GAME_KEYMAP, rebindKeymap, VI_KEYMAP, type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode } from './keymap.js';
-import type { FrameScheduler, Constructive3DPlayer } from './player.js';
+import { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
+import type { Constructive3DPlayer,FrameScheduler } from './player.js';
 
 export type ViewAction = 'forward' | 'back' | 'left' | 'right' | 'down' | 'up' | 'frame' | 'reset';
 export type DragMode = 'orbit' | 'pan' | 'zoom';

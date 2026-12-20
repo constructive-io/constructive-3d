@@ -1,5 +1,5 @@
 import { wrap } from './math.js';
-import { fail, finite, type ExtensionNodeType, type SourceLocation } from './types.js';
+import { type ExtensionNodeType, fail, finite, type SourceLocation } from './types.js';
 
 type State = readonly [position: number, velocity: number];
 export type ChannelHistory = State[];

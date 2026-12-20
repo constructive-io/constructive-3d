@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, Raycaster, Vector3 } from 'three';
 
-import { createExtrudeGeometry, Constructive3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene,createExtrudeGeometry } from '../dist/index.js';
 import { type OpeningLayout, planOpenings } from '../dist/openings.js';
 
 const layout: OpeningLayout = {

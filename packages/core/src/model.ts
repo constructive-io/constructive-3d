@@ -1,9 +1,9 @@
-import type { Expression } from './expression.js';
-import type { Extensions, ExtensionSource } from './contexts.js';
 import type { ChannelOperatorDefinition } from './ch-operators.js';
-import { aim, column, cross, decompose, dot, euler, identity, matrix, normalize, scale, worldUp } from './math.js';
+import type { Extensions, ExtensionSource } from './contexts.js';
+import type { Expression } from './expression.js';
+import { aim, column, cross, decompose, dot, euler, identity, matrix, normalize, worldUp } from './math.js';
 import type { RampStop } from './ramp.js';
-import { fail, finite, type CompiledScene, type GeometrySnapshot, type LightKind,
+import { type CompiledScene, fail, finite, type GeometrySnapshot, type LightKind,
   type Matrix4, type ObjectKind, type SourceLocation, type Vec3 } from './types.js';
 
 export interface Authored {
@@ -202,180 +202,180 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
     rotations.forEach((key, i) => { state.parameters[key] = trs.rotation[i]; });
   };
   switch (command) {
-    case 'position': case 'translate': case 'scale': {
-      const values = numbers(3);
-      return state => {
-        const keys = command === 'scale' ? scales : translations;
-        if (state.matrix && command === 'scale') fail('invalid-trs', 'Cannot scale a matrix without TRS', source);
-        keys.forEach((key, i) => {
-          const original = state.parameters[key];
-          state.parameters[key] = finite(command === 'translate' ? original + values[i]
-            : command === 'scale' ? original * values[i] : values[i], key, source);
-        });
-        if (state.matrix) state.matrix = [...state.matrix.slice(0, 12), ...vector(state.parameters, translations), 1];
+  case 'position': case 'translate': case 'scale': {
+    const values = numbers(3);
+    return state => {
+      const keys = command === 'scale' ? scales : translations;
+      if (state.matrix && command === 'scale') fail('invalid-trs', 'Cannot scale a matrix without TRS', source);
+      keys.forEach((key, i) => {
+        const original = state.parameters[key];
+        state.parameters[key] = finite(command === 'translate' ? original + values[i]
+          : command === 'scale' ? original * values[i] : values[i], key, source);
+      });
+      if (state.matrix) state.matrix = [...state.matrix.slice(0, 12), ...vector(state.parameters, translations), 1];
+    };
+  }
+  case 'rotate': {
+    const [degrees, x, y, z] = numbers(4);
+    const axis = normalize([x, y, z]);
+    if (!axis.some(Boolean)) fail('invalid-rotation', 'Rotation axis must be nonzero', source);
+    const a = degrees * (Math.PI / 180);
+    return state => {
+      const rot = (v: Vec3): Vec3 => {
+        const c = Math.cos(a), s = Math.sin(a), p = cross(axis, v), k = dot(axis, v) * (1 - c);
+        return [v[0] * c + p[0] * s + k * axis[0], v[1] * c + p[1] * s + k * axis[1], v[2] * c + p[2] * s + k * axis[2]];
       };
+      const [a1, a2, a3] = euler(vector(state.parameters, rotations));
+      setRotation(state, [rot(a1), rot(a2), rot(a3)]);
+    };
+  }
+  case 'matrix': {
+    const m = numbers(16);
+    if (m[3] !== 0 || m[7] !== 0 || m[11] !== 0 || m[15] !== 1) fail('invalid-matrix', 'Expected an affine matrix', source);
+    const trs = decompose(m, source);
+    return state => {
+      state.matrix = trs ? undefined : m;
+      translations.forEach((key, i) => { state.parameters[key] = m[12 + i]; });
+      rotations.forEach((key, i) => { state.parameters[key] = trs?.rotation[i] ?? 0; });
+      scales.forEach((key, i) => { state.parameters[key] = trs?.scale[i] ?? Math.hypot(...column(m, i)); });
+    };
+  }
+  case 'emission': {
+    if (object.kind !== 'geo' && object.kind !== 'curve') fail('invalid-subject', 'emission requires a geometry object', source);
+    const values = numbers(4);
+    return state => { [...'rgba'].forEach((c, i) => { state.parameters['emis' + c] = values[i]; }); };
+  }
+  case 'roughness': case 'metalness': case 'transmission': case 'ior': {
+    if (object.kind !== 'geo') fail('invalid-subject', command + ' requires a geometry object', source);
+    const [value] = numbers(1);
+    if (!pbrLimits[command](value)) fail('invalid-operands', command + ' out of range: ' + args[0], source);
+    return state => {
+      state.parameters[command] = value;
+      state.pbr = { ...state.pbr, [command]: true };
+    };
+  }
+  case 'diffuse': case 'ambient': case 'specular': case 'shininess':
+  case 'fovy': case 'znear': case 'zfar': {
+    const prefix = command === 'diffuse' ? 'diff' : command === 'ambient' ? 'amb' : command === 'specular' ? 'spec' : undefined;
+    const keys = prefix ? [...'rgba'].map(c => prefix + c) : [command === 'shininess' ? 'shine' : command];
+    const values = numbers(keys.length);
+    if (!Object.hasOwn(object.authored.parameters, keys[0])) fail('unsupported-parameter', 'Unsupported property: ' + command, source);
+    return state => { keys.forEach((key, i) => { state.parameters[key] = values[i]; }); };
+  }
+  case 'up': case 'camera': {
+    if (object.kind !== 'camera') fail('invalid-subject', command + ' requires a camera', source);
+    if (command === 'camera') {
+      if (args[0] !== 'lookat') fail('invalid-operands', 'Expected camera lookat X Y Z', source);
+      args = args.slice(1);
     }
-    case 'rotate': {
-      const [degrees, x, y, z] = numbers(4);
-      const axis = normalize([x, y, z]);
-      if (!axis.some(Boolean)) fail('invalid-rotation', 'Rotation axis must be nonzero', source);
-      const a = degrees * (Math.PI / 180);
-      return state => {
-        const rot = (v: Vec3): Vec3 => {
-          const c = Math.cos(a), s = Math.sin(a), p = cross(axis, v), k = dot(axis, v) * (1 - c);
-          return [v[0] * c + p[0] * s + k * axis[0], v[1] * c + p[1] * s + k * axis[1], v[2] * c + p[2] * s + k * axis[2]];
-        };
-        const [a1, a2, a3] = euler(vector(state.parameters, rotations));
-        setRotation(state, [rot(a1), rot(a2), rot(a3)]);
-      };
-    }
-    case 'matrix': {
-      const m = numbers(16);
-      if (m[3] !== 0 || m[7] !== 0 || m[11] !== 0 || m[15] !== 1) fail('invalid-matrix', 'Expected an affine matrix', source);
-      const trs = decompose(m, source);
-      return state => {
-        state.matrix = trs ? undefined : m;
-        translations.forEach((key, i) => { state.parameters[key] = m[12 + i]; });
-        rotations.forEach((key, i) => { state.parameters[key] = trs?.rotation[i] ?? 0; });
-        scales.forEach((key, i) => { state.parameters[key] = trs?.scale[i] ?? Math.hypot(...column(m, i)); });
-      };
-    }
-    case 'emission': {
-      if (object.kind !== 'geo' && object.kind !== 'curve') fail('invalid-subject', 'emission requires a geometry object', source);
-      const values = numbers(4);
-      return state => { [...'rgba'].forEach((c, i) => { state.parameters['emis' + c] = values[i]; }); };
-    }
-    case 'roughness': case 'metalness': case 'transmission': case 'ior': {
-      if (object.kind !== 'geo') fail('invalid-subject', command + ' requires a geometry object', source);
-      const [value] = numbers(1);
-      if (!pbrLimits[command](value)) fail('invalid-operands', command + ' out of range: ' + args[0], source);
-      return state => {
-        state.parameters[command] = value;
-        state.pbr = { ...state.pbr, [command]: true };
-      };
-    }
-    case 'diffuse': case 'ambient': case 'specular': case 'shininess':
-    case 'fovy': case 'znear': case 'zfar': {
-      const prefix = command === 'diffuse' ? 'diff' : command === 'ambient' ? 'amb' : command === 'specular' ? 'spec' : undefined;
-      const keys = prefix ? [...'rgba'].map(c => prefix + c) : [command === 'shininess' ? 'shine' : command];
-      const values = numbers(keys.length);
-      if (!Object.hasOwn(object.authored.parameters, keys[0])) fail('unsupported-parameter', 'Unsupported property: ' + command, source);
-      return state => { keys.forEach((key, i) => { state.parameters[key] = values[i]; }); };
-    }
-    case 'up': case 'camera': {
-      if (object.kind !== 'camera') fail('invalid-subject', command + ' requires a camera', source);
-      if (command === 'camera') {
-        if (args[0] !== 'lookat') fail('invalid-operands', 'Expected camera lookat X Y Z', source);
-        args = args.slice(1);
+    const [x, y, z] = numbers(3);
+    const value: Vec3 = [x, y, z];
+    return state => {
+      if (command === 'up') state.up = value;
+      if (command === 'camera') state.focus = value;
+      if (state.focus) {
+        const axes = aim(identity, vector(state.parameters, translations), state.focus, state.up, -1, [1, 1, 1], source);
+        if (axes) setRotation(state, axes);
       }
-      const [x, y, z] = numbers(3);
-      const value: Vec3 = [x, y, z];
-      return state => {
-        if (command === 'up') state.up = value;
-        if (command === 'camera') state.focus = value;
-        if (state.focus) {
-          const axes = aim(identity, vector(state.parameters, translations), state.focus, state.up, -1, [1, 1, 1], source);
-          if (axes) setRotation(state, axes);
-        }
-      };
+    };
+  }
+  case 'texture': {
+    if (object.kind !== 'geo') fail('invalid-subject', 'texture requires a geometry object', source);
+    if (args[0] === 'repeat') {
+      checkArity(command, args, [3], source);
+      const [u, v] = args.slice(1).map(s => readNumber(s, source));
+      if (!(u > 0 && v > 0)) fail('invalid-operands', 'texture repeat must be positive', source);
+      return state => { state.textureRepeat = [u, v]; };
     }
-    case 'texture': {
-      if (object.kind !== 'geo') fail('invalid-subject', 'texture requires a geometry object', source);
-      if (args[0] === 'repeat') {
-        checkArity(command, args, [3], source);
-        const [u, v] = args.slice(1).map(s => readNumber(s, source));
-        if (!(u > 0 && v > 0)) fail('invalid-operands', 'texture repeat must be positive', source);
-        return state => { state.textureRepeat = [u, v]; };
+    if (args[0] === 'normal' || args[0] === 'roughness') {
+      checkArity(command, args, [2], source);
+      const asset = args[1];
+      if (!asset) fail('invalid-operands', 'Expected texture ' + args[0] + ' ASSET or none', source);
+      const field = args[0] === 'normal' ? 'normalMap' : 'roughnessMap';
+      return state => { state[field] = asset === 'none' ? undefined : asset; };
+    }
+    checkArity(command, args, [1], source);
+    const [asset] = args;
+    if (!asset) fail('invalid-operands', 'Expected texture ASSET, texture repeat U V, texture normal|roughness ASSET or texture none', source);
+    return state => { state.texture = asset === 'none' ? undefined : asset; };
+  }
+  case 'tag': {
+    if (object.kind !== 'geo' && object.kind !== 'curve') fail('invalid-subject', 'tag requires a geometry object', source);
+    if (!args.length) fail('invalid-operands', 'Expected tag NAME [NAME ...] or tag none', source);
+    const clear = args.length === 1 && args[0] === 'none';
+    for (const name of args) {
+      if (!/^[a-z][a-z\d_-]*$/.test(name) || (name === 'none' && !clear)) {
+        fail('invalid-operands', 'Invalid tag: ' + JSON.stringify(name), source);
       }
-      if (args[0] === 'normal' || args[0] === 'roughness') {
-        checkArity(command, args, [2], source);
-        const asset = args[1];
-        if (!asset) fail('invalid-operands', 'Expected texture ' + args[0] + ' ASSET or none', source);
-        const field = args[0] === 'normal' ? 'normalMap' : 'roughnessMap';
-        return state => { state[field] = asset === 'none' ? undefined : asset; };
-      }
+    }
+    const tags = clear ? undefined : [...new Set(args)].sort();
+    return state => { state.tags = tags; };
+  }
+  case 'beam': {
+    if (object.kind !== 'beam') fail('invalid-subject', 'beam requires a beam', source);
+    const [key] = args;
+    if (key === 'on' || key === 'off') {
       checkArity(command, args, [1], source);
-      const [asset] = args;
-      if (!asset) fail('invalid-operands', 'Expected texture ASSET, texture repeat U V, texture normal|roughness ASSET or texture none', source);
-      return state => { state.texture = asset === 'none' ? undefined : asset; };
+      return state => { state.enabled = key === 'on'; };
     }
-    case 'tag': {
-      if (object.kind !== 'geo' && object.kind !== 'curve') fail('invalid-subject', 'tag requires a geometry object', source);
-      if (!args.length) fail('invalid-operands', 'Expected tag NAME [NAME ...] or tag none', source);
-      const clear = args.length === 1 && args[0] === 'none';
-      for (const name of args) {
-        if (!/^[a-z][a-z\d_-]*$/.test(name) || (name === 'none' && !clear)) {
-          fail('invalid-operands', 'Invalid tag: ' + JSON.stringify(name), source);
-        }
-      }
-      const tags = clear ? undefined : [...new Set(args)].sort();
-      return state => { state.tags = tags; };
+    if (key === 'light') {
+      checkArity(command, args, [2], source);
+      if (args[1] !== 'on' && args[1] !== 'off') fail('invalid-operands', 'Expected beam light on|off', source);
+      return state => { state.castsLight = args[1] === 'on'; };
     }
-    case 'beam': {
-      if (object.kind !== 'beam') fail('invalid-subject', 'beam requires a beam', source);
-      const [key] = args;
-      if (key === 'on' || key === 'off') {
-        checkArity(command, args, [1], source);
-        return state => { state.enabled = key === 'on'; };
-      }
-      if (key === 'light') {
-        checkArity(command, args, [2], source);
-        if (args[1] !== 'on' && args[1] !== 'off') fail('invalid-operands', 'Expected beam light on|off', source);
-        return state => { state.castsLight = args[1] === 'on'; };
-      }
-      if (key === 'aim') {
-        checkArity(command, args, [4], source);
-        const [x, y, z] = args.slice(1).map(s => readNumber(s, source));
-        if (!x && !y && !z) fail('invalid-operands', 'beam aim direction must be nonzero', source);
-        return state => {
-          const axes = aim(identity, [0, 0, 0], [x, y, z], worldUp, -1, [1, 1, 1], source);
-          if (axes) setRotation(state, axes);
-        };
-      }
-      if (!Object.hasOwn(beamLimits, key)) {
-        fail('invalid-operands', 'Expected beam on|off, beam light on|off, beam aim X Y Z or beam length|width|spread|intensity|haze N', source);
-      }
+    if (key === 'aim') {
+      checkArity(command, args, [4], source);
+      const [x, y, z] = args.slice(1).map(s => readNumber(s, source));
+      if (!x && !y && !z) fail('invalid-operands', 'beam aim direction must be nonzero', source);
+      return state => {
+        const axes = aim(identity, [0, 0, 0], [x, y, z], worldUp, -1, [1, 1, 1], source);
+        if (axes) setRotation(state, axes);
+      };
+    }
+    if (!Object.hasOwn(beamLimits, key)) {
+      fail('invalid-operands', 'Expected beam on|off, beam light on|off, beam aim X Y Z or beam length|width|spread|intensity|haze N', source);
+    }
+    checkArity(command, args, [2], source);
+    const value = readNumber(args[1], source);
+    if (!beamLimits[key](value)) fail('invalid-operands', 'beam ' + key + ' out of range: ' + args[1], source);
+    return state => { state.parameters[key] = value; };
+  }
+  case 'latlon': return fail('world-origin-required', 'latlon requires a preceding world origin', source);
+  case 'light': {
+    if (object.kind !== 'light') fail('invalid-subject', 'light requires a light', source);
+    const [mode] = args;
+    if (mode === 'shadow') {
+      checkArity(command, args, [2], source);
+      if (args[1] !== 'on' && args[1] !== 'off') fail('invalid-operands', 'Expected light shadow on|off', source);
+      return state => { state.shadow = args[1] === 'on'; };
+    }
+    if (mode === 'ground') {
+      checkArity(command, args, [4], source);
+      const [r, g, b] = args.slice(1).map(s => readNumber(s, source));
+      return state => { Object.assign(state.parameters, { groundr: r, groundg: g, groundb: b }); };
+    }
+    if (Object.hasOwn(lightLimits, mode)) {
       checkArity(command, args, [2], source);
       const value = readNumber(args[1], source);
-      if (!beamLimits[key](value)) fail('invalid-operands', 'beam ' + key + ' out of range: ' + args[1], source);
-      return state => { state.parameters[key] = value; };
+      if (!lightLimits[mode](value)) fail('invalid-operands', 'light ' + mode + ' out of range: ' + args[1], source);
+      return state => { state.parameters[mode] = value; };
     }
-    case 'latlon': return fail('world-origin-required', 'latlon requires a preceding world origin', source);
-    case 'light': {
-      if (object.kind !== 'light') fail('invalid-subject', 'light requires a light', source);
-      const [mode] = args;
-      if (mode === 'shadow') {
-        checkArity(command, args, [2], source);
-        if (args[1] !== 'on' && args[1] !== 'off') fail('invalid-operands', 'Expected light shadow on|off', source);
-        return state => { state.shadow = args[1] === 'on'; };
-      }
-      if (mode === 'ground') {
-        checkArity(command, args, [4], source);
-        const [r, g, b] = args.slice(1).map(s => readNumber(s, source));
-        return state => { Object.assign(state.parameters, { groundr: r, groundg: g, groundb: b }); };
-      }
-      if (Object.hasOwn(lightLimits, mode)) {
-        checkArity(command, args, [2], source);
-        const value = readNumber(args[1], source);
-        if (!lightLimits[mode](value)) fail('invalid-operands', 'light ' + mode + ' out of range: ' + args[1], source);
-        return state => { state.parameters[mode] = value; };
-      }
-      if (!lightModes.includes(mode)) {
-        fail('invalid-operands', 'Unsupported light mode: ' + mode, source);
-      }
-      checkArity(command, args, mode === 'spot' ? [1, 4] : mode === 'area' ? [1, 3] : [1], source);
-      const values = args.slice(1).map(s => readNumber(s, source));
-      if (mode === 'area' && values.some(v => !(v > 0))) fail('invalid-operands', 'light area size must be positive', source);
-      return state => {
-        if (mode === 'on' || mode === 'off') state.enabled = mode === 'on';
-        else state.light = mode === 'dir' ? 'directional' : mode as LightKind;
-        if (mode === 'area' && values.length) [state.parameters.width, state.parameters.height] = values;
-        if (mode === 'spot' && values.length) {
-          const axes = aim(identity, [0, 0, 0], [values[0], values[1], values[2]], worldUp, -1, [1, 1, 1], source);
-          if (axes) setRotation(state, axes);
-        }
-      };
+    if (!lightModes.includes(mode)) {
+      fail('invalid-operands', 'Unsupported light mode: ' + mode, source);
     }
+    checkArity(command, args, mode === 'spot' ? [1, 4] : mode === 'area' ? [1, 3] : [1], source);
+    const values = args.slice(1).map(s => readNumber(s, source));
+    if (mode === 'area' && values.some(v => !(v > 0))) fail('invalid-operands', 'light area size must be positive', source);
+    return state => {
+      if (mode === 'on' || mode === 'off') state.enabled = mode === 'on';
+      else state.light = mode === 'dir' ? 'directional' : mode as LightKind;
+      if (mode === 'area' && values.length) [state.parameters.width, state.parameters.height] = values;
+      if (mode === 'spot' && values.length) {
+        const axes = aim(identity, [0, 0, 0], [values[0], values[1], values[2]], worldUp, -1, [1, 1, 1], source);
+        if (axes) setRotation(state, axes);
+      }
+    };
+  }
   }
 }
 

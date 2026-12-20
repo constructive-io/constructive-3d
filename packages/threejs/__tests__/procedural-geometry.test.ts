@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { compileScene, evaluateFrame, sampleNoise2D, type ContextValue, type Result } from '@constructive-3d/core';
+
+import { compileScene, type ContextValue, evaluateFrame, type Result,sampleNoise2D } from '@constructive-3d/core';
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
+
 import { Constructive3DPlayer, Constructive3DThreeScene, contactShade } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {

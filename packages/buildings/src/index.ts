@@ -4,6 +4,7 @@ import { blockChoices, blockDefaults, evaluateBlocks } from './blocks.js';
 import { gableDefaults, gableMesh, turretDefaults, turretMesh } from './crown.js';
 import { evaluateBuilding, evaluateGrammar } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';
+import { libraryRelease } from './library.js';
 import { litColors, litDefaults, litGlass } from './lit.js';
 import { glassOf, type PartMesh } from './mesh.js';
 import {
@@ -15,8 +16,6 @@ import {
   roofDefaults, roofMesh, sidingDefaults, sidingMesh, stairsDefaults, stairsMesh, storefrontDefaults, storefrontMesh, windowDefaults, windowMesh,
 } from './parts.js';
 import { evaluateRow, rowChoices, rowDefaults } from './row.js';
-
-import { libraryRelease } from './library.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/buildings';

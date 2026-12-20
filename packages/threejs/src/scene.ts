@@ -5,18 +5,18 @@ import {
   Scene, Sphere, SpotLight, type ToneMapping, Vector3, type WebGLRenderer,
 } from 'three';
 
+import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
-import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
+import { createGeometry, disposeProceduralGeometry, isLine, orderSky, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
-import type { RenderPluginOverrides, Constructive3DRenderPlugin } from './plugins.js';
+import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
-import type { CloudSheet } from './atmosphere.js';
-import { type EnvironmentLoader, Constructive3DWorld } from './world.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
+import { Constructive3DWorld,type EnvironmentLoader } from './world.js';
 
 type Surface = Mesh<BufferGeometry, SurfaceMaterial> | Line<BufferGeometry, LineBasicMaterial>;
 type RenderObject = Surface | AuthoredLight | Group | PerspectiveCamera | BeamMesh;

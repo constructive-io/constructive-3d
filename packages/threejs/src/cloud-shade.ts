@@ -1,6 +1,6 @@
 import {
-  type Camera, Color, CustomBlending, MaxEquation, OneFactor, type DirectionalLight, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, type Material, Mesh, OrthographicCamera,
-  PlaneGeometry, Scene, ShaderChunk, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, WebGLRenderTarget, type WebGLRenderer, ZeroFactor,
+  type Camera, Color, CustomBlending, type DirectionalLight, DstColorFactor, LinearFilter, LinearMipmapLinearFilter, type Material, MaxEquation, Mesh, OneFactor, OrthographicCamera,
+  PlaneGeometry, Scene, ShaderChunk, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget, ZeroFactor,
 } from 'three';
 
 import { skyCloudFunctions } from './geometry.js';

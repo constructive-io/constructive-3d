@@ -738,7 +738,7 @@ export function tubeMesh(paths: unknown, options: TubeOptions, node: string): Pl
       const top = end + turns.length * stride;
       for (let j = 1; j < sides - 1; j++) indices.push(top, top + j, top + j + 1);
     } else
-    for (let j = 1; j < sides - 1; j++) indices.push(end, end + j, end + j + 1);
+      for (let j = 1; j < sides - 1; j++) indices.push(end, end + j, end + j + 1);
     if (shaped) {
       // A trunk with buttresses is not round, so it is lit by its own shape and not as a round thing: each place
       // by the faces of that shape that meet there, the larger counting for more. (Its bark is left out of this:

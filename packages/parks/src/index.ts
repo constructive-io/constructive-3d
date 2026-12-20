@@ -1,9 +1,8 @@
 import { type ExtensionContextDefinition, type ExtensionNodeType, fromLibrary, type OperatorLibrary, operatorLibrary } from '@constructive-3d/core';
 import { type HostKinds, partNodeTypes, withKinds, withNodes } from '@constructive-3d/kit';
 
-import { parkParts } from './parts.js';
-
 import { libraryRelease } from './library.js';
+import { parkParts } from './parts.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/parks';

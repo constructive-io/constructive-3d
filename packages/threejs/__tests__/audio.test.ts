@@ -2,8 +2,8 @@ import { compileScene, evaluateFrame, type FrameSnapshot } from '@constructive-3
 
 import {
   type AnalyserLike,
-  DEFAULT_AUDIO_FEATURE_PORTS,
   Constructive3DPlayer,
+  DEFAULT_AUDIO_FEATURE_PORTS,
   WebAudioChannelSource,
 } from '../dist/index.js';
 

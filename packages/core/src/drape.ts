@@ -1,5 +1,5 @@
 import { type Heightfield, interpolateXZ, orderedParameters } from './heightfield.js';
-import { fail, finite, type ContextValue, type Vec3 } from './types.js';
+import { type ContextValue, fail, finite, type Vec3 } from './types.js';
 
 export type RibbonSection = readonly [Vec3, Vec3];
 export type DrapeFeature = { readonly kind: 'point'; readonly position: Vec3 }

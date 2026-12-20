@@ -1,4 +1,4 @@
-import { fail, type EnvironmentSettings, type GeoOrigin, type SourceLocation, type SunSnapshot, type Vec3, type WorldSettings, type WorldSnapshot } from './types.js';
+import { type EnvironmentSettings, fail, type GeoOrigin, type SourceLocation, type SunSnapshot, type Vec3, type WorldSettings, type WorldSnapshot } from './types.js';
 
 const WGS84_A = 6378137;
 const WGS84_F = 1 / 298.257223563;

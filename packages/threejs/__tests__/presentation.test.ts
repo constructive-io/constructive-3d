@@ -1,5 +1,6 @@
 import { Color, DoubleSide, Mesh, MeshPhongMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, Vector4, WebGLRenderer, WebGLRenderTarget } from 'three';
+
 import { GTAOPass } from '../dist/gtao.js';
 import { Constructive3DPresentation, Constructive3DThreeScene } from '../dist/index.js';
 

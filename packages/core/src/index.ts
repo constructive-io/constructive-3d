@@ -12,13 +12,13 @@ export type { BinaryOperator, Expression, MathFunction, ReferenceFunction, Unary
 export { compileExpression, type ExpressionCompileOptions, parseExpression } from './expression.js';
 export { Heightfield, type HeightGrid } from './heightfield.js';
 export { lsystem, seededRandom } from './lsystem.js';
+export { type GroundMark, groundMarks, isGroundMark, placeMarks } from './marks.js';
 export * as vector from './math.js';
 export type { DisplacedNoiseMesh, NoiseAlgorithm, NoiseDisplacementAxis, NoiseDisplacementOptions, NoiseMesh, NoiseOptions } from './noise.js';
 export { displaceMeshWithNoise, perlin2D, sampleNoise2D, simplex2D } from './noise.js';
 export { CORE_LIBRARY, CORE_NAMESPACE, fromLibrary, installLibraries, libraryManifest, normalizeNodeType, type OperatorBindings, type OperatorDefinition, operatorId, OperatorIndex, operatorLibrary, operatorNamed, operatorShortName, readUses, releaseSatisfies, type SceneUses } from './operators.js';
 export { bias, billow, brick, brickid, cell, cellx, celly, checker, fbm, gain, noise2, ridged, worley, worley2 } from './pattern-noise.js';
 export { isOrient, type Orient, placement } from './place.js';
-export { type GroundMark, groundMarks, isGroundMark, placeMarks } from './marks.js';
 export { frameProjectors, inspectProjector, type InspectProjectorOptions, type MediaSample,
   type ProjectorMesh, projectorRay, type ProjectorRayHit, type ProjectorSnapshot } from './projector.js';
 export type { ContextDefinition, ContextRegistry, ContextStage } from './registry.js';

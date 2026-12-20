@@ -147,10 +147,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   // The wall over something built on: blind as high as the floor above it, then a window or two at every floor.
   // A sill is 0.95 over its floor, so it is clear of any roof that stops near the floor.
   ...(hidden ? [
-  'Floors ? ridge < 0.55 = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
-  'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | 0.1: Rear }',
+    'Floors ? ridge < 0.55 = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
+    'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
+    'Floors = split(y) { base + storey: Rear | ~storey: BackFloor * | crown: Rear }',
   ]),
   'BackFloor = split(x) { ~3.4: BackBay * }',
   'BackBay = split(x) { ~1: Rear | 1: BackWindowUp | ~1: Rear }',
@@ -184,16 +184,16 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'WingSide ? hand < 0.5 = split(x) { width * wing - 0.12: Hidden | 0.12: Pipe | ~1: Court }',
   'WingSide = split(x) { ~1: Court | 0.12: Pipe | width * wing - 0.12: Hidden }',
   ...(hidden ? [
-  'Hidden ? ridge < 0.55 = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
-  'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | 0.1: Rear }',
+    'Hidden ? ridge < 0.55 = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
+    'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
+    'Hidden = split(y) { base + storey * (floors - 1): Rear | ~storey: BackFloor * | crown: Rear }',
   ]),
   ...(hidden ? [
-  'Court ? ridge < 0.55 = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
-  'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | 0.1: Rear }',
+    'Court ? ridge < 0.55 = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
+    'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
+    'Court = split(y) { base: CourtLow | storey: CourtFloor | ~storey: BackFloor * | crown: Rear }',
   ]),
   'CourtLow = Rear CourtDeck',
   'CourtFloor = split(x) { ~1: Rear | 1.1: GlazedUp | ~1: Rear }',
@@ -231,10 +231,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'KitchenSide ? hand < 0.5 = split(x) { width * wing - 0.12: Floors | 0.12: Pipe | ~1: Recess }',
   'KitchenSide = split(x) { ~1: Recess | 0.12: Pipe | width * wing - 0.12: Floors }',
   ...(hidden ? [
-  'Recess ? ridge < 0.55 = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
-  'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | 0.1: Rear }',
+    'Recess ? ridge < 0.55 = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
+    'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
+    'Recess = split(y) { base: RecessLow | storey: RecessFloor | ~storey: BackFloor * | crown: Rear }',
   ]),
   'RecessLow = Rear StepDeck',
   'RecessFloor = split(x) { ~1: Rear | 0.95: BackDoorUp | ~1: Rear }',
@@ -243,16 +243,16 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'Open ? hand < 0.5 = split(x) { 0.15: Rear | 2.8: DeckWall | ~1: StairWall | 0.12: Pipe | 0.15: Rear }',
   'Open = split(x) { 0.15: Rear | 0.12: Pipe | ~1: StairWallLeft | 2.8: DeckWallLeft | 0.15: Rear }',
   ...(hidden ? [
-  'DeckWall ? ridge < 0.55 = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
-  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
+    'DeckWall ? ridge < 0.55 = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+    'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
   ] : [
-  'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+    'DeckWall = split(y) { base: DeckLow | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
   ]),
   ...(hidden ? [
-  'DeckWallLeft ? ridge < 0.55 = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
-  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
+    'DeckWallLeft ? ridge < 0.55 = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+    'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | 0.1: Rear } TierPosts',
   ] : [
-  'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
+    'DeckWallLeft = split(y) { base: DeckLowLeft | storey: DeckFloor | ~storey: TierFloor * | crown: Rear } TierPosts',
   ]),
   // Some decks have had a screen put up on the neighbour's side.
   'DeckLow ? screen > 0.62 = Rear DeckRightScreen',
@@ -270,16 +270,16 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   'TierPosts ? tier < 0.4 = Nil',
   'TierPosts = [ move(0, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ] [ move(w - 0.12, 0, 1.38) size(0.12, h - crown - storey + 1, 0) extrude(0.12) Trim ]',
   ...(hidden ? [
-  'StairWall ? ridge < 0.55 = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
-  'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | 0.1: Rear }',
+    'StairWall ? ridge < 0.55 = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
+    'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
+    'StairWall = split(y) { base: StairLow | ~storey: BackFloor * | crown: Rear }',
   ]),
   ...(hidden ? [
-  'StairWallLeft ? ridge < 0.55 = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
-  'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | 0.1: Rear }',
+    'StairWallLeft ? ridge < 0.55 = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
+    'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | 0.1: Rear }',
   ] : [
-  'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
+    'StairWallLeft = split(y) { base: StairLowLeft | ~storey: BackFloor * | crown: Rear }',
   ]),
   // The door to the yard is by the deck, where the flight overhead is highest.
   'StairLow = split(x) { 0.4: Rear | 0.95: YardDoorUp | ~1: Rear }',

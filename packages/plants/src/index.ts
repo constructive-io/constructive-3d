@@ -4,17 +4,16 @@ import {
 import { type BarkPattern } from './bark-image.js';
 import { type PlantCatalog, plantCatalog } from './catalog.js';
 import {
-  bedColors, bedDefaults, type BedKind, bedKinds, bedOf, hedgeColors, hedgeDefaults, type HedgeKind, hedgeKinds, hedgeOf, lawnColors, lawnDefaults,
-  type LawnKind, lawnKinds, lawnOf, swardColors, swardDefaults, swardOf, herbsColors, herbsDefaults, herbsOf,
-} from './grounds.js';
+  bedColors, bedDefaults, type BedKind, bedKinds, bedOf, hedgeColors, hedgeDefaults, type HedgeKind, hedgeKinds, hedgeOf, herbsColors, herbsDefaults, herbsOf,
+  lawnColors, lawnDefaults,
+  type LawnKind, lawnKinds, lawnOf, swardColors, swardDefaults, swardOf, } from './grounds.js';
+import { libraryRelease } from './library.js';
 import {
   evaluatePlant, evaluateStamp, flowerDefaults, flowerMesh, fruitDefaults, fruitMesh, leafDefaults, leafMesh, type PlantKinds,
   tubeColors, tubeMesh,
 } from './plant.js';
 import { plantKinds } from './plant-kinds.js';
 import { standDefaults, standOf } from './stand.js';
-
-import { libraryRelease } from './library.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/plants';
@@ -23,9 +22,9 @@ export { type CatalogPlant, type CatalogPlanting, type CatalogPlantPart, type Pl
 export { type CrownOptions, type CrownShape, crownShapes, growCrown } from './crown.js';
 export {
   bedColors, bedDefaults, type BedKind, bedKinds, bedMost, type BedPlant, type GroundMesh, hedgeColors, hedgeDefaults, type HedgeKind, hedgeKinds,
+  herbsColors, herbsDefaults, herbsOf,
   lawnColors, lawnDefaults, type LawnKind, lawnKinds, lawnMost,
-  swardColors, swardDefaults, swardOf, herbsColors, herbsDefaults, herbsOf,
-} from './grounds.js';
+  swardColors, swardDefaults, swardOf, } from './grounds.js';
 export { type LeafImage, leafImage, type LeafLook, type Venation, venations } from './leaf-image.js';
 export { evaluateStamps, flowerMesh, fruitMesh, leafMesh, leafShapes, type PlantKinds, type PlantMesh, type StampOptions, tubeMesh,type TubeOptions } from './plant.js';
 export { plantKinds } from './plant-kinds.js';

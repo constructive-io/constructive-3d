@@ -3,6 +3,7 @@ import {
   AdditiveBlending, Box3, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, ShaderMaterial,
   Sphere, SpotLight, Vector3,
 } from 'three';
+
 import { hazeOpticalDepth } from './haze.js';
 
 const SEGMENTS = 24;

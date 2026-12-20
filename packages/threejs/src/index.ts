@@ -1,6 +1,6 @@
 export const name = '@constructive-3d/threejs';
 export {
-  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, type SkyPicture, cloudedPicture, type CloudSheet, skyPicture, sunAt, transmittance,
+  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, type SkyPicture, skyPicture, sunAt, transmittance,
 } from './atmosphere.js';
 export type {
   AnalyserLike, RecordedChannelTable, WebAudioConnectOptions, WebAudioMicrophoneOptions, WebAudioSourceOptions,
@@ -14,7 +14,9 @@ export type {
   BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, LightShaftsPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
 export { createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
+export { type CloudCut, Constructive3DCloudShade, drawCloudCut } from './cloud-shade.js';
 export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
+export { contactShade } from './contact-shade.js';
 export type {
   Constructive3DControlsEvents, Constructive3DEditHandler,
   Constructive3DEditRequest, Constructive3DEditResult, Constructive3DMenuItem, Constructive3DMenuRequest, Constructive3DViewerState,
@@ -28,7 +30,11 @@ export type {
 export {
   createOutlinePlugin, createSectionCutPlugin, createStudioLightingPlugin,
 } from './drawing-plugins.js';
+export { facesAlike } from './faces-alike.js';
+export { cutoutShadow, farCutout } from './far-cutout.js';
 export { createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE } from './geometry.js';
+export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
+export { imageShare } from './image-share.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
 export { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
 export { type MaterialShaderPatch, patchMaterialShader } from './material-shader.js';
@@ -51,20 +57,14 @@ export {
   type AmbientOcclusionOptions, type ComposedFrameRenderer, Constructive3DPresentation,
   createFrameRenderer, type FrameRendererOptions,
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
+export { roundNormals } from './rounded-normals.js';
 export { Constructive3DThreeScene } from './scene.js';
+export { sinkAway } from './sink-away.js';
+export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
-export { roundNormals } from './rounded-normals.js';
-export { cutoutShadow, farCutout } from './far-cutout.js';
-export { contactShade } from './contact-shade.js';
-export { facesAlike } from './faces-alike.js';
-export { imageShare } from './image-share.js';
-export { sinkAway } from './sink-away.js';
-export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
-export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
-export { type CloudCut, Constructive3DCloudShade, drawCloudCut } from './cloud-shade.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';

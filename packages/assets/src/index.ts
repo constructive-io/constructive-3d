@@ -1,15 +1,15 @@
 import { buildings, buildingsLibrary } from '@constructive-3d/buildings';
 import { cities, citiesLibrary, cityParts } from '@constructive-3d/cities';
 import * as core from '@constructive-3d/core';
-import { type CompileOptions, type ExtensionContextDefinition, fromLibrary, operatorNamed, type OperatorLibrary } from '@constructive-3d/core';
+import { type CompileOptions, type ExtensionContextDefinition, fromLibrary, type OperatorLibrary,operatorNamed } from '@constructive-3d/core';
 import * as kit from '@constructive-3d/kit';
 import { type HostKinds } from '@constructive-3d/kit';
-import { patterns, patternsLibrary } from '@constructive-3d/patterns';
 import { parkParts, parks, parksLibrary } from '@constructive-3d/parks';
-import { people, personParts, peopleLibrary } from '@constructive-3d/people';
-import { structureParts, structures, structuresLibrary } from '@constructive-3d/structures';
+import { patterns, patternsLibrary } from '@constructive-3d/patterns';
+import { people, peopleLibrary,personParts } from '@constructive-3d/people';
 import { plants, plantsLibrary } from '@constructive-3d/plants';
 import { streetParts, streets, streetsLibrary } from '@constructive-3d/streets';
+import { structureParts, structures, structuresLibrary } from '@constructive-3d/structures';
 import { vehicleParts, vehicles, vehiclesLibrary } from '@constructive-3d/vehicles';
 
 export const name = '@constructive-3d/assets';

@@ -1,4 +1,4 @@
-import { fail, type EvaluationGraph, type GraphEdge, type GraphNode, type GraphPort, type SourceLocation } from './types.js';
+import { type EvaluationGraph, fail, type GraphEdge, type GraphNode, type GraphPort, type SourceLocation } from './types.js';
 
 interface Step {
   node: GraphNode;

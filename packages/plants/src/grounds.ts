@@ -445,10 +445,10 @@ export function swardOf(props: Props, given: unknown, node: string, kinds: Reado
   const size = Math.max(0.34, Math.sqrt(planted / most)), each = Math.max(3, Math.round(blades * size * size));
   // The sorts: three sods of each of three states of growth, whole and thin.
   const growths = [
-    { tall: 0.72, color: mix(tone.color, tone.straw, 0.42), tip: mix(tone.tipColor, tone.straw, 0.55) },
-    { tall: 1, color: tone.color, tip: tone.tipColor },
-    { tall: 1.22, color: shade(tone.color, 0.8), tip: mix(tone.tipColor, tone.color, 0.35) },
-  ], shapes = 3;
+      { tall: 0.72, color: mix(tone.color, tone.straw, 0.42), tip: mix(tone.tipColor, tone.straw, 0.55) },
+      { tall: 1, color: tone.color, tip: tone.tipColor },
+      { tall: 1.22, color: shade(tone.color, 0.8), tip: mix(tone.tipColor, tone.color, 0.35) },
+    ], shapes = 3;
   const sorts = growths.flatMap((growth, g) => [1, 0.3].flatMap((share, thin) => Array.from({ length: shapes }, (_, shape) => {
     const count = Math.max(2, Math.round(each * share)), own = seed + g * 97 + thin * 389 + shape * 31, wide = Math.min(0.014, Math.max(0.006, height * 0.11));
     return {

@@ -3,7 +3,7 @@ import { interpolateXZ, orderedParameters } from './heightfield.js';
 import { cross, dot, length, normalize, sub } from './math.js';
 import { mapDrawing, projectionFrame } from './projection-map.js';
 import { forEachSurfaceTriangle } from './projection-surface.js';
-import { fail, type ContextValues, type Vec3 } from './types.js';
+import { type ContextValues, fail, type Vec3 } from './types.js';
 
 type Frame = ReturnType<typeof projectionFrame>;
 type Triangle = { a: Vec3; b: Vec3; c: Vec3; det: number };

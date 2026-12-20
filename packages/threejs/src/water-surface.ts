@@ -25,9 +25,8 @@
  */
 import { type Material, Matrix4, MeshPhysicalMaterial, Vector2, Vector3, Vector4 } from 'three';
 
-import { waterMirrorUniforms } from './water-mirror.js';
-
 import { patchMaterialShader } from './material-shader.js';
+import { waterMirrorUniforms } from './water-mirror.js';
 
 /** What every water surface reads each frame: the scene keeps it up to date. */
 export const waterFrame = {
