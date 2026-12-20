@@ -178,6 +178,28 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
   }
 }
 
+/** Of lights set out at many places, as a town's lamps are, how many are lights at once: the nearest the eye. */
+export const NEAR_LIGHTS = 16;
+const eyeAt = new Vector3();
+
+/**
+ * A town has hundreds of lamps, and a picture can be lit by a few lights at once. Of lights set out at more places
+ * than that, the nearest the eye are lights and the rest are not: a lamp far down the street is seen by its
+ * lantern, and what it lights is too far off to be missed. The furthest of those that are lights are dimmed, the
+ * last of them to nothing, so that none goes out all at once as the eye moves.
+ */
+export function nearLights(lights: readonly PointLight[], camera: Object3D): void {
+  eyeAt.setFromMatrixPosition(camera.matrixWorld);
+  const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
+  const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
+  lights.forEach((light, index) => {
+    const [visible, intensity] = light.userData.constructive3dAuthored as [boolean, number];
+    const share = far.length > NEAR_LIGHTS ? Math.min(1, Math.max(0, (edge - far[index]) / Math.max(0.25 * edge, 1e-6))) : 1;
+    light.visible = visible && share > 0;
+    light.intensity = intensity * share;
+  });
+}
+
 export class Constructive3DThreeScene {
   readonly scene: Scene = new Scene();
   readonly world: Constructive3DWorld;
@@ -186,6 +208,8 @@ export class Constructive3DThreeScene {
   get toneMapping(): ToneMapping | undefined { return this.transform; }
   private readonly haze = new Constructive3DHaze();
   private readonly cloudShade = new Constructive3DCloudShade();
+  /** Lights set out at more places than can all be lights at once: of each, only the nearest the eye are. */
+  private readonly lampFields = new Set<Object3D>();
   private readonly solidDepth = new Constructive3DSolidDepth();
   /** How many pictures of the scene are being drawn, one inside another. */
   private pictures = 0;
@@ -212,6 +236,10 @@ export class Constructive3DThreeScene {
     this.scene.onBeforeRender = (renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
+      for (const field of this.lampFields) {
+        if (field.parent) nearLights(field.children as PointLight[], camera);
+        else this.lampFields.delete(field);
+      }
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
       // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
       if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }
@@ -471,8 +499,11 @@ export class Constructive3DThreeScene {
           applyLight(light, instance, light.matrixWorld);
           const authoredVisible = light.visible;
           if (this.pluginOverrides.authoredLights) light.visible = false;
+          light.userData.constructive3dAuthored = [light.visible, light.intensity];
           lights.push([light, instance, authoredVisible]);
         }
+        if (sample.lightInstances.length > NEAR_LIGHTS) this.lampFields.add(object);
+        else this.lampFields.delete(object);
       } else if (sample.light && isAuthoredLight(object)) {
         applyLight(object, sample.light, object.matrix);
         const authoredVisible = object.visible;

@@ -804,6 +804,13 @@ retains its `light` template in the snapshot; `lightInstances` contains
 the world-space copies in point order. A non-point template or an
 invalid sample fails evaluation with `invalid-light-points`.
 
+A town has hundreds of lamps, and a picture is lit by a few lights at
+once. The snapshot has them all; a renderer may make lights of the
+nearest the eye only. The built-in one makes lights of the nearest
+sixteen and dims the furthest of those, the last to nothing, so none goes
+out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
+further off is seen by its lantern.
+
 ```text
 add light
 name emitters
@@ -3297,6 +3304,18 @@ anything but noise, such as a blade of grass. A renderer may ignore it.
 of cloud is a pattern, as a texture is: its `alpha` is where there is
 cloud, and its colour how bright the cloud is there seen from below.
 Every kind is pictured in [the catalogue](patterns/README.md#clouds).
+
+A layer with depth has an input, `lights`: points, where the lamps
+under it are (a street's `lamps`, or any scatter of places; a point may
+say its `color`). The node works out their light on the layer's base as a
+small picture, `glow` on its geometry (`width`, `height`, `pixels` holding
+the square roots of the light against the brightest, `region` as the
+middle x and z and how far the picture reaches each way, and `peak`, what
+the brightest pixel stands for). A lamp at `h` under the base gives a
+place `d` to the side `1 / (pi h^2) / (1 + (d / h)^2)^2` of what it sends
+up (`LAMP_UP`, times the `glow` setting, 1 by default). A renderer that
+draws the layer as a volume adds that light, after dark, coming in at the
+base and soaking up through the layer; one that does not ignores it.
 
 A kind is one definition, and the whole of the kind is in it: the
 pattern, and beside it a `layer`, the layer of cloud the pattern makes.

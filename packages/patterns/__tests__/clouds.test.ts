@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { bakePattern, cloudDepths, cloudHeights, cloudKinds, cloudLayer, iceDrawn, iceLeft, iceTrails, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
+import { bakePattern, cloudDepths, cloudGlow, cloudHeights, cloudKinds, cloudLayer, iceDrawn, iceLeft, iceTrails, LAMP_UP, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -482,4 +482,56 @@ test('the underside of a rain cloud is light in one place and dark in another', 
   }
   expect(cloud).toBeGreaterThan(width * width * 0.9);
   expect(most - least).toBeGreaterThan(100);
+});
+
+test('a layer with depth takes the lamps under it, and carries their light on its base as a picture', () => {
+  // One lamp, 170 units under the base: straight over it the base has the lamp's light over pi h squared, and a
+  // height to the side a quarter of that.
+  const one = cloudGlow({ points: [{ position: [100, 0, -50] }] }, 170)!;
+  expect(one.region.slice(0, 2)).toEqual([100, -50]);
+  expect(one.region[2]).toBeCloseTo(4 * 170, 6);
+  expect(one.width).toBe(16);
+  const light = (glow: typeof one, x: number, z: number, part = 0): number => {
+    const pixel = 2 * glow.region[2] / glow.width, i = Math.floor((x - glow.region[0] + glow.region[2]) / pixel), j = Math.floor((z - glow.region[1] + glow.region[2]) / pixel);
+    return (glow.pixels[(j * glow.width + i) * 4 + part] / 255) ** 2 * glow.peak;
+  };
+  // (Its picture is coarse: a pixel is half as wide as the cloud is high, and the lamp is where four of them meet,
+  // so the middle of the nearest is an eighth of a height squared to the side.)
+  expect(one.peak).toBeCloseTo(LAMP_UP / (Math.PI * 170 * 170) / (1 + 0.125) ** 2, 7);
+  expect(light(one, 110, -40) / light(one, 110 + 170, -40)).toBeCloseTo((1 + 1.625) ** 2 / (1 + 0.125) ** 2, 1);
+  // It is the warm light of a lamp unless the lamp says its own, and twice the strength is twice the light.
+  expect(light(one, 110, -40, 2) / light(one, 110, -40, 0)).toBeCloseTo(0.46, 1);
+  expect(cloudGlow({ points: [{ position: [100, 0, -50], color: [0, 0, 1] }] }, 170)!.pixels.slice(0, 3)).toEqual([0, 0, expect.any(Number)]);
+  expect(cloudGlow({ points: [{ position: [100, 0, -50] }] }, 170, 2)!.peak).toBeCloseTo(2 * one.peak, 7);
+  // A town: a lamp to every 1,600 square units for a kilometre each way. Over its middle the base has all the
+  // light the town sends up from that much ground, and over its edge half of it; far to the side there is none.
+  const town: { position: number[] }[] = [];
+  for (let i = 0; i < 50; i++) for (let j = 0; j < 50; j++) town.push({ position: [i * 40 - 980, 2, j * 40 - 980] });
+  const lit = cloudGlow({ points: town }, 172)!;
+  expect(light(lit, 0, 0)).toBeGreaterThan(0.9 * LAMP_UP / 1600);
+  expect(light(lit, 0, 0)).toBeLessThan(1.02 * LAMP_UP / 1600);
+  expect(light(lit, 1000, 0) / light(lit, 0, 0)).toBeGreaterThan(0.35);
+  expect(light(lit, 1000, 0) / light(lit, 0, 0)).toBeLessThan(0.6);
+  expect(light(lit, 1000 + 3.5 * 170, 0) / light(lit, 0, 0)).toBeLessThan(0.03);
+  // Points come in more than one form, and it is the same light from each.
+  const places = [[100, 0, -50], [400, 0, 90]];
+  const wrapped = cloudGlow({ points: places.map(position => ({ position })) }, 170)!;
+  expect(cloudGlow(places, 170)).toEqual(wrapped);
+  expect(cloudGlow({ samples: places.map(position => ({ position })) }, 170)).toEqual(wrapped);
+  expect(cloudGlow({ primitive: 'points', vertices: places }, 170)).toEqual(wrapped);
+  expect(cloudGlow({ points: places.map(position => ({ position, attributes: { color: [0, 0, 1] } })) }, 170)).toEqual(cloudGlow({ points: places.map(position => ({ position, color: [0, 0, 1] })) }, 170));
+  // No lamps, or no strength: no picture.
+  expect(cloudGlow({ points: [] }, 170)).toBeUndefined();
+  expect(cloudGlow(undefined, 170)).toBeUndefined();
+  expect(cloudGlow({ points: town }, 170, 0)).toBeUndefined();
+  // The node takes them as its `lights`, for a layer with depth; a sheet with none has no base to light.
+  const given = (props: Record<string, unknown>) => (clouds.evaluate({
+    path: '/geo/sky', props: { ...Object.fromEntries((clouds.props ?? []).filter(prop => prop.default !== undefined).map(prop => [prop.name, prop.default])), ...props }, inputs: { lights: { points: town } },
+  } as never) as { geometry: { glow?: typeof one } }).geometry.glow;
+  expect(clouds.inputs?.map(input => input.name)).toEqual(['time', 'lights']);
+  expect(given({ kind: 'stratus', height: 172 })).toEqual(lit);
+  expect(given({ kind: 'stratus', height: 172, glow: 3 })!.peak).toBeCloseTo(3 * lit.peak, 4);
+  expect(given({ kind: 'stratus', height: 172, glow: 0 })).toBeUndefined();
+  expect(given({ kind: 'cirrus' })).toBeUndefined();
+  expect(made({ kind: 'stratus' })).not.toHaveProperty('glow');
 });

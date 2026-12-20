@@ -20,7 +20,7 @@ import { sinkAway } from './sink-away.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
-import { clearGlass, windowGlass, windowRooms } from './window-glass.js';
+import { clearGlass, windowFrame, windowGlass, windowRooms } from './window-glass.js';
 
 export function isLine(primitive: string): boolean {
   return primitive === 'curve' || primitive === 'ellipse' || primitive === 'circle';
@@ -373,6 +373,10 @@ uniform vec4 trail;
 uniform float fuzz;
 uniform float lens;
 uniform float roll;
+// The light of a town on the base of the layer: a picture of it, and where the picture lies (its middle x and z,
+// how far it reaches each way) with what its brightest pixel stands for now, which is nothing by day.
+uniform sampler2D glowMap;
+uniform vec4 glowRegion;
 uniform sampler2D solid;
 uniform vec4 solidView;
 uniform mat4 solidInverse;
@@ -947,6 +951,16 @@ void main() {
             // what cloud is over a place in it shades that place the more.)
             + mix(above, overheadSky, min(roll * 2.0, 1.0) * (0.5 + 0.5 * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0))) * mix(0.3, 1.0, t) / (1.0 + mix(0.05, 0.35, min(roll * 2.0, 1.0)) * overhead)
             + (sun * max(sunDirection.y, 0.0) * 0.5 + above * 0.5) * 0.16 * (1.0 - t) * (1.0 - t);
+          // And the lamps of a town under it. Their light comes in at the base and soaks up through the layer as
+          // the sun's soaks down: all of it is at the base, and at the top what a sheet so thick lets through.
+          // Under the cloud a town's sky is a low ceiling the colour of its lamps; over it there is a dim patch
+          // where the town is, dimmer the thicker the cloud, and none at all over the sea.
+          if (glowRegion.w > 0.0) {
+            vec2 across = (cameraPosition.xz + dir.xz * (far + s) - glowRegion.xy) / (2.0 * glowRegion.z) + 0.5, inside = smoothstep(0.0, 0.06, across) * smoothstep(0.0, 0.06, 1.0 - across);
+            vec3 lamps = texture2D(glowMap, across).rgb;
+            float under = sigma * depth * t;
+            shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));
+          }
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           reached += clear * taken * (far + s);
@@ -1189,6 +1203,18 @@ function softened(image: { width: number; height: number; pixels: ArrayLike<numb
  */
 type SkyImage = { width: number; height: number; pixels: ArrayLike<number>; repeat?: unknown };
 const skyTextures = new WeakMap<object, DataTexture>();
+const glowTextures = new WeakMap<object, DataTexture>();
+/** The picture of the light under a layer, as a texture: read smoothly, and not repeated. */
+function glowTexture(image: { width: number; height: number; pixels: ArrayLike<number> }): DataTexture {
+  let map = glowTextures.get(image);
+  if (map) return map;
+  map = new DataTexture(Uint8Array.from(image.pixels), image.width, image.height);
+  map.minFilter = map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  glowTextures.set(image, map);
+  return map;
+}
+
 function skyTexture(image: SkyImage): DataTexture {
   let map = skyTextures.get(image);
   if (map) return map;
@@ -1263,7 +1289,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
@@ -1314,6 +1340,13 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   // over it, and less by e with each \`mist\` metres up. Seen from far over it that is nothing. Seen from just over
   // it, along it, it is what the far fog and the foot of a hill standing in it are lost in.
   const mist = depth > 0 && typeof value.mist === 'number' && value.mist > 0 ? [sigma * 0.04, value.mist] as const : undefined;
+  // The light of a town's lamps on its base, where the layer was given them.
+  const lit = value.glow as { width?: unknown; height?: unknown; pixels?: unknown; region?: unknown; peak?: unknown } | undefined;
+  // (Its numbers may come as a list or packed, as a frame sent from one place to another has them.)
+  const listed = (numbers: unknown, count: number): numbers is ArrayLike<number> => (Array.isArray(numbers) || ArrayBuffer.isView(numbers)) && (numbers as ArrayLike<number>).length === count;
+  const glow = depth > 0 && lit && typeof lit === 'object' && typeof lit.width === 'number' && typeof lit.height === 'number' && listed(lit.pixels, lit.width * lit.height * 4)
+    && listed(lit.region, 3) && Array.from(lit.region).every(part => Number.isFinite(part)) && typeof lit.peak === 'number' && lit.peak > 0
+    ? { map: glowTexture(lit as { width: number; height: number; pixels: ArrayLike<number> }), region: Array.from(lit.region) as [number, number, number], peak: lit.peak } : null;
   mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
   mesh.onBeforeRender = (_renderer, scene, camera) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
@@ -1329,6 +1362,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
     uniforms.lens.value = typeof value.lens === 'number' ? Math.min(1, Math.max(0, value.lens)) : 0;
     uniforms.roll.value = typeof value.roll === 'number' ? Math.min(1, Math.max(0, value.roll)) : 0;
+    // A town's lamps come on as the windows do, by how dark it is out.
+    uniforms.glowMap.value = glow?.map ?? null;
+    if (glow) uniforms.glowRegion.value.set(glow.region[0], glow.region[1], glow.region[2], glow.peak * windowFrame.night.value.x);
+    else uniforms.glowRegion.value.set(0, 0, 1, 0);
     // Where the scene's depth has been drawn for it, the layer's walk stops at the first solid thing.
     // (For the eye it was drawn for: a picture drawn inside the picture, a mirror's, is from another.)
     const drawn = scene.userData.constructive3dSolid as { depth: Texture | null; view: Vector4; inverse: Matrix4; camera: unknown } | undefined, solid = drawn?.camera === camera ? drawn : undefined;

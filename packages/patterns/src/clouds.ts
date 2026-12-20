@@ -18,7 +18,7 @@ export const cloudDensities = said('density');
 export const cloudResolutions = said('resolution');
 /** How heaped each kind is, where `heap` is left as it comes. */
 export const cloudHeaps = said('heap');
-export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: -1, wind: 270, speed: 0, opacity: 1, horizon: -1, depth: -1, heap: -1, density: -1, fall: -1, shear: -1, veer: -1, fuzz: -1, lens: -1, roll: -1, mist: -1 };
+export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: -1, wind: 270, speed: 0, opacity: 1, horizon: -1, depth: -1, heap: -1, density: -1, fall: -1, shear: -1, veer: -1, fuzz: -1, lens: -1, roll: -1, mist: -1, glow: 1 };
 /** Past its reach a layer that holds to the horizon goes on, level, by these multiples of its reach; then it drops below the horizon. */
 const rings = [1.6, 2.5, 12, 150];
 
@@ -92,7 +92,69 @@ const bakes = new WeakMap<CloudKinds, Map<string, Baked>>();
 /** How finely the layer is cut: a renderer may bend it, and each piece of it must stay small. */
 const cuts = 24;
 
-function evaluateClouds(path: string, props: ContextValues, time: number, kinds: CloudKinds): ContextValues {
+/** The light a town sends up for each of its lamps, in a scene's units: the lamp's own off the street, and the windows, signs and cars about it. */
+export const LAMP_UP = 250;
+/** The colour of a lamp that does not say its own: sodium and warm white together. */
+const LAMP_COLOUR = [1, 0.74, 0.46];
+/** How many pixels across the picture of that light is, at most. */
+const GLOW_SIZE = 128;
+
+/** The light under a layer of cloud: a square picture of it, where the square is (its middle x and z, and how far it reaches each way), and what its brightest pixel stands for. */
+export interface CloudGlow { readonly width: number; readonly height: number; readonly pixels: number[]; readonly region: readonly [number, number, number]; readonly peak: number }
+
+/**
+ * The light that lamps on the ground throw up on the base of a layer of cloud, as a picture of the base seen from
+ * above (x to the right, z down). A lamp lights the base as a small patch of lit ground under it does: at a place
+ * `d` to the side of straight over it and `h` above it, `flux / (pi h^2) / (1 + (d / h)^2)^2`, which adds up over
+ * the whole base to all the light it sends up. So a town is a soft patch as wide as the town and the cloud's
+ * height together, a lone lamp nearly nothing, and where there are no lamps (the sea) it is dark.
+ *
+ * `lights` is points in any form a set of points comes in: a street's `lamps`, or any scatter of places. A point
+ * may say its `color`. The picture's
+ * pixels are the square roots of the light, each against the brightest, so the dim edge of a patch is not in steps.
+ */
+export function cloudGlow(lights: unknown, base: number, strength = 1): CloudGlow | undefined {
+  // (Points come as a list, as a thing with a list of `points` or `samples`, or as a points primitive with
+  // `vertices`; and each as three numbers or as a thing with a `position`, its colour beside it or in its `attributes`.)
+  const points = Array.isArray(lights) ? lights : !isRecord(lights) ? [] : lights.primitive === 'points' && Array.isArray(lights.vertices) ? lights.vertices
+    : Array.isArray(lights.points) ? lights.points : Array.isArray(lights.samples) ? lights.samples : [];
+  const three = (value: unknown, least = -Infinity): value is number[] => Array.isArray(value) && value.length >= 3 && value.slice(0, 3).every(part => typeof part === 'number' && Number.isFinite(part) && part >= least);
+  const lamps: { at: number[]; colour: number[] }[] = [];
+  for (const point of points) {
+    const at = isRecord(point) ? point.position : point;
+    if (!three(at)) continue;
+    const said = isRecord(point) ? point.color ?? (isRecord(point.attributes) ? point.attributes.color : undefined) : undefined;
+    lamps.push({ at, colour: three(said, 0) ? said : LAMP_COLOUR });
+  }
+  if (!lamps.length || !(strength > 0)) return undefined;
+  let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity, ground = 0;
+  for (const { at } of lamps) { west = Math.min(west, at[0]); east = Math.max(east, at[0]); north = Math.min(north, at[2]); south = Math.max(south, at[2]); ground += at[1] / lamps.length; }
+  // The cloud is never taken to be nearer the lamps than a few storeys: a fog on the ground is lit as one just over the roofs.
+  const over = Math.max(30, base - ground);
+  const half = Math.max(east - west, south - north) / 2 + 4 * over, size = Math.min(GLOW_SIZE, Math.max(16, Math.ceil(4 * half / over))), pixel = 2 * half / size;
+  // (Where a pixel is wider than the cloud is high, a lamp's patch is spread to a pixel: as much light, over more base.)
+  const spread = Math.max(over, pixel), reach = Math.ceil(3 * spread / pixel);
+  const x0 = (west + east) / 2 - half, z0 = (north + south) / 2 - half, light = new Float64Array(size * size * 3);
+  for (const { at, colour } of lamps) {
+    const column = (at[0] - x0) / pixel - 0.5, row = (at[2] - z0) / pixel - 0.5, flux = strength * LAMP_UP / (Math.PI * spread * spread);
+    for (let j = Math.max(0, Math.floor(row) - reach); j <= Math.min(size - 1, Math.ceil(row) + reach); j++) {
+      for (let i = Math.max(0, Math.floor(column) - reach); i <= Math.min(size - 1, Math.ceil(column) + reach); i++) {
+        const aside = ((i - column) ** 2 + (j - row) ** 2) * pixel * pixel / (spread * spread), lit = flux / (1 + aside) ** 2, k = (j * size + i) * 3;
+        light[k] += lit * colour[0];
+        light[k + 1] += lit * colour[1];
+        light[k + 2] += lit * colour[2];
+      }
+    }
+  }
+  let peak = 0;
+  for (const value of light) peak = Math.max(peak, value);
+  if (!(peak > 0)) return undefined;
+  const pixels: number[] = [];
+  for (let k = 0; k < size * size; k++) pixels.push(Math.round(255 * Math.sqrt(light[k * 3] / peak)), Math.round(255 * Math.sqrt(light[k * 3 + 1] / peak)), Math.round(255 * Math.sqrt(light[k * 3 + 2] / peak)), 255);
+  return { width: size, height: size, pixels, region: [(west + east) / 2, (north + south) / 2, half], peak: +peak.toPrecision(6) };
+}
+
+function evaluateClouds(path: string, props: ContextValues, time: number, kinds: CloudKinds, lights?: unknown): ContextValues {
   const invalid = (message: string): never => fail('invalid-clouds', `${path}: ${message}`);
   const { kind = 'cumulus', definition } = props;
   if (definition === undefined && (typeof kind !== 'string' || !Object.hasOwn(kinds, kind))) return invalid('kind must be one of ' + Object.keys(kinds).join(', '));
@@ -121,6 +183,7 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
   const horizon = own('horizon'), depth = own('depth'), heap = own('heap'), density = own('density');
   const fall = own('fall'), shear = own('shear'), veer = own('veer'), fuzz = own('fuzz'), lens = own('lens'), roll = own('roll'), mist = own('mist');
   const wind = number('wind', -360, 720), speed = number('speed', 0, 1000), seed = number('seed', -2147483648, 2147483647);
+  const lit = depth > 0 ? cloudGlow(lights, height, number('glow', 0, 1000)) : undefined;
   const resolution = own('resolution');
   if (!Number.isFinite(time)) return invalid('time must be a number');
   // Coverage and softness are the pattern's own unless set: -1 is "as the kind comes".
@@ -205,7 +268,7 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
   return freeze({
     geometry: { primitive: 'mesh', positions, indices, normals, colors, uvs, image, sky: true, ...(opacity < 1 && { opacity }), ...(veil && { horizon: veil }),
       // A layer with depth says how deep and how heaped: a renderer that can draws it as a volume.
-      ...(depth > 0 && { depth, heap, drift: +(time * speed).toFixed(3), ...(fuzz > 0 && { fuzz }), ...(lens > 0 && { lens }), ...(roll > 0 && { roll }), ...(mist > 0 && { mist }) }), ...(density !== 1 && { density }),
+      ...(depth > 0 && { depth, heap, drift: +(time * speed).toFixed(3), ...(fuzz > 0 && { fuzz }), ...(lens > 0 && { lens }), ...(roll > 0 && { roll }), ...(mist > 0 && { mist }), ...(lit && { glow: lit }) }), ...(density !== 1 && { density }),
       ...(falls && { ice: { sources: baked.image, fall, trail: trail.map(part => +part.toFixed(3) || 0), veer } }) },
     image,
   }) as unknown as ContextValues;
@@ -218,11 +281,11 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
  */
 export function cloudNodeTypes(kinds: CloudKinds = cloudKinds): ExtensionNodeType[] {
   return [{
-    type: 'c3d::clouds', inputs: [{ name: 'time', type: 'number' as const }], outputs: ['geometry', 'image'].map(output => ({ name: output, type: 'object' as const })),
+    type: 'c3d::clouds', inputs: [{ name: 'time', type: 'number' as const }, { name: 'lights', type: 'object' as const }], outputs: ['geometry', 'image'].map(output => ({ name: output, type: 'object' as const })),
     props: [
       { name: 'kind', type: 'string', default: 'cumulus' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' }, { name: 'colors', type: 'object' },
       ...Object.entries(cloudDefaults).map(([name, value]) => ({ name, type: 'number' as const, default: value })),
     ],
-    evaluate: ({ path, props, inputs }) => evaluateClouds(path, props, typeof inputs.time === 'number' ? inputs.time : 0, kinds),
+    evaluate: ({ path, props, inputs }) => evaluateClouds(path, props, typeof inputs.time === 'number' ? inputs.time : 0, kinds, inputs.lights),
   }];
 }

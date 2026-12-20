@@ -1944,12 +1944,37 @@ drawn as a volume, with level bases, heaped tops and sides, and it shades itself
 | `fuzz` | the kind's own | From 0 to 1: how far a cloud thins away from its middle. At 0 it has a firm skin, as a heap has; toward 1 no firm edge anywhere, as the cloudlets of `altocumulus` (0.8) have. |
 | `roll` | the kind's own | From 0 to 1, for a layer with depth: how much its top rolls. At 0 it is level; toward 1 it is a sea, in long low swells with billows on them, as `stratus` (0.6) is seen from above. |
 | `mist` | the kind's own | For a layer with depth: the height, in scene units, over which it thins into the air over its top. At 0 that air is clear at once. With it, looking along the layer from just over it, the far cloud pales into the sky and a hill standing in it has no waterline: its foot is lost by degrees. |
+| `glow` | 1 | For a layer with depth that is given `lights`: how strongly the lamps under it light it, from 0, not at all. See [A town under cloud](#a-town-under-cloud). |
 | `fall`, `shear`, `veer` | the kind's own | For a layer with no depth: how far ice falls from where it forms, how much faster the wind is for each unit higher, and how many degrees the wind turns over the fall. With a fall the layer is falling ice: each cell of it is a tuft with a tail `shear × fall² / 2` long, lying upwind and hooked. `cirrus` is 1800, 0.004 and 18; no shear hangs the ice straight down. |
 | `opacity` | 1 | Thinner cloud, from 0 to 1. |
 | `horizon` | the kind's own | From 0 to 1: how much of the layer holds to the horizon. At 0 it thins to nothing there, as scattered cloud does; at 1 it meets the horizon as one grey, as `stratus` and `overcast` do. |
 | `reach` | 40 | How far the layer goes, in heights: at 40 it comes down to a degree and a half above the horizon, where the haze takes it. |
 | `resolution` | the kind's own | The size of its image: 256, and 512 for `cirrus`, whose cells of ice are small. |
 | `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
+
+### A town under cloud
+
+A layer with depth takes `lights`: points, where the lamps under it are. A street's `lamps` are such points, and
+so is any scatter of places. After dark their light is on the layer's base, and soaks up through it as the sun's
+soaks down. From the street the fog over a town is a dim ceiling the colour of its lamps, where with no town it is
+black. From over the fog there is a soft patch where the town is, dimmer the thicker the fog, as wide as the town
+and the fog's height together; where there are no lamps, over the sea, it stays dark. `glow` is how strong.
+
+    add /geo/lamps attributeSet
+    set points [[0,0,0],[40,0,0],[80,0,0],[0,0,60],[40,0,60],[80,0,60]]
+    set attributes [{"name":"color","value":[1,0.74,0.46]}]
+    add /geo/fog clouds
+    set kind stratus
+    set height 170
+    connect /geo/lamps/points /geo/fog/lights
+
+With a town it is one line, `connect /geo/town/lamps /geo/fog/lights`: the lamps that light its streets light its fog.
+
+A lamp lights the base as a small patch of lit ground under it does: a place `d` to the side of straight over it
+and `h` above it has `1 / (pi h^2) / (1 + (d / h)^2)^2` of what the lamp sends up, which adds up over the whole
+base to all of it. What a lamp sends up stands for the town about it as well: its own light off the street, and
+the windows, signs and cars near it. A point may say its `color`; one that does not is the warm white of a
+street lamp. The lights come on as windows do, by how dark it is out.
 
 ### How the clouds are worked out
 
