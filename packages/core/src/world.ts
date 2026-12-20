@@ -1,4 +1,4 @@
-import { type EnvironmentSettings, fail, type GeoOrigin, type SourceLocation, type SunSnapshot, type Vec3, type WorldSettings, type WorldSnapshot } from './types.js';
+import { type EnvironmentSettings, fail, type GeoOrigin, type MoonSnapshot, type SourceLocation, type SunSnapshot, type Vec3, type WorldSettings, type WorldSnapshot } from './types.js';
 
 const WGS84_A = 6378137;
 const WGS84_F = 1 / 298.257223563;
@@ -70,7 +70,7 @@ function refraction(elevation: number): number {
 
 /** NOAA solar position: azimuth clockwise from north and apparent elevation (with refraction), in degrees. */
 export function solarPosition(epochMs: number, lat: number, lon: number): SunSnapshot {
-  const t = (epochMs / DAY_MS + 2440587.5 - 2451545) / 36525;
+  const t = centuries(epochMs);
   const l0 = mod(280.46646 + t * (36000.76983 + t * 0.0003032), 360);
   const m = 357.52911 + t * (35999.05029 - 0.0001537 * t);
   const e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
@@ -91,6 +91,63 @@ export function solarPosition(epochMs: number, lat: number, lon: number): SunSna
   const elevation = geometric + refraction(geometric);
   const horizontal = cosD(elevation);
   return { azimuth, elevation, direction: [horizontal * sinD(azimuth), sinD(elevation), -horizontal * cosD(azimuth)] };
+}
+
+/** Julian centuries from noon on 1 January 2000. */
+const centuries = (epochMs: number) => (epochMs / DAY_MS + 2440587.5 - 2451545) / 36525;
+
+/**
+ * Local sidereal time in degrees: the right ascension that is on the meridian of longitude `lon` (east positive).
+ * A star's hour angle is this less its right ascension, so this one number turns the whole sky.
+ */
+export function siderealTime(epochMs: number, lon: number): number {
+  const t = centuries(epochMs);
+  return mod(280.46061837 + 360.98564736629 * t * 36525 + 0.000387933 * t * t + lon, 360);
+}
+
+/**
+ * Where something on the celestial sphere is in a scene: a unit vector (+X east, +Y up, -Z north) for a right
+ * ascension and declination in degrees, at latitude `lat` when the local sidereal time is `sidereal`. No
+ * refraction: that is for whoever draws it low down.
+ */
+export function celestialToScene(rightAscension: number, declination: number, lat: number, sidereal: number): Vec3 {
+  const hour = sidereal - rightAscension, flat = cosD(declination);
+  const east = -flat * sinD(hour), north = cosD(lat) * sinD(declination) - sinD(lat) * flat * cosD(hour);
+  return [east, sinD(lat) * sinD(declination) + cosD(lat) * flat * cosD(hour), -north];
+}
+
+/**
+ * The moon, by the low-precision series of the Astronomical Almanac: within a third of a degree in longitude and
+ * a fifth in latitude, which is less than its own width. Its place is as seen from `lat`, `lon` and not from the
+ * centre of the Earth (the two differ by up to a degree, twice the moon's width), with refraction.
+ */
+export function lunarPosition(epochMs: number, lat: number, lon: number): MoonSnapshot {
+  const t = centuries(epochMs);
+  const longitude = 218.32 + 481267.881 * t + 6.29 * sinD(135.0 + 477198.87 * t) - 1.27 * sinD(259.3 - 413335.36 * t)
+    + 0.66 * sinD(235.7 + 890534.22 * t) + 0.21 * sinD(269.9 + 954397.74 * t) - 0.19 * sinD(357.5 + 35999.05 * t)
+    - 0.11 * sinD(186.5 + 966404.03 * t);
+  const latitude = 5.13 * sinD(93.3 + 483202.02 * t) + 0.28 * sinD(228.2 + 960400.89 * t) - 0.28 * sinD(318.3 + 6003.15 * t)
+    - 0.17 * sinD(217.6 - 407332.21 * t);
+  const parallax = 0.9508 + 0.0518 * cosD(135.0 + 477198.87 * t) + 0.0095 * cosD(259.3 - 413335.36 * t)
+    + 0.0078 * cosD(235.7 + 890534.22 * t) + 0.0028 * cosD(269.9 + 954397.74 * t);
+  const distance = 6378.14 / sinD(parallax);
+  // From the ecliptic to the equator, then to the horizon of the place.
+  const obliquity = 23.4393 - 0.013 * t;
+  const x = cosD(latitude) * cosD(longitude), y = cosD(obliquity) * cosD(latitude) * sinD(longitude) - sinD(obliquity) * sinD(latitude);
+  const z = sinD(obliquity) * cosD(latitude) * sinD(longitude) + cosD(obliquity) * sinD(latitude);
+  const [east, up, south] = celestialToScene(Math.atan2(y, x) / DEG, Math.asin(z) / DEG, lat, siderealTime(epochMs, lon));
+  const azimuth = mod(Math.atan2(east, -south) / DEG, 360), centred = Math.asin(Math.min(1, Math.max(-1, up))) / DEG;
+  // Seen from the Earth's surface the moon stands lower than from its centre, most of all at the horizon.
+  const geometric = centred - Math.asin(sinD(parallax) * cosD(centred)) / DEG;
+  const elevation = geometric + refraction(geometric), horizontal = cosD(elevation);
+  // How far round from the sun it is, and so how much of its lit half is turned to the Earth.
+  const m = 357.52911 + t * 35999.05029, sun = mod(280.46646 + t * 36000.76983 + 1.914602 * sinD(m) + 0.019993 * sinD(2 * m), 360);
+  const elongation = Math.acos(Math.min(1, Math.max(-1, cosD(latitude) * cosD(longitude - sun)))) / DEG;
+  const phase = Math.atan2(149597870.7 * sinD(elongation), distance - 149597870.7 * cosD(elongation)) / DEG;
+  return {
+    azimuth, elevation, direction: [horizontal * sinD(azimuth), sinD(elevation), -horizontal * cosD(azimuth)],
+    phase, illuminated: (1 + cosD(phase)) / 2, distance,
+  };
 }
 
 /** 0 at night (sun 6 degrees or more below the horizon), 1 in daylight (6 degrees or more above), smooth between. */
@@ -134,7 +191,9 @@ export function worldSnapshot(world: WorldSettings, time: number): WorldSnapshot
   return {
     ...(origin && { origin }), ...(timezone && { timezone }),
     ...(epochMs !== undefined && { time: new Date(epochMs).toISOString(), epochMs }),
-    ...(sun && { sun }), daylight: sun ? daylight(sun.elevation) : 1, sky, skyLighting, sunLight, skyLightIntensity, sunIntensity,
+    ...(sun && { sun }),
+    ...(origin && epochMs !== undefined && { moon: lunarPosition(epochMs, origin.lat, origin.lon), sidereal: siderealTime(epochMs, origin.lon) }),
+    daylight: sun ? daylight(sun.elevation) : 1, sky, skyLighting, sunLight, skyLightIntensity, sunIntensity,
     ...(haze && { haze }),
     ...(wet !== undefined && wet > 0 && { wet }),
     ...(environment && { environment }),
