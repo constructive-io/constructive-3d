@@ -183,10 +183,10 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       const lay = (into: Builder, x0: number, x1: number, z0: number, z1: number, up: number, color: Rgb): void => {
         if (x1 - x0 > 0.02 && z1 - z0 > 0.02) into.face([to(x0, up, z0), to(x1, up, z0), to(x1, up, z1), to(x0, up, z1)], color, [0, 1, 0]);
       };
-      const block = (x0: number, x1: number, z0: number, z1: number, tall: number, color: Rgb): void => {
+      const block = (x0: number, x1: number, z0: number, z1: number, tall: number, color: Rgb, low = 0): void => {
         lay(paved, x0, x1, z0, z1, tall, color);
         for (const [a, b] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]]) {
-          paved.face([to(a[0], 0, a[1]), to(b[0], 0, b[1]), to(b[0], tall, b[1]), to(a[0], tall, a[1])], shade(color, 0.82), [m[0] * (a[1] - b[1]) + m[8] * (b[0] - a[0]), 0, m[2] * (a[1] - b[1]) + m[10] * (b[0] - a[0])]);
+          paved.face([to(a[0], low, a[1]), to(b[0], low, b[1]), to(b[0], tall, b[1]), to(a[0], tall, a[1])], shade(color, 0.82), [m[0] * (a[1] - b[1]) + m[8] * (b[0] - a[0]), 0, m[2] * (a[1] - b[1]) + m[10] * (b[0] - a[0])]);
         }
       };
       // Something clipped and green: a low dome of leaves, a little uneven.
@@ -260,24 +260,30 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
         // Where the wall stands well back from the lot's line, most owners have planted what the steps, the
         // driveway and the way to a door leave: a garden out to the line behind a kerb or a low wall, with a
         // hedge along its front in some, and a lawn or a bed of shrubs within.
-        const garden = back > 2.2 && Math.abs(lean) < 0.02 && chance(i, seed + 71) < 0.85;
+        const garden = back > 2.2 && chance(i, seed + 71) < 0.85;
         if (garden) {
           const kept = [...taken, ...ways].sort((a, b) => a[0] - b[0]);
           const bed = beds[Math.floor(chance(i, seed + 39) * beds.length)], grass = grasses[Math.floor(chance(i, seed + 73) * grasses.length)];
           const tall = chance(i, seed + 75) < 0.3 ? 0.3 + chance(i, seed + 76) * 0.15 : 0.15, far = line - 0.1, lawn = chance(i, seed + 77) < 0.45, hedge = chance(i, seed + 78) < 0.5;
+          const kerb = tall;
           let x = -half + 0.12;
           for (const [a, b] of [...kept, [half - 0.12, half] as [number, number]]) {
             const x0 = x, x1 = a - 0.08;
+            // Where the street climbs across the lot the paving leans, and a garden does not: it is level, as high
+            // as the paving's high side, and its wall goes down to the paving on the low side.
+            const high = (z: number): number => Math.max(0, lift(x0, z), lift(x1, z)), deep = (z: number): number => Math.min(0, lift(x0, z), lift(x1, z)) - 0.05;
+            const tall = kerb + high(far);
             if (x1 - x0 > 0.8 && x1 - x0 <= 1.8) {
               // Too narrow a strip for a garden: a bed at the wall's foot.
-              block(x0, x1, front, front + 0.7, 0.14, stone);
-              lay(paved, x0 + 0.07, x1 - 0.07, front + 0.04, front + 0.63, 0.145, soil);
+              const top = 0.14 + high(front + 0.7);
+              block(x0, x1, front, front + 0.7, top, stone, deep(front + 0.7));
+              lay(paved, x0 + 0.07, x1 - 0.07, front + 0.04, front + 0.63, top + 0.005, soil);
               for (let u = x0 + 0.4; u < x1 - 0.3; u += 0.62) {
                 const mark = i * 5003 + Math.round(u * 20);
-                if (chance(mark, seed + 96) < 0.85) shrub(u, front + 0.33, 0.5 + chance(mark, seed + 97) * 0.15, 0.3 + chance(mark, seed + 98) * 0.4, shade(bed, 0.85 + chance(mark, seed + 99) * 0.3), mark);
+                if (chance(mark, seed + 96) < 0.85) shrub(u, front + 0.33, 0.5 + chance(mark, seed + 97) * 0.15, 0.3 + chance(mark, seed + 98) * 0.4, shade(bed, 0.85 + chance(mark, seed + 99) * 0.3), mark, top - 0.14);
               }
             } else if (x1 - x0 > 1.8) {
-              block(x0, x1, front, far, tall, stone);
+              block(x0, x1, front, far, tall, stone, deep(far));
               lay(paved, x0 + 0.09, x1 - 0.09, front + 0.03, far - 0.09, tall + 0.004, soil);
               if (lawn && x1 - x0 > 1.6) lay(grown, x0 + 0.3, x1 - 0.3, front + 0.75, far - (hedge ? 0.75 : 0.3), tall + 0.012, grass);
               // Along the wall something taller; along the front a clipped hedge, or a few low things.
@@ -286,8 +292,8 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
                 if (chance(mark, seed + 79) < 0.8) shrub(u, front + 0.42, 0.7 + chance(mark, seed + 80) * 0.25, 0.55 + chance(mark, seed + 82) * 0.7, shade(bed, 0.8 + chance(mark, seed + 84) * 0.3), mark, tall);
               }
               if (hedge) {
-                const high = 0.45 + chance(i, seed + 86) * 0.3, green = shade(bed, 0.92);
-                block(x0 + 0.14, x1 - 0.14, far - 0.6, far - 0.14, tall + high, green);
+                const clipped = 0.45 + chance(i, seed + 86) * 0.3, green = shade(bed, 0.92);
+                block(x0 + 0.14, x1 - 0.14, far - 0.6, far - 0.14, tall + clipped, green, tall);
               } else {
                 for (let u = x0 + 0.45; u < x1 - 0.4; u += 0.7) {
                   const mark = i * 3001 + Math.round(u * 20);
