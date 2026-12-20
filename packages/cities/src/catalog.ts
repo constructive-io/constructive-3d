@@ -129,7 +129,8 @@ function picture(name: string): CityPicture {
   if (view.stamped) {
     scene = scene.replace('use @constructive-3d/cities', 'use @constructive-3d/buildings\nuse @constructive-3d/cities');
     scene += `\nadd /geo/${node} city\nset realism fine\n${view.set ?? ''}add geo\nname land\nroughness 0.9\nconnect /geo/${node}/land /obj/land/geometry\n`
-      + `add geo\nname streets\nroughness 0.9\nconnect /geo/${node}/streets /obj/streets/geometry\n` + stamped(node);
+      + `add geo\nname streets\nroughness 0.9\nconnect /geo/${node}/streets /obj/streets/geometry\n`
+      + `add geo\nname yards\nroughness 0.9\nconnect /geo/${node}/yards /obj/yards/geometry\n` + stamped(node);
   } else {
     scene += `\nadd /geo/${node} city\nset realism fine\n${view.set ?? ''}add geo\nname ${node}\nroughness 0.9\nconnect /geo/${node}/geometry /obj/${node}/geometry\n`
       + `add geo\nname glass\nroughness 0.08\nmetalness 0.35\nconnect /geo/${node}/glass /obj/glass/geometry\n` + furnished(node);
@@ -215,7 +216,7 @@ stands in the city, and can be changed, filtered or written by a program before 
     set bind {"seed": "seed", "kind": "kind", "width": "width", "depth": "depth"}
     connect /geo/lots/points /geo/houses/points
 
-Draw \`land\` and \`streets\` of the city, and \`geometry\` and \`glass\` of the copy. With \`seed\` bound to the lot's own
+Draw \`land\`, \`streets\` and \`yards\` of the city, and \`geometry\` and \`glass\` of the copy. With \`seed\` bound to the lot's own
 seed every house is a house of its own, which is a great deal to make and to store for a whole city; an attribute
 with a few values (\`"expression": "@seed % 6 + 1"\`) makes six of each kind and draws them many times.
 
@@ -240,10 +241,13 @@ painted houses of San Francisco. \`params\`, \`parts\`, \`paint\`, \`houseColors
 
 \`detail\` is \`lod\` as it comes: every part nearer than \`near\`, flat panels to \`far\`, and plain boxes beyond.
 
-For houses of another node altogether, connect \`lots\` to it and draw \`land\` and \`streets\` without \`houses\`:
+For houses of another node altogether, connect \`lots\` to it and draw \`land\` and \`streets\` without \`houses\`.
+Every lot carries its \`slope\`, so a row with \`ground lots\` lays its own lots to meet the sidewalk: draw its
+\`ground\` too.
 
     add /geo/row buildingRow
     set kinds ["georgian"]
+    set ground lots
     connect /geo/hill/lots /geo/row/points
 
 ## A road of your own

@@ -2,17 +2,19 @@ import { type ContextValue, type ContextValues, fail, freeze } from '@constructi
 
 import { evaluateBuilding } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';
-import { type Invalid } from './mesh.js';
+import { colorOf, type Invalid, Mesh as Builder, type Rgb, shade } from './mesh.js';
+import { fenceMesh } from './ornament.js';
 
 /** The numbers of a row, as they come. */
-export const rowDefaults = { count: 6, lot: 8, depth: 14, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
-export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'] } as const;
+export const rowDefaults = { count: 6, lot: 8, depth: 14, yard: 0, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
+export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'], ground: ['none', 'lots'] } as const;
 /** The kinds a row is made of when none are named: San Francisco's painted houses. */
 export const rowKinds = ['italianate', 'victorian', 'queenanne', 'edwardian'] as const;
 export const rowNotes: Readonly<Record<string, string>> = {
   count: 'Without `points`: how many lots there are, side by side along x.',
   lot: 'The width of each lot, where a point does not give its own.',
   depth: 'How deep each building is, front wall to back. A shallow lot leaves less.',
+  yard: 'Without `points`: how deep the open ground behind each building is. A point\'s lot has what its own depth leaves.',
   gap: 'The slot left between two neighbours. None, as a rule: the houses of a row stand wall to wall.',
   setback: 'How far the front wall stands back from the front of the lot, for the steps. -1: as far as the longest steps of the row reach, so that no step is on the sidewalk.',
   variety: 'How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.',
@@ -28,7 +30,7 @@ export const rowMost = 96;
 
 type Vec3 = [number, number, number];
 type Mesh = { positions: readonly number[]; indices: readonly number[] };
-interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number }
+interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number; slope: number }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const triple = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -61,7 +63,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   const variety = number('variety', 1, 32, true), near = number('near', 1, 100000), far = number('far', 2, 1000000), cell = number('cell', 10, 100000);
   const seed = number('seed', -1000000, 1000000, true), given = number('setback', -1, 50);
   const run = number('run', 1, 12, true), histories = number('histories', 1, 8, true);
-  const detail = choice('detail', rowChoices.detail), surfaces = choice('surfaces', rowChoices.surfaces);
+  const detail = choice('detail', rowChoices.detail), surfaces = choice('surfaces', rowChoices.surfaces), ground = choice('ground', rowChoices.ground), yard = number('yard', 0, 200);
   if (detail === 'lod' && !(far > near)) return invalid('far must be more than near');
   const named = props.kinds ?? rowKinds;
   if (!Array.isArray(named) || !named.length || !named.every(kind => typeof kind === 'string' && Object.hasOwn(kinds, kind))) {
@@ -73,7 +75,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   const places = inputs.points ?? props.points;
   let lots: Lot[];
   if (places === undefined) {
-    lots = Array.from({ length: count }, (_, i) => ({ at: [(i + 0.5 - count / 2) * lot, 0, 0] as Vec3, side: [0, 1] as const, width: lot, deep: -1 }));
+    lots = Array.from({ length: count }, (_, i) => ({ at: [(i + 0.5 - count / 2) * lot, 0, 0] as Vec3, side: [0, 1] as const, width: lot, deep: -1, slope: 0 }));
   } else {
     const list = Array.isArray(places) ? places : isRecord(places) ? places.points : undefined;
     if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as places');
@@ -85,7 +87,9 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       if (size !== undefined && !(Array.isArray(size) && size.length === 2 && size.every(each => Number.isFinite(each) && each > 0))) return invalid(`points[${i}].lot must be a width and a depth`);
       const length = Math.hypot(side[0], side[2]), [width, deep] = (size as [number, number] | undefined) ?? [lot, -1];
       // A point is the middle of its lot: its front is half the lot's depth toward `side`.
-      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep };
+      const slope = record.slope ?? 0;
+      if (typeof slope !== 'number' || !(Math.abs(slope) <= 1)) return invalid(`points[${i}].slope must be how much the street rises in a metre along the lot's front: a number from -1 to 1`);
+      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope };
     });
   }
 
@@ -123,6 +127,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   // each other; then every house had owners, and each has the paint and the back that its own life gave it.
   const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; matrices: number[] }>();
   const plans: { variant: number; life: number; flip: number }[] = [];
+  const stood: { variant: number; width: number; deep: number; life: number; flip: number; back: number; behind: number; matrix: number[] }[] = [];
   for (let i = 0, last = -1, before = 0; i < lots.length;) {
     let variant = Math.floor(chance(i, seed) * variety);
     if (variant === last && variety > 1) variant = (variant + 1 + Math.floor(chance(i, seed + 1) * (variety - 1))) % variety;
@@ -149,18 +154,201 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       back = backs.get(size)!;
     }
     const deep = round(each.deep < 0 ? depth : Math.max(3, Math.min(depth, each.deep - back)));
-    const whole = each.deep < 0 ? deep + back : each.deep, [sx, sz] = each.side;
+    const whole = each.deep < 0 ? deep + back + yard : each.deep, [sx, sz] = each.side;
     // With `points` the place is the middle of the lot; in a row of its own, the lots' fronts are on the x axis.
     const front = places === undefined ? 0 : whole / 2, out = front - back - deep / 2;
     const key = `${variant} ${width} ${deep} ${life} ${flip}`;
     let one = drawn.get(key);
     if (!one) drawn.set(key, one = { variant, width, deep, life, flip, matrices: [] });
     // Its +z is turned to `side`, about the upright.
-    one.matrices.push(sz, 0, -sx, 0, 0, 1, 0, 0, sx, 0, sz, 0, each.at[0] + sx * out, each.at[1], each.at[2] + sz * out, 1);
+    const matrix = [sz, 0, -sx, 0, 0, 1, 0, 0, sx, 0, sz, 0, each.at[0] + sx * out, each.at[1], each.at[2] + sz * out, 1];
+    one.matrices.push(...matrix);
+    stood.push({ variant, width, deep, life, flip, back, behind: Math.max(0, whole - back - deep), matrix });
   });
+
+  // The ground of each lot, where it is asked for: the paving between the sidewalk and the front wall, with a
+  // driveway to each garage; the yard behind; and a fence on each line between two yards and along the back.
+  // A fence belongs to its line, not to a house: each has its own height and its own wood.
+  const paved = new Builder(), grown = new Builder();
+  const fences = new Map<string, { kind: string; length: number; height: number; color: string; matrices: number[] }>();
+  const drives: { position: Vec3; side: Vec3; width: number }[] = [];
+  if (ground === 'lots') {
+    const tone = (hex: string): Rgb => colorOf({}, 'color', hex, invalid);
+    const woods = ['#8f8a80', '#a58462', '#7c5440', '#6b6158', '#9a9084', '#b39a78'];
+    const concretes = ['#b9b5aa', '#aeaaa0', '#c2beb4', '#a8a59c'].map(tone), soil = tone('#4d3d2f'), stone = tone('#8e8a82');
+    const grasses = ['#6c8450', '#7a8b54', '#5f7a4a', '#878c5a'].map(tone), beds = ['#4f6b3c', '#5d7444', '#46603a'].map(tone);
+    stood.forEach((one, i) => {
+      const { width, deep, back, behind, matrix: m } = one, lot = lots[i], half = lot.width / 2, y = 0.012;
+      const to = (x: number, up: number, z: number): Vec3 => [m[12] + m[0] * x + m[8] * z, m[13] + up, m[14] + m[2] * x + m[10] * z];
+      const lay = (into: Builder, x0: number, x1: number, z0: number, z1: number, up: number, color: Rgb): void => {
+        if (x1 - x0 > 0.02 && z1 - z0 > 0.02) into.face([to(x0, up, z0), to(x1, up, z0), to(x1, up, z1), to(x0, up, z1)], color, [0, 1, 0]);
+      };
+      const block = (x0: number, x1: number, z0: number, z1: number, tall: number, color: Rgb): void => {
+        lay(paved, x0, x1, z0, z1, tall, color);
+        for (const [a, b] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]]) {
+          paved.face([to(a[0], 0, a[1]), to(b[0], 0, b[1]), to(b[0], tall, b[1]), to(a[0], tall, a[1])], shade(color, 0.82), [m[0] * (a[1] - b[1]) + m[8] * (b[0] - a[0]), 0, m[2] * (a[1] - b[1]) + m[10] * (b[0] - a[0])]);
+        }
+      };
+      // Something clipped and green: a low dome of leaves, a little uneven.
+      const shrub = (x: number, z: number, wide: number, tall: number, color: Rgb, mark: number): void => {
+        const rings = [[0, 0.82], [0.42, 1], [0.78, 0.74], [1, 0.2]], sides = 7, turn = chance(mark, seed + 81) * 6.28;
+        const at = (ring: number, k: number): Vec3 => {
+          const a = turn + k / sides * 6.283, r = wide / 2 * rings[ring][1] * (0.9 + chance(mark * 7 + k + ring * 13, seed + 83) * 0.2);
+          return to(x + Math.cos(a) * r, tall * rings[ring][0], z + Math.sin(a) * r);
+        };
+        for (let ring = 0; ring < rings.length - 1; ring++) for (let k = 0; k < sides; k++) {
+          const a = turn + (k + 0.5) / sides * 6.283, out: Vec3 = [m[0] * Math.cos(a) + m[8] * Math.sin(a), 0.5 + ring * 0.6, m[2] * Math.cos(a) + m[10] * Math.sin(a)];
+          paved.face([at(ring, k), at(ring, k + 1), at(ring + 1, k + 1), at(ring + 1, k)], shade(color, 0.86 + ring * 0.09 + chance(mark + k, seed + 85) * 0.08), out);
+        }
+        paved.face(Array.from({ length: sides }, (_, k) => at(rings.length - 1, k)), shade(color, 1.15), [0, 1, 0]);
+      };
+      const built = build(one.variant, width, deep, 'full', one.life, one.flip);
+      const { positions } = built.geometry as unknown as Mesh;
+      const front = deep / 2, line = front + back, rear = -deep / 2, end = rear - behind;
+      const concrete = concretes[Math.floor(chance(i, seed + 31) * concretes.length)];
+      // In front: paving from the lot's front to the wall, a slab scored across for each garage, and a joint on each side line.
+      if (back > 0.3) {
+        // The street may climb across the lot's front. The paving is level at the wall and meets the sidewalk at
+        // the lot's line, and between them it leans.
+        const lean = lot.slope, level = Math.min(0.4, back * 0.3);
+        const lift = (x: number, z: number): number => lean * x * Math.min(1, Math.max(0, (z - front - level) / (back - level)));
+        const drape = (x0: number, x1: number, z0: number, z1: number, up: number, color: Rgb): void => {
+          if (!(x1 - x0 > 0.005 && z1 - z0 > 0.005)) return;
+          const parts = lean ? Math.ceil((x1 - x0) / 1.2) : 1, xs = Array.from({ length: parts + 1 }, (_, k) => x0 + (x1 - x0) * k / parts);
+          const zs = lean && z0 < front + level - 0.01 && z1 > front + level + 0.01 ? [z0, front + level, z1] : [z0, z1];
+          for (let a = 0; a < xs.length - 1; a++) for (let b = 0; b < zs.length - 1; b++) {
+            const corner = (x: number, z: number): Vec3 => to(x, up + lift(x, z), z);
+            const [p, q, r, t] = [corner(xs[a], zs[b]), corner(xs[a + 1], zs[b]), corner(xs[a + 1], zs[b + 1]), corner(xs[a], zs[b + 1])];
+            if (lean) { paved.face([p, q, r], color, [0, 1, 0]); paved.face([p, r, t], color, [0, 1, 0]); } else paved.face([p, q, r, t], color, [0, 1, 0]);
+          }
+        };
+        drape(-half, half, front, line, y, concrete);
+        for (const side of [-half, half - 0.02]) drape(side, side + 0.02, front, line, y + 0.002, shade(concrete, 0.6));
+        // Under the lean, each side of the paving is closed down to the ground.
+        if (lean) for (const side of [-half, half]) {
+          const top = (z: number): Vec3 => to(side, y + lift(side, z), z);
+          paved.face([to(side, -1.6, front), to(side, -1.6, line), top(line), top(front + level), top(front)], shade(concrete, 0.72), [m[0] * side, 0, m[2] * side]);
+        }
+        // What comes forward of the wall, steps and all, by where it stands across the front.
+        let from = Infinity, until = -Infinity, reach = front;
+        for (let k = 0; k < positions.length; k += 3) if (positions[k + 2] > front + 0.45 && positions[k + 1] < 1.2) { from = Math.min(from, positions[k]); until = Math.max(until, positions[k]); reach = Math.max(reach, positions[k + 2]); }
+        const taken: [number, number][] = from < until ? [[from - 0.15, until + 0.15]] : [];
+        // Steps stand level: where the paving leans away under them they have a footing down to it.
+        if (lean && from < until) {
+          const x0 = from - 0.06, x1 = until + 0.06, z1 = Math.min(line, reach + 0.06), tone = shade(concrete, 0.9);
+          lay(paved, x0, x1, front, z1, y + 0.001, tone);
+          for (const [a, b] of [[[x0, front], [x0, z1]], [[x0, z1], [x1, z1]], [[x1, z1], [x1, front]]]) {
+            paved.face([to(a[0], -1.2, a[1]), to(b[0], -1.2, b[1]), to(b[0], y, b[1]), to(a[0], y, a[1])], shade(tone, 0.82), [m[0] * (b[1] - a[1]) + m[8] * (a[0] - b[0]), 0, m[2] * (b[1] - a[1]) + m[10] * (a[0] - b[0])]);
+          }
+        }
+        for (const piece of (built.points as unknown as { symbol: string; position: Vec3; tangent: Vec3; normal: Vec3; size: Vec3 }[] | undefined) ?? []) {
+          if (!/garage/i.test(piece.symbol) || !(piece.normal[2] > 0.7) || piece.position[1] > 0.5) continue;
+          const a = piece.position[0], b = a + piece.tangent[0] * piece.size[0], x0 = Math.min(a, b) - 0.2, x1 = Math.max(a, b) + 0.2, slab = shade(concrete, 0.84);
+          drape(x0, x1, front, line, y + 0.003, slab);
+          for (let z = front + 1.1; z < line - 0.3; z += 1.1) drape(x0, x1, z, z + 0.018, y + 0.005, shade(slab, 0.5));
+          for (const side of [x0, x1 - 0.018]) drape(side, side + 0.018, front, line, y + 0.005, shade(slab, 0.6));
+          taken.push([x0, x1]);
+          drives.push({ position: to((x0 + x1) / 2, lift((x0 + x1) / 2, line), line), side: [m[8], 0, m[10]], width: x1 - x0 });
+        }
+        // What is left along the wall's foot, in some lots, is a bed: a stone edge, soil, and something green in it.
+        if (back > 0.9 && Math.abs(lean) < 0.02 && chance(i, seed + 37) < 0.6) {
+          taken.sort((a, b) => a[0] - b[0]);
+          let x = -half + 0.25;
+          const bed = beds[Math.floor(chance(i, seed + 39) * beds.length)], out = Math.min(back - 0.5, 0.55 + chance(i, seed + 41) * 0.5);
+          for (const [a, b] of [...taken, [half - 0.25, half] as [number, number]]) {
+            if (a - x > 0.8) {
+              block(x, a - 0.1, front, front + out, 0.14, stone);
+              lay(paved, x + 0.07, a - 0.17, front + 0.04, front + out - 0.07, 0.145, soil);
+              const tall = 0.3 + chance(i + Math.round(x * 10), seed + 43) * 0.45;
+              const each = Math.min(0.75, out - 0.12);
+              for (let u = x + 0.12 + each / 2; u < a - 0.2 - each / 2; u += each * 0.92) {
+                const mark = i * 1009 + Math.round(u * 20);
+                if (chance(mark, seed + 44) < 0.85) shrub(u, front + out / 2 - 0.02, each * (0.85 + chance(mark, seed + 45) * 0.3), tall * (0.75 + chance(mark, seed + 46) * 0.5), shade(bed, 0.85 + chance(mark, seed + 47) * 0.3), mark);
+              }
+            }
+            x = Math.max(x, b + 0.1);
+          }
+        }
+      }
+      if (behind < 0.6) return;
+      // Behind: a paved place at the back wall, then what the owner made of the rest.
+      const kind = chance(i, seed + 51), patio = Math.min(behind, 1.8 + chance(i, seed + 53) * 1.6), grass = grasses[Math.floor(chance(i, seed + 55) * grasses.length)];
+      const edge = 0.05;
+      if (kind < 0.24) lay(paved, -half + edge, half - edge, end, rear, y, concrete);
+      else {
+        lay(paved, -half + edge, half - edge, rear - patio, rear, y, kind < 0.6 ? concrete : tone('#9c6b52'));
+        lay(kind < 0.86 ? grown : paved, -half + edge, half - edge, end, rear - patio, y, kind < 0.86 ? grass : tone('#a39a84'));
+        // A path of slabs from the paving to the back of the lot, to one side.
+        if (kind >= 0.45) {
+          const px = (chance(i, seed + 57) < 0.5 ? -1 : 1) * (half - 1.1);
+          for (let z = rear - patio - 0.35; z > end + 1.1; z -= 0.75) lay(paved, px - 0.3, px + 0.3, z - 0.5, z, y + 0.012, shade(concrete, 0.95));
+        }
+      }
+      // A bed along the back fence, in most yards.
+      if (behind > 4 && chance(i, seed + 59) < 0.7) {
+        const bed = beds[Math.floor(chance(i, seed + 61) * beds.length)], out = 0.7 + chance(i, seed + 63) * 0.7;
+        lay(paved, -half + 0.12, half - 0.12, end + 0.1, end + 0.1 + out, y + 0.014, soil);
+        for (let u = -half + 0.6; u < half - 0.5; u += 0.75 + chance(i * 31 + Math.round(u * 10), seed + 64) * 0.7) {
+          const mark = i * 2003 + Math.round(u * 10), wide = Math.min(out + 0.3, 0.7 + chance(mark, seed + 65) * 0.7);
+          if (chance(mark, seed + 66) < 0.8) shrub(u, end + 0.1 + out / 2, wide, 0.5 + chance(mark, seed + 67) * 1.1, shade(bed, 0.8 + chance(mark, seed + 68) * 0.35), mark);
+        }
+      }
+      // How far back the walls stand on each side line: no fence is wanted beside a wall.
+      const wall = (which: number, of = positions, wide = width, far = deep): number => {
+        let least = far / 2;
+        for (let k = 0; k < of.length; k += 3) if (of[k] * which > wide / 2 - 0.08 && of[k + 1] > 2.4) least = Math.min(least, of[k + 2]);
+        return least;
+      };
+      const fence = (a: Vec3, b: Vec3, mark: number, base = a[1]): void => {
+        const length = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 20) / 20;
+        if (length < 0.6) return;
+        const height = [1.5, 1.65, 1.8, 1.8, 1.95][Math.floor(chance(mark, seed + 71) * 5)], color = woods[Math.floor(chance(mark, seed + 73) * woods.length)];
+        const key = `${length} ${height} ${color}`, ux = (b[0] - a[0]) / length, uz = (b[2] - a[2]) / length;
+        let run = fences.get(key);
+        if (!run) fences.set(key, run = { kind: 'board', length, height, color, matrices: [] });
+        run.matrices.push(ux, 0, uz, 0, 0, 1, 0, 0, -uz, 0, ux, 0, a[0], base, a[2], 1);
+      };
+      // The line on the right is this lot's to fence, from where both it and its neighbour have left off building;
+      // the line on the left is too, where no lot stands against it.
+      const next = stood[i + 1], other = lots[i + 1];
+      const joined = (near: typeof one | undefined, beside: Lot | undefined, way: number): boolean => {
+        if (!near || !beside) return false;
+        const mine = to(way * half, 0, line), n = near.matrix, theirs: Vec3 = [n[12] - n[0] * way * beside.width / 2 + n[8] * (near.deep / 2 + near.back), n[13], n[14] - n[2] * way * beside.width / 2 + n[10] * (near.deep / 2 + near.back)];
+        return Math.hypot(mine[0] - theirs[0], mine[2] - theirs[2]) < 0.8;
+      };
+      let start = wall(1), base = m[13];
+      if (joined(next, other, 1)) {
+        // Between a higher lot and a lower one the fence stands on the higher.
+        base = Math.max(base, next.matrix[13]);
+        const theirs = build(next.variant, next.width, next.deep, 'full', next.life, next.flip).geometry as unknown as Mesh, n = next.matrix;
+        const z = wall(-1, theirs.positions, next.width, next.deep), wx = n[12] - n[0] * next.width / 2 + n[8] * z, wz = n[14] - n[2] * next.width / 2 + n[10] * z;
+        start = Math.min(start, (wx - m[12]) * m[8] + (wz - m[14]) * m[10]);
+      }
+      fence(to(half, 0, end), to(half, 0, Math.min(start, rear + 0.001)), i * 2 + 1, base);
+      if (!joined(stood[i - 1], lots[i - 1], -1)) fence(to(-half, 0, end), to(-half, 0, Math.min(wall(-1), rear + 0.001)), i * 2);
+      fence(to(-half, 0, end), to(half, 0, end), 100003 + i);
+    });
+  }
 
   // Each different building is one mesh at each level, drawn at all its lots. With levels, the renderer groups the
   // lots by squares of ground and shows each group at the level for its own distance.
+  const laid = (): unknown[] => {
+    const all: unknown[] = [];
+    if (paved.mesh.indices.length) all.push(paved.mesh);
+    if (grown.mesh.indices.length) all.push({ ...grown.mesh, surface: 'grass' });
+    for (const run of fences.values()) {
+      const fine = (): unknown => fenceMesh({ kind: run.kind, width: run.length, height: run.height, color: run.color, posts: 0.09, picket: 0.14, bay: 2.4 }, path);
+      const plain = (): unknown => {
+        const slab = new Builder();
+        slab.box([0, 0, -0.02], [run.length, run.height, 0.02], colorOf({}, 'color', run.color, invalid));
+        return slab.mesh;
+      };
+      all.push(detail === 'lod'
+        ? { kind: 'instances', matrices: run.matrices, cell, levels: [{ distance: 0, geometry: fine() }, { distance: near, geometry: plain() }] }
+        : { kind: 'instances', matrices: run.matrices, geometry: detail === 'full' ? fine() : plain() });
+    }
+    return all;
+  };
   const output = (which: 'geometry' | 'glass'): ContextValue => {
     const mesh = (one: { variant: number; width: number; deep: number; life: number; flip: number }, level: string): Mesh | null => {
       const found = build(one.variant, one.width, one.deep, level, one.life, one.flip)[which] as unknown as Mesh | undefined;
@@ -168,14 +356,14 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
     };
     return {
       kind: 'merge',
-      geometries: [...drawn.values()].flatMap((one): unknown[] => {
+      geometries: [...[...drawn.values()].flatMap((one): unknown[] => {
         if (detail !== 'lod') {
           const only = mesh(one, detail);
           return only ? [{ kind: 'instances', matrices: one.matrices, geometry: only }] : [];
         }
         return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: mesh(one, 'full') }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
-      }),
+      })],
     } as unknown as ContextValue;
   };
-  return freeze({ geometry: output('geometry'), glass: output('glass') });
+  return freeze({ geometry: output('geometry'), glass: output('glass'), ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue });
 }

@@ -35,7 +35,7 @@ export const cityParts: readonly Part[] = [
     words: { paint: '' },
     gives: {
       glass: 'The windows of its houses, for an object with low `roughness`.',
-      land: 'The land alone.', streets: 'The road, its sidewalks and the slab under each lot.', houses: 'The houses alone, without their glass.',
+      land: 'The land alone.', streets: 'The road, its sidewalks and the slab under each lot.', houses: 'The houses alone, without their glass.', yards: 'The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards.',
       lots: 'The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them.',
       sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each.',
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
@@ -53,7 +53,7 @@ export const cityParts: readonly Part[] = [
     }],
     make: (props: Props, node: string) => {
       const built = cityBuilt(props, node);
-      const drawn = props.land === 'none' ? [built.streets, built.houses] : [built.land, built.streets, built.houses];
+      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, built.yards, built.houses];
       return { ...built, geometry: { kind: 'merge', geometries: drawn } };
     },
   },
