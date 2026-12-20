@@ -65,8 +65,8 @@ export const darkAt = (elevation: number): number => Math.min(1, Math.max(0, (6 
 
 /**
  * Says of each pane of glass which window it is part of: `c3dRoom`, the middle of the window, and `c3dPane`, half its
- * width and height. Triangles that share corners are a pane; panes in one plane with less than a hand's width of
- * frame between them are a window, so the two sashes of a window, or its small panes, have one room behind them.
+ * width and height. Triangles that share corners are a pane; panes facing one way, within a sash's thickness of one
+ * plane, with less than a hand's width of frame between them are a window, so the two sashes of a window, or its small panes, have one room behind them.
  */
 export function windowRooms(geometry: BufferGeometry): void {
   const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
@@ -110,13 +110,13 @@ export function windowRooms(geometry: BufferGeometry): void {
   for (const pane of panes.values()) window.set(pane.root, pane.root);
   const whole = (root: number): number => { let at = root; while (window.get(at) !== at) at = window.get(at)!; window.set(root, at); return at; };
   for (const pane of panes.values()) {
-    const facing = `${Math.round(pane.way[0] * 12)} ${Math.round(pane.way[1] * 12)} ${Math.round(pane.way[2] * 12)} ${Math.round(pane.low[2] / 0.3)}`;
+    const facing = `${Math.round(pane.way[0] * 12)} ${Math.round(pane.way[1] * 12)} ${Math.round(pane.way[2] * 12)}`;
     for (let x = Math.floor((pane.low[0] - gap) / square); x <= Math.floor((pane.high[0] + gap) / square); x++) {
       for (let y = Math.floor((pane.low[1] - gap) / square); y <= Math.floor((pane.high[1] + gap) / square); y++) {
         const key = `${facing} ${x} ${y}`, others = cells.get(key);
         if (!others) { cells.set(key, [pane]); continue; }
         for (const other of others) {
-          const near = pane.way[0] * other.way[0] + pane.way[1] * other.way[1] + pane.way[2] * other.way[2] > 0.985 && Math.abs(pane.low[2] - other.low[2]) < 0.06
+          const near = pane.way[0] * other.way[0] + pane.way[1] * other.way[1] + pane.way[2] * other.way[2] > 0.985 && Math.abs(pane.low[2] - other.low[2]) < 0.08
             && pane.low[0] - other.high[0] < gap && other.low[0] - pane.high[0] < gap && pane.low[1] - other.high[1] < gap && other.low[1] - pane.high[1] < gap;
           if (near) { const a = whole(pane.root), b = whole(other.root); if (a !== b) window.set(Math.max(a, b), Math.min(a, b)); }
         }
@@ -274,7 +274,9 @@ const room = /* glsl */`
     float cover = 0.0, sheer = 0.0, pleat = 1.0;
     // What hangs at a window goes by its room: two windows of one room have the same, as a rule, and a small
     // window, a bathroom's or a pantry's, has a blind or nets and not curtains.
-    vec3 roomKey = floor(c3dWinMid / vec3(3.4, 3.0, 3.4)) + floor(c3dN + 0.5) * 5.0;
+    // (The faces of a bay look three ways out of one room, so which way a window faces is no part of it: only
+    // whether it faces more to the front or the back, the left or the right, of where it stands.)
+    vec3 roomKey = floor((c3dWinMid - c3dN * 0.9) / vec3(3.4, 3.0, 3.4));
     float hc = mix(c3dWinHash(roomKey + 139.0), h6, step(0.7, h5));
     hc = mix(hc, 0.6 + 0.39 * h6, step(c3dWinHalf.x, 0.3) * step(0.05, c3dWinHalf.x));
     vec3 cloth = c3dWinCloth(hc);
@@ -347,7 +349,7 @@ const room = /* glsl */`
       float reach = dot(q, q);
       // What a patch of sky that size sends to a place: by the angle it leaves at, the angle it arrives at and the
       // square of the distance, over pi; and a little that has come off the other walls.
-      float day = opening * (max(dot(facing, -q) * inversesqrt(max(reach, 1e-4)), 0.0) * q.z * inversesqrt(max(reach, 1e-4)) / (reach + opening) * 0.32 + 0.005);
+      float day = opening * (max(dot(facing, -q) * inversesqrt(max(reach, 1e-4)), 0.0) * q.z * inversesqrt(max(reach, 1e-4)) / (reach + opening) * 0.5 + 0.011);
       inside = tone * (lamp * shone + c3dWindowSky * day);
       // The lamp itself, where it is in sight: a shade, brightest in its middle.
       float along = dot(lampAt - o, d);
@@ -366,9 +368,9 @@ const room = /* glsl */`
       float run = c.x * c3dWinHalf.x * (30.0 + 20.0 * h2);
       float folds = 0.87 + 0.09 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.04 * cos(run * 2.3 + h1 * 9.0);
       float fine = 1.0 - smoothstep(0.012, 0.05, pixel);
-      if (hung < 0.24) {
-        // Nothing at the window.
-      } else if (hung < 0.31) {
+      if (hung < 0.15) {
+        // Nothing at the window: the few rooms that are left so.
+      } else if (hung < 0.21) {
         // Curtains drawn back to each side and gathered at a tie: the few rooms that are dressed so.
         // Widest at the tie, a third of the way up; closing a little toward the rail, and hanging straight below.
         float above = max(c.y + 0.3, 0.0);
