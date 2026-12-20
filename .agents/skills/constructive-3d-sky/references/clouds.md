@@ -1,0 +1,122 @@
+# `clouds`: one layer of cloud or fog
+
+A layer is a pattern whose `alpha` is where there is cloud. It is drawn in
+the sky behind everything else, lit by the time of day, and casts no
+shadow. A layer with depth is walked as a volume: level bases, heaped or
+rolling tops, sides, and it shades itself.
+
+```text
+use @constructive-3d/patterns
+add /geo/sky clouds
+set kind cumulus
+set coverage 0.5
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
+```
+
+## Settings
+
+| Setting | As it comes | Meaning |
+| --- | --- | --- |
+| `kind` | `cumulus` | `cumulus`, `stratocumulus`, `altocumulus`, `cirrus`, `stratus`, `overcast`, `towering`, `puffs`, `nimbus`, or `definition` for a pattern of your own with an `alpha`. |
+| `coverage` | the kind's own | How much of the sky it fills, 0 to 1. |
+| `softness` | the kind's own | How far its edges fade, 0 to 1. |
+| `height` | the kind's own | Height of its base, in metres. |
+| `depth` | the kind's own | Base to top, in metres. 0 is a sheet with no depth, as `cirrus` is. |
+| `scale` | 1 | Larger makes every cloud larger. |
+| `seed` | 0 | Another sky of the same kind. |
+| `wind`, `speed` | 270, 0 | Where the wind blows from, as a compass bearing, and how fast in metres a second. The layer drifts with the node's `time` input. |
+| `heap` | the kind's own | 0 to 1: how heaped. 1 is a dome on a level base. |
+| `density` | the kind's own | How much light it stops. Under 1 thinner and softer; over 1 firmer, darker beneath. |
+| `fuzz` | the kind's own | 0 to 1: how far a cloud thins away from its middle. 0 is a firm skin. |
+| `roll` | the kind's own | 0 to 1, with depth: how much the top rolls. 0 level; toward 1 a sea in long swells with billows on them (`stratus` is 0.6). |
+| `mist` | the kind's own | With depth: the height in metres over which the top thins into the air. With it far cloud pales into the sky and a hill in fog has no waterline. |
+| `glow` | 1 | With depth and `lights`: how strongly the lamps under it light it. 0 is not at all. See [town-light.md](town-light.md). |
+| `fall`, `shear`, `veer` | the kind's own | With no depth: falling ice, each cell a tuft with a hooked tail (`cirrus` is 1800, 0.004, 18). |
+| `opacity` | 1 | Thinner cloud, 0 to 1. |
+| `horizon` | the kind's own | 0 to 1: how much of the layer holds to the horizon. 1 meets it as one grey, as `stratus` does. |
+| `reach` | 40 | How far the layer goes, in heights. |
+| `resolution` | the kind's own | Size of its image: 256, and 512 for `cirrus`. |
+| `colors` | | `lit` and `base`: the cloud in the light, and under its thick middle. |
+
+Inputs: `time` (for drift) and `lights` (points under it, see
+[town-light.md](town-light.md)). Output: `geometry`.
+
+Each kind's own values and a picture of each are in
+[the catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/patterns/README.md#clouds).
+
+## Choosing a kind
+
+| Want | Kind | Notes |
+| --- | --- | --- |
+| Fair-weather heaps | `cumulus`, `puffs` | `coverage` 0.3 to 0.5. |
+| A tall heap | `towering` | Seen best from the side at a distance. |
+| A lumpy low sheet | `stratocumulus` | `coverage` 0.6 to 0.7 is a broken sky. |
+| Small high cells | `altocumulus` | A mackerel sky. |
+| Ice wisps | `cirrus` | A sheet with no depth; keep `coverage` near 0.3 to 0.55. |
+| Fog or a grey lid | `stratus`, `overcast` | `stratus` with `depth` is fog you can stand in or over. |
+| Rain cloud | `nimbus` | Dark and deep. The `storm` sky uses it. |
+
+## Layers
+
+Give each layer its own node, object, `height` and `seed`. Low to high is
+the usual order: fog or heaps, a middle sheet, cirrus. Two layers of one
+kind need different seeds or they line up.
+
+## A fog sea, with land standing in it
+
+Fog is `stratus` with depth. Base at 170 m and 300 m deep puts its top at
+470 m. A camera over the top sees a floor of cloud; one under the base
+stands in clear air under a grey lid.
+
+```text
+add /geo/fog clouds
+set kind stratus
+set height 170
+set depth 300
+set density 1.5
+set roll 0.6
+set mist 40
+add geo
+name fog
+connect /geo/fog/geometry /obj/fog/geometry
+
+# A ridge that stands out of the fog.
+add /geo/land relief
+set width 30000
+set depth 30000
+set cell 40
+set hills 850
+set ridge 9000
+set ranges 1
+set erosion 1
+set seed 9
+add /geo/country ground
+set width 30000
+set depth 30000
+connect /geo/land/grid /geo/country/relief
+add geo
+name country
+connect /geo/country/geometry /obj/country/geometry
+```
+
+- `mist` is what loses the foot of a hill by degrees. At 0 the fog meets
+  land in a hard line, like water.
+- `roll` gives the top its swells. `density` over 1 makes the top firmer
+  and the street beneath darker.
+- A little `world haze` (`density 0.00006`, `height 1500`) lets the far fog
+  pale into the air. The `marine` sky sets it.
+
+## What to expect of the light
+
+- A low sun is where a fog top shows its form: from about 35 degrees of
+  sun down, every swell has a lit side. At sunset the top is rose and the
+  hollows lavender.
+- Under a high sun a fog top is a smooth white sea. That is how it is
+  drawn now, not a setting to fix: light travels further in this fog than
+  its swells are deep.
+- A cloud keeps the sun after the ground has lost it. High cloud stays
+  pink over fog that has already gone blue.
+- By night a layer is lit by the moon if there is one, and from beneath by
+  a town if it is given the town's lamps.

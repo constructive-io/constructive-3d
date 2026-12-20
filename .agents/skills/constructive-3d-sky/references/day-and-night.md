@@ -1,0 +1,83 @@
+# Day and night
+
+The sky is the sky of a place at a moment. Give both and everything else
+follows: where the sun is, how long twilight lasts, whether there is a
+moon and what phase it has, which stars are up.
+
+```text
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T20:26:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+```
+
+| Command | Meaning |
+| --- | --- |
+| `world origin LAT LON [ELEV]` | Where the scene's origin is. Needed before `world datetime`. |
+| `world datetime ISO` | The moment at frame 0, with `Z` or an offset such as `-07:00`. |
+| `world timezone TZ` | A zone name for display. It does not change the moment. |
+| `world timescale N` | World seconds for each scene second. 60 runs a minute a second; 3600 an hour. |
+| `world environment nishita` | The sky worked out from sunlight in air. Needed for twilight, the moon and the stars. |
+| `world sky lighting on` | The sky lights the scene and is mirrored by it. |
+| `world environment air N`, `dust N`, `ozone N` | Thicker or thinner air, 0 to 10, 1 as it comes. |
+| `world haze density N`, `world haze height N` | Haze near the ground: per metre at height 0, thinning over that many metres. |
+| `world sun intensity N`, `world sky intensity N` | Multipliers. Leave them at 1 unless a sky by name sets them. |
+
+## The day in moments
+
+For San Francisco on 18 June 2026, Pacific daylight time. Use these to
+pick a moment, and work out your own place the same way: it is the sun's
+height that matters, not the clock.
+
+| Time | Sun | What the scene is |
+| --- | ---: | --- |
+| 13:10 | 75° up | Midday. White cloud, blue sky, short shadows. |
+| 17:30 | 33° up | Afternoon side light. Cloud and land show their form. |
+| 19:30 | 11° up | Golden. Long shadows, warm light. |
+| 20:26 | 1° up | Sunset. Rose on cloud tops, the sun's disc on the horizon. |
+| 20:45 | 2.5° down | Low fog has cooled to blue; high cloud is still pink. |
+| 21:45 | 12° down | The end of dusk. The brightest stars are out; lamps and windows are on. |
+| 01:00, 19 June | night, no moon | The whole star field; the land nearly black. |
+| 23:45, 29 June | night, full moon 20° up | Silver light, shadows, few stars. |
+
+## What happens after sunset
+
+Nothing is switched on. The sun's light goes, and what was always there is
+seen:
+
+- **Twilight.** The sky keeps its glow, lowest where the sun went.
+- **The moon** is where it truly is, with its phase and the way its horns
+  point. It is the scene's light once the sun has less left than it gives.
+  A full moon high up is a quarter of a lux; a half moon a tenth of that;
+  one that has set, nothing, and then nothing casts a shadow. Moonlight is
+  given as it is seen: nearly without colour and a little blue.
+- **With no moon** the only light is the glow of the air and of stars too
+  faint to see one by one. The land is very nearly black, which is right.
+- **The stars** are the 1,630 real ones of magnitude 5 or brighter in
+  their places, and 6,800 fainter ones made from a seed. They turn about
+  the pole with the hours. Each has its true light and colour, so nothing
+  decides when one shows but the sky behind it: the brightest are out when
+  the sun is six degrees down, the faint ones not until night, and a
+  moonlit night has far fewer. Thin cloud dims a star; thick cloud, land
+  and buildings hide it. The air dims and yellows a star low down.
+
+A scene's light after sunset is given as a camera that has followed the
+dusk down has it, so that night is not simply black. See
+[exposure-and-look.md](exposure-and-look.md).
+
+## Do and do not
+
+- Do change only `world datetime` to move through a day. Hold the cloud
+  `seed`, the camera and the weather.
+- Do pick the date for the moon you want: a full moon, a crescent or none.
+- Do not add a light to stand for the moon, or paint stars on.
+- Do not expect stars under a continuous layer of fog. From over it there
+  are many.
+- A sun put up by hand with `world environment elevation` is never below
+  the horizon: such a scene has no night.
+
+The whole account, with the numbers:
+[the specification's World section](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#world).
