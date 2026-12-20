@@ -180,7 +180,7 @@ test('a kind of cloud is one definition: its pattern, and the layer it makes', (
   expect([bare.positions[1], bare.depth, bare.density, bare.horizon]).toEqual([cloudLayer.height, undefined, undefined, undefined]);
   // And a layer is checked as the node's own settings are.
   const said = (layer: unknown) => { try { made({ definition: { ...mist, layer } }); return 'built'; } catch (error) { return (error as Error).message; } };
-  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz, lens, roll");
+  expect(said({ thickness: 3 })).toContain("a layer has no 'thickness': it has height, depth, heap, density, horizon, resolution, fall, shear, veer, fuzz, lens, roll, mist");
   expect(said({ heap: 2 })).toContain('layer.heap must be a number from 0 to 1');
   expect(said(4)).toContain('layer must be an object');
   // A host's kind carries its layer too.
@@ -280,6 +280,15 @@ test('altocumulus is cloudlets in banks, with clear sky between the banks, and n
   expect((made({ kind: 'stratus', resolution: 16, roll: 0 }) as Rolling).roll).toBeUndefined();
   expect((made({ kind: 'stratus', resolution: 16, depth: 0 }) as Rolling).roll).toBeUndefined();
   expect(refused('add /geo/sky clouds\nset roll 2')).toContain('roll must be a number from 0 to 1');
+  // And the height over which it thins into the air over its top: none as a kind comes, and none for a sheet with
+  // no depth, which has no top for mist to lie on.
+  type Misty = Sheet & { mist?: number };
+  expect((made({ kind: 'stratus', resolution: 16 }) as Misty).mist).toBeUndefined();
+  expect((made({ kind: 'stratus', resolution: 16, mist: 40 }) as Misty).mist).toBe(40);
+  expect((made({ kind: 'cumulus', resolution: 16, mist: 120 }) as Misty).mist).toBe(120);
+  expect((made({ kind: 'stratus', resolution: 16, mist: 0 }) as Misty).mist).toBeUndefined();
+  expect((made({ kind: 'stratus', resolution: 16, depth: 0, mist: 40 }) as Misty).mist).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset mist 2500')).toContain('mist must be a number from 0 to 2000');
 });
 
 test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {

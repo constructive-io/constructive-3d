@@ -46,7 +46,7 @@ test('a sky is included by name: it sets the sun, the light of the sky and the a
   expect(storm[1]).toMatchObject({ kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } });
   // A marine layer is three: a fog with a rolling top, a sheet with no depth over it, and ice over that.
   const marine = built(`${header}include skies/marine.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
-  expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 1.5, roll: 0.6 });
+  expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 1.5, roll: 0.6, mist: 40 });
   expect(marine[1]).toMatchObject({ kind: 'stratus', height: 2700, depth: 0, coverage: 0.22, softness: 0.35, scale: 2.5 });
   expect(marine[2]).toMatchObject({ kind: 'cirrus', coverage: 0.55, opacity: 0.7 });
 });

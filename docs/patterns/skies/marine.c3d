@@ -18,6 +18,7 @@ set height 170
 set depth 300
 set density 1.5
 set roll 0.6
+set mist 40
 add geo
 name sky-marine-1
 connect /geo/sky-marine-1/geometry /obj/sky-marine-1/geometry
