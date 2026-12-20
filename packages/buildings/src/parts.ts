@@ -653,7 +653,7 @@ export function roofMesh(props: Props, node: string): PartMesh {
   return mesh.mesh;
 }
 
-export const sidingDefaults = { width: 4, height: 3, board: 0.19, offset: 0, bond: 0 };
+export const sidingDefaults = { width: 4, height: 3, board: 0.19, offset: 0, bond: 0, lip: 0.012 };
 export const surfaces = ['mesh', 'image'] as const;
 
 /**
@@ -689,8 +689,19 @@ export function sidingMesh(props: Props, node: string): PartMesh {
   const gap = Math.min(0.022, board * 0.14);
   // The first line at or below the wall's lower edge.
   let from = Math.floor(offset / board + 1e-9) * board - offset;
+  // Boards lap: the foot of each stands out over the head of the one below, by `lip`, and throws a line of shade on
+  // it. Brick (`bond`) lies flat.
+  const lip = bond > 0 ? 0 : Math.min(read('lip', 0, 0.05), board * 0.2);
   for (; from < h - 1e-9; from += board) {
     const y0 = Math.max(0, from), y1 = Math.min(h, from + gap), y2 = Math.min(h, from + board);
+    if (lip > 0) {
+      // The board, its foot out and its head in; the shade of the board above along its head; and under its foot.
+      const top = from + board, shadow = Math.max(y0, Math.min(y2, top - gap * 0.6)), out = (y: number): number => lip * (top - y) / board;
+      if (from > 1e-9) mesh.face([[0, y0, 0], [w, y0, 0], [w, y0, out(y0)], [0, y0, out(y0)]], shade(line, 0.85), [0, -1, 0]);
+      if (shadow > y0 + 1e-9) mesh.face([[0, y0, out(y0)], [w, y0, out(y0)], [w, shadow, out(shadow)], [0, shadow, out(shadow)]], color, [0, 0, 1]);
+      if (y2 > shadow + 1e-9) mesh.face([[0, shadow, out(shadow)], [w, shadow, out(shadow)], [w, y2, out(y2)], [0, y2, out(y2)]], line, [0, 0, 1]);
+      continue;
+    }
     if (y1 > y0 + 1e-9) mesh.face([[0, y0, 0], [w, y0, 0], [w, y1, 0], [0, y1, 0]], line, [0, 0, 1]);
     if (y2 > Math.max(y0, y1) + 1e-9) mesh.face([[0, Math.max(y0, y1), 0], [w, Math.max(y0, y1), 0], [w, y2, 0], [0, y2, 0]], color, [0, 0, 1]);
   }
@@ -945,7 +956,26 @@ export function deckMesh(props: Props, node: string): PartMesh {
   const inGap = (x: number, z: number) => flight && (stairs === 'front'
     ? z > out - post && x > gap[0] && x < gap[1]
     : Math.abs(x - (stairs === 'left' ? half : w - half)) < 1e-6 && z > gap[0] && z < gap[1]);
+  // A deck one can walk under shows how it stands: a ledger on the wall, a beam under the joists carried by the
+  // front posts, a brace from each of those posts up to the beam, and a concrete footing under every post.
+  const carried = foot === 0 && h >= 1.4, drop = Math.min(0.2, h * 0.1), footing: Rgb = [0.42, 0.41, 0.38];
+  if (carried) {
+    mesh.box([0.06, under - beam, 0], [w - 0.06, under - 0.02, 0.045], shade(frame, 0.92));
+    mesh.box([-0.03, under - beam - drop, out - post - 0.07], [w + 0.03, under - beam, out - post + 0.02], shade(frame, 0.96));
+  }
   for (const [x, z] of stands) {
+    if (carried) mesh.box([Math.max(-0.03, x - half - 0.07), 0, Math.max(0, z - half - 0.07)], [Math.min(w + 0.03, x + half + 0.07), 0.1, Math.min(out + 0.03, z + half + 0.07)], footing);
+    if (carried && z > out - post && !inGap(x, z) && h >= 1.9) {
+      // The brace leans toward the middle of the deck, clear of where the steps come up.
+      const way = x < w / 2 ? 1 : -1, reach = Math.min(0.6, h * 0.25, w / 4), top = under - beam - drop, x1 = x + way * (half + reach);
+      if (!(flight && stairs === 'front' && Math.max(x, x1) > gap[0] - 0.02 && Math.min(x, x1) < gap[1] + 0.02)) {
+        const a = x + way * half, t = 0.07, z0 = out - half - 0.035, z1 = out - half + 0.035;
+        const shape: [number, number][] = [[a, top - reach - t], [a, top - reach], [x1, top], [x1 + way * t, top]];
+        for (const [zz, toward] of [[z0, -1], [z1, 1]] as const) mesh.face(shape.map(([px, py]): Vec3 => [px, py, zz]), shade(frame, 0.95), [0, 0, toward]);
+        mesh.face([[shape[1][0], shape[1][1], z0], [shape[2][0], shape[2][1], z0], [shape[2][0], shape[2][1], z1], [shape[1][0], shape[1][1], z1]], frame, [-way, 1, 0]);
+        mesh.face([[shape[0][0], shape[0][1], z0], [shape[3][0], shape[3][1], z0], [shape[3][0], shape[3][1], z1], [shape[0][0], shape[0][1], z1]], shade(frame, 0.8), [way, -1, 0]);
+      }
+    }
     if (inGap(x, z)) { if (under - beam - foot > 0.01) mesh.box([x - half, foot, z - half], [x + half, under - beam, z + half], postColor); continue; }
     mesh.box([x - half, foot, z - half], [x + half, h + rail, z + half], postColor);
     if (rail > 0) mesh.box([x - half - 0.02, h + rail, Math.max(0, z - half - 0.02)], [x + half + 0.02, h + rail + 0.04, z + half + 0.02], railColor);

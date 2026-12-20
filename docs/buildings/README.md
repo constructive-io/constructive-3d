@@ -794,11 +794,11 @@ Left to right:
 2. narrow boards: `board 0.1`, `color "#b8a5c2"`
 3. brick, as an image: `board 0.085`, `bond 0.22`, `surface "image"`, `color "#8a4f3d"`, `lineColor "#a57f6e"`
 
-A flat piece of wall in boards, or with `bond` in brick. As a mesh every board is a strip; as an image the wall is one piece.
+A piece of wall in boards, or with `bond` in brick. As a mesh every board is a strip, its foot standing `lip` out over the head of the board below; brick lies flat. As an image the wall is one flat piece.
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 4, `height` 3, `board` 0.19, `offset` 0, `bond` 0 |
+| As it comes | `width` 4, `height` 3, `board` 0.19, `offset` 0, `bond` 0, `lip` 0.012 |
 | `surface` | `mesh`, `image` |
 | Colours | `color`, `lineColor` |
 | Outputs | `geometry` |
@@ -1158,12 +1158,12 @@ building lighter; with `instances "on"` the same triangles are drawn but fewer a
 
 | Kind | Full | Walls as images | Panels | Mass | Stored with instances |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `italianate` | 19,161 | 16,769 | 444 | 20 | 16,753 |
-| `victorian` | 17,930 | 15,320 | 514 | 20 | 16,962 |
-| `queenanne` | 21,063 | 19,025 | 440 | 20 | 20,461 |
-| `edwardian` | 13,916 | 10,812 | 568 | 20 | 11,018 |
-| `georgian` | 24,435 | 8,169 | 1,160 | 20 | 10,569 |
-| `modern` | 2,044 | 1,302 | 146 | 20 | 1,684 |
-| `contemporary` | 5,042 | 1,834 | 456 | 20 | 4,342 |
+| `italianate` | 20,471 | 16,889 | 444 | 20 | 18,063 |
+| `victorian` | 19,332 | 15,440 | 514 | 20 | 18,364 |
+| `queenanne` | 22,199 | 19,145 | 440 | 20 | 21,597 |
+| `edwardian` | 15,584 | 10,932 | 568 | 20 | 12,686 |
+| `georgian` | 25,927 | 8,169 | 1,160 | 20 | 10,729 |
+| `modern` | 2,418 | 1,302 | 146 | 20 | 2,058 |
+| `contemporary` | 6,640 | 1,834 | 456 | 20 | 5,900 |
 | `warehouse` | 13,653 | 9,343 | 586 | 20 | 3,663 |
 | `tower` | 7,884 | 7,884 | 5,598 | 20 | 6,316 |
