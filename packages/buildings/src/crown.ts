@@ -146,17 +146,40 @@ export function turretMesh(props: Props, node: string): PartMesh {
   ring(h - 0.34, h, 1.06, trim);
   // Windows on the sides that face out, one row to each storey.
   const tiers = Math.max(1, Math.round(h / read('storey', 0.5))), each = h / tiers, count = Math.round(read('windows', 0, 12));
-  const wide = Math.min(2 * r * Math.sin(Math.PI / Math.max(count + 2, 5)) * 0.7, 0.9);
+  const wide = Math.min(2 * r * Math.sin(Math.PI / Math.max(count + 2, 5)) * 0.5, 0.62);
   for (let tier = 0; tier < tiers; tier++) {
     const low = tier * each + each * 0.3, high = tier * each + each * 0.78;
     for (let i = 0; i < count; i++) {
       const angle = Math.PI / 2 + (i - (count - 1) / 2) * Math.min(0.75, 2.2 / Math.max(1, count));
       const out: Vec3 = [Math.cos(angle), 0, Math.sin(angle)], along: Vec3 = [-Math.sin(angle), 0, Math.cos(angle)];
-      const quad = (half: number, y0: number, y1: number, at: number): Vec3[] => [[-half, y0], [half, y0], [half, y1], [-half, y1]]
-        .map(([a, y]): Vec3 => [r + out[0] * at + along[0] * a, y, cz + out[2] * at + along[2] * a]);
-      mesh.face(quad(wide / 2 + 0.07, low - 0.07, high + 0.07, r * 1.012), trim, out);
-      mesh.face(quad(wide / 2, low, high, r * 1.03), glass, out, true);
-      mesh.face(quad(wide / 2 + 0.02, (low + high) / 2 - 0.025, (low + high) / 2 + 0.025, r * 1.04), trim, out);
+      // A flat window on a round wall: a casing that stands off the wall and is closed back to it all round, the
+      // glass set back in the casing, a meeting rail across it and a sill under it.
+      const at = (a: number, y: number, d: number): Vec3 => [r + out[0] * d + along[0] * a, y, cz + out[2] * d + along[2] * a];
+      // (The glass is clear of the bands that go round the wall.)
+      const pane = r * 1.035 + 0.012, face = pane + 0.05, casing = 0.075, x0 = wide / 2, x1 = x0 + casing, y0 = low, y1 = high;
+      const wall = (a: number): number => Math.sqrt(Math.max(0, r * r - a * a)) - 0.01;
+      const flat = (a0: number, a1: number, ya: number, yb: number, d: number, paint: Rgb, pane = false) => mesh.face([at(a0, ya, d), at(a1, ya, d), at(a1, yb, d), at(a0, yb, d)], paint, out, pane);
+      flat(-x1, -x0, y0 - casing, y1 + casing, face, trim);
+      flat(x0, x1, y0 - casing, y1 + casing, face, trim);
+      flat(-x0, x0, y1, y1 + casing, face, trim);
+      flat(-x0, x0, y0 - casing, y0, face, trim);
+      for (const side of [-1, 1]) {
+        const toward: Vec3 = [along[0] * side, 0, along[2] * side];
+        mesh.face([at(side * x1, y0 - casing, wall(x1)), at(side * x1, y0 - casing, face), at(side * x1, y1 + casing, face), at(side * x1, y1 + casing, wall(x1))], shade(trim, 0.92), toward);
+        mesh.face([at(side * x0, y0, pane), at(side * x0, y0, face), at(side * x0, y1, face), at(side * x0, y1, pane)], shade(trim, 0.85), [-toward[0], 0, -toward[2]]);
+      }
+      for (const [y, yi, up] of [[y1 + casing, y1, 1], [y0 - casing, y0, -1]] as const) {
+        mesh.face([at(-x1, y, wall(x1)), at(-x1, y, face), at(x1, y, face), at(x1, y, wall(x1))], shade(trim, up > 0 ? 1 : 0.8), [0, up, 0]);
+        mesh.face([at(-x0, yi, pane), at(-x0, yi, face), at(x0, yi, face), at(x0, yi, pane)], shade(trim, up > 0 ? 0.8 : 0.95), [0, -up, 0]);
+      }
+      flat(-x0, x0, y0, y1, pane, glass, true);
+      flat(-x0, x0, (y0 + y1) / 2 - 0.022, (y0 + y1) / 2 + 0.022, pane + 0.014, trim);
+      // The sill: a board under the casing, out past it.
+      const sill = face + 0.04, s0 = y0 - casing - 0.05, s1 = y0 - casing, sx = x1 + 0.03;
+      flat(-sx, sx, s0, s1, sill, trim);
+      mesh.face([at(-sx, s1, face), at(-sx, s1, sill), at(sx, s1, sill), at(sx, s1, face)], trim, [0, 1, 0]);
+      mesh.face([at(-sx, s0, wall(sx)), at(-sx, s0, sill), at(sx, s0, sill), at(sx, s0, wall(sx))], shade(trim, 0.75), [0, -1, 0]);
+      for (const side of [-1, 1]) mesh.face([at(side * sx, s0, wall(sx)), at(side * sx, s0, sill), at(side * sx, s1, sill), at(side * sx, s1, wall(sx))], shade(trim, 0.9), [along[0] * side, 0, along[2] * side]);
     }
   }
   if (cone > 0) {
