@@ -305,7 +305,13 @@ is dusk and night stays night; after sunset the exposure may open further
 and further as the light goes, six times by the end of dusk and twelve by
 night, which shows a moonlit night and leaves one with no moon nearly black;
 and by night part of the picture is what an eye in the dark sees of it,
-without colour and a little blue, so that moonlight is silver), adds a
+without colour and a little blue, so that moonlight is silver; and it is never
+closed further than leaves the brightest part of the picture white, so a view
+filled with fog in the sun or with snow is white and not a middle grey),
+balances the picture for a high sun (what the noon sun lights squarely comes
+out white and the sky bluer than it measures, as on daylight film; none of
+that is left by the time the sun is six degrees up, which is what leaves a
+sunset its warmth), adds a
 little contrast, rolls the brightest light off toward white and does not cut
 it off (half by each colour, which lets the sun burn out, and half by the
 brightest of the three, which keeps a sunset red), deepens dull colours more than vivid ones, warms the light
