@@ -109,16 +109,22 @@ export interface CloudGlow { readonly width: number; readonly height: number; re
  * the whole base to all the light it sends up. So a town is a soft patch as wide as the town and the cloud's
  * height together, a lone lamp nearly nothing, and where there are no lamps (the sea) it is dark.
  *
- * `lights` is points: a street's `lamps`, or any scatter of places. A point may say its `color`. The picture's
+ * `lights` is points in any form a set of points comes in: a street's `lamps`, or any scatter of places. A point
+ * may say its `color`. The picture's
  * pixels are the square roots of the light, each against the brightest, so the dim edge of a patch is not in steps.
  */
 export function cloudGlow(lights: unknown, base: number, strength = 1): CloudGlow | undefined {
-  const points = isRecord(lights) && Array.isArray(lights.points) ? lights.points : [];
+  // (Points come as a list, as a thing with a list of `points` or `samples`, or as a points primitive with
+  // `vertices`; and each as three numbers or as a thing with a `position`, its colour beside it or in its `attributes`.)
+  const points = Array.isArray(lights) ? lights : !isRecord(lights) ? [] : lights.primitive === 'points' && Array.isArray(lights.vertices) ? lights.vertices
+    : Array.isArray(lights.points) ? lights.points : Array.isArray(lights.samples) ? lights.samples : [];
+  const three = (value: unknown, least = -Infinity): value is number[] => Array.isArray(value) && value.length >= 3 && value.slice(0, 3).every(part => typeof part === 'number' && Number.isFinite(part) && part >= least);
   const lamps: { at: number[]; colour: number[] }[] = [];
   for (const point of points) {
-    if (!isRecord(point) || !Array.isArray(point.position) || point.position.length < 3 || !point.position.every(part => typeof part === 'number' && Number.isFinite(part))) continue;
-    const colour = Array.isArray(point.color) && point.color.length >= 3 && point.color.every(part => typeof part === 'number' && Number.isFinite(part) && part >= 0) ? point.color as number[] : LAMP_COLOUR;
-    lamps.push({ at: point.position as number[], colour });
+    const at = isRecord(point) ? point.position : point;
+    if (!three(at)) continue;
+    const said = isRecord(point) ? point.color ?? (isRecord(point.attributes) ? point.attributes.color : undefined) : undefined;
+    lamps.push({ at, colour: three(said, 0) ? said : LAMP_COLOUR });
   }
   if (!lamps.length || !(strength > 0)) return undefined;
   let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity, ground = 0;

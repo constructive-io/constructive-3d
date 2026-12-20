@@ -513,6 +513,13 @@ test('a layer with depth takes the lamps under it, and carries their light on it
   expect(light(lit, 1000, 0) / light(lit, 0, 0)).toBeGreaterThan(0.35);
   expect(light(lit, 1000, 0) / light(lit, 0, 0)).toBeLessThan(0.6);
   expect(light(lit, 1000 + 3.5 * 170, 0) / light(lit, 0, 0)).toBeLessThan(0.03);
+  // Points come in more than one form, and it is the same light from each.
+  const places = [[100, 0, -50], [400, 0, 90]];
+  const wrapped = cloudGlow({ points: places.map(position => ({ position })) }, 170)!;
+  expect(cloudGlow(places, 170)).toEqual(wrapped);
+  expect(cloudGlow({ samples: places.map(position => ({ position })) }, 170)).toEqual(wrapped);
+  expect(cloudGlow({ primitive: 'points', vertices: places }, 170)).toEqual(wrapped);
+  expect(cloudGlow({ points: places.map(position => ({ position, attributes: { color: [0, 0, 1] } })) }, 170)).toEqual(cloudGlow({ points: places.map(position => ({ position, color: [0, 0, 1] })) }, 170));
   // No lamps, or no strength: no picture.
   expect(cloudGlow({ points: [] }, 170)).toBeUndefined();
   expect(cloudGlow(undefined, 170)).toBeUndefined();
