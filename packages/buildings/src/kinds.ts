@@ -415,6 +415,8 @@ const roofParts = (brick: string, parapet: number) => {
 const backParts = {
   // The boards of the back: plainer and wider than the front's.
   Rear: { type: 'c3d::siding', board: 0.19, color: '@Side' },
+  // The side of a house that stands free of its neighbour is boarded as its back is, in wider boards.
+  Side: { type: 'c3d::siding', board: 0.24, color: '@Side' },
   BackWindow: { type: 'c3d::window', trim: 0.09, sill: 0.07, depth: 0.08, glassColor: '@Glass', wallColor: '@Side', frameColor: '@Trim', sashColor: '@Sash' },
   SunWindow: { type: 'c3d::window', rows: 2, trim: 0.04, sill: 0.05, depth: 0.06, glassColor: '@Glass', wallColor: '@Trim', frameColor: '@Trim', sashColor: '@Trim' },
   BackDoor: { type: 'c3d::door', panels: 2, trim: 0.09, depth: 0.1, color: '@Door', wallColor: '@Side', frameColor: '@Trim' },
