@@ -1751,8 +1751,8 @@ test('a house says what each of its pieces is made of', () => {
   const count = (mesh: Made) => { const all: Record<number, number> = {}; for (const one of mesh.finishes ?? []) all[one] = (all[one] ?? 0) + 1; return all; };
   const plain = house();
   expect(plain.finishes?.length).toBe(plain.positions.length / 3);
-  // Joinery is paint (5), the sheet metal of gutters and flashing metal (6), the footing masonry (7), and the boards whatever the scene says (0).
-  expect(Object.keys(count(plain)).map(Number).sort()).toEqual([0, 5, 6, 7]);
+  // Joinery is paint (5), the sheet metal of gutters and flashing metal (6), the footing masonry (7), the wall's boards a flatter paint (8), and the rest whatever the scene says (0).
+  expect(Object.keys(count(plain)).map(Number).sort()).toEqual([0, 5, 6, 7, 8]);
   // Saying otherwise for one name changes those corners and no others, and nothing about the shape.
   const said = house(['set finishes {"Trim": "plain"}']);
   expect(said.positions).toEqual(plain.positions);
