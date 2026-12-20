@@ -799,6 +799,8 @@ export function stairsMesh(props: Props, node: string): PartMesh {
     for (const x of [x0, x1 - thick]) {
       mesh.box([x, ground, out], [x + thick, mid - 0.25, out + thick], post);
       mesh.box([x, ground, far - thick], [x + thick, open ? mid + high : mid - 0.045, far], post);
+      // Each stands on a block of concrete, clear of the earth.
+      for (const z of [out, far - thick]) mesh.box([Math.max(x0, x - 0.07), ground, Math.max(out, z - 0.07)], [Math.min(x1, x + thick + 0.07), ground + 0.1, Math.min(far, z + thick + 0.07)], [0.42, 0.41, 0.38]);
     }
     if (open) {
       const spacing = read('spacing', 0.03), half = thick / 2;
