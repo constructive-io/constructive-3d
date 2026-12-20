@@ -2313,6 +2313,8 @@ size to render the picture at (`constructive-3d render --size`). It can turn the
 things, rest them on the ground, and be taken from another side. Given
 the `library` the things are from, the scene says so in a `use` line and
 names its nodes without the `c3d::`, as a scene written by hand does.
+A thing may name other outputs to draw `also`, each as an object of its
+own, as a row of buildings does its `ground`.
 `measureGeometry()` gives the box round any geometry value and its
 triangles, as drawn and as stored.
 

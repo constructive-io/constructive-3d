@@ -529,6 +529,10 @@ Wide lots and two kinds by turns: `kinds ["modern","edwardian"]`, `count 6`, `lo
 
 A street of warehouses: `kinds ["warehouse"]`, `count 4`, `lot 18`, `depth 20`, `variety 4`.
 
+![the lots laid out: paving, driveways, gardens, yards and fences](../gallery/catalog/buildings/row-lots.jpg)
+
+The lots laid out: paving, driveways, gardens, yards and fences: `count 6`, `seed 4`, `ground "lots"`, `yard 8`, `detail "full"`.
+
 | Setting | As it comes | Meaning |
 | --- | --- | --- |
 | `points` |  | The lots, wired in or written: each a place, or an object with a `position`, `side` (the way its front looks, +z left out), `lot` (its width and depth) and `slope` (how much the street rises in a metre along the lot's front, toward its right as you face it). A grid of streets gives them as `lots`. Left out: a row of `count` lots along x, their fronts on the x axis, looking toward +z. |

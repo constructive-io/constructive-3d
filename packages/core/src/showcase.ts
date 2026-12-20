@@ -49,6 +49,8 @@ export interface Shown {
   readonly outputs: ContextValues;
   /** Whether it has a `glass` output to draw as well. */
   readonly glass?: boolean;
+  /** Other outputs to draw, each as an object of its own: the `ground` of a row of buildings. */
+  readonly also?: readonly string[];
 }
 /** How a showcase is taken. */
 export interface ShowcaseOptions {
@@ -77,6 +79,7 @@ export function showcase(name: string, labels: readonly string[], things: readon
   const turn = options.turn ?? 0, cos = Math.cos(turn * Math.PI / 180), sin = Math.sin(turn * Math.PI / 180);
   const boxes = things.map((thing): Bounds => {
     const { box } = measureGeometry(thing.outputs.geometry, measureGeometry(thing.outputs.glass).box);
+    for (const name of thing.also ?? []) measureGeometry(thing.outputs[name], box);
     if (!turn) return box;
     // The box round the turned box.
     const xs = [0, 1, 2, 3].map(n => box[n & 1 ? 3 : 0] * cos + box[n & 2 ? 5 : 2] * sin), zs = [0, 1, 2, 3].map(n => box[n & 2 ? 5 : 2] * cos - box[n & 1 ? 3 : 0] * sin);
@@ -88,6 +91,7 @@ export function showcase(name: string, labels: readonly string[], things: readon
     const box = boxes[i], move = x - box[0], lift = options.rest ? 0.01 - box[1] : 0, place = `position ${+move.toFixed(3)} ${+lift.toFixed(3)} 0\n${turn ? `rotate ${turn} 0 1 0\n` : ''}`;
     body += `\nadd /geo/a${i} ${options.library ? thing.type.replace(/^c3d::/, '') : thing.type}\n${settings(thing.props)}add geo\nname a${i}\n${place}roughness 0.85\nconnect /geo/a${i}/geometry /obj/a${i}/geometry\n`;
     if (thing.glass) body += `add geo\nname g${i}\n${place}roughness 0.08\nmetalness 0.35\nconnect /geo/a${i}/glass /obj/g${i}/geometry\n`;
+    for (const name of thing.also ?? []) body += `add geo\nname ${name}${i}\n${place}roughness 0.9\nconnect /geo/a${i}/${name} /obj/${name}${i}/geometry\n`;
     for (let axis = 0; axis < 3; axis++) {
       all[axis] = Math.min(all[axis], box[axis] + [move, lift, 0][axis]);
       all[axis + 3] = Math.max(all[axis + 3], box[axis + 3] + [move, lift, 0][axis]);
