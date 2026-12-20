@@ -556,6 +556,19 @@ function shadeOf(name: string): Rgb {
   return [light, light * 0.97, light * 0.92];
 }
 
+/**
+ * What a piece of a building is made of, as the number its corners carry in the mesh's `finishes`: `paint`, the oil
+ * paint of joinery, smoother than a wall; `metal`, bare sheet metal; `masonry`, brick, stone and concrete, which
+ * have no sheen at all. `plain` is whatever the scene's material says. A renderer that knows them draws each as
+ * what it is; any other ignores them. (1 to 4 are the finishes of a vehicle.)
+ */
+export const finishNumbers: Readonly<Record<string, number>> = { plain: 0, paint: 5, metal: 6, masonry: 7 };
+/** What a part is made of, unless `finishes` says otherwise for its name. Siding is masonry where it is laid in a bond. */
+const partFinishes: Readonly<Record<string, string>> = {
+  'c3d::window': 'paint', 'c3d::door': 'paint', 'c3d::bracket': 'paint', 'c3d::cornice': 'paint', 'c3d::frieze': 'paint', 'c3d::pediment': 'paint',
+  'c3d::portico': 'paint', 'c3d::balustrade': 'paint', 'c3d::column': 'paint', 'c3d::storefront': 'paint', 'c3d::wallPanel': 'paint', 'c3d::chimney': 'masonry',
+};
+
 /** `detail auto` picks a level from how far away the building is: full nearer than `near`, one box beyond `far`. */
 function levelOf(props: ContextValues, invalid: Invalid): ContextValues {
   if (props.detail !== 'auto') return props;
@@ -584,7 +597,8 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
   const key = JSON.stringify(props);
   const before = results.get(key);
   if (before) return before;
-  const { rules, start, width, height, depth, params = {}, colors = {}, parts = {}, seed, detail = 'full', glass: glazing = ['Glass'], surfaces = 'mesh', instances = 'off', fronts = 'facing' } = props;
+  const { rules, start, width, height, depth, params = {}, colors = {}, parts = {}, seed, detail = 'full', glass: glazing = ['Glass'], surfaces = 'mesh', instances = 'off', fronts = 'facing', finishes: finished = {} } = props;
+  if (!isRecord(finished) || !Object.values(finished).every(kind => typeof kind === 'string' && Object.hasOwn(finishNumbers, kind))) return invalid('finishes must be an object of names, each ' + Object.keys(finishNumbers).join(', '));
   if (surfaces !== 'mesh' && surfaces !== 'image') return invalid('surfaces must be mesh or image');
   if (!(frontChoices as readonly unknown[]).includes(fronts)) return invalid('fronts must be one of ' + frontChoices.join(', '));
   const lot = props.footprint === undefined ? undefined : readFootprint(props.footprint, invalid);
@@ -630,7 +644,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
   // Pieces drawn with an image, gathered by image: each image is a mesh of its own.
   const imaged = new Map<SurfaceImage, { positions: number[]; normals: number[]; colors: number[]; uvs: number[]; indices: number[] }>();
   // With instances on: where each part's mesh is put, sixteen numbers a place.
-  const placed = new Map<PartMesh, { matrices: number[]; scopes: Scope[] }>();
+  const placed = new Map<PartMesh, { matrices: number[]; scopes: Scope[]; finish: number }>();
   const quad = (origin: Vec3, u: Vec3, v: Vec3, normal: Vec3, tone: Rgb, glass = false) => {
     const first = positions.length / 3;
     for (const corner of [origin, add(origin, u), add(add(origin, u), v), add(origin, v)]) {
@@ -641,7 +655,20 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     (glass ? panes : indices).push(first, first + 1, first + 2, first, first + 2, first + 3);
   };
   const scaled = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
+  // What each corner of the mesh is made of, where that is known: see `finishNumbers`. A piece is all of one finish.
+  const marks: number[] = [];
+  let finish = 0;
+  const mark = () => { while (marks.length < positions.length / 3) marks.push(finish); };
+  const finishFor = (name: string): number => {
+    const said = (finished as Record<string, string>)[name], part = parts[name] as Record<string, ContextValue> | undefined;
+    if (said !== undefined) return finishNumbers[said];
+    if (!part) return 0;
+    if (part.type === 'c3d::siding') return typeof part.bond === 'number' && part.bond > 0 ? finishNumbers.masonry : 0;
+    return finishNumbers[partFinishes[part.type as string] ?? 'plain'];
+  };
   for (const { name, scope: at } of pieces) {
+    mark();
+    finish = finishFor(name);
     const [sx, sy, sz] = at.size;
     // A piece thinner than a millimetre is what a split had left over: nothing is made of it.
     if (sx < 1e-3 || sy < 1e-3) continue;
@@ -720,7 +747,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       }
       if (instances === 'on') {
         let places = placed.get(mesh);
-        if (!places) placed.set(mesh, places = { matrices: [], scopes: [] });
+        if (!places) placed.set(mesh, places = { matrices: [], scopes: [], finish });
         places.matrices.push(...at.x, 0, ...at.y, 0, ...at.z, 0, ...at.origin, 1);
         places.scopes.push(at);
         // Its glass still goes into the one mesh, for the glass output.
@@ -785,9 +812,12 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     }
   }
   // A part put in only one or two places is not worth a draw of its own: it goes into the one mesh.
-  for (const [mesh, { scopes }] of placed) {
+  mark();
+  for (const [mesh, { scopes, finish: made }] of placed) {
     if (scopes.length >= 3) continue;
     placed.delete(mesh);
+    mark();
+    finish = made;
     for (const at of scopes) {
       const first = positions.length / 3;
       for (let i = 0; i < mesh.positions.length; i += 3) {
@@ -800,6 +830,8 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       for (const index of mesh.indices) indices.push(first + index);
     }
   }
+  mark();
+  finish = 0;
   let storey = 3.2;
   // The sheets over the walls of the one box, a mesh of their own: the box itself is no bigger for them.
   const sheet = { positions: [] as number[], indices: [] as number[], normals: [] as number[], colors: [] as number[] };
@@ -824,7 +856,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       }
       if (Math.abs(at.z[1]) < 0.5) areas.set(name, (areas.get(name) ?? 0) + sx * sy);
     }
-    positions.length = normals.length = colours.length = indices.length = panes.length = 0;
+    positions.length = normals.length = colours.length = indices.length = panes.length = marks.length = 0;
     imaged.clear();
     placed.clear();
     if (pieces.length) {
@@ -861,18 +893,20 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       }
     }
   }
+  mark();
+  const told = marks.some(Boolean) ? { finishes: marks } : {};
   const result = freeze({
     // One mesh; or that mesh, one more for each image a wall is drawn with, and each part once with its places.
     geometry: (imaged.size || placed.size
       ? { kind: 'merge', geometries: [
-        { primitive: 'mesh', positions, indices, normals, colors: colours },
+        { primitive: 'mesh', positions, indices, normals, colors: colours, ...told },
         ...[...imaged].map(([image, group]) => ({ primitive: 'mesh', ...group, image })),
-        ...[...placed].map(([mesh, { matrices }]) => ({
+        ...[...placed].map(([mesh, { matrices, finish: made }]) => ({
           kind: 'instances', matrices,
-          geometry: { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors },
+          geometry: { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors, ...(made && { finishes: Array.from({ length: mesh.positions.length / 3 }, () => made) }) },
         })),
       ] }
-      : { primitive: 'mesh', positions, indices, normals, colors: colours }) as unknown as ContextValue,
+      : { primitive: 'mesh', positions, indices, normals, colors: colours, ...told }) as unknown as ContextValue,
     // The glass of every window, as a mesh of its own, so a scene can give it a shine the walls do not have.
     // From far off (`mass`) it is a sheet over each wall, in the wall's colour, that says how far apart windows are
     // (`grid`: across, and from floor to floor) for a renderer to draw them on.
@@ -979,6 +1013,8 @@ export function evaluateBuilding({ path, props }: { path: string; props: Context
   return evaluateGrammar({
     path,
     props: { rules: chosen.rules as string[], width, height: 0, depth, params: numbers, colors: tones, parts, detail, seed: Math.floor(random() * 2 ** 31),
+      // What the names every kind uses are made of; a kind's own `finishes`, and then the node's, say otherwise.
+      finishes: { Trim: 'paint', Lead: 'metal', Tin: 'metal', Stone: 'masonry', Footing: 'masonry', Paving: 'masonry', Slab: 'masonry', TerraceSlab: 'masonry', PierBrick: 'masonry', Base: 'masonry', Stucco: 'masonry', ...(chosen as { finishes?: Record<string, string> }).finishes, ...(isRecord(props.finishes) ? props.finishes as Record<string, string> : {}) },
       ...(distance !== undefined && { distance }), ...(near !== undefined && { near }), ...(far !== undefined && { far }),
       ...(props.surfaces !== undefined && { surfaces: props.surfaces }), ...(props.instances !== undefined && { instances: props.instances }),
       ...(props.footprint !== undefined && { footprint: props.footprint }), ...(props.fronts !== undefined && { fronts: props.fronts }) },

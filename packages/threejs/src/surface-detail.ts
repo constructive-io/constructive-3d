@@ -116,6 +116,20 @@ float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0;`,
         }`,
 };
 
+/**
+ * What a face of a building is made of, where its mesh says (`finishes`): 5 the oil paint of joinery, 6 bare sheet
+ * metal, 7 masonry. The numbers a vehicle uses (1 to 4) mean nothing here.
+ */
+const made = {
+  vertex: /* glsl */`
+attribute float c3dFinish;
+varying float c3dDetailFinish;`,
+  project: /* glsl */`
+        c3dDetailFinish = c3dFinish;`,
+  fragment: /* glsl */`
+varying float c3dDetailFinish;`,
+};
+
 /** Gives `material` the detail of a real surface, in place. Returns what takes it off again; doing it twice is harmless. */
 export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): () => void {
   const glass = detail.surface === 'glass', paint = detail.surface === 'paint', lawn = detail.surface === 'grass';
@@ -133,7 +147,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
     Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : ''))
+      .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_COLOR
         {
@@ -154,7 +168,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           #endif
           c3dDetailAt = (modelMatrix * c3dDetailWorld).xyz;
           c3dDetailFacing = normalize(mat3(modelMatrix) * c3dDetailNormal);
-        }` + (paint ? turned.project : ''));
+        }` + (paint ? turned.project : glass ? '' : made.project));
     const color = paint ? /* glsl */`
         {
           // Paint is one colour, but not quite even: a little deeper here and there, as a polished panel is.
@@ -286,11 +300,19 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);` : glass ? '' : /* glsl */`
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
         // Wet, it has a film of water over it; under standing water it is a mirror.
-        roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);`;
+        roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);
+        {
+          // What the mesh says a face is made of. Joinery is painted in oil and takes a soft light from the sky;
+          // sheet metal is smoother still; brick, stone and concrete have no sheen whatever the scene says.
+          float c3dDetailOil = 1.0 - step(0.5, abs(c3dDetailFinish - 5.0)), c3dDetailSheet = 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)), c3dDetailStone = 1.0 - step(0.5, abs(c3dDetailFinish - 7.0));
+          roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.36), c3dDetailOil);
+          roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.3), c3dDetailSheet);
+          roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.96), c3dDetailStone);
+        }`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : ''))
+      .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : glass ? '' : made.fragment))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens);' : ''))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens);' : glass ? '' : '\n        metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.7), 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)));'))
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
