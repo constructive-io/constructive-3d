@@ -792,7 +792,7 @@ frame snapshot's `lights[].light` carries `kind`, `enabled`, `position`,
 A scene that sets none of these looks as it does without them.
 
 Connect a geo node's object output to `/obj/NAME/points` to instance a
-point light. The points use the same formats as the point attribute nodes
+point or spot light. The points use the same formats as the point attribute nodes
 (an array or wrapper of XYZ positions or samples, or a points primitive).
 The light's world matrix, including any parent transform, places each
 sample's position. A sample can override `color` (linear RGB in [0, 1])
@@ -801,8 +801,37 @@ over fields in `attributes`. Missing fields inherit from the light, as
 do enablement, range and shadow settings. The template light itself
 does not emit, and an empty cloud emits no lights. The authored object
 retains its `light` template in the snapshot; `lightInstances` contains
-the world-space copies in point order. A non-point template or an
-invalid sample fails evaluation with `invalid-light-points`.
+the world-space copies in point order. A template that is neither a point
+nor a spot, or an invalid sample, fails evaluation with
+`invalid-light-points`.
+
+A spot's own turn is its aim, and every copy has it. It does not turn the
+places as well: they are moved by where the light is and by what it
+stands in, so `light spot 0 -1 0` puts a spot looking straight down over
+every point.
+
+A street lamp is two lights at the same places. A lantern has a cap: most
+of its light goes down and out over the pavement, and a little goes every
+way. One bare point light strong enough to light the pavement lights a
+wall beside the lamp more than the pavement under it, since the wall is
+nearer, and burns it white. So: a spot looking down, as wide as it can be
+and fading from its middle to its edge, for the pool; and a weak point
+light for what the lantern spills on the walls about it.
+
+```text
+add light
+name pools
+light spot 0 -1 0
+light cone 88
+light penumbra 1
+light intensity 22
+connect /geo/town/lamps /obj/pools/points
+add light
+name spill
+light point
+light intensity 4
+connect /geo/town/lamps /obj/spill/points
+```
 
 A town has hundreds of lamps, and a picture is lit by a few lights at
 once. The snapshot has them all; a renderer may make lights of the

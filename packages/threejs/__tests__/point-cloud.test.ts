@@ -1,5 +1,5 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
-import { Mesh, MeshPhongMaterial, Object3D, PointLight } from 'three';
+import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
 import { Constructive3DThreeScene, NEAR_LIGHTS, nearLights } from '../dist/index.js';
 
@@ -40,6 +40,32 @@ test('updates actual point lights and vertex colors on subsequent frames', () =>
   adapter.applyFrameSnapshot({ ...value(evaluateFrame(scene, 0)), objects: [] });
   expect(light.parent).toBeNull();
   adapter.dispose();
+});
+
+test('a spot stood at every point is a spot light there, looking the way its template does', () => {
+  const lines = (kind: string) => ['add light', 'name lamps', kind, 'light intensity 22',
+    'add /geo/cloud attributeSet', 'set points [[0,3,0],[5,3,2]]', 'set attributes []',
+    'connect /geo/cloud/points /obj/lamps/points'].join('\n');
+  const frame = (kind: string) => value(evaluateFrame(value(compileScene({ path: 'spots.c3d', text: lines(kind) })), 0));
+  const adapter = new Constructive3DThreeScene();
+  adapter.applyFrameSnapshot(frame('light spot 0 -1 0\nlight cone 80\nlight penumbra 1'));
+  const lights = () => adapter.getObject('/obj/lamps').children as (PointLight | SpotLight)[];
+  expect(lights()).toHaveLength(2);
+  for (const [index, place] of [[0, 3, 0], [5, 3, 2]].entries()) {
+    const light = lights()[index] as SpotLight;
+    expect(light).toBeInstanceOf(SpotLight);
+    expect(light.intensity).toBe(22);
+    expect(light.angle).toBeCloseTo(80 * Math.PI / 180, 9);
+    expect(light.penumbra).toBe(1);
+    // Over its own place, and its target straight under it.
+    const at = new Vector3().setFromMatrixPosition(light.matrixWorld), aim = new Vector3().setFromMatrixPosition(light.target.matrixWorld).sub(at);
+    place.forEach((part, axis) => expect(at.getComponent(axis)).toBeCloseTo(part, 9));
+    [0, -1, 0].forEach((part, axis) => expect(aim.getComponent(axis)).toBeCloseTo(part, 9));
+  }
+  // The same object made a point light again: the spots are done away with, not kept as they were.
+  adapter.applyFrameSnapshot(frame('light point'));
+  expect(lights()).toHaveLength(2);
+  for (const light of lights()) expect(light).toBeInstanceOf(PointLight);
 });
 
 test('of lights set out at many places, only the nearest the eye are lights, the furthest of them dimmed', () => {

@@ -25,6 +25,23 @@ test('instances a point light in object space with point overrides and round-tri
   expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0))).toEqual(snapshot);
 });
 
+test('stands a spot at every point, aimed as its template is and not turned by that aim', () => {
+  // Aimed straight down, and stood in a rig that is moved: each copy is over its own place, the rig's move
+  // and the light's own added, and every one looks down.
+  const scene = compile('add null', 'name rig', 'position 0 10 0',
+    'add light', 'name lamp', 'position 1 0 0', 'parent lamp rig',
+    'light spot 0 -1 0', 'light cone 80', 'light penumbra 1', 'light intensity 22',
+    'add /geo/cloud attributeSet', 'set points [[0,3,0],[5,3,2]]', 'set attributes []',
+    'connect /geo/cloud/points /obj/lamp/points');
+  const lights = value(evaluateFrame(scene, 0)).lights[0].lightInstances;
+  expect(lights).toHaveLength(2);
+  for (const [index, place] of [[1, 13, 0], [6, 13, 2]].entries()) {
+    expect(lights[index]).toMatchObject({ kind: 'spot', intensity: 22, coneAngle: 80, penumbra: 1 });
+    lights[index].position.forEach((part: number, axis: number) => expect(part).toBeCloseTo(place[axis], 9));
+    [0, -1, 0].forEach((part, axis) => expect(lights[index].direction[axis]).toBeCloseTo(part, 9));
+  }
+});
+
 test('inherits the template color governed by an explicit range', () => {
   const scene = compile('add light', 'name lamp', 'light point',
     'expr /obj/lamp/diffr "2"', 'range /obj/lamp/diffr 0 3',
@@ -36,7 +53,7 @@ test('inherits the template color governed by an explicit range', () => {
 });
 
 test.each([
-  ['spot', '[]', 'only point lights'],
+  ['directional', '[]', 'only point and spot lights'],
   ['point', '[{"position":[0,0,0],"attributes":{"intensity":-1}}]', 'intensity must be finite and nonnegative'],
   ['point', '[{"position":[0,0,0],"color":[2,0,0]}]', 'color must be linear RGB'],
 ])('rejects invalid point instances for a %s template', (kind, points, message) => {

@@ -35,24 +35,47 @@ emission 2 1.7 1.05 1
 connect /geo/town/lanterns /obj/lanterns/geometry
 
 add light
-name lamps
+name pools
+light spot 0 -1 0
+light cone 88
+light penumbra 1
+light intensity 22
+connect /geo/town/lamps /obj/pools/points
+
+add light
+name spill
 light point
-light intensity 20
-connect /geo/town/lamps /obj/lamps/points
+light intensity 4
+connect /geo/town/lamps /obj/spill/points
 ```
 
+A lamp is two lights at the same places, because a lantern has a cap: most
+of its light goes down and out over the pavement, and a little goes every
+way.
+
+- `pools` is a spot looking straight down, as wide as it can be
+  (`light cone 88`) and fading from its middle to its edge
+  (`light penumbra 1`). It makes the pool across the sidewalk and curb and
+  a wash low on a wall beside it. A narrower cone puts a hard-edged tent
+  of light on that wall.
+- `spill` is a weak point light for what the lantern throws on the walls
+  about it. Keep it a fifth or less of the pool.
+- Do not use one strong point light for a lamp. A wall beside the lamp is
+  nearer than the pavement under it, comes out brighter than the pavement
+  and burns to white: at `light intensity 60` a pale wall two metres off
+  loses its colour and its boards.
 - `emission` is how bright the lantern itself looks. About 2 leaves its
-  shape readable; 5 burns it out to a ball.
-- One light object connected to `lamps` puts a light at every lamp. A
-  point may give its own `color` and `intensity`.
-- A town has hundreds of lamps. The sixteen nearest the camera are lights
-  and the furthest of those are dimmed, so none goes out all at once as
-  the camera moves. A lamp further off is seen by its lantern.
-- A lamp here is a bare point light: it shines the same in every direction
-  and casts no shadow unless given `light shadow on`. A wall beside a lamp
-  is nearer than the pavement under it and comes out brighter. Keep
-  `light intensity` low enough that the wall keeps its colour: about 20.
-  At 60 a pale wall two metres from a lamp burns out to white.
+  cap and post readable; 5 burns it out to a ball.
+- A light object connected to `lamps` puts a light at every lamp. The
+  template may be a point or a spot; a spot's aim does not move the
+  places. A point may give its own `color` and `intensity`.
+- A town has hundreds of lamps. Of each light object the sixteen nearest
+  the camera are lights and the furthest of those are dimmed, so none
+  goes out all at once as the camera moves. A lamp further off is seen by
+  its lantern.
+- Lamps cast no shadow unless given `light shadow on`, and that is too
+  much for a whole town: a lamp's light passes through a wall to what is
+  behind it. The downward pool keeps most of it on the ground.
 
 ## Lamps lighting the cloud from beneath
 
