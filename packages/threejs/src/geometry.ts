@@ -364,6 +364,7 @@ uniform vec3 mistLight;
 uniform vec3 hazeTint;
 uniform vec2 perMetre;
 uniform vec4 volume;
+#define LEVEL_TOP 0.5
 // How much light the cloud stops, against how much its kind commonly does: under 1 it is thin, as ice cloud is.
 uniform float stops;
 uniform sampler2D soft;
@@ -930,7 +931,14 @@ void main() {
           // sees all and its base little; and the ground under it, which is in the sun.
           // (The sunward face of a thick cloud is the brightest thing under the sky: brighter than a white wall on
           // the ground, which the sun strikes aslant and through more air.)
-          vec3 sun = cloudSun * 0.8;
+          // (The level top of a sheet under a high sun is as bright as a white wall laid flat there, and no brighter:
+          // all the sun's light on a square metre of it, sent back up evenly. What is added up below comes to
+          // twice that, which is the sunward face of a heap and a top looked along toward a low sun, where
+          // droplets throw the light on forward. Twice a wall under a high sun leaves the blue sky over a fog
+          // nearly black beside it, and the fog all sun and none of the sky's blue in its hollows.)
+          // (Its top: where most of the cloud is behind the light and not before it. What comes out of its base
+          // has soaked down through all of it, and is no more than a sheet lets through as it is.)
+          vec3 sun = cloudSun * 0.8 * mix(1.0, LEVEL_TOP, smoothstep(0.1, 0.5, sunDirection.y) * min(roll * 2.0, 1.0) * smoothstep(0.3, 0.8, lee / max(whole, 0.001)));
           vec3 shine = sun * ((0.2 + 0.1 * edge) * exp(-sunward) + (0.65 * few + 0.41 * soak) * thick)
             // (Down in a hollow of a rolling top the swells round it hide the horizon, and it has only the sky overhead:
             // at sunset its crests are in the gold of the horizon and its hollows in the blue of the zenith.)

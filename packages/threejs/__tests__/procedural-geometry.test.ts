@@ -663,6 +663,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['float cloudAt(vec2 at, float t, float fine, float lod)', 'if (volume.x > 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // It is lit by how much cloud lies toward the sun and how much away from it: light scattered a few times, which
   // models its knobs, and light that has soaked through, which is all that reaches its base.
+  // Under a high sun the level top of a sheet is as bright as a white wall laid flat there, half of what the sunward
+  // face of a heap is given; under a sun six degrees up or lower it is as it was.
+  expect(volume.fragmentShader).toContain('#define LEVEL_TOP 0.5');
+  // (Its top only: what comes out of its base has soaked through all of it, and is left as it was.)
+  expect(volume.fragmentShader).toContain('vec3 sun = cloudSun * 0.8 * mix(1.0, LEVEL_TOP, smoothstep(0.1, 0.5, sunDirection.y) * min(roll * 2.0, 1.0) * smoothstep(0.3, 0.8, lee / max(whole, 0.001)));');
   // Under a low sun the shade on a rolling top lies in lanes along the sun's way, as much longer than wide as the
   // sun is low (ten times at most, and not at all from seven degrees up), with edges that wander by a billow's
   // width: down one lane the sun reaches into the hollows, down the next only the crests.

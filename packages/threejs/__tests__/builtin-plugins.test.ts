@@ -378,8 +378,8 @@ test('the film look sees a night as an eye does, and takes a fixed exposure in p
   player.seek(0);
   const grade = output.materials[2];
   // With neither asked for there is no night in the picture and the meter sets the exposure.
-  expect((grade.uniforms.dark.value as Vector2).toArray()).toEqual([0.4, 4]);
-  expect(grade.fragmentShader).toContain('c *= dark.y > 0.0 ? dark.y : clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);');
+  expect((grade.uniforms.dark.value as Vector3).toArray()).toEqual([0.4, 4, 0]);
+  expect(grade.fragmentShader).toContain('c *= dark.y > 0.0 ? dark.y : max(metered, min(1.0, 0.6 / exp(most)));');
   // What the rods see of the picture, a little blue, takes the place of part of it.
   // Only of what is dim: a lamp keeps its colour.
   expect(grade.fragmentShader).toContain('c = mix(c, max(dot(c, vec3(-0.06, 0.544, 0.36)), 0.0) * vec3(0.8, 1.0, 1.42), dark.x * (1.0 - smoothstep(0.08, 0.5, dot(c, LUMA))));');
@@ -388,13 +388,41 @@ test('the film look sees a night as an eye does, and takes a fixed exposure in p
   night = 3;
   exposure = undefined;
   player.seek(1);
-  expect((output.materials[6].uniforms.dark.value as Vector2).toArray()).toEqual([1, 0]);
+  expect((output.materials[6].uniforms.dark.value as Vector3).toArray()).toEqual([1, 0, 0]);
   player.dispose();
   const plain = mockRenderer(800, 600);
   const metered = new Constructive3DPlayer(compiled('add cube'), { renderer: plain, plugins: [createFilmLookPlugin()] });
   metered.seek(0);
-  expect((plain.materials[2].uniforms.dark.value as Vector2).toArray()).toEqual([0, 0]);
+  expect((plain.materials[2].uniforms.dark.value as Vector3).toArray()).toEqual([0, 0, 0]);
   metered.dispose();
+});
+
+test('the film look is balanced for a high sun, and its meter does not make grey of a picture that is only white', () => {
+  const output = mockRenderer(800, 600);
+  let daylight = 0.5;
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [createFilmLookPlugin({ daylight: () => daylight })] });
+  player.seek(0);
+  const grade = output.materials[2];
+  expect((grade.uniforms.dark.value as Vector3).z).toBe(0.5);
+  // What the noon sun lights squarely is made white: the sun there is a little yellow (red 1, green 0.9, blue 0.77
+  // of what it is above the air), and the balance takes back half of that, the sky's blue being in the light too.
+  expect(grade.fragmentShader).toContain('c *= mix(vec3(1.0), vec3(0.955, 1.005, 1.09), dark.z);');
+  // (It leaves a grey as bright as it was.)
+  expect(0.2126 * 0.955 + 0.7152 * 1.005 + 0.0722 * 1.09).toBeCloseTo(1, 2);
+  // The meter is never closed further than leaves the brightest part of the picture white, and never opened by this.
+  expect(grade.fragmentShader).toContain('most = max(most, texture2D(tMeter, at).r);');
+  expect(grade.fragmentShader).toContain('float metered = clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);');
+  const exposed = (mean: number, most: number) => Math.max(Math.min(1.7, Math.max(0.45, (0.18 / mean) ** 0.6)), Math.min(1, 0.6 / most));
+  // A view filled with fog in the sun, 0.6 of white all over, is left as it is: the meter alone would halve it.
+  expect((0.18 / 0.55) ** 0.6).toBeLessThan(0.52);
+  expect(exposed(0.55, 0.6)).toBe(1);
+  // A street with a bright sky over it is closed down as before, and a dim room opened as before.
+  expect(exposed(0.5, 3)).toBeCloseTo((0.18 / 0.5) ** 0.6, 6);
+  expect(exposed(0.05, 0.1)).toBeCloseTo(1.7, 6);
+  daylight = 4;
+  player.seek(1);
+  expect((output.materials[6].uniforms.dark.value as Vector3).z).toBe(1);
+  player.dispose();
 });
 
 test('a fixed exposure with no look is a factor on the light before the display transform', () => {

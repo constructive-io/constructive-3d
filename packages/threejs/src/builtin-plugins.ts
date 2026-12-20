@@ -584,6 +584,12 @@ export interface FilmLookPluginOptions {
   readonly night?: () => number;
   /** A fixed exposure, as a factor on the scene's light, in place of the meter: asked for each frame. Default: the meter. */
   readonly exposure?: () => number | undefined;
+  /**
+   * How far the picture is balanced for a high sun, 0 to 1: asked for each frame. At 1 what the noon sun lights is
+   * white and the sky is bluer than it measures, as on daylight film; at 0 colours are as they measure, which is
+   * what leaves a sunset its warmth. Default 0.
+   */
+  readonly daylight?: () => number;
 }
 
 /** The light meter: each of its few pixels is the mean of the log of the light over its part of the picture. */
@@ -605,7 +611,7 @@ uniform vec2 texel;
 uniform vec4 look;
 uniform float sharpen;
 uniform float golden;
-uniform vec2 dark;
+uniform vec3 dark;
 uniform sampler2D tMeter;
 uniform vec3 meter;
 uniform float shoulder;
@@ -616,10 +622,11 @@ void main() {
   vec3 c = base.rgb;
   // The exposure: the meter read the picture's light, weighted to its middle as a camera's is. It is moved part
   // of the way toward making that a middle grey.
-  float seen = 0.0, weight = 0.0;
+  float seen = 0.0, weight = 0.0, most = -20.0;
   for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
     vec2 at = (vec2(float(x), float(y)) + 0.5) / 8.0;
     float w = 1.0 - 0.6 * smoothstep(0.2, 0.7, length(at - 0.5));
+    most = max(most, texture2D(tMeter, at).r);
     seen += texture2D(tMeter, at).r * w;
     weight += w;
   }
@@ -628,7 +635,15 @@ void main() {
   vec3 around = (texture2D(tColor, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(texel.x, 0.0)).rgb
     + texture2D(tColor, vUv + vec2(0.0, texel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, texel.y)).rgb) * 0.25;
   c = max(c + clamp(c - around, -0.5 * c, 0.5 * c) * sharpen, 0.0);
-  c *= dark.y > 0.0 ? dark.y : clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);
+  // (It closes down on a picture with something too bright in it, and not on one that is only white: a view
+  // filled with fog in the sun, or snow, has nothing in it brighter than white paper, and closed down to a middle
+  // grey it is a grey fog under a black sky. So it is never closed further than leaves the brightest part white.)
+  float metered = clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);
+  c *= dark.y > 0.0 ? dark.y : max(metered, min(1.0, 0.6 / exp(most)));
+  // Daylight: the sun high in the sky is a little yellow, having lost some of its blue to the air on the way
+  // down, and a camera is set for it: what that sun lights squarely comes out white, and the sky, which has
+  // the blue the sun lost, comes out bluer than it measures. (These are what make white of a noon sun.)
+  c *= mix(vec3(1.0), vec3(0.955, 1.005, 1.09), dark.z);
   // Night: an eye in the dark sees by its rods, which have no colour and answer best to blue-green light. What they
   // see of the picture takes the place of part of it, a little blue: a moonlit night is silver. Only what is dim
   // is seen so: a lamp, a lit window and the moon itself are bright enough to keep their colour.
@@ -666,7 +681,7 @@ void main() {
  * edges sharpened. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key, night, exposure } = options;
+  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key, night, exposure, daylight } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);
@@ -679,7 +694,7 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
   let read: WebGLRenderTarget | undefined;
   const material = quad.material(filmLook, {
     tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
-    sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, dark: { value: new Vector2() }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
+    sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, dark: { value: new Vector3() }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
   });
   return {
     name: 'constructive-3d-film-look',
@@ -698,7 +713,7 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
         material.uniforms.tColor.value = hdrIn.texture;
         material.uniforms.texel.value.set(1 / hdrIn.width, 1 / hdrIn.height);
         material.uniforms.golden.value = Math.min(1, Math.max(0, golden?.() ?? 0));
-        material.uniforms.dark.value.set(Math.min(1, Math.max(0, night?.() ?? 0)), Math.max(0, exposure?.() ?? 0));
+        material.uniforms.dark.value.set(Math.min(1, Math.max(0, night?.() ?? 0)), Math.max(0, exposure?.() ?? 0), Math.min(1, Math.max(0, daylight?.() ?? 0)));
         quad.render(renderer, material, hdrOut);
       },
     }],

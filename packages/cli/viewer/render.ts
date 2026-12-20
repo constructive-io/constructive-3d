@@ -45,7 +45,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
   // (And a low sun is exposed for more brightly than a high one: its light is the picture, and it is let fill it.)
   const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day() + (1 - day()) * (4.85 + 6 * deep());
   const key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day() + (1 - day()) * (0.035 - 0.07 * deep());
-  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), open, key, night: () => 0.7 * deep(), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
+  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night: () => 0.7 * deep(), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
     : stops !== undefined ? [createExposurePlugin(2 ** stops)] : [])];
 }
 
