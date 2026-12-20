@@ -369,6 +369,9 @@ uniform vec4 trail;
 uniform float fuzz;
 uniform float lens;
 uniform float roll;
+uniform sampler2D solid;
+uniform vec4 solidView;
+uniform mat4 solidInverse;
 varying vec3 vEye;
 const float ICE_STOPS = 4.5;
 varying vec2 vUv;
@@ -739,6 +742,16 @@ float iceStrands(float along, float across, float grain, float age) {
   float soft = mix(0.15, 0.24, age);
   return 2.0 * smoothstep(0.5 - soft, 0.5 + soft, n);
 }
+/** How far along this line of sight the first solid thing is, where the scene's depth has been drawn: or no distance at all. */
+float solidAt() {
+  if (solidView.z < 0.5) return 1e9;
+  vec2 uv = gl_FragCoord.xy * solidView.xy;
+  float depth = texture2D(solid, uv).r;
+  bool reversed = solidView.w > 0.5;
+  if (reversed ? depth <= 0.0 : depth >= 1.0) return 1e9;
+  vec4 view = solidInverse * vec4(uv * 2.0 - 1.0, reversed ? depth : depth * 2.0 - 1.0, 1.0);
+  return length(view.xyz / view.w);
+}
 void main() {
   vec4 cloud = cloudSheet(vUv);
   if (computed) {
@@ -761,6 +774,9 @@ void main() {
       float rise = abs(dir.y) > 1e-5 ? dir.y : 1e-5;
       // How far along the line of sight the layer begins and ends.
       float far = max(0.0, ((rise > 0.0 ? 0.0 : 1.0) - level) * depth / rise), ends = ((rise > 0.0 ? 1.0 : 0.0) - level) * depth / rise;
+      // And it ends at the first solid thing, if that is nearer: the cloud behind a hillside is not seen, and only
+      // the cloud before it lies over it.
+      ends = min(ends, solidAt());
       if (ends <= far) discard;
       // Where it begins: the place on the image, and how far up the layer.
       vec2 from = vEye.xy + dir.xz * far * perMetre;
@@ -1189,7 +1205,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) } },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, lay: { value: new Vector4(0, 0, 0, 1) },
+        solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -1231,8 +1248,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   const ice = !depth && perX && perZ && fallen && typeof fallen === 'object' && isImage(fallen.sources) && typeof fallen.fall === 'number' && fallen.fall > 0
     && Array.isArray(fallen.trail) && fallen.trail.length === 2 && fallen.trail.every(part => typeof part === 'number' && Number.isFinite(part))
     ? { sources: skyTexture(fallen.sources as SkyImage), fall: fallen.fall, trail: fallen.trail as [number, number], veer: typeof fallen.veer === 'number' ? fallen.veer * Math.PI / 180 : 0 } : null;
-  mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth };
-  mesh.onBeforeRender = (_renderer, scene) => {
+  mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0 };
+  mesh.onBeforeRender = (_renderer, scene, camera) => {
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
@@ -1247,6 +1264,11 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
     uniforms.lens.value = typeof value.lens === 'number' ? Math.min(1, Math.max(0, value.lens)) : 0;
     uniforms.roll.value = typeof value.roll === 'number' ? Math.min(1, Math.max(0, value.roll)) : 0;
+    // Where the scene's depth has been drawn for it, the layer's walk stops at the first solid thing.
+    // (For the eye it was drawn for: a picture drawn inside the picture, a mirror's, is from another.)
+    const drawn = scene.userData.constructive3dSolid as { depth: Texture | null; view: Vector4; inverse: Matrix4; camera: unknown } | undefined, solid = drawn?.camera === camera ? drawn : undefined;
+    uniforms.solid.value = solid?.depth ?? null;
+    if (solid) { uniforms.solidView.value.copy(solid.view); uniforms.solidInverse.value.copy(solid.inverse); } else uniforms.solidView.value.set(1, 1, 0, 0);
     uniforms.ice.value = ice?.sources ?? null;
     if (ice) uniforms.trail.value.set(ice.trail[0] * perX, ice.trail[1] * perZ, ice.fall, ice.veer);
     else uniforms.trail.value.set(0, 0, 0, 0);

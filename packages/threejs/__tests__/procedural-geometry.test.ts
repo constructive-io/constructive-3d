@@ -703,7 +703,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
     (adapter.scene.onBeforeRender as unknown as typeof draw)(null, adapter.scene, camera);
     return layer.renderOrder;
   };
-  expect(layer.userData.constructive3dLayer).toEqual({ base: 5, top: 1005 });
+  expect(layer.userData.constructive3dLayer).toEqual({ base: 5, top: 1005, deep: true });
   expect([order(1), order(6), order(2000)]).toEqual([-1e9 - 1005, 2e9, 1e9 + 1005]);
   order(0);
   // (A sheet of ice hangs below where it formed, seen from over it as from under it.)

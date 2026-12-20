@@ -90,6 +90,92 @@ test('a relief can rise to hills a long way off, and is the same ground near by 
   expect(codes('add /geo/r relief\nset hills 20')).toEqual([]);
 });
 
+test('the far hills can be a range: long ridges that join, with low land between them', () => {
+  const country = { width: 12000, depth: 12000, cell: 60, rise: 0, roll: 0, rough: 0, hills: 300, beyond: 600, ridge: 3000, seed: 5 };
+  const rounded = reliefGrid(country), range = reliefGrid({ ...country, ranges: 1 });
+  const far = (grid: typeof range) => grid.heights.filter((_, at) => Math.hypot(-6000 + 60 * (at % grid.columns), -6000 + 60 * Math.floor(at / grid.columns)) > 1800).sort((a, b) => a - b);
+  const hills = far(rounded), ridges = far(range);
+  // As high as hills at its highest, but most of it far lower than rounded hills are: land lies low between ridges.
+  expect(ridges.at(-1)!).toBeGreaterThan(200);
+  expect(ridges.at(-1)!).toBeLessThan(300 * 1.25);
+  expect(ridges[ridges.length >> 1]).toBeLessThan(0.75 * hills[hills.length >> 1]);
+  expect(ridges[Math.floor(ridges.length / 10)]).toBeLessThan(25);
+  expect(Math.min(...range.heights)).toBeGreaterThanOrEqual(0);
+  // The high ground is long and narrow: for its area it has far more edge than rounded hills have, and there is
+  // far less of it that is nearly as high as the highest.
+  const shape = (grid: typeof range) => {
+    let area = 0, edge = 0, high = 0;
+    for (let row = 1; row < grid.rows - 1; row++) for (let column = 1; column < grid.columns - 1; column++) {
+      const at = row * grid.columns + column, over = (place: number): boolean => grid.heights[place] > 150;
+      if (grid.heights[at] > 225) high++;
+      if (!over(at)) continue;
+      area++;
+      if (!over(at - 1) || !over(at + 1) || !over(at - grid.columns) || !over(at + grid.columns)) edge++;
+    }
+    return { narrow: edge / area, high };
+  };
+  expect(shape(range).narrow).toBeGreaterThan(1.4 * shape(rounded).narrow);
+  expect(shape(range).high).toBeGreaterThan(50);
+  expect(shape(range).high).toBeLessThan(0.5 * shape(rounded).high);
+  // A ridge leans: its steepest fall is far steeper than its slopes are on the whole, and still no cliff.
+  const falls: number[] = [];
+  for (let row = 0; row < range.rows; row++) for (let column = 1; column < range.columns; column++) { const at = row * range.columns + column; if (range.heights[at] > 100) falls.push(Math.abs(range.heights[at] - range.heights[at - 1]) / 60); }
+  falls.sort((a, b) => a - b);
+  expect(falls.at(-1)!).toBeGreaterThan(3 * falls[falls.length >> 1]);
+  expect(falls.at(-1)!).toBeLessThan(1.5);
+  // Part of the way, it is part of each. Near by the ground is the same ground. The same numbers, the same range.
+  const half = reliefGrid({ ...country, ranges: 0.5 });
+  expect(half.heights[40 * half.columns + 30]).toBeCloseTo((rounded.heights[40 * half.columns + 30] + range.heights[40 * half.columns + 30]) / 2, 3);
+  expect(reliefGrid({ width: 60, depth: 60, seed: 5, hills: 300, beyond: 600, ridge: 3000, ranges: 1 }).heights).toEqual(reliefGrid({ width: 60, depth: 60, seed: 5 }).heights);
+  expect(reliefGrid({ ...country, ranges: 1 }).heights).toEqual(range.heights);
+  const codes = (text: string) => { const compiled = compileScene({ path: 'r.c3d', text }, { contexts: patterns() }); const result = 'diagnostics' in compiled ? compiled : evaluateFrame(compiled.value, 0); return 'diagnostics' in result ? result.diagnostics.map(diagnostic => diagnostic.code) : []; };
+  expect(codes('add /geo/r relief\nset hills 20\nset ranges 1.5')).toEqual(['invalid-relief']);
+  expect(codes('add /geo/r relief\nset hills 20\nset ranges 1')).toEqual([]);
+});
+
+test('rain cuts the far hills into valleys that run down their slopes, and leaves the ground near by alone', () => {
+  const country = { width: 9000, depth: 9000, cell: 60, rise: 0, roll: 0, rough: 0, hills: 300, beyond: 600, ridge: 3000, ranges: 1, seed: 5 };
+  const dry = reliefGrid(country), worn = reliefGrid({ ...country, erosion: 1 }), { columns, rows } = dry;
+  // Soil is taken from the slopes and left lower down: more is cut than is filled, tens of metres at the deepest, and
+  // hardly any of it is lost. No ground goes below the level of the plain.
+  let cut = 0, filled = 0, deepest = 0, near = 0;
+  for (let at = 0; at < dry.heights.length; at++) {
+    const change = worn.heights[at] - dry.heights[at], out = Math.hypot(-4500 + 60 * (at % columns), -4500 + 60 * Math.floor(at / columns));
+    if (out <= 600) near = Math.max(near, Math.abs(change));
+    if (change < 0) cut -= change; else filled += change;
+    deepest = Math.min(deepest, change);
+  }
+  expect(near).toBe(0);
+  expect(deepest).toBeLessThan(-20);
+  expect(deepest).toBeGreaterThan(-200);
+  expect(cut).toBeGreaterThan(filled);
+  expect(filled).toBeGreaterThan(0.3 * cut);
+  expect(Math.min(...worn.heights)).toBeGreaterThanOrEqual(0);
+  // The slopes are rougher for it: along a line across the hills the ground bends more from each place to the next.
+  const bends = (grid: typeof dry) => {
+    let sum = 0;
+    for (let row = 0; row < rows; row++) for (let column = 1; column < columns - 1; column++) {
+      const at = row * columns + column;
+      if (dry.heights[at] > 60) sum += Math.abs(grid.heights[at - 1] + grid.heights[at + 1] - 2 * grid.heights[at]);
+    }
+    return sum;
+  };
+  expect(bends(worn)).toBeGreaterThan(1.05 * bends(dry));
+  // Less rain, less cut; none, none. The same numbers, the same valleys.
+  const light = reliefGrid({ ...country, erosion: 0.25 });
+  let lightly = 0;
+  for (let at = 0; at < dry.heights.length; at++) lightly += Math.max(0, dry.heights[at] - light.heights[at]);
+  expect(lightly).toBeGreaterThan(0);
+  expect(lightly).toBeLessThan(0.6 * cut);
+  expect(reliefGrid({ ...country, erosion: 0 }).heights).toEqual(dry.heights);
+  expect(reliefGrid({ ...country, erosion: 1 }).heights).toEqual(worn.heights);
+  // Level ground has nothing for rain to cut.
+  expect(reliefGrid({ width: 60, depth: 60, seed: 5, erosion: 1 }).heights).toEqual(reliefGrid({ width: 60, depth: 60, seed: 5 }).heights);
+  const codes = (text: string) => { const compiled = compileScene({ path: 'r.c3d', text }, { contexts: patterns() }); const result = 'diagnostics' in compiled ? compiled : evaluateFrame(compiled.value, 0); return 'diagnostics' in result ? result.diagnostics.map(diagnostic => diagnostic.code) : []; };
+  expect(codes('add /geo/r relief\nset hills 20\nset erosion -0.1')).toEqual(['invalid-relief']);
+  expect(codes('add /geo/r relief\nset width 600\nset depth 600\nset cell 20\nset hills 20\nset beyond 60\nset ridge 200\nset ranges 1\nset erosion 0.5')).toEqual([]);
+});
+
 test('scatter gives places for things to stand: gathered in groups, none too near another, on the ground', () => {
   const asked = { count: 200, width: 600, depth: 600, seed: 2, group: 120, apart: 4, clear: 50 };
   const nearest = (points: number[][]) => points.map(point => Math.min(...points.filter(other => other !== point).map(other => Math.hypot(point[0] - other[0], point[2] - other[2]))));

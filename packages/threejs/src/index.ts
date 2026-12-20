@@ -59,6 +59,7 @@ export {
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
 export { roundNormals } from './rounded-normals.js';
 export { Constructive3DThreeScene } from './scene.js';
+export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
