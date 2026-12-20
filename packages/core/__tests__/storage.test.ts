@@ -11,7 +11,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 
-test.each(['', '\nview transform agx', '\nview look film', '\nview transform agx\nview look film'])('round-trips the authored view camera with view suffix %j', suffix => {
+test.each(['', '\nview transform agx', '\nview look film', '\nview transform agx\nview look film', '\nview exposure 0', '\nview look film\nview exposure -2.5'])('round-trips the authored view camera with view suffix %j', suffix => {
   const scene = value(compileScene({ path: 'camera.c3d', text: 'add camera\nname hero\nview camera hero' + suffix }));
   const storage = toStorageGraph(scene);
   expect(storage.nodes.find(node => node.name === '@scene')?.props).toContainEqual({

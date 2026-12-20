@@ -119,6 +119,8 @@ export interface CompiledScene {
     readonly display?: 'none';
     readonly transform?: DisplayTransform;
     readonly look?: DisplayLook;
+    /** A fixed exposure, in stops over the scene's light as it is given. Left out, the look meters each picture. */
+    readonly exposure?: number;
   };
   readonly world?: WorldSettings;
   readonly ambientOcclusion?: AmbientOcclusionSettings;
@@ -358,6 +360,8 @@ export interface FrameSnapshot {
   readonly world?: WorldSnapshot;
   readonly displayTransform?: DisplayTransform;
   readonly displayLook?: DisplayLook;
+  /** A fixed exposure in stops (`view exposure`), when the scene asks for one. */
+  readonly displayExposure?: number;
   readonly ambientOcclusion?: AmbientOcclusionSettings;
   readonly pathTracing?: PathTracingSettings;
 }

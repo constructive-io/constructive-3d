@@ -1,5 +1,5 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
-import { AgXToneMapping, BoxGeometry, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, Group, LinearToneMapping, LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture } from 'three';
+import { AgXToneMapping, BoxGeometry, BufferGeometry, Color, DataTexture, DataUtils, EquirectangularReflectionMapping, Group, LinearToneMapping, LineSegments, Mesh, MeshBasicMaterial, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, PerspectiveCamera, RepeatWrapping, Texture, Vector3 } from 'three';
 
 import { BUILTIN_TEXTURES, Constructive3DPlayer, Constructive3DPresentation, Constructive3DThreeScene,createExtrudeGeometry, createMeshGeometry } from '../dist/index.js';
 import { isExrEnvironment } from '../dist/world.js';
@@ -144,6 +144,66 @@ test('sky, sun and ambient follow day and night', () => {
 
   adapter.applyFrameSnapshot(value(evaluateFrame(compiled('add cube'), 0)));
   expect(adapter.world.group.visible).toBe(false);
+  adapter.dispose();
+});
+
+test('a night under a worked-out sky is the night of the place and the date: its moon, its stars, and no light with the moon down', () => {
+  const adapter = new Constructive3DThreeScene(), { world } = adapter, uniforms = world.sky.material.uniforms;
+  const at = (time: string, ...more: string[]) => {
+    const frame = value(evaluateFrame(compiled(...sf(time), 'world environment nishita', ...more), 0));
+    adapter.applyFrameSnapshot(frame);
+    return frame.world;
+  };
+  // Sunset on 18 June 2026: the stars are there and turned for the hour, and not to be seen: a lux is worth too little.
+  const sunset = at('2026-06-18T20:26:00-07:00');
+  expect(world.stars.points.parent).toBe(world.group);
+  expect(world.stars.points.visible).toBe(true);
+  expect(world.stars.gain).toBeLessThan(0.001);
+  expect(world.sun.intensity).toBeGreaterThan(0.05);
+  expect(world.sun.position.clone().normalize().x).toBeCloseTo(sunset.sun!.direction[0], 1);
+  // The fog and the high ice are both in the sun's light, from where the sun is.
+  const from = (height: number) => world.cloudSunDirectionAt(height, new Vector3());
+  expect(from(300).x).toBeCloseTo(sunset.sun!.direction[0], 6);
+  expect(from(9000).x).toBeCloseTo(sunset.sun!.direction[0], 6);
+  const turned = world.stars.points.matrix.clone();
+  // Midnight, the moon a crescent that has set: no light but the sky's, which is the glow of the air, and stars.
+  const dark = at('2026-06-18T23:59:00-07:00');
+  expect(dark.moon!.elevation).toBeLessThan(0);
+  expect(world.sun.intensity).toBeLessThan(0.005);
+  expect(world.stars.gain).toBeGreaterThan(12);
+  expect(world.stars.gain).toBeLessThan(14);
+  expect(world.stars.points.matrix.equals(turned)).toBe(false);
+  expect(Math.max(...world.atmosphere!.zenith)).toBeLessThan(0.005);
+  expect(world.cloudSunAt(300, new Color()).r).toBeLessThan(0.005);
+  // Eleven nights on the moon is full and up: it is the light, from where it is, a tenth of the noon sun or so, and
+  // the sky is lit by it. The fog and the ice are in its light, and the moon's face is in the sky.
+  const full = at('2026-06-29T23:59:00-07:00');
+  expect(full.moon!.elevation).toBeGreaterThan(15);
+  expect(full.moon!.illuminated).toBeGreaterThan(0.99);
+  expect(world.sun.intensity).toBeGreaterThan(0.1);
+  expect(world.sun.intensity).toBeLessThan(0.34);
+  const light = world.sun.position.clone().normalize();
+  for (let i = 0; i < 3; i++) expect(light.getComponent(i)).toBeCloseTo(full.moon!.direction[i], 5);
+  expect(Math.max(...world.atmosphere!.zenith)).toBeGreaterThan(0.01);
+  expect(world.stars.gain).toBeLessThan(2);
+  expect(world.atmosphere!.zenith[2]).toBeGreaterThan(world.atmosphere!.zenith[0] * 2);
+  for (const height of [300, 9000]) {
+    expect(from(height).x).toBeCloseTo(full.moon!.direction[0], 5);
+    expect(world.cloudSunAt(height, new Color()).g).toBeGreaterThan(0.1);
+  }
+  expect(uniforms.moonDirection.value.x).toBeCloseTo(full.moon!.direction[0], 5);
+  // (All a full moon's light from a disc that is 64 millionths of the sky is thousands of times the sky round it:
+  // it is drawn at 2, which is as much as shows.)
+  expect(Math.max(...uniforms.moonLight.value.toArray())).toBeCloseTo(2, 6);
+  // The dome draws the moon as a lit ball, and no longer scatters made-up stars over a worked-out sky.
+  expect(world.sky.material.fragmentShader).toContain('vec2 on = vec2(dot(dir, across), dot(dir, upward)) / 0.00452;');
+  expect(world.sky.material.fragmentShader).toContain('float struck = dot(face, normalize(sunDirection));');
+  expect(world.sky.material.fragmentShader).not.toContain('* night *');
+  // A sky that is not worked out has no stars of this kind; nor has a scene whose sky is off.
+  at('2026-06-29T23:59:00-07:00', 'world sky off');
+  expect(world.stars.points.visible).toBe(false);
+  adapter.applyFrameSnapshot(value(evaluateFrame(compiled(...sf('2026-06-29T23:59:00-07:00')), 0)));
+  expect(world.stars.points.visible).toBe(false);
   adapter.dispose();
 });
 

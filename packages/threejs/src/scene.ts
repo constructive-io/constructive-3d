@@ -332,7 +332,7 @@ export class Constructive3DThreeScene {
     if (overrideSky && overrideLights) this.world.group.visible = false;
     this.transform = snapshot.displayTransform === 'agx' ? AgXToneMapping
       : snapshot.displayTransform === 'standard' ? NoToneMapping : undefined;
-    this.world.sky.material.uniforms.transformSky.value = this.transform === AgXToneMapping;
+    this.world.sky.material.uniforms.transformSky.value = this.world.stars.points.material.uniforms.transformSky.value = this.transform === AgXToneMapping;
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
     // Water moves with the scene's time and glitters under its sun.
     waterFrame.time.value = snapshot.time ?? 0;
@@ -343,11 +343,11 @@ export class Constructive3DThreeScene {
     const atmosphere = snapshot.world && !overrideSky ? this.world.atmosphere : undefined;
     // Windows are lit by the hour: how dark it is out, and how late.
     const sunUp = snapshot.world?.sun?.elevation;
-    windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, 0);
+    windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, sunUp ?? 90);
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
-      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
+      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, sunDirectionAt: this.world.cloudSunDirectionAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
         // The dustier the air, the nearer a cloud is lost in it.
         clear: 60000 / (1.5 + atmosphere.air.dust),
         // And a scene's own haze is between the eye and its clouds as it is between the eye and its hills.

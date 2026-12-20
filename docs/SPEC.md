@@ -301,7 +301,11 @@ is the default: the picture is left as drawn. `film` does what a camera and a
 colourist do: it meters the light in view and moves the exposure part of the
 way toward a middle grey (a brighter one while the sun is low, whose light
 is the picture, and a darker one once the sun is some degrees down, so dusk
-is dusk and night stays night), adds a
+is dusk and night stays night; after sunset the exposure may open further
+and further as the light goes, six times by the end of dusk and twelve by
+night, which shows a moonlit night and leaves one with no moon nearly black;
+and by night part of the picture is what an eye in the dark sees of it,
+without colour and a little blue, so that moonlight is silver), adds a
 little contrast, rolls the brightest light off toward white and does not cut
 it off (half by each colour, which lets the sun burn out, and half by the
 brightest of the three, which keeps a sunset red), deepens dull colours more than vivid ones, warms the light
@@ -310,6 +314,19 @@ It is done to the scene's light before the display transform, so it works
 with either. It is `FrameSnapshot.displayLook`; the viewer and `render` apply
 it (`createFilmLookPlugin` in `@constructive-3d/threejs`), and a renderer
 that does not know it draws the picture ungraded.
+
+Use `view exposure auto|STOPS` to fix the exposure. `auto` is the default:
+the film look meters each picture, and a scene with no look is shown as its
+light is. A number of stops, from -12 to 12, is a fixed exposure in place of
+the meter: the scene's light times two to that power, `0` being the light as
+it is given, with or without a look. It is for comparing one moment with
+another, where a meter would hide what the light did: two pictures either
+side of sunset at the same exposure show how much light went. (After sunset
+a scene's light is already given as a camera that has followed the dusk has
+it, by `nightGain` in `@constructive-3d/threejs`: for a truly fixed camera
+between two moments after sunset, give the later one fewer stops by the
+ratio of their gains.) It is `FrameSnapshot.displayExposure`; the viewer and
+`render` apply it (`createExposurePlugin`, or the film look's own).
 
 The last setting of each kind wins. Core preserves authored settings as
 optional `CompiledScene.view` metadata; the camera is stored as its final
@@ -378,9 +395,61 @@ and thinned by `ozone`, seen from `altitude`. One picture of that sky is the
 backdrop, the light that falls on the scene and what its surfaces mirror, and
 the sun light takes the colour and strength the same air leaves it: white and
 strong at noon, amber and weak at the horizon. After sunset the sky keeps its
-twilight, then the stars come out and the light is the moon's, dim and blue.
-The picture is worked out again only when the sun or the air changes.
+twilight, and then it is the night of the scene's place and date.
+The picture is worked out again only when the sun, the moon or the air changes.
 `Constructive3DWorld.atmosphere` gives a host the picture and the light.
+
+A scene's light is in the units a camera set for daylight gives: the noon
+sun is 1.8, 55,000 lux to the unit. Kept to after dark, night would be
+black, as it is to a camera left at its noon setting. So after sunset the
+light is given as an eye or a camera that has followed the dusk down has
+it: a lux is worth more and more as the sun goes down, by the sky's own
+twilight, until the night's own light stops it. That is sooner the brighter
+the night. Under a full moon a lux comes to be worth about 1.4 units, and
+the moon is 0.3, a sixth of the noon sun. An eye follows the dark only part
+of the way, so a night with a hundredth of the light is given a tenth of
+it: with no moon a lux is worth 14 by the time the sun is eighteen degrees
+down, and starlight is dark beside moonlight and can still be seen by.
+Everything the night has of its own is put through that one number
+(`nightGain`, by the sun's height and `nightLux`), so the moon, the stars
+and the glow of the air keep their true strengths beside one another at
+every moment, and nothing is switched on:
+
+- **The moon** is where `world.moon` says, with its phase. It is the light
+  once the sun has less left than the moon gives, which is when the sun is
+  two degrees down and either is a hundredth of what the sky still has. A
+  full moon high up is a quarter of a lux; a half moon a tenth of that; a
+  crescent four days old a hundredth; a moon that has set, nothing, and
+  then nothing in the scene casts a shadow. Its light comes through the
+  same air as the sun's and is dim at the horizon, and it is given as a dim
+  light is seen, with most of its colour gone and the rest a little blue:
+  moonlight is silver. A moonlit sky is
+  the same air lit by the moon: blue, brightest round the moon, with some
+  fifty times the light of the sky of a night without one, which is seen
+  as four times as bright. The moon itself is drawn as a ball
+  half a degree across lit from where the sun is, so its phase and the way
+  its horns point are worked out. A cloud is in the moon's light once the
+  sun has left its own height, which for high cloud is later than for fog.
+- **With no moon** the sky is the glow of the air and of the stars too faint
+  to see one by one, two ten-thousandths of a lux to the steradian, a little
+  brighter toward the horizon. That is all the light there is: two
+  thousandths of a lux on the ground, a hundredth of a full moon's.
+- **The stars** are the 1,630 of the Bright Star Catalogue of magnitude 5 or
+  brighter, in their places, and 6,800 fainter ones down to magnitude 6.5
+  made from a seed. They turn with `world.sidereal` about the pole. Each is a
+  point with its true light (2.54 millionths of a lux at magnitude 0, a
+  hundredth of that five magnitudes on) and its colour, shared out over the
+  small blur a lens makes of a point. Nothing decides when a star shows but
+  the sky behind it and what a lux is worth: the brightest are out when the
+  sun is six degrees down, the faint ones not until night, and a night with
+  a moon has far fewer than one without. The air dims a star the lower it stands, the blue more than the red,
+  and so do the scene's haze and the mist over a layer of cloud. They are
+  drawn just after the sky, so land, buildings and cloud are in front of them:
+  thin cloud dims a star and thick cloud hides it.
+
+A sky that is not worked out keeps its made-up stars. (A sun put somewhere
+by hand with `world environment elevation` is never below the horizon, so
+only a scene with a place and a date has a night.)
 
 Under that sky a mesh marked `sky` (a `clouds` layer) is lit and not painted.
 Its image says how much cloud there is. From that the renderer works out how

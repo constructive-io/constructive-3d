@@ -222,6 +222,21 @@ test('view look film asks for the picture to be graded; none takes it back', () 
   expect(value(evaluateFrame(plain, 0)).displayLook).toBeUndefined();
 });
 
+test('view exposure fixes the exposure in stops; auto gives it back to the meter', () => {
+  const scene = value(compile('view exposure -1.5'));
+  expect(scene.view?.exposure).toBe(-1.5);
+  expect(value(evaluateFrame(scene, 0)).displayExposure).toBe(-1.5);
+  expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(scene))), 0)).displayExposure).toBe(-1.5);
+  // No stops at all is still a fixed exposure: the light as it is given.
+  const level = value(compile('view look film', 'view exposure 0'));
+  expect(level.view).toEqual({ look: 'film', exposure: 0 });
+  expect(value(evaluateFrame(level, 0)).displayExposure).toBe(0);
+  expect(value(evaluateFrame(value(fromStorageGraph(toStorageGraph(level))), 0)).displayExposure).toBe(0);
+  const metered = value(compile('view exposure 2', 'view exposure auto'));
+  expect(metered.view).toBeUndefined();
+  expect(value(evaluateFrame(metered, 0)).displayExposure).toBeUndefined();
+});
+
 test('display transform does not create a world', () => {
   const frame = value(evaluateFrame(value(compile('view transform standard')), 0));
   expect(frame.displayTransform).toBe('standard');
@@ -247,6 +262,9 @@ test.each([
   [['view transform filmic'], 'invalid-operands'],
   [['view look punchy'], 'invalid-operands'],
   [['view look'], 'invalid-operands'],
+  [['view exposure'], 'invalid-operands'],
+  [['view exposure 13'], 'invalid-operands'],
+  [['view exposure bright'], 'invalid-number'],
   [[...sf, 'add cube', 'latlon 37.78 -122.41', 'world origin 37 -122'], 'world-origin-moved'],
   [['add camera', 'texture builtin:brick'], 'invalid-subject'],
   [['add cube', 'texture repeat 0 1'], 'invalid-operands'],

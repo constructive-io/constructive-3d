@@ -65,6 +65,7 @@ type SceneMetadata = Pick<CompiledScene, 'fps' | 'frameCount' | 'ranges' | 'worl
   readonly viewCamera?: NonNullable<CompiledScene['view']>['camera'];
   readonly displayTransform?: NonNullable<CompiledScene['view']>['transform'];
   readonly displayLook?: NonNullable<CompiledScene['view']>['look'];
+  readonly displayExposure?: number;
 };
 type Span<T extends ActiveRange> = T extends ActiveRange ? Omit<T, 'end'> & { end: number | null } : never;
 type StoredDriver = Span<Driver>;
@@ -183,6 +184,7 @@ export function toStorageGraph(scene: CompiledScene): StorageGraph {
     viewCamera: scene.view?.camera,
     displayTransform: scene.view?.transform,
     ...(scene.view?.look && { displayLook: scene.view.look }),
+    ...(scene.view?.exposure !== undefined && { displayExposure: scene.view.exposure }),
     contexts: plan.extensions.registry.contexts
       .filter(({ stage }) => stage === 'evaluate' || stage === 'output').map(({ name }) => name).sort(comparePaths),
     events: plan.events.map(({ object, frame, command, args, source }) => ({
@@ -377,7 +379,7 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts' | 'l
   const settings = graph.nodes.find(node => node.name === '@scene');
   if (!settings) invalid('Missing @scene settings');
   const metadata = propsOf(settings).get(dataProp)?.value as SceneData;
-  const { contexts, events, fps, frameCount, ranges, world, ambientOcclusion, viewCamera, displayTransform, displayLook, pathTracing } = metadata;
+  const { contexts, events, fps, frameCount, ranges, world, ambientOcclusion, viewCamera, displayTransform, displayLook, displayExposure, pathTracing } = metadata;
   if (!(fps > 0) || !Number.isFinite(fps) || (frameCount !== undefined && (!Number.isSafeInteger(frameCount) || frameCount < 0))) {
     invalid('Invalid scene timing');
   }
@@ -710,6 +712,7 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts' | 'l
     invalid('Invalid display transform');
   }
   if (displayLook !== undefined && displayLook !== 'film') invalid('Invalid display look');
+  if (displayExposure !== undefined && !(typeof displayExposure === 'number' && displayExposure >= -12 && displayExposure <= 12)) invalid('Invalid display exposure');
   if (pathTracing !== undefined) {
     try {
       checkPathTracing(pathTracing);
@@ -721,10 +724,11 @@ function load(graph: StorageGraph, options: Pick<CompileOptions, 'contexts' | 'l
     invalid('Invalid view camera');
   }
   return finishScene({ fps, frameCount, ranges, pathTracing, ...(world && { world }), ...(ambientOcclusion && { ambientOcclusion }),
-    ...((viewCamera || displayTransform || displayLook) && { view: {
+    ...((viewCamera || displayTransform || displayLook || displayExposure !== undefined) && { view: {
       ...(viewCamera && { camera: viewCamera }),
       ...(displayTransform && { transform: displayTransform }),
       ...(displayLook && { look: displayLook }),
+      ...(displayExposure !== undefined && { exposure: displayExposure }),
     } }) }, {
     objects: [...objects.values()], channels: [...channels.values()], drivers, events: loadedEvents, extensions, inputs, contextWires,
   }, offTimeRefs);

@@ -3,13 +3,13 @@ import { join } from 'node:path';
 
 import { type CompiledScene, compileScene } from '@constructive-3d/core';
 import {
-  Color, type Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, type ShaderMaterial, type Vector3, Vector4,
+  Color, type Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, type ShaderMaterial, type Vector2, type Vector3, Vector4,
   type WebGLProgramParametersWithUniforms, WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 
 import {
   Constructive3DPlayer, type Constructive3DRenderPlugin,
-  createBloomPlugin, createDepthFogPlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
+  createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
   type RenderMaterialContext, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -368,6 +368,53 @@ test('the film look meters the picture and grades it into the HDR buffer', () =>
   expect(() => createFilmLookPlugin({ contrast: 3 })).toThrow(RangeError);
   expect(() => createFilmLookPlugin({ meter: -1 })).toThrow(RangeError);
   expect(() => createFilmLookPlugin({ shoulder: 2 })).toThrow(RangeError);
+});
+
+test('the film look sees a night as an eye does, and takes a fixed exposure in place of its meter', () => {
+  const output = mockRenderer(800, 600);
+  let night = 0.4, exposure: number | undefined = 4;
+  const plugin = createFilmLookPlugin({ night: () => night, exposure: () => exposure });
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
+  player.seek(0);
+  const grade = output.materials[2];
+  // With neither asked for there is no night in the picture and the meter sets the exposure.
+  expect((grade.uniforms.dark.value as Vector2).toArray()).toEqual([0.4, 4]);
+  expect(grade.fragmentShader).toContain('c *= dark.y > 0.0 ? dark.y : clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);');
+  // What the rods see of the picture, a little blue, takes the place of part of it.
+  // Only of what is dim: a lamp keeps its colour.
+  expect(grade.fragmentShader).toContain('c = mix(c, max(dot(c, vec3(-0.06, 0.544, 0.36)), 0.0) * vec3(0.8, 1.0, 1.42), dark.x * (1.0 - smoothstep(0.08, 0.5, dot(c, LUMA))));');
+  // (A grey is left a sixth darker, and blue: the rods' answer to white is 0.844, and the blue they give it is as bright as white.)
+  expect((-0.06 + 0.544 + 0.36) * (0.2126 * 0.8 + 0.7152 * 1.0 + 0.0722 * 1.42)).toBeCloseTo(0.833, 2);
+  night = 3;
+  exposure = undefined;
+  player.seek(1);
+  expect((output.materials[6].uniforms.dark.value as Vector2).toArray()).toEqual([1, 0]);
+  player.dispose();
+  const plain = mockRenderer(800, 600);
+  const metered = new Constructive3DPlayer(compiled('add cube'), { renderer: plain, plugins: [createFilmLookPlugin()] });
+  metered.seek(0);
+  expect((plain.materials[2].uniforms.dark.value as Vector2).toArray()).toEqual([0, 0]);
+  metered.dispose();
+});
+
+test('a fixed exposure with no look is a factor on the light before the display transform', () => {
+  const output = mockRenderer(800, 600);
+  let factor = 0.25;
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [createExposurePlugin(() => factor)] });
+  player.seek(0);
+  // Scene, exposure, blit.
+  expect(output.render).toHaveBeenCalledTimes(3);
+  const sceneTarget = output.targets[0]!, exposed = output.targets[1]!;
+  expect(output.materials[1].uniforms.tColor.value).toBe(sceneTarget.texture);
+  expect(output.materials[1].uniforms.exposure.value).toBe(0.25);
+  expect(output.materials[1].fragmentShader).toContain('gl_FragColor = vec4(base.rgb * exposure, base.a);');
+  expect(output.materials[2].uniforms.tDiffuse.value).toBe(exposed.texture);
+  factor = 8;
+  player.seek(1);
+  expect(output.materials[4].uniforms.exposure.value).toBe(8);
+  player.dispose();
+  expect(createExposurePlugin(2).name).toBe('constructive-3d-exposure');
+  expect(() => createExposurePlugin(-1)).toThrow(RangeError);
 });
 
 test('fog then bloom chain through the HDR ping-pong in plugin order alongside water and sky', () => {

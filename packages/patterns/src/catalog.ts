@@ -91,11 +91,14 @@ const functions: PatternCatalog['functions'] = [
 ];
 
 /** A sky seen from the ground: someone standing in a field, looking up and ahead. */
+/** A night with a moon to see by: six days after the 18th of June the others are drawn on, the moon is four fifths lit and high in the south. */
+const MOONLIT = '2026-06-24T23:00';
+
 function skyPicture(name: string, shown: PatternShown, when = '15:30'): PatternPicture {
   const settings = Object.entries(shown.props).map(([key, value]) => `set ${key} ${sceneValue(value)}\n`).join('');
   const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
-world datetime 2026-06-18T${when}:00-07:00
+world datetime ${when.includes('T') ? when : '2026-06-18T' + when}:00-07:00
 world sky on
 world sky lighting on
 world environment nishita
@@ -368,7 +371,7 @@ connect /geo/${id}-wall/geometry /obj/${id}/geometry
 `;
   const scene = `world origin 37.7749 -122.4194 10
 world timezone America/Los_Angeles
-world datetime 2026-06-18T${when}:00-07:00
+world datetime ${when.includes('T') ? when : '2026-06-18T' + when}:00-07:00
 include ${skyFile(sky)}
 ${above ? 'view transform standard\nview look film' : 'view transform agx'}
 display none
@@ -408,7 +411,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
   const named = Object.entries(weathers).map(([name, sky]) => ({
     name, about: sky.about ?? '', sky, file: skyFile(name), text: skyScene(name, sky), picture: weatherPicture('sky-' + name, name, name),
   }));
-  const skiesByDay = ([['broken', 'dawn', '05:50'], ['mackerel', 'dusk', '20:25'], ['fair', 'night', '23:00']] as const).filter(([name]) => Object.hasOwn(weathers, name))
+  const skiesByDay = ([['broken', 'dawn', '05:50'], ['mackerel', 'dusk', '20:25'], ['fair', 'night', MOONLIT]] as const).filter(([name]) => Object.hasOwn(weathers, name))
     .map(([name, label, when]) => weatherPicture(`sky-${name}-at-${label}`, name, `${name} at ${label}`, when))
     .concat(Object.hasOwn(weathers, 'marine') ? [weatherPicture('sky-marine-from-above-at-sunset', 'marine', 'marine from above at sunset', '20:26', true)] : []);
   const water = Object.entries(waters).map(([name, kind]) => ({
@@ -419,7 +422,7 @@ export function patternCatalog(evaluate: Evaluate, kinds: PatternKinds = pattern
     name, speed, sea: seaState(speed, 0, waters.sea.flow?.toward ?? 90), picture: waterPicture(`water-sea-wind-${speed}`, { label: `sea, ${name}`, props: { kind: 'sea', windSpeed: speed } }, 400),
   })) : [];
   const clouds = described(skies).map(cloud => ({ ...cloud, height: skies[cloud.name].layer?.height ?? cloudLayer.height, picture: skyPicture('clouds-' + cloud.name, { label: cloud.name, props: { kind: cloud.name } }) }));
-  const cloudsByDay = [['dawn', '05:50'], ['noon', '13:00'], ['dusk', '20:25'], ['night', '23:00']].map(([label, when]) => skyPicture('clouds-at-' + label, { label: 'cumulus at ' + label, props: { kind: 'cumulus', coverage: 0.5 } }, when));
+  const cloudsByDay = [['dawn', '05:50'], ['noon', '13:00'], ['dusk', '20:25'], ['night', MOONLIT]].map(([label, when]) => skyPicture('clouds-at-' + label, { label: 'cumulus at ' + label, props: { kind: 'cumulus', coverage: 0.5 } }, when));
   const entries = described(kinds);
   const shown = entries.map(entry => ({ label: entry.name, props: { kind: entry.name, ...panel } })), each = 5, pictures: PatternPicture[] = [];
   for (let i = 0; i < shown.length; i += each) pictures.push(picture(`patterns-${i / each + 1}`, shown.slice(i, i + each), evaluate));

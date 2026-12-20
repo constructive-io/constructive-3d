@@ -25,9 +25,17 @@ export interface AtmosphereSettings {
   readonly altitude: number;
 }
 
-/** The light a scene is lit by at a moment: the sun by day, the moon by night. */
+/** The moon, as a sky needs it: where it is and how much of it is lit. */
+export interface MoonSettings {
+  /** Toward the moon, a unit vector (y is up). */
+  readonly direction: Vec3;
+  /** Degrees between the sun and the Earth as seen from the moon: 0 at full moon, 180 at new. */
+  readonly phase: number;
+}
+
+/** The light a scene is lit by at a moment: the sun by day, the moon by night when it is up. */
 export interface AtmosphereLight {
-  /** Toward the light, a unit vector. By night this is the moon, opposite the sun and kept well up. */
+  /** Toward the light, a unit vector. By night this is the moon; with no moon up there is no light, and it is straight up. */
   readonly direction: Vec3;
   /** Its colour, the brightest channel 1. */
   readonly color: Vec3;
@@ -41,6 +49,8 @@ export interface AtmosphereLight {
   readonly lamps: number;
   /** True when the light is the moon. */
   readonly moon: boolean;
+  /** What a lux of the night's own light (moon, stars, the glow of the air) is in a scene's units at this moment. */
+  readonly gain: number;
 }
 
 // The air, in kilometres. Scattering per kilometre at sea level for red, green and blue.
@@ -54,7 +64,62 @@ const SUN = [5.6, 5.5, 5.35];
 const UNIT = 1.8 / 4.9;
 /** A camera exposes for the ground and lets the sky run bright; this is that, for the sky's own radiance. */
 const SKY_GAIN = 2.6;
-const MOON = { color: [0.55, 0.68, 1] as const, power: 0.3 };
+/**
+ * A scene's light is in the units a camera set for daylight gives: the noon sun is 1.8, which is 55,000 lux to the
+ * unit. Kept to after dark, a full moon would be a five-millionth of a unit and night would be black, as it is to
+ * a camera left at its noon setting. So the light of the sky after sunset is given as an eye or a camera that has
+ * followed the dusk down has it: this is how many units a lux is, by the height of the sun in degrees and by how
+ * much light the night has of its own (`lux`: the moon's and the stars' on the ground, from `nightLux`).
+ *
+ * Through the dusk it is the sky's own twilight that sets it (the painted dusk over the true one), and it goes on
+ * rising as the twilight goes. What stops it is the night's own light, and sooner the brighter the night: under a
+ * full moon at about 1.4, where the moon's quarter of a lux is 0.3, a sixth of the noon sun; with no moon at 14,
+ * when the sun is eighteen degrees down and the last twilight has gone. An eye follows the dark only part of the
+ * way, so a night with a hundredth of the light is given a tenth of it: starlight is dark beside moonlight, and
+ * can still be seen by. The two are put together as two resistances side by side are, so that one gives way to
+ * the other with no corner in it.
+ *
+ * Everything the night has of its own is put through this one number: the moon, the stars, the glow of the air. So
+ * they keep their true strengths beside one another at every moment, the moon's light is nothing beside the dusk
+ * until the dusk is nearly gone, and no light is switched on. And a night with no moon has more stars in it than
+ * one with a moon, as it has.
+ */
+const GAIN: readonly (readonly [number, number])[] = [[-18, 2.89], [-10.8, 0.08], [-10, -0.23], [-8, -1.08], [-6, -1.83], [-4, -2.41], [-2, -3.11], [0, -3.6], [1, -3.72], [5, -4.23], [10, -4.62], [30, -4.74]];
+/** The light a night with no moon has on the ground from the whole of its sky, in lux. */
+const STARLIGHT = 0.002;
+export function nightGain(sine: number, lux = STARLIGHT): number {
+  const degrees = Math.asin(Math.min(1, Math.max(-1, sine))) * 180 / Math.PI;
+  let dusk = GAIN[GAIN.length - 1][1];
+  if (degrees <= GAIN[0][0]) dusk = GAIN[0][1];
+  else for (let i = 1; i < GAIN.length; i++) {
+    if (degrees <= GAIN[i][0]) {
+      dusk = GAIN[i - 1][1] + (GAIN[i][1] - GAIN[i - 1][1]) * (degrees - GAIN[i - 1][0]) / (GAIN[i][0] - GAIN[i - 1][0]);
+      break;
+    }
+  }
+  // As far as the night's own light lets it rise: 1.2 for a full moon above the air, and more by the square root
+  // of how much less light there is.
+  const most = 10 ** 0.08 * Math.sqrt(moonlight(0) / Math.max(lux, STARLIGHT));
+  return 1 / (1 / 10 ** dusk + 1 / most);
+}
+/**
+ * Moonlight is sunlight off grey rock, and comes down through the same air: it is as white as a sun at the same
+ * height, a touch cooler. A moonlit night is blue because its sky is, and its shadows are lit by that sky.
+ */
+const MOON_TINT = [0.94, 0.97, 1];
+/**
+ * The light of the whole moon above the air, in lux, by its phase angle in degrees. A full moon is a quarter of a
+ * lux, a half moon a tenth of that and not a half (the lit ground is rough and shades itself), and a crescent
+ * three days old a hundredth.
+ */
+export function moonlight(phase: number): number {
+  const angle = Math.min(180, Math.abs(phase));
+  return 10 ** (-0.4 * (-12.73 + 0.026 * angle + 4e-9 * angle ** 4 + 14.18));
+}
+/** The cool white a dim light is seen as: as bright as white. */
+const NIGHT_TINT = [0.92, 1, 1.19];
+/** The glow of a night sky with no moon and no town under it (air glow and the stars too faint to see one by one), in lux to the steradian. */
+const NIGHT_SKY = 2e-4;
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const smoothstep = (a: number, b: number, value: number): number => {
@@ -96,21 +161,60 @@ export function sunAt(sin: number, altitude: number, air: AtmosphereSettings = c
   return [SUN[0] * through[0] * up * UNIT, SUN[1] * through[1] * up * UNIT, SUN[2] * through[2] * up * UNIT];
 }
 
-/** The light of the moment the sun is at `direction` (a unit vector toward it; y is up). */
-export function atmosphereLight(direction: Vec3, air: AtmosphereSettings = clearAir): AtmosphereLight {
+/**
+ * The moon as it lights something `altitude` kilometres up, in a scene's units, when the sun's height has the sine
+ * `sunSine`: its light above the air by its phase, what the air leaves of it, and what a lux is worth at that moment.
+ */
+export function moonAt(moon: MoonSettings, sunSine: number, altitude: number, air: AtmosphereSettings = clearAir, night = nightLux(moon, air)): Vec3 {
+  const lit = moonThrough(moon, altitude, air), lux = moonlight(moon.phase) * nightGain(sunSine, night);
+  return [lux * lit[0], lux * lit[1], lux * lit[2]];
+}
+
+/** What the air leaves of the moon's light `altitude` kilometres up, by colour: none of it once the moon is under the horizon there. */
+function moonThrough(moon: MoonSettings, altitude: number, air: AtmosphereSettings): Vec3 {
+  const length = Math.hypot(...moon.direction) || 1, sin = moon.direction[1] / length;
+  const dip = Math.sqrt(1 - (GROUND / (GROUND + altitude)) ** 2);
+  const through = transmittance(Math.max(sin, -dip + 0.005), air, altitude), up = smoothstep(-dip - 0.035, -dip + 0.03, sin);
+  // (As it is seen: an eye in the dark has little colour left, and what it has leans to blue. So a low moon's
+  // light, which is as amber as a low sun's, is given with most of that gone, and moonlight is silver.)
+  const red = MOON_TINT[0] * through[0], green = MOON_TINT[1] * through[1], blue = MOON_TINT[2] * through[2], grey = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  return [(0.3 * red + 0.7 * grey * NIGHT_TINT[0]) * up, (0.3 * green + 0.7 * grey * NIGHT_TINT[1]) * up, (0.3 * blue + 0.7 * grey * NIGHT_TINT[2]) * up];
+}
+
+/**
+ * The night's own light on the ground, in lux: the stars' and the air's glow, and the moon's when a scene has a
+ * moon and it is up. It is what `nightGain` goes by.
+ */
+export function nightLux(moon?: MoonSettings, air: AtmosphereSettings = clearAir): number {
+  if (!moon) return STARLIGHT;
+  const lit = moonThrough(moon, 0.02 + air.altitude / 1000, air);
+  return STARLIGHT + moonlight(moon.phase) * (0.2126 * lit[0] + 0.7152 * lit[1] + 0.0722 * lit[2]);
+}
+
+/**
+ * The light of the moment the sun is at `direction` (a unit vector toward it; y is up). `moon`, when a scene has
+ * a place and a time, is the moon of that moment: it is the light once it is stronger than what is left of the sun.
+ */
+export function atmosphereLight(direction: Vec3, air: AtmosphereSettings = clearAir, moon?: MoonSettings): AtmosphereLight {
   const length = Math.hypot(...direction) || 1, [x, y, z] = [direction[0] / length, direction[1] / length, direction[2] / length];
-  const night = 1 - smoothstep(-0.26, -0.06, y), lamps = 1 - smoothstep(-0.1, 0.03, y);
+  const night = 1 - smoothstep(-0.26, -0.06, y), lamps = 1 - smoothstep(-0.1, 0.03, y), gain = nightGain(y, nightLux(moon, air));
   const through = transmittance(Math.max(y, -0.08), air, 0.02 + air.altitude / 1000), up = smoothstep(-0.035, 0.03, y);
   const sun: Vec3 = [SUN[0] * through[0] * up * UNIT, SUN[1] * through[1] * up * UNIT, SUN[2] * through[2] * up * UNIT];
   const power = Math.max(...sun);
-  // The moon takes over as soon as the sun has set, so dusk is dim and never black.
+  // The moon is the light once the sun is down and has less left than the moon gives: by then either is a
+  // hundredth of the dusk the sky still has, and which of them it is cannot be seen to change.
   if (power < 0.02 * UNIT) {
-    const my = Math.max(0.42, -y), ml = Math.hypot(x, my, z) || 1;
-    return { direction: [-x / ml, my / ml, -z / ml], color: [...MOON.color], power: MOON.power * smoothstep(0.25, 1, lamps), sun, night, lamps, moon: true };
+    const lunar = moon ? moonAt(moon, y, 0.02 + air.altitude / 1000, air) : [0, 0, 0], strength = Math.max(...lunar);
+    if (moon && strength > power) {
+      const ml = Math.hypot(...moon.direction) || 1, my = Math.max(moon.direction[1] / ml, 0.05), mx = moon.direction[0] / ml, mz = moon.direction[2] / ml, flat = Math.hypot(mx, my, mz);
+      return { direction: [mx / flat, my / flat, mz / flat], color: [lunar[0] / strength, lunar[1] / strength, lunar[2] / strength], power: strength, sun, night, lamps, moon: true, gain };
+    }
+    // No moon up: what light there is comes from the whole sky, and nothing casts a shadow.
+    if (power <= 0) return { direction: [0, 1, 0], color: [1, 1, 1], power: 0, sun, night, lamps, moon: false, gain };
   }
   // A sun on the horizon still lights from a little above it, so shadows are long and not endless.
   const ly = Math.max(y, 0.05), ll = Math.hypot(x, ly, z) || 1;
-  return { direction: [x / ll, ly / ll, z / ll], color: [sun[0] / power, sun[1] / power, sun[2] / power], power, sun, night, lamps, moon: false };
+  return { direction: [x / ll, ly / ll, z / ll], color: [sun[0] / power, sun[1] / power, sun[2] / power], power, sun, night, lamps, moon: false, gain };
 }
 
 /** How far along a ray from `r0` kilometres out, heading with sine `sin` above the horizon, a sphere of `radius` is. */
@@ -137,9 +241,11 @@ export interface SkyPicture {
  *
  * The picture has no sun disc in it: the sun is a light of its own, and whoever draws the dome adds the disc.
  */
-export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, ground?: Vec3, width = 256, height = 128): SkyPicture {
-  const length = Math.hypot(...direction) || 1, sx = direction[0] / length, sy = direction[1] / length, sz = direction[2] / length;
+export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, ground?: Vec3, width = 256, height = 128, moon?: MoonSettings): SkyPicture {
+  const length = Math.hypot(...direction) || 1, sunX = direction[0] / length, sunY = direction[1] / length, sunZ = direction[2] / length;
   const eye = GROUND + 0.002 + Math.max(0, air.altitude) / 1000;
+  // What a lux of the night's own light is worth at this moment, under this moon.
+  const worth = nightGain(sunY, nightLux(moon, air));
   // How much sunlight reaches a point `h` kilometres up where the sun stands `mu` (a cosine) from straight overhead:
   // worked out once for a grid of both, and read from it for every step of every line of sight.
   const HS = 24, MS = 48, MU0 = -0.35, table = new Float32Array(HS * MS * 3);
@@ -171,59 +277,79 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
   };
 
   const data = new Float32Array(width * height * 4), sun = [0, 0, 0], light = [0, 0, 0];
-  // After sunset the high air is still lit, and light that has bounced about in it reaches the ground from
-  // everywhere. That second-hand light is what makes twilight pink and long instead of grey and short.
-  const dusk = 1 - smoothstep(0, 0.22, sy), night = 1 - smoothstep(-0.26, -0.06, sy);
-  const blue = smoothstep(-0.3, -0.03, sy) * (1 - smoothstep(-0.03, 0.1, sy));
-  // The sky is the same on either side of the sun, so half of it is worked out, by how far round from the sun a
-  // direction is, and each column of the picture reads from that half.
-  const sunFlat = Math.hypot(sx, sz), sunTurn = Math.atan2(sz, sx), K = Math.max(3, Math.floor(width / 2) + 1), half = new Float32Array(K * 3);
   // Rows below the horizon repeat the row just under it: what is there is ground, drawn by whoever has one.
   const lowest = Math.max(0, Math.floor(height * (0.5 - 6 / 180)));
-  const steps = 22;
-  for (let y = lowest; y < height; y++) {
-    const el = Math.PI * ((y + 0.5) / height - 0.5), sin = Math.sin(el), cos = Math.cos(el);
-    let end = sphere(eye, sin, TOP, true);
-    const floor = sphere(eye, sin, GROUND, false);
-    if (floor > 0) end = floor;
-    const up = Math.max(sin, 0), band = (sin - 0.13) / 0.1;
-    for (let k = 0; k < K; k++) {
-      // `along` is how far the direction leans toward the sun's side of the sky.
-      const along = cos * Math.cos(Math.PI * k / (K - 1)), mu = along * sunFlat + sin * sy, g = MIE_G;
-      const pr = 3 / (16 * Math.PI) * (1 + mu * mu);
-      const pm = 3 / (8 * Math.PI) * ((1 - g * g) * (1 + mu * mu)) / ((2 + g * g) * (1 + g * g - 2 * g * mu) ** 1.5);
-      let odR = 0, odM = 0, odO = 0;
-      light[0] = light[1] = light[2] = 0;
-      for (let i = 0; i < steps; i++) {
-        // Steps are short near the eye, where the air is thick, and long far away.
-        const a = i / steps, b = (i + 1) / steps, t0 = end * a * a, t1 = end * b * b, t = (t0 + t1) / 2, dt = t1 - t0;
-        // The point, and how the sun stands over it.
-        const flat = cos * t, py = eye + sin * t, r = Math.hypot(flat, py), h = r - GROUND;
-        const denR = Math.exp(-h / RAYLEIGH_HEIGHT) * air.air, denM = Math.exp(-h / MIE_HEIGHT) * air.dust, denO = Math.max(0, 1 - Math.abs(h - 25) / 15) * air.ozone;
-        odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
-        sunlight(Math.max(0, h), (along * t * sunFlat + py * sy) / r, sun);
-        const scatterR = denR * (pr + 0.028 + 0.05 * dusk), scatterM = MIE * denM * (pm + 0.02 + 0.03 * dusk);
-        for (let c = 0; c < 3; c++) {
-          const through = Math.exp(-(RAYLEIGH[c] * odR + MIE_EXTINCTION * odM + OZONE[c] * odO));
-          light[c] += through * sun[c] * (RAYLEIGH[c] * scatterR + scatterM) * dt;
+  const steps = 22, K = Math.max(3, Math.floor(width / 2) + 1), half = new Float32Array(K * 3);
+  // The air lit by one light, the sun or the moon: \`above\` is that light over the air in a scene's units, each
+  // colour as a share of the sun's. The sun's pass makes the picture and has the dusk in it; the moon's is added.
+  const lit = (sx: number, sy: number, sz: number, above: Vec3 | undefined): void => {
+    // After sunset the high air is still lit, and light that has bounced about in it reaches the ground from
+    // everywhere. That second-hand light is what makes twilight pink and long instead of grey and short.
+    const dusk = 1 - smoothstep(0, 0.22, sy);
+    const blue = smoothstep(-0.3, -0.03, sy) * (1 - smoothstep(-0.03, 0.1, sy));
+    // What a sky with the sun up or just down has beside what the air scatters: gone by the time the sun is eleven
+    // degrees down, where the night's own light is all there is.
+    const kept = 0.4 * smoothstep(-0.2, -0.02, sy);
+    // The night's own: the glow of the air and of the stars too faint to be seen one by one. It is always there,
+    // and is seen when nothing else is. (Brighter low down, where the line of sight is long in the layer that glows.)
+    const glow = NIGHT_SKY * worth;
+    // The sky is the same on either side of the light, so half of it is worked out, by how far round from the light
+    // a direction is, and each column of the picture reads from that half.
+    const sunFlat = Math.hypot(sx, sz), sunTurn = Math.atan2(sz, sx);
+    for (let y = lowest; y < height; y++) {
+      const el = Math.PI * ((y + 0.5) / height - 0.5), sin = Math.sin(el), cos = Math.cos(el);
+      let end = sphere(eye, sin, TOP, true);
+      const floor = sphere(eye, sin, GROUND, false);
+      if (floor > 0) end = floor;
+      const up = Math.max(sin, 0), band = (sin - 0.13) / 0.1;
+      for (let k = 0; k < K; k++) {
+        // \`along\` is how far the direction leans toward the light's side of the sky.
+        const along = cos * Math.cos(Math.PI * k / (K - 1)), mu = along * sunFlat + sin * sy, g = MIE_G;
+        const pr = 3 / (16 * Math.PI) * (1 + mu * mu);
+        const pm = 3 / (8 * Math.PI) * ((1 - g * g) * (1 + mu * mu)) / ((2 + g * g) * (1 + g * g - 2 * g * mu) ** 1.5);
+        let odR = 0, odM = 0, odO = 0;
+        light[0] = light[1] = light[2] = 0;
+        for (let i = 0; i < steps; i++) {
+          // Steps are short near the eye, where the air is thick, and long far away.
+          const a = i / steps, b = (i + 1) / steps, t0 = end * a * a, t1 = end * b * b, t = (t0 + t1) / 2, dt = t1 - t0;
+          // The point, and how the light stands over it.
+          const flat = cos * t, py = eye + sin * t, r = Math.hypot(flat, py), h = r - GROUND;
+          const denR = Math.exp(-h / RAYLEIGH_HEIGHT) * air.air, denM = Math.exp(-h / MIE_HEIGHT) * air.dust, denO = Math.max(0, 1 - Math.abs(h - 25) / 15) * air.ozone;
+          odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
+          sunlight(Math.max(0, h), (along * t * sunFlat + py * sy) / r, sun);
+          const scatterR = denR * (pr + 0.028 + 0.05 * dusk), scatterM = MIE * denM * (pm + 0.02 + 0.03 * dusk);
+          for (let c = 0; c < 3; c++) {
+            const through = Math.exp(-(RAYLEIGH[c] * odR + MIE_EXTINCTION * odM + OZONE[c] * odO));
+            light[c] += through * sun[c] * (RAYLEIGH[c] * scatterR + scatterM) * dt;
+          }
+          odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
         }
-        odR += denR * dt / 2; odM += denM * dt / 2; odO += denO * dt / 2;
+        if (above) {
+          for (let c = 0; c < 3; c++) half[k * 3 + c] = light[c] * SKY_GAIN * above[c];
+          continue;
+        }
+        // Away from the sun, low in the sky: the band of rose that stands opposite a sun just set.
+        const rose = blue * Math.max(0, -Math.cos(Math.PI * k / (K - 1))) * Math.exp(-band * band);
+        // The blue hour, and what the sky keeps while the sun is near the horizon.
+        const dark = kept * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up), own = glow * (1 + 0.7 * (1 - up) ** 3);
+        half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT + 0.9 * own;
+        half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT + own;
+        half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT + 1.15 * own;
       }
-      // Away from the sun, low in the sky: the band of rose that stands opposite a sun just set.
-      const rose = blue * Math.max(0, -Math.cos(Math.PI * k / (K - 1))) * Math.exp(-band * band);
-      // What is left when the sun is well down is the deep blue of a moonlit night; before that, the blue hour.
-      const dark = (0.4 + 0.6 * night) * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up);
-      half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT;
-      half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT;
-      half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT;
+      for (let x = 0; x < width; x++) {
+        let turn = Math.abs(((x + 0.5) / width - 0.5) * 2 * Math.PI - sunTurn);
+        if (turn > Math.PI) turn = 2 * Math.PI - turn;
+        const f = turn / Math.PI * (K - 1), k = Math.min(K - 2, Math.floor(f)), w = f - k, at = (y * width + x) * 4;
+        for (let c = 0; c < 3; c++) data[at + c] = (above ? data[at + c] : 0) + half[k * 3 + c] * (1 - w) + half[(k + 1) * 3 + c] * w;
+        data[at + 3] = 1;
+      }
     }
-    for (let x = 0; x < width; x++) {
-      let turn = Math.abs(((x + 0.5) / width - 0.5) * 2 * Math.PI - sunTurn);
-      if (turn > Math.PI) turn = 2 * Math.PI - turn;
-      const f = turn / Math.PI * (K - 1), k = Math.min(K - 2, Math.floor(f)), w = f - k, at = (y * width + x) * 4;
-      for (let c = 0; c < 3; c++) data[at + c] = half[k * 3 + c] * (1 - w) + half[(k + 1) * 3 + c] * w;
-      data[at + 3] = 1;
-    }
+  };
+  lit(sunX, sunY, sunZ, undefined);
+  // A moonlit sky is the same air lit by the moon: blue, with a glow round the moon, and a great deal fainter.
+  if (moon) {
+    const ml = Math.hypot(...moon.direction) || 1, lux = moonlight(moon.phase) * worth;
+    if (moon.direction[1] / ml > -0.1 && lux > 1e-7) lit(moon.direction[0] / ml, moon.direction[1] / ml, moon.direction[2] / ml, [lux * MOON_TINT[0], lux * MOON_TINT[1], lux * MOON_TINT[2]]);
   }
   const mean = (row: number): Vec3 => {
     const sum = [0, 0, 0];
@@ -232,8 +358,8 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
   };
   const zenith = mean(height - 4), horizon = mean(Math.min(height - 1, Math.ceil(height * (0.5 + 2.5 / 180))));
   // Below the horizon. A ground of its own colour is that colour; otherwise it is the dull ground a street reflects.
-  const through = transmittance(Math.max(sy, -0.08), air, 0.02 + air.altitude / 1000), lit = smoothstep(-0.035, 0.03, sy) * Math.max(sy, 0) * 0.32 * UNIT;
-  const dull: Vec3 = [(horizon[0] * 0.5 + SUN[0] * through[0] * lit) * 0.22, (horizon[1] * 0.5 + SUN[1] * through[1] * lit) * 0.21, (horizon[2] * 0.5 + SUN[2] * through[2] * lit) * 0.2];
+  const through = transmittance(Math.max(sunY, -0.08), air, 0.02 + air.altitude / 1000), struck = smoothstep(-0.035, 0.03, sunY) * Math.max(sunY, 0) * 0.32 * UNIT;
+  const dull: Vec3 = [(horizon[0] * 0.5 + SUN[0] * through[0] * struck) * 0.22, (horizon[1] * 0.5 + SUN[1] * through[1] * struck) * 0.21, (horizon[2] * 0.5 + SUN[2] * through[2] * struck) * 0.2];
   for (let y = 0; y < height / 2; y++) {
     const sin = Math.sin(Math.PI * ((y + 0.5) / height - 0.5)), down = ground ? 1 : smoothstep(0.02, -0.12, sin), from = Math.max(y, lowest), target = ground ?? dull;
     for (let x = 0; x < width; x++) {

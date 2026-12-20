@@ -298,6 +298,7 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
     lights: objects.filter(o => o.kind === 'light'), ...(scene.world && { world: worldSnapshot(scene.world, time) }),
     ...(scene.view?.transform && { displayTransform: scene.view.transform }),
     ...(scene.view?.look && { displayLook: scene.view.look }),
+    ...(scene.view?.exposure !== undefined && { displayExposure: scene.view.exposure }),
     ...(scene.pathTracing && { pathTracing: scene.pathTracing }),
     ...(scene.ambientOcclusion && { ambientOcclusion: scene.ambientOcclusion }) });
   return contexts.finish(snapshot);

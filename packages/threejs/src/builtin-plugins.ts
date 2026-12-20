@@ -580,6 +580,10 @@ export interface FilmLookPluginOptions {
   readonly open?: () => number;
   /** The grey the meter aims the picture at: asked for each frame, so dusk can be left darker than noon. Default 0.18, a grey card. */
   readonly key?: () => number;
+  /** How far the picture is seen as an eye in the dark sees, without colour and a little blue, 0 to 1: asked for each frame. Default 0. */
+  readonly night?: () => number;
+  /** A fixed exposure, as a factor on the scene's light, in place of the meter: asked for each frame. Default: the meter. */
+  readonly exposure?: () => number | undefined;
 }
 
 /** The light meter: each of its few pixels is the mean of the log of the light over its part of the picture. */
@@ -601,6 +605,7 @@ uniform vec2 texel;
 uniform vec4 look;
 uniform float sharpen;
 uniform float golden;
+uniform vec2 dark;
 uniform sampler2D tMeter;
 uniform vec3 meter;
 uniform float shoulder;
@@ -623,7 +628,11 @@ void main() {
   vec3 around = (texture2D(tColor, vUv + vec2(texel.x, 0.0)).rgb + texture2D(tColor, vUv - vec2(texel.x, 0.0)).rgb
     + texture2D(tColor, vUv + vec2(0.0, texel.y)).rgb + texture2D(tColor, vUv - vec2(0.0, texel.y)).rgb) * 0.25;
   c = max(c + clamp(c - around, -0.5 * c, 0.5 * c) * sharpen, 0.0);
-  c *= clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);
+  c *= dark.y > 0.0 ? dark.y : clamp(pow(meter.z / exp(seen / weight), meter.x), 0.45, meter.y);
+  // Night: an eye in the dark sees by its rods, which have no colour and answer best to blue-green light. What they
+  // see of the picture takes the place of part of it, a little blue: a moonlit night is silver. Only what is dim
+  // is seen so: a lamp, a lit window and the moon itself are bright enough to keep their colour.
+  c = mix(c, max(dot(c, vec3(-0.06, 0.544, 0.36)), 0.0) * vec3(0.8, 1.0, 1.42), dark.x * (1.0 - smoothstep(0.08, 0.5, dot(c, LUMA))));
   // Contrast about middle grey, in light: what is darker than a grey card goes darker, what is brighter, brighter.
   float l = max(dot(c, LUMA), 1e-5), spread = 0.18 * pow(l / 0.18, look.x);
   c *= spread / l;
@@ -657,7 +666,7 @@ void main() {
  * edges sharpened. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key } = options;
+  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key, night, exposure } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);
@@ -670,7 +679,7 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
   let read: WebGLRenderTarget | undefined;
   const material = quad.material(filmLook, {
     tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
-    sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
+    sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, dark: { value: new Vector2() }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
   });
   return {
     name: 'constructive-3d-film-look',
@@ -689,12 +698,50 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
         material.uniforms.tColor.value = hdrIn.texture;
         material.uniforms.texel.value.set(1 / hdrIn.width, 1 / hdrIn.height);
         material.uniforms.golden.value = Math.min(1, Math.max(0, golden?.() ?? 0));
+        material.uniforms.dark.value.set(Math.min(1, Math.max(0, night?.() ?? 0)), Math.max(0, exposure?.() ?? 0));
         quad.render(renderer, material, hdrOut);
       },
     }],
     dispose() {
       read?.dispose();
       metering.dispose();
+      material.dispose();
+      quad.dispose();
+    },
+  };
+}
+
+// Exposure
+
+const exposureFragment = /* glsl */ `
+uniform sampler2D tColor;
+uniform float exposure;
+varying vec2 vUv;
+void main() {
+  vec4 base = texture2D(tColor, vUv);
+  gl_FragColor = vec4(base.rgb * exposure, base.a);
+}`;
+
+/** A fixed exposure, as a factor on the scene's light before the display transform. A scene asks for it with `view exposure`. */
+export function createExposurePlugin(exposure: number | (() => number)): Constructive3DRenderPlugin {
+  const factor = typeof exposure === 'function' ? exposure : () => exposure;
+  if (typeof exposure === 'number') check('Exposure', exposure, 0, 4096);
+  const quad = new Fullscreen();
+  const material = quad.material(exposureFragment, { tColor: { value: null }, exposure: { value: 1 } });
+  return {
+    name: 'constructive-3d-exposure',
+    needsHdr: true,
+    passes: [{
+      name: 'constructive-3d-exposure',
+      stage: 'hdr',
+      writesHdr: true,
+      render({ renderer, hdrIn, hdrOut }) {
+        material.uniforms.tColor.value = hdrIn.texture;
+        material.uniforms.exposure.value = Math.max(0, factor());
+        quad.render(renderer, material, hdrOut);
+      },
+    }],
+    dispose() {
       material.dispose();
       quad.dispose();
     },
