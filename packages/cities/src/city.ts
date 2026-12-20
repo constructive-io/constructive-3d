@@ -328,17 +328,33 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     strip(k, -half, half, 0, 0, shade(asphalt, 0.94 + 0.12 * chance(Math.floor(stations[k].s / 14), 3, seed)), up);
     for (const way of [1, -1]) {
       if (walk > 0) {
-        const tone = shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), a = stations[k], b = stations[k + 1];
-        const da = dropped(a.s, way), db = dropped(b.s, way);
-        if (da > 0 || db > 0) {
-          // A driveway: the curb is low, and the walk ramps up from it to its own height.
-          const la = curb * (1 - 0.85 * da), lb = curb * (1 - 0.85 * db), ramp = Math.min(walk * 0.6, 0.9);
-          streets.face([across(a, way * half, la), across(a, way * (half + ramp), curb), across(b, way * (half + ramp), curb), across(b, way * half, lb)], shade(tone, 0.93), [0, 1, 0]);
-          strip(k, way * (half + ramp), way * edge, curb, curb, tone, up);
-          if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, [-a.left[0] * way, 0, -a.left[1] * way]);
-        } else {
-          strip(k, way * half, way * edge, curb, curb, tone, up);
-          if (curb > 0) strip(k, way * half, way * half, 0, curb, stone, station => [-station.left[0] * way, 0, -station.left[1] * way]);
+        const tone = shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), from = stations[k], to = stations[k + 1];
+        // A stretch between two stations is cut where a driveway's flare begins, where its curb is fully down, and
+        // where each ends: a driveway is narrower than a stretch, and would otherwise be missed or smeared along it.
+        const long = to.s - from.s, marks = [0, 1];
+        for (const cut of cuts) if (cut.way === way && long > 1e-6) for (const reach of [-cut.half - 0.7, -cut.half, cut.half, cut.half + 0.7]) {
+          const t = (cut.s + reach - from.s) / long;
+          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+        }
+        marks.sort((one, other) => one - other);
+        const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
+        const band = (a: Station, b: Station, near: number, far: number, liftNear: number, liftFar: number, color: Rgb, toward: Vec3): void => {
+          streets.face([across(a, near, liftNear), across(a, far, liftFar), across(b, far, liftFar), across(b, near, liftNear)], color, toward);
+        };
+        const outward: Vec3 = [-from.left[0] * way, 0, -from.left[1] * way];
+        for (let m = 0; m + 1 < marks.length; m++) {
+          if (marks[m + 1] - marks[m] < 1e-6) continue;
+          const a = part(marks[m]), b = part(marks[m + 1]), da = dropped(a.s, way), db = dropped(b.s, way);
+          if (da > 0 || db > 0) {
+            // A driveway: the curb is low, and the walk ramps up from it to its own height.
+            const la = curb * (1 - 0.85 * da), lb = curb * (1 - 0.85 * db), ramp = Math.min(walk * 0.6, 0.9);
+            streets.face([across(a, way * half, la), across(a, way * (half + ramp), curb), across(b, way * (half + ramp), curb), across(b, way * half, lb)], shade(tone, 0.93), [0, 1, 0]);
+            band(a, b, way * (half + ramp), way * edge, curb, curb, tone, [0, 1, 0]);
+            if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, outward);
+          } else {
+            band(a, b, way * half, way * edge, curb, curb, tone, [0, 1, 0]);
+            if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
+          }
         }
       }
       strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
