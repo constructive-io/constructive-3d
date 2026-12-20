@@ -107,7 +107,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
     },
     {
       type: 'c3d::door', inputs: [], outputs: [...geometry, { name: 'glass', type: 'object' as const }],
-      props: [...numeric(doorDefaults), ...strings('color', 'frameColor', 'glassColor', 'trimColor', 'wallColor')],
+      props: [...numeric(doorDefaults), ...strings('color', 'frameColor', 'glassColor', 'sillColor', 'trimColor', 'wallColor')],
       evaluate: ({ path, props }) => split(doorMesh(props, path)),
     },
     ...([

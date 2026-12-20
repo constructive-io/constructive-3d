@@ -946,7 +946,10 @@ export function evaluateBuilding({ path, props }: { path: string; props: Context
   if (since) {
     for (const name of chosen.later ?? []) {
       const range = (chosen.params as Record<string, unknown>)[name], [low, high] = Array.isArray(range) ? range as number[] : [range as number, range as number];
-      const draw = since();
+      // Each of them by its own name, so that one more thing an owner may do changes nothing else in any house.
+      let mark = 0;
+      for (let i = 0; i < name.length; i++) mark = (mark * 31 + name.charCodeAt(i)) % 65521;
+      const draw = seededRandom((history as number) * 7919 + 11 + mark * 104729)();
       if (range !== undefined && params[name] === undefined) numbers[name] = low + draw * (high - low);
     }
   }

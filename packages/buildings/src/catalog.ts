@@ -104,7 +104,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
   },
   'c3d::door': {
     about: 'An opening with a leaf of raised panels, glass in its upper rows, a light over it, and a surround.',
-    defaults: doorDefaults, colors: ['color', 'frameColor', 'glassColor', 'trimColor', 'wallColor'], glass: true,
+    defaults: doorDefaults, colors: ['color', 'frameColor', 'glassColor', 'sillColor', 'trimColor', 'wallColor'], glass: true,
     on: 'opening',
     shown: [
       ['as it comes', { color: accent }],

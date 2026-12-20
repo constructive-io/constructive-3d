@@ -1688,9 +1688,16 @@ test('flats have a landing and stairs at the back of every floor; a cross gable 
   // A deck left open has the gap in its rail and no flight of its own.
   const part = (...props: string[]) => value(evaluate(['add /geo/p deck', 'set height 0.2', 'set out 1.5', 'set stairs front', ...props].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
   expect(extent(part('set open 1'), 2)[1]).toBeLessThan(extent(part(), 2)[1]);
-  // A cross gable's wall stands out past the eave.
+  // A cross gable stands on the roof, back from the eave: it adds to the roof and reaches past none of its edges.
   const roof = (...more: string[]) => value(evaluate(['add /geo/p roof', 'set kind gable', 'set ridge x', 'set width 12', 'set depth 8', 'set pitch 40', 'set overhang 0.2', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
-  expect(extent(roof(), 1)[0] - extent(roof('set cross 5'), 1)[0]).toBeGreaterThan(0.1);
+  expect(roof('set cross 4').indices.length).toBeGreaterThan(roof().indices.length + 100);
+  for (const axis of [0, 1, 2]) expect(extent(roof('set cross 4'), axis).map(v => +v.toFixed(3))).toEqual(extent(roof(), axis).map(v => +v.toFixed(3)));
+  // A dark door still shows its panels, a wide one is two leaves with a handle each, and every door has a threshold.
+  const door = (...more: string[]) => value(evaluate(['add /geo/p door', 'set color "#101010"', ...more].join('\n'))).contexts.geo[0].outputs.geometry as unknown as Mesh;
+  const tones = (mesh: Mesh) => new Set(Array.from({ length: mesh.colors.length / 3 }, (_, i) => mesh.colors.slice(i * 3, i * 3 + 3).map(v => v.toFixed(3)).join()));
+  expect(tones(door()).size).toBeGreaterThan(6);
+  expect(door('set width 1.6').indices.length).toBeGreaterThan(door().indices.length);
+  expect(door().indices.length).toBeGreaterThan(door('set panels 0').indices.length);
 });
 
 test('what a kind stands on its roof stays on the roof, whatever the lot', () => {
