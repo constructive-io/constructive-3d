@@ -4539,13 +4539,16 @@ it or without. Without `points`, `yard` is how deep the open ground
 behind each building is; a point's lot has what its own depth leaves.
 In front, from the lot's front to the wall, is paving, with a darker
 slab scored across for each garage, a joint on each side line and, on
-six lots in ten where there is room, a bed at the wall's foot between
+six level lots in ten where there is room, a bed at the wall's foot between
 the steps and the garage. Where the wall stands more than 2.2 back from
-the lot's line, most level lots have a garden there instead, out to the
+the lot's line, most lots have a garden there instead, out to the
 line, in whatever the steps, the driveway and the way to a door at the
 level of the paving leave: a kerb or a low wall round soil, taller
 shrubs along the house, a clipped hedge or a few low ones along the
-front, and a lawn or more shrubs between. Behind is a paved place at the back wall and
+front, and a lawn or more shrubs between. Where the paving leans the
+garden does not: it is level, as high as the paving's high side, and its
+wall goes down to the paving on the low side, so up a hill the gardens
+step. Behind is a paved place at the back wall and
 then, by the lot: all paving; grass; grass with a path of slabs; or
 gravel; and in most yards a bed along the back. Grass is a mesh of its
 own marked `surface: 'grass'`. A fence stands on the line at each
