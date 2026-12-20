@@ -188,7 +188,7 @@ const eyeAt = new Vector3();
  * lantern, and what it lights is too far off to be missed. The furthest of those that are lights are dimmed, the
  * last of them to nothing, so that none goes out all at once as the eye moves.
  */
-export function nearLights(lights: readonly PointLight[], camera: Object3D): void {
+export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D): void {
   eyeAt.setFromMatrixPosition(camera.matrixWorld);
   const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
   const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
@@ -237,7 +237,7 @@ export class Constructive3DThreeScene {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
       for (const field of this.lampFields) {
-        if (field.parent) nearLights(field.children as PointLight[], camera);
+        if (field.parent) nearLights(field.children as (PointLight | SpotLight)[], camera);
         else this.lampFields.delete(field);
       }
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
@@ -479,8 +479,10 @@ export class Constructive3DThreeScene {
       } else if (object instanceof PerspectiveCamera) {
         object.updateMatrixWorld();
       } else if (sample.lightInstances) {
-        const children = object.children as PointLight[];
-        while (children.length > sample.lightInstances.length) {
+        const children = object.children as (PointLight | SpotLight)[];
+        // (A light of the other kind than is now asked for is done away with, and those after it.)
+        const spot = sample.lightInstances[0]?.kind === 'spot', kept = children.findIndex(light => light instanceof SpotLight !== spot);
+        while (children.length > (kept < 0 ? sample.lightInstances.length : Math.min(kept, sample.lightInstances.length))) {
           const light = children[children.length - 1];
           light.removeFromParent();
           light.dispose();
@@ -488,7 +490,7 @@ export class Constructive3DThreeScene {
         for (const [index, instance] of sample.lightInstances.entries()) {
           let light = children[index];
           if (!light) {
-            light = new PointLight();
+            light = spot ? new SpotLight() : new PointLight();
             light.name = path + '/@points/' + index;
             light.matrixAutoUpdate = false;
             light.matrixWorldAutoUpdate = false;

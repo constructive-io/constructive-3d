@@ -9,7 +9,7 @@ function isColor(value: unknown): value is Vec3 {
 
 export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
-  if (light.kind !== 'point') return invalid('only point lights can be instanced');
+  if (light.kind !== 'point' && light.kind !== 'spot') return invalid('only point and spot lights can be instanced');
   return readPoints(points, invalid).map((sample, index) => {
     const pointColor = readPointAttribute(sample, 'color'), pointIntensity = readPointAttribute(sample, 'intensity');
     const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor

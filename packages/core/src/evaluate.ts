@@ -280,7 +280,11 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
       } }),
       ...(light && { light }),
       ...(object.lightPointsSource && { lightInstances: instancePointLights(
-        contexts.read(object.lightPointsSource, frame), light, worldMatrix, path,
+        // (A spot's own turn is its aim, and every copy has it. It does not turn the places as well: they are
+        // moved by where the light is and by what it stands in, and a lamp aimed down is still over its post.)
+        contexts.read(object.lightPointsSource, frame), light, light.kind === 'spot'
+          ? multiply(object.parent ? worldMatrices.get(object.parent) : identity, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...column(localMatrix, 3), 1])
+          : worldMatrix, path,
       ) }),
       ...(object.kind === 'beam' && { beam: {
         origin: column(worldMatrix, 3), direction: normalize(scale(column(worldMatrix, 2), -1)),
