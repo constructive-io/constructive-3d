@@ -59,7 +59,7 @@ export {
   createFrameRenderer, type FrameRendererOptions,
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
 export { roundNormals } from './rounded-normals.js';
-export { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP } from './scene.js';
+export { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
