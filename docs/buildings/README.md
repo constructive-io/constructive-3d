@@ -70,6 +70,7 @@ Its lot is 7.4 to 8.2 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `pairs` | on or off | From 0.5, the cornice's brackets in pairs. |
 | `balusters` | on or off | From 0.5, a rail on balusters each side of the steps; below it, plain walls. |
 | `garage` | on or off | From 0.5, a garage door under the bay; below it, a small window. |
+| `corner` | 0 | A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row. |
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
@@ -119,6 +120,7 @@ Its lot is 7.4 to 8.4 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `gablet` | on or off | From 0.5, a small gable with a sunburst standing over the bay. |
 | `balusters` | on or off | From 0.5, a rail on balusters each side of the steps; below it, plain walls. |
 | `garage` | on or off | From 0.5, a garage door under the bay; below it, a small window. |
+| `corner` | 0 | A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row. |
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
@@ -174,6 +176,7 @@ Its lot is 7.6 to 8.6 wide and 14 to 18 deep, with 2 floors above the ground flo
 | `garage` | on or off | From 0.5, a garage door under the bay; below it, a small window. |
 | `dormers` | 0 to 0.75 | How many dormers on each slope of the roof. |
 | `cross` | 0 to 1 | From 0.62, a cross gable: a smaller roof running out of one slope over a wall of its own, with a valley each side. |
+| `corner` | 0 | A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row. |
 
 **Paints** (`paint`): `teal`, `sage`, `terracotta`, `cream`, `dove`, `lavender`, `olive`, `butter`, `sky`, `plum`, `midnight`, `rose`.
 
@@ -226,6 +229,7 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `entry` | on or off | From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood. |
 | `shop` | off | From 0.5, a shop front under the bay in place of either, with the flats' own door beside it. |
 | `awning` | 0 | How far the shop's awning reaches out; 0 is none. |
+| `corner` | 0 | A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row. |
 
 **Paints** (`paint`): `ivory`, `fog`, `sand`, `slate`, `mint`, `brick`, `white`.
 

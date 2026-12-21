@@ -285,8 +285,22 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // Every place a city gives carries data: a seed of its own, where it is along the road and on which side.
   const own = (index: number, sort: number): number => 1 + Math.floor(chance(index, sort, seed) * 999983);
   const round = (value: number): number => Math.round(value * 1000) / 1000;
+  // With a cross street at each end, the last lot of each side at each end has a side to it: its house has
+  // windows there. Which side that is, is seen from the street: 1 the left of the house's front, 2 the right.
+  const corners = new Map<number, number>();
+  if (cross > 0) for (const way of [1, -1]) {
+    const side = lots.map((one, index) => ({ one, index })).filter(each => each.one.way === way).sort((a, b) => a.one.station - b.one.station);
+    if (side.length < 2) continue;
+    for (const [each, toward] of [[side[0], -1], [side[side.length - 1], 1]] as const) {
+      // The house looks out at the road; its right, seen from the street, is where `along` turned a quarter that way points.
+      const { one } = each, k = Math.min(count - 1, Math.max(0, Math.round(one.station / stations[count - 1].s * (count - 1)))), along = stations[k].along;
+      const right = (along[0] * toward) * one.out[1] - (along[1] * toward) * one.out[0];
+      corners.set(each.index, right > 0 ? 2 : 1);
+    }
+  }
   const places: Sites = { points: lots.map((one, index) => ({
     position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep], slope: one.lean,
+    ...(corners.has(index) && { corner: corners.get(index) }),
     // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
     attributes: { seed: own(index, 1), lot: Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };

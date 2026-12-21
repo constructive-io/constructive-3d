@@ -32,7 +32,7 @@ export const rowMost = 96;
 
 type Vec3 = [number, number, number];
 type Mesh = { positions: readonly number[]; indices: readonly number[] };
-interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number; slope: number }
+interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number; slope: number; corner: number }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const triple = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -84,7 +84,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
 
   let lots: Lot[];
   if (places === undefined) {
-    lots = Array.from({ length: count }, (_, i) => ({ at: [(i + 0.5 - count / 2) * lot, 0, 0] as Vec3, side: [0, 1] as const, width: lot, deep: -1, slope: 0 }));
+    lots = Array.from({ length: count }, (_, i) => ({ at: [(i + 0.5 - count / 2) * lot, 0, 0] as Vec3, side: [0, 1] as const, width: lot, deep: -1, slope: 0, corner: 0 }));
   } else {
     const list = Array.isArray(places) ? places : isRecord(places) ? places.points : undefined;
     if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as places');
@@ -98,7 +98,10 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
       // A point is the middle of its lot: its front is half the lot's depth toward `side`.
       const slope = record.slope ?? 0;
       if (typeof slope !== 'number' || !(Math.abs(slope) <= 1)) return invalid(`points[${i}].slope must be how much the street rises in a metre along the lot's front: a number from -1 to 1`);
-      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope };
+      // A lot at a street corner has a side to the cross street (`corner`: 1 its left, 2 its right), and its house windows there.
+      const corner = record.corner ?? 0;
+      if (corner !== 0 && corner !== 1 && corner !== 2) return invalid(`points[${i}].corner must be 0 (no side to a street), 1 (the left side) or 2 (the right)`);
+      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope, corner };
     });
     // Lots that are numbered (`attributes.order`) are built on in that order, whatever order they come in: a lot
     // keeps its house when the list is sorted another way, or passes through a node that moves places about.
@@ -110,8 +113,8 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
 
   // One building: a variant of a size, at a level. The same one is asked for many times and made once.
   const made = new Map<string, ContextValues>();
-  const build = (variant: number, width: number, deep: number, level: string, life = 0, flip = -1): ContextValues => {
-    const key = `${variant} ${width} ${deep} ${level} ${life} ${flip}`, before = made.get(key);
+  const build = (variant: number, width: number, deep: number, level: string, life = 0, flip = -1, corner = 0): ContextValues => {
+    const key = `${variant} ${width} ${deep} ${level} ${life} ${flip} ${corner}`, before = made.get(key);
     if (before) return before;
     if (made.size >= rowMost * 6) return invalid(`the lots are of too many sizes: a row makes no more than ${rowMost * 2} different buildings`);
     const built = evaluateBuilding({
@@ -119,7 +122,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         kind: named[variant % named.length] as string, seed: seed * 131 + variant * 17 + 1, width, depth: deep, detail: level, surfaces, instances: 'off', fronts: 'facing',
         // A life is the house's history; the side its door is on is the builder's, set for each house of a run.
         ...(life > 0 && { history: seed * 977 + variant * 31 + life }),
-        ...((params !== undefined || flip >= 0) && { params: { ...(flip >= 0 && { flip }), ...params as object } }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }), ...(floors !== undefined && { floors }),
+        ...((params !== undefined || flip >= 0 || corner > 0) && { params: { ...(flip >= 0 && { flip }), ...(corner > 0 && { corner }), ...params as object } }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }), ...(floors !== undefined && { floors }),
       },
     }, kinds);
     made.set(key, built);
@@ -140,9 +143,9 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   // Each lot's building: which one, how large, and where it stands.
   // Lots are built on a few at a time. A builder put up a run of houses to one plan, often in pairs that mirror
   // each other; then every house had owners, and each has the paint and the back that its own life gave it.
-  const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; matrices: number[] }>();
+  const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; corner: number; matrices: number[] }>();
   const plans: { variant: number; life: number; flip: number }[] = [];
-  const stood: { variant: number; width: number; deep: number; life: number; flip: number; back: number; behind: number; matrix: number[] }[] = [];
+  const stood: { variant: number; width: number; deep: number; life: number; flip: number; corner: number; back: number; behind: number; matrix: number[] }[] = [];
   for (let i = 0, last = -1, before = 0; i < lots.length;) {
     let variant = Math.floor(chance(i, seed) * variety);
     if (variant === last && variety > 1) variant = (variant + 1 + Math.floor(chance(i, seed + 1) * (variety - 1))) % variety;
@@ -159,7 +162,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     i += length;
   }
   lots.forEach((each, i) => {
-    const { variant, life, flip } = plans[i];
+    const { variant, life, flip } = plans[i], corner = each.corner;
     const width = round(Math.max(2, each.width - gap));
     // Without a depth of its own, a lot is as deep as the building and its steps.
     const size = `${width} ${each.deep < 0 ? depth : each.deep}`;
@@ -172,13 +175,13 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     const whole = each.deep < 0 ? deep + back + yard : each.deep, [sx, sz] = each.side;
     // With `points` the place is the middle of the lot; in a row of its own, the lots' fronts are on the x axis.
     const front = places === undefined ? 0 : whole / 2, out = front - back - deep / 2;
-    const key = `${variant} ${width} ${deep} ${life} ${flip}`;
+    const key = `${variant} ${width} ${deep} ${life} ${flip} ${corner}`;
     let one = drawn.get(key);
-    if (!one) drawn.set(key, one = { variant, width, deep, life, flip, matrices: [] });
+    if (!one) drawn.set(key, one = { variant, width, deep, life, flip, corner, matrices: [] });
     // Its +z is turned to `side`, about the upright.
     const matrix = [sz, 0, -sx, 0, 0, 1, 0, 0, sx, 0, sz, 0, each.at[0] + sx * out, each.at[1], each.at[2] + sz * out, 1];
     one.matrices.push(...matrix);
-    stood.push({ variant, width, deep, life, flip, back, behind: Math.max(0, whole - back - deep), matrix });
+    stood.push({ variant, width, deep, life, flip, corner, back, behind: Math.max(0, whole - back - deep), matrix });
   });
 
   // The ground of each lot, where it is asked for: the paving between the sidewalk and the front wall, with a
@@ -242,7 +245,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         }
         paved.face(Array.from({ length: sides }, (_, k) => at(last, k)), shade(color, 1.14), [0, 1, 0]);
       };
-      const built = build(one.variant, width, deep, 'full', one.life, one.flip);
+      const built = build(one.variant, width, deep, 'full', one.life, one.flip, one.corner);
       const { positions } = built.geometry as unknown as Mesh;
       const front = deep / 2, line = front + back, rear = -deep / 2, end = rear - behind;
       const concrete = concretes[Math.floor(chance(i, seed + 31) * concretes.length)];
@@ -428,7 +431,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
       if (joined(next, other, 1)) {
         // Between a higher lot and a lower one the fence stands on the higher.
         base = Math.max(base, next.matrix[13]);
-        const theirs = build(next.variant, next.width, next.deep, 'full', next.life, next.flip).geometry as unknown as Mesh, n = next.matrix;
+        const theirs = build(next.variant, next.width, next.deep, 'full', next.life, next.flip, next.corner).geometry as unknown as Mesh, n = next.matrix;
         const z = wall(-1, theirs.positions, next.width, next.deep), wx = n[12] - n[0] * next.width / 2 + n[8] * z, wz = n[14] - n[2] * next.width / 2 + n[10] * z;
         start = Math.min(start, (wx - m[12]) * m[8] + (wz - m[14]) * m[10]);
       }
@@ -458,8 +461,8 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     return all;
   };
   const output = (which: 'geometry' | 'glass'): ContextValue => {
-    const mesh = (one: { variant: number; width: number; deep: number; life: number; flip: number }, level: string): Mesh | null => {
-      const found = build(one.variant, one.width, one.deep, level, one.life, one.flip)[which] as unknown as Mesh | undefined;
+    const mesh = (one: { variant: number; width: number; deep: number; life: number; flip: number; corner: number }, level: string): Mesh | null => {
+      const found = build(one.variant, one.width, one.deep, level, one.life, one.flip, one.corner)[which] as unknown as Mesh | undefined;
       return found?.indices?.length ? found : null;
     };
     return {

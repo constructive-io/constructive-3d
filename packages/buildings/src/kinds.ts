@@ -127,6 +127,10 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
     'Face = comp { front: Front | back: Rear | side: Side | top: Coping }',
     'Coping = extrude(0.05) Tin',
     `BodyLot = extrude(${height} - crown + 0.1) Body`,
+    // At a street corner the lower house behind the front has its windows to the cross street too.
+    'Body ? corner > 1.5 = comp { back: BodyBack | left: Side | right: BodyFlank | top: LowTop }',
+    'Body ? corner > 0.5 = comp { back: BodyBack | left: BodyFlank | right: Side | top: LowTop }',
+    'BodyFlank = split(y) { base: Base | ~storey: FlankFloor * }',
     'Body = comp { back: BodyBack | side: Side | top: LowTop }',
     // Mostly the roof ends in a gable at the back; now and then it is hipped, and the back wall is level.
     'BodyBack ? ridge > 0.84 = BackBody',
@@ -289,6 +293,13 @@ const back = (height: string, top: string, gable = false, hidden = false) => [
   // The door to the yard is by the deck, where the flight overhead is highest.
   'StairLow = split(x) { 0.4: Rear | 0.95: YardDoorUp | ~1: Rear }',
   'StairLowLeft = split(x) { ~1: Rear | 0.95: YardDoorUp | 0.4: Rear }',
+  // At a street corner one side is to the cross street: a window at each floor along it, over the same base.
+  'Mass ? corner > 1.5 = comp { front: Front | back: Back | left: Side | right: Flank | top: ' + top + ' }',
+  'Mass ? corner > 0.5 = comp { front: Front | back: Back | left: Flank | right: Side | top: ' + top + ' }',
+  'Flank = split(y) { base: Base | ~storey: FlankFloor * | crown: Side }',
+  'FlankFloor = split(y) { 0.18: FlankBelt | ~1: FlankWall }',
+  'FlankBelt = extrude(0.07) Trim',
+  'FlankWall = split(x) { ~3: SideHole * }',
 ];
 /** What is built on at the back, as settings of the house. */
 const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], flip: [0, 1], stack: [0, 3], light: [0, 1], reroof: [0, 1], ridge: [0, 1], roofdeck: [0, 1], solar: [0, 1], dish: [0, 1], unit: [0, 1], escape: [0, 1], screen: [0, 1], tier: 0 } as const;
@@ -296,6 +307,7 @@ const rear = { rear: [0, 4], hand: [0, 1], tail: [3.6, 4.8], wing: [0.5, 0.62], 
 const later = ['rear', 'hand', 'tail', 'wing', 'garage', 'balusters', 'stack', 'reroof', 'entry', 'roofdeck', 'solar', 'dish', 'unit', 'escape', 'screen'] as const;
 const rearNotes = {
   rear: 'What is built on at the back. Below 1, flats: a service wing with a landing and steps in the court beside it. Below 2, an enclosed porch under a lean-to roof. Below 3, a kitchen built out over part of the width, with the back door in the recess. From 3, a deck with steps down along the wall.',
+  corner: 'A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row.',
   hand: 'Below 0.5, the wing, the steps and the downpipe at the back are on the other side.',
   tail: 'How much of the depth of the lot the wing at the back takes; a kitchen or a porch takes less, and a deck less again.',
   wing: 'The width of the wing or the kitchen at the back, as a share of the house.',
@@ -461,7 +473,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.4, 2.8], storey: [3.7, 4], bay: [3.3, 3.6], out: [0.7, 0.85], cant: [0.8, 0.9], crown: [1.3, 1.5], edge: 0.36,
-      quoins: [0, 1], pairs: [0, 1.4], balusters: [0.2, 1], garage: [0.2, 1],
+      quoins: [0, 1], pairs: [0, 1.4], balusters: [0.2, 1], garage: [0.2, 1], corner: 0,
     },
     later,
     rules: [
@@ -506,7 +518,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.5, 2.9], storey: [3.5, 3.9], bay: [2.7, 3], out: [0.55, 0.7], crown: [1.1, 1.25],
-      gablet: [0, 1.2], balusters: [0.2, 1], garage: [0.2, 1],
+      gablet: [0, 1.2], balusters: [0.2, 1], garage: [0.2, 1], corner: 0,
     },
     later,
     rules: [
@@ -556,7 +568,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.5, 2.8], storey: [3.3, 3.6], bay: [3.3, 3.6], out: [0.65, 0.8], cant: [0.8, 0.9], crown: 0.5, pitch: [40, 46], sunburst: [0.3, 0.5],
-      turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: [0, 0.75], cross: [0, 1],
+      turret: [0, 1], truss: [0, 1], balusters: [0.4, 1], garage: [0.2, 1], dormers: [0, 0.75], cross: [0, 1], corner: 0,
     },
     later,
     rules: [
@@ -613,7 +625,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
     params: {
       ...rear,
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
-      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], tier: [0, 1], shop: 0, awning: 0,
+      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], tier: [0, 1], shop: 0, awning: 0, corner: 0,
     },
     later,
     rules: [

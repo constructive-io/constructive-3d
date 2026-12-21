@@ -98,7 +98,13 @@ test('a cross street at each end adds to the street and moves nothing else', () 
   expect(none.streets).toEqual(plain.streets);
   expect(JSON.stringify(crossed.streets).length).toBeGreaterThan(JSON.stringify(plain.streets).length);
   // The same lots, houses, trees, lamps and parking.
-  for (const key of ['lots', 'sites', 'trees', 'lamps', 'parking', 'houses'] as const) expect(crossed[key]).toEqual(plain[key]);
+  for (const key of ['sites', 'trees', 'lamps', 'parking'] as const) expect(crossed[key]).toEqual(plain[key]);
+  // The same lots too, but for the four at the corners, which now have a side to the cross street: their houses
+  // have windows there, and every other house is as it was.
+  const corners = crossed.lots.points.filter(point => 'corner' in point);
+  expect(corners.map(point => (point as unknown as { corner: number }).corner).sort()).toEqual([1, 1, 2, 2]);
+  expect(crossed.lots.points.map(({ position, side, lot, attributes }) => ({ position, side, lot, attributes }))).toEqual(plain.lots.points.map(({ position, side, lot, attributes }) => ({ position, side, lot, attributes })));
+  expect(plain.lots.points.some(point => 'corner' in point)).toBe(false);
   // The land is cut and filled to it, so its heights are not what they were.
   expect(crossed.grid.heights).not.toEqual(plain.grid.heights);
 });
