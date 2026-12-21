@@ -5749,8 +5749,12 @@ attribute of the same name. Invalid props or points fail with
 | `{"name","type":"integer","min","max"}` | `min + floor(u × (max - min + 1))`, with safe integers `min <= max` |
 | `{"name","type":"choice","choices","weights"?}` | The first choice whose cumulative weight exceeds `u × sum`; any finite JSON values |
 
+| `{"name","type":"choice","choices","sizes","within","weights"?}` | A choice that fits: `sizes` is a number per choice and `within` names a number on the point; only choices whose size is no more than that number are drawn from, by their weights, and where none is small enough the smallest is taken |
+
 `weights` defaults to 1 per choice; weights are finite and nonnegative
-with a positive sum, and a zero-weight choice is never picked. The draw
+with a positive sum, and a zero-weight choice is never picked. With
+`sizes` and `within`, a car is chosen for a parking space by the length
+of the space: `"sizes": [4.2, 4.8, 5.5], "within": "length"`. The draw
 `u` in [0, 1) depends only on `seed`, the point index and the attribute
 name, so reordering entries or adding another attribute leaves existing
 draws unchanged. The point key `p` is the `core:forEach` item seed for
