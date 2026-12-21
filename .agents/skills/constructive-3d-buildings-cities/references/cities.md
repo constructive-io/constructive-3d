@@ -26,7 +26,7 @@ use @constructive-3d/streets
 
 add /geo/trees stand
 set kind oak
-set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
+set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
 connect /geo/hill/trees /geo/trees/points
 add geo
 name trees

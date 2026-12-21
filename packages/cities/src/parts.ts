@@ -50,7 +50,7 @@ export const cityParts: readonly Part[] = [
         station: 'How far along the road it is, from the road\'s start.', way: '1 on the left of the road, -1 on its right.',
         height: 'On `lots` and `sites`: the height the lot is level at.', slope: 'On `lots`, `sites` and `parking`: how steeply the road climbs there.',
         'width, depth': 'On `sites`: the size of the house that fits the lot.',
-        'wear, root': 'On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab\'s corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1).',
+        'wear, root': 'On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab\'s corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1); and where it has worn the paving, `heading`: the way that root runs, as an angle from +x toward +z, which a `stand` turns its tree to.',
       },
     }],
     make: (props: Props, node: string) => {

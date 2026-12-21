@@ -27,7 +27,7 @@ add /geo/trees stand
 set realism fine
 set kind oak
 set seed 3
-set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
+set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
 connect /geo/${node}/trees /geo/trees/points
 add geo
 name trees
@@ -260,12 +260,13 @@ for it by the curb, \`lamps\` in the sidewalk, and \`parking\`, the spaces along
 (\`cars\` is the share that do). The city lays the ground and says where; what stands there is its own asset.
 
 Street trees are a \`stand\` of \`@constructive-3d/plants\`: a few different trees of a kind, each from its own
-seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and no root runs
-out over the paving (\`rootReach\` 0): a street tree's roots go under, and show only in what they do to a slab.
+seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and roots that stay
+in its soil (\`rootReach\` 3): a street tree's roots go under the paving, and show there only in what they do to a
+slab. Where one has lifted a corner the tree is turned so that its strongest root runs that way.
 
     add /geo/trees stand
     set kind oak
-    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
+    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
     connect /geo/hill/trees /geo/trees/points
 
 \`treePlaces\` on the city stands the trees where you say, each \`[how far along the road, 1 or -1 for its side]\`:

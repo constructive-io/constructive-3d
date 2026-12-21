@@ -333,7 +333,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
    */
   type Planted = { s: number; way: number; wear: number; toward: number; from: number; to: number; sink: number };
   const planted: Planted[] = [];
-  const heave = 0.045;
+  const heave = 0.04;
   if (walk >= 1.2) {
     const wanted: [number, number, number][] = [];
     if (props.treePlaces !== undefined) {
@@ -391,7 +391,6 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           const cuts = [one.s - wellLong / 2, one.s + wellLong / 2];
           // And where the slab its root runs under begins and ends, and how far along it a lip was ground down.
           if (one.wear > 0) cuts.push(one.from, one.to);
-          if (one.wear === 2) cuts.push(one.toward > 0 ? one.from + 0.3 : one.to - 0.3);
           for (const where of cuts) {
             const t = (where - from.s) / long;
             if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
@@ -428,27 +427,20 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             } else {
               const slab = worn((a.s + b.s) / 2, way);
               if (slab && slab.wear === 1) {
-                // A root under a slab lifts the corner of it nearest the tree, and the slab stays flat and stiff:
-                // it tilts. Its edge stands proud of the paving by the well and of the curb, and casts a shadow.
+                // A root under a slab lifts one corner of the square of paving next to the well: the corner by the
+                // walk, where the root runs. The square stays stiff and tilts, hinged on its far joint and on the
+                // curb, so only that corner stands proud; its two free edges show the thickness of the concrete.
                 const end = slab.toward > 0 ? slab.from : slab.to, span = slab.to - slab.from, near = half + top;
-                // It is highest along the tree's side of the walk, and comes down to the paving at the lots.
-                const rise = (place: Station, offset: number): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span) * Math.min(1, Math.max(0, (edge - offset) / Math.max(1e-6, edge - wellFar)));
-                const an = rise(a, near), bn = rise(b, near);
-                streets.face([across(a, way * near, curb + an), across(a, way * wellFar, curb + an), across(b, way * wellFar, curb + bn), across(b, way * near, curb + bn)], tone, [0, 1, 0]);
-                streets.face([across(a, way * wellFar, curb + an), across(a, way * edge, curb), across(b, way * edge, curb), across(b, way * wellFar, curb + bn)], tone, [0, 1, 0]);
-                streets.face([across(a, way * near, curb), across(a, way * near, curb + an), across(b, way * near, curb + bn), across(b, way * near, curb)], shade(paving, 0.62), outward);
+                const rise = (place: Station): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span);
+                const ra = rise(a), rb = rise(b), toLots: Vec3 = [from.left[0] * way, 0, from.left[1] * way], cutFace = shade(paving, 0.5);
+                streets.face([across(a, way * near, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * near, curb)], tone, [0, 1, 0]);
+                band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
+                streets.face([across(a, way * wellFar, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * wellFar, curb)], cutFace, toLots);
                 const lip = Math.abs(a.s - end) < 1e-4 ? a : Math.abs(b.s - end) < 1e-4 ? b : undefined;
-                if (lip) {
-                  const high = rise(lip, near), faces: Vec3 = [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward];
-                  streets.face([across(lip, way * near, curb), across(lip, way * near, curb + high), across(lip, way * wellFar, curb + high), across(lip, way * wellFar, curb)], shade(paving, 0.5), faces);
-                  streets.face([across(lip, way * wellFar, curb), across(lip, way * wellFar, curb + high), across(lip, way * edge, curb)], shade(paving, 0.5), faces);
-                }
+                if (lip) streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + rise(lip)), across(lip, way * wellFar, curb)], cutFace, [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward]);
               } else if (slab && slab.wear === 3) {
                 // A slab laid again is paler and plainer than those that have lain there for years.
-                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.09), [0, 1, 0]);
-              } else if (slab && slab.wear === 2 && Math.abs((a.s + b.s) / 2 - (slab.toward > 0 ? slab.from : slab.to)) < 0.3) {
-                // A lip that was ground down: a pale strip along the edge that stood up, where the cut is fresh.
-                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.13), [0, 1, 0]);
+                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.22), [0, 1, 0]);
               } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
             }
             if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
@@ -464,33 +456,68 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,
   // none across a driveway's ramp, and at a tree's well only on the walking side of it.
   if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
-    // (The line at the end of a lifted slab is its raised edge, which is there already.)
-    if (dropped(far, way) || planted.some(one => one.way === way && one.wear === 1 && Math.abs(far - (one.toward > 0 ? one.from : one.to)) < 0.05)) continue;
+    if (dropped(far, way)) continue;
     const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
     const begin = well(far, way) ? wellFar : half + Math.min(0.15, walk / 3);
     streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
   }
 
-  // In a well: fallen leaves and bark on the soil, and darker earth close round the trunk. By a lifted slab: a
-  // crack from the corner of the well across the paving beside it, toward the lot.
+  // In a well the soil is not level: it is heaped a little round the trunk, darker there where the tree shades
+  // it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
   if (welled) for (const one of planted) {
-    const middle = (wellNear + wellFar) / 2, low = curb - one.sink + 0.004, key = Math.round(one.s * 10);
-    const fleck = (far: number, offset: number, long: number, wide: number, lift: number, color: Rgb): void => {
-      const a = place(far - long / 2), b = place(far + long / 2);
-      streets.face([across(a, one.way * (offset - wide / 2), lift), across(a, one.way * (offset + wide / 2), lift), across(b, one.way * (offset + wide / 2), lift), across(b, one.way * (offset - wide / 2), lift)], color, [0, 1, 0]);
+    const middle = (wellNear + wellFar) / 2, low = curb - one.sink, key = Math.round(one.s * 10), near = half + Math.min(0.15, walk / 3);
+    const spot = (far: number, offset: number, lift: number): Vec3 => across(place(far), one.way * offset, lift);
+    const rings = [[0.2, 0.022, 0.5], [0.36, 0.013, 0.68], [0.52, 0.004, 0.86]], sides = 10;
+    const ring = (n: number, turn: number): Vec3 => {
+      const [reach, lift] = n < 0 ? [0, 0.026] : rings[n], lumpy = 0.85 + 0.3 * chance(key + Math.round(turn * 7), n + 5, seed + 26);
+      return spot(one.s + Math.cos(turn) * reach * lumpy * 1.08, middle + Math.sin(turn) * reach * lumpy * 0.92, low + lift);
     };
-    fleck(one.s, middle, 0.62, 0.62, low, shade(mulch, 0.6));
-    for (let n = 0; n < 14; n++) {
-      const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.16), over = wellNear + 0.08 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.16), kind = chance(key + n, one.way, seed + 23);
-      fleck(one.s + along, over, 0.02 + 0.03 * kind, 0.015 + 0.025 * chance(key + n, one.way, seed + 24), low + 0.003, kind < 0.4 ? shade(dry, 0.45 + 0.2 * kind) : shade(mulch, 1.15 + 0.35 * kind));
+    for (let n = 0; n < rings.length; n++) for (let k = 0; k < sides; k++) {
+      const t0 = k / sides * Math.PI * 2, t1 = (k + 1) / sides * Math.PI * 2;
+      streets.face([ring(n - 1, t0), ring(n, t0), ring(n, t1), ring(n - 1, t1)], shade(mulch, rings[n][2] * (0.92 + 0.16 * chance(key + k, n, seed + 27))), [0, 1, 0]);
+    }
+    // A leaf: a small pointed shape lying its own way.
+    for (let n = 0; n < 26; n++) {
+      const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.14), over = wellNear + 0.07 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.14);
+      const kind = chance(key + n, one.way, seed + 23), turn = chance(key + n, one.way, seed + 24) * Math.PI, long = 0.022 + 0.02 * kind, wide = long * 0.45;
+      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.004 + (away < 0.52 ? 0.024 * Math.max(0, 1 - away / 0.52) + 0.006 : 0);
+      const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
+      streets.face([at(-long, 0), at(0, wide), at(long, 0), at(0, -wide)], kind < 0.55 ? shade(dry, 0.4 + 0.3 * kind) : shade(mulch, 1.3 + 0.4 * kind), [0, 1, 0]);
+    }
+    if (one.wear === 0) continue;
+    const end = one.toward > 0 ? one.from : one.to, span = one.to - one.from, other = one.toward > 0 ? one.to : one.from;
+    const line = (points: [number, number, number][], wide: number, color: Rgb): void => {
+      for (let n = 0; n + 1 < points.length; n++) {
+        const [s0, o0, h0] = points[n], [s1, o1, h1] = points[n + 1], run = Math.hypot(s1 - s0, o1 - o0) || 1, us = -(o1 - o0) / run * wide / 2, uo = (s1 - s0) / run * wide / 2;
+        streets.face([spot(s0 - us, o0 - uo, h0), spot(s0 + us, o0 + uo, h0), spot(s1 + us, o1 + uo, h1), spot(s1 - us, o1 - uo, h1)], color, [0, 1, 0]);
+      }
+    };
+    if (one.wear === 3) {
+      // A slab laid again has fresh, sharp joints all round it.
+      for (const far of [one.from, one.to]) line([[far, near, curb + 0.005], [far, edge, curb + 0.005]], 0.016, shade(paving, 0.62));
+      continue;
     }
     if (one.wear === 1) {
-      // The crack: one line in short straight pieces, each beginning where the last ended.
-      const end = one.toward > 0 ? one.from : one.to, steps = 5, wide = 0.012;
-      const at = (n: number): [number, number] => [end - one.toward * (0.06 + 0.3 * n / steps + (n > 0 && n < steps ? 0.07 * (chance(key + n, one.way, seed + 31) - 0.5) : 0)), wellFar + (edge - wellFar) * 0.8 * n / steps];
-      for (let n = 0; n < steps; n++) {
-        const [s0, o0] = at(n), [s1, o1] = at(n + 1), a = place(s0 - wide / 2), b = place(s0 + wide / 2), c = place(s1 + wide / 2), d = place(s1 - wide / 2), lift = curb + 0.004;
-        streets.face([across(a, one.way * o0, lift), across(b, one.way * o0, lift), across(c, one.way * o1, lift), across(d, one.way * o1, lift)], shade(paving, 0.5), [0, 1, 0]);
+      // Lifted by one corner, the square has broken from that corner's neighbours: a crack from the corner of
+      // the well at the curb to the far joint at the walk, the line the lifted piece hinges on. And a finer one
+      // runs on from the lifted corner over the next square toward the lots.
+      const steps = 6, hinge: [number, number, number][] = [], onward: [number, number, number][] = [];
+      for (let n = 0; n <= steps; n++) {
+        const t = n / steps, stray = n > 0 && n < steps ? 0.05 * (chance(key + n, one.way, seed + 31) - 0.5) : 0;
+        const far = end + (other - end) * t + stray * one.toward, offset = near + 0.02 + (wellFar - near - 0.02) * t + stray;
+        hinge.push([far, offset, curb + 0.004 + heave * Math.max(0, 1 - Math.abs(far - end) / span) * Math.min(1, Math.max(0, (offset - near) / (wellFar - near)))]);
+        onward.push([end + one.toward * (0.04 + 0.34 * t + (n > 0 ? 0.06 * (chance(key + n, one.way, seed + 32) - 0.5) : 0)), wellFar + 0.012 + (edge - wellFar) * 0.7 * t, curb + 0.004]);
+      }
+      line(hinge, 0.007, shade(paving, 0.5));
+      line(onward, 0.006, shade(paving, 0.55));
+    } else {
+      // A lip that was ground down: a pale wedge where the corner stood up, widest at the corner, and across it
+      // the fine marks of the cut.
+      const reach = Math.min(0.38, span * 0.6), corner = curb + 0.003;
+      streets.face([spot(end, near + (wellFar - near) * 0.35, corner), spot(end, wellFar, corner), spot(end + one.toward * reach, wellFar, corner)], shade(paving, 1.2), [0, 1, 0]);
+      for (let n = 1; n <= 5; n++) {
+        const t = n / 6, far = end + one.toward * reach * t, inside = wellFar - (wellFar - near) * 0.65 * (1 - t);
+        line([[far, inside + 0.01, corner + 0.002], [far, wellFar - 0.01, corner + 0.002]], 0.005, shade(paving, 1.02));
       }
     }
   }
@@ -528,7 +555,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       // A tree stands in the soil of its well.
       for (const one of planted) if (one.way === way) {
         const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - one.sink : curb);
-        trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward } });
+        // Where its root runs under a slab, which way that is, for the tree to turn its strongest root to.
+        const stood = place(one.s), aims = one.wear > 0 ? { heading: round(Math.atan2(stood.along[1] * one.toward * wellLong / 2 + stood.left[1] * way * (wellFar - wellNear) * 0.42, stood.along[0] * one.toward * wellLong / 2 + stood.left[0] * way * (wellFar - wellNear) * 0.42)) } : {};
+        trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims } });
       }
       if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
         // A lamp does not stand in a tree's well: it is a step past it.

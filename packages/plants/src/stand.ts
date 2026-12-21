@@ -31,7 +31,7 @@ function chance(a: number, b: number, seed: number): number {
 }
 
 /** The places given: a list, or what `drape` and `scatter` give, each `[x, z]`, `[x, y, z]` or with a `position`. */
-function placesOf(value: unknown, invalid: (message: string) => never): { places: Vec3[]; keys: (number | undefined)[] } {
+function placesOf(value: unknown, invalid: (message: string) => never): { places: Vec3[]; keys: (number | undefined)[]; headings: (number | undefined)[] } {
   const list = isRecord(value) ? value.points ?? value.samples : value;
   if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as `points`');
   if (list.length > 2000) return invalid('points: at most 2000 places');
@@ -42,7 +42,9 @@ function placesOf(value: unknown, invalid: (message: string) => never): { places
     if (!Array.isArray(at) || (at.length !== 2 && at.length !== 3) || !at.every(Number.isFinite)) return invalid(`points[${index}] must be [x, z], [x, y, z] or have such a position`);
     return (at.length === 2 ? [at[0], 0, at[1]] : at) as Vec3;
   });
-  return { places, keys };
+  // And one that carries a heading has its tree turned so that its longest root runs that way.
+  const headings = list.map(one => (isRecord(one) && isRecord(one.attributes) && typeof one.attributes.heading === 'number' && Number.isFinite(one.attributes.heading) ? one.attributes.heading : undefined));
+  return { places, keys, headings };
 }
 
 export function standOf(
@@ -58,7 +60,7 @@ export function standOf(
   if (!Number.isInteger(sorts) || sorts < 1 || sorts > 12) return invalid('sorts must be a whole number from 1 to 12');
   if (!(vary >= 0 && vary <= 0.6)) return invalid('vary must be a number from 0 to 0.6');
   if (!Number.isSafeInteger(seed)) return invalid('seed must be a whole number');
-  const { places, keys } = placesOf(given ?? props.points, invalid);
+  const { places, keys, headings } = placesOf(given ?? props.points, invalid);
 
   // The trees grown: each from its own seed, and of its own height and spread, kept inside what the kind allows.
   const params = (kinds[kind] as { params?: Record<string, { default: number; min: number; max: number }> }).params ?? {};
@@ -82,6 +84,24 @@ export function standOf(
 
   // Where each stands: which tree, by the seed, and never the one before it in the list (or, for a place with a
   // seed of its own, the tree that seed picks, whatever its neighbours are); turned; a little larger or smaller.
+  // Which way a tree's longest root runs: the way to the farthest thing of it that is near the ground.
+  const roots: (number | undefined)[] = [];
+  const rootOf = (which: number): number => {
+    if (roots[which] === undefined) {
+      let far = 0, angle = 0;
+      const look = (value: unknown): void => {
+        const one = value as { kind?: unknown; geometries?: unknown[]; positions?: ArrayLike<number> } | null;
+        if (one && one.kind === 'merge' && Array.isArray(one.geometries)) one.geometries.forEach(look);
+        else if (one && one.positions) for (let i = 0; i + 2 < one.positions.length; i += 3) {
+          const reach = Math.hypot(one.positions[i], one.positions[i + 2]);
+          if (one.positions[i + 1] < 0.1 && reach > far) { far = reach; angle = Math.atan2(one.positions[i + 2], one.positions[i]); }
+        }
+      };
+      look(trees[which]);
+      roots[which] = angle;
+    }
+    return roots[which]!;
+  };
   const stands = trees.map((): number[] => []), marks: GroundMark[] = [], left = trees.map(tree => groundMarks(tree));
   let last = -1;
   places.forEach(([x, y, z], index) => {
@@ -89,7 +109,7 @@ export function standOf(
     let which = Math.floor(chance(key, 3, seed) * trees.length);
     if (kept === undefined && which === last && trees.length > 1) which = (which + 1 + Math.floor(chance(index, 4, seed) * (trees.length - 1))) % trees.length;
     last = which;
-    const turn = chance(key, 5, seed) * Math.PI * 2, size = 1 + vary * 0.4 * (chance(key, 6, seed) * 2 - 1);
+    const turn = headings[index] === undefined ? chance(key, 5, seed) * Math.PI * 2 : rootOf(which) - headings[index]!, size = 1 + vary * 0.4 * (chance(key, 6, seed) * 2 - 1);
     const c = Math.cos(turn) * size, s = Math.sin(turn) * size, matrix = [c, 0, -s, 0, 0, size, 0, 0, s, 0, c, 0, x, y, z, 1];
     stands[which].push(...matrix);
     marks.push(...placeMarks(left[which], matrix));

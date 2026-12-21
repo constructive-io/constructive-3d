@@ -74,7 +74,7 @@ Every place a city gives carries data in its `attributes`, for `copy` to bind a 
 | `height` | On `lots` and `sites`: the height the lot is level at. |
 | `slope` | On `lots`, `sites` and `parking`: how steeply the road climbs there. |
 | `width, depth` | On `sites`: the size of the house that fits the lot. |
-| `wear, root` | On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab's corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1). |
+| `wear, root` | On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab's corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1); and where it has worn the paving, `heading`: the way that root runs, as an angle from +x toward +z, which a `stand` turns its tree to. |
 
 Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b.
 
@@ -168,12 +168,13 @@ for it by the curb, `lamps` in the sidewalk, and `parking`, the spaces along the
 (`cars` is the share that do). The city lays the ground and says where; what stands there is its own asset.
 
 Street trees are a `stand` of `@constructive-3d/plants`: a few different trees of a kind, each from its own
-seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and no root runs
-out over the paving (`rootReach` 0): a street tree's roots go under, and show only in what they do to a slab.
+seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and roots that stay
+in its soil (`rootReach` 3): a street tree's roots go under the paving, and show there only in what they do to a
+slab. Where one has lifted a corner the tree is turned so that its strongest root runs that way.
 
     add /geo/trees stand
     set kind oak
-    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
+    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
     connect /geo/hill/trees /geo/trees/points
 
 `treePlaces` on the city stands the trees where you say, each `[how far along the road, 1 or -1 for its side]`:
