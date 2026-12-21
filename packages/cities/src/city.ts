@@ -20,7 +20,7 @@ export const cityKinds: PartKinds = {
   switchback: {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
-      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
+      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
       lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
@@ -28,7 +28,7 @@ export const cityKinds: PartKinds = {
   crescent: {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
-      width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9,
+      width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
       lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
@@ -36,7 +36,7 @@ export const cityKinds: PartKinds = {
   climb: {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
-      width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9,
+      width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
       lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
@@ -122,7 +122,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const { read, tone, pick, invalid } = setUp(props, node, kinds, cityColors, 'invalid-city');
   const width = read('width', 40, 2000), depth = read('depth', 40, 2000), fall = read('fall', -400, 400), rise = read('rise', 0, 200), long = read('long', 10, 5000);
   const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
-  const road = read('road', 3, 40), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100);
+  const road = read('road', 3, 40), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
@@ -238,6 +238,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       };
       answer(d - edge - reach, stations[k].y - sink);
       if (d < edge + plot + bank + lot) for (const one of lots) answer(beyond(one, x, z) - reach, one.y - sink);
+      // And to the cross street at each end, which is level.
+      if (cross > 0) for (const [end, out] of [[stations[0], -1], [stations[count - 1], 1]] as const) {
+        const u = (x - end.at[0]) * end.left[0] + (z - end.at[1]) * end.left[1], t = ((x - end.at[0]) * end.along[0] + (z - end.at[1]) * end.along[1]) * out;
+        if (t > -reach) answer(Math.max(Math.abs(u) - edge - plot, t - walk - cross, -t) - reach, end.y - sink);
+      }
       heights[row * columns + col] = Math.round((under < Infinity ? under : weights > 0 ? own + most * (sum / weights - own) : own) * 1e4) / 1e4;
     }
   }
@@ -470,6 +475,55 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     if (lines === 'double') for (const way of [1, -1]) strip(k, way * 0.09, way * 0.21, 0.012, 0.012, paint, up);
     else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, -0.06, 0.06, 0.012, 0.012, paint, up);
+  }
+
+  // A cross street at each end (`cross`): the street's own half of it, level, as a street is where two meet on a
+  // hill. Past the last lot the sidewalk turns the corner, round, and runs along the lots' side; the road goes on
+  // through it to the cross street's asphalt, with a crosswalk painted where people cross and a line to stop at
+  // before it.
+  if (cross > 0) for (const [end, out, far] of [[stations[0], -1, 0], [stations[count - 1], 1, total]] as const) {
+    const span = edge + plot, lip = walk > 0 ? curb : 0, round = Math.min(walk, 2.4), white: Rgb = [0.8, 0.8, 0.78];
+    const o: Flat = [end.along[0] * out, end.along[1] * out], outward: Vec3 = [o[0], 0, o[1]], inward: Vec3 = [-o[0], 0, -o[1]];
+    const at = (x: number, t: number, lift: number): Vec3 => [end.at[0] + end.left[0] * x + o[0] * t, end.y + lift, end.at[1] + end.left[1] * x + o[1] * t];
+    const flat = (x0: number, x1: number, t0: number, t1: number, lift: number, color: Rgb): void => streets.face([at(x0, t0, lift), at(x1, t0, lift), at(x1, t1, lift), at(x0, t1, lift)], color, [0, 1, 0]);
+    const dark = shade(asphalt, 0.94 + 0.12 * chance(far > 0 ? 91 : 90, 3, seed));
+    flat(-half, half, 0, walk, 0, dark);
+    flat(-span, span, walk, walk + cross, 0, dark);
+    // Nothing is seen under it where the land falls away.
+    streets.face([at(-span, walk + cross, 0), at(span, walk + cross, 0), at(span, walk + cross, -1.2), at(-span, walk + cross, -1.2)], base, outward);
+    for (const way of [1, -1]) {
+      const side: Vec3 = [end.left[0] * way, 0, end.left[1] * way], back: Vec3 = [-side[0], 0, -side[2]];
+      streets.face([at(way * span, 0, lip), at(way * span, walk, lip), at(way * span, walk, -1.2), at(way * span, 0, -1.2)], base, side);
+      streets.face([at(way * span, walk, 0), at(way * span, walk + cross, 0), at(way * span, walk + cross, -1.2), at(way * span, walk, -1.2)], base, side);
+      streets.face([at(way * edge, 0, lip), at(way * span, 0, lip), at(way * span, 0, -1.2), at(way * edge, 0, -1.2)], base, inward);
+      if (walk <= 0) continue;
+      // The corner: paving out to a quarter circle, asphalt past it, and the curb's face between them.
+      const tone = shade(paving, 0.95 + 0.1 * chance(far > 0 ? 7 : 8, way, seed)), steps = 6;
+      const arc = (n: number): [number, number] => [half + round - round * Math.cos(n / steps * Math.PI / 2), walk - round + round * Math.sin(n / steps * Math.PI / 2)];
+      if (walk - round > 1e-3) {
+        flat(way * half, way * (half + round), 0, walk - round, lip, tone);
+        if (lip > 0) streets.face([at(way * half, 0, 0), at(way * half, walk - round, 0), at(way * half, walk - round, lip), at(way * half, 0, lip)], stone, back);
+      }
+      flat(way * (half + round), way * span, 0, walk, lip, tone);
+      if (lip > 0) streets.face([at(way * (half + round), walk, 0), at(way * span, walk, 0), at(way * span, walk, lip), at(way * (half + round), walk, lip)], stone, outward);
+      for (let n = 0; n < steps; n++) {
+        const [x0, t0] = arc(n), [x1, t1] = arc(n + 1);
+        streets.face([at(way * (half + round), walk - round, lip), at(way * x0, t0, lip), at(way * x1, t1, lip)], tone, [0, 1, 0]);
+        streets.face([at(way * half, walk, 0), at(way * x0, t0, 0), at(way * x1, t1, 0)], dark, [0, 1, 0]);
+        if (lip > 0) {
+          const mid = (n + 0.5) / steps * Math.PI / 2, faces: Vec3 = [-Math.cos(mid) * side[0] + Math.sin(mid) * o[0], 0, -Math.cos(mid) * side[2] + Math.sin(mid) * o[1]];
+          streets.face([at(way * x0, t0, 0), at(way * x1, t1, 0), at(way * x1, t1, lip), at(way * x0, t0, lip)], stone, faces);
+        }
+      }
+      // Scored across like the rest, every slab along the lots' side.
+      for (let x = half + round + 1.5; x < span - 0.1; x += 1.5) flat(way * (x - 0.0055), way * (x + 0.0055), 0, walk, lip + 0.004, shade(paving, 0.8));
+    }
+    // The crosswalk: two lines across the road. And the line to stop at, on the side that drives up to it.
+    if (walk >= 1.6) for (const t of [0.2, walk - 0.5]) flat(-half + 0.2, half - 0.2, t, t + 0.3, 0.012, white);
+    if (total > 12) {
+      const a = place(far - out * 1.3), b = place(far - out * 1.0), from = -out * 0.35, to = -out * (half - 0.15);
+      streets.face([across(a, from, 0.012), across(a, to, 0.012), across(b, to, 0.012), across(b, from, 0.012)], white, [0, 1, 0]);
+    }
   }
 
   // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,

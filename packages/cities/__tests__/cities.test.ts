@@ -93,6 +93,16 @@ test('the same seed is the same city, and another seed another', () => {
   expect(other.grid.heights).not.toEqual(one.grid.heights);
 });
 
+test('a cross street at each end adds to the street and moves nothing else', () => {
+  const plain = cityBuilt({ kind: 'climb' }, '/geo/city'), none = cityBuilt({ kind: 'climb', cross: 0 }, '/geo/city'), crossed = cityBuilt({ kind: 'climb', cross: 6 }, '/geo/city');
+  expect(none.streets).toEqual(plain.streets);
+  expect(JSON.stringify(crossed.streets).length).toBeGreaterThan(JSON.stringify(plain.streets).length);
+  // The same lots, houses, trees, lamps and parking.
+  for (const key of ['lots', 'sites', 'trees', 'lamps', 'parking', 'houses'] as const) expect(crossed[key]).toEqual(plain[key]);
+  // The land is cut and filled to it, so its heights are not what they were.
+  expect(crossed.grid.heights).not.toEqual(plain.grid.heights);
+});
+
 test('settings: sides, a route of its own, the houses and the places', () => {
   const both = cityBuilt({ kind: 'crescent' }, '/geo/city'), left = cityBuilt({ kind: 'crescent', sides: 'left' }, '/geo/city');
   expect(left.lots.points.length).toBeLessThan(both.lots.points.length);
