@@ -495,6 +495,28 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       const t0 = k / sides * Math.PI * 2, t1 = (k + 1) / sides * Math.PI * 2;
       streets.face([ring(n - 1, t0), ring(n, t0), ring(n, t1), ring(n - 1, t1)], shade(mulch, rings[n][2] * (0.92 + 0.16 * chance(key + k, n, seed + 27))), [0, 1, 0]);
     }
+    // Beyond the ring the soil is in patches, some raked, some trodden, each a little higher or lower and its own
+    // shade; and bark and small stones lie on it.
+    const cols = 7, lines = 5, wide = wellFar - wellNear;
+    const knot = (i: number, j: number): Vec3 => {
+      const rim = i === 0 || i === cols || j === 0 || j === lines;
+      const along = (i / cols - 0.5) * wellLong + (rim ? 0 : (chance(key + i * 13 + j, 31, seed + 28) - 0.5) * 0.09);
+      const over = wellNear + j / lines * wide + (rim ? 0 : (chance(key + i * 13 + j, 32, seed + 28) - 0.5) * 0.09);
+      return spot(one.s + along, over, low + 0.0006 + (rim ? 0 : 0.003 * chance(key + i * 13 + j, 33, seed + 28)));
+    };
+    for (let i = 0; i < cols; i++) for (let j = 0; j < lines; j++) {
+      const along = ((i + 0.5) / cols - 0.5) * wellLong, over = wellNear + (j + 0.5) / lines * wide;
+      if (Math.hypot(along / 1.08, (over - middle) / 0.92) < 0.5) continue;
+      streets.face([knot(i, j), knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j)], shade(mulch, 0.8 + 0.34 * chance(key + i * 7 + j, 34, seed + 28)), [0, 1, 0]);
+    }
+    for (let n = 0; n < 44; n++) {
+      const along = (chance(key + n, 41, seed + 29) - 0.5) * (wellLong - 0.1), over = wellNear + 0.05 + chance(key + n, 42, seed + 29) * (wide - 0.1);
+      const sort = chance(key + n, 43, seed + 29), turn = chance(key + n, 44, seed + 29) * Math.PI, long = (sort < 0.7 ? 0.012 + 0.022 * chance(key + n, 45, seed + 29) : 0.007 + 0.008 * chance(key + n, 45, seed + 29)), across2 = long * (sort < 0.7 ? 0.38 : 0.8);
+      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.0055 + (away < 0.52 ? 0.012 : 0);
+      const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
+      // Seven in ten are chips of bark, the rest small stones, grey.
+      streets.face([at(-long, -across2 * 0.6), at(-long * 0.7, across2), at(long, across2 * 0.7), at(long * 0.8, -across2)], sort < 0.7 ? shade(mulch, 0.55 + 0.9 * chance(key + n, 46, seed + 29)) : shade(paving, 0.36 + 0.3 * chance(key + n, 46, seed + 29)), [0, 1, 0]);
+    }
     // A leaf: a small pointed shape lying its own way.
     for (let n = 0; n < 26; n++) {
       const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.14), over = wellNear + 0.07 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.14);
