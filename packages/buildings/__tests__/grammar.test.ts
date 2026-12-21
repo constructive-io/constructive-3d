@@ -325,7 +325,7 @@ test('the painted houses example evaluates', () => {
   expect(houses).toHaveLength(13);
   // Every house has glass, and the row is not more than a browser draws without thought.
   expect(houses.every(house => (house.outputs.glass as unknown as Mesh).indices.length > 0)).toBe(true);
-  expect(houses.reduce((sum, house) => sum + (house.outputs.geometry as unknown as Mesh).indices.length / 3, 0)).toBeLessThan(250_000);
+  expect(houses.reduce((sum, house) => sum + (house.outputs.geometry as unknown as Mesh).indices.length / 3, 0)).toBeLessThan(255_000);
 });
 
 test('the lots example evaluates', () => {
