@@ -23,6 +23,10 @@ export const carChoices = {
   bumper: ['body', 'chrome', 'guard'],
   load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper', 'utility'],
   detail: ['high', 'fine', 'medium', 'low'],
+  rearWheels: ['same', 'steel', 'wire', 'mag', 'whitewall', 'turbine', 'split-spoke', 'mesh', 'hubcap', 'off-road', 'truck'],
+  lights: ['off', 'on'],
+  brake: ['off', 'on'],
+  signal: ['none', 'left', 'right', 'both'],
 } as const;
 /** The wheel of the first cars that is nearest to each of the later ones: a car of flat faces has only the first five. */
 const plainWheels: Readonly<Record<string, string>> = { 'split-spoke': 'mag', mesh: 'mag', hubcap: 'whitewall', 'off-road': 'steel', truck: 'steel' };
@@ -36,7 +40,8 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   [cabinBack, roofBack, roofFront, cabinFront]: number[], nose: number, tail: number, roof: number, more: Record<string, number> = {}): Record<string, number> => ({
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
-  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0, ...more,
+  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -162,23 +167,23 @@ export const carKinds: PartKinds = {
   },
   'box-truck': {
     about: 'A delivery truck: a cab over its front wheels and a tall box on the frame behind it.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'box', bumper: 'guard' },
-    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.5, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
+    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.38, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
   },
   flatbed: {
     about: 'A truck with a flat deck behind its cab, a board at its head and stakes along its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'flatbed', bumper: 'guard' },
-    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.45, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
+    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.34, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
   },
   tipper: {
     about: 'A dump truck: two axles behind, and a steel body that tips, with a hood over the cab.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tipper', bumper: 'guard' },
-    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
+    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
   },
   tanker: {
     about: 'A tank truck: two axles behind, and a long round tank with hatches along its top.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tank', bumper: 'guard' },
-    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
+    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
   },
   'fire-engine': {
     about: 'A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights.', choices: { shape: 'sculpted', wheels: 'truck', load: 'ladder', bumper: 'chrome', top: 'lightbar' },
-    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.75, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
+    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.62, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
   },
   ambulance: {
     about: 'An ambulance: a van\'s cab, a box behind it with a stripe along it, and a bar of lights.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'box', livery: 'band', top: 'lightbar' },
@@ -187,7 +192,7 @@ export const carKinds: PartKinds = {
   'school-bus': {
     about: 'A school bus: a bonnet in front of a tall body with a round roof, a bay of windows for every row of seats, a door of two leaves, black rails along it, lamps that warn at each top corner and an arm with a sign.',
     choices: { shape: 'sculpted', body: 'coach', windows: 'row', wheels: 'truck', livery: 'rails', lamps: 'round', bumper: 'guard' },
-    numbers: sized(11.15, 2.44, 3.1, 6.4, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.804, 0.816], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
+    numbers: sized(10.72, 2.44, 3.1, 6.65, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.837, 0.849], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
     colors: { color: '#f2b21a', bandColor: '#1b1c1f', hubColor: '#1b1c1f', interiorColor: '#5a6a4a', seatColor: '#3f5a3c' },
   },
   camper: {
@@ -247,14 +252,23 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
-export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places } {
+/** How strong a headlamp's beam is: it lights the road thirty metres on as a street lamp lights the pavement under it. */
+const HEAD_BEAM = 260;
+
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
   const bays = Math.round(read('bays', 0, 24)), byBays = form === 'coach' && bays > 0;
-  const length = byBays ? 2.05 + 1.25 + bays * 0.74 + 0.45 : read('length', 1.5, 30), wheelbase = byBays ? length * 0.57 : read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
+  const bonnet = 1.62, length = byBays ? bonnet + 1.25 + bays * 0.74 + 0.45 : read('length', 1.5, 30), wheelbase = byBays ? length * 0.62 : read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
   if (wheelbase + 2 * wheel > length) return invalid('wheelbase and two wheels must fit in length');
   const cabin = { rearBase: read('cabinBack', 0, 0.9), rearTop: read('roofBack', 0, 0.95), frontTop: read('roofFront', 0.05, 1), frontBase: read('cabinFront', 0.1, 1) };
+  // A rake is how far a glass leans from upright: given, it sets where the glass meets the body, under where it meets the roof.
+  const screenRake = read('screenRake', 0, 80), backRake = read('backRake', 0, 85), glassM = Math.max(0.1, read('height', 0.8, 5) - read('belt', 0.3, 4));
+  if (screenRake > 0) cabin.frontBase = Math.min(0.97, cabin.frontTop + glassM * Math.tan(screenRake * Math.PI / 180) / length);
+  if (backRake > 0) cabin.rearBase = Math.max(0.01, cabin.rearTop - glassM * Math.tan(backRake * Math.PI / 180) / length);
+  const trackM = read('track', 0, 3.6), frontOverhang = read('frontOverhang', 0, 6);
+  if (frontOverhang > 0 && (frontOverhang < wheel || frontOverhang + wheelbase + wheel > length)) return invalid('frontOverhang must leave room for both wheels in length');
   if (!(cabin.rearBase <= cabin.rearTop && cabin.rearTop < cabin.frontTop && cabin.frontTop <= cabin.frontBase)) return invalid('cabinBack, roofBack, roofFront and cabinFront must rise in that order');
   const rim = read('rim', 0, 1), nose = read('noseLength', 0, 3), windows = pick('windows', carChoices.windows);
   const body: Body = {
@@ -265,21 +279,29 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     // A fastback's roof: where it starts, a point on its way up and where it meets the windscreen.
     cabin: form === 'fastback' ? { ...cabin, fastback: [[cabin.rearTop, 0.59, 0.88], [cabin.rearTop + (cabin.frontTop - cabin.rearTop) * 0.4574, 0.92, 0.99], [cabin.frontTop, 1, 1]] } : cabin,
     ...(form === 'fastback' && { fascia: 'ev-fastback' }),
-    sculpt: { crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12), dome: read('dome', 0, 0.6) },
+    sculpt: {
+      crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12), dome: read('dome', 0, 0.6),
+      wedge: read('wedge', -0.08, 0.08), shoulder: read('shoulder', -0.05, 0.2), bow: read('bow', -0.03, 0.12),
+    },
+    ...(frontOverhang > 0 && { frontOverhangM: frontOverhang }),
     coach: form === 'coach',
   };
+  // A track is the way between the middles of the two wheels of an axle: given, the wheels stand that far apart whatever the body's width.
+  if (trackM > 0) body.wheelOutsetM = trackM / 2 - (body.widthM / 2 - body.wheelWidthM / 2);
   const sculpted = pick('shape', carChoices.shape) === 'sculpted', load = pick('load', carChoices.load);
   // A truck seats two, and has one axle behind or two.
   body.rearAxles = load !== 'none' && sculpted ? Math.round(read('axles', 1, 2)) : undefined;
   // The cabin of a bus told how many bays it has begins a bonnet's length from its nose.
-  if (byBays) { const front = 1 - 2.05 / length; body.cabin = { rearBase: 0.004, rearTop: 0.02, frontTop: front - 0.012, frontBase: front }; }
+  if (byBays) { const front = 1 - bonnet / length; if (!frontOverhang) body.frontOverhangM = 0.98; body.cabin = { rearBase: 0.004, rearTop: 0.02, frontTop: front - 0.012, frontBase: front }; }
   if (!(body.beltM < body.heightM)) return invalid('belt must be less than height');
   const livery = pick('livery', carChoices.livery), top = pick('top', carChoices.top), sensors = form === 'open' ? 'none' : pick('sensors', carChoices.sensors);
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
+    rearWheels: pick('rearWheels', carChoices.rearWheels),
+    lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on', signal: pick('signal', carChoices.signal) },
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };
   // Behind tinted glass nothing shows: a closed car is drawn without its seats.
@@ -295,7 +317,10 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   if (apart > 0 && sculpted) solids.forEach(([slot, solid], i) => { solids[i] = [slot, movedApart(solid, slot, groups[i], apart, body, spec.rideHeightM)]; });
 
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
-  const made = baked(solids, {
+  // The faces of the lamps that are on are meshes of their own, for a scene to make glow.
+  const glowing = (slot: string, color: Vec3): Made => baked(solids.filter(one => one[0] === slot), { paint: color }, '', undefined, undefined, 0).geometry;
+  const headlights = glowing('litHead', light), tailLights = glowing('litTail', tone('tailColor')), indicators = glowing('litSignal', tone('signalColor'));
+  const made = baked(solids.filter(one => !one[0].startsWith('lit')), {
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
@@ -352,8 +377,19 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       fitted.push({ kind: 'transform', geometry: taken.lamp, translate: [center[2] - back + 0.01 + (apart > 0 ? apart * 0.9 : 0), center[1] - height / 2, -center[0]], rotate: [0, 0, 0], scale: [size, size, side > 0 ? size : -size] });
     }
   }
-  if (!fitted.length) return { ...made, wheelPlaces, lampPlaces, loadPlace };
-  return { ...made, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] }, wheelPlaces, lampPlaces, loadPlace };
+  // Its lights, whole: each lamp that is on says what light it is, so one `light` joined to them lights them all, and a car that is copied or turned takes its beams with it.
+  const beams: Places = {
+    points: (mounts.beams ?? []).map(({ at, kind, end }) => {
+      const position: Vec3 = [at[2], at[1], -at[0]];
+      if (kind === 'head') return { position, color: light, kind: 'spot', aim: [0.994, -0.105, 0], cone: 34, penumbra: 0.75, intensity: HEAD_BEAM, range: 70, shadow: 1 };
+      // An amber lamp is seen more than it lights: a little light, thrown out and away from the corner it is on.
+      if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
+      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };
+    }) as unknown as Places['points'],
+  };
+  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams };
+  if (!fitted.length) return all;
+  return { ...all, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] } };
 }
 
 /**

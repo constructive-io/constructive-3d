@@ -232,6 +232,39 @@ connect /geo/cars/glass /obj/cars-glass/geometry
 Everything `copy` takes is in
 [the specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#copy-to-points).
 
+## On a hill
+
+A vehicle is made standing on flat ground: its origin is on the road under its middle, and every tyre touches
+y 0 (a sculpted car's `wheelPlaces` are those points of contact). So it stands right on any road if its object
+is put at a point of the road's surface and pitched with the road. Do not place cars on a graded street by
+hand at one height: they sink into the road uphill and float downhill.
+
+A `city` gives `parking`: a place on the road's own surface at each kerb, whose `tangent` runs along the road
+and up or down with it. `copy` with a `type` stands a car at each and leans it along the tangent, so all its
+wheels are on the road on a 15% hill as on the flat. A city's street is as wide as the road driven on plus a
+row for each side that is parked (`road`, `park`, `parking`), so cars at both kerbs leave two lanes between.
+
+```constructive-3d
+add /geo/city city
+set kind climb
+add /geo/cars copy
+set type car
+set props {"shape": "sculpted", "glass": "clear", "realism": "fine"}
+connect /geo/city/parking /geo/cars/points
+add geo
+name cars
+connect /geo/cars/geometry /obj/cars/geometry
+add geo
+name cars-glass
+diffuse 1 1 1 0.25
+roughness 0.2
+connect /geo/cars/glass /obj/cars-glass/geometry
+```
+
+Draw the glass. A car whose `glass` output is not drawn has holes for windows, and one made without
+`glass clear` has black ones. On a house-lined street most cars are ordinary: weight a `kind` table toward
+`sedan`, `compact`, `wagon` and `minivan`, and leave gaps (`cars` below 1).
+
 ## On a bridge
 
 The top of a bridge's deck is flat, at the bridge's `height`. Anything that stands on the ground stands on the

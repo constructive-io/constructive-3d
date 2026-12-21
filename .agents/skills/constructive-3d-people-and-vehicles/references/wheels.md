@@ -71,6 +71,15 @@ connect /geo/rim/geometry /geo/mine/wheel
 `wheelPlaces` is also an output: each place has a `radius` and a `width`, for `copy` or for a part of your own.
 Changing the wheels, or `wheelSeed` (which turns each on its axle), moves nothing of the body or the seats.
 
+## Taken apart, and turning
+
+`explode` (0 to 1) stands a wheel's pieces apart along its axle in the order they go together: the inner wheel
+of a pair, the caliper, the brake, the tyre, the rim, the face, and the hub's nuts and cap. The pieces keep
+those names (`twin`, `caliper`, `brake`, `tire`, `rim`, `face`, `hub`) inside a car too, where the car's own
+`explode` moves them.
+
+`roll` turns a wheel on its axle, and an expression may drive it: `expr /geo/rim/roll "$T * 360"`.
+
 ## What goes wrong
 
 - **Nothing changes on a faceted car.** Only `shape sculpted` is fitted with `wheel`s; a faceted car keeps its five plain styles.

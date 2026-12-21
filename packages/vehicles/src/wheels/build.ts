@@ -48,6 +48,8 @@ export interface WheelSpec {
   wear: number;
   /** How far it has rolled round, in degrees. */
   roll: number;
+  /** How much the car's weight flattens the tyre where it meets the road: 0 not at all, 1 a soft tyre. */
+  squash?: number;
   /** How much of it is built: 0 a shape for far off, 1 for the street, 2 close, 3 everything. */
   detail: number;
 }
@@ -150,7 +152,9 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
   }
   const lowEdge = half[half.length - 1][1];
   for (const degrees of [22, 45, 68, 90]) { const a = degrees * Math.PI / 180; half.push([tw + (out - tw) * Math.sin(a), shoulderY + (lowEdge - shoulderY) * Math.cos(a)]); }
-  const wallAt = (t: number): P => [out - (out - bead) * t ** 2.4, mix(shoulderY, rim + flange * 0.4, t)];
+  // The wall bows out between the shoulder and the rim, more for a taller tyre, before it comes in to its bead.
+  const bulge = 0.004 + 0.012 * w.sidewall;
+  const wallAt = (t: number): P => [out + bulge * Math.sin(Math.PI * t ** 0.85) - (out - bead) * t ** 2.4, mix(shoulderY, rim + flange * 0.4, t)];
   // The wall has a raised band where its name is moulded, and a rib that guards the rim from a curb.
   const raised = (t: number, by: number): P => { const [x, r] = wallAt(t); return [x + by, r]; };
   if (detail >= 2 && w.whitewall > 0) half.push(wallAt(0.25), wallAt(0.5), wallAt(0.78), raised(0.82, 0.004), raised(0.9, 0.003), wallAt(1));
@@ -191,9 +195,10 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
     if (detail < 2 || w.bolts <= 0) return;
     said();
     for (let i = 0; i < w.bolts; i++) {
-      const a = (i + 0.5) * TAU / w.bolts, nut = turned([[0, radius], [0.011, radius], [0.014, radius * 0.6], [0.014, 0]], 6, 30);
-      for (let k = 0; k < nut.positions.length; k += 3) { nut.positions[k] += x; nut.positions[k + 1] += w.boltCircle * Math.cos(a); nut.positions[k + 2] += w.boltCircle * Math.sin(a); }
-      parts.push(['chrome', nut]);
+      // Each nut sits down in a seat of its own: a dark counterbore round it, and the nut sunk into it.
+      const a = (i + 0.5) * TAU / w.bolts, nut = turned([[-0.006, radius], [0.005, radius], [0.008, radius * 0.6], [0.008, 0]], 6, 30), seat = turned([[0.0006, radius * 1.75], [0.0012, radius * 1.75], [0.0012, 0]], 12, 30);
+      for (const one of [nut, seat]) for (let k = 0; k < one.positions.length; k += 3) { one.positions[k] += x; one.positions[k + 1] += w.boltCircle * Math.cos(a); one.positions[k + 2] += w.boltCircle * Math.sin(a); }
+      parts.push(['shadow', seat], ['chrome', nut]);
     }
     held();
   };
@@ -304,6 +309,20 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
   }
   said();
 
+  // Where it meets the road a tyre is pressed flat, and its walls bow out a little above the flat; the axle
+  // rides that much lower, so the wheel still stands on the ground at its radius below its middle.
+  const press = 0.045 * R * clamp(w.squash ?? 0), wallFrom = rim * 0.9;
+  if (press > 0) parts.forEach(([slot, mesh], i) => {
+    const rubber = (slot === 'tire' || slot === 'whitewall'), mid = groups[i] === 'twin' ? -(w.width + 0.035) : 0;
+    for (let k = 0; k < mesh.positions.length; k += 3) {
+      if (rubber) {
+        const y = mesh.positions[k + 1], t = clamp((-y - wallFrom) / Math.max(1e-6, R - wallFrom)), near = clamp(1 - Math.abs(mesh.positions[k + 2]) / (R * 0.6));
+        if (t > 0 && near > 0) mesh.positions[k] += Math.sign(mesh.positions[k] - mid) * press * 1.3 * Math.sin(Math.PI * t) * near;
+        mesh.positions[k + 1] = Math.max(y, -R + press);
+      }
+      mesh.positions[k + 1] -= press;
+    }
+  });
   parts.forEach(([slot, mesh], i) => {
     // A part that came without normals is flat-faced: it is given them here, a face at a time.
     add(slot, mesh.normals ? mesh : faceted(mesh), groups[i] ?? 'rim');

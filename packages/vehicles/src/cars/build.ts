@@ -20,10 +20,10 @@ export interface Body {
   hoodM?: number; beltM?: number; deckM?: number; cabin?: Cabin; noseTaper?: number; tailTaper?: number; roofInset?: number;
   /** How its sides are glazed: full, coupe, panel, row, cargo, open. */
   windows?: string;
-  rearWheelScale?: number; wheelOutsetM?: number; rimRadiusM?: number; fascia?: string; noseM?: number; bed?: boolean;
+  rearWheelScale?: number; wheelOutsetM?: number; frontOverhangM?: number; rimRadiusM?: number; fascia?: string; noseM?: number; bed?: boolean;
   rakeDeg?: number; seatM?: number; barRiseM?: number;
   /** A sculpted body: how round it is, how its bonnet and boot fall, how its ends turn in, and how its arches stand out. */
-  sculpt?: { crown: number; fall: number; drop: number; corner: number; flare: number; dome?: number };
+  sculpt?: { crown: number; fall: number; drop: number; corner: number; flare: number; dome?: number; wedge?: number; shoulder?: number; bow?: number };
   /** How many axles it has behind: 1, or 2 for a heavy truck. */
   rearAxles?: number;
   /** A bus: walls that stand upright from its skirt to its roof, behind a bonnet that is narrower than they are. */
@@ -31,6 +31,12 @@ export interface Body {
 }
 /** `round`: how many times the sides of what is round (a wheel, a rim), 1 as built or more for a finer one. */
 export interface Spec {
+  /** Of a sculpted car: the kind of its back wheels, where they are not as its front. */
+  rearWheels?: string;
+  /** Of a sculpted car: which of its lamps are on. */
+  lit?: { head: boolean; brake: boolean; signal: string };
+  /** How far its wheels have rolled round, in degrees. */
+  rollDeg?: number;
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;
   /** Of a sculpted body: its lamps, grille and bumpers, what a truck carries and how high, whether its glass is seen through, and a spare wheel on its back. */
   lamps?: string; grille?: string; bumper?: string; load?: string; loadHeightM?: number; clear?: boolean; spare?: boolean;
@@ -47,7 +53,8 @@ export interface Frame {
 }
 
 /** Where the axles are along the car, front then back. */
-export function carAxles({ lengthM, wheelbaseM, wheelRadiusM, windows }: Body): [number, number] {
+export function carAxles({ lengthM, wheelbaseM, wheelRadiusM, windows, frontOverhangM }: Body): [number, number] {
+  if (frontOverhangM) return [lengthM / 2 - frontOverhangM, lengthM / 2 - frontOverhangM - wheelbaseM];
   const offset = windows === 'cargo' ? Math.min(0.04 * lengthM, (lengthM - wheelbaseM) / 2 - wheelRadiusM) : 0.04 * lengthM;
   const front = wheelbaseM / 2 + offset;
   return [front, front - wheelbaseM];
