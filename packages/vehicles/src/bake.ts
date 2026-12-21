@@ -23,7 +23,8 @@ export const sculptedFinishOf: Readonly<Record<string, number>> = {
 export function baked(solids: readonly (readonly [string, Solid])[], colors: Readonly<Record<string, Rgb>>, apart = '', aboard?: (mesh: Mesh, floor: number) => void, finish = finishOf, ground?: number): { geometry: Made; glass: Made } {
   // It stands on its lowest point, or on `ground` where that is said: a car whose wheels another node makes has none of its own to stand on.
   let floor = ground ?? Infinity;
-  if (ground === undefined) for (const [, solid] of solids) for (let i = 1; i < solid.positions.length; i += 3) floor = Math.min(floor, solid.positions[i]);
+  // Only corners that are part of a face count: a solid may carry some that are not.
+  if (ground === undefined) for (const [, solid] of solids) for (const index of solid.indices) floor = Math.min(floor, solid.positions[index * 3 + 1]);
   const geometry = new Mesh(), glass = new Mesh(), finishes: number[] = [];
   for (const [slot, solid] of solids) {
     const into = slot === apart ? glass : geometry, color = colors[slot] ?? colors.paint, first = geometry.positions.length / 3;

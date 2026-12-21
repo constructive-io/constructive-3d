@@ -4,12 +4,12 @@
 // their own, which knows nothing of the car but the place it was given.
 import { type P } from '@constructive-3d/kit';
 
+import { buildCargo, type CargoKind } from '../../cargo/build.js';
 import { fittedWheel } from '../../wheels.js';
 import { buildWheel, type WheelSpec } from '../../wheels/build.js';
 import { type Add, type Spec } from '../build.js';
 import { buildBody } from './body.js';
 import { buildCabin } from './cabin.js';
-import { buildCargo, type CargoKind } from '../../cargo/build.js';
 import { buildChassis, type LoadMount } from './chassis.js';
 import { shapeOf } from './shape.js';
 import { type Paint, placed, shifted, type Smooth } from './surface.js';

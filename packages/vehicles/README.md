@@ -12,6 +12,9 @@ colours, and nothing is a stored model.
 | Node | What it makes |
 | --- | --- |
 | `car` | A car, a van, a pickup, a truck or a bus, by `kind`: 34 kinds, of flat faces or sculpted in curved surfaces (`shape`), with livery, wheels, lamps, bumpers and what it carries as choices. |
+| `wheel` | A wheel alone: a tyre, a rim, a face of spokes, steel, a cover or wires, a hub and a brake. A sculpted car is fitted with these and takes one of yours. |
+| `carLamp` | A headlamp, a tail lamp or an indicator alone: housing, reflector, lens and cover. |
+| `cargoBody` | What a truck carries: a box, a deck, a tipping body, a tank, lockers, a fire engine's body or a house. One chassis takes any. |
 | `motorcycle` | A motorcycle, by `kind`. |
 | `tram` | A car that runs on rails in the street: a streetcar or a cable car. |
 

@@ -11,6 +11,9 @@ hairpin bends), `crescent` (one curve across the slope), `climb` (straight up a 
   `floors` go to every house.
 - `set route [[x, z], …]` is a road of your own in place of the kind's plan.
 - `cars`, `trees`, `lamps` set how much stands along the street; `gap` the space between houses.
+- `road` is what is driven on (6.4: two lanes). `parking` (`both`, `left`, `right`, `none`) says which sides are
+  parked on, and the street is `park` (2.3) wider from curb to curb for each: 11 with both, 8.7 with one, 6.4 with
+  none. So parked cars never take the lanes, and a street without them is not left too wide.
 
 ## Places, and what stands at them
 

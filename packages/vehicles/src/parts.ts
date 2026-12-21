@@ -1,8 +1,8 @@
 import { type Part, type Props } from '@constructive-3d/kit';
 
 import { cargoChoices, cargoColors, cargoKinds, cargoParts } from './cargo.js';
-import { lampChoices, lampColors, lampKinds, lampParts } from './lamps.js';
 import { carChoices, carColors, carKinds, carParts, motorcycleChoices, motorcycleColors, motorcycleKinds, motorcycleMesh } from './cars.js';
+import { lampChoices, lampColors, lampKinds, lampParts } from './lamps.js';
 import { tramColors, tramKinds, tramMesh } from './trams.js';
 import { wheelChoices, wheelColors, wheelKinds, wheelParts } from './wheels.js';
 

@@ -2,10 +2,10 @@
 // bumpers and lamps that are parts of their own, number plates, what it carries on its roof, and what is painted on.
 import { box, type P, strut } from '@constructive-3d/kit';
 
+import { buildLamp, type LampKind } from '../../lamps/build.js';
 import { SENSOR_RIGS } from '../sensors.js';
 import { type BodyMade } from './body.js';
 import { type Shape } from './shape.js';
-import { buildLamp, type LampKind } from '../../lamps/build.js';
 import { blob, clamp, mix, pad, type Paint, placed, sheet, type Smooth, smooth, tri, turned } from './surface.js';
 
 /** Where a headlamp is, in the frame the car is built in: the middle of its opening, and the size of it. */

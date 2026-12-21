@@ -2,8 +2,8 @@ import { measureGeometry } from '@constructive-3d/core';
 import { chance, type Made, type PartKinds, type Places, type Props, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
 import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
-import { type Body, buildBike, buildCar, type Spec } from './cars/build.js';
 import { baked, finishOf, sculptedFinishOf } from './bake.js';
+import { type Body, buildBike, buildCar, type Spec } from './cars/build.js';
 import { buildSculpted, type Mounts } from './cars/sculpt/index.js';
 import { setUp } from './set-up.js';
 
@@ -277,7 +277,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const livery = pick('livery', carChoices.livery), top = pick('top', carChoices.top), sensors = form === 'open' ? 'none' : pick('sensors', carChoices.sensors);
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
-    body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
+    body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
     hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),

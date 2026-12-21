@@ -2040,7 +2040,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `curb`, `sidewalk` | Lengths and colours, each with a value of its own; `curb` has `paint` (string), `sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `sidewalk` also `trees` |
 | `roadLine`, `roadMarking`, `utilityCover`, `roadPatch` | `kind` (string: the part's first kind), the part's numbers (the kind's unless set) and colours (strings); `utilityCover` and `roadPatch` take a `definition` (object); `roadLine` has `path` (object), `roadMarking` has `text` (string). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
 | `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litterBin`, `hydrant`, `bikeRack`, `planter`, `parkingMeter`, `streetSign`, `mailbox`, `treeGrate`, `busShelter`, `utilityPole`, `trafficCone`, `barrier`, `newsbox` | `kind` (string: the part's first kind) or `definition` (object), the part's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `trafficSignal` has `lit` (`green`); `streetSign` has `text` and `cross`, and `newsbox` `text` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object); `streetLamp` and `trafficSignal` also `lantern` and `points`; `planter` also `points` |
-| `car`, `motorcycle`, `tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `car` and `motorcycle` have their choices (strings: the kind's own); `tram` has `text` (string). From `@constructive-3d/vehicles`; see below. | | `geometry` (object); `car` also `glass` |
+| `car`, `motorcycle`, `tram` | `kind` (string: the first kind) or `definition` (object), the vehicle's numbers (none with a value of its own: the kind's is used unless one is set) and colours (strings); `car` and `motorcycle` have their choices (strings: the kind's own); `tram` has `text` (string). From `@constructive-3d/vehicles`; see below. | *inputs of `car`* `wheel`, `lamp`, `load` (objects) | `geometry` (object); `car` also `glass`, `wheelPlaces`, `lampPlaces`, `loadPlace` |
+| `wheel`, `carLamp`, `cargoBody` | `kind` (string: the first kind) or `definition` (object), the part's numbers, choices and colours (the kind's own unless set). The parts a sculpted `car` is put together of, each a node that can be made alone. From `@constructive-3d/vehicles`; see below. | | `geometry` (object); `carLamp` also `glass` |
 | `bridge` | `kind` (`suspension`; `grand`, `footbridge`) or `definition` (object), `span`, `side`, `width`, `height`, `tower`, `clear`, `lanes`, `lane`, `walk`, `depth`, `leg`, `tiers`, `crossbars`, `cable`, `hanger`, `hangers`, `far` (numbers: the kind's own), `deck` (`girder`; `truss`), `ends` (`blocks`; `open`), `railing` (`bars`; `none`), `color`, `slab`, `road`, `line`, `center`, `paving`, `pier` (colours) | `geometry`, `lamps` (places) |
 | `viaduct` | `kind` (`road`; `rail`, `arches`) or `definition` (object), `length`, `width`, `height`, `piers`, `pier`, `depth`, `lanes`, `lane`, `tracks`, `far` (numbers: the kind's own), `form` (`beams`; `arches`), `parapet` (`wall`; `bars`, `none`), `color`, `road`, `line`, `center`, `paving`, `ballast`, `rail`, `sleeper` (colours) | `geometry` |
 | `playground` | `kind` (`neighbourhood`; `pocket`, `adventure`) or `definition` (object), `width`, `depth`, `swings`, `slides`, `climbers`, `pods`, `fence`, `gate`, `seed` (numbers: the kind's own), `surface` (`rubber`; `sand`, `bark`), `floor`, `track`, `podColor`, `color`, `fenceColor` (colours) | `geometry` |
@@ -2054,7 +2055,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
 | `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `yard` (0), `gap` (0), `setback` (−1), `ground` (`none`; `lots`), `variety` (8), `run` (3), `histories` (3), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass`, `ground`, `drives` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
-| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
+| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `park`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `parking`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
 | `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
@@ -3888,8 +3889,60 @@ kinds are `sedan`, `taxi`, `hatchback`, `suv`, `crossover`, `robotaxi`,
 `limousine`, `classic`, `police`, `rally`, `box-truck`, `flatbed`,
 `tipper`, `tanker`, `fire-engine`, `ambulance`, `school-bus` and
 `camper`, which are sculpted: a skin of curved surfaces with normals of
-its own, its lamps and grille regions of that skin. A kind is its
-numbers, its choices and its colours, and any of them can be set.
+its own. A kind is its numbers, its choices and its colours, and any of
+them can be set.
+
+A sculpted car is an assembly. The gaps round its doors, bonnet and boot
+are grooves in the skin; its glass stands in from rubber seals; and its
+wheels, its lamps and what a truck carries are parts of their own, the
+nodes `wheel`, `carLamp` and `cargoBody`. The car says where each goes
+and how big it may be, as places: `wheelPlaces` (each with a `radius`
+and a `width`), `lampPlaces`, and of a truck `loadPlace` (with the
+`length`, `width` and `height` there is room for). Geometry wired to its
+input `wheel`, `lamp` or `load` takes the place of its own there: a
+wheel is scaled to the radius of its place and turned to face out, a
+lamp is scaled to its opening and mirrored on the right, and a load is
+set on the frame as it is. `explode` (0 to 1) moves the parts apart.
+`wheelSeed` turns each wheel on its axle; neither it nor `wheels` moves
+a corner of the body or the seats. `detail` (`low`, `medium`, `high`,
+`fine`) says how much is built: at `low` a tyre is smooth and a lamp is
+a lens, at `fine` a tyre has its tread blocks. A sculpted car is 14,000
+to 26,000 triangles at `low` and 28,000 to 52,000 at `high`; a faceted
+one is under 2,400.
+
+`wheel` stands on the ground with its outer face toward +z: a tyre
+(`tread`: `road`, `rib`, `block`, `slick`; `whitewall`), a rim, a
+`face` (`spokes`, `disc`, `cover`, `wire`) in a `metal` (`alloy`,
+`chrome`, `painted`, `black`), a hub with its nuts, and a `brake`
+(`disc`, `drilled`, `drum`, `none`). Its tyre and rim are profiles
+turned about the axle (a lathe); its spokes are strips swept along
+paths that are repeated round the hub. The path of one spoke is a
+bracketed rule, as plants are drawn: `F` goes on, `+` and `-` turn,
+`[` and `]` branch and return, and `rule` rewrites every `F`
+`branching` times; the paths are logarithmic spirals from hub to rim,
+bent by `twist`. Its kinds are `five-spoke`, `split-spoke`, `mesh`,
+`turbine`, `steel`, `hubcap`, `whitewall`, `wire`, `off-road`, `truck`
+and `dual` (two tyres on one hub).
+
+`carLamp` stands with its face toward +x: a housing, a reflector, a
+bulb or a lens, and a clear cover (its `glass` output), so that it
+reads as a lamp when it is off. Its kinds are `round`, `rectangular`,
+`projector`, `led`, `tail`, `tail-round` and `indicator`.
+
+`cargoBody` stands on the ground about its middle, its front toward +x,
+and knows only its own `length`, `width`, `height` and `over` (how far
+it reaches over the cab). Its kinds are `box`, `flatbed`, `tipper`,
+`tank`, `utility`, `fire` and `camper`. A truck is a cab and a chassis
+(rails, axles on leaf springs, a drive shaft, a fuel tank and a battery
+box, steps, guards and flaps over twin rear wheels, a bar across the
+back and its lamps), and the same chassis carries any of them.
+
+A bus (`body coach`) is a family of its own: upright walls from skirt
+to roof behind a narrower bonnet, a roof turned over by `dome`, a bay
+of windows for every row of seats, a door of two leaves, and with
+`livery rails` rub rails along its sides. `bays` more than 0 makes it
+as long as its bays; `school-bus` has its warning lamps, its mirrors
+and its arm with a sign.
 
 - Numbers: `length`, `width`, `height`, `wheelbase`, `wheel`, `tyre`,
   `clearance`; the heights `hood`, `belt` and `deck`; where the cabin
@@ -3897,21 +3950,22 @@ numbers, its choices and its colours, and any of them can be set.
   `roofBack`, `roofFront`, `cabinFront`; how it narrows, `nose`, `tail`
   and `roof`; `ride`, `steer`, `scoop`, `rearWheel`, `rim`,
   `noseLength`, `bed` and `board`; of a sculpted body `crown`, `fall`,
-  `drop`, `corner` and `flare`; `spare`; and of a truck `axles` and
-  `loadHeight`.
+  `drop`, `corner`, `flare` and `dome`; `spare`; `wheelSeed` and
+  `explode`; of a truck `axles` and `loadHeight`; and of a bus `bays`.
 - Choices: `body` (`car`; `open`: no roof, two seats and a wheel in a
   tub; `fastback`: a roof that falls to the tail; `cargo`: a tall van in
-  one hull), `windows` (`full`, `coupe`, `panel`, `row`, `one`, `three`),
-  `wheels` (`steel`, `wire`, `mag`, `whitewall`, `turbine`), `livery`
-  (`none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band`,
-  `doors`), `top` (`none`, `sign`, `rack`, `vinyl`, `lightbar`),
+  one hull; `coach`: a bus), `windows` (`full`, `coupe`, `panel`, `row`, `one`, `three`),
+  `wheels` (`steel`, `wire`, `mag`, `whitewall`, `turbine`, and of a
+  sculpted car `split-spoke`, `mesh`, `hubcap`, `off-road`, `truck`),
+  `livery` (`none`, `stripes`, `pinstripe`, `two-tone`, `checker`,
+  `band`, `doors`, `rails`), `top` (`none`, `sign`, `rack`, `vinyl`, `lightbar`),
   `spoiler` (`none`, `ducktail`, `wing`), `sensors` (`none`, `dome`,
   `pods`, `bar`: what a car that drives itself sees with), `glass`,
   `shape` (`faceted`, `sculpted`), and of a sculpted car `lamps`
   (`block`, `slim`, `round`), `grille` (`bars`, `mesh`, `none`),
   `bumper` (`body`, `chrome`, `guard`) and `load` (`none`, `box`,
-  `flatbed`, `tipper`, `tank`, `ladder`, `camper`: what a truck carries
-  on a frame behind its cab).
+  `flatbed`, `tipper`, `tank`, `ladder`, `camper`, `utility`: what a
+  truck carries on a frame behind its cab) and `detail`.
 - Colours: `color` (its paint; the sills are a shade of it),
   `bandColor` (what is painted on it), `trimColor`, `chromeColor`,
   `glassColor` (tinted glass), `clearColor` (clear glass), `tyreColor`,
@@ -5017,7 +5071,12 @@ takes the plan's place; its corners are cut three times, so each is a
 curve. The route is taken a metre at a time. The road's height at each
 metre is the land's there, averaged along the route, and then held so
 that no metre climbs or falls more than `grade`: where the land is
-steeper the road leaves it. The road is `road` wide and level across,
+steeper the road leaves it. `road` is what is driven on, and `parking`
+(`both`, `left`, `right`, `none`) says which sides are parked on: the
+street is `park` wider from curb to curb for each, so a street with
+parked cars keeps its lanes clear and one without is not left too wide.
+Where one side is parked on, the paint down the middle keeps to the
+middle of what is driven on. The street is level across,
 with a sidewalk `walk` wide and `curb` high each side (`walk 0`: none)
 and a wall down from the back of each. `lines` is the paint down its
 middle: `double`, `dashed` or `none`.

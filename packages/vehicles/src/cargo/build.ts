@@ -56,11 +56,10 @@ export function buildCargo(add: Paint, { kind, length, width, height, over, stri
     if (stripe) for (const side of [1, -1]) add('tail', box(0.022, tall * 0.1, length * 0.98, [side * (W + 0.012), floor + tall * 0.42, 0]));
     markers(height);
     if (kind === 'box') {
-      // A door at the back that rolls up: slats across it, a frame round it, a handle, and a step under.
+      // A door at the back that rolls up: slats across it, a frame round it, and a handle.
       add('trim', box(width - 0.14, tall - 0.16, 0.02, [0, floor + tall / 2 - 0.01, from - 0.004]));
       if (fine) for (let k = 0, count = Math.max(4, Math.round(tall / 0.2)); k < count; k++) add('accent', box(width - 0.18, (tall - 0.2) / count - 0.016, 0.012, [0, floor + 0.1 + (k + 0.5) * (tall - 0.2) / count - 0.01, from - 0.018]));
       add('chrome', box(0.3, 0.04, 0.04, [0, floor + 0.2, from - 0.04]));
-      add('trim', box(width * 0.7, 0.04, 0.22, [0, -0.2, from - 0.1]));
     } else {
       // A house on the frame: a room over the cab, a door and windows in its sides, a vent and a cooler on its roof.
       const room = Math.min(1.6, over);
@@ -110,7 +109,7 @@ export function buildCargo(add: Paint, { kind, length, width, height, over, stri
       add('accent', box(0.1, 0.08, length, [side * (W + 0.01), y + walls - 0.02, 0]));
     }
     add('shadow', box(width - 0.16, 0.02, length - 0.16, [0, y + walls * 0.7, 0]));
-    if (fine) add('chrome', strut([0, -0.12, to - 0.5], [0, y - 0.02, to - 0.25], 0.06, 8));
+    if (fine) add('chrome', strut([0, 0.07, to - 0.5], [0, y + 0.3, to - 0.12], 0.06, 8));
   } else if (kind === 'tank') {
     const radius = Math.min(W * 0.94, (height - 0.16) / 2), y = 0.16 + radius, dish = Math.min(0.22, radius * 0.3), round = close ? 28 : 16;
     bearers();
@@ -181,7 +180,7 @@ export function buildCargo(add: Paint, { kind, length, width, height, over, stri
         add('trim', strut([-(W - 0.06), top + 0.8, z], [W - 0.06, top + 0.8, z], 0.022, 5));
       }
       for (const side of [1, -1]) add('trim', strut([side * (W - 0.06), top + 0.8, from + 0.15], [side * (W - 0.06), top + 0.8, to - 0.15], 0.022, 5));
-      add('chrome', box(width, 0.04, 0.24, [0, floor - 0.12, from - 0.1]));
+      add('chrome', box(width, 0.04, 0.2, [0, 0.02, from]));
     }
     markers(top + 0.02);
   }

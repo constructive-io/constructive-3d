@@ -366,6 +366,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
           material.clearcoat *= max(smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), c3dDetailCoat + c3dDetailFlake) * (1.0 - c3dDetailRubber) * (1.0 - c3dDetailSatin) * (1.0 - c3dDetailAlloy) * (1.0 - c3dDetailIron);
+          // A car's coat is not a mirror: it is thinner and a little soft, so a lamp shows in it as a glow and not a spark.
+          material.clearcoat *= 1.0 - 0.45 * (c3dDetailCoat + c3dDetailFlake);
+          material.clearcoatRoughness = max(material.clearcoatRoughness, 0.2 * (c3dDetailCoat + c3dDetailFlake));
         #endif`);
   });
   return () => {
