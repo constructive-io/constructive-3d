@@ -130,6 +130,9 @@ export class Constructive3DHaze {
     }
   }
 
+  /** How much haze there is and the height it thins over, for a thing that works its own fading out. */
+  get air(): { readonly density: { value: number }; readonly height: { value: number } } { return { density: this.density, height: this.height }; }
+
   use<T extends Material>(material: T): T {
     const compile = material.onBeforeCompile;
     material.onBeforeCompile = (shader, renderer) => {

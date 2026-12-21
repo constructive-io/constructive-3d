@@ -32,7 +32,7 @@ export function forEachSurfaceTriangle(target: unknown, path: string, emit: (a: 
         triangle(vertex(indexed?.[i] ?? i), vertex(indexed?.[i + 1] ?? i + 1), vertex(indexed?.[i + 2] ?? i + 2));
       }
     };
-    if (primitive === 'curve' || primitive === 'points') return;
+    if (primitive === 'curve' || primitive === 'points' || primitive === 'lights') return;
     if (primitive === 'mesh' && Array.isArray(positions) && (indices === undefined || Array.isArray(indices))) {
       mesh(positions, Array.isArray(indices) ? indices : undefined);
     } else if ((primitive === 'gable' || primitive === 'hip' || primitive === 'baywindow') && numbers(args, 4)) {

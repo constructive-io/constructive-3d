@@ -412,7 +412,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry', 'glass', 'points'),
+    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry', 'glass', 'points', 'lights'),
     props: [{ name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }, { name: 'instances', type: 'string', default: 'off' },
       { name: 'type', type: 'string' }, { name: 'props', type: 'object' }, { name: 'bind', type: 'object' }],
     evaluate: evaluateCopies,
@@ -447,13 +447,13 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'c3d::attributeRandom', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
+    type: 'c3d::attributeRandom', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry', 'lights'),
     props: [{ name: 'seed', type: 'number', required: true }, { name: 'points', type: 'object' },
       { name: 'attributes', type: 'object', required: true }],
     evaluate: randomAttributes,
   },
   {
-    type: 'c3d::attributeSet', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry'),
+    type: 'c3d::attributeSet', inputs: ports('object', 'points'), outputs: ports('object', 'points', 'geometry', 'lights'),
     props: [{ name: 'points', type: 'object' }, { name: 'attributes', type: 'object', required: true }],
     evaluate: setAttributes,
   },
