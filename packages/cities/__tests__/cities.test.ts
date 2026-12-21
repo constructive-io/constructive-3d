@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { buildings } from '@constructive-3d/buildings';
+import { buildings, evaluateRow } from '@constructive-3d/buildings';
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { type Made, withRealism } from '@constructive-3d/kit';
 import { plants } from '@constructive-3d/plants';
@@ -189,6 +189,42 @@ set bind {"kind": "kind"}
   // A word from the point itself, from its attributes, or left to the node.
   const cars = node('/geo/cars').geometry as Drawn;
   expect(new Set(cars.geometries.map(one => one.matrices.join())).size).toBe(3);
+});
+
+test('a row given a city\'s lots stands the city\'s own houses, each on its own lot in whatever order the lots come', () => {
+  const props = { kind: 'crescent', width: 120, depth: 100, long: 60, detail: 'panels', variety: 3, cars: 0 };
+  const whole = cityBuilt(props, '/geo/city'), bare = cityBuilt({ ...props, build: 'lots' }, '/geo/city');
+  const empty = { kind: 'merge', geometries: [] };
+  expect([bare.houses, bare.glass, bare.yards]).toEqual([empty, empty, empty]);
+  // Everything that is not a house is as it was: the street with its dropped curbs, the land and every place.
+  expect(bare.streets).toEqual(whole.streets);
+  expect(bare.land).toEqual(whole.land);
+  for (const name of ['sites', 'trees', 'lamps'] as const) expect(bare[name]).toEqual(whole[name]);
+  expect(bare.lots.points).toEqual(whole.lots.points);
+  // A lot has a number of its own and a place in the order of building.
+  const lots = bare.lots.points;
+  expect(lots.length).toBeGreaterThan(8);
+  expect(new Set(lots.map(lot => lot.attributes.lot)).size).toBe(lots.length);
+  expect(lots.map(lot => lot.attributes.order)).toEqual(lots.map((_, index) => index));
+  // The row needs nothing but the lots, and settings of its own that would change the houses are not followed.
+  const row = (points: unknown, set: Record<string, unknown> = {}) => evaluateRow({ path: '/geo/row', props: set as never, inputs: { points } as never });
+  const built = row(bare.lots);
+  expect(built.geometry).toEqual(whole.houses);
+  expect(built.glass).toEqual(whole.glass);
+  expect(built.ground).toEqual(whole.yards);
+  const turned = row({ ...bare.lots, points: [...lots].reverse() }, { variety: 9, seed: 77, run: 4, kinds: ['georgian'] });
+  expect(turned.geometry).toEqual(whole.houses);
+  expect(turned.glass).toEqual(whole.glass);
+  expect(turned.ground).toEqual(whole.yards);
+  expect(turned.drives).toEqual(built.drives);
+  // In a scene: the city with `build lots`, and a row on its lots.
+  const frame = build('add /geo/city city\nset kind crescent\nset width 120\nset depth 100\nset long 60\nset detail panels\nset variety 3\nset cars 0\nset build lots\nadd /geo/row buildingRow\nset variety 9\nconnect /geo/city/lots /geo/row/points\n') as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
+  const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
+  expect(node('/geo/row').geometry).toEqual(whole.houses);
+  expect(node('/geo/city').houses).toEqual(empty);
+  // As the city comes, its lots say nothing of how to build: a row on them is as the row itself is set.
+  expect(Object.keys(whole.lots)).toEqual(['points']);
+  expect(row(whole.lots, { kinds: ['georgian'], variety: 2, detail: 'panels' }).geometry).not.toEqual(whole.houses);
 });
 
 test('what is wrong with a setting is an error that names it', () => {

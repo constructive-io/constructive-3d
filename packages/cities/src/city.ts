@@ -1,4 +1,4 @@
-import { buildingKinds, evaluateRow, rowKinds } from '@constructive-3d/buildings';
+import { buildingKinds, evaluateRow, rowChoices, rowDefaults, rowKinds } from '@constructive-3d/buildings';
 import { type ContextValues } from '@constructive-3d/core';
 import { chance, type Made, made, Mesh, type PartKinds, type Places, type Props, type Rgb, setUp, shade, type Vec3 } from '@constructive-3d/kit';
 import { gradientNoise } from '@constructive-3d/patterns';
@@ -45,7 +45,7 @@ export const cityKinds: PartKinds = {
 
 export const cityChoices = {
   plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'],
-  detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'],
+  detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'], build: ['houses', 'lots'],
 } as const;
 export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b' };
 
@@ -126,7 +126,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
-  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting);
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
   if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
   const half = road / 2, edge = half + walk;
@@ -282,15 +282,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const round = (value: number): number => Math.round(value * 1000) / 1000;
   const places: Sites = { points: lots.map((one, index) => ({
     position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep], slope: one.lean,
-    attributes: { seed: own(index, 1), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
+    // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
+    attributes: { seed: own(index, 1), lot: Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };
-  const built = lots.length ? evaluateRow({
-    path: node, inputs: {}, props: {
-      points: places as unknown as ContextValues[string], kinds: named as ContextValues[string], depth: Math.min(house, plot - 1), gap, variety, detail, near, far, seed, ground: 'lots',
-      ...(props.params !== undefined && { params: props.params }), ...(props.parts !== undefined && { parts: props.parts }), ...(props.houseColors !== undefined && { colors: props.houseColors }),
-      ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
-    } as ContextValues,
-  }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] }, ground: { kind: 'merge', geometries: [] as unknown[] }, drives: { points: [] as unknown[] } };
+  // How the lots are to be built on. With `build lots` the lots the city gives carry it, so a row of the scene's own
+  // builds the same houses; as it comes they do not, and a row on them is built as the row itself is set.
+  const row = {
+    ...rowDefaults, ...Object.fromEntries(Object.entries(rowChoices).map(([name, [first]]) => [name, first])),
+    kinds: named, depth: Math.min(house, plot - 1), gap, variety, detail, near, far, seed, ground: 'lots',
+    ...(props.params !== undefined && { params: props.params }), ...(props.parts !== undefined && { parts: props.parts }), ...(props.houseColors !== undefined && { colors: props.houseColors }),
+    ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
+  };
+  (places as Sites & { row?: unknown }).row = row;
+  const built = lots.length ? evaluateRow({ path: node, inputs: {}, props: { points: places as unknown as ContextValues[string] } as ContextValues }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] }, ground: { kind: 'merge', geometries: [] as unknown[] }, drives: { points: [] as unknown[] } };
 
   // Where each house stands, for a scene that makes its own: the middle of the house the row stood on the lot, with
   // its width and depth. The row sets every house of a size the same way back, so one of its houses says how far.
@@ -553,6 +557,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
   }
 
+  // With `build lots` the city stands no houses: a row of the scene's own does, from the lots.
+  const none = { kind: 'merge', geometries: [] as unknown[] };
   const sites: Sites = { points: lots.map((one, index) => {
     const from = one.deep / 2 - behind - stood / 2;
     return {
@@ -595,7 +601,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   }
 
   return {
-    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), houses: built.geometry, glass: built.glass, yards: built.ground, lots: places, sites, trees, lamps, parking,
+    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
   };

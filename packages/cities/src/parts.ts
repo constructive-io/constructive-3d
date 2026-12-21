@@ -37,7 +37,7 @@ export const cityParts: readonly Part[] = [
     gives: {
       glass: 'The windows of its houses, for an object with low `roughness`.',
       land: 'The land alone.', streets: 'The road, its sidewalks and the slab under each lot.', houses: 'The houses alone, without their glass.', yards: 'The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards.',
-      lots: 'The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them.',
+      lots: 'The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`), and with `build lots` how the city would build on them (`row`): `buildingRow` then stands the city\'s own houses from them. `copy` takes them too.',
       sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each.',
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
       route: 'The middle of the road as a curve, at the road\'s height.',
@@ -48,6 +48,7 @@ export const cityParts: readonly Part[] = [
       rows: {
         seed: 'A whole number of its own, the same for the same city: bind it to a node\'s `seed` and no two copies are alike.',
         station: 'How far along the road it is, from the road\'s start.', way: '1 on the left of the road, -1 on its right.',
+        'lot, order': 'On `lots`: the lot\'s own number, from where it is along the road and on which side, and its place in the order the lots are built on.',
         height: 'On `lots` and `sites`: the height the lot is level at.', slope: 'On `lots`, `sites` and `parking`: how steeply the road climbs there.',
         'width, depth': 'On `sites`: the size of the house that fits the lot.',
         'wear, root': 'On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab\'s corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1); and where it has worn the paving, `heading`: the way that root runs, as an angle from +x toward +z, which a `stand` turns its tree to.',

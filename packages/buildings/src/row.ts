@@ -25,6 +25,8 @@ export const rowNotes: Readonly<Record<string, string>> = {
   cell: 'With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance.',
   seed: 'Another row: other buildings, in another order.',
 };
+/** The rows already built from lots that say how they are built on, by those lots. */
+const rows = new WeakMap<object, { kinds: unknown; row: ContextValues }>();
 /** A row makes at most this many different meshes at each level. */
 export const rowMost = 96;
 
@@ -48,8 +50,17 @@ const chance = (i: number, seed: number): number => {
  * place, with `side` the way its front looks and `lot` its width and depth), or `count` lots side by side along x
  * with their fronts on the x axis, looking toward +z.
  */
-export function evaluateRow({ path, props, inputs }: { path: string; props: ContextValues; inputs: ContextValues }, kinds: Readonly<Record<string, BuildingKind>> = buildingKinds): ContextValues {
+export function evaluateRow({ path, props: asked, inputs }: { path: string; props: ContextValues; inputs: ContextValues }, kinds: Readonly<Record<string, BuildingKind>> = buildingKinds): ContextValues {
   const invalid: Invalid = message => fail('invalid-geometry', `${path}: ${message}`);
+  // The lots: the points given, or a row along x. Lots that say how they are to be built on (a city's do, as `row`)
+  // are built that way, whatever the row's own settings: the street was laid out for those houses.
+  const places = inputs.points ?? asked.points;
+  const told = isRecord(places) && places.row !== undefined ? places.row : {};
+  if (!isRecord(told)) return invalid('points.row must be settings of a row: names and values');
+  const props: ContextValues = { ...asked, ...told as ContextValues };
+  // Lots that say how they are built on are built on once: whoever asks again with the same lots has the same row.
+  const kept = isRecord(places) && places.row !== undefined ? rows.get(places) : undefined;
+  if (kept && kept.kinds === kinds) return kept.row;
   const number = (name: keyof typeof rowDefaults, least: number, most: number, whole = false): number => {
     const value = props[name] ?? rowDefaults[name];
     return typeof value === 'number' && Number.isFinite(value) && value >= least && value <= most && (!whole || Number.isInteger(value))
@@ -71,8 +82,6 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
   }
   const { params, parts, colors, paint, floors } = props;
 
-  // The lots: the points given, or a row along x.
-  const places = inputs.points ?? props.points;
   let lots: Lot[];
   if (places === undefined) {
     lots = Array.from({ length: count }, (_, i) => ({ at: [(i + 0.5 - count / 2) * lot, 0, 0] as Vec3, side: [0, 1] as const, width: lot, deep: -1, slope: 0 }));
@@ -91,6 +100,12 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       if (typeof slope !== 'number' || !(Math.abs(slope) <= 1)) return invalid(`points[${i}].slope must be how much the street rises in a metre along the lot's front: a number from -1 to 1`);
       return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope };
     });
+    // Lots that are numbered (`attributes.order`) are built on in that order, whatever order they come in: a lot
+    // keeps its house when the list is sorted another way, or passes through a node that moves places about.
+    const orders = list.map((point: unknown) => (isRecord(point) && isRecord(point.attributes) ? point.attributes.order : undefined));
+    if (orders.length && orders.every(order => typeof order === 'number' && Number.isFinite(order))) {
+      lots = lots.map((each, i) => ({ each, order: orders[i] as number, i })).sort((a, b) => a.order - b.order || a.i - b.i).map(one => one.each);
+    }
   }
 
   // One building: a variant of a size, at a level. The same one is asked for many times and made once.
@@ -458,5 +473,7 @@ export function evaluateRow({ path, props, inputs }: { path: string; props: Cont
       })],
     } as unknown as ContextValue;
   };
-  return freeze({ geometry: output('geometry'), glass: output('glass'), ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue });
+  const whole = freeze({ geometry: output('geometry'), glass: output('glass'), ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue }) as ContextValues;
+  if (isRecord(places) && places.row !== undefined) rows.set(places, { kinds, row: whole });
+  return whole;
 }
