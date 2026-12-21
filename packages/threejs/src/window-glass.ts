@@ -260,7 +260,7 @@ const room = /* glsl */`
     // of it: only where it stands, a step in from its glass. Whether the room is lit, the colour of its lamp, how
     // strong it is and the colour of its walls are the room's, and every window of it shows the same.
     vec3 roomKey = floor((c3dWinMid - c3dN * 0.9) / vec3(3.4, 3.0, 3.4));
-    float r1 = c3dWinHash(roomKey + 7.0), r2 = c3dWinHash(roomKey + 23.0), r3 = c3dWinHash(roomKey + 41.0), r4 = c3dWinHash(roomKey + 73.0), r5 = c3dWinHash(roomKey + 101.0);
+    float r1 = c3dWinHash(roomKey + 733.0), r2 = c3dWinHash(roomKey + 23.0), r3 = c3dWinHash(roomKey + 41.0), r4 = c3dWinHash(roomKey + 73.0), r5 = c3dWinHash(roomKey + 101.0);
     float lit = step(r1, c3dWindowLights * c3dWindowNight.y) * step(r2 * 0.8 + 0.1, c3dWindowNight.x);
     vec3 lamp = c3dWinLamp(r3);
     // A screen is dimmer than a lamp, and never still.
@@ -349,6 +349,9 @@ const room = /* glsl */`
       // The lamp: hung from the ceiling, or standing by a wall.
       float standing = step(0.55, h5);
       vec3 lampAt = vec3(left + wide * mix(0.35 + 0.3 * h6, 0.12 + 0.76 * step(0.5, h6), standing), mix(high - 0.5, low + 1.4, standing), deep * (0.38 + 0.3 * h1));
+      vec2 screenAt = vec2(left + wide * (0.3 + 0.4 * h4), low + 1.05);
+      // A room with a screen on is lit by the screen, from low on its far wall.
+      lampAt = mix(lampAt, vec3(screenAt, deep - 1.1), screen);
       vec3 toLamp = lampAt - q;
       float span = dot(toLamp, toLamp);
       // Its light falls off with the square of the distance and with the angle it strikes at; the rest of the room's
@@ -367,8 +370,16 @@ const room = /* glsl */`
       if (along > 0.0 && along < far) inside = mix(inside, lamp * power * mix(2.0, 1.0, screen) * (1.0 - 0.5 * miss / 0.155), lit * (1.0 - smoothstep(0.13, 0.155, miss)) * (1.0 - screen));
       // A screen is a bright rectangle low on a wall.
       if (far == tz) {
-        vec2 off = abs(q.xy - vec2(left + wide * (0.3 + 0.4 * h4), low + 1.0));
-        inside = mix(inside, lamp * (1.4 + 0.9 * sin(c3dWindowNight.z * 5.0 + h1 * 30.0 + q.x * 3.0)), lit * screen * step(off.x, 0.55) * step(off.y, 0.32));
+        // A dark frame on a low cabinet, and in it a picture: some of it bright, more of it not, and none of it
+        // brighter than the wall beside a lamp.
+        vec2 off = abs(q.xy - screenAt);
+        float set = lit * screen * step(off.x, 0.52) * step(off.y, 0.31), shown = lit * screen * step(off.x, 0.49) * step(off.y, 0.28);
+        float stand = lit * screen * step(abs(q.x - screenAt.x), 0.7) * step(q.y, screenAt.y - 0.38) * step(low + 0.11, q.y);
+        vec2 cell = floor((q.xy - screenAt) / vec2(0.2, 0.14) + c3dWindowNight.z * vec2(0.13, 0.0));
+        float content = 0.1 + 0.62 * c3dWinHash(vec3(cell, floor(c3dWindowNight.z * 0.4) + h1 * 9.0)) * (0.6 + 0.4 * sin(c3dWindowNight.z * 5.0 + h1 * 30.0));
+        inside = mix(inside, inside * 0.35, stand);
+        inside = mix(inside, vec3(0.012), set);
+        inside = mix(inside, lamp * power * content * content * 1.6, shown);
       }
       inside = mix(mean, inside, seen);
       // Cloth, a hand's width behind the glass.
