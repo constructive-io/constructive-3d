@@ -66,6 +66,8 @@ Said plainly so they are not taken for settings:
   the sky.
 - Under a full moon a fog top is bright and even; its swells show less
   than at sunset.
-- A street lamp is a bare point light. See [town-light.md](town-light.md).
+- A street lamp casts no shadow, so its light passes through walls. See
+  [town-light.md](town-light.md) for how to make one that does not burn
+  the wall beside it.
 - Bright stars are a pixel or two across, so they are lost in small
   copies sooner than they would be in a photograph.
