@@ -378,9 +378,12 @@ export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, opt
       // Of a thing with levels of detail, the one level the camera is at the distance for; the nearest with no camera.
       root?.traverse(node => {
         const { isLOD, levels } = node as LOD;
-        if (!isLOD || !levels.length) return;
+        if (!isLOD) return;
         node.updateWorldMatrix(true, false);
         const away = eye ? new Vector3().setFromMatrixPosition(node.matrixWorld).distanceTo(new Vector3(...eye)) : 0;
+        // (The places of one thing, grouped by squares of ground, show their own level: see `LazyCell`.)
+        if ((node as { isLazyCell?: boolean }).isLazyCell) return void (node as unknown as { showAt(distance: number): void }).showAt(away);
+        if (!levels.length) return;
         const shown = levels.reduce((best, level, index) => (level.distance <= away && level.distance >= levels[best].distance ? index : best), 0);
         levels.forEach((level, index) => { level.object.visible = index === shown; });
       });

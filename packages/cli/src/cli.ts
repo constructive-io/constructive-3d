@@ -236,8 +236,8 @@ async function run([command, ...args]: string[]): Promise<number> {
     const camera = name.startsWith('/') ? name : '/obj/' + name;
     const count = progress?.length ?? Math.floor((end - start) / step) + 1;
     const frameAt = (index: number) => progress
-      ? evaluateFrame(scene.value, start, { cameraProgress: { camera, progress: progress[index] }, deterministic: true })
-      : evaluateFrame(scene.value, start + index * step, { deterministic: true });
+      ? evaluateFrame(scene.value, start, { cameraProgress: { camera, progress: progress[index] }, deterministic: true, deferGeometry: true })
+      : evaluateFrame(scene.value, start + index * step, { deterministic: true, deferGeometry: true });
     const digits = progress ? 1 : Math.max(4, String(count).length);
     const quality = (key: keyof typeof values, valid: (value: number) => boolean): number | undefined => {
       const input = values[key];

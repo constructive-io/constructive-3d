@@ -1,5 +1,6 @@
 import { lightsShown, readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
+import { deferGeometry, deferringGeometry } from './deferred.js';
 import { groundMarks, placeMarks } from './marks.js';
 import { cross, direction, length, point as moved, worldUp } from './math.js';
 import { type ContextValue, type ContextValues, type ExtensionNodeEvalContext, fail, type Matrix4, type Vec3 } from './types.js';
@@ -102,13 +103,31 @@ function fieldOf(point: unknown, name: string): number | string | undefined {
   return typeof held === 'number' || typeof held === 'string' ? held : undefined;
 }
 
-const copySettings = new Set(['points', 'orient', 'instances', 'type', 'props', 'bind']);
+const copySettings = new Set(['points', 'orient', 'instances', 'type', 'props', 'bind', 'levels', 'cell']);
 
 /**
  * `copy` with a `type`: the thing copied is not a finished geometry but a node, made afresh for each point from
  * the point's own data. `bind` names, for a setting of the node, the field of the point to take it from; points
  * that give the same values share one making. Gives the node's `geometry`, and its `glass` where it has one.
+ *
+ * With `instances on` it may have `levels`: from each `distance` outward the thing is made with those `props` over
+ * its own (a plainer tree, say), or with `props` null is not drawn. The places are grouped by squares of ground
+ * `cell` wide and each square shows the level for its own distance. And where the host can draw geometry that is
+ * made when it is wanted, every level is a description and nothing is kept here: a thing is made when a square
+ * that has it comes near, the same thing whenever that is.
  */
+/** A node made again from its settings: the last is kept, since a thing's `geometry` and its `glass` are asked for one after the other. */
+let last: { type: unknown; key: string; values: ContextValues } | undefined;
+function remade(found: { type: string; evaluate: (context: ExtensionNodeEvalContext) => unknown }, context: ExtensionNodeEvalContext): ContextValues {
+  const key = JSON.stringify(context.props);
+  if (last?.type !== found || last.key !== key) last = { type: found, key, values: (found.evaluate(context) as ContextValues | undefined) ?? {} };
+  return last.values;
+}
+
+/** One output of a node, to be made when it is wanted. (Out here, so that it keeps hold of nothing that was made to find its places.) */
+const later = (found: { type: string; evaluate: (context: ExtensionNodeEvalContext) => unknown }, context: ExtensionNodeEvalContext, name: string): unknown =>
+  deferGeometry(`copy ${found.type} ${name} ${JSON.stringify(context.props)}`, () => remade(found, context)[name]);
+
 function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
   const { path, props, inputs } = context;
   const invalid = (message: string): never => fail('invalid-copy', path + ': ' + message);
@@ -139,7 +158,23 @@ function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
   Object.assign(base, props.props);
   const points = inputs.points ?? props.points, samples = isRecord(points) ? points.points ?? points.samples : points;
   if (!Array.isArray(samples)) return invalid('points must be an array or a wrapper with a points or samples array');
-  const made = new Map<string, { index: number; values: ContextValues; places: Placement[] }>();
+  // Levels of detail: from each distance outward, other settings over the thing's own, or nothing.
+  const steps: { distance: number; props: Record<string, ContextValue> | null }[] = [];
+  if (props.levels !== undefined) {
+    if (instances !== 'on') return invalid('levels need instances on');
+    if (!Array.isArray(props.levels)) return invalid('levels must be a list of { distance, props }');
+    for (const [i, level] of (props.levels as unknown[]).entries()) {
+      if (!isRecord(level) || typeof level.distance !== 'number' || !(level.distance > (steps[i - 1]?.distance ?? 0))) return invalid(`levels[${i}].distance must be a number, more than the one before it`);
+      if (level.props !== null && !isRecord(level.props)) return invalid(`levels[${i}].props must be settings of ${found.type}, or null for nothing drawn`);
+      for (const name of Object.keys(level.props ?? {})) if (!known.has(name)) return invalid(`levels[${i}]: ${found.type} has no setting ${name}`);
+      steps.push({ distance: level.distance, props: level.props as Record<string, ContextValue> | null });
+    }
+  }
+  const { cell = 64 } = props;
+  if (typeof cell !== 'number' || !(cell > 0)) return invalid('cell must be a number more than 0');
+  const lazy = instances === 'on' && (steps.length > 0 || deferringGeometry());
+  const passing = lazy && deferringGeometry();
+  const made = new Map<string, { index: number; own: Record<string, ContextValue>; values: ContextValues; marks?: ReturnType<typeof groundMarks>; places: Placement[] }>();
   samples.forEach((point, index) => {
     const own = { ...base };
     for (const { name, from, scale, offset } of bound) {
@@ -153,19 +188,27 @@ function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
     if (!one) {
       const values: ContextValues = (found.evaluate({ ...context, path: `${path}/${index}`, props: own, inputs: {} }) as ContextValues | undefined) ?? {};
       if (!isRecord(values.geometry)) return invalid(`${found.type} gives no geometry`);
-      made.set(key, one = { index, values, places: [] });
+      // Where the thing is made again when it is wanted, what was made to learn of it is not kept: only what it gives, and its marks on the ground.
+      made.set(key, one = passing ? { index, own, values: Object.fromEntries(['geometry', 'glass'].map(name => [name, isRecord(values[name]) ? {} : null])), marks: groundMarks(values.geometry), places: [] } : { index, own, values, places: [] });
     }
     one.places.push(placement(point, orient, message => invalid(`point ${index}: ${message}`)));
   });
   const meshes = (value: unknown): ContextValue[] => (isRecord(value) && value.kind === 'merge' && Array.isArray(value.geometries) ? value.geometries.flatMap(meshes) : [value as ContextValue]);
   return Object.fromEntries(['geometry', 'glass'].map(name => {
     const geometries: ContextValue[] = [], all: unknown[] = [];
-    for (const { values, places } of made.values()) {
+    for (const { index, own, values, marks: kept, places } of made.values()) {
       const geometry = values[name];
       if (!isRecord(geometry)) continue;
-      const marks = name === 'geometry' ? groundMarks(geometry) : [];
+      const marks = name === 'geometry' ? kept ?? groundMarks(geometry) : [];
       if (marks.length) all.push(...places.flatMap(place => placeMarks(marks, placementMatrix(place))));
-      if (instances === 'on') {
+      if (lazy) {
+        // Each different making at its levels, and every place it stands. A level is the whole of the thing, made
+        // when it is wanted where the host can do that: its key is all it is made from.
+        const level = (settings: Record<string, ContextValue>): unknown => (deferringGeometry() ? later(found, { ...context, path: `${path}/${index}`, props: settings, inputs: {} }, name)
+          : settings === own ? geometry : remade(found, { ...context, path: `${path}/${index}`, props: settings, inputs: {} })[name]);
+        geometries.push({ kind: 'instances', matrices: places.flatMap(placementMatrix), cell, levels: [{ distance: 0, geometry: level(own) },
+          ...steps.map(step => ({ distance: step.distance, geometry: step.props ? level({ ...own, ...step.props }) : null }))] } as unknown as ContextValue);
+      } else if (instances === 'on') {
         // Each mesh of each different making once, and every place it stands.
         const matrices = places.flatMap(placementMatrix);
         geometries.push(...meshes(geometry).map(mesh => ({ kind: 'instances', geometry: mesh, matrices })));

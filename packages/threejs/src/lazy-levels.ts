@@ -1,0 +1,259 @@
+import { isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
+import { type BufferGeometry, type Camera, type Color, InstancedMesh, LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
+
+/**
+ * Levels of detail whose geometry is made when it is wanted.
+ *
+ * A thing drawn at many places has a mesh for each of its levels. A level may be given as a description of its
+ * geometry (`deferred`, see core) and not the geometry: then nothing of it is made until one of the squares of
+ * ground the places are grouped by comes near enough to show it. It is asked for a little before that, while the
+ * level below is still what is drawn, so it is there when it is wanted; until it is there the nearest level that
+ * is there is drawn in its place, so nothing is ever missing. All the squares that show a level draw the one
+ * geometry. When what is held is more than the room allowed for it (`budget`), what has been longest out of
+ * anyone's range is let go, and is made again, the same, if the camera comes back.
+ *
+ * A square changes level a little further out than it changes back (`slack`), so one that sits on a threshold does
+ * not flicker between two, and nothing is let go while any square is within the range it is asked for at.
+ */
+export interface LazyGeometryOptions {
+  /** How many bytes of geometry made on demand may be held before what is out of range is let go. Default 1.5 GB. */
+  budget?: number;
+  /** A level is asked for when a square is within its distance times this. Default 1.3. */
+  ahead?: number;
+  /** A square stays at its level until it is this share past the threshold. Default 0.06. */
+  slack?: number;
+  /** Gives the geometry of a key: at once, or later. Left out, the making kept in core is run, here. */
+  resolve?: (key: string) => unknown;
+}
+
+const settings = { budget: 1.5e9, ahead: 1.3, slack: 0.06, resolve: resolveDeferredGeometry as (key: string) => unknown };
+
+export function configureLazyGeometry(options: LazyGeometryOptions): void {
+  if (options.budget !== undefined && options.budget >= 0) settings.budget = options.budget;
+  if (options.ahead !== undefined && options.ahead >= 1) settings.ahead = options.ahead;
+  if (options.slack !== undefined && options.slack >= 0 && options.slack < 0.5) settings.slack = options.slack;
+  if (options.resolve) settings.resolve = options.resolve;
+}
+
+/** What is held now, for a host to show or to measure. */
+export const lazyGeometryStats = { bytes: 0, held: 0, made: 0, released: 0, pending: 0 };
+
+/** One mesh of a level, and where it lies in the thing if not at its origin. */
+export interface Part { readonly mesh: Mesh; readonly local?: Matrix4 }
+
+interface Slot {
+  readonly distance: number;
+  /** The key of a level given as a description; undefined for one given whole. */
+  readonly key?: string;
+  /** Its meshes, each where it lies in the thing: undefined while it is not made, empty where it has none. */
+  parts?: readonly Part[];
+  state: 'none' | 'pending' | 'ready';
+  bytes: number;
+  /** When a square last showed it or was within the range it is asked for at. */
+  wanted: number;
+}
+
+export interface LazyLevels {
+  readonly slots: Slot[];
+  readonly cells: LazyCell[];
+  /** Makes a mesh of a geometry, with the materials of the object these levels belong to. */
+  readonly make: (geometry: unknown) => readonly Part[];
+  readonly material: (material: Material | Material[]) => Material;
+  readonly places: readonly number[];
+  readonly tints?: readonly number[];
+  gone: boolean;
+}
+
+const groups = new Set<LazyLevels>(), waiting = new Set<Promise<void>>();
+let settling = false, hurry = 0;
+const eye = new Vector3(), there = new Vector3(), place = new Matrix4();
+
+const size = (geometry: BufferGeometry): number => {
+  let bytes = geometry.index ? geometry.index.array.byteLength : 0;
+  for (const attribute of Object.values(geometry.attributes)) bytes += (attribute.array as { byteLength: number }).byteLength;
+  return bytes;
+};
+
+function arrived(levels: LazyLevels, slot: Slot, geometry: unknown): void {
+  lazyGeometryStats.pending--;
+  if (levels.gone) { slot.state = 'none'; return; }
+  slot.parts = geometry === undefined || geometry === null ? [] : levels.make(geometry);
+  slot.state = 'ready';
+  slot.bytes = slot.parts.reduce((sum, part) => sum + size(part.mesh.geometry), 0);
+  lazyGeometryStats.bytes += slot.bytes;
+  lazyGeometryStats.held++;
+  lazyGeometryStats.made++;
+  release();
+}
+
+function ask(levels: LazyLevels, slot: Slot): void {
+  if (slot.state !== 'none' || slot.key === undefined) return;
+  // Made here, a geometry takes a moment: one for each picture drawn, unless every one is being waited for.
+  const now = performance.now();
+  let given: unknown;
+  slot.state = 'pending';
+  lazyGeometryStats.pending++;
+  try { given = settings.resolve(slot.key); } catch { given = undefined; }
+  if (given instanceof Promise) {
+    const done: Promise<void> = given.then(value => arrived(levels, slot, value), () => arrived(levels, slot, undefined)).finally(() => waiting.delete(done));
+    waiting.add(done);
+  } else {
+    arrived(levels, slot, given);
+    hurry = now;
+  }
+}
+
+/** Lets go of what is made on demand and out of everyone's range, the longest unwanted first, until what is held fits. */
+function release(): void {
+  if (lazyGeometryStats.bytes <= settings.budget) return;
+  const now = performance.now(), idle: [LazyLevels, Slot, number][] = [];
+  for (const levels of groups) levels.slots.forEach((slot, level) => {
+    if (slot.key !== undefined && slot.state === 'ready' && slot.bytes > 0 && now - slot.wanted > 1500) idle.push([levels, slot, level]);
+  });
+  idle.sort((a, b) => a[1].wanted - b[1].wanted);
+  for (const [levels, slot, level] of idle) {
+    if (lazyGeometryStats.bytes <= settings.budget) break;
+    drop(levels, slot, level);
+  }
+}
+
+function drop(levels: LazyLevels, slot: Slot, level: number): void {
+  for (const cell of levels.cells) cell.forget(level);
+  for (const part of slot.parts ?? []) part.mesh.geometry.dispose();
+  lazyGeometryStats.bytes -= slot.bytes;
+  lazyGeometryStats.held--;
+  lazyGeometryStats.released++;
+  slot.parts = undefined;
+  slot.bytes = 0;
+  slot.state = 'none';
+}
+
+/** One square of ground's places, showing the level for its distance of those that are made. */
+export class LazyCell extends LOD {
+  readonly isLazyCell = true;
+  private readonly drawn: (InstancedMesh[] | undefined)[] = [];
+  private level = -1;
+
+  constructor(private readonly of: LazyLevels, private readonly members: readonly number[], private readonly middle: readonly number[], private readonly tint: Color, private readonly finish: (mesh: InstancedMesh, from: Mesh) => InstancedMesh) {
+    super();
+    this.position.fromArray(middle as number[]);
+  }
+
+  forget(level: number): void {
+    for (const mesh of this.drawn[level] ?? []) {
+      this.remove(mesh);
+      mesh.dispose();
+    }
+    this.drawn[level] = undefined;
+  }
+
+  /** This square's own drawing of a level that is made: each of its meshes at every place of the square. */
+  private show(level: number): InstancedMesh[] | undefined {
+    const parts = this.of.slots[level].parts;
+    if (!parts) return;
+    const had = this.drawn[level];
+    if (had && had.length === parts.length && had.every((mesh, i) => mesh.geometry === parts[i].mesh.geometry)) return had;
+    if (had) this.forget(level);
+    const { places, tints } = this.of, [mx, my, mz] = this.middle;
+    return this.drawn[level] = parts.map(({ mesh: from, local }) => {
+      const mesh = new InstancedMesh(from.geometry, this.of.material(from.material), this.members.length);
+      const array = mesh.instanceMatrix.array as Float32Array;
+      this.members.forEach((i, n) => {
+        if (local) {
+          place.fromArray(places as number[], i).multiply(local);
+          for (let k = 0; k < 16; k++) array[n * 16 + k] = place.elements[k];
+        } else for (let k = 0; k < 16; k++) array[n * 16 + k] = places[i + k];
+        array[n * 16 + 12] -= mx;
+        array[n * 16 + 13] -= my;
+        array[n * 16 + 14] -= mz;
+        if (tints) mesh.setColorAt(n, this.tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.userData = { primitive: 'instances' };
+      this.finish(mesh, from);
+      this.add(mesh);
+      mesh.updateMatrixWorld(true);
+      return mesh;
+    });
+  }
+
+  override update(camera: Camera): void {
+    this.showAt(eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(there.setFromMatrixPosition(this.matrixWorld)) / ((camera as { zoom?: number }).zoom ?? 1));
+  }
+
+  /** Shows the level for a distance: what `update` does for a camera, for a reader that has only the distance. */
+  showAt(distance: number): void {
+    const { slots } = this.of, { ahead, slack } = settings;
+    if (!slots.length) return;
+    // The level for this distance; and the level it is at stays until it is a little past the threshold it would leave by.
+    let level = 0;
+    for (let i = 1; i < slots.length && distance >= slots[i].distance; i++) level = i;
+    const at = this.level;
+    if (at >= 0 && level !== at && !settling) {
+      const low = slots[at].distance * (1 - slack), high = at + 1 < slots.length ? slots[at + 1].distance * (1 + slack) : Infinity;
+      if (distance >= low && distance < high) level = at;
+    }
+    this.level = level;
+    const now = performance.now();
+    slots[level].wanted = now;
+    if (slots[level].state === 'none' && (settling || now - hurry > 12)) ask(this.of, slots[level]);
+    // The level nearer than this one is asked for before it is wanted. (Not when every picture is waited for: then only what is drawn is made.)
+    if (level > 0 && !settling && distance < slots[level].distance * ahead) {
+      slots[level - 1].wanted = now;
+      if (slots[level - 1].state === 'none' && now - hurry > 12) ask(this.of, slots[level - 1]);
+    }
+    // What is drawn: this level if it is made, or else the nearest that is, the plainer before the finer.
+    let shown = -1;
+    for (let i = level; i < slots.length && shown < 0; i++) if (slots[i].state === 'ready') shown = i;
+    for (let i = level - 1; i >= 0 && shown < 0; i--) if (slots[i].state === 'ready') shown = i;
+    if (shown >= 0 && shown !== level) slots[shown].wanted = now;
+    const meshes = shown >= 0 ? this.show(shown) : undefined;
+    for (const others of this.drawn) if (others) for (const other of others) other.visible = others === meshes;
+  }
+}
+
+/** Levels for the places of one thing: those given whole are made now, those given as descriptions when wanted. */
+export function lazyLevels(steps: readonly { distance: number; geometry?: unknown }[], places: readonly number[], tints: readonly number[] | undefined,
+  make: (geometry: unknown) => readonly Part[], material: (material: Material | Material[]) => Material): LazyLevels {
+  const levels: LazyLevels = {
+    slots: steps.map((step): Slot => {
+      if (isDeferredGeometry(step.geometry)) return { distance: step.distance, key: step.geometry.key, state: 'none', bytes: 0, wanted: 0 };
+      return { distance: step.distance, parts: step.geometry === null || step.geometry === undefined ? [] : make(step.geometry), state: 'ready', bytes: 0, wanted: 0 };
+    }),
+    cells: [], make, material, places, tints, gone: false,
+  };
+  groups.add(levels);
+  return levels;
+}
+
+/** Lets go of everything these levels hold: the object they belong to is gone. */
+export function disposeLazyLevels(levels: LazyLevels): void {
+  if (levels.gone) return;
+  levels.gone = true;
+  groups.delete(levels);
+  levels.slots.forEach((slot, level) => {
+    if (slot.key !== undefined && slot.state === 'ready') drop(levels, slot, level);
+    else { for (const cell of levels.cells) cell.forget(level); for (const part of slot.parts ?? []) part.mesh.geometry.dispose(); }
+  });
+}
+
+/**
+ * Makes everything a picture from this camera draws, and resolves when it is all there: for a picture that must
+ * be whole, as a rendered frame must. Nothing is asked for ahead while it runs.
+ */
+export async function settleLazyGeometry(scene: Object3D, camera: Camera): Promise<void> {
+  settling = true;
+  try {
+    for (let pass = 0; pass < 64; pass++) {
+      scene.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      const before = lazyGeometryStats.made;
+      scene.traverseVisible(object => { if ((object as { isLazyCell?: boolean }).isLazyCell) (object as LazyCell).update(camera); });
+      if (!waiting.size && lazyGeometryStats.made === before) return;
+      await Promise.all(waiting);
+    }
+  } finally {
+    settling = false;
+  }
+}

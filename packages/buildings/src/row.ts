@@ -1,9 +1,16 @@
-import { type ContextValue, type ContextValues, fail, freeze } from '@constructive-3d/core';
+import { type ContextValue, type ContextValues, deferGeometry, deferringGeometry, fail, freeze } from '@constructive-3d/core';
 
 import { evaluateBuilding } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';
 import { colorOf, type Invalid, Mesh as Builder, type Rgb, shade } from './mesh.js';
 import { fenceMesh } from './ornament.js';
+
+/**
+ * One building's mesh, to be made when it is wanted: its key is everything it is made from, so the same building
+ * is one geometry in every row that has it. (Out here, so that it keeps hold of nothing of the row that asked.)
+ */
+const later = (path: string, props: ContextValues, kinds: Readonly<Record<string, BuildingKind>>, which: string): unknown =>
+  deferGeometry(`building ${kinds === buildingKinds ? '' : path + ' '}${which} ${JSON.stringify(props)}`, () => evaluateBuilding({ path, props }, kinds)[which]);
 
 /** The numbers of a row, as they come. */
 export const rowDefaults = { count: 6, lot: 8, depth: 14, yard: 0, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
@@ -120,21 +127,30 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   }
 
   // One building: a variant of a size, at a level. The same one is asked for many times and made once.
-  const made = new Map<string, ContextValues>();
+  // (Where the host makes geometry when it is wanted, a building in full is not kept here past its use: the row
+  // reads a few things off each, its neighbours' walls among them, and the renderer asks for it again if it is ever near.)
+  const made = new Map<string, ContextValues>(), wanted = new Map<string, ContextValues>(), has = new Map<string, Record<string, boolean>>();
+  const passing = deferringGeometry() && detail === 'lod', lately: string[] = [];
   const said = (own?: Own): string => (own ? JSON.stringify([own.kind ?? '', own.floors ?? '', own.params ?? '']) : '');
   const build = (variant: number, width: number, deep: number, level: string, life = 0, flip = -1, corner = 0, own?: Own): ContextValues => {
     const key = `${variant} ${width} ${deep} ${level} ${life} ${flip} ${corner} ${said(own)}`, before = made.get(key);
     if (before) return before;
     if (made.size >= rowMost * 6) return invalid(`the lots are of too many sizes: a row makes no more than ${rowMost * 2} different buildings`);
-    const built = evaluateBuilding({
-      path, props: {
-        kind: own?.kind ?? named[variant % named.length] as string, seed: seed * 131 + variant * 17 + 1, width, depth: deep, detail: level, surfaces, instances: 'off', fronts: 'facing',
-        // A life is the house's history; the side its door is on is the builder's, set for each house of a run.
-        ...(life > 0 && { history: seed * 977 + variant * 31 + life }),
-        ...((params !== undefined || flip >= 0 || corner > 0 || own?.params !== undefined) && { params: { ...(flip >= 0 && { flip }), ...(corner > 0 && { corner }), ...params as object, ...own?.params } }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }),
-        ...(own?.floors !== undefined ? own.floors > 0 && { floors: own.floors } : floors !== undefined && { floors }),
-      },
-    }, kinds);
+    const props = {
+      kind: own?.kind ?? named[variant % named.length] as string, seed: seed * 131 + variant * 17 + 1, width, depth: deep, detail: level, surfaces, instances: 'off', fronts: 'facing',
+      // A life is the house's history; the side its door is on is the builder's, set for each house of a run.
+      ...(life > 0 && { history: seed * 977 + variant * 31 + life }),
+      ...((params !== undefined || flip >= 0 || corner > 0 || own?.params !== undefined) && { params: { ...(flip >= 0 && { flip }), ...(corner > 0 && { corner }), ...params as object, ...own?.params } }), ...(parts !== undefined && { parts }), ...(colors !== undefined && { colors }), ...(paint !== undefined && { paint }),
+      ...(own?.floors !== undefined ? own.floors > 0 && { floors: own.floors } : floors !== undefined && { floors }),
+    } as ContextValues;
+    wanted.set(key, props);
+    const built = evaluateBuilding({ path, props }, kinds);
+    if (passing && level === 'full') {
+      has.set(key, Object.fromEntries(['geometry', 'glass'].map(which => [which, ((built[which] as unknown as Mesh | undefined)?.indices?.length ?? 0) > 0])));
+      // The last few stay, since a house is asked about again when its neighbours are laid.
+      if (lately.length >= 6) made.delete(lately.shift()!);
+      lately.push(key);
+    }
     made.set(key, built);
     return built;
   };
@@ -492,11 +508,16 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
           const only = mesh(one, detail);
           return only ? [{ kind: 'instances', matrices: one.matrices, geometry: only }] : [];
         }
-        return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: mesh(one, 'full') }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
+        // The building in full is the heavy one, and few of a city's are ever near enough to want it: where the host
+        // can draw geometry that is made when it is wanted, that level is a description of the mesh and not the mesh.
+        const key = `${one.variant} ${one.width} ${one.deep} full ${one.life} ${one.flip} ${one.corner} ${said(one.own)}`;
+        const full = passing ? (has.get(key) ?? (build(one.variant, one.width, one.deep, 'full', one.life, one.flip, one.corner, one.own), has.get(key)!))[which] : mesh(one, 'full');
+        return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: full === true ? later(path, wanted.get(key)!, kinds, which) : full === false ? null : full }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
       })],
     } as unknown as ContextValue;
   };
-  const whole = freeze({ geometry: output('geometry'), glass: output('glass'), ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue }) as ContextValues;
+  const geometry = output('geometry'), glass = output('glass');
+  const whole = freeze({ geometry, glass, ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue }) as ContextValues;
   if (isRecord(places) && places.row !== undefined) rows.set(places, { kinds, row: whole });
   return whole;
 }

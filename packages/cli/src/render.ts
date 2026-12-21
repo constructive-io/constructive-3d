@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { Diagnostic, FrameSnapshot, Result } from '@constructive-3d/core';
+import { type Diagnostic, type FrameSnapshot, resolveDeferredGeometry, type Result } from '@constructive-3d/core';
 
 import { assetIn, environmentTypes, imageTypes, sendVideo, videoTypes } from './assets.js';
 import { framePieces, packImages } from './pack-images.js';
@@ -48,7 +48,9 @@ export async function renderPngs(
   sceneDirectory: string, output: string, browser = 'google-chrome', digits = 1,
   photo?: { path: string; onFit: (fit: PhotoFit) => void },
 ): Promise<readonly Diagnostic[] | undefined> {
+  const began = Date.now();
   let first: Result<FrameSnapshot> | undefined = frameAt(0);
+  if (process.env.CONSTRUCTIVE3D_STATS) console.error('first frame evaluated in ' + ((Date.now() - began) / 1000).toFixed(1) + ' s; heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB; rss ' + (process.memoryUsage().rss / 1e6).toFixed(0) + ' MB');
   if ('diagnostics' in first) return first.diagnostics;
   checkOutput(output);
   const assets = photo && !existsSync(sceneDirectory) ? undefined : realpathSync(sceneDirectory);
@@ -93,7 +95,30 @@ export async function renderPngs(
           // A large frame goes as a head and a text for each object (see `framePieces`).
           const { head, pieces } = framePieces(packImages(lean(result.value)));
           held = pieces;
+          if (process.env.CONSTRUCTIVE3D_STATS) {
+            const sizes = (result.value.objects as readonly { path?: string }[]).map((object, i) => [object.path ?? String(i), pieces[i]?.length ?? JSON.stringify(object).length] as const).sort((x, y) => y[1] - x[1]);
+            console.error('frame ' + captured + ': ' + (sizes.reduce((sum, [, size]) => sum + size, 0) / 1e6).toFixed(0) + ' MB of text; heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB; rss ' + (process.memoryUsage().rss / 1e6).toFixed(0) + ' MB');
+            for (const [path, size] of sizes.slice(0, 10)) console.error('  ' + (size / 1e6).toFixed(1).padStart(8) + ' MB  ' + path);
+            const nodes = Object.entries((result.value.contexts?.geo ?? {}) as Record<string, { outputs?: Record<string, unknown> }>).flatMap(([path, node]) => Object.entries(node.outputs ?? {}).map(([name, value]) => [path + ' ' + name, JSON.stringify(value)?.length ?? 0] as const)).sort((x, y) => y[1] - x[1]);
+            console.error('what the nodes gave: ' + (nodes.reduce((sum, [, size]) => sum + size, 0) / 1e6).toFixed(0) + ' MB of text');
+            for (const [path, size] of nodes.slice(0, 12)) console.error('  ' + (size / 1e6).toFixed(1).padStart(8) + ' MB  ' + path);
+            (globalThis as { gc?: () => void }).gc?.();
+            console.error('after collecting: heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB');
+          }
           return send(200, 'application/json', head);
+        } catch (error) {
+          send(500);
+          fail(error instanceof Error ? error : new Error(String(error)));
+          return;
+        }
+      }
+      // A geometry that is made when it is wanted (see core's `deferGeometry`): the page asks for it by its key when
+      // something that uses it is near enough to be drawn in full. It is made, sent and not kept.
+      if (path.startsWith('/geometry/')) {
+        try {
+          const made = resolveDeferredGeometry(decodeURIComponent(path.slice('/geometry/'.length)));
+          if (process.env.CONSTRUCTIVE3D_STATS) console.error('geometry asked for: ' + decodeURIComponent(path.slice('/geometry/'.length)).slice(0, 90));
+          return made === undefined ? send(404) : send(200, 'application/json', JSON.stringify(made));
         } catch (error) {
           send(500);
           fail(error instanceof Error ? error : new Error(String(error)));
