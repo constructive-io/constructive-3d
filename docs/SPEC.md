@@ -445,7 +445,13 @@ every moment, and nothing is switched on:
   made from a seed. They turn with `world.sidereal` about the pole. Each is a
   point with its true light (2.54 millionths of a lux at magnitude 0, a
   hundredth of that five magnitudes on) and its colour, shared out over the
-  small blur a lens makes of a point. Nothing decides when a star shows but
+  small blur a lens makes of a point: one pixel wide (its standard
+  deviation) in a picture up to 1,250 pixels high and 0.8 thousandths of
+  the height of a higher one. (No narrower: under a pixel a star's
+  brightest pixel changes by two fifths as the star crosses from the middle
+  of a pixel to its corner, and the stars of a turning camera shimmer; at a
+  pixel it changes by a fifth, and all the star's light is in the picture
+  wherever the star is.) Nothing decides when a star shows but
   the sky behind it and what a lux is worth: the brightest are out when the
   sun is six degrees down, the faint ones not until night, and a night with
   a moon has far fewer than one without. The air dims a star the lower it stands, the blue more than the red,

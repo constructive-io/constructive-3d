@@ -60,6 +60,18 @@ export function faintStars(seed = 1): Star[] {
   return stars;
 }
 
+/**
+ * How wide a star's blur is drawn, in pixels, in a picture so many pixels high: the same share of any picture, and
+ * never under `STAR_BLUR_LEAST`. (A blur narrower than a pixel puts a star's light in one pixel when the star is
+ * at the middle of it and in four when it is at a corner, so as a camera turns each star's brightest pixel rises
+ * and falls: at 0.7 of a pixel by two fifths, at one pixel by a fifth. The stars of a moving picture shimmer by
+ * that much, and those of a still one are unequal by it though they are the same stars.)
+ */
+export const STAR_BLUR_LEAST = 1;
+export const starBlur = (height: number): number => Math.max(STAR_BLUR_LEAST, 0.8 * height / 1000);
+/** How much of its brightest a star's brightest pixel keeps when the star is at the corner of four pixels: one when it does not change at all. */
+export const starSteadiness = (blur: number): number => Math.exp(-1 / (4 * blur * blur));
+
 const vertex = /* glsl */ `
 attribute vec3 light;
 // What a lux is in the scene's units now; pixels to the radian; how wide a star is drawn, in pixels.
@@ -138,7 +150,7 @@ export class Constructive3DStars {
       const height = target ? target.height : renderer.getDrawingBufferSize(this.size).y;
       // Pixels to the radian at the middle of the picture, and a blur that is the same share of any picture.
       const slope = (camera as PerspectiveCamera).projectionMatrix.elements[5] || 1;
-      uniforms.view.value.set(this.gain, height * slope / 2, Math.max(0.7, 0.8 * height / 1000));
+      uniforms.view.value.set(this.gain, height * slope / 2, starBlur(height));
       const mist = scene.userData.constructive3dMist as Vector3 | undefined;
       if (mist) uniforms.mist.value.copy(mist); else uniforms.mist.value.set(0, 0, 0);
     };
