@@ -189,13 +189,19 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
   const capR = rim * clamp(w.cap, 0, 0.9), hubR = Math.max(w.bolts > 0 ? w.boltCircle + 0.024 : 0, capR + 0.008, rim * 0.22), faceR = rim - 0.013;
   const nuts = (x: number, radius = 0.0105): void => {
     if (detail < 2 || w.bolts <= 0) return;
+    said();
     for (let i = 0; i < w.bolts; i++) {
       const a = (i + 0.5) * TAU / w.bolts, nut = turned([[0, radius], [0.011, radius], [0.014, radius * 0.6], [0.014, 0]], 6, 30);
       for (let k = 0; k < nut.positions.length; k += 3) { nut.positions[k] += x; nut.positions[k + 1] += w.boltCircle * Math.cos(a); nut.positions[k + 2] += w.boltCircle * Math.sin(a); }
       parts.push(['chrome', nut]);
     }
+    held();
   };
-  const cap = (x: number, slot: string): void => { if (capR > 0) lathe(slot, [[x, capR], [x + 0.008, capR * 0.92], [x + 0.014, capR * 0.5], [x + 0.016, 0]], 50); };
+  // The nuts and the cap are the hub's, whatever face they are set on.
+  const held = (): void => { const was = group; group = 'hub'; said(); group = was; };
+  const cap = (x: number, slot: string): void => { if (capR <= 0) return; said(); lathe(slot, [[x, capR], [x + 0.008, capR * 0.92], [x + 0.014, capR * 0.5], [x + 0.016, 0]], 50); held(); };
+  said();
+  group = 'face';
 
   if (w.face === 'spokes') {
     // The hub: a boss the nuts go through, with a cap over the end of the axle.
@@ -274,6 +280,8 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
         parts.push(['shadow', holes]);
       }
       if (detail >= 2) {
+        said();
+        group = 'caliper';
         // The caliper: a casting that reaches over the edge of the disc, above the axle and behind it. It is rounded off at each end.
         const from = -1.3, to = -0.35, low = r * 0.68, high = Math.min(r + 0.02, rim - 0.018), rows: P[][] = [], ends = [0, 0.7, 1, 1, 1, 1, 1, 0.7, 0];
         ends.forEach((full, i) => {
@@ -286,7 +294,7 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
   }
 
   said();
-  group = 'tire';
+  group = 'twin';
   // A truck's back wheels are two side by side: the second is the same tyre on a plain rim, its dish turned the other way.
   if (w.twin) {
     const shift = -(w.width + 0.035);

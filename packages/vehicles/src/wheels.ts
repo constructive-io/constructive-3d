@@ -17,7 +17,7 @@ export const wheelChoices = {
 /** The sizes of a wheel: to its tread, across its tyre, the radius of its rim, and what else differs. */
 const sized = (radius: number, width: number, rim: number, more: Record<string, number> = {}): Record<string, number> => ({
   radius, width, rim, dish: 0.02, offset: 0.012, sidewall: 0.4, spokes: 5, twist: 0, fork: 14, spokeWidth: 0.3, branching: 0, holes: 0, cap: 0.16, bolts: 5, boltCircle: 0.057,
-  treadDepth: 0.008, whitewall: 0, rotor: 0.8, twin: 0, wear: 0, roll: 0, ...more,
+  treadDepth: 0.008, whitewall: 0, rotor: 0.8, twin: 0, wear: 0, roll: 0, explode: 0, ...more,
 });
 
 /** The wheels `wheel` knows by name. Each is its numbers, its choices and its colours: change any of them and it is another wheel. */
@@ -106,7 +106,9 @@ export function wheelParts(props: Props, node: string): { geometry: Made } {
   };
   const solids: [string, Solid][] = [];
   // Built with its face toward the car's left: turned here to look at +z.
-  buildWheel((slot, solid) => { if (solid.indices.length) solids.push([slot, placed(solid as Smooth, [0, 0, 0], 0, true)]); }, spec);
+  // Taken apart, its pieces stand along the axle in the order they go together: the brake behind, then the tyre, the rim, the face and the hub's nuts and cap.
+  const apart = read('explode', 0, 1) * radius * 1.5, along: Readonly<Record<string, number>> = { twin: -2.1, caliper: -1.45, brake: -0.85, tire: 0, rim: 0.75, face: 1.5, hub: 2.2 };
+  buildWheel((slot, solid, group = 'rim') => { if (solid.indices.length) solids.push([slot, placed(solid as Smooth, [-apart * (along[group] ?? 0), 0, 0], 0, true)]); }, spec);
   const tyre = tone('tyreColor'), worn = 0.25 * spec.wear, rimColor = tone('rimColor');
   return {
     geometry: baked(solids, {

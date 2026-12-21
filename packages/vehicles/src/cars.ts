@@ -299,7 +299,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
-    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
+    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], cover: [0.93, 0.95, 0.97], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
   }, clear ? 'glass' : '', (mesh, ground) => {
     // People sit where they can be seen: in an open car, or behind clear glass. The driver is the first aboard.
     if (!count || (!clear && form !== 'open')) return;
@@ -367,7 +367,7 @@ function movedApart(solid: Solid, slot: string, group: string, by: number, body:
   const at = [0, 1, 2].map(axis => (low[axis] + high[axis]) / 2), W = body.widthM / 2, L = body.lengthM, belt = body.beltM + lift;
   let move: Vec3 = [0, 0, 0];
   const [, piece, side] = group.split(' ');
-  if (group.startsWith('wheel')) move = [Number(side) * by * ({ tire: 1.2, rim: 2, brake: 0.55 } as Record<string, number>)[piece], 0, 0];
+  if (group.startsWith('wheel')) move = [Number(side) * by * ({ tire: 1.2, rim: 1.75, face: 2.3, hub: 2.8, brake: 0.7, caliper: 0.45, twin: 0.2 } as Record<string, number>)[piece], 0, 0];
   else if (group === 'cabin') move = [0, by * (slot === 'glass' ? 1.7 : 1.05), 0];
   else if (group === 'interior') move = [0, by * 0.5, 0];
   else if (group === 'load') move = [0, by * 1.3, -by * 0.5];

@@ -102,11 +102,11 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
   const middle = (y0 + belt) / 2, outward = (p: P): P => [p[0], p[1] - middle, 0];
 
   // What a patch of the skin is painted as, by where it is: how high up the wall (0 at the sill, 1 at the shoulder) and how far along.
-  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.62, 0.9], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9];
+  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.55, 0.92], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9];
   const heightOf = (station: Section, j: number): number => ((station.points[j][1] + station.points[j + 1][1]) / 2 - station.bottom) / Math.max(1e-6, station.shoulder - station.bottom);
   // Where a headlamp is, the skin is open, and the lamp is built in the opening behind a clear cover; a tail lamp is
   // dark red glass with its lights standing in it. A car built to be seen from far off has plain lenses in their place.
-  const headlamp = fine ? (clear ? 'glass' : '') : 'light', tailLamp = fine ? 'tailDark' : 'tail';
+  const headlamp = fine ? (clear ? 'cover' : '') : 'light', tailLamp = fine ? 'tailDark' : 'tail';
   const skin = (from: number) => (i: number, j: number, side: number): string => {
     const a = stations[from + i], b = stations[from + i + 1], z = (a.z + b.z) / 2, wall = j + 1 < a.wall, v = heightOf(a, j);
     if (truck && z < zCab) return 'frame';
