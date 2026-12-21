@@ -5,6 +5,12 @@
  * bytes), and the page turns them back with `unpackImages`.
  *
  * An image is known by its shape: a `width`, a `height`, and `pixels` four times their product long.
+ *
+ * The same goes for a mesh. A long list of numbers (a city's corners, a tree's) is a dozen characters a number as
+ * text, and a frame is one text, which can be only so long: a street of fine houses with its trees came to 450 MB
+ * of the 537 MB there is room for, and a few more blocks would not load at all. So a long list is sent as its
+ * bytes too: whole numbers four bytes each, others as single-precision numbers, which is what a renderer draws
+ * with. A list that would lose by it (a number too large, or not a number) is sent as text, as before.
  */
 const packed = new WeakMap<object, string>();
 
@@ -20,7 +26,36 @@ function base64(bytes: Uint8Array): string {
   return btoa(text);
 }
 
-/** The same value with every image's pixels as bytes. What holds no image is handed back as it is, not copied. */
+/** How long a list of numbers is before it is sent as bytes. */
+const longList = 4096;
+const lists = new WeakMap<object, object>();
+
+/** A long list of numbers as its bytes, or the list itself where it is short or would lose by it. */
+function packNumbers(list: number[]): number[] | { $i32: string } | { $f32: string } {
+  if (list.length < longList) return list;
+  const before = lists.get(list);
+  if (before) return before as { $i32: string };
+  let whole = true;
+  for (let k = 0; k < list.length; k++) {
+    const each = list[k];
+    if (typeof each !== 'number' || !Number.isFinite(each) || Math.abs(each) > 1e6) return list;
+    if (whole && (!Number.isInteger(each) || Object.is(each, -0))) whole = false;
+  }
+  const made = whole
+    ? { $i32: base64(new Uint8Array(Int32Array.from(list).buffer)) }
+    : { $f32: base64(new Uint8Array(Float32Array.from(list).buffer)) };
+  lists.set(list, made);
+  return made;
+}
+
+/** A list of numbers back from its bytes: a plain list, as it was sent from. */
+function unpackNumbers(text: string, whole: boolean): number[] {
+  const raw = atob(text), bytes = new Uint8Array(raw.length);
+  for (let k = 0; k < raw.length; k++) bytes[k] = raw.charCodeAt(k);
+  return Array.from(whole ? new Int32Array(bytes.buffer) : new Float32Array(bytes.buffer));
+}
+
+/** The same value with every image's pixels, and every long list of numbers, as bytes. What holds no image is handed back as it is, not copied. */
 export function packImages<T>(value: T): T {
   const seen = new Map<object, unknown>();
   const walk = (at: unknown): unknown => {
@@ -28,8 +63,13 @@ export function packImages<T>(value: T): T {
     const before = seen.get(at);
     if (before !== undefined) return before;
     if (Array.isArray(at)) {
-      // A list of numbers holds no image, and most of a frame is lists of numbers.
-      if (at.length === 0 || typeof at[0] === 'number') return at;
+      // A list of numbers holds no image, and most of a frame is lists of numbers: a long one goes as bytes.
+      if (at.length === 0) return at;
+      if (typeof at[0] === 'number') {
+        const made = packNumbers(at as number[]);
+        if (made !== at) seen.set(at, made);
+        return made;
+      }
       let changed = false;
       const next = at.map(each => { const made = walk(each); if (made !== each) changed = true; return made; });
       const result = changed ? next : at;
@@ -71,10 +111,22 @@ export function unpackImages<T>(value: T): T {
     if (at === null || typeof at !== 'object') return at;
     if (Array.isArray(at)) {
       if (at.length === 0 || typeof at[0] === 'number') return at;
-      for (let k = 0; k < at.length; k++) at[k] = walk(at[k]);
+      for (let k = 0; k < at.length; k++) {
+        const held = at[k] as { $i32?: unknown; $f32?: unknown } | null;
+        if (held !== null && typeof held === 'object' && typeof held.$i32 === 'string') at[k] = unpackNumbers(held.$i32, true);
+        else if (held !== null && typeof held === 'object' && typeof held.$f32 === 'string') at[k] = unpackNumbers(held.$f32, false);
+        else at[k] = walk(at[k]);
+      }
       return at;
     }
     const record = at as Record<string, unknown>, { pixels, width, height } = record;
+    for (const key of Object.keys(record)) {
+      const held = record[key] as { $i32?: unknown; $f32?: unknown } | null;
+      if (held !== null && typeof held === 'object' && !Array.isArray(held)) {
+        if (typeof held.$i32 === 'string') record[key] = unpackNumbers(held.$i32, true);
+        else if (typeof held.$f32 === 'string') record[key] = unpackNumbers(held.$f32, false);
+      }
+    }
     if (typeof width === 'number' && typeof height === 'number' && pixels !== null && typeof pixels === 'object' && typeof (pixels as { bytes?: unknown }).bytes === 'string') {
       const text = (pixels as { bytes: string }).bytes;
       let bytes = known.get(text);

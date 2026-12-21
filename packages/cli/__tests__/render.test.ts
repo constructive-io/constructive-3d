@@ -217,3 +217,24 @@ test('a frame is sent with its images as bytes, and the page gets them back, the
   const not = { width: 3, height: 3, pixels };
   expect(packImages(not)).toBe(not);
 });
+
+test('a long list of numbers is sent as bytes and comes back a list, and one that would lose by it is sent as it is', () => {
+   
+  const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
+  const positions = Array.from({ length: 6000 }, (_, i) => Math.fround(Math.sin(i) * 250)), indices = Array.from({ length: 6000 }, (_, i) => i * 3);
+  const far = Array.from({ length: 6000 }, (_, i) => i * 1e7 + 0.5), short = [0.1, 0.2, 0.3];
+  const frame = { objects: [{ geometry: { positions, indices, far, short, parts: [positions, [positions]] } }] };
+  const packed = packImages(frame), text = JSON.stringify(packed);
+  expect(text.length).toBeLessThan(JSON.stringify(frame).length / 2);
+  // The frame given is not changed, and what is short or too large for it is handed on as it was.
+  expect(frame.objects[0].geometry.positions).toBe(positions);
+  expect((packed.objects[0].geometry as { far: unknown }).far).toBe(far);
+  expect((packed.objects[0].geometry as { short: unknown }).short).toBe(short);
+  const back = unpackImages(JSON.parse(text)) as typeof frame;
+  expect(Array.isArray(back.objects[0].geometry.positions)).toBe(true);
+  expect(back.objects[0].geometry.positions).toEqual(positions);
+  expect(back.objects[0].geometry.indices).toEqual(indices);
+  expect(back.objects[0].geometry.parts[0]).toEqual(positions);
+  expect((back.objects[0].geometry.parts[1] as number[][])[0]).toEqual(positions);
+  expect(back.objects[0].geometry.far).toEqual(far);
+});
