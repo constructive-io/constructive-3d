@@ -9,10 +9,10 @@ import { setUp } from './set-up.js';
 
 /** What a car is asked for by name. The first of each is what a car has unless its kind or the scene says otherwise. */
 export const carChoices = {
-  body: ['car', 'open', 'fastback', 'cargo'],
+  body: ['car', 'open', 'fastback', 'cargo', 'coach'],
   windows: ['full', 'coupe', 'panel', 'row', 'one', 'three'],
   wheels: ['steel', 'wire', 'mag', 'whitewall', 'turbine', 'split-spoke', 'mesh', 'hubcap', 'off-road', 'truck'],
-  livery: ['none', 'stripes', 'pinstripe', 'two-tone', 'checker', 'band', 'doors'],
+  livery: ['none', 'stripes', 'pinstripe', 'two-tone', 'checker', 'band', 'doors', 'rails'],
   top: ['none', 'sign', 'rack', 'vinyl', 'lightbar'],
   spoiler: ['none', 'ducktail', 'wing'],
   sensors: ['none', 'dome', 'pods', 'bar'],
@@ -21,7 +21,7 @@ export const carChoices = {
   lamps: ['block', 'slim', 'round'],
   grille: ['bars', 'mesh', 'none'],
   bumper: ['body', 'chrome', 'guard'],
-  load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper'],
+  load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper', 'utility'],
   detail: ['high', 'fine', 'medium', 'low'],
 } as const;
 /** The wheel of the first cars that is nearest to each of the later ones: a car of flat faces has only the first five. */
@@ -36,7 +36,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   [cabinBack, roofBack, roofFront, cabinFront]: number[], nose: number, tail: number, roof: number, more: Record<string, number> = {}): Record<string, number> => ({
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
-  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, ...more,
+  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -161,23 +161,23 @@ export const carKinds: PartKinds = {
     numbers: sized(4.05, 1.8, 1.42, 2.55, 0.33, 0.24, 0.13, 0.86, 0.96, 1, [0.04, 0.16, 0.6, 0.76], 0.9, 0.94, 0.8, { crown: 0.4, flare: 0.045, scoop: 1 }), colors: { color: '#1d4f9c', bandColor: '#f2f2ef', hubColor: '#e8e8e6' },
   },
   'box-truck': {
-    about: 'A delivery truck: a cab over its front wheels and a tall box on the frame behind it.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'box', bumper: 'guard' },
+    about: 'A delivery truck: a cab over its front wheels and a tall box on the frame behind it.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'box', bumper: 'guard' },
     numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.5, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
   },
   flatbed: {
-    about: 'A truck with a flat deck behind its cab, a board at its head and stakes along its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'flatbed', bumper: 'guard' },
+    about: 'A truck with a flat deck behind its cab, a board at its head and stakes along its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'flatbed', bumper: 'guard' },
     numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.45, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
   },
   tipper: {
-    about: 'A dump truck: two axles behind, and a steel body that tips, with a hood over the cab.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'tipper', bumper: 'guard' },
+    about: 'A dump truck: two axles behind, and a steel body that tips, with a hood over the cab.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tipper', bumper: 'guard' },
     numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
   },
   tanker: {
-    about: 'A tank truck: two axles behind, and a long round tank with hatches along its top.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'tank', bumper: 'guard' },
+    about: 'A tank truck: two axles behind, and a long round tank with hatches along its top.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tank', bumper: 'guard' },
     numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
   },
   'fire-engine': {
-    about: 'A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights.', choices: { shape: 'sculpted', wheels: 'steel', load: 'ladder', bumper: 'chrome', top: 'lightbar' },
+    about: 'A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights.', choices: { shape: 'sculpted', wheels: 'truck', load: 'ladder', bumper: 'chrome', top: 'lightbar' },
     numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.75, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
   },
   ambulance: {
@@ -185,8 +185,10 @@ export const carKinds: PartKinds = {
     numbers: sized(6, 2.2, 2.3, 3.6, 0.36, 0.24, 0.24, 1.15, 1.35, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 2.75 }), colors: { color: '#f4f4f0', bandColor: '#f4f4f0' },
   },
   'school-bus': {
-    about: 'A school bus: a bonnet in front, a long body of small windows, yellow with black lines along it.', choices: { shape: 'sculpted', windows: 'row', wheels: 'steel', livery: 'band', lamps: 'round', bumper: 'guard' },
-    numbers: sized(9.6, 2.45, 3, 5.6, 0.48, 0.28, 0.32, 1.45, 1.6, 1.5, [0.01, 0.02, 0.8, 0.84], 0.86, 0.98, 0.94, { crown: 0.2, corner: 0.2, fall: 0.12 }), colors: { color: '#f2b21a', bandColor: '#1b1c1f', hubColor: '#1b1c1f', interiorColor: '#5a6a4a' },
+    about: 'A school bus: a bonnet in front of a tall body with a round roof, a bay of windows for every row of seats, a door of two leaves, black rails along it, lamps that warn at each top corner and an arm with a sign.',
+    choices: { shape: 'sculpted', body: 'coach', windows: 'row', wheels: 'truck', livery: 'rails', lamps: 'round', bumper: 'guard' },
+    numbers: sized(11.15, 2.44, 3.1, 6.4, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.804, 0.816], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
+    colors: { color: '#f2b21a', bandColor: '#1b1c1f', hubColor: '#1b1c1f', interiorColor: '#5a6a4a', seatColor: '#3f5a3c' },
   },
   camper: {
     about: 'A motor home: a van\'s cab with a house on the frame behind it, a room over the cab, a door and windows in its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'camper' },
@@ -245,10 +247,12 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
-export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places } {
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
-  const length = read('length', 1.5, 30), wheelbase = read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
+  // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
+  const bays = Math.round(read('bays', 0, 24)), byBays = form === 'coach' && bays > 0;
+  const length = byBays ? 2.05 + 1.25 + bays * 0.74 + 0.45 : read('length', 1.5, 30), wheelbase = byBays ? length * 0.57 : read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
   if (wheelbase + 2 * wheel > length) return invalid('wheelbase and two wheels must fit in length');
   const cabin = { rearBase: read('cabinBack', 0, 0.9), rearTop: read('roofBack', 0, 0.95), frontTop: read('roofFront', 0.05, 1), frontBase: read('cabinFront', 0.1, 1) };
   if (!(cabin.rearBase <= cabin.rearTop && cabin.rearTop < cabin.frontTop && cabin.frontTop <= cabin.frontBase)) return invalid('cabinBack, roofBack, roofFront and cabinFront must rise in that order');
@@ -261,11 +265,14 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     // A fastback's roof: where it starts, a point on its way up and where it meets the windscreen.
     cabin: form === 'fastback' ? { ...cabin, fastback: [[cabin.rearTop, 0.59, 0.88], [cabin.rearTop + (cabin.frontTop - cabin.rearTop) * 0.4574, 0.92, 0.99], [cabin.frontTop, 1, 1]] } : cabin,
     ...(form === 'fastback' && { fascia: 'ev-fastback' }),
-    sculpt: { crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12) },
+    sculpt: { crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12), dome: read('dome', 0, 0.6) },
+    coach: form === 'coach',
   };
   const sculpted = pick('shape', carChoices.shape) === 'sculpted', load = pick('load', carChoices.load);
   // A truck seats two, and has one axle behind or two.
   body.rearAxles = load !== 'none' && sculpted ? Math.round(read('axles', 1, 2)) : undefined;
+  // The cabin of a bus told how many bays it has begins a bonnet's length from its nose.
+  if (byBays) { const front = 1 - 2.05 / length; body.cabin = { rearBase: 0.004, rearTop: 0.02, frontTop: front - 0.012, frontBase: front }; }
   if (!(body.beltM < body.heightM)) return invalid('belt must be less than height');
   const livery = pick('livery', carChoices.livery), top = pick('top', carChoices.top), sensors = form === 'open' ? 'none' : pick('sensors', carChoices.sensors);
   const spec: Spec = {
@@ -292,7 +299,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
-    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], tailDark: shade(tone('tailColor'), 0.3),
+    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
   }, clear ? 'glass' : '', (mesh, ground) => {
     // People sit where they can be seen: in an open car, or behind clear glass. The driver is the first aboard.
     if (!count || (!clear && form !== 'open')) return;
@@ -324,7 +331,11 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   };
   // Where its headlamps go, likewise: the middle of each opening, the way it faces, and its `width` and `radius` (half its height).
   const lampPlaces: Places = { points: mounts.lamps.map(({ center, width, height }) => ({ position: [center[2], center[1], -center[0]] as Vec3, tangent: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, radius: height / 2, width })) };
+  // Where a truck's load goes: the middle of the top of its frame, with the `length`, `width` and `height` there is room for.
+  const loadPlace: Places = { points: mounts.load ? [{ position: [mounts.load.center[2], mounts.load.center[1], 0] as Vec3, tangent: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, length: mounts.load.length, width: mounts.load.width, height: mounts.load.height }] : [] };
   const fitted: unknown[] = [];
+  // A load of another node's making stands on the ground about its middle, its front toward +x. It is set on the frame as it is.
+  if (taken.load !== undefined && mounts.load) fitted.push({ kind: 'transform', geometry: taken.load, translate: [mounts.load.center[2] - (apart > 0 ? apart * 0.5 : 0), mounts.load.center[1] + (apart > 0 ? apart * 1.3 : 0), 0], rotate: [0, 0, 0], scale: [1, 1, 1] });
   if (taken.wheel !== undefined) {
     // A wheel of another node's making stands on the ground with its face toward +z. It is made the size of the place it is given.
     const { box } = measureGeometry(taken.wheel), tall = box[4] - box[1];
@@ -341,8 +352,8 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       fitted.push({ kind: 'transform', geometry: taken.lamp, translate: [center[2] - back + 0.01 + (apart > 0 ? apart * 0.9 : 0), center[1] - height / 2, -center[0]], rotate: [0, 0, 0], scale: [size, size, side > 0 ? size : -size] });
     }
   }
-  if (!fitted.length) return { ...made, wheelPlaces, lampPlaces };
-  return { ...made, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] }, wheelPlaces, lampPlaces };
+  if (!fitted.length) return { ...made, wheelPlaces, lampPlaces, loadPlace };
+  return { ...made, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] }, wheelPlaces, lampPlaces, loadPlace };
 }
 
 /**

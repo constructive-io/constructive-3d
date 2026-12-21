@@ -9,9 +9,10 @@ import { buildWheel, type WheelSpec } from '../../wheels/build.js';
 import { type Add, type Spec } from '../build.js';
 import { buildBody } from './body.js';
 import { buildCabin } from './cabin.js';
-import { buildLoad } from './loads.js';
+import { buildCargo, type CargoKind } from '../../cargo/build.js';
+import { buildChassis, type LoadMount } from './chassis.js';
 import { shapeOf } from './shape.js';
-import { type Paint, placed, type Smooth } from './surface.js';
+import { type Paint, placed, shifted, type Smooth } from './surface.js';
 import { buildTrim, type LampMount } from './trim.js';
 
 export { type Smooth } from './surface.js';
@@ -19,7 +20,10 @@ export { type Smooth } from './surface.js';
 /** Where a wheel goes, in the frame the car is built in (x to its left, y up, z to its front): the middle of its outer tyre, and how large it is. */
 export interface WheelMount { center: P; radius: number; width: number; side: number; steer: number; twin: boolean }
 /** Where the parts of a car that are made by other parts go. */
-export interface Mounts { wheels: WheelMount[]; lamps: LampMount[] }
+export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadMount }
+
+/** The body a truck's `load` asks for. */
+const cargoOf: Readonly<Record<string, CargoKind>> = { ladder: 'fire', tank: 'tank', box: 'box', flatbed: 'flatbed', tipper: 'tipper', camper: 'camper', utility: 'utility' };
 
 /** The kind of wheel a car's `wheels` asks for. */
 const wheelKindOf: Readonly<Record<string, string>> = { mag: 'five-spoke' };
@@ -35,11 +39,17 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
   const body = buildBody(as('body'), shape);
   const roofY = buildCabin(as('cabin'), shape, body.floorY);
   const lamps = buildTrim(as('trim'), shape, body, roofY, without);
-  if (shape.truck) buildLoad(as('load'), shape);
+  // A truck has a chassis behind its cab, and on it whatever it carries: a part of its own, given only the room there is.
+  let load: LoadMount | undefined;
+  if (shape.truck) {
+    load = buildChassis(as('chassis'), shape);
+    const { center, length, width, height, over } = load;
+    if (!without.includes('load')) buildCargo((slot, solid) => add(slot, shifted(solid, center), 'load'), { kind: cargoOf[spec.load ?? 'box'] ?? 'box', length, width, height, over, stripe: spec.livery === 'side-band', detail });
+  }
   const wheels: WheelMount[] = [];
   for (const axle of shape.axles) {
     // A truck's back wheels are two side by side.
-    const twin = shape.truck && !axle.steer;
+    const twin = (shape.truck || shape.coach) && !axle.steer;
     for (const side of [1, -1]) {
       wheels.push({ center: [side * (b.widthM / 2 - axle.width / 2 + (b.wheelOutsetM ?? 0.03) - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin });
     }
@@ -52,5 +62,5 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
       buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);
     });
   }
-  return { wheels, lamps };
+  return { wheels, lamps, load };
 }

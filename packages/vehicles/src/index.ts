@@ -8,6 +8,8 @@ export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/vehicles';
 export { carChoices, carKinds, carPaints, carParts, motorcycleChoices, motorcycleKinds, motorcycleMesh } from './cars.js';
 export { type CatalogVehicle, vehicleCatalog, vehicleCatalogMarkdown, type VehiclePicture } from './catalog.js';
+export { cargoChoices, cargoColors, cargoKinds, cargoParts } from './cargo.js';
+export { buildCargo, type CargoKind, type CargoSpec } from './cargo/build.js';
 export { lampChoices, lampColors, lampKinds, lampParts } from './lamps.js';
 export { buildLamp, type LampKind, type LampSpec } from './lamps/build.js';
 export { vehicleNotes, vehicleParts } from './parts.js';

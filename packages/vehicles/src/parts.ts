@@ -1,5 +1,6 @@
 import { type Part, type Props } from '@constructive-3d/kit';
 
+import { cargoChoices, cargoColors, cargoKinds, cargoParts } from './cargo.js';
 import { lampChoices, lampColors, lampKinds, lampParts } from './lamps.js';
 import { carChoices, carColors, carKinds, carParts, motorcycleChoices, motorcycleColors, motorcycleKinds, motorcycleMesh } from './cars.js';
 import { tramColors, tramKinds, tramMesh } from './trams.js';
@@ -24,6 +25,7 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     axles: 'Of a truck: how many axles it has behind, 1 or 2.', spare: 'Of a sculpted body: from 0.5, a spare wheel on its back.',
     loadHeight: 'Of a truck: how high the top of what it carries is above the road. 0: a little above its cab.',
     wheelSeed: 'Of a sculpted car: where each wheel has stopped round its axle. Another number, other places; the body is the same.',
+    dome: 'Of a sculpted body: how much further its roof is turned over at its edges, as the roof of a bus is.', bays: 'Of a bus (`body coach`): how many bays of seats and windows it has. More than 0, and its length is what they make it; 0, and it is as long as `length`.',
     explode: 'Of a sculpted car: from 0 to 1, how far its parts are moved from where they are fitted, to show it as the assembly it is.',
   },
   'c3d::wheel': {
@@ -35,6 +37,7 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     treadDepth: 'How deep the grooves of the tread are when it is new.', whitewall: 'A white band on the wall of the tyre, as a share of the wall.', rotor: 'The radius of the brake, as a share of the radius of the rim.',
     twin: 'From 0.5, a second wheel beside it, as on the back axle of a truck.', wear: 'How worn the tyre is: 0 new, 1 bald.', roll: 'How far it has rolled round, in degrees.',
   },
+  'c3d::cargoBody': { length: 'From its back to its front.', width: 'Across.', height: 'From the top of the frame it stands on to its top.', over: 'How far it reaches forward over the cab: the room of a house, the hood of a tipping body, the ladder of a fire engine.' },
   'c3d::carLamp': { width: 'Across its opening.', height: 'The height of its opening.', depth: 'How deep its housing is.' },
   'c3d::motorcycle': {
     wheelbase: 'From the front axle to the back one.', wheel: 'The radius of a wheel.', tyre: 'The width of a wheel.', rake: 'How far its fork leans back, in degrees.', seat: 'The height of its seat.',
@@ -56,9 +59,11 @@ export const vehicleParts: readonly Part[] = [
     gives: {
       glass: 'With `glass clear`: its windows, as a mesh of their own, for a scene to draw so that the seats show through.',
       wheelPlaces: 'Of a sculpted car: where each wheel stands, as places for `copy`: where it touches the road, the way it rolls (`tangent`), the way its face looks (`side`), and its `radius` and `width`.',
+      loadPlace: 'Of a truck: the middle of the top of its frame behind the cab, with the `length`, `width` and `height` there is room for.',
       lampPlaces: 'Of a sculpted car: the middle of the opening of each headlamp, with its `width` and half its height (`radius`).',
     },
     takes: {
+      load: 'Of a truck: what it carries, made by another node (a `cargoBody`, or anything that stands on the ground about its middle with its front toward +x). The truck leaves out its own and sets this one on its frame, as it is: `loadPlace` says how much room there is.',
       lamp: 'Of a sculpted car: a headlamp made by another node (a `carLamp`, or anything that stands on the ground with its face toward +x). The car leaves out its own and stands this one in each opening, as tall as the opening.',
       wheel: 'Of a sculpted car: a wheel made by another node (a `wheel`, or anything that stands on the ground with its face toward +z). The car leaves out its own, stands this one at each of its `wheelPlaces`, and makes it the size of the place.',
     },
@@ -68,6 +73,10 @@ export const vehicleParts: readonly Part[] = [
     type: 'c3d::wheel', group: 'parts', about: 'A wheel, standing on the ground with its outer face toward +z: a tyre, a rim, a face of spokes, pressed steel, a cover or wires, a hub with its nuts, and a brake behind. A `car` is fitted with these, and takes one of yours in their place.',
     kinds: wheelKinds, choices: wheelChoices, colors: wheelColors, words: { spoke: 'F', rule: 'F' }, make: wheelParts,
     tables: [{ title: 'The path of a spoke', about: '`spoke` is drawn from the hub to the rim, and repeated round the wheel `spokes` times.', rows: { F: 'A step outward. Every way out is the same number of steps, so all of them end on the rim.', '+ -': 'A turn by `fork` degrees, one way or the other.', '[ ]': 'A branch: what is between them is drawn, and the path goes on from where it parted.' } }],
+  },
+  {
+    type: 'c3d::cargoBody', group: 'parts', about: 'What a truck carries on its frame, standing on the ground about its middle with its front toward +x. It knows nothing of the truck but its own size, so one chassis takes any of them: a `car` that is a truck is fitted with one, and takes one of yours in its place.',
+    kinds: cargoKinds, choices: cargoChoices, colors: cargoColors, make: cargoParts,
   },
   {
     type: 'c3d::carLamp', group: 'parts', about: 'A lamp of a car, standing with its face toward +x: a housing, a reflector, a bulb or a lens, and a clear cover. Built of those, it looks like a lamp when it is off. A `car` is fitted with these, and takes one of yours in place of its headlamps.',

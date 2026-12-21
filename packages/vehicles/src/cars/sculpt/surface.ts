@@ -211,3 +211,19 @@ export function pad(center: P, radii: P, lean = 0, square = 4, sides = 12, bands
   for (let i = 0; i < mesh.positions.length; i += 3) { mesh.positions[i] += center[0]; mesh.positions[i + 1] += center[1]; mesh.positions[i + 2] += center[2]; }
   return mesh;
 }
+
+/** A shape turned about a line that runs fore and aft (z) through `at`: `profile` lists [z, radius], walked with the side that is seen on the left. */
+export function spun(profile: P[], sides: number, at: P = [0, 0, 0], crease = 40): Smooth {
+  const mesh = turned(profile, sides, crease);
+  for (const list of [mesh.positions, mesh.normals]) for (let i = 0; i < list.length; i += 3) [list[i], list[i + 1], list[i + 2]] = [list[i + 1], list[i + 2], list[i]];
+  for (let i = 0; i < mesh.positions.length; i += 3) { mesh.positions[i] += at[0]; mesh.positions[i + 1] += at[1]; mesh.positions[i + 2] += at[2]; }
+  return mesh;
+}
+
+
+/** A solid moved by a way: a mesh that has normals keeps them. */
+export function shifted<T extends Solid>(solid: T, by: P): T {
+  const positions = solid.positions.slice();
+  for (let i = 0; i < positions.length; i += 3) { positions[i] += by[0]; positions[i + 1] += by[1]; positions[i + 2] += by[2]; }
+  return { ...solid, positions };
+}

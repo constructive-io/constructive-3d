@@ -5,7 +5,7 @@
 // A lamp is built about the middle of its opening: x to its right, y up, and its face toward +z.
 import { type P } from '@constructive-3d/kit';
 
-import { blob, mix, pad, type Paint, sheet, type Smooth, turned } from '../cars/sculpt/surface.js';
+import { blob, mix, pad, type Paint, sheet, spun } from '../cars/sculpt/surface.js';
 
 export type LampKind = 'round' | 'rectangular' | 'projector' | 'led' | 'tail' | 'tail-round' | 'indicator';
 export interface LampSpec {
@@ -18,14 +18,6 @@ export interface LampSpec {
   cover: boolean;
   /** How much of it is built: 0 a shape for far off, 3 everything. */
   detail: number;
-}
-
-/** A shape turned about the line through the middle of the lamp: `profile` lists [z, radius], walked with the side that is seen on the left. */
-function spun(profile: P[], sides: number, at: P = [0, 0, 0], crease = 40): Smooth {
-  const mesh = turned(profile, sides, crease);
-  for (const list of [mesh.positions, mesh.normals]) for (let i = 0; i < list.length; i += 3) [list[i], list[i + 1], list[i + 2]] = [list[i + 1], list[i + 2], list[i]];
-  for (let i = 0; i < mesh.positions.length; i += 3) { mesh.positions[i] += at[0]; mesh.positions[i + 1] += at[1]; mesh.positions[i + 2] += at[2]; }
-  return mesh;
 }
 
 /** The points round a rectangle with round corners (a superellipse), at a depth. */

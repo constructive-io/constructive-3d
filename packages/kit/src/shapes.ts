@@ -4,7 +4,7 @@ import { Mesh, type Rgb, shade, type Vec3 } from './mesh.js';
 export type Made = { primitive: 'mesh'; positions: number[]; indices: number[]; normals: number[]; colors: number[] };
 /** Places to put things: plants on a planter, lights in a lamp, trees along a street. `copy` takes them. */
 /** Places: each a position; for a light its colour (linear) and, where it is not the scene's light's own, how bright; for a lot the way its front looks (`side`) and its width and depth (`lot`); for a wheel the way it rolls (`tangent`), the way its face looks (`side`) and its `radius` and `width`. */
-export type Places = { points: { position: Vec3; tangent?: Vec3; side?: Vec3; lot?: [number, number]; color?: Vec3; intensity?: number; radius?: number; width?: number }[] };
+export type Places = { points: { position: Vec3; tangent?: Vec3; side?: Vec3; lot?: [number, number]; color?: Vec3; intensity?: number; radius?: number; width?: number; length?: number; height?: number }[] };
 
 export const made = (mesh: Mesh): Made => ({ primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors });
 

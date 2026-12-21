@@ -30,7 +30,7 @@ const ACROSS = [-1, -0.92, -0.76, -0.56, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.56, 
 const within = (value: number, [low, high]: number[]): boolean => value >= low && value < high;
 
 export function buildBody(add: Paint, s: Shape): BodyMade {
-  const { spec, b, zR, zF, zr0, zf0, cF, cR, W, belt, deck, y0, truck, bed, open, clear, zCab } = s;
+  const { spec, b, zR, zF, zr0, zf0, cF, cR, W, belt, deck, y0, truck, bed, open, clear, zCab, coach, zCowl } = s;
   const lamps = spec.lamps ?? 'block', grille = spec.grille ?? 'bars', bumper = spec.bumper ?? 'body', livery = spec.livery;
   const floorY = y0 + 0.07;
 
@@ -54,6 +54,7 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
     if (!truck) hard.push(zR + cR - cR * u);
   }
   if (truck) { hard.push(zR); edge(zCab); }
+  if (coach) edge(zCowl);
   for (const axle of s.axles) {
     const reach = s.archRadius(axle.r);
     if (!Number.isFinite(s.arch(axle.z))) continue;
@@ -65,7 +66,8 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
   if (livery === 'doors') { edge(zf0 - 0.04); edge(zr0 + 0.06); }
   // The gaps that run across the body: round each door, down the wall; and at the back of the bonnet and the front of the boot, across the top.
   const fine = (spec.detail ?? 2) >= 1, two = open || b.windows === 'coupe' || b.windows === 'one' || b.windows === 'panel' || truck;
-  const doors = b.windows === 'row' ? [] : two ? [zf0 - 0.05, mix(zr0, zf0, truck ? 0.08 : 0.42)] : [zf0 - 0.05, mix(zr0, zf0, 0.5), zr0 + 0.07];
+  // A bus has one door, of two leaves, behind its windscreen.
+  const doors = coach ? [zf0 - 0.16, zf0 - 0.62, zf0 - 1.08] : b.windows === 'row' ? [] : two ? [zf0 - 0.05, mix(zr0, zf0, truck ? 0.08 : 0.42)] : [zf0 - 0.05, mix(zr0, zf0, 0.5), zr0 + 0.07];
   const lidF = [zf0 + 0.12, zF - cF * 0.62], lidR = zr0 - zR > 0.6 && !bed && !truck ? [zR + cR * 0.62, zr0 - 0.1] : undefined;
   const across: { z: number; top: boolean }[] = fine ? [...doors.map(z => ({ z, top: false })), ...(b.windows === 'row' ? [] : [...lidF, ...(lidR ?? [])].map(z => ({ z, top: true })))] : [];
   for (const { z } of across) hard.push(z - GAP, z - GAP * 0.45, z + GAP * 0.45, z + GAP);
@@ -105,9 +107,12 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
   // Where a headlamp is, the skin is open, and the lamp is built in the opening behind a clear cover; a tail lamp is
   // dark red glass with its lights standing in it. A car built to be seen from far off has plain lenses in their place.
   const headlamp = fine ? (clear ? 'glass' : '') : 'light', tailLamp = fine ? 'tailDark' : 'tail';
-  const skin = (from: number) => (i: number, j: number): string => {
+  const skin = (from: number) => (i: number, j: number, side: number): string => {
     const a = stations[from + i], b = stations[from + i + 1], z = (a.z + b.z) / 2, wall = j + 1 < a.wall, v = heightOf(a, j);
-    if (truck && z < zCab) return 'trim';
+    if (truck && z < zCab) return 'frame';
+    // The door of a bus is on its right: two leaves of glass in dark frames, from the step up.
+    if (coach && side < 0 && wall && z < zf0 - 0.2 && z > zf0 - 1.04 && Math.abs(z - (zf0 - 0.62)) > 0.04 && v > 0.16 && v < 0.96) return 'glass';
+    if (coach && side < 0 && wall && z < zf0 - 0.16 && z > zf0 - 1.08 && v > 0.1) return 'trim';
     // The floor of a gap is dark: between the two stations of one that runs across, or the two points of one that runs along.
     if (sunkAt(from + i, j) && sunkAt(from + i, j + 1) && sunkAt(from + i + 1, j) && sunkAt(from + i + 1, j + 1)) return 'shadow';
     // The sill under the doors, and the skirt under each bumper, are of black plastic.
@@ -121,7 +126,7 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
     if (wall && livery === 'doors' && v > 0.1 && z > zr0 + 0.06 && z < zf0 - 0.04) return 'accent';
     return 'paint';
   };
-  const last = stations.length - 1, breaks = truck ? [stations.findIndex(one => one.z > zCab)] : [];
+  const last = stations.length - 1, breaks = truck ? [stations.findIndex(one => one.z > zCab)] : coach ? [stations.findIndex(one => one.z > zCowl)] : [];
   let from = 0;
   for (const to of [...breaks, last + 1]) {
     sheet(add, stations.slice(from, to).map(rowOf), {
@@ -129,7 +134,8 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
       pin: i => (from + i === last ? [0, 0, 1] : from + i === 0 && !truck ? [0, 0, -1] : undefined) as P,
     });
     // The back wall of a cab, where the body steps in to the frame.
-    if (to <= last) sheet(add, [rowOf(stations[to - 1]), rowOf(stations[to])], { toward: () => [0, 0, -1], mirror: true });
+    // And the front wall of a bus, over its bonnet.
+    if (to <= last) sheet(add, [rowOf(stations[to - 1]), rowOf(stations[to])], { toward: () => [0, 0, coach ? 1 : -1], mirror: true });
     from = to;
   }
 
@@ -151,7 +157,7 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
       toward: () => [0, 0, end], pin: (_, j) => (j === 0 || j === ACROSS.length - 1 ? [0, 0, end] : undefined) as P,
       slotOf: (i, j) => {
         const v = heightOf(station, i), a = Math.abs(ACROSS[j] + ACROSS[j + 1]) / 2, wall = i + 1 < station.wall;
-        if (truck && end < 0) return 'trim';
+        if (truck && end < 0) return 'frame';
         if (!wall) return 'paint';
         if (lined && i === RAILS.bumper[0]) return 'shadow';
         if (fine && i === 0) return 'trim';
@@ -193,7 +199,8 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
       if (top[0] > 0.05) sheet(add, [[[-top[0], top[1], top[2]], top], [[-low[0], low[1], low[2]], low]], { slot: wallSlot, toward: () => [0, 0, way] });
     }
   };
-  if (cabin) lined(z => Math.abs(z - cz) < bz, () => floorY, 'interior', 'interior');
+  // The floor inside keeps over the roof of a wheel's arch, so that none of it is seen from below.
+  if (cabin) lined(z => Math.abs(z - cz) < bz, station => Math.max(floorY, station.points[0][1] + 0.03), 'interior', 'interior');
   if (bed) lined(z => z > bedFrom && z < bedTo, () => deck, 'paint', 'paintShade');
 
   return { faceZ: (end, x, y) => faces[end > 0 ? '1' : '-1'](x, y), opening, floorY, doors };
