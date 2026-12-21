@@ -67,7 +67,8 @@ describes.
 ## Rules that keep materials and land right
 
 1. **Connect `geometry` to an object.** `surfacePattern`, `ground`,
-   `strew` and `water` each give `geometry`, which carries its own images.
+   `strew` and `water` each give `geometry`. A pattern's, a ground's and
+   a water's carries its images with it, so the object needs no `texture`.
    `relief` gives only `grid`, `scatter` only `points`, and `path` and
    `groundMark` have no mesh: they feed other nodes.
 2. **Nothing should be seen to repeat.** Leave `tiles` at 0. A surface
