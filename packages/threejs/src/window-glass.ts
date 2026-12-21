@@ -502,7 +502,11 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
     vec4 c3dStreetSeen = textureCube(c3dStreet, c3dStreetWay);
     float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
     reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * c3dStreetShare, saturate(c3dStreetSeen.a));
-  }`);
+  }
+  // A lamp of the street is a point to the renderer, with all its light in it, and its glint in a pane would be a
+  // blaze many times the size of the lantern. After dark the glass shows no light brighter than a lantern's own
+  // image in it; by day the sun's glint is as it was.
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(1000.0, 0.3, c3dWindowNight.x)));`);
   });
   return () => {
     remove();
