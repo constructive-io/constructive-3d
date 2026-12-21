@@ -10,8 +10,10 @@ import { blob, clamp, mix, pad, type Paint, placed, sheet, type Smooth, smooth, 
 
 /** Where a headlamp is, in the frame the car is built in: the middle of its opening, and the size of it. */
 export interface LampMount { center: P; width: number; height: number; side: number }
+/** A lamp that is on: where its light comes from, which lamp it is, and the end of the car it is at (1 the front, -1 the back). */
+export interface Beam { at: P; kind: 'head' | 'tail' | 'brake' | 'signal'; end: number }
 
-export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: number, z: number) => number, without: readonly string[] = []): LampMount[] {
+export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: number, z: number) => number, without: readonly string[] = []): { lamps: LampMount[]; beams: Beam[] } {
   const fine = (s.spec.detail ?? 2) >= 1, detail = s.spec.detail ?? 2, headlamps: LampMount[] = [];
   /** Words on a flat face, about a middle: `right` and `up` are the face's own directions, and it is read from the side they turn toward. */
   const words = (text: string, middle: P, right: P, up: P, tall: number, most: number): Smooth => {
@@ -326,7 +328,40 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     for (const side of [1, -1]) add('trim', box(0.035, 0.22, 0.1, [side * tailW * 0.7, y + 0.11, zR + 0.2]));
     add('paint', box(tailW * 2, 0.03, 0.24, [0, y + 0.23, zR + 0.18], [8, 0, 0]));
   }
-  if (open) return headlamps;
+  // What is on. The face of each lamp that is lit is a thin leaf over it, in a slot of its own, which the car gives
+  // as a mesh for a scene to make glow; and where its light comes from is kept, for the lights of the scene.
+  const lit = spec.lit, beams: Beam[] = [];
+  if (lit && (lit.head || lit.brake || lit.signal !== 'none')) {
+    const leaf = (slot: string, end: number, x0: number, x1: number, y0: number, y1: number, proud = 0.014): void => {
+      const rows: P[][] = [];
+      for (let i = 0; i <= 2; i++) { const y = mix(y0, y1, i / 2); rows.push([0, 1, 2, 3, 4].map((j): P => { const x = mix(x0, x1, j / 4); return [x, y, body.faceZ(end, x, y) + end * proud]; })); }
+      sheet(add, rows, { slot, toward: () => [0, 0, end] });
+    };
+    const disc = (slot: string, end: number, at: P, r: number): void => add(slot, placed(turned([[0, r], [0.004, r], [0.004, 0]], 14, 30), at, end > 0 ? -90 : 90));
+    const flashing = (side: number): boolean => lit.signal === 'both' || (lit.signal === 'left' && side > 0) || (lit.signal === 'right' && side < 0);
+    if (lit.head) for (const { center, width, height, side } of headlamps) {
+      if (lamps === 'round') disc('litHead', 1, [center[0], center[1], center[2] + 0.03], height * 0.38);
+      else leaf('litHead', 1, center[0] - width * 0.36, center[0] + width * 0.36, center[1] - height * 0.3, center[1] + height * 0.3);
+      beams.push({ at: [center[0], center[1], zF + 0.3], kind: 'head', end: 1 });
+    }
+    for (const side of [1, -1]) {
+      if (lit.head || lit.brake) {
+        const y = tailY(truck ? 0.5 : 0.76);
+        if (!truck && lamps === 'round') disc('litTail', -1, [side * tailW * 0.78, y, body.faceZ(-1, side * tailW * 0.78, y) - 0.05], Math.min(0.07, tailW * 0.09) * 0.8);
+        else if (!truck) leaf('litTail', -1, side * tailW * 0.54, side * tailW * 0.84, tailY(lampR[0] + 0.04), tailY(lampR[1] - 0.04), 0.03);
+        beams.push({ at: [side * tailW * 0.72, y, zR - 0.3], kind: lit.brake ? 'brake' : 'tail', end: -1 });
+      }
+      if (flashing(side)) {
+        const low = lamps === 'round' ? 0.5 : lampF[0] - 0.1, back = lamps === 'round' ? 0.5 : lampR[0] - 0.11;
+        leaf('litSignal', 1, side * noseW * 0.76, side * noseW * 0.92, noseY(low), noseY(low + 0.08));
+        if (!truck) leaf('litSignal', -1, side * tailW * 0.76, side * tailW * 0.92, tailY(back), tailY(back + 0.08));
+        beams.push({ at: [side * (noseW + 0.25), noseY(low), zF + 0.25], kind: 'signal', end: 1 }, { at: [side * (tailW + 0.25), tailY(back), zR - 0.25], kind: 'signal', end: -1 });
+      }
+    }
+    // The third lamp of the brakes: a strip high on the tail, in the middle.
+    if (lit.brake && !truck) leaf('litTail', -1, -0.2, 0.2, tailY(0.93), tailY(0.975));
+  }
+  if (open) return { lamps: headlamps, beams };
   if (coach) coachFittings();
 
   // On the roof.
@@ -354,5 +389,5 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
     add('sign', box(wide * 0.2, 0.09, 0.24, [0, crest + 0.09, z]));
   }
-  return headlamps;
+  return { lamps: headlamps, beams };
 }

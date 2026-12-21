@@ -31,6 +31,8 @@ export interface Body {
 }
 /** `round`: how many times the sides of what is round (a wheel, a rim), 1 as built or more for a finer one. */
 export interface Spec {
+  /** Of a sculpted car: which of its lamps are on. */
+  lit?: { head: boolean; brake: boolean; signal: string };
   /** How far its wheels have rolled round, in degrees. */
   rollDeg?: number;
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;

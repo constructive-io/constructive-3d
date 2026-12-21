@@ -23,6 +23,9 @@ export const carChoices = {
   bumper: ['body', 'chrome', 'guard'],
   load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper', 'utility'],
   detail: ['high', 'fine', 'medium', 'low'],
+  lights: ['off', 'on'],
+  brake: ['off', 'on'],
+  signal: ['none', 'left', 'right', 'both'],
 } as const;
 /** The wheel of the first cars that is nearest to each of the later ones: a car of flat faces has only the first five. */
 const plainWheels: Readonly<Record<string, string>> = { 'split-spoke': 'mag', mesh: 'mag', hubcap: 'whitewall', 'off-road': 'steel', truck: 'steel' };
@@ -248,7 +251,10 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
-export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places } {
+/** How strong a headlamp's beam is: it lights the road thirty metres on as a street lamp lights the pavement under it. */
+const HEAD_BEAM = 260;
+
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
@@ -293,6 +299,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
     hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
+    lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on', signal: pick('signal', carChoices.signal) },
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };
   // Behind tinted glass nothing shows: a closed car is drawn without its seats.
@@ -308,7 +315,10 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   if (apart > 0 && sculpted) solids.forEach(([slot, solid], i) => { solids[i] = [slot, movedApart(solid, slot, groups[i], apart, body, spec.rideHeightM)]; });
 
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
-  const made = baked(solids, {
+  // The faces of the lamps that are on are meshes of their own, for a scene to make glow.
+  const glowing = (slot: string, color: Vec3): Made => baked(solids.filter(one => one[0] === slot), { paint: color }, '', undefined, undefined, 0).geometry;
+  const headlights = glowing('litHead', light), tailLights = glowing('litTail', tone('tailColor')), indicators = glowing('litSignal', tone('signalColor'));
+  const made = baked(solids.filter(one => !one[0].startsWith('lit')), {
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
@@ -365,8 +375,19 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       fitted.push({ kind: 'transform', geometry: taken.lamp, translate: [center[2] - back + 0.01 + (apart > 0 ? apart * 0.9 : 0), center[1] - height / 2, -center[0]], rotate: [0, 0, 0], scale: [size, size, side > 0 ? size : -size] });
     }
   }
-  if (!fitted.length) return { ...made, wheelPlaces, lampPlaces, loadPlace };
-  return { ...made, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] }, wheelPlaces, lampPlaces, loadPlace };
+  // Its lights, whole: each lamp that is on says what light it is, so one `light` joined to them lights them all, and a car that is copied or turned takes its beams with it.
+  const beams: Places = {
+    points: (mounts.beams ?? []).map(({ at, kind, end }) => {
+      const position: Vec3 = [at[2], at[1], -at[0]];
+      if (kind === 'head') return { position, color: light, kind: 'spot', aim: [0.994, -0.105, 0], cone: 34, penumbra: 0.75, intensity: HEAD_BEAM, range: 70, shadow: 1 };
+      // An amber lamp is seen more than it lights: a little light, thrown out and away from the corner it is on.
+      if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
+      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };
+    }) as unknown as Places['points'],
+  };
+  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams };
+  if (!fitted.length) return all;
+  return { ...all, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] } };
 }
 
 /**

@@ -13,14 +13,14 @@ import { buildCabin } from './cabin.js';
 import { buildChassis, type LoadMount } from './chassis.js';
 import { shapeOf } from './shape.js';
 import { type Paint, placed, shifted, type Smooth } from './surface.js';
-import { buildTrim, type LampMount } from './trim.js';
+import { type Beam, buildTrim, type LampMount } from './trim.js';
 
 export { type Smooth } from './surface.js';
 
 /** Where a wheel goes, in the frame the car is built in (x to its left, y up, z to its front): the middle of its outer tyre, and how large it is. */
 export interface WheelMount { center: P; radius: number; width: number; side: number; steer: number; twin: boolean }
 /** Where the parts of a car that are made by other parts go. */
-export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadMount }
+export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadMount; beams?: Beam[] }
 
 /** The body a truck's `load` asks for. */
 const cargoOf: Readonly<Record<string, CargoKind>> = { ladder: 'fire', tank: 'tank', box: 'box', flatbed: 'flatbed', tipper: 'tipper', camper: 'camper', utility: 'utility' };
@@ -42,7 +42,7 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
   };
   const body = buildBody(as('body'), shape);
   const roofY = buildCabin(as('cabin'), shape, body.floorY);
-  const lamps = buildTrim(as('trim'), shape, body, roofY, without).map(lamp => ({ ...lamp, center: shape.warp(lamp.center) }));
+  const trim = buildTrim(as('trim'), shape, body, roofY, without), lamps = trim.lamps.map(lamp => ({ ...lamp, center: shape.warp(lamp.center) })), beams = trim.beams.map(beam => ({ ...beam, at: shape.warp(beam.at) }));
   // A truck has a chassis behind its cab, and on it whatever it carries: a part of its own, given only the room there is.
   let load: LoadMount | undefined;
   if (shape.truck) {
@@ -66,5 +66,5 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
       buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);
     });
   }
-  return { wheels, lamps, load };
+  return { wheels, lamps, load, beams };
 }
