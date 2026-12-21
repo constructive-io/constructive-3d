@@ -181,7 +181,8 @@ slab. Where one has lifted a corner the tree is turned so that its strongest roo
 driveway crosses; it wants a wider sidewalk (`walk` 3.5 or so), and the walking surface stays whole beside it.
 
 `treePlaces` on the city stands the trees where you say, each `[how far along the road, 1 or -1 for its side]`:
-the well goes where the tree goes.
+the well goes where the tree goes. A lamp whose place falls in a tree's well stands a step past it instead (1.45 m
+along the road), and goes back to its own place when the tree is moved away; no other lamp, tree or house moves.
 
     add /geo/car car
     add /geo/cars copy
