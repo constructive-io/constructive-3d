@@ -182,6 +182,8 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
 export const NEAR_LIGHTS = 16;
 /** And of those, how many cast shadows, where the light they were stood from is told to: the nearest of all. */
 export const NEAR_SHADOWS = 2;
+/** How much nearer than the nearest lamp that casts no shadow a lamp is when its own shadow is at full strength, as a share of that lamp's distance. */
+export const SHADOW_EASE = 0.25;
 /** A light stood at a place is inside its fixture: nothing nearer it than this casts a shadow in its light. */
 export const FIXTURE_CLEAR = 0.4;
 /** The most the width of one of the six shadow pictures of a light stood at many places that shines every way. */
@@ -202,14 +204,24 @@ export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: 
   const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
   const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
   // (The nearest of those that are lit and told to cast: a lamp that is hidden gives its place to the next.)
-  const casting = new Set(far.map((_, index) => index).filter(index => { const [visible, , casts] = lights[index].userData.constructive3dAuthored as [boolean, number, boolean?]; return visible && casts; })
-    .sort((a, b) => far[a] - far[b]).slice(0, NEAR_SHADOWS));
+  const able = far.map((_, index) => index).filter(index => { const [visible, , casts] = lights[index].userData.constructive3dAuthored as [boolean, number, boolean?]; return visible && casts; })
+    .sort((a, b) => far[a] - far[b]);
+  const casting = new Set(able.slice(0, NEAR_SHADOWS));
+  // (And no shadow comes or goes all at once as the eye moves. A lamp's shadow is as strong as the lamp is nearer
+  // than the nearest that casts none: at full strength a quarter nearer, and at nothing as far off as that one,
+  // which is where the two change places. It is worked out from where the eye is and nothing before, so an eye
+  // that stops between two lamps sees a faint shadow that holds still, and a still picture is the same however
+  // the eye came there.)
+  const next = able.length > NEAR_SHADOWS ? far[able[NEAR_SHADOWS]] : Infinity;
   lights.forEach((light, index) => {
     const [visible, intensity, casts] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
     const share = far.length > NEAR_LIGHTS ? Math.min(1, Math.max(0, (edge - far[index]) / Math.max(0.25 * edge, 1e-6))) : 1;
     light.visible = visible && share > 0;
     light.intensity = intensity * share;
-    if (casts !== undefined) light.castShadow = light.visible && casting.has(index);
+    if (casts !== undefined) {
+      light.castShadow = light.visible && casting.has(index);
+      light.shadow.intensity = next === Infinity ? 1 : Math.min(1, Math.max(0, (next - far[index]) / Math.max(SHADOW_EASE * next, 1e-6)));
+    }
   });
 }
 

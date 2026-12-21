@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP } from '../dist/index.js';
+import { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -131,6 +131,44 @@ test('of lights at many places told to cast shadows, the two nearest the eye do'
   plain.userData.constructive3dAuthored = [true, 60];
   nearLights([plain], eye);
   expect(plain.castShadow).toBe(true);
+});
+
+test('a lamp\'s shadow comes and goes by degrees as the eye walks past: nothing at the place where two lamps change places', () => {
+  // Three lamps along a street, 20 apart, and an eye walking from the first toward the last.
+  const lamps = [0, 20, 40].map(x => {
+    const lamp = new SpotLight(0xffffff, 22);
+    lamp.matrixWorld.makeTranslation(x, 3, 0);
+    lamp.userData.constructive3dAuthored = [true, 22, true];
+    return lamp;
+  });
+  const eye = new Object3D(), at = (x: number) => {
+    eye.matrixWorld.makeTranslation(x, 3, 0);
+    nearLights(lamps, eye);
+    return lamps.map(lamp => lamp.castShadow ? lamp.shadow.intensity : 0);
+  };
+  // Beside the first lamp: it and the second cast, at full strength, the third being twice as far as the second.
+  expect(at(5)).toEqual([1, 1, 0]);
+  // Halfway between the first and the last, those two are as far off as each other. Whichever of them casts, its
+  // shadow is nothing there; just short of that place and just past it, next to nothing.
+  expect(at(20)).toEqual([0, 1, 0]);
+  expect(at(19.9)[0]).toBeCloseTo((20.1 - 19.9) / (SHADOW_EASE * 20.1), 9);
+  expect(at(19.9)[0]).toBeLessThan(0.05);
+  expect(at(20.1)).toEqual([0, 1, expect.any(Number)]);
+  expect(at(20.1)[2]).toBeLessThan(0.05);
+  // Walked through in small steps, no shadow's strength changes by more than a step's worth, which lamps cast or not.
+  let last = at(0), most = 0;
+  for (let x = 0.05; x <= 40; x += 0.05) {
+    const now = at(x);
+    most = Math.max(most, ...now.map((strength, index) => Math.abs(strength - last[index])));
+    last = now;
+  }
+  expect(most).toBeLessThan(0.05);
+  // An eye that stops is told the same again and again: nothing is remembered from one picture to the next.
+  expect(at(18)).toEqual(at(18));
+  expect(at(18)[0]).toBeCloseTo((22 - 18) / (SHADOW_EASE * 22), 9);
+  // With no lamp left over to take a shadow's place, every shadow is whole.
+  nearLights(lamps.slice(0, 2), eye);
+  expect(lamps.slice(0, 2).map(lamp => lamp.shadow.intensity)).toEqual([1, 1]);
 });
 
 test('a lamp\'s light told to cast shadows: fitted at every lamp, cast by the nearest two, and clear of its own fixture', () => {

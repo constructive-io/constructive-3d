@@ -843,7 +843,12 @@ further off is seen by its lantern.
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
 (`NEAR_SHADOWS`), chosen for each picture from those that are lit; the
-count is fixed, so nothing is built again as the eye moves. Its shadow
+count is fixed, so nothing is built again as the eye moves. No shadow
+comes or goes all at once: each of the two is as strong as its place is
+nearer the eye than the nearest place that casts none, whole when it is
+a quarter nearer (`SHADOW_EASE`) and nothing when it is as far, which is
+where the two change. That is worked out from where the eye is alone, so
+a picture is the same however the eye came there. Its shadow
 is fitted at every place as far as its `light range`, which it should be
 given. A spot wider than 75° from its axis has its shadows inside 75°
 and lights what is outside that unshadowed, since a shadow is a picture

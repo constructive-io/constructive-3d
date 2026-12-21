@@ -90,8 +90,14 @@ way.
   lamp's light off the wall behind it and leaves the pavement lit.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
-    cast changes as the camera moves, so in a moving shot a shadow far
-    down the street appears as the camera nears its lamp.
+    cast changes as the camera moves, and a shadow fades in as the camera
+    nears its lamp: it is whole once the lamp is a quarter nearer than
+    the third nearest, and nothing where the two are equally far. So in a
+    walk a shadow a few lamps off is faint or missing, and grows over a
+    few metres; it does not snap. A still picture taken between two
+    lamps can have a faint shadow for the same reason. For a shot that
+    needs one shadow whole, stand the camera nearer its lamp, or light
+    that one thing with a light of its own.
   - The pool's shadow reaches 75° from straight down. Past that, high on
     a wall close beside the lamp, the pool is weak and the spill's shadow
     covers it.
