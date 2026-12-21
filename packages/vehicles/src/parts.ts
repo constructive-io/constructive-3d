@@ -43,7 +43,7 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     spokeWidth: 'How wide a spoke is at the hub, as a share of the radius of the rim.', branching: 'How many times `rule` is written in place of every `F` of `spoke`.', holes: 'Holes round a pressed disc.',
     cap: 'The radius of the cap over its middle, as a share of the radius of the rim. 0: none.', bolts: 'How many nuts hold it on. 0: one in the middle.', boltCircle: 'The radius of the circle the nuts stand on.',
     treadDepth: 'How deep the grooves of the tread are when it is new.', whitewall: 'A white band on the wall of the tyre, as a share of the wall.', rotor: 'The radius of the brake, as a share of the radius of the rim.',
-    twin: 'From 0.5, a second wheel beside it, as on the back axle of a truck.', wear: 'How worn the tyre is: 0 new, 1 bald.', roll: 'How far it has rolled round, in degrees.', explode: 'From 0 to 1, how far its pieces are moved apart along the axle, to show what it is put together of: the brake and its caliper, the tyre, the rim, the face, and the hub\'s nuts and cap.',
+    twin: 'From 0.5, a second wheel beside it, as on the back axle of a truck.', wear: 'How worn the tyre is: 0 new, 1 bald.', roll: 'How far it has rolled round, in degrees.', squash: 'How much the weight on it flattens the tyre where it meets the road, from 0 (not at all) to 1 (a soft tyre): the walls bow out over the flat, and the axle rides that much lower.', explode: 'From 0 to 1, how far its pieces are moved apart along the axle, to show what it is put together of: the brake and its caliper, the tyre, the rim, the face, and the hub\'s nuts and cap.',
   },
   'c3d::cargoBody': { length: 'From its back to its front.', width: 'Across.', height: 'From the top of the frame it stands on to its top.', over: 'How far it reaches forward over the cab: the room of a house, the hood of a tipping body, the ladder of a fire engine.' },
   'c3d::carLamp': { width: 'Across its opening.', height: 'The height of its opening.', depth: 'How deep its housing is.' },
@@ -79,11 +79,13 @@ export const vehicleParts: readonly Part[] = [
       lamp: 'Of a sculpted car: a headlamp made by another node (a `carLamp`, or anything that stands on the ground with its face toward +x). The car leaves out its own and stands this one in each opening, as tall as the opening.',
       wheel: 'Of a sculpted car: a wheel made by another node (a `wheel`, or anything that stands on the ground with its face toward +z). The car leaves out its own, stands this one at each of its `wheelPlaces`, and makes it the size of the place.',
     },
+    // What moves as it is driven: an expression may drive each of these in place of its setting.
+    driven: ['roll', 'steer', 'ride'],
     make: carParts,
   },
   {
     type: 'c3d::wheel', group: 'parts', about: 'A wheel, standing on the ground with its outer face toward +z: a tyre, a rim, a face of spokes, pressed steel, a cover or wires, a hub with its nuts, and a brake behind. A `car` is fitted with these, and takes one of yours in their place.',
-    kinds: wheelKinds, choices: wheelChoices, colors: wheelColors, words: { spoke: 'F', rule: 'F' }, make: wheelParts,
+    kinds: wheelKinds, choices: wheelChoices, colors: wheelColors, words: { spoke: 'F', rule: 'F' }, driven: ['roll'], make: wheelParts,
     tables: [{ title: 'The path of a spoke', about: '`spoke` is drawn from the hub to the rim, and repeated round the wheel `spokes` times.', rows: { F: 'A step outward. Every way out is the same number of steps, so all of them end on the rim.', '+ -': 'A turn by `fork` degrees, one way or the other.', '[ ]': 'A branch: what is between them is drawn, and the path goes on from where it parted.' } }],
   },
   {

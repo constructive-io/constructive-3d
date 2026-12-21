@@ -23,6 +23,7 @@ export const carChoices = {
   bumper: ['body', 'chrome', 'guard'],
   load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper', 'utility'],
   detail: ['high', 'fine', 'medium', 'low'],
+  rearWheels: ['same', 'steel', 'wire', 'mag', 'whitewall', 'turbine', 'split-spoke', 'mesh', 'hubcap', 'off-road', 'truck'],
   lights: ['off', 'on'],
   brake: ['off', 'on'],
   signal: ['none', 'left', 'right', 'both'],
@@ -191,7 +192,7 @@ export const carKinds: PartKinds = {
   'school-bus': {
     about: 'A school bus: a bonnet in front of a tall body with a round roof, a bay of windows for every row of seats, a door of two leaves, black rails along it, lamps that warn at each top corner and an arm with a sign.',
     choices: { shape: 'sculpted', body: 'coach', windows: 'row', wheels: 'truck', livery: 'rails', lamps: 'round', bumper: 'guard' },
-    numbers: sized(11.15, 2.44, 3.1, 6.4, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.804, 0.816], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
+    numbers: sized(10.72, 2.44, 3.1, 6.65, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.837, 0.849], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
     colors: { color: '#f2b21a', bandColor: '#1b1c1f', hubColor: '#1b1c1f', interiorColor: '#5a6a4a', seatColor: '#3f5a3c' },
   },
   camper: {
@@ -299,6 +300,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
     hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
+    rearWheels: pick('rearWheels', carChoices.rearWheels),
     lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on', signal: pick('signal', carChoices.signal) },
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };

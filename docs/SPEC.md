@@ -4146,6 +4146,28 @@ of windows for every row of seats, a door of two leaves, and with
 as long as its bays; `school-bus` has its warning lamps, its mirrors
 and its arm with a sign.
 
+A sculpted body is shaped by more than its sizes: `screenRake` and
+`backRake` lean its glass (degrees from upright; 0 leaves the cabin's
+shares as they are), `wedge` slopes the line under the glass, `shoulder`
+rounds or sharpens the turn from its sides to its top, `bow` raises the
+middle of its bonnet and boot, `track` sets its wheels apart and
+`frontOverhang` puts its front axle behind its nose. What is fitted to
+the body is placed from the surface these make. Each wheel arch is
+lined, so nothing is seen through it.
+
+`lights on`, `brake on` and `signal` (`left`, `right`, `both`) light a
+sculpted car. `headlights`, `tailLights` and `indicators` are the lit
+faces of its lamps, as meshes for a scene to draw with `emission`;
+`beams` is its lights as places for one `light`, each saying its own
+kind, aim, cone, strength and reach.
+
+`roll`, `steer` and `ride` are inputs as well as settings, so an
+expression may drive them: a car that drives is its object moved, with
+`roll` the way it has gone divided by its wheel's radius and `steer`
+its wheelbase times the rate its heading turns, divided by its speed.
+A `wheel` takes `roll` the same way, and `explode` stands its pieces
+apart along its axle.
+
 - Numbers: `length`, `width`, `height`, `wheelbase`, `wheel`, `tyre`,
   `clearance`; the heights `hood`, `belt` and `deck`; where the cabin
   stands, each a share of the length from the back bumper, `cabinBack`,

@@ -272,13 +272,106 @@ How the body is made (`packages/vehicles/src/cars/sculpt/`), for whoever changes
   carries is in `loads.ts`.
 - **Normals** are the surface's own: each corner's is the mean of the faces about it, weighted by their area,
   so the body shades as a curve. The faceted cars have one normal to a face.
-- **Weight.** A sculpted car is 9,000 to 16,000 triangles; a faceted one 1,300 to 2,100. A street parks the
+- **Weight.** A sculpted car is 14,000 to 56,000 triangles by `detail`; a faceted one 1,300 to 2,100. A street parks the
   faceted kinds. Put a sculpted car where it is looked at.
 
 To add a kind: add it to `carKinds` in `packages/vehicles/src/cars.ts` with `shape: 'sculpted'`, render it close
 (`set realism fine`, from the front quarter, the side and the back), add it to the lists in
 `packages/vehicles/__tests__/vehicles.test.ts`, then write the catalogue and its picture with
 `node packages/vehicles/scripts/catalog.mts --render car-`.
+
+### Shaping a sculpted body
+
+A body is a loft through sections taken along the car, each joined to the next by curves through its side view
+(the shoulder, the middle of the bonnet and boot, the underside) and its plan. These numbers move those curves,
+and everything fitted to the body (grille, lamps, bumpers, the opening under the bumper, mirrors, handles) is
+placed from the surface that results, so it follows.
+
+| To change | Set |
+| --- | --- |
+| How the windscreen and the back window lean | `screenRake`, `backRake`: degrees from upright. 0 leaves them where `cabinFront`/`roofFront` and `cabinBack`/`roofBack` put them. |
+| The roof's curve | `crown` (all of the body), `dome` (the roof alone). |
+| The line under the glass | `belt` (its height), `wedge` (its slope, metres a metre: it rises to the back, the bonnet falls and the boot rises with it). |
+| The arches | `flare` (how far they stand out). They clear the tyre by 7% of its radius and 28 mm. |
+| The shoulder | `shoulder`: how much rounder (or, below 0, sharper) the turn from side to top is. |
+| Bonnet and boot | `hood`, `deck` (heights), `fall`, `drop` (how they fall to each end), `bow` (how their middles stand above their edges), `corner` (how round the ends are in plan). |
+| Overhangs | `frontOverhang`: nose to front axle. With `length` and `wheelbase` it fixes the back one. |
+| Wheelbase and track | `wheelbase`; `track`: the way between the middles of the two wheels of an axle. |
+| Ground clearance | `clearance`, and `ride` to raise or lower the whole body on its wheels. |
+
+The wedge is a shear of the body between the tops of its wheels and its roof (`shape.warp`), so the glass, the
+doors and what is on them stay together; the wheels and arches do not move.
+
+### What meets what
+
+- A mirror stands on a foot on the door, just under the glass. A school bus's stand on pads on its bonnet.
+- Every arch has a liner: a dark shell over the wheel and a wall behind it. Nothing is seen through an arch.
+- The exhaust is a silencer under the floor and a pipe that keeps to the floor to a plated end under the bumper.
+- A headlamp is a satin bowl with its lamp in it behind a clear cover (slot `cover`, drawn with the windows
+  where the glass is a mesh of its own).
+
+### Lamps that come on
+
+`lights on`, `brake on` and `signal left|right|both` light a sculpted car. It gives the lit faces as meshes of
+their own, for a scene to make glow, and its lights as places that each say what light they are (see Lighting
+in the spec, "A place may say what its own light is"):
+
+```constructive-3d
+add /geo/car car
+set kind sedan
+set shape sculpted
+set lights on
+set brake on
+set signal left
+add geo
+name car
+connect /geo/car/geometry /obj/car/geometry
+add geo
+name head
+emission 9 8.4 7 1
+connect /geo/car/headlights /obj/head/geometry
+add geo
+name tail
+emission 5 0.25 0.15 1
+connect /geo/car/tailLights /obj/tail/geometry
+add geo
+name flash
+emission 7 3.2 0.3 1
+connect /geo/car/indicators /obj/flash/geometry
+add light
+name beams
+light point
+connect /geo/car/beams /obj/beams/points
+```
+
+`beams` holds two spots ahead (34 degrees, aimed 6 degrees down, reaching 70 m), a red one behind each tail
+lamp (stronger with the brakes on) and an amber one at each corner that signals. Copy them with the car
+(`copy` turns each aim) to light every car of a street. To flash an indicator, drive the object's emission
+or switch `signal` by frame.
+
+### What moves
+
+The assembly keeps its parts and where each turns, so a scene can move them:
+
+| Part | How it is moved now | Where it turns |
+| --- | --- | --- |
+| Wheels, rolling | `roll` (degrees; an expression may drive it: `expr /geo/car/roll "$T * 5 / 0.33 * 180 / $PI"` for 5 m/s on a 0.33 m wheel) | each wheel's own axle, at its place in `wheelPlaces` |
+| Front wheels, steering | `steer` (degrees, driven the same way) | a vertical line through each front wheel's place |
+| Suspension | `ride` (driven) raises and lowers the body on its wheels | the wheels stay on the road |
+| Doors, bonnet, boot | not moved yet | groups `body` panels are cut by shut lines at `doors` (body.ts); a hinge is the front edge of each door |
+| Steering wheel, wipers | not moved yet | built in `cabin.ts`, about the top of the column and the foot of each wiper |
+| Bus entrance, stop arm | not moved yet | `coachFittings` in `trim.ts`: the door's two leaves about its jambs, the arm about its bracket on the wall |
+| Truck bed | not moved yet | the `load` group, about the back of the frame (`loadPlace`) |
+
+A car that drives is its `geometry` moved by the object (`tx`, `tz`, `ry`) with `roll` and `steer` driven
+to match: a car of wheelbase L going at v whose heading turns at w radians a second steers L w / v radians.
+
+### A school bus
+
+`school-bus` is as long as its `bays` (6 for a short one, 10, 13 for a long one): a bonnet 1.6 m long with a
+tall grille between large lamps, its name above the windscreen and the back windows, STOP on its arm, a framed
+way in with a tread and steps, a seam under every window post, lamps that mark its length, reflectors, and
+flaps and a black lip at its two-wheeled back axle. The lettering is the kit's stroke letters (`lettering`).
 
 ### Glass you can see through
 

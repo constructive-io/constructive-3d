@@ -18,7 +18,7 @@ import { type Beam, buildTrim, type LampMount } from './trim.js';
 export { type Smooth } from './surface.js';
 
 /** Where a wheel goes, in the frame the car is built in (x to its left, y up, z to its front): the middle of its outer tyre, and how large it is. */
-export interface WheelMount { center: P; radius: number; width: number; side: number; steer: number; twin: boolean }
+export interface WheelMount { center: P; radius: number; width: number; side: number; steer: number; twin: boolean; front: boolean }
 /** Where the parts of a car that are made by other parts go. */
 export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadMount; beams?: Beam[] }
 
@@ -55,12 +55,14 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
     // A truck's back wheels are two side by side.
     const twin = (shape.truck || shape.coach) && !axle.steer;
     for (const side of [1, -1]) {
-      wheels.push({ center: [side * (b.widthM / 2 - axle.width / 2 + (b.wheelOutsetM ?? 0.03) - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin });
+      wheels.push({ center: [side * (b.widthM / 2 - axle.width / 2 + (b.wheelOutsetM ?? 0.03) - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin, front: axle.steer });
     }
   }
   if (!without.includes('wheel')) {
     wheels.forEach((mount, i) => {
-      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[spec.wheels] ?? spec.wheels, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) + (spec.rollDeg ?? 0) * (mount.side < 0 ? -1 : 1) };
+      // The back wheels may be of another kind than the front.
+      const kind = !mount.front && spec.rearWheels && spec.rearWheels !== 'same' ? spec.rearWheels : spec.wheels;
+      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[kind] ?? kind, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) + (spec.rollDeg ?? 0) * (mount.side < 0 ? -1 : 1) };
       // The outer of two is dished in to its hub, where a single wheel's hub stands out.
       const made: WheelSpec = mount.twin ? { ...fitted, twin: true, offset: -0.22 * mount.radius, dish: 0.03 * mount.radius, cap: Math.max(fitted.cap, 0.3) } : fitted;
       buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);
