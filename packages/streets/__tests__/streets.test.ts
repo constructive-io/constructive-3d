@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -93,11 +93,28 @@ test('a kind is the numbers it comes with: one that is set is used, and what is 
 });
 
 test('a lamp gives its post, its lantern and where its lights are', () => {
-  type Lamp = { geometry: Made; lantern: Made; points: Places };
+  type Lamp = { geometry: Made; lantern: Made; points: Places; fittings: Places };
   for (const kind of ['acorn', 'lantern', 'globe', 'twin', 'triple', 'crook', 'cobra', 'modern', 'path']) {
     const lamp = make<Lamp>('c3d::streetLamp', { kind });
     expect([kind, lamp.lantern.indices.length > 0]).toEqual([kind, true]);
     expect(lamp.points.points).toHaveLength(kind === 'twin' ? 2 : kind === 'triple' ? 3 : 1);
+    // And its lights, whole: at each lantern a pool cast down and a spill all round, in the lantern's colour, each
+    // saying all that it is. A taller lamp is the stronger, and reaches the further.
+    const fittings = lamp.fittings.points as unknown as { position: number[]; color: number[]; kind: string; aim?: number[]; cone?: number; intensity: number; range: number; shadow: number }[];
+    expect(fittings).toHaveLength(lamp.points.points.length * 2);
+    lamp.points.points.forEach((point, index) => {
+      const [pool, spill] = fittings.slice(index * 2, index * 2 + 2);
+      expect([pool.kind, spill.kind]).toEqual(['spot', 'point']);
+      expect(pool.position).toEqual(point.position);
+      expect(spill.position).toEqual(point.position);
+      expect(pool.color).toEqual(point.color);
+      expect(pool.aim).toEqual([0, -1, 0]);
+      expect(pool.cone).toBe(LAMP_CONE);
+      expect(pool.intensity / spill.intensity).toBeCloseTo(LAMP_POOL / LAMP_SPILL, 9);
+      expect(pool.intensity).toBeCloseTo(LAMP_POOL * (Math.max(point.position[1], 0.5) / LAMP_HANGS) ** 2, 9);
+      expect(pool.range).toBeCloseTo(Math.max(point.position[1], 0.5) * LAMP_REACH, 1);
+      expect([pool.shadow, spill.shadow]).toEqual([1, 1]);
+    });
     // Each light is inside the lantern it is the light of, and the post is as tall as it says.
     const [low, high] = span(lamp.lantern, 1);
     for (const light of lamp.points.points) {

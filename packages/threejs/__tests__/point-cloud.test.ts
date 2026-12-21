@@ -68,6 +68,34 @@ test('a spot stood at every point is a spot light there, looking the way its tem
   for (const light of lights()) expect(light).toBeInstanceOf(PointLight);
 });
 
+test('places that say their own light: a pool and a spill at one lantern are a spot and a point light, each as its place says', () => {
+  const fitting = (order: string[]) => 'set points [' + order.map(kind => kind === 'spot'
+    ? '{"position":[0,4,1],"kind":"spot","aim":[0,-1,0],"cone":80,"penumbra":1,"intensity":22,"range":30}'
+    : '{"position":[0,4,1],"kind":"point","intensity":3,"range":30}').join(',') + ']';
+  const frame = (order: string[]) => value(evaluateFrame(value(compileScene({ path: 'fitting.c3d', text: ['add light', 'name lamps', 'light point',
+    'add /geo/lamp attributeSet', fitting(order), 'set attributes []', 'connect /geo/lamp/points /obj/lamps/points'].join('\n') })), 0));
+  const adapter = new Constructive3DThreeScene();
+  adapter.applyFrameSnapshot(frame(['spot', 'point']));
+  const lights = () => adapter.getObject('/obj/lamps').children as (PointLight | SpotLight)[];
+  expect(lights()).toHaveLength(2);
+  const [pool, spill] = lights() as [SpotLight, PointLight];
+  expect(pool).toBeInstanceOf(SpotLight);
+  expect(pool.intensity).toBe(22);
+  expect(pool.angle).toBeCloseTo(80 * Math.PI / 180, 9);
+  expect(pool.distance).toBe(30);
+  const at = new Vector3().setFromMatrixPosition(pool.matrixWorld), aim = new Vector3().setFromMatrixPosition(pool.target.matrixWorld).sub(at);
+  [0, 4, 1].forEach((part, axis) => expect(at.getComponent(axis)).toBeCloseTo(part, 9));
+  [0, -1, 0].forEach((part, axis) => expect(aim.getComponent(axis)).toBeCloseTo(part, 9));
+  expect(spill).toBeInstanceOf(PointLight);
+  expect(spill).not.toBeInstanceOf(SpotLight);
+  expect(spill.intensity).toBe(3);
+  // The places the other way round: each light is the kind its place now says.
+  adapter.applyFrameSnapshot(frame(['point', 'spot']));
+  expect(lights()).toHaveLength(2);
+  expect(lights()[0]).not.toBeInstanceOf(SpotLight);
+  expect(lights()[1]).toBeInstanceOf(SpotLight);
+});
+
 test('of lights set out at many places, only the nearest the eye are lights, the furthest of them dimmed', () => {
   expect(NEAR_LIGHTS).toBe(16);
   // A street of forty lamps, ten units apart, and an eye at its near end.

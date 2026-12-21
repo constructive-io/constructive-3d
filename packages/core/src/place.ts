@@ -187,7 +187,7 @@ export function evaluateCopies(context: ExtensionNodeEvalContext): ContextValues
   return { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] }, ...none };
 }
 
-const turned = ['tangent', 'side', 'normal', 'up'];
+const turned = ['tangent', 'side', 'normal', 'up', 'aim'];
 
 /**
  * Where the thing copied is not a shape but places (a lamp's lights, a tree's nests), the copies are places too:

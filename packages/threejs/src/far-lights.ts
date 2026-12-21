@@ -304,7 +304,7 @@ const DOME_PART_AIR: readonly number[] = [...DOME_PARTS.map((to, i) => partAir(i
  * first kilometre or two does. So a town lights the sky low down toward itself and leaves it dark overhead. An
  * eye over the glow has less air about it too. The sky's shader does the same.
  */
-export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 0, domeHeight = 0): number {
+export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 0, domeHeight = 0, density = 0): number {
   const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
   const reach = DOME_AIR / Math.max(way.y, 1e-4), nearest = along / reach;
   let from = Math.atan(-along / off), sum = 0;
@@ -315,7 +315,7 @@ export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 
     sum += air * (end - from);
     from = end;
   }
-  return sum / off * Math.exp(-Math.max(eyeHeight - domeHeight, 0) / DOME_AIR);
+  return sum / off * Math.exp(-Math.max(eyeHeight - domeHeight, 0) / DOME_AIR) * domeThrough(to, density);
 }
 
 /**
@@ -323,10 +323,21 @@ export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 
  * line up to it, and the air taken as it is where the line passes the glow nearest (lines to things on the ground
  * are nearly level, and that is near enough). A surface's shader does the same.
  */
-export function domeBefore(to: Vector3, way: Vector3, spread: number, far: number, eyeHeight = 0, domeHeight = 0): number {
+export function domeBefore(to: Vector3, way: Vector3, spread: number, far: number, eyeHeight = 0, domeHeight = 0, density = 0): number {
   const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
   const over = Math.max(eyeHeight + Math.min(Math.max(along, 0), far) * way.y - domeHeight, 0);
-  return (Math.atan((far - along) / off) + Math.atan(along / off)) / off * Math.exp(-over / DOME_AIR);
+  return (Math.atan((far - along) / off) + Math.atan(along / off)) / off * Math.exp(-over / DOME_AIR) * domeThrough(to, density);
+}
+
+/**
+ * How much of a glow's light is left when it has come through the air to the eye. The light goes from the town
+ * to some place in the air and from there to the eye, and that is never a shorter way than straight from the
+ * town to the eye, and little longer for the places that give most of the glow. So what is left is what a beam
+ * straight from the town would have left: in clear air nearly all of it over a few kilometres, and in fog none,
+ * which is why a town's glow is not seen from inside a fog.
+ */
+export function domeThrough(to: Vector3, density: number): number {
+  return Math.exp(-density * to.length());
 }
 
 /** The glows as the sky's shader takes them: a place and width each, and the light, less by `scale`; the rest are nothing. */
@@ -342,6 +353,7 @@ export function domeUniforms(domes: readonly LightDome[], scale: number, at: Vec
 export const domeGlow = /* glsl */ `
 uniform vec4 domeAt[${LIGHT_DOMES}];
 uniform vec3 domeLight[${LIGHT_DOMES}];
+uniform float domeThins;
 vec3 domeGlow(vec3 way) {
   vec3 glow = vec3(0.0);
   float reach = ${glsl(DOME_AIR)} / max(way.y, 1e-4);
@@ -353,7 +365,7 @@ vec3 domeGlow(vec3 way) {
     float sum = mix(${glsl(DOME_PART_AIR[0])}, exp(-clamp(along / reach, 0.0, ${glsl(DOME_PARTS[0])})), clamp(1.0 - off / (${glsl(DOME_PARTS[0])} * reach), 0.0, 1.0)) * (end - from);
 ${DOME_PARTS.slice(1).map((part, k) => `    from = end; end = atan((${glsl(part)} * reach - along) / off); sum += ${glsl(DOME_PART_AIR[k + 1])} * (end - from);`).join('\n')}
     sum += ${glsl(DOME_PART_AIR[DOME_PARTS.length])} * (1.5707963 - end);
-    glow += domeLight[i] * sum / off * exp(-max(cameraPosition.y - domeAt[i].y, 0.0) / ${glsl(DOME_AIR)});
+    glow += domeLight[i] * sum / off * exp(-max(cameraPosition.y - domeAt[i].y, 0.0) / ${glsl(DOME_AIR)} - domeThins * length(to));
   }
   return glow;
 }

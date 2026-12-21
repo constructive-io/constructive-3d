@@ -263,7 +263,7 @@ export class Constructive3DThreeScene {
     readonly onEnvironmentChange?: () => void; readonly onMediaChange?: () => void; readonly previewProjectors?: boolean } = {}) {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
-    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight);
+    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -530,17 +530,18 @@ export class Constructive3DThreeScene {
         object.updateMatrixWorld();
       } else if (sample.lightInstances) {
         const children = object.children as (PointLight | SpotLight)[];
-        // (A light of the other kind than is now asked for is done away with, and those after it.)
-        const spot = sample.lightInstances[0]?.kind === 'spot', kept = children.findIndex(light => light instanceof SpotLight !== spot);
-        while (children.length > (kept < 0 ? sample.lightInstances.length : Math.min(kept, sample.lightInstances.length))) {
+        // (Each place may be a light of its own kind. A light of the other kind than is now asked for at its place is
+        // done away with, and those after it.)
+        const instances = sample.lightInstances, kept = children.findIndex((light, index) => index < instances.length && light instanceof SpotLight !== (instances[index].kind === 'spot'));
+        while (children.length > (kept < 0 ? instances.length : Math.min(kept, instances.length))) {
           const light = children[children.length - 1];
           light.removeFromParent();
           light.dispose();
         }
-        for (const [index, instance] of sample.lightInstances.entries()) {
+        for (const [index, instance] of instances.entries()) {
           let light = children[index];
           if (!light) {
-            light = spot ? new SpotLight() : new PointLight();
+            light = instance.kind === 'spot' ? new SpotLight() : new PointLight();
             light.name = path + '/@points/' + index;
             light.matrixAutoUpdate = false;
             light.matrixWorldAutoUpdate = false;

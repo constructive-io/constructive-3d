@@ -1,26 +1,45 @@
 import { readPointAttribute, readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
-import { point } from './math.js';
+import { direction, length, normalize, point } from './math.js';
 import { type ContextValue, fail, type LightSnapshot, type Matrix4, type Vec3 } from './types.js';
 
 function isColor(value: unknown): value is Vec3 {
   return matches(value, 'vector3') && (value as Vec3).every(component => component >= 0 && component <= 1);
 }
 
+/**
+ * Lights stood at places. A place has what the light has, and may say what its own light is, which is how a
+ * thing that is lit (a street lamp, a headlight, a porch light) carries its light with it: `color` and
+ * `intensity`; `kind`, `point` or `spot`; `aim`, the way a spot points, which is turned with the place when it is
+ * copied and with whatever the light stands in; `cone` and `penumbra`, a spot's; `range`; and `shadow`, 1 for a
+ * light that casts shadows and 0 for one that casts none, whatever the light says. What a place says is used, and the light's own for the rest.
+ */
 export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
   if (light.kind !== 'point' && light.kind !== 'spot') return invalid('only point and spot lights can be instanced');
   return readPoints(points, invalid).map((sample, index) => {
-    const pointColor = readPointAttribute(sample, 'color'), pointIntensity = readPointAttribute(sample, 'intensity');
-    const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor
-      : invalid('point ' + index + ': color must be linear RGB in [0, 1]');
+    const said = (name: string) => readPointAttribute(sample, name), bad = (error: string) => invalid('point ' + index + ': ' + error);
+    const number = (name: string, least: number, most: number): number | undefined => {
+      const value = said(name);
+      if (value === undefined) return undefined;
+      return typeof value === 'number' && value >= least && value <= most ? value : bad(name + ' must be from ' + least + ' to ' + most);
+    };
+    const pointColor = said('color'), pointIntensity = said('intensity'), pointKind = said('kind'), aim = said('aim');
+    const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor : bad('color must be linear RGB in [0, 1]');
     const intensity = pointIntensity === undefined ? light.intensity : pointIntensity;
     const position = point(world, sample.position);
-    if (typeof intensity !== 'number' || !Number.isFinite(intensity) || intensity < 0) {
-      return invalid('point ' + index + ': intensity must be finite and nonnegative');
-    }
-    if (!position.every(Number.isFinite)) return invalid('point ' + index + ': transformed position must be finite');
-    return { ...light, position, color, intensity };
+    if (typeof intensity !== 'number' || !Number.isFinite(intensity) || intensity < 0) return bad('intensity must be finite and nonnegative');
+    if (!position.every(Number.isFinite)) return bad('transformed position must be finite');
+    if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');
+    if (aim !== undefined && !(matches(aim, 'vector3') && length(aim as Vec3) > 0)) return bad('aim must be a direction');
+    const kind = pointKind === 'point' || pointKind === 'spot' ? pointKind : light.kind, cone = number('cone', 0, 90), penumbra = number('penumbra', 0, 1), range = number('range', 0, Infinity);
+    const shadow = number('shadow', 0, 1);
+    return {
+      ...light, kind, position, color, intensity,
+      ...(aim !== undefined && { direction: normalize(direction(world, aim as Vec3)) }),
+      ...(cone !== undefined && { coneAngle: cone }), ...(penumbra !== undefined && { penumbra }), ...(range !== undefined && { range }),
+      ...(shadow !== undefined && light.shadow && { shadow: { ...light.shadow, enabled: shadow >= 0.5 } }),
+    };
   });
 }
 
