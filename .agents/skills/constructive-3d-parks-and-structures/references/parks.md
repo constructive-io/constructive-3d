@@ -114,6 +114,8 @@ go round it. `rings`: how many rings of bars or rope it has between the ground a
 
 ## Squares
 
+A square is a `plaza` and what stands on it, each a node and an object of its own.
+
 ```constructive-3d
 use @constructive-3d/parks
 
