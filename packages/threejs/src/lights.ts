@@ -116,7 +116,9 @@ function fitShadow(light: ShadowLight, casts: boolean, softness: number, bounds:
     shadow.camera.far = light.distance || distance + radius;
     shadow.camera.near = Math.min(0.05, shadow.camera.far / 10);
     if (light instanceof SpotLight) {
-      light.shadow.focus = Math.min(1, 89.9 / MathUtils.radToDeg(light.angle));
+      // (A shadow is a picture taken from the light, and a picture cannot take in a half-space: a spot wider than
+      // 75 degrees from its axis has its shadows inside that, and lights what is outside it unshadowed.)
+      light.shadow.focus = Math.min(1, 75 / MathUtils.radToDeg(light.angle));
       const frustumWidthPerMetre = 2 * Math.tan(light.angle * light.shadow.focus);
       const texel = distance * frustumWidthPerMetre / shadow.mapSize.x;
       const referenceMapSize = 512;
