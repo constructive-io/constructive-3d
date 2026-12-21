@@ -498,7 +498,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       streets.face([at(way * edge, 0, lip), at(way * span, 0, lip), at(way * span, 0, -1.2), at(way * edge, 0, -1.2)], base, inward);
       if (walk <= 0) continue;
       // The corner: paving out to a quarter circle, asphalt past it, and the curb's face between them.
-      const tone = shade(paving, 0.95 + 0.1 * chance(far > 0 ? 7 : 8, way, seed)), steps = 6;
+      const tone = shade(paving, 0.95 + 0.1 * chance(far > 0 ? 7 : 8, way, seed)), steps = 12;
       const arc = (n: number): [number, number] => [half + round - round * Math.cos(n / steps * Math.PI / 2), walk - round + round * Math.sin(n / steps * Math.PI / 2)];
       if (walk - round > 1e-3) {
         flat(way * half, way * (half + round), 0, walk - round, lip, tone);
