@@ -62,7 +62,7 @@ Each is the first of these unless the kind has its own: `switchback` plan `switc
 
 `paint` is what is written on it, in capital letters, figures and hyphens; a `/` starts a new line. As it comes: ``.
 
-`route`: A road of your own in place of the kind's plan: places `[x, z]` along it, whose corners are rounded. `treePlaces`: Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`. The sidewalk opens a well of soil round each, and a tree that is moved takes its well with it. `houses`: The kinds of building its houses are, by turns: any of `building`'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`. `params`: Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`. `parts`: Changes to the parts of every house, as `building` takes them. `houseColors`: Colours given to every house, as `building` takes `colors`.
+`route`: A road of your own in place of the kind's plan: places `[x, z]` along it, whose corners are rounded. `treePlaces`: Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`, and a third number if wanted for what it has done to the paving: 0 nothing, 1 the corner of the next slab lifted by a root, 2 that lip ground down, 3 the slab laid again. The sidewalk opens a well of soil round each, and a tree that is moved takes its well and its damage with it. `houses`: The kinds of building its houses are, by turns: any of `building`'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`. `params`: Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`. `parts`: Changes to the parts of every house, as `building` takes them. `houseColors`: Colours given to every house, as `building` takes `colors`.
 
 Every place a city gives carries data in its `attributes`, for `copy` to bind a setting to and `attributeSet` to reckon with:
 
@@ -74,6 +74,7 @@ Every place a city gives carries data in its `attributes`, for `copy` to bind a 
 | `height` | On `lots` and `sites`: the height the lot is level at. |
 | `slope` | On `lots`, `sites` and `parking`: how steeply the road climbs there. |
 | `width, depth` | On `sites`: the size of the house that fits the lot. |
+| `wear, root` | On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab's corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1). |
 
 Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b.
 
@@ -162,15 +163,21 @@ Every lot carries its `slope`, so a row with `ground lots` lays its own lots to 
 
 ## What stands along the street
 
-A city gives places, and `copy` stands one thing at each: `trees` and `lamps` in the sidewalk by the curb, and
-`parking`, the spaces along the curbs that have a car in them (`cars` is the share that do).
+A city gives places, and other nodes stand things at them: `trees`, each in a well of soil the sidewalk opens
+for it by the curb, `lamps` in the sidewalk, and `parking`, the spaces along the curbs that have a car in them
+(`cars` is the share that do). The city lays the ground and says where; what stands there is its own asset.
 
-    add /geo/tree plant
-    add /geo/trees copy
-    set orient none
-    set instances on
+Street trees are a `stand` of `@constructive-3d/plants`: a few different trees of a kind, each from its own
+seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and no root runs
+out over the paving (`rootReach` 0): a street tree's roots go under, and show only in what they do to a slab.
+
+    add /geo/trees stand
+    set kind oak
+    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
     connect /geo/hill/trees /geo/trees/points
-    connect /geo/tree/geometry /geo/trees/geometry
+
+`treePlaces` on the city stands the trees where you say, each `[how far along the road, 1 or -1 for its side]`:
+the well goes where the tree goes.
 
     add /geo/car car
     add /geo/cars copy

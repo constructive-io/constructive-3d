@@ -21,18 +21,14 @@ const views: Readonly<Record<string, { eye: readonly number[]; look: readonly nu
   'city-modern': { eye: [62, 46, 150], look: [0, 16, 20], fovy: 42, set: 'set kind climb\nset houses ["contemporary", "modern"]\nset lot 12\nset plot 24\nset house 16\nset near 400\nset far 900\n', labels: ['a climb of flats on lots 12 wide'], note: 'c3d::city, the kind climb, with houses ["contemporary", "modern"] on wider lots' },
 };
 
-/** What stands at the places a city gives: a tree, a lamp and a car, each made once. */
+/** What stands at the places a city gives: a stand of street trees, no two neighbours alike, and a lamp and a car, each made once. */
 const furnished = (node: string): string => `
-add /geo/tree plant
+add /geo/trees stand
 set realism fine
-set kind tree
-set height 6
-set spread 3.6
-add /geo/trees copy
-set orient none
-set instances on
+set kind oak
+set seed 3
+set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
 connect /geo/${node}/trees /geo/trees/points
-connect /geo/tree/geometry /geo/trees/geometry
 add geo
 name trees
 connect /geo/trees/geometry /obj/trees/geometry
@@ -259,15 +255,21 @@ Every lot carries its \`slope\`, so a row with \`ground lots\` lays its own lots
 
 ## What stands along the street
 
-A city gives places, and \`copy\` stands one thing at each: \`trees\` and \`lamps\` in the sidewalk by the curb, and
-\`parking\`, the spaces along the curbs that have a car in them (\`cars\` is the share that do).
+A city gives places, and other nodes stand things at them: \`trees\`, each in a well of soil the sidewalk opens
+for it by the curb, \`lamps\` in the sidewalk, and \`parking\`, the spaces along the curbs that have a car in them
+(\`cars\` is the share that do). The city lays the ground and says where; what stands there is its own asset.
 
-    add /geo/tree plant
-    add /geo/trees copy
-    set orient none
-    set instances on
+Street trees are a \`stand\` of \`@constructive-3d/plants\`: a few different trees of a kind, each from its own
+seed, and each place keeps its tree when another is moved. A slim, straight trunk suits a well in a sidewalk, and no root runs
+out over the paving (\`rootReach\` 0): a street tree's roots go under, and show only in what they do to a slab.
+
+    add /geo/trees stand
+    set kind oak
+    set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
     connect /geo/hill/trees /geo/trees/points
-    connect /geo/tree/geometry /geo/trees/geometry
+
+\`treePlaces\` on the city stands the trees where you say, each \`[how far along the road, 1 or -1 for its side]\`:
+the well goes where the tree goes.
 
     add /geo/car car
     add /geo/cars copy

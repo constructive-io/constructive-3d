@@ -69,6 +69,7 @@ An oak: a broad crown on a short thick trunk that leans a little and stands on b
 | `uneven` | 0.7 | 0 | 1 | How far from round its crown is: further out on one side than another, lower on one side, leaning as it rises. 0: the shape itself. |
 | `open` | 0.55 | 0 | 0.8 | How much of its crown is gaps between its boughs. 0: foliage all through. |
 | `bend` | 0.05 | 0 | 0.5 | How far its trunk leans and swings on the way up, as a share of its height. 0: straight. |
+| `rootReach` | 7 | 0 | 30 | How far its roots run out over the ground before they go under, in trunk widths. 0: none run out, as for a tree in a well in a sidewalk, whose roots go under the paving. |
 
 ### `conifer`
 
@@ -705,7 +706,8 @@ Stored and drawn are triangles, for the one pictured.
 
 One kind of tree at many places, and no two alike. A tree copied to several places is seen at once for what it is:
 the same bough at the same angle on each. A stand grows a few trees of the kind, each from its own seed and of its
-own size, and stands one at every point: never the one its neighbour in the list is, turned its own way, and a
+own size, and stands one at every point: never the one its neighbour in the list is (or, where a point carries a
+`seed` of its own as a city's do, the tree that seed picks, so it keeps its tree when other points move), turned its own way, and a
 little larger or smaller again. What each tree does to the ground (shade, fallen leaves, bare earth at its roots)
 goes with it, so a `ground` of `@constructive-3d/patterns` answers to every tree of the stand.
 

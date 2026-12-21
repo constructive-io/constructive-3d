@@ -31,15 +31,18 @@ function chance(a: number, b: number, seed: number): number {
 }
 
 /** The places given: a list, or what `drape` and `scatter` give, each `[x, z]`, `[x, y, z]` or with a `position`. */
-function placesOf(value: unknown, invalid: (message: string) => never): Vec3[] {
+function placesOf(value: unknown, invalid: (message: string) => never): { places: Vec3[]; keys: (number | undefined)[] } {
   const list = isRecord(value) ? value.points ?? value.samples : value;
   if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as `points`');
   if (list.length > 2000) return invalid('points: at most 2000 places');
-  return list.map((one, index) => {
+  // A place that carries a seed of its own keeps its tree when the places round it change.
+  const keys = list.map(one => (isRecord(one) && isRecord(one.attributes) && typeof one.attributes.seed === 'number' && Number.isSafeInteger(one.attributes.seed) ? one.attributes.seed : undefined));
+  const places = list.map((one, index) => {
     const at = isRecord(one) ? one.position : one;
     if (!Array.isArray(at) || (at.length !== 2 && at.length !== 3) || !at.every(Number.isFinite)) return invalid(`points[${index}] must be [x, z], [x, y, z] or have such a position`);
     return (at.length === 2 ? [at[0], 0, at[1]] : at) as Vec3;
   });
+  return { places, keys };
 }
 
 export function standOf(
@@ -55,7 +58,7 @@ export function standOf(
   if (!Number.isInteger(sorts) || sorts < 1 || sorts > 12) return invalid('sorts must be a whole number from 1 to 12');
   if (!(vary >= 0 && vary <= 0.6)) return invalid('vary must be a number from 0 to 0.6');
   if (!Number.isSafeInteger(seed)) return invalid('seed must be a whole number');
-  const places = placesOf(given ?? props.points, invalid);
+  const { places, keys } = placesOf(given ?? props.points, invalid);
 
   // The trees grown: each from its own seed, and of its own height and spread, kept inside what the kind allows.
   const params = (kinds[kind] as { params?: Record<string, { default: number; min: number; max: number }> }).params ?? {};
@@ -65,19 +68,28 @@ export function standOf(
     const moved = from * (1 + vary * (chance(sort, 1, seed) * 2 - 1)) * (1 + lean * vary / 3 * (chance(sort, 2, seed) * 2 - 1));
     return { [name]: range ? Math.min(range.max, Math.max(range.min, moved)) : moved };
   };
+  // A number of the kind's own (how far its trunk leans, how far its roots run) is set by its name like the rest.
+  const plain: Record<string, ContextValue> = {}, named: Record<string, ContextValue> = {};
+  for (const [name, value] of Object.entries(own as Record<string, ContextValue>)) {
+    if (Object.hasOwn(params, name) && !['height', 'spread', 'age', 'thickness'].includes(name)) named[name] = value;
+    else plain[name] = value;
+  }
+  if (Object.keys(named).length) plain.params = { ...(isRecord(plain.params) ? plain.params as Record<string, ContextValue> : {}), ...named };
   const trees = Array.from({ length: Math.min(sorts, Math.max(1, places.length)) }, (_, sort) => grow({
-    ...(own as Record<string, ContextValue>), kind, seed: seed * 101 + sort * 7 + 1, ...sized('height', sort, 1), ...sized('spread', sort, -1), ...sized('thickness', sort, 0),
+    ...plain, kind, seed: seed * 101 + sort * 7 + 1, ...sized('height', sort, 1), ...sized('spread', sort, -1), ...sized('thickness', sort, 0),
     ...(detail !== undefined && { detail: detail as ContextValue }), ...(realism !== undefined && { realism: realism as ContextValue }),
   }));
 
-  // Where each stands: which tree, by the seed, and never the one before it in the list; turned; a little larger or smaller.
+  // Where each stands: which tree, by the seed, and never the one before it in the list (or, for a place with a
+  // seed of its own, the tree that seed picks, whatever its neighbours are); turned; a little larger or smaller.
   const stands = trees.map((): number[] => []), marks: GroundMark[] = [], left = trees.map(tree => groundMarks(tree));
   let last = -1;
   places.forEach(([x, y, z], index) => {
-    let which = Math.floor(chance(index, 3, seed) * trees.length);
-    if (which === last && trees.length > 1) which = (which + 1 + Math.floor(chance(index, 4, seed) * (trees.length - 1))) % trees.length;
+    const kept = keys[index], key = kept ?? index;
+    let which = Math.floor(chance(key, 3, seed) * trees.length);
+    if (kept === undefined && which === last && trees.length > 1) which = (which + 1 + Math.floor(chance(index, 4, seed) * (trees.length - 1))) % trees.length;
     last = which;
-    const turn = chance(index, 5, seed) * Math.PI * 2, size = 1 + vary * 0.4 * (chance(index, 6, seed) * 2 - 1);
+    const turn = chance(key, 5, seed) * Math.PI * 2, size = 1 + vary * 0.4 * (chance(key, 6, seed) * 2 - 1);
     const c = Math.cos(turn) * size, s = Math.sin(turn) * size, matrix = [c, 0, -s, 0, 0, size, 0, 0, s, 0, c, 0, x, y, z, 1];
     stands[which].push(...matrix);
     marks.push(...placeMarks(left[which], matrix));
