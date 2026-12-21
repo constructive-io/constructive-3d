@@ -230,6 +230,8 @@ round, and is whatever its lights are.
   glow and dimmer lights. Clear air is sharp lights under a faint dome.
 - The glow is in front of the land too: a hill beyond a town is paler
   than one before it.
+- In fog there is no far glow: the fog takes it. A foggy night is lit
+  by the lamps near the camera.
 
 How it is worked out:
 [Lights seen from far off](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).

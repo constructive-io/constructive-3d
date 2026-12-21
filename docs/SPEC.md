@@ -1089,6 +1089,11 @@ draws it for the far lights a scene has, with nothing to set:
   toward itself and leaves it dark overhead, and the stars high up are
   as they were. An eye high over the glow has thinner air about it too.
   `domeSeen` gives it.
+- The air takes some of the glow on its way to the eye: what a beam
+  straight from the town would have left, the haze's `density` in each
+  unit of the way (`domeThrough`). In clear air that is most of it over
+  a few kilometres. In fog it is none: a town's glow is not seen from
+  inside a fog, on the sky or in front of anything.
 - A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
   the glow is added to the sky in what the night's eye sees, as the
   stars and the moon are. It is lit as the lights are: none by day.

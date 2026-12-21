@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Points, PointsMaterial, type Scene, ShaderMaterial, Vector3, type Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeBefore, domeSeen, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
+  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
   FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, farLightAureole, farLightBlur, farLightSeen,
   LIGHT_DOMES, lightDomes,
 } from '../dist/index.js';
@@ -203,6 +203,12 @@ test('a glow is brightest looked at low down toward its town, and fades up the s
   expect(domeSeen(beside, shallow, spread) / level).toBeLessThan(1.15);
   // An eye high over the town has thinner air about it.
   expect(domeSeen(beside, up, spread, 1500, 0) / domeSeen(beside, up, spread)).toBeCloseTo(Math.exp(-1), 6);
+  // The air takes some of the glow on its way: what a beam straight from the town would have left. In clear air
+  // over five kilometres that is most of it; in fog, none, so a town's glow is not seen from inside a fog.
+  expect(domeSeen(beside, shallow, spread, 0, 0, 4e-5) / domeSeen(beside, shallow, spread)).toBeCloseTo(Math.exp(-0.2), 6);
+  expect(domeThrough(beside, 4e-5)).toBeCloseTo(Math.exp(-0.2), 9);
+  expect(domeSeen(beside, shallow, spread, 0, 0, 0.02)).toBeLessThan(1e-40);
+  expect(domeBefore(beside, new Vector3(1, 0, 0), spread, 5000, 0, 0, 0.02)).toBeLessThan(1e-40);
   // And in front of a hill there is only the air up to it: nothing at no distance, all of it far beyond the town.
   const flat = new Vector3(1, 0, 0);
   expect(domeBefore(beside, flat, spread, 0)).toBeCloseTo(0, 9);

@@ -13,6 +13,7 @@ export const DOME_AIR = 1500;
 export const domeBeforeGlow = /* glsl */ `
 uniform vec4 constructive3dDomeAt[${LIGHT_DOMES}];
 uniform vec3 constructive3dDomeLight[${LIGHT_DOMES}];
+uniform float constructive3dDomeThins;
 vec3 constructive3dDomeBefore(vec3 way, float far) {
   vec3 glow = vec3(0.0);
   for (int i = 0; i < ${LIGHT_DOMES}; i++) {
@@ -20,7 +21,7 @@ vec3 constructive3dDomeBefore(vec3 way, float far) {
     vec3 to = constructive3dDomeAt[i].xyz - cameraPosition;
     float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0) + constructive3dDomeAt[i].w * constructive3dDomeAt[i].w);
     float over = max(cameraPosition.y + clamp(along, 0.0, far) * way.y - constructive3dDomeAt[i].y, 0.0);
-    glow += constructive3dDomeLight[i] * (atan((far - along) / off) + atan(along / off)) / off * exp(-over / ${DOME_AIR}.0);
+    glow += constructive3dDomeLight[i] * (atan((far - along) / off) + atan(along / off)) / off * exp(-over / ${DOME_AIR}.0 - constructive3dDomeThins * length(to));
   }
   return glow;
 }
@@ -130,6 +131,8 @@ export class Constructive3DHaze {
   /** The glows of the scene's far lights, as the sky draws them: a place and width each, and the light. Set for each picture by the sky. */
   readonly domeAt = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) };
   readonly domeLight = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) };
+  /** How much of a glow's light the air takes in each unit of the way from its town to the eye: the haze's density. */
+  readonly domeThins = { value: 0 };
 
   /**
    * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
@@ -174,6 +177,7 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dMistLight = this.mistLight;
       shader.uniforms.constructive3dDomeAt = this.domeAt;
       shader.uniforms.constructive3dDomeLight = this.domeLight;
+      shader.uniforms.constructive3dDomeThins = this.domeThins;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG

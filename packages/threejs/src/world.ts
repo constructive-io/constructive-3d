@@ -281,7 +281,7 @@ export class Constructive3DWorld {
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
         computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 },
-        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) } },
+        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -296,6 +296,7 @@ export class Constructive3DWorld {
       // units the eye that has followed the dusk down has, a lamp's unit being so many lux to the steradian.
       const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; lit: number } | undefined;
       domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
+      uniforms.domeThins.value = domes?.density ?? 0;
     };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;
@@ -308,9 +309,10 @@ export class Constructive3DWorld {
   }
 
   /** The glows the sky draws are given to whatever else is seen through them: the same numbers, set once for each picture. */
-  shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }): void {
+  shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }): void {
     this.sky.material.uniforms.domeAt = at;
     this.sky.material.uniforms.domeLight = light;
+    this.sky.material.uniforms.domeThins = thins;
   }
 
   apply(world: WorldSnapshot | undefined): void {

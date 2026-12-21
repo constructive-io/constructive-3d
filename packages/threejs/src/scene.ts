@@ -263,7 +263,7 @@ export class Constructive3DThreeScene {
     readonly onEnvironmentChange?: () => void; readonly onMediaChange?: () => void; readonly previewProjectors?: boolean } = {}) {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
-    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight);
+    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
