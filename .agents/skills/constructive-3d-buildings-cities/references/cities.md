@@ -76,3 +76,7 @@ turned round the corner, a crosswalk and a line to stop at. Nothing else about t
 end, each with the same `cross`, make one whole cross street between them; streets side by side, their lots back to
 back (`set land none`, each `position`ed two lot depths and a road apart), make a neighbourhood. The cross street is
 as wide as the lots are deep each side, so side-by-side streets' cross streets meet into one.
+
+With `cross`, the last lot of each side at each end is a corner lot: its point carries `corner` (1: the left side
+of the house, seen from the street, is to the cross street; 2: the right), and a row or the city's own houses give
+that house a window at each floor along that side. A house takes the same as a setting: `set params {"corner": 1}`.
