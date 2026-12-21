@@ -481,6 +481,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
   }
 
+  // And one line along it, so that the paving lies in squares, as a sidewalk is scored when it is poured: from one
+  // line across to the next, not through a driveway's ramp, a tree's well or its strip, or a slab a root has moved.
+  if (walk >= 2.2) for (const way of [1, -1]) for (let far = 1.5; far < total - 0.1; far += 1.5) {
+    const middle = far - 0.75, inner = half + Math.min(0.15, walk / 3), at = (inner + edge) / 2;
+    if (dropped(far - 1.5, way) || dropped(middle, way) || dropped(far, way) || well(far - 1.4, way) || well(middle, way) || well(far - 0.1, way) || (stripped && at < wellFar + 0.05) || worn(middle, way)) continue;
+    const a = place(far - 1.5), b = place(far);
+    streets.face([across(a, way * (at - 0.0055), curb + 0.004), across(a, way * (at + 0.0055), curb + 0.004), across(b, way * (at + 0.0055), curb + 0.004), across(b, way * (at - 0.0055), curb + 0.004)], shade(paving, 0.8), [0, 1, 0]);
+  }
+
   // In a well the soil is not level: it dips at the trunk, where the roots stand out of it, and rises in a low
   // ring round that; it is darker close in, where the tree shades it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
   if (welled) for (const one of planted) {
