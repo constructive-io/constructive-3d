@@ -50,8 +50,14 @@ export interface Shape {
   roofRound: number; roofCrown: number;
 }
 
-/** How the wall and the top are shared out among the points of a section. */
-const WALL = [0, 0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82, 0.92, 1], TURN = [0.2, 0.4, 0.6, 0.8], TOP = [0, 0.14, 0.32, 0.52, 0.72, 0.88, 1];
+/**
+ * How the wall and the top are shared out among the points of a section. Some of them stand close together in
+ * fours: a line that runs along the body (where a bumper meets it, where a bonnet shuts) is a groove between the
+ * middle two, sunk where the line is and level with the rest where it is not.
+ */
+const WALL = [0, 0.075, 0.2, 0.35, 0.354, 0.362, 0.366, 0.48, 0.6, 0.72, 0.8, 0.835, 0.92, 1], TURN = [0.2, 0.4, 0.6, 0.8], TOP = [0, 0.09, 0.093, 0.099, 0.102, 0.3, 0.5, 0.72, 0.88, 1];
+/** Which points of a section those are: the two in the floor of the groove where a bumper ends, the same for the edge of a bonnet, and the one a line along the shoulder stands out at. */
+export const RAILS = { bumper: [4, 5], lid: [WALL.length + TURN.length + 2, WALL.length + TURN.length + 3], line: 10 };
 
 export function shapeOf(spec: Spec): Shape {
   const b = spec.body, L = b.lengthM, W = b.widthM / 2, lift = spec.rideHeightM, sculpt = b.sculpt;
@@ -65,7 +71,7 @@ export function shapeOf(spec: Spec): Shape {
   const zCab = zr0 - 0.02, frame = W * 0.44;
   const framed = (z: number): boolean => truck && z < zCab;
 
-  const archRadius = (radius: number): number => radius * 1.13 + 0.045;
+  const archRadius = (radius: number): number => radius * 1.1 + 0.035;
   const cF = clamp(sculpt.corner, 0.05, Math.max(0.08, zF - frontZ - archRadius(r) - 0.06));
   const cR = truck ? 0.02 : clamp(sculpt.corner * 0.85, 0.05, Math.max(0.08, rearZs[rearZs.length - 1] - zR - archRadius(rr) - 0.06));
   const uF = (z: number): number => clamp((z - (zF - cF)) / cF), uR = (z: number): number => clamp((zR + cR - z) / cR);
@@ -135,14 +141,16 @@ export function shapeOf(spec: Spec): Shape {
   const topAt = ({ hw, ys, lean, cr }: ReturnType<typeof numbers>, x: number): number => ys + cr * (1 - (x / Math.max(1e-6, hw - lean)) ** (cr < 0 ? 4 : 2));
 
   const section = (z: number, low = -Infinity, opening = 0): Section => {
-    const n = numbers(z), { ys, yb, waist, lean, round, cr } = n, corner = n.hw - lean;
+    const n = numbers(z), { ys, yb, waist, lean, round, cr } = n, corner = n.hw - lean, box = framed(z);
     // The turn over the shoulder: from a point on the wall to a point on the top, bent toward where their tangents meet.
     const yA = ys - round, A: P = [wallAt(n, yA), yA], xC = corner - round, C: P = [xC, topAt(n, xC)];
     const slopeA = -2 * lean * (yA - waist) / Math.max(1e-6, ys - waist) ** 2, slopeC = cr < 0 ? -4 * cr * xC ** 3 / Math.max(1e-6, corner) ** 4 : -2 * cr * xC / Math.max(1e-6, corner) ** 2;
     // A + p (slopeA, 1) = C + q (1, slopeC)
     const p = ((C[1] - A[1]) - slopeC * (C[0] - A[0])) / (1 - slopeC * slopeA), B: P = [A[0] + p * slopeA, A[1] + p];
     const from = clamp(Math.max(yb, low), yb, yA - 0.02), points: P[] = [];
-    for (const f of WALL) { const y = mix(from, yA, f); points.push([wallAt(n, y), y]); }
+    // A line along the shoulder: the wall stands out a little under it, and the light breaks there. It dies away toward each end.
+    const line = box ? 0 : 0.0055 * (1 - Math.max(turn(uF(z)), turn(uR(z)))) * clamp((yA - from) / 0.3);
+    WALL.forEach((f, i) => { const y = mix(from, yA, f); points.push([wallAt(n, y) + (i === RAILS.line ? line : i === RAILS.line - 1 ? line * 0.6 : 0), y]); });
     for (const t of TURN) points.push([(1 - t) ** 2 * A[0] + 2 * t * (1 - t) * B[0] + t * t * C[0], (1 - t) ** 2 * A[1] + 2 * t * (1 - t) * B[1] + t * t * C[1]]);
     const edge = clamp(opening, 0, xC - 0.01);
     for (const g of TOP) { const x = mix(xC, edge, g); points.push([x, topAt(n, x)]); }

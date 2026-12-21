@@ -32,6 +32,8 @@ export interface Spec {
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;
   /** Of a sculpted body: its lamps, grille and bumpers, what a truck carries and how high, whether its glass is seen through, and a spare wheel on its back. */
   lamps?: string; grille?: string; bumper?: string; load?: string; loadHeightM?: number; clear?: boolean; spare?: boolean;
+  /** How much of it is built (0 for far off, 3 everything), and what its wheels' places round their axles are drawn from. */
+  detail?: number; wheelSeed?: number;
 }
 /** Takes a solid, with the name of the colour it is painted in. */
 export type Add = (slot: string, mesh: Solid, part?: string) => void;

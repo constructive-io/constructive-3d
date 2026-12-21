@@ -1,15 +1,17 @@
-import { chance, type Made, made, Mesh, type PartKinds, type Props, type Rgb, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
+import { measureGeometry } from '@constructive-3d/core';
+import { chance, type Made, type PartKinds, type Places, type Props, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
 import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
 import { type Body, buildBike, buildCar, type Spec } from './cars/build.js';
-import { buildSculpted, type Smooth } from './cars/sculpt/index.js';
+import { baked, finishOf, sculptedFinishOf } from './bake.js';
+import { buildSculpted, type Mounts } from './cars/sculpt/index.js';
 import { setUp } from './set-up.js';
 
 /** What a car is asked for by name. The first of each is what a car has unless its kind or the scene says otherwise. */
 export const carChoices = {
   body: ['car', 'open', 'fastback', 'cargo'],
   windows: ['full', 'coupe', 'panel', 'row', 'one', 'three'],
-  wheels: ['steel', 'wire', 'mag', 'whitewall', 'turbine'],
+  wheels: ['steel', 'wire', 'mag', 'whitewall', 'turbine', 'split-spoke', 'mesh', 'hubcap', 'off-road', 'truck'],
   livery: ['none', 'stripes', 'pinstripe', 'two-tone', 'checker', 'band', 'doors'],
   top: ['none', 'sign', 'rack', 'vinyl', 'lightbar'],
   spoiler: ['none', 'ducktail', 'wing'],
@@ -20,7 +22,11 @@ export const carChoices = {
   grille: ['bars', 'mesh', 'none'],
   bumper: ['body', 'chrome', 'guard'],
   load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper'],
+  detail: ['high', 'fine', 'medium', 'low'],
 } as const;
+/** The wheel of the first cars that is nearest to each of the later ones: a car of flat faces has only the first five. */
+const plainWheels: Readonly<Record<string, string>> = { 'split-spoke': 'mag', mesh: 'mag', hubcap: 'whitewall', 'off-road': 'steel', truck: 'steel' };
+const details: Readonly<Record<string, number>> = { low: 0, medium: 1, high: 2, fine: 3 };
 const liveries: Readonly<Record<string, string>> = { stripes: 'racing-stripes', band: 'side-band' };
 const tops: Readonly<Record<string, string>> = { sign: 'taxi-sign' };
 const rigs: Readonly<Record<string, string>> = { dome: 'lidar-dome', pods: 'corner-pods', bar: 'lidar-bar' };
@@ -30,7 +36,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   [cabinBack, roofBack, roofFront, cabinFront]: number[], nose: number, tail: number, roof: number, more: Record<string, number> = {}): Record<string, number> => ({
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
-  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, ...more,
+  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -190,7 +196,7 @@ export const carKinds: PartKinds = {
 export const carColors = {
   color: '#6f8291', bandColor: '#3d4852', trimColor: '#2b2e33', chromeColor: '#a9adb2', glassColor: '#1a232d', clearColor: '#73869b', tyreColor: '#19191c', hubColor: '#9a9ea3', whitewallColor: '#d9d4c7',
   lightColor: '#f0e9c4', tailColor: '#a8261f', signalColor: '#d98628', plateColor: '#e3dfd2', interiorColor: '#4a4a4e', seatColor: '#5a5560', signColor: '#f0e3a0', shadowColor: '#1d1d21',
-  vinylColor: '#e6dfcf', sensorColor: '#c7cfd1', lensColor: '#263741', boardColor: '#f0deb1', beaconColor: '#2456c9',
+  vinylColor: '#e6dfcf', sensorColor: '#c7cfd1', lensColor: '#263741', boardColor: '#f0deb1', beaconColor: '#2456c9', caliperColor: '#8d2a22',
 };
 /** Paints that cars come in, for a street to share out among its cars. */
 export const carPaints: readonly string[] = ['#b9bcc0', '#e6e6e3', '#1d1e21', '#676c73', '#2c4a78', '#8a2727', '#2d473a', '#c6bca3', '#4a5560', '#7d8a94'];
@@ -217,63 +223,6 @@ export const motorcycleColors = {
   tailColor: '#b0241c', plateColor: '#e3dfd2', seatColor: '#2b2622',
 };
 
-/**
- * The solids of a vehicle as meshes of the scene. They are drawn with their front toward +z and their left toward
- * +x: turned here to face +x, wheels on the ground. `apart` is the colour that is given as a mesh of its own.
- */
-/**
- * What the parts of a vehicle are made of, where it is not paint, as the numbers a mesh carries in `finishes`, one
- * for each corner: 1 plated metal, 2 the lens of a lamp, 3 a coloured lens, 4 rubber. A renderer that draws paint
- * with a clear coat draws these as what they are; any other ignores them.
- */
-export const finishOf: Readonly<Record<string, number>> = { chrome: 1, light: 2, tail: 3, signal: 3, beaconLeft: 3, beaconRight: 3, tire: 4 };
-
-/** A sculpted car says more: what is inside it, and under it, is dull. */
-const sculptedFinishOf: Readonly<Record<string, number>> = { ...finishOf, interior: 4, shadow: 4, seat: 4, seatLight: 4 };
-
-function baked(solids: readonly (readonly [string, Solid])[], colors: Readonly<Record<string, Rgb>>, apart = '', aboard?: (mesh: Mesh, floor: number) => void, finish = finishOf): { geometry: Made; glass: Made } {
-  let floor = Infinity;
-  for (const [, solid] of solids) for (let i = 1; i < solid.positions.length; i += 3) floor = Math.min(floor, solid.positions[i]);
-  const geometry = new Mesh(), glass = new Mesh(), finishes: number[] = [];
-  for (const [slot, solid] of solids) {
-    const into = slot === apart ? glass : geometry, color = colors[slot] ?? colors.paint, first = geometry.positions.length / 3;
-    const at = (index: number): Vec3 => [solid.positions[index * 3 + 2], solid.positions[index * 3 + 1] - floor, -solid.positions[index * 3]];
-    // A curved surface comes with a normal at every corner, and keeps them.
-    const curved = (solid as Smooth).normals;
-    if (curved) {
-      const base = into.positions.length / 3;
-      for (let i = 0; i < solid.positions.length / 3; i++) {
-        into.positions.push(...at(i));
-        into.normals.push(curved[i * 3 + 2], curved[i * 3 + 1], -curved[i * 3]);
-        into.colors.push(...color);
-      }
-      for (const index of solid.indices) into.indices.push(base + index);
-    }
-    for (let i = 0; i < (curved ? 0 : solid.indices.length); i += 3) {
-      const a = at(solid.indices[i]), b = at(solid.indices[i + 1]), c = at(solid.indices[i + 2]);
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      into.face([a, b, c], color, [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
-    }
-    for (let i = first; i < geometry.positions.length / 3; i++) finishes[i] = finish[slot] ?? 0;
-    // Plated metal is never truly flat: a bumper is pressed to a curve and a hubcap is domed, and that is why chrome
-    // shows the sky over the ground with the horizon between. So each face of it leans a little away from the
-    // middle of its part, and what it mirrors sweeps across it.
-    if (slot === 'chrome' && !curved && into === geometry && geometry.positions.length / 3 > first) {
-      const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
-      for (let i = first * 3; i < geometry.positions.length; i++) { low[i % 3] = Math.min(low[i % 3], geometry.positions[i]); high[i % 3] = Math.max(high[i % 3], geometry.positions[i]); }
-      for (let i = first * 3; i < geometry.positions.length; i += 3) {
-        const lean = [0, 1, 2].map(axis => high[axis] - low[axis] > 1e-6 ? (geometry.positions[i + axis] - (low[axis] + high[axis]) / 2) / (high[axis] - low[axis]) : 0);
-        const bent = [0, 1, 2].map(axis => geometry.normals[i + axis] + 0.9 * lean[axis]), size = Math.hypot(bent[0], bent[1], bent[2]) || 1;
-        for (let axis = 0; axis < 3; axis++) geometry.normals[i + axis] = bent[axis] / size;
-      }
-    }
-  }
-  aboard?.(geometry, floor);
-  while (finishes.length < geometry.positions.length / 3) finishes.push(0);
-  // What each corner is made of goes with the mesh, where any of it is not paint.
-  return { geometry: finishes.some(Boolean) ? { ...made(geometry), finishes } as Made : made(geometry), glass: made(glass) };
-}
-
 /** Who rides: the kinds of person that sit in a car, and how a driver holds the wheel. */
 const riders = ['commuter', 'professional', 'tourist', 'shopper', 'courier', 'jogger'].filter(kind => Object.hasOwn(personKinds, kind));
 const driving = { head: [0, 0, 0], shoulderL: [-52, 0, 4], shoulderR: [-52, 0, -4], elbowL: [-29, 0, 0], elbowR: [-29, 0, 0] };
@@ -296,7 +245,7 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
-export function carParts(props: Props, node: string): { geometry: Made; glass: Made } {
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   const length = read('length', 1.5, 30), wheelbase = read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
@@ -321,23 +270,29 @@ export function carParts(props: Props, node: string): { geometry: Made; glass: M
   const livery = pick('livery', carChoices.livery), top = pick('top', carChoices.top), sensors = form === 'open' ? 'none' : pick('sensors', carChoices.sensors);
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
-    body, wheels: pick('wheels', carChoices.wheels), livery: liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
+    body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
     hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
-    clear, spare: read('spare', 0, 1) >= 0.5,
+    clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };
   // Behind tinted glass nothing shows: a closed car is drawn without its seats.
   const unseen = !clear && form !== 'open' ? ['interior', 'seat', 'seatLight', 'cabinLight'] : [];
   const count = Math.floor(read('people', 0, 4)), seed = read('seed', 0, 1e9);
-  const solids: [string, Solid][] = [];
-  (sculpted ? buildSculpted : buildCar)((slot, solid) => { if (solid.indices.length && !unseen.includes(slot)) solids.push([slot, solid]); }, spec);
+  const solids: [string, Solid][] = [], groups: string[] = [];
+  const collect = (slot: string, solid: Solid, part = ''): void => { if (solid.indices.length && !unseen.includes(slot)) { solids.push([slot, solid]); groups.push(part); } };
+  // A sculpted car is an assembly: a part that another node is wired in to make is left out of what is built here.
+  let mounts: Mounts = { wheels: [], lamps: [] };
+  if (sculpted) mounts = buildSculpted(collect, spec, Object.keys(taken));
+  else buildCar(collect, spec);
+  const apart = read('explode', 0, 1);
+  if (apart > 0 && sculpted) solids.forEach(([slot, solid], i) => { solids[i] = [slot, movedApart(solid, slot, groups[i], apart, body, spec.rideHeightM)]; });
 
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
-  return baked(solids, {
+  const made = baked(solids, {
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
-    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'),
+    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], tailDark: shade(tone('tailColor'), 0.3),
   }, clear ? 'glass' : '', (mesh, ground) => {
     // People sit where they can be seen: in an open car, or behind clear glass. The driver is the first aboard.
     if (!count || (!clear && form !== 'open')) return;
@@ -359,7 +314,62 @@ export function carParts(props: Props, node: string): { geometry: Made; glass: M
       // Feet rest on the floor of the car, not under it.
       for (let i = from + 1; i < mesh.positions.length; i += 3) mesh.positions[i] = Math.max(mesh.positions[i], pan);
     });
-  }, sculpted ? sculptedFinishOf : finishOf);
+  }, sculpted ? sculptedFinishOf : finishOf, sculpted ? 0 : undefined);
+  // Where its wheels go, for a wheel of another node's making: `copy` stands one at each, and a wheel wired to `wheel` is stood there by the car itself.
+  const wheelPlaces: Places = {
+    points: mounts.wheels.map(({ center, radius, width, side, steer }) => {
+      const c = Math.cos(steer * Math.PI / 180), s = Math.sin(steer * Math.PI / 180), out = side * (apart > 0 ? apart * 1.2 : 0);
+      return { position: [center[2], 0, -(center[0] + out)] as Vec3, tangent: [-side * c, 0, side * s] as Vec3, side: [-side * s, 0, -side * c] as Vec3, radius, width };
+    }),
+  };
+  // Where its headlamps go, likewise: the middle of each opening, the way it faces, and its `width` and `radius` (half its height).
+  const lampPlaces: Places = { points: mounts.lamps.map(({ center, width, height }) => ({ position: [center[2], center[1], -center[0]] as Vec3, tangent: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, radius: height / 2, width })) };
+  const fitted: unknown[] = [];
+  if (taken.wheel !== undefined) {
+    // A wheel of another node's making stands on the ground with its face toward +z. It is made the size of the place it is given.
+    const { box } = measureGeometry(taken.wheel), tall = box[4] - box[1];
+    for (const { center, radius, side, steer } of mounts.wheels) {
+      const size = Number.isFinite(tall) && tall > 1e-6 ? 2 * radius / tall : 1, out = side * (apart > 0 ? apart * 1.2 : 0);
+      fitted.push({ kind: 'transform', geometry: taken.wheel, translate: [center[2], 0, -(center[0] + out)], rotate: [0, steer + (side > 0 ? 180 : 0), 0], scale: [size, size, size] });
+    }
+  }
+  if (taken.lamp !== undefined) {
+    // A lamp of another node's making stands on the ground with its face toward +x. It is made as tall as the opening, and the one on the right is its mirror.
+    const { box } = measureGeometry(taken.lamp), tall = box[4] - box[1];
+    for (const { center, height, side } of mounts.lamps) {
+      const size = Number.isFinite(tall) && tall > 1e-6 ? height / tall : 1, back = Number.isFinite(box[3]) ? box[3] * size : 0;
+      fitted.push({ kind: 'transform', geometry: taken.lamp, translate: [center[2] - back + 0.01 + (apart > 0 ? apart * 0.9 : 0), center[1] - height / 2, -center[0]], rotate: [0, 0, 0], scale: [size, size, side > 0 ? size : -size] });
+    }
+  }
+  if (!fitted.length) return { ...made, wheelPlaces, lampPlaces };
+  return { ...made, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] }, wheelPlaces, lampPlaces };
+}
+
+/**
+ * A part of a car moved away from where it is fitted, to show the car as the assembly it is: wheels out along their
+ * axles (the tyre, the rim and the brake each a different way), the cabin and its glass up, what is fitted to the
+ * body out from the side or the end it is on, and what is carried up and back. `by` is how far, from 0 to 1.
+ */
+function movedApart(solid: Solid, slot: string, group: string, by: number, body: Body, lift: number): Solid {
+  let low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < solid.positions.length; i++) { low[i % 3] = Math.min(low[i % 3], solid.positions[i]); high[i % 3] = Math.max(high[i % 3], solid.positions[i]); }
+  const at = [0, 1, 2].map(axis => (low[axis] + high[axis]) / 2), W = body.widthM / 2, L = body.lengthM, belt = body.beltM + lift;
+  let move: Vec3 = [0, 0, 0];
+  const [, piece, side] = group.split(' ');
+  if (group.startsWith('wheel')) move = [Number(side) * by * ({ tire: 1.2, rim: 2, brake: 0.55 } as Record<string, number>)[piece], 0, 0];
+  else if (group === 'cabin') move = [0, by * (slot === 'glass' ? 1.7 : 1.05), 0];
+  else if (group === 'interior') move = [0, by * 0.5, 0];
+  else if (group === 'load') move = [0, by * 1.3, -by * 0.5];
+  else if (group === 'chassis') move = [0, 0, 0];
+  else if (group === 'trim') {
+    // What is fitted to the body goes the way it faces: off the roof, off the nose or the tail, or off a side.
+    if (low[1] > belt + 0.25) move = [0, by * 2.3, 0];
+    else move = [low[0] > W * 0.3 ? by * 0.75 : high[0] < -W * 0.3 ? -by * 0.75 : 0, 0, at[2] > L * 0.36 ? by * 0.9 : at[2] < -L * 0.36 ? -by * 0.9 : 0];
+  }
+  if (!move[0] && !move[1] && !move[2]) return solid;
+  const positions = solid.positions.slice();
+  for (let i = 0; i < positions.length; i += 3) { positions[i] += move[0]; positions[i + 1] += move[1]; positions[i + 2] += move[2]; }
+  return { ...solid, positions };
 }
 
 /** `motorcycle`: a motorcycle of a kind, standing on its wheels about the origin, its front toward +x. */

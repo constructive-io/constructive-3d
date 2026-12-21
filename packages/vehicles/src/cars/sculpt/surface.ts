@@ -123,14 +123,16 @@ export function sheet(add: Paint, rows: readonly P[][], { slot = 'paint', slotOf
       for (let j = 0; j < count - 1; j++) {
         const name = slotOf ? slotOf(i, j, side) : slot;
         if (!name) continue;
-        if (!meshes.has(name)) meshes.set(name, smooth());
-        const mesh = meshes.get(name), [a, na] = at(i, j), [b, nb] = at(i + 1, j), [c, nc] = at(i + 1, j + 1), [d, nd] = at(i, j + 1);
+        // Each side is a mesh of its own, so that an assembly taken apart can move the two sides apart.
+        const key = name + '|' + side;
+        if (!meshes.has(key)) meshes.set(key, smooth());
+        const mesh = meshes.get(key), [a, na] = at(i, j), [b, nb] = at(i + 1, j), [c, nc] = at(i + 1, j + 1), [d, nd] = at(i, j + 1);
         tri(mesh, a, b, c, na, nb, nc);
         tri(mesh, a, c, d, na, nc, nd);
       }
     }
   }
-  for (const [name, mesh] of meshes) if (mesh.indices.length) add(name, mesh, part);
+  for (const [key, mesh] of meshes) if (mesh.indices.length) add(key.slice(0, key.lastIndexOf('|')), mesh, part);
 }
 
 /**
@@ -176,13 +178,19 @@ export function placed(mesh: Smooth, translate: P, degrees = 0, flip = false): S
   return out;
 }
 
-/** A ball pulled to three radii about a point: a mirror's shell, a lamp, a dome. `from` and `to` are how much of it, in turns from its top. */
-export function blob(center: P, radii: P, sides = 10, bands = 6, from = 0, to = 0.5): Smooth {
+/**
+ * A ball pulled to three radii about a point: a mirror's shell, a lamp, a dome. `from` and `to` are how much of it,
+ * in turns from its top. `square` is how square it is: 2 a ball, 4 a cushion, more a box with soft edges (it is the
+ * surface where the three coordinates, each over its radius and raised to that power, add up to 1).
+ */
+export function blob(center: P, radii: P, sides = 10, bands = 6, from = 0, to = 0.5, square = 2): Smooth {
   const mesh = smooth();
   const at = (band: number, side: number): [P, P] => {
     const pitch = 2 * Math.PI * mix(from, to, band / bands), angle = 2 * Math.PI * side / sides;
-    const n: P = [Math.sin(pitch) * Math.cos(angle), Math.cos(pitch), Math.sin(pitch) * Math.sin(angle)];
-    return [[center[0] + radii[0] * n[0], center[1] + radii[1] * n[1], center[2] + radii[2] * n[2]], unit([n[0] / radii[0], n[1] / radii[1], n[2] / radii[2]])];
+    const d: P = [Math.sin(pitch) * Math.cos(angle), Math.cos(pitch), Math.sin(pitch) * Math.sin(angle)];
+    const reach = (Math.abs(d[0]) ** square + Math.abs(d[1]) ** square + Math.abs(d[2]) ** square) ** (-1 / square), n: P = [d[0] * reach, d[1] * reach, d[2] * reach];
+    const slope = (k: number): number => Math.sign(n[k]) * Math.abs(n[k]) ** (square - 1) / radii[k];
+    return [[center[0] + radii[0] * n[0], center[1] + radii[1] * n[1], center[2] + radii[2] * n[2]], unit([slope(0), slope(1), slope(2)], unit(d))];
   };
   for (let band = 0; band < bands; band++) {
     for (let side = 0; side < sides; side++) {
@@ -191,5 +199,15 @@ export function blob(center: P, radii: P, sides = 10, bands = 6, from = 0, to = 
       tri(mesh, a, c, d, na, nc, nd);
     }
   }
+  return mesh;
+}
+
+/** A cushion: a box with soft edges about a point, leant back by `lean` degrees about the line across the car through it. */
+export function pad(center: P, radii: P, lean = 0, square = 4, sides = 12, bands = 8): Smooth {
+  const mesh = blob([0, 0, 0], radii, sides, bands, 0, 0.5, square), c = Math.cos(lean * Math.PI / 180), s = Math.sin(lean * Math.PI / 180);
+  for (const list of [mesh.positions, mesh.normals]) {
+    for (let i = 0; i < list.length; i += 3) { const y = list[i + 1], z = list[i + 2]; list[i + 1] = c * y - s * z; list[i + 2] = s * y + c * z; }
+  }
+  for (let i = 0; i < mesh.positions.length; i += 3) { mesh.positions[i] += center[0]; mesh.positions[i + 1] += center[1]; mesh.positions[i + 2] += center[2]; }
   return mesh;
 }

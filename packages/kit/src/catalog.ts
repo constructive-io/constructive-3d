@@ -15,6 +15,8 @@ export interface CatalogPart {
   readonly lists: readonly { readonly name: string; readonly note: string }[];
   /** What it gives besides `geometry`. */
   readonly gives: readonly { readonly name: string; readonly note: string }[];
+  /** What it takes from other nodes, wired to it. */
+  readonly takes: readonly { readonly name: string; readonly note: string }[];
   /** Words it takes as written, and what each is unless told. */
   readonly words: readonly { readonly name: string; readonly value: string }[];
   /** Things it knows by name that are not kinds of it: the lanes of a road, the pavings of a sidewalk. */
@@ -94,6 +96,7 @@ export function catalogPart(part: Part, notes: Readonly<Record<string, Readonly<
     colors: partColors(part).map(name => ({ name, value: part.colors[name] ?? '' })),
     lists: Object.entries(part.lists ?? {}).map(([name, note]) => ({ name, note })),
     gives: Object.entries(part.gives ?? {}).map(([name, note]) => ({ name, note })),
+    takes: Object.entries(part.takes ?? {}).map(([name, note]) => ({ name, note })),
   };
 }
 
@@ -138,5 +141,6 @@ export function partMarkdown(part: CatalogPart, images = 'images'): string {
     + (part.kinds.some(kind => Object.keys(kind.colors).length) ? ' ' + part.kinds.filter(kind => Object.keys(kind.colors).length)
       .map(kind => `\`${kind.name}\` comes with ${Object.entries(kind.colors).map(([name, value]) => `\`${name}\` ${value}`).join(' and ')}.`).join(' ') : '') + '\n\n';
   if (part.gives.length) text += `Besides \`geometry\` it gives ${part.gives.map(give => `\`${give.name}\`: ${give.note}`).join(' ')}\n\n`;
+  if (part.takes.length) text += `Wired to it from another node, it takes ${part.takes.map(take => `\`${take.name}\`: ${take.note}`).join(' ')}\n\n`;
   return text;
 }
