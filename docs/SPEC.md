@@ -1019,6 +1019,43 @@ connect /geo/lit/lights /obj/farWindows/geometry
 
 A place whose `intensity` is 0 is a dark window.
 
+**The glow over them.** A town's lamps light the air over it, and from
+outside the town that is a dome of light standing over it: brightest low
+down toward the town, fading up the sky and to either side, in the colour
+of its lamps. A sky that is worked out (`world environment nishita`)
+draws it for the far lights a scene has, with nothing to set:
+
+- Each object's lights are gathered into one glow: where the middle of
+  their light is, how far they spread from it, and the light they send
+  up, which is twice the strength they are drawn with (`DOME_UP`: under
+  a lantern's cap most of a lamp's light goes down, and the pavement
+  sends part of it back), or a quarter of that for a place with a
+  `normal` (`DOME_FACING`). No more than eight are drawn (`LIGHT_DOMES`):
+  past that the two nearest each other are made one, at the middle of
+  their light and as wide as both, until eight are left. `lightDomes`
+  does this.
+- At a place `r` from a glow the light is its strength over `r` squared.
+  The air scatters `density` of it in each unit of the way, evenly all
+  round, where `density` is the scene's haze (the air's own, 0.00004 a
+  unit times `world environment dust`, when no `world haze` is set). Summed
+  along a line of sight that is, for a glow at `to` from the eye, with
+  `along` the part of that along the line and `off` how near the line
+  passes it (with the glow's width counted in, so a line through its
+  middle is not without end):
+  `strength x density / (4 pi) x (pi / 2 + atan(along / off)) / off`,
+  and less by how high over the glow the line passes it, by e in each
+  1,500 units (`DOME_AIR`). `domeSeen` gives it.
+- A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
+  the glow is added to the sky in what the night's eye sees, as the
+  stars and the moon are. It is lit as the lights are: none by day.
+- So it follows the lights. A hazier air glows more and shows the lights
+  themselves less; a district of sodium lamps glows orange and one of
+  white lamps white; a town to the left of the view lights the left of
+  the sky. `world environment town` is still the light of all the towns
+  that are not in the scene, the same all round: a scene that draws its
+  city's lights wants a low one.
+- It is drawn on the sky only, not on the hills between.
+
 #### PBR materials
 
 On the current geometry or curve, `diffuse R G B A`, `ambient R G B A`

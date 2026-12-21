@@ -1,10 +1,11 @@
 import type { EnvironmentSettings, Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
   BackSide, Box3, type Camera, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
-  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3,
+  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
 } from 'three';
 
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
+import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { Constructive3DStars } from './stars.js';
 
@@ -33,6 +34,7 @@ uniform vec3 mist;
 uniform vec3 mistLight;
 uniform float clearRange;
 varying vec3 vDirection;
+${domeGlow}
 ${mistDistance}
 ${thinAir}
 ${sunGlare}
@@ -56,6 +58,8 @@ void main() {
     // The air worked out: the picture of the sky, with the sun's disc and the glare round it laid over it.
     // Below the horizon the dome goes on as the haze at the horizon does: a scene's own ground is what is seen there.
     sky = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(max(h, 0.012)) / 3.14159265 + 0.5)).rgb;
+    // And the light of the scene's own towns in the air over them: brightest toward each, low down.
+    sky += domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
     // A scene's haze is between the eye and the sun too. What it takes from the disc it throws about it: through a
     // thick haze and low down the sun has no edge, and is a wide soft light with its brightest place where the sun is.
     // (How much haze the line of sight goes through: what is over the eye, by how aslant the line is.)
@@ -276,7 +280,8 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 } },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 },
+        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -287,6 +292,10 @@ export class Constructive3DWorld {
       if (mist) { uniforms.mist.value.copy(mist); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
       else uniforms.mist.value.set(0, 0, 0);
       uniforms.clearRange.value = (scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000;
+      // And the glows of the scene's far lights, as bright beside the sky as the night's own light is: in the
+      // units the eye that has followed the dusk down has, a lamp's unit being so many lux to the steradian.
+      const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; lit: number } | undefined;
+      domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
     };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;

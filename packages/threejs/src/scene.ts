@@ -1,14 +1,14 @@
 import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, MaterialSnapshot, ObjectSnapshot } from '@constructive-3d/core';
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
-  type Material, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, PointsMaterial,
+  type Material, type Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, Points, PointsMaterial,
   Scene, type ShaderMaterial, Sphere, SpotLight, type ToneMapping, Vector2, Vector3, type WebGLRenderer,
 } from 'three';
 
 import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
-import { farLightMaterial } from './far-lights.js';
+import { farLightMaterial, type LightDome, lightDomes } from './far-lights.js';
 import { Constructive3DSolidDepth } from './solid-depth.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
@@ -241,6 +241,8 @@ export class Constructive3DThreeScene {
   /** For lights seen from far off: whether lamps are lit, by how dark it is out, and the size of the picture being drawn. */
   private readonly farLit = { value: 1 };
   private readonly farPicture = { value: new Vector2(1, 1) };
+  private farKey = '';
+  private farDomes: LightDome[] = [];
   private readonly solidDepth = new Constructive3DSolidDepth();
   /** How many pictures of the scene are being drawn, one inside another. */
   private pictures = 0;
@@ -566,6 +568,18 @@ export class Constructive3DThreeScene {
       }
     }
     this.lights = lights;
+    // The glow of the scene's far lights in the air over them, for the sky to draw: gathered again only when a
+    // light has moved, changed or gone.
+    const far: { geometry: BufferGeometry; matrix: Matrix4; emission: Vector3 }[] = [];
+    for (const { object } of this.entries.values()) {
+      if (!object.visible || !(object instanceof Group)) continue;
+      for (const child of object.children) {
+        if (child instanceof Points && child.userData.primitive === 'lights') far.push({ geometry: child.geometry as BufferGeometry, matrix: object.matrixWorld, emission: (child.material as ShaderMaterial).uniforms.emission.value as Vector3 });
+      }
+    }
+    const farKey = far.map(({ geometry, matrix, emission }) => geometry.uuid + matrix.elements.join() + emission.toArray().join()).join(';');
+    if (farKey !== this.farKey) { this.farKey = farKey; this.farDomes = lightDomes(far); }
+    this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, lit: this.farLit.value };
     if (this.projectors) {
       const roots = snapshot.objects.flatMap(sample => sample.kind === 'geo' ? [this.entries.get(sample.path).object] : []);
       this.projectors.apply(snapshot, this.scene, roots);
