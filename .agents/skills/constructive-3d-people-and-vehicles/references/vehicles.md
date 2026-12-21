@@ -1,0 +1,248 @@
+# Vehicles: `car`, `motorcycle`, `tram`
+
+`use @constructive-3d/vehicles`. The catalogue, with a picture of every kind, livery and choice:
+[docs/vehicles](https://github.com/constructive-io/constructive-3d/blob/main/docs/vehicles/README.md). The rules:
+[specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#streets) (its Cars
+and Rails paragraphs).
+
+A vehicle stands on the ground about the origin with its front toward +x. A kind is a whole vehicle. Anything
+about it can then be changed by name.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/mine car
+set kind sedan
+set livery stripes
+set wheels wire
+set top rack
+set color "#2c4a78"
+set length 5.2
+add geo
+name mine
+connect /geo/mine/geometry /obj/mine/geometry
+```
+
+## Cars
+
+`car` is a car, a van or a bus. With no `kind` it is a `sedan`. It gives `geometry` and `glass`.
+
+| Kind | What it is | `length` | `width` | `height` | `wheelbase` | `wheel` | `tyre` | `clearance` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sedan` | A saloon car of four doors: a bonnet, a cabin and a boot, chrome bumpers and a grille between its lamps. | 4.7 | 1.82 | 1.42 | 2.75 | 0.33 | 0.23 | 0.2 |
+| `taxi` | A saloon car in a cab's yellow, a band of checkers along each side and a lit sign on its roof. | 4.7 | 1.82 | 1.42 | 2.75 | 0.33 | 0.23 | 0.2 |
+| `hatchback` | A small car with a short bonnet, its roof carried to an upright back. | 4.16 | 1.78 | 1.59 | 2.6 | 0.32 | 0.23 | 0.19 |
+| `suv` | A tall car on large wheels, with a rack on its roof. | 4.75 | 1.9 | 1.72 | 2.85 | 0.37 | 0.25 | 0.24 |
+| `crossover` | An electric car: a tall body on large wheels whose roof falls away to the tail, with a thin line of light for lamps. | 4.75 | 1.93 | 1.66 | 2.9 | 0.43 | 0.29 | 0.27 |
+| `robotaxi` | An electric car that drives itself: a dome on its roof that turns to see, and smaller eyes at its nose, tail and sides. | 4.75 | 1.93 | 1.66 | 2.9 | 0.43 | 0.29 | 0.27 |
+| `shuttle` | A small car that drives itself and has no front or back to speak of: a glass box in two colours, a pod at each corner of its roof to see with. | 3.63 | 1.91 | 1.94 | 2.52 | 0.31 | 0.24 | 0.18 |
+| `convertible` | A long open car: two seats and a wheel in a tub, behind a windscreen in a chrome frame. | 5.25 | 1.98 | 1.43 | 3.03 | 0.32 | 0.23 | 0.18 |
+| `lowrider` | A long low saloon near the road on wire wheels with white walls, pinstriped, its roof covered. | 5.45 | 1.98 | 1.3 | 3.02 | 0.3 | 0.2 | 0.11 |
+| `muscle` | A two-door car with a long bonnet and a scoop on it, wide wheels behind, two stripes from nose to tail and a lip on its boot. | 4.85 | 1.94 | 1.31 | 2.8 | 0.35 | 0.28 | 0.19 |
+| `pickup` | A pickup truck: a cab, and an open bed behind it. | 5.4 | 1.98 | 1.8 | 3.4 | 0.38 | 0.26 | 0.26 |
+| `van` | A van: a short nose, glass for the driver, a box behind with a band along it and a rack on its roof. | 4.95 | 1.96 | 2 | 3 | 0.35 | 0.24 | 0.26 |
+| `cargo-van` | A tall delivery van, one hull from its wrapped nose to its doors, its windows cut out of it. | 6.95 | 2.05 | 2.65 | 4.32 | 0.36 | 0.24 | 0.25 |
+| `bus` | A city bus: a long box with a row of windows and a band under them, flat in front. | 12 | 2.55 | 3.05 | 6.1 | 0.48 | 0.3 | 0.3 |
+
+The heights of the body, where the cabin stands, and how the body narrows:
+
+| Kind | `hood` | `belt` | `deck` | `cabinBack` | `roofBack` | `roofFront` | `cabinFront` | `nose` | `tail` | `roof` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sedan` | 0.92 | 0.98 | 0.96 | 0.2 | 0.31 | 0.6 | 0.71 | 0.9 | 0.92 | 0.8 |
+| `taxi` | 0.92 | 0.98 | 0.96 | 0.2 | 0.31 | 0.6 | 0.71 | 0.9 | 0.92 | 0.8 |
+| `hatchback` | 0.89 | 1.01 | 1.02 | 0.055 | 0.18 | 0.64 | 0.79 | 0.9 | 0.94 | 0.8 |
+| `suv` | 1.04 | 1.1 | 1.1 | 0.03 | 0.09 | 0.62 | 0.75 | 0.92 | 0.96 | 0.84 |
+| `crossover` | 1 | 0.95 | 1.12 | 0.025 | 0.203 | 0.59 | 0.81 | 0.93 | 0.96 | 0.84 |
+| `robotaxi` | 1 | 0.95 | 1.12 | 0.025 | 0.203 | 0.59 | 0.81 | 0.93 | 0.96 | 0.84 |
+| `shuttle` | 0.99 | 1.01 | 0.99 | 0.025 | 0.1 | 0.9 | 0.975 | 0.93 | 0.93 | 0.94 |
+| `convertible` | 0.87 | 0.92 | 0.94 | 0.28 | 0.36 | 0.59 | 0.67 | 0.94 | 0.97 | 0.88 |
+| `lowrider` | 0.84 | 0.88 | 0.86 | 0.27 | 0.35 | 0.56 | 0.64 | 0.96 | 0.97 | 0.8 |
+| `muscle` | 0.88 | 0.95 | 0.99 | 0.13 | 0.3 | 0.5 | 0.61 | 0.93 | 0.95 | 0.78 |
+| `pickup` | 1.1 | 1.16 | 1.08 | 0.4 | 0.43 | 0.6 | 0.72 | 0.94 | 0.98 | 0.86 |
+| `van` | 1.08 | 1.18 | 1.18 | 0.012 | 0.03 | 0.74 | 0.86 | 0.93 | 0.97 | 0.9 |
+| `cargo-van` | 1.2 | 1.25 | 1.25 | 0.01 | 0.025 | 0.77 | 0.88 | 0.89 | 0.98 | 0.94 |
+| `bus` | 1.3 | 1.38 | 1.38 | 0.004 | 0.012 | 0.965 | 0.978 | 0.97 | 0.98 | 0.95 |
+
+| Number | Meaning |
+| --- | --- |
+| `length`, `width`, `height` | From bumper to bumper; across, without its mirrors; to its roof. |
+| `wheelbase` | From the front axle to the back one. |
+| `wheel`, `tyre` | The radius of a wheel, and its width. |
+| `clearance` | How far its floor is above the road. |
+| `hood`, `belt`, `deck` | The height of the bonnet; of the line where the body ends and the glass begins; of the boot, or of the floor of a pickup's bed. |
+| `cabinBack`, `roofBack` | Where the cabin begins and where the roof begins, each as a share of the length from the back bumper. The back window leans from one to the other. |
+| `roofFront`, `cabinFront` | Where the roof ends, and where the cabin ends at the foot of the windscreen, likewise. The windscreen leans from one to the other. |
+| `nose`, `tail` | How wide the front and the back are, as a share of the width. Less than 1 and the body narrows. |
+| `roof` | How wide the roof is, as a share of the width at the belt. |
+
+The rest are the same in almost every kind:
+
+| Number | As it comes | Meaning |
+| --- | --- | --- |
+| `ride` | 0; `lowrider` -0.03 | Raises the body on its wheels, or with less than 0 lowers it. |
+| `steer` | 0 | How far the front wheels are turned, in degrees: to the left with more than 0. |
+| `scoop` | 0; `muscle` 1 | From 0.5, a scoop on the bonnet. |
+| `rearWheel` | 1; `muscle` 1.07 | How much larger the back wheels are than the front. |
+| `rim` | 0; `crossover` and `robotaxi` 0.2794 | The radius of the rim of a wheel. 0: as its `wheels` have it. |
+| `noseLength` | 0; `bus` 0.2 | How long the nose is ahead of the bonnet. 0: 6% of the length. |
+| `bed` | 0; `pickup` 1 | From 0.5, the deck behind the cabin is an open bed. |
+| `board` | 0 | From 0.5, an open car carries a surfboard in its other seat. |
+| `people` | 0 | How many people are aboard, the driver first. See [people aboard](#people-aboard). |
+| `seed` | 0 | Who they are: another number, other people. |
+
+Choices. Each is the first of its list unless the kind has its own:
+
+| Choice | One of | Kinds with their own |
+| --- | --- | --- |
+| `body` | `car`, `open` (no roof, two seats and a wheel in a tub), `fastback` (a roof that falls to the tail), `cargo` (a tall van in one hull) | `crossover` and `robotaxi` `fastback`; `convertible` `open`; `cargo-van` `cargo` |
+| `windows` | `full`, `coupe`, `panel`, `row`, `one` | `muscle` `coupe`; `pickup` `one`; `van` `panel`; `bus` `row` |
+| `wheels` | `steel`, `wire`, `mag`, `whitewall`, `turbine` | `hatchback`, `suv`, `crossover`, `robotaxi`, `convertible` and `muscle` `mag`; `lowrider` `wire` |
+| `livery` | `none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band` | `taxi` `checker`; `shuttle` and `cargo-van` `two-tone`; `lowrider` `pinstripe`; `muscle` `stripes`; `van` and `bus` `band` |
+| `top` | `none`, `sign`, `rack`, `vinyl` | `taxi` `sign`; `suv`, `van` and `cargo-van` `rack`; `robotaxi` and `lowrider` `vinyl` |
+| `spoiler` | `none`, `ducktail`, `wing` | `muscle` `ducktail` |
+| `sensors` | `none`, `dome`, `pods`, `bar`: what a car that drives itself sees with | `robotaxi` `dome`; `shuttle` `pods` |
+| `glass` | `tinted`, `clear` | |
+
+Colours, each a setting as `"#rrggbb"`. As a `sedan` comes: `color` #6f8291 (its paint), `bandColor` #3d4852
+(what is painted on it), `trimColor` #2b2e33, `chromeColor` #a9adb2, `glassColor` #1a232d (tinted glass),
+`clearColor` #73869b (clear glass), `tyreColor` #19191c, `hubColor` #9a9ea3, `whitewallColor` #d9d4c7,
+`lightColor` #f0e9c4, `tailColor` #a8261f, `signalColor` #d98628, `plateColor` #e3dfd2, `interiorColor`
+#4a4a4e, `seatColor` #5a5560, `signColor` #f0e3a0, `shadowColor` #1d1d21, `vinylColor` #e6dfcf, `sensorColor`
+#c7cfd1, `lensColor` #263741, `boardColor` #f0deb1. Most kinds have a paint of their own, listed under
+[`c3d::car`](https://github.com/constructive-io/constructive-3d/blob/main/docs/vehicles/README.md#c3dcar) in
+the catalogue.
+
+### Glass you can see through
+
+As it comes a car's glass is `tinted`: it is part of `geometry`, and a closed car is drawn without its seats.
+With `set glass clear` the seats are drawn and the windows are the `glass` output, a mesh of their own in
+`clearColor`. Connect it to an object of its own that is partly solid.
+
+### People aboard
+
+`people` seats that many in a car, the driver first with hands on the wheel: up to 4, or 2 in an open car, a
+van, a cargo van or a car with a `bed`. A car with `sensors` has no driver: all are passengers. `seed` says who
+they are. They are part of the car's `geometry`, and they are made only where they show: in an open car, or
+with `glass clear`.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/cab car
+set kind taxi
+set glass clear
+set people 3
+set seed 5
+add geo
+name cab
+connect /geo/cab/geometry /obj/cab/geometry
+add geo
+name cab-glass
+diffuse 1 1 1 0.25
+roughness 0.2
+connect /geo/cab/glass /obj/cab-glass/geometry
+
+add /geo/open car
+set kind convertible
+set people 2
+add geo
+name open
+position 0 0 4
+connect /geo/open/geometry /obj/open/geometry
+```
+
+## Motorcycles
+
+`motorcycle` stands on its two wheels. With no `kind` it is a `cruiser`. It gives `geometry`.
+
+| Kind | What it is | `wheelbase` | `wheel` | `tyre` | `rake` | `seat` | `bars` | `steer` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cruiser` | A cruiser: a raked fork, a tank and a low seat over the engine, chrome pipes along each side. | 1.62 | 0.32 | 0.13 | 34 | 0.7 | 0.2 | 0 |
+| `chopper` | A chopper: its fork far out in front, its seat near the road, its bars high. | 1.85 | 0.33 | 0.12 | 44 | 0.62 | 0.38 | 0 |
+| `standard` | An upright motorcycle: a steep fork, a short wheelbase, low bars. | 1.45 | 0.31 | 0.12 | 26 | 0.78 | 0.1 | 0 |
+
+`wheelbase`: from the front axle to the back one. `wheel`: the radius of a wheel. `tyre`: the width of a wheel.
+`rake`: how far its fork leans back, in degrees. `seat`: the height of its seat. `bars`: how far its handlebars
+rise above the head of the fork. `steer`: how far the front wheel is turned, in degrees, to the left with more
+than 0.
+
+`wheels` is one of `wire`, `steel`, `mag`, `whitewall`, `turbine`. `livery` is one of `pinstripe`, `none`.
+Each is the first of these, but `standard` has `wheels mag` and `livery none`.
+
+Colours: `color` #1f4f8a, `bandColor` #d2a03a, `trimColor` #232428, `chromeColor` #b9bcc0, `tyreColor`
+#161618, `hubColor` #a6aaaf, `whitewallColor` #d9d4c7, `lightColor` #f3ecc8, `tailColor` #b0241c, `plateColor`
+#e3dfd2, `seatColor` #2b2622. `chopper` comes with `color` #1b1c1f and `bandColor` #b3261e; `standard` with
+`color` #a8261f.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/bike motorcycle
+set kind chopper
+set steer 20
+set color "#2f5d50"
+add geo
+name bike
+connect /geo/bike/geometry /obj/bike/geometry
+```
+
+## Trams
+
+`tram` is a car that runs on rails in the street. With no `kind` it is a `cablecar`. It gives `geometry`.
+
+| Kind | What it is | `length` | `width` | `height` | `floor` | `open` | `windows` | `clerestory` | `pole` | `taper` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cablecar` | A cable car: open at the front, with benches that face the street and a running board to stand on, a closed cabin behind, and a raised strip of small windows along its roof. | 8.4 | 2.4 | 3.2 | 0.75 | 0.48 | 4 | 1 | 0 | 0 |
+| `streetcar` | An old streetcar, closed from end to end and rounded at both: two colours of paint, a row of windows, a pole to the wire. | 14 | 2.6 | 3.1 | 0.85 | 0 | 11 | 0 | 1 | 1.3 |
+| `tram` | A modern tram: a long low car of glass, square at its ends, with an arm folded up to the wire. | 22 | 2.65 | 3.4 | 0.4 | 0 | 14 | 0 | 2 | 0.5 |
+
+`length`: from end to end. `width`: across. `height`: to the top of its roof. `floor`: how high its floor is
+above the rails. `open`: the share of its length, at the front, that has no walls: posts, benches that face the
+street, and a board to stand on. `windows`: how many windows each side of its closed part has. `clerestory`:
+from 0.5, a raised strip with small windows along its roof. `pole`: what reaches the wire: 0 nothing, 1 a pole
+that trails behind, 2 an arm that folds. `taper`: how far from each end it begins to narrow, for a rounded end;
+0 is square.
+
+`text` is what is written on it: capital letters, figures and hyphens, and a `/` starts a new line. As they
+come: `cablecar` `HILL ST`, `streetcar` `MARKET`, `tram` `CENTRAL`.
+
+Colours: `color` #7a1f24, `trimColor` #e9dfc4, `roofColor` #b9a98a, `glassColor` #1a232d, `frameColor`
+#26282b, `seatColor` #7b5433, `lightColor` #f4f0dc, `signColor` #17181a, `textColor` #f2e9c9. `streetcar` comes
+with `color` #2f6b4f, `trimColor` #e9dfc4 and `roofColor` #c9c6bd; `tram` with `color` #d9dcdf, `trimColor`
+#b3382c and `roofColor` #5c6166.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/line tram
+set kind cablecar
+set text "PARK ST/DEPOT"
+add geo
+name line
+connect /geo/line/geometry /obj/line/geometry
+```
+
+## A kind of your own
+
+A `definition` is a kind written in the scene. It is laid over the kind it is `from` and says only what
+differs, as `numbers`, `choices`, `colors` and `words`. A setting of the node is laid over it in turn.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/mine car
+set definition {"from": "sedan", "numbers": {"length": 5.2, "ride": 0.1}, "choices": {"top": "sign", "livery": "checker"}, "colors": {"color": "#e3ad1f"}}
+add geo
+name mine
+connect /geo/mine/geometry /obj/mine/geometry
+```
+
+A program that reads scenes can give such definitions names, and they are then kinds like the ones above:
+`vehicles(contexts, { kinds })`.
+[Digital assets](https://github.com/constructive-io/constructive-3d/blob/main/docs/assets.md#4-kinds-of-your-own-by-name)
+says how.
+
+## What goes wrong
+
+A number out of its range, a colour that is not a colour, or a kind or a choice there is none of, is an
+`invalid-vehicle` error that names the node and the setting.
