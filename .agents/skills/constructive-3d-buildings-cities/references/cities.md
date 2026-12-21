@@ -83,3 +83,34 @@ as wide as the lots are deep each side, so side-by-side streets' cross streets m
 With `cross`, the last lot of each side at each end is a corner lot: its point carries `corner` (1: the left side
 of the house, seen from the street, is to the cross street; 2: the right), and a row or the city's own houses give
 that house a window at each floor along that side. A house takes the same as a setting: `set params {"corner": 1}`.
+
+## Streets that meet: a network
+
+The way to write a neighbourhood now. `set routes [...]` takes as many streets as wanted, each a list of `[x, z]`
+or `{"path": [...], "name": "MAIN ST", "road": 9, "walk": 3}`; the kinds `grid` (blocks on a hill) and `quarter`
+(a curved avenue, a street across it, one ending on it, one joining them) are plans already. Junctions are not
+written: wherever two streets cross, or one ends within a metre or so of another, there is one, level, with rounded
+corners, curb ramps with yellow domes, a crossing over each way in (`crossing lines|ladder|bars|none`) and a stop
+line. Streets may curve and may meet at any angle from about thirty degrees; two junctions closer than a street's
+width are refused with a message that says so. Do not write San Francisco into the node: a plan is a list of paths.
+
+Places it gives besides the old ones: `junctions` (`arms`), `signs` (stop signs, `control stops`), `signals`
+(`control signals`), `names` (`text`, `cross`: bind to a `streetSign` of kind `name`), `hydrants`, `drains`,
+`covers`, `curbs` (free curb, each with `length`), `gardenTrees` (`height`), and `pieces`, the curve of every piece
+of street. Every place says which piece it is on (`street`).
+
+Houses: always `set build lots` and a `buildingRow` on `/geo/<city>/lots`, with `set realism fine` on the row
+itself. A lot may say its own `kind`, `floors` and `params`, and the row builds what it says: the city writes these
+for corner shops (`shops`), corner flats (`flats`) and one kind for most of a side of a block (`families`);
+`vacant` leaves lots empty. A program may write them too. A city not told `build lots` still stands its own houses.
+
+Cars: `parking` is spaces packed into the free curb, each with a `length`. Choose a car that fits with
+`attributeRandom`: a choice with `sizes` (one per choice) and `"within": "length"` draws only from kinds no longer
+than the space. Never put a car on a place of your own beside a driveway: take the city's.
+
+Land: `around` (4000 on the plans) carries the land past its edge into country; draw nothing under it. `worn`
+fades the paint. Old single-street scenes are unchanged but for `parking`, which now leaves driveways, hydrants and
+the way up to a junction clear.
+
+A few hundred fine houses are several gigabytes: the command line gives itself the room, a test should not build
+them (`build: 'lots'`, or `set detail mass`).

@@ -371,7 +371,7 @@ export function buildingCatalog(kinds: Readonly<Record<string, BuildingKind>> = 
   ];
   const row = {
     settings: [
-      { name: 'points', value: '', note: 'The lots, wired in or written: each a place, or an object with a `position`, `side` (the way its front looks, +z left out), `lot` (its width and depth) and `slope` (how much the street rises in a metre along the lot\'s front, toward its right as you face it). A grid of streets gives them as `lots`. Left out: a row of `count` lots along x, their fronts on the x axis, looking toward +z.' },
+      { name: 'points', value: '', note: 'The lots, wired in or written: each a place, or an object with a `position`, `side` (the way its front looks, +z left out), `lot` (its width and depth) and `slope` (how much the street rises in a metre along the lot\'s front, toward its right as you face it). A lot may say what is built on it: a `kind` of building, its `floors` and `params` of its own, as a corner shop does; a kind the row is made of is one of the row\'s own houses of that kind. A city gives them as `lots`. Left out: a row of `count` lots along x, their fronts on the x axis, looking toward +z.' },
       { name: 'kinds', value: list(rowKinds), note: 'The kinds of building in the row, taken by turns as the different buildings are made.' },
       ...Object.entries(rowDefaults).map(([name, value]) => ({ name, value: String(value), note: rowNotes[name] })),
       { name: 'detail', value: '`lod`', note: `${list(rowChoices.detail)}. With \`lod\` every building has its three levels and each group of them shows the one for its distance.` },

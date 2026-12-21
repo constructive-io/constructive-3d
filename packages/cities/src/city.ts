@@ -21,7 +21,7 @@ export const cityKinds: PartKinds = {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
       width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,15 +37,15 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
   },
   grid: {
     about: 'Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet.',
     numbers: {
-      width: 214, depth: 290, fall: 36, rise: 3, long: 160, runs: 3, run: 108.7, apart: 68.7, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, near: 120, far: 420, seed: 1,
+      width: 232, depth: 290, fall: 36, rise: 3, long: 160, runs: 3, run: 108.7, apart: 68.7, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'grid' },
   },
@@ -53,7 +53,7 @@ export const cityKinds: PartKinds = {
     about: 'A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two.',
     numbers: {
       width: 300, depth: 280, fall: 22, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.16, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'quarter' },
   },
@@ -85,9 +85,9 @@ export type Sites = { points: (Places['points'][number] & { attributes: Record<s
 
 export interface BuiltCity {
   land: Made; streets: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
-  curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites;
+  curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
-  route: { primitive: 'curve'; vertices: Vec3[] };
+  route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
 }
 
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
@@ -239,6 +239,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 20000), banks = true;
+  const vacant = read('vacant', 0, 0.9), shops = read('shops', 0, 1), flats = read('flats', 0, 1), families = read('families', 0, 1), gardens = read('gardens', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
   const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
@@ -467,6 +468,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           const [x, z] = corner(u / 2 * (lot / 2 - 0.2), 0.2 + v / 4 * (plot - 0.4)), [on, , away] = nearest(x, z);
           if (away < roads[on].edge - 0.25) clear = false;
         }
+        // Here and there a lot was never built on, or its house is gone.
+        if (vacant > 0 && chance(Math.round(one.station * 10), way + 3 * street.index, seed + 81) < vacant) continue;
         if (clear && !lots.some(other => overlap(one, other))) lots.push(one);
       }
     }
@@ -633,9 +636,21 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       corners.set(each.index, right > 0 ? 2 : 1);
     }
   }
+  // What a lot says of its own house. At a corner, a shop with flats over it or a block of flats, as corners have;
+  // along a street, most houses of one side of a block are of one kind, as a builder put them up (`families`).
+  const kindsNamed = Array.isArray(named) && named.every(kind => typeof kind === 'string') ? named as string[] : [];
+  const said = (one: Lot, index: number): Record<string, unknown> => {
+    if (corners.has(index) && shops + flats > 0) {
+      const luck = chance(index, 7, seed + 82);
+      if (luck < shops) return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1 } };
+      if (luck < shops + flats) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 82) * 2) };
+    }
+    if (families > 0 && kindsNamed.length > 1 && chance(index, 9, seed + 83) < families) return { kind: kindsNamed[Math.floor(chance(one.road * 4 + (one.way > 0 ? 1 : 0), 5, seed + 84) * kindsNamed.length)] };
+    return {};
+  };
   const places: Sites = { points: lots.map((one, index) => ({
     position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep], slope: one.lean,
-    ...(corners.has(index) && { corner: corners.get(index) }),
+    ...(corners.has(index) && { corner: corners.get(index) }), ...said(one, index),
     // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
     attributes: { seed: own(index, 1), lot: one.road * 1000000 + Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, ...(roads.length > 1 && { street: one.road }), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };
@@ -1230,6 +1245,14 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
   }
 
+  // A tree in some back yards (`gardens`): toward the back of the lot, to one side or the other.
+  const gardenTrees: Sites = { points: [] };
+  if (gardens > 0) lots.forEach((one, index) => {
+    if (chance(index, 11, seed + 85) >= gardens) return;
+    const back = one.deep / 2 - 2.6 - 2.4 * chance(index, 12, seed + 85), aside = (chance(index, 13, seed + 85) - 0.5) * Math.max(0, one.width - 4.4);
+    gardenTrees.points.push({ position: [one.middle[0] - one.out[0] * back + one.along[0] * aside, one.y, one.middle[1] - one.out[1] * back + one.along[1] * aside], attributes: { seed: own(index, 14), station: round(one.station), way: one.way, height: round(3.5 + 3.5 * chance(index, 15, seed + 85)), ...(roads.length > 1 && { street: one.road }) } });
+  });
+
   // With `build lots` the city stands no houses: a row of the scene's own does, from the lots.
   const none = { kind: 'merge', geometries: [] as unknown[] };
   const sites: Sites = { points: lots.map((one, index) => {
@@ -1242,8 +1265,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
 
   return {
     land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
-    curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers,
+    curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers, gardenTrees,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
+    pieces: roads.map(one => ({ primitive: 'curve', vertices: one.stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) })),
   };
 }
