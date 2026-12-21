@@ -19,8 +19,13 @@ export const cloudResolutions = said('resolution');
 /** How heaped each kind is, where `heap` is left as it comes. */
 export const cloudHeaps = said('heap');
 export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: -1, wind: 270, speed: 0, opacity: 1, horizon: -1, depth: -1, heap: -1, density: -1, fall: -1, shear: -1, veer: -1, fuzz: -1, lens: -1, roll: -1, mist: -1, glow: 1 };
-/** Past its reach a layer that holds to the horizon goes on, level, by these multiples of its reach; then it drops below the horizon. */
-const rings = [1.6, 2.5, 12, 150];
+/**
+ * Past its reach a layer that holds to the horizon goes on, level, by these multiples of its reach; then it drops
+ * below the horizon. (As far as that: looked down on from a height, a layer's edge lies under the horizon by that
+ * height over how far off the edge is. A fog that ended a thousand kilometres out left a row of sky between its
+ * edge and the horizon from 1,800 m up, and two or three from an aeroplane's height.)
+ */
+export const CLOUD_RINGS = [1.6, 2.5, 12, 150, 2000, 25000];
 
 /** How many places along its fall a trail of ice is worked out at. */
 const AGES = 96;
@@ -249,7 +254,7 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
     for (let i = cuts; i > 0; i--) edge.push(cuts * (cuts + 1) + i);
     for (let j = cuts; j > 0; j--) edge.push(j * (cuts + 1));
     let inner = edge;
-    for (const [far, drop] of [...rings.map(ring => [ring, 0]), [rings[rings.length - 1], 0.06]]) {
+    for (const [far, drop] of [...CLOUD_RINGS.map(ring => [ring, 0]), [CLOUD_RINGS[CLOUD_RINGS.length - 1], 0.06]]) {
       const outer = edge.map(at => {
         const x = positions[at * 3] * far, z = positions[at * 3 + 2] * far;
         positions.push(x, drop ? -drop * far * half : height, z);

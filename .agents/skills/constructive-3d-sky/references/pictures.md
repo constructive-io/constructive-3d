@@ -78,7 +78,9 @@ new, kept = (np.asarray(Image.open(p).convert('RGB')).astype(float)
 print(abs(new - kept).mean())                 # 0.6 when nothing has changed (the kept one is a JPEG)
 luma = new @ np.array([0.2126, 0.7152, 0.0722])
 thin = np.median((luma[:-2] + luma[2:]) / 2 - luma[1:-1], axis=1)
-print(thin[212:232].max())                    # 1.4: no thin dark row where the fog meets the sky
+print(thin[212:232].max())                    # 1.0: no thin dark row where the fog meets the sky
+line = np.median(np.minimum(luma[:-2], luma[2:]) - luma[1:-1], axis=1)
+print(line[212:232].max())                    # 0: no row darker than both its neighbours
 ```
 
 What it should keep, by eye at full size:
@@ -92,13 +94,22 @@ What it should keep, by eye at full size:
   with no pattern seen twice.
 - High cloud is pink where the low fog has begun to cool.
 
-A mean difference over 1.5, or a thin row over 2, is a change to look
-at. If the change is meant, draw the picture again, look at it at full
+A mean difference over 1.5, a thin row over 2, or a row darker than
+both its neighbours by over 1, is a change to look at. (The first of the
+two row measures reads half the height of a plain step as well, and the
+fog does meet the sky in a step of a few levels: by day it is paler
+than the sky at the horizon. The second reads only a line.) If the change is meant, draw the picture again, look at it at full
 size, and replace the kept one in the same pull request, saying why.
 The horizon is the place faults have shown: a pixel the horizon runs
 through is only part fog, and tilting the camera a tenth of a degree
 moves it to a different row, so check a few tilts as well
-(`camera lookat -7290 -500 -6844`, then `-480`, `-520`).
+(`camera lookat -7290 -500 -6844`, then `-480`, `-520`). And check it
+at 13:10 as well as at sunset: a fault that is lost in the sunset's glow
+shows at noon. Two have been found there. A pixel the horizon runs
+through was drawn with its direction turned round, which left a dark row
+under a setting sun at some tilts. And a fog's sheet that stopped a
+thousand kilometres out left a row of sky under the horizon from 1,800 m
+up; it goes on now to 25,000 times its reach.
 
 ## Known limits
 
