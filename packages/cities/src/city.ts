@@ -21,7 +21,7 @@ export const cityKinds: PartKinds = {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
       width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,29 +37,55 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
+  },
+  grid: {
+    about: 'Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet.',
+    numbers: {
+      width: 214, depth: 290, fall: 36, rise: 3, long: 160, runs: 3, run: 108.7, apart: 68.7, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, near: 120, far: 420, seed: 1,
+    },
+    choices: { plan: 'grid' },
+  },
+  quarter: {
+    about: 'A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two.',
+    numbers: {
+      width: 300, depth: 280, fall: 22, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.16, bank: 9, cross: 0,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, near: 120, far: 420, seed: 1,
+    },
+    choices: { plan: 'quarter' },
   },
 };
 
 export const cityChoices = {
-  plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'], parking: ['both', 'left', 'right', 'none'],
+  plan: ['switchback', 'crescent', 'climb', 'grid', 'quarter'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'], parking: ['both', 'left', 'right', 'none'],
   detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'], build: ['houses', 'lots'],
+  crossing: ['lines', 'ladder', 'bars', 'none'], control: ['stops', 'signals', 'none'],
 } as const;
-export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b' };
+export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b', stripe: '#cccbc6', tactile: '#c9a534' };
 
 type Flat = [number, number];
 /** A place along the route: where it is, which way the road goes there, its left, how far along, and how high. */
 interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
+/** A street as it was asked for: its path, how wide its road and its sidewalks are, and its name. */
+interface Asked { path: Flat[]; road: number; walk: number; name: string }
+/** A piece of street between two ends, each the edge of the land (-1) or a junction: its widths, its stations, and its place among the pieces. */
+interface Road { index: number; name: string; half: number; walk: number; edge: number; stations: Station[]; total: number; ends: [number, number] }
+/** A way into a junction: the piece of street, which end of it, the way it leaves, how far out it is cut square, and its widths. */
+interface Arm { road: number; end: 0 | 1; out: Flat; turn: number; cut: number; half: number; walk: number; edge: number; name: string }
+/** A junction: where streets meet, level, with its ways in in order round it. */
+interface Junction { at: Flat; y: number; arms: Arm[]; reach: number }
 /** A lot: its middle, the way its front looks, the way along its front, its size, the height it is level at, and its corners. */
-interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number; lean: number }
+interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: number; y: number; corners: Flat[]; station: number; way: number; slope: number; lean: number; road: number }
 
 /** Places that carry data: each point has `attributes`, for `copy` and `attributeSet` to read. */
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
 export interface BuiltCity {
   land: Made; streets: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
+  curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   route: { primitive: 'curve'; vertices: Vec3[] };
 }
@@ -97,6 +123,94 @@ function rounded(path: readonly Flat[]): Flat[] {
   return line;
 }
 
+/** How far along a path each of its points is. */
+function measured(path: readonly Flat[]): number[] {
+  const lengths = [0];
+  for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  return lengths;
+}
+
+/** The place a distance along a path. */
+function along(path: readonly Flat[], lengths: readonly number[], s: number): Flat {
+  let k = 0;
+  while (k < path.length - 2 && lengths[k + 1] < s) k++;
+  const t = Math.min(1, Math.max(0, (s - lengths[k]) / Math.max(1e-9, lengths[k + 1] - lengths[k])));
+  return [path[k][0] + (path[k + 1][0] - path[k][0]) * t, path[k][1] + (path[k + 1][1] - path[k][1]) * t];
+}
+
+/** The part of a path between two distances along it. */
+function between(path: readonly Flat[], lengths: readonly number[], from: number, to: number): Flat[] {
+  const out: Flat[] = [along(path, lengths, from)];
+  for (let k = 0; k < path.length; k++) if (lengths[k] > from + 1e-6 && lengths[k] < to - 1e-6) out.push(path[k]);
+  out.push(along(path, lengths, to));
+  return out;
+}
+
+/**
+ * Streets as a network. Where two cross, or one ends on another, is a junction; each street is cut at its
+ * junctions into pieces. A short end left over past a junction, where a street was drawn a little through another,
+ * is dropped.
+ */
+function network(paths: readonly (readonly Flat[])[]): { nodes: Flat[]; pieces: { street: number; from: number; to: number; ends: [number, number] }[] } {
+  const nodes: Flat[] = [], hits: { s: number; node: number }[][] = paths.map((): { s: number; node: number }[] => []), lengths = paths.map(measured);
+  const nodeAt = (place: Flat): number => {
+    const found = nodes.findIndex(node => Math.hypot(node[0] - place[0], node[1] - place[1]) < 2);
+    return found >= 0 ? found : nodes.push(place) - 1;
+  };
+  const hit = (street: number, s: number, node: number): void => { if (!hits[street].some(one => one.node === node)) hits[street].push({ s, node }); };
+  for (let i = 0; i < paths.length; i++) for (let j = i + 1; j < paths.length; j++) {
+    const p = paths[i], q = paths[j];
+    for (let a = 0; a + 1 < p.length; a++) for (let b = 0; b + 1 < q.length; b++) {
+      const [p1, p2, q1, q2] = [p[a], p[a + 1], q[b], q[b + 1]];
+      if (Math.max(p1[0], p2[0]) < Math.min(q1[0], q2[0]) || Math.max(q1[0], q2[0]) < Math.min(p1[0], p2[0]) || Math.max(p1[1], p2[1]) < Math.min(q1[1], q2[1]) || Math.max(q1[1], q2[1]) < Math.min(p1[1], p2[1])) continue;
+      const rx = p2[0] - p1[0], rz = p2[1] - p1[1], sx = q2[0] - q1[0], sz = q2[1] - q1[1], d = rx * sz - rz * sx;
+      if (Math.abs(d) < 1e-9) continue;
+      const t = ((q1[0] - p1[0]) * sz - (q1[1] - p1[1]) * sx) / d, u = ((q1[0] - p1[0]) * rz - (q1[1] - p1[1]) * rx) / d;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const node = nodeAt([p1[0] + rx * t, p1[1] + rz * t]);
+      hit(i, lengths[i][a] + t * Math.hypot(rx, rz), node);
+      hit(j, lengths[j][b] + u * Math.hypot(sx, sz), node);
+    }
+  }
+  // A street that ends on another, or close by it, meets it there.
+  for (let i = 0; i < paths.length; i++) for (const end of [0, 1]) {
+    const p = paths[i], [x, z] = p[end ? p.length - 1 : 0];
+    for (let j = 0; j < paths.length; j++) {
+      if (j === i) continue;
+      const q = paths[j];
+      let least = Infinity, where = 0, place: Flat = [0, 0];
+      for (let b = 0; b + 1 < q.length; b++) {
+        const sx = q[b + 1][0] - q[b][0], sz = q[b + 1][1] - q[b][1], long = sx * sx + sz * sz || 1, u = Math.min(1, Math.max(0, ((x - q[b][0]) * sx + (z - q[b][1]) * sz) / long));
+        const at: Flat = [q[b][0] + sx * u, q[b][1] + sz * u], away = Math.hypot(at[0] - x, at[1] - z);
+        if (away < least) { least = away; where = lengths[j][b] + u * Math.sqrt(long); place = at; }
+      }
+      if (least > 1.5) continue;
+      const node = nodeAt(place);
+      hit(i, end ? lengths[i][p.length - 1] : 0, node);
+      hit(j, where, node);
+    }
+  }
+  const pieces: { street: number; from: number; to: number; ends: [number, number] }[] = [];
+  paths.forEach((p, street) => {
+    const total = lengths[street][p.length - 1], marks = [...hits[street]].sort((a, b) => a.s - b.s);
+    const stops = [...(marks.length && marks[0].s < 14 ? [] : [{ s: 0, node: -1 }]), ...marks, ...(marks.length && total - marks[marks.length - 1].s < 14 ? [] : [{ s: total, node: -1 }])];
+    for (let k = 0; k + 1 < stops.length; k++) if (stops[k + 1].s - stops[k].s > 1e-6) pieces.push({ street, from: stops[k].s, to: stops[k + 1].s, ends: [stops[k].node, stops[k + 1].node] });
+  });
+  return { nodes, pieces };
+}
+
+/**
+ * How two ways into a junction meet, the second the next round from the first: the angle between them, and what
+ * lies between. Less than a straight line apart, a `corner` of sidewalk: `curbA` and `curbB` are how far out along
+ * each its curb meets the other's, and `backA` and `backB` the same for the backs of their sidewalks. About a
+ * straight line apart, the sidewalk runs `straight` on from one to the other. More, they are the `outside` of a bend.
+ */
+function meeting(a: Arm, b: Arm): { angle: number; kind: 'corner' | 'straight' | 'outside'; curbA: number; curbB: number; backA: number; backB: number } {
+  const whole = 2 * Math.PI, angle = (((b.turn - a.turn) % whole) + whole) % whole || whole, sin = Math.sin(angle), cos = Math.cos(angle);
+  const kind = angle < Math.PI - 0.18 ? 'corner' : angle <= Math.PI + 0.18 ? 'straight' : 'outside', over = Math.abs(sin) < 1e-6 ? 1e-6 : sin;
+  return { angle, kind, curbA: (b.half + a.half * cos) / over, curbB: (a.half + b.half * cos) / over, backA: (b.edge + a.edge * cos) / over, backB: (a.edge + b.edge * cos) / over };
+}
+
 /** How far a place is from a rectangle given by its middle, the way along it and the way through it: 0 inside. */
 const beyond = (lot: Lot, x: number, z: number): number => {
   const dx = x - lot.middle[0], dz = z - lot.middle[1];
@@ -124,25 +238,41 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
-  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
+  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 20000), banks = true;
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
-  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build);
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
   if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
   // The street from curb to curb is the road that is driven on and a row of parked cars on each side that has one:
   // a street that is parked on is that much wider, and one that is not is not left too wide for its traffic.
   const parkedOn = { 1: parked === 'both' || parked === 'left' ? 1 : 0, [-1]: parked === 'both' || parked === 'right' ? 1 : 0 } as Record<number, number>;
   // The middle of what is driven on is off the middle of the street where only one side is parked on.
-  const half = (road + park * (parkedOn[1] + parkedOn[-1])) / 2, edge = half + walk, mid = (parkedOn[-1] - parkedOn[1]) * park / 2;
+  const parks = park * (parkedOn[1] + parkedOn[-1]), half = (road + parks) / 2, edge = half + walk, mid = (parkedOn[-1] - parkedOn[1]) * park / 2;
 
-  // The route: a path of a scene's own with its corners rounded, or the plan's.
-  let path: Flat[];
-  if (props.route !== undefined) {
+  // The streets: a network of a scene's own (`routes`), one road of its own (`route`), or the plan's.
+  const asked: Asked[] = [];
+  const isPlace = (point: unknown): boolean => Array.isArray(point) && (point.length === 2 || point.length === 3) && point.every(Number.isFinite);
+  const level = (point: number[]): Flat => [point[0], point[point.length - 1]];
+  let path: Flat[] = [];
+  if (props.routes !== undefined) {
+    const given = props.routes;
+    if (!Array.isArray(given) || given.length < 1 || given.length > 60) return invalid('routes must be a list of 1 to 60 streets, each a list of places `[x, z]` or `{"path": […], "road": 9, "walk": 3, "name": "MAIN ST"}`');
+    for (const [i, one] of (given as unknown[]).entries()) {
+      const record = (Array.isArray(one) ? { path: one } : one) as Record<string, unknown> | null;
+      const line = record && typeof record === 'object' ? record.path : undefined;
+      if (!Array.isArray(line) || line.length < 2 || line.length > 400 || !line.every(isPlace)) return invalid(`routes[${i}] must be a list of 2 to 400 places, each [x, z], or an object with such a \`path\``);
+      const wide = record!.road ?? road, beside = record!.walk ?? walk, name = record!.name ?? '';
+      if (typeof wide !== 'number' || !(wide >= 3 && wide <= 40)) return invalid(`routes[${i}].road must be a number from 3 to 40`);
+      if (typeof beside !== 'number' || !(beside >= 0 && beside <= 12)) return invalid(`routes[${i}].walk must be a number from 0 to 12`);
+      if (typeof name !== 'string' || name.length > 24) return invalid(`routes[${i}].name must be text, no more than 24 letters`);
+      asked.push({ path: rounded((line as number[][]).map(level)), road: wide, walk: beside, name });
+    }
+  } else if (props.route !== undefined) {
     const given = props.route;
-    if (!Array.isArray(given) || given.length < 2 || given.length > 400 || !given.every(point => Array.isArray(point) && (point.length === 2 || point.length === 3) && point.every(Number.isFinite))) {
+    if (!Array.isArray(given) || given.length < 2 || given.length > 400 || !given.every(isPlace)) {
       return invalid('route must be a list of 2 to 400 places, each [x, z] or [x, y, z]');
     }
-    path = rounded((given as number[][]).map((point): Flat => [point[0], point[point.length - 1]]));
+    path = rounded((given as number[][]).map(level));
   } else if (plan === 'switchback') {
     const turn = apart / 2;
     if (runs > 1 && turn < edge + 2) return invalid(`apart must be at least ${+(2 * (edge + 2)).toFixed(2)}: a bend is half of it across, and the road and its sidewalks must fit round it`);
@@ -157,72 +287,188 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
   } else if (plan === 'crescent') {
     path = Array.from({ length: 49 }, (_, k): Flat => { const x = -width / 2 + width * k / 48; return [x, bow / 2 * Math.cos(2 * Math.PI * x / width)]; });
+  } else if (plan === 'grid') {
+    // Streets up the hill, `apart` from one to the next, and streets across it every `run`: each runs out to the
+    // edge of the land. The streets up the hill come first, so the lots are theirs and a cross street runs past
+    // the sides of their corner houses, as it does where a town was laid out in blocks.
+    if (!(apart >= 2 * edge + 12)) return invalid(`apart must be at least ${+(2 * edge + 12).toFixed(2)}: a street, and room for a lot between it and the next`);
+    if (!(run >= 2 * edge + 24)) return invalid(`run must be at least ${+(2 * edge + 24).toFixed(2)}: a cross street, and a block between it and the next`);
+    if ((runs - 1) * apart / 2 + edge > width / 2 - 2) return invalid('width must be more: the streets do not fit across the land');
+    const lanes = Math.max(1, Math.floor((depth - 2 * edge - 16) / run) + 1);
+    for (let i = 0; i < runs; i++) { const x = (i - (runs - 1) / 2) * apart; asked.push({ path: [[x, depth / 2], [x, -depth / 2]], road, walk, name: '' }); }
+    for (let j = 0; j < lanes; j++) { const z = ((lanes - 1) / 2 - j) * run; asked.push({ path: [[-width / 2, z], [width / 2, z]], road, walk, name: '' }); }
+  } else if (plan === 'quarter') {
+    // A town that grew: an avenue that curves across the slope, a street straight through it, one that ends at it,
+    // and a curved street behind that joins those two.
+    const w = width / 2, d = depth / 2;
+    const avenue = rounded([[-w, 0.36 * d], [-0.4 * w, 0.4 * d], [0.2 * w, 0.14 * d], [w, 0.04 * d]]);
+    const onAvenue = (x: number): number => { for (let k = 1; k < avenue.length; k++) if (avenue[k][0] >= x) { const [a, b] = [avenue[k - 1], avenue[k]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / Math.max(1e-9, b[0] - a[0]); } return avenue[avenue.length - 1][1]; };
+    asked.push({ path: avenue, road, walk, name: '' });
+    asked.push({ path: [[0.4 * w, d], [0.4 * w, -d]], road, walk, name: '' });
+    asked.push({ path: [[-0.44 * w, onAvenue(-0.44 * w)], [-0.44 * w, -d]], road, walk, name: '' });
+    asked.push({ path: rounded([[-0.44 * w, -0.42 * d], [-0.04 * w, -0.62 * d], [0.4 * w, -0.4 * d]]), road, walk, name: '' });
   } else {
     path = Array.from({ length: 49 }, (_, k): Flat => { const z = depth / 2 - depth * k / 48; return [bow / 2 * Math.sin(2 * Math.PI * z / depth), z]; });
   }
-  const points = stepped(path, 1);
-  if (points.length > 20000) return invalid('the route is too long: at most 20 kilometres');
+  if (!asked.length) asked.push({ path, road, walk, name: '' });
+  // A street with no name has one of these, by where it comes among the streets.
+  const titles = ['OAK ST', 'LAUREL ST', 'CEDAR ST', 'WALNUT ST', 'MAPLE AVE', 'HAZEL ST', 'LINDEN ST', 'ALDER ST', 'WILLOW ST', 'ASH ST', 'ELM ST', 'PINE ST'];
+  const routes = asked.map((one, i) => ({ ...one, name: one.name || titles[(i + Math.abs(seed)) % titles.length], lengths: measured(one.path) }));
 
   // The land as it lies: a slope that climbs away from the front, and hills on it.
   const lie = gradientNoise(seed * 7 + 11), swell = gradientNoise(seed * 7 + 12);
   const natural = (x: number, z: number): number => fall * (0.5 - z / depth) + rise * 1.25 * (lie(x * 2 / long, z * 2 / long) + 0.4 * swell(x * 4.6 / long + 9.1, z * 4.6 / long + 3.7));
 
-  // The road's heights: the land's along it, evened out, and nowhere steeper than `grade`.
-  const count = points.length;
-  let high = points.map(([x, z]) => natural(x, z));
-  for (let pass = 0; pass < 3; pass++) {
-    high = high.map((_, k) => { let sum = 0, n = 0; for (let j = Math.max(0, k - 28); j <= Math.min(count - 1, k + 28); j++) { sum += high[j]; n++; } return sum / n; });
-  }
-  const stations: Station[] = points.map((at, k) => {
-    const a = points[Math.max(0, k - 1)], b = points[Math.min(count - 1, k + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const along: Flat = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-    return { at, along, left: [along[1], -along[0]], s: 0, y: 0 };
+  // Where streets meet there is a junction, and between two junctions, or a junction and the edge of the land, a
+  // piece of street. Each way into a junction leaves it in a direction of its own; taken in order round it, each
+  // two neighbours have a corner between them, and a way in is cut square where the corners each side of it end.
+  const laid = network(asked.map(one => one.path));
+  const junctions: Junction[] = laid.nodes.map((at): Junction => ({ at, y: 0, arms: [], reach: 0 }));
+  laid.pieces.forEach((piece, index) => {
+    const route = routes[piece.street], reach = Math.min(10, (piece.to - piece.from) * 0.45);
+    piece.ends.forEach((node, end) => {
+      if (node < 0) return;
+      const at = junctions[node].at, toward = along(route.path, route.lengths, end ? piece.to - reach : piece.from + reach), length = Math.hypot(toward[0] - at[0], toward[1] - at[1]) || 1;
+      const out: Flat = [(toward[0] - at[0]) / length, (toward[1] - at[1]) / length];
+      junctions[node].arms.push({ road: index, end: end as 0 | 1, out, turn: Math.atan2(out[1], out[0]), cut: 0, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, name: route.name });
+    });
   });
-  for (let k = 1; k < count; k++) stations[k].s = stations[k - 1].s + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]);
-  for (let k = 1; k < count; k++) { const most = grade * (stations[k].s - stations[k - 1].s); high[k] = Math.min(high[k - 1] + most, Math.max(high[k - 1] - most, high[k])); }
-  for (let k = count - 2; k >= 0; k--) { const most = grade * (stations[k + 1].s - stations[k].s); high[k] = Math.min(high[k + 1] + most, Math.max(high[k + 1] - most, high[k])); }
-  stations.forEach((station, k) => { station.y = high[k]; });
-  /** The station nearest a place, and how far it is. */
-  const nearest = (x: number, z: number): [number, number] => {
-    let best = 0, least = Infinity;
-    for (let k = 0; k < count; k++) {
-      const dx = x - points[k][0], dz = z - points[k][1], d = dx * dx + dz * dz;
-      if (d < least) { least = d; best = k; }
+  for (const junction of junctions) {
+    junction.arms.sort((a, b) => a.turn - b.turn);
+    const arms = junction.arms;
+    // One way in is no junction: the street ends there as it would at the edge of the land.
+    if (arms.length < 2) { for (const arm of arms) laid.pieces[arm.road].ends[arm.end] = -1; junction.arms = []; continue; }
+    for (let i = 0; i < arms.length; i++) {
+      const a = arms[i], b = arms[(i + 1) % arms.length], met = meeting(a, b);
+      if (met.angle < 0.5) return invalid('two streets meet at too sharp an angle: they must be at least 30 degrees apart');
+      if (met.kind === 'corner') { a.cut = Math.max(a.cut, met.backA); b.cut = Math.max(b.cut, met.backB); }
     }
-    return [best, Math.sqrt(least)];
+    for (const arm of arms) arm.cut = Math.max(arm.cut, 1.5, ...arms.filter(other => other !== arm).map(other => other.half * Math.abs(Math.sin(other.turn - arm.turn)) + 0.3));
+    junction.reach = Math.max(...arms.map(arm => Math.hypot(arm.cut, arm.edge)));
+  }
+
+  // Each piece of street: its stations a metre apart, and the land's heights along it, evened out.
+  const roads: Road[] = [], highs: number[][] = [];
+  for (const [index, piece] of laid.pieces.entries()) {
+    const route = routes[piece.street];
+    const arms = piece.ends.map((node, end) => (node < 0 ? undefined : junctions[node].arms.find(arm => arm.road === index && arm.end === end)));
+    const from = piece.from + (arms[0]?.cut ?? 0), to = piece.to - (arms[1]?.cut ?? 0);
+    if (to - from < 6) return invalid('two junctions are too close together along a street: there is no room for the street between them');
+    const line = !arms[0] && !arms[1] && piece.from === 0 && piece.to === route.lengths[route.lengths.length - 1] ? route.path : between(route.path, route.lengths, from, to);
+    arms.forEach((arm, end) => { if (arm) { const at = junctions[piece.ends[end]].at; line[end ? line.length - 1 : 0] = [at[0] + arm.out[0] * arm.cut, at[1] + arm.out[1] * arm.cut]; } });
+    const points = stepped(line, 1), count = points.length;
+    if (roads.reduce((sum, one) => sum + one.stations.length, count) > 20000) return invalid(roads.length ? 'the streets are too long: at most 20 kilometres in all' : 'the route is too long: at most 20 kilometres');
+    let high = points.map(([x, z]) => natural(x, z));
+    for (let pass = 0; pass < 3; pass++) {
+      high = high.map((_, k) => { let sum = 0, n = 0; for (let j = Math.max(0, k - 28); j <= Math.min(count - 1, k + 28); j++) { sum += high[j]; n++; } return sum / n; });
+    }
+    const stations: Station[] = points.map((at, k) => {
+      const a = points[Math.max(0, k - 1)], b = points[Math.min(count - 1, k + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const along: Flat = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+      return { at, along, left: [along[1], -along[0]], s: 0, y: 0 };
+    });
+    // At a junction a street is cut square to the way it comes in.
+    arms.forEach((arm, end) => {
+      if (!arm) return;
+      const station = stations[end ? count - 1 : 0], way = end ? -1 : 1;
+      station.along = [arm.out[0] * way, arm.out[1] * way];
+      station.left = [station.along[1], -station.along[0]];
+    });
+    for (let k = 1; k < count; k++) stations[k].s = stations[k - 1].s + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]);
+    roads.push({ index, name: route.name, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, stations, total: stations[count - 1].s, ends: [piece.ends[0], piece.ends[1]] });
+    highs.push(high);
+  }
+  // A junction is level, at the height its streets come to it at; and no two are further apart in height than the
+  // street between them can climb.
+  for (const junction of junctions) if (junction.arms.length) junction.y = junction.arms.reduce((sum, arm) => sum + highs[arm.road][arm.end ? highs[arm.road].length - 1 : 0], 0) / junction.arms.length;
+  for (let pass = 0; pass < 80; pass++) for (const one of roads) {
+    const [a, b] = one.ends;
+    if (a < 0 || b < 0) continue;
+    const most = grade * Math.max(1, one.total - 16), over = Math.abs(junctions[b].y - junctions[a].y) - most;
+    if (over > 0) { const shift = over / 2 * Math.sign(junctions[b].y - junctions[a].y); junctions[a].y += shift; junctions[b].y -= shift; }
+  }
+  // The road's heights: the land's along it, brought to its junctions and eased level into them, and nowhere steeper than `grade`.
+  for (const [index, one] of roads.entries()) {
+    const high = highs[index], { stations, total } = one, count = stations.length, [a, b] = one.ends;
+    if (a >= 0 || b >= 0) {
+      const da = a >= 0 ? junctions[a].y - high[0] : 0, db = b >= 0 ? junctions[b].y - high[count - 1] : 0, ease = Math.min(10, total / 3);
+      for (let k = 0; k < count; k++) {
+        const t = stations[k].s / total;
+        high[k] += da * (1 - t) + db * t;
+        if (a >= 0) high[k] = junctions[a].y + (high[k] - junctions[a].y) * smooth(stations[k].s / ease);
+        if (b >= 0) high[k] = junctions[b].y + (high[k] - junctions[b].y) * smooth((total - stations[k].s) / ease);
+      }
+    }
+    for (let k = 1; k < count; k++) { const most = grade * (stations[k].s - stations[k - 1].s); high[k] = Math.min(high[k - 1] + most, Math.max(high[k - 1] - most, high[k])); }
+    if (b >= 0) high[count - 1] = junctions[b].y;
+    for (let k = count - 2; k >= 0; k--) { const most = grade * (stations[k + 1].s - stations[k].s); high[k] = Math.min(high[k + 1] + most, Math.max(high[k + 1] - most, high[k])); }
+    stations.forEach((station, k) => { station.y = high[k]; });
+  }
+  /** The station nearest a place: which piece of street it is on, which of its stations, and how far it is. */
+  const nearest = (x: number, z: number): [number, number, number] => {
+    let on = 0, best = 0, least = Infinity;
+    for (const one of roads) {
+      const all = one.stations;
+      for (let k = 0; k < all.length; k++) {
+        const dx = x - all[k].at[0], dz = z - all[k].at[1], d = dx * dx + dz * dz;
+        if (d < least) { least = d; best = k; on = one.index; }
+      }
+    }
+    return [on, best, Math.sqrt(least)];
   };
+  const widest = Math.max(...roads.map(one => one.edge));
 
   // The lots: along the back of each sidewalk, one after another, each as wide as `lot`. One that would lie in the
-  // road (inside a bend), over another, or off the land is left out.
+  // road (inside a bend), over another, or off the land is left out. Streets are built on in the order they come:
+  // where a later street runs past the side of an earlier one's lots, its own lots fill the frontage that is left.
   const lots: Lot[] = [];
-  for (const way of sides === 'both' ? [1, -1] : sides === 'left' ? [1] : [-1]) {
+  for (const street of roads) for (const way of sides === 'both' ? [1, -1] : sides === 'left' ? [1] : [-1]) {
+    const { stations, edge } = street, count = stations.length;
     const line = stations.map(({ at, left }): Flat => [at[0] + left[0] * edge * way, at[1] + left[1] * edge * way]);
     const lengths = [0];
     for (let k = 1; k < count; k++) lengths.push(lengths[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
-    const total = lengths[count - 1], fit = Math.floor(total / lot), lead = (total - fit * lot) / 2;
+    const total = lengths[count - 1];
     let k = 0;
     const where = (s: number): [Flat, number, number] => {
+      while (k > 0 && lengths[k] > s) k--;
       while (k < count - 2 && lengths[k + 1] < s) k++;
       const t = (s - lengths[k]) / Math.max(1e-9, lengths[k + 1] - lengths[k]);
       return [[line[k][0] + (line[k + 1][0] - line[k][0]) * t, line[k][1] + (line[k + 1][1] - line[k][1]) * t], t < 0.5 ? k : k + 1, stations[k].y + (stations[k + 1].y - stations[k].y) * t];
     };
-    for (let j = 0; j < fit; j++) {
-      const [a, , ya] = where(lead + j * lot), [, mid] = where(lead + (j + 0.5) * lot), [b, , yb] = where(lead + (j + 1) * lot);
-      const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (chord < lot - 0.6) continue;
-      const along: Flat = [(b[0] - a[0]) / chord, (b[1] - a[1]) / chord], side = stations[mid].left;
-      // Its back is away from the road.
-      const turn = (along[1] * side[0] - along[0] * side[1]) * way > 0 ? 1 : -1, back: Flat = [along[1] * turn, -along[0] * turn];
-      const front: Flat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], middle: Flat = [front[0] + back[0] * plot / 2, front[1] + back[1] * plot / 2];
-      const corner = (u: number, v: number): Flat => [front[0] + along[0] * u + back[0] * v, front[1] + along[1] * u + back[1] * v];
-      const one: Lot = { middle, out: [-back[0], -back[1]], along, width: lot, deep: plot, y: (ya + yb) / 2 + curb, corners: [corner(-lot / 2, 0), corner(lot / 2, 0), corner(lot / 2, plot), corner(-lot / 2, plot)], station: stations[mid].s, way, slope: (stations[Math.min(count - 1, mid + 2)].y - stations[Math.max(0, mid - 2)].y) / Math.max(1e-9, stations[Math.min(count - 1, mid + 2)].s - stations[Math.max(0, mid - 2)].s), lean: turn * (yb - ya) / chord };
-      if (one.corners.some(([x, z]) => Math.abs(x) > width / 2 - 2 || Math.abs(z) > depth / 2 - 2)) continue;
-      let clear = true;
-      for (let u = -2; u <= 2 && clear; u++) for (let v = 0; v <= 4 && clear; v++) {
-        const [x, z] = corner(u / 2 * (lot / 2 - 0.2), 0.2 + v / 4 * (plot - 0.4));
-        if (nearest(x, z)[1] < edge - 0.25) clear = false;
+    // The frontage that is free: all of it, but for what the lots of streets before this one have taken.
+    const free: [number, number][] = [];
+    const own = lots.findIndex(other => other.road === street.index), before = own < 0 ? lots.length : own;
+    if (!before) free.push([0, total]);
+    else {
+      let open = -1;
+      for (let s = 0; s <= total + 1e-9; s += 0.5) {
+        const [at, mid] = where(Math.min(total, s)), side = stations[mid].left, back: Flat = [side[0] * way, side[1] * way];
+        const probe = (v: number): Flat => [at[0] + back[0] * v, at[1] + back[1] * v];
+        const taken = [0.3, plot * 0.25, plot * 0.5, plot * 0.75, plot - 0.3].some(v => { const [x, z] = probe(v); return lots.slice(0, before).some(other => beyond(other, x, z) <= 0.05); });
+        if (!taken && open < 0) open = s;
+        if ((taken || s + 0.5 > total + 1e-9) && open >= 0) { if ((taken ? s - 0.5 : s) - open >= lot) free.push([open, taken ? s - 0.5 : s]); open = -1; }
       }
-      if (clear && !lots.some(other => overlap(one, other))) lots.push(one);
+    }
+    for (const [begin, end] of free) {
+      const fit = Math.floor((end - begin) / lot), lead = (end - begin - fit * lot) / 2 + begin;
+      for (let j = 0; j < fit; j++) {
+        const [a, , ya] = where(lead + j * lot), [, mid] = where(lead + (j + 0.5) * lot), [b, , yb] = where(lead + (j + 1) * lot);
+        const chord = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (chord < lot - 0.6) continue;
+        const along: Flat = [(b[0] - a[0]) / chord, (b[1] - a[1]) / chord], side = stations[mid].left;
+        // Its back is away from the road.
+        const turn = (along[1] * side[0] - along[0] * side[1]) * way > 0 ? 1 : -1, back: Flat = [along[1] * turn, -along[0] * turn];
+        const front: Flat = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], middle: Flat = [front[0] + back[0] * plot / 2, front[1] + back[1] * plot / 2];
+        const corner = (u: number, v: number): Flat => [front[0] + along[0] * u + back[0] * v, front[1] + along[1] * u + back[1] * v];
+        const one: Lot = { middle, out: [-back[0], -back[1]], along, width: lot, deep: plot, y: (ya + yb) / 2 + curb, corners: [corner(-lot / 2, 0), corner(lot / 2, 0), corner(lot / 2, plot), corner(-lot / 2, plot)], station: stations[mid].s, way, slope: (stations[Math.min(count - 1, mid + 2)].y - stations[Math.max(0, mid - 2)].y) / Math.max(1e-9, stations[Math.min(count - 1, mid + 2)].s - stations[Math.max(0, mid - 2)].s), lean: turn * (yb - ya) / chord, road: street.index };
+        if (one.corners.some(([x, z]) => Math.abs(x) > width / 2 - 2 || Math.abs(z) > depth / 2 - 2)) continue;
+        let clear = true;
+        for (let u = -2; u <= 2 && clear; u++) for (let v = 0; v <= 4 && clear; v++) {
+          const [x, z] = corner(u / 2 * (lot / 2 - 0.2), 0.2 + v / 4 * (plot - 0.4)), [on, , away] = nearest(x, z);
+          if (away < roads[on].edge - 0.25) clear = false;
+        }
+        if (clear && !lots.some(other => overlap(one, other))) lots.push(one);
+      }
     }
   }
 
@@ -232,7 +478,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     const z = -depth / 2 + depth * row / (rows - 1);
     for (let col = 0; col < columns; col++) {
       const x = -width / 2 + width * col / (columns - 1), own = natural(x, z);
-      const [k, d] = nearest(x, z);
+      const [on, k, d] = nearest(x, z), street = roads[on];
       let under = Infinity, most = 0, sum = 0, weights = 0;
       const answer = (away: number, level: number): void => {
         if (away <= 0) { under = Math.min(under, level); return; }
@@ -240,12 +486,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         const weight = 1 - smooth(away / bank), sharp = weight ** 8;
         most = Math.max(most, weight); sum += sharp * level; weights += sharp;
       };
-      answer(d - edge - reach, stations[k].y - sink);
-      if (d < edge + plot + bank + lot) for (const one of lots) answer(beyond(one, x, z) - reach, one.y - sink);
+      answer(d - street.edge - reach, street.stations[k].y - sink);
+      // And to each junction, which is level.
+      for (const junction of junctions) if (junction.arms.length) answer(Math.hypot(x - junction.at[0], z - junction.at[1]) - junction.reach - reach, junction.y - sink);
+      if (d < widest + plot + bank + lot) for (const one of lots) answer(beyond(one, x, z) - reach, one.y - sink);
       // And to the cross street at each end, which is level.
-      if (cross > 0) for (const [end, out] of [[stations[0], -1], [stations[count - 1], 1]] as const) {
+      if (cross > 0) for (const one of roads) for (const [end, out, node] of [[one.stations[0], -1, one.ends[0]], [one.stations[one.stations.length - 1], 1, one.ends[1]]] as const) {
+        if (node >= 0) continue;
         const u = (x - end.at[0]) * end.left[0] + (z - end.at[1]) * end.left[1], t = ((x - end.at[0]) * end.along[0] + (z - end.at[1]) * end.along[1]) * out;
-        if (t > -reach) answer(Math.max(Math.abs(u) - edge - plot, t - walk - cross, -t) - reach, end.y - sink);
+        if (t > -reach) answer(Math.max(Math.abs(u) - one.edge - plot, t - one.walk - cross, -t) - reach, end.y - sink);
       }
       heights[row * columns + col] = Math.round((under < Infinity ? under : weights > 0 ? own + most * (sum / weights - own) : own) * 1e4) / 1e4;
     }
@@ -275,14 +524,86 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     land.indices.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
   }
 
+  /** The colour of the ground at a place: green, drier in patches. */
+  const turf = (x: number, z: number): Rgb => mix(grass, dry, smooth(0.5 + 1.4 * patch(x / 23, z / 23) + 0.5 * patch(x / 5.1 + 40, z / 5.1)));
+  // Where open ground lies beside a lot or behind a sidewalk it comes up to it in a bank of earth, so that no edge
+  // of a slab stands bare above the grass. Where the ground is far below, there is no bank: the side of the slab is
+  // a retaining wall.
+  const onLand = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 0.05 && Math.abs(z) < depth / 2 - 0.05;
+  const open = (x: number, z: number, but?: Lot): boolean => {
+    if (!onLand(x, z) || lots.some(other => other !== but && beyond(other, x, z) <= 0.3)) return false;
+    const [on, , away] = nearest(x, z);
+    return away > roads[on].edge + 0.3 && !junctions.some(junction => junction.arms.length > 0 && Math.hypot(x - junction.at[0], z - junction.at[1]) < junction.reach + 0.3);
+  };
+  const verge = (a: Flat, b: Flat, out: Flat, ya: number, yb: number, but?: Lot): void => {
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), parts = Math.max(1, Math.ceil(long / 2)), reach = 1.3;
+    for (let n = 0; n < parts; n++) {
+      const [t0, t1] = [n / parts, (n + 1) / parts], at = (t: number): Flat => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const [p0, p1] = [at(t0), at(t1)], middle = at((t0 + t1) / 2), q0: Flat = [p0[0] + out[0] * reach, p0[1] + out[1] * reach], q1: Flat = [p1[0] + out[0] * reach, p1[1] + out[1] * reach];
+      if (!open(middle[0] + out[0] * 0.7, middle[1] + out[1] * 0.7, but) || !onLand(q0[0], q0[1]) || !onLand(q1[0], q1[1])) continue;
+      const y0 = ya + (yb - ya) * t0, y1 = ya + (yb - ya) * t1, h0 = heightAt(q0[0], q0[1]) - 0.05, h1 = heightAt(q1[0], q1[1]) - 0.05;
+      if (y0 - h0 > 1.1 || y1 - h1 > 1.1 || h0 > y0 || h1 > y1) continue;
+      const color = turf(middle[0], middle[1]);
+      land.face([[p0[0], y0, p0[1]], [p1[0], y1, p1[1]], [q1[0], h1, q1[1]]], color, [0, 1, 0]);
+      land.face([[p0[0], y0, p0[1]], [q1[0], h1, q1[1]], [q0[0], h0, q0[1]]], color, [0, 1, 0]);
+    }
+  };
+  if (banks) {
+    for (const one of lots) {
+      const [a, b, c, d] = one.corners, top = one.y - 0.02;
+      for (const [from, to] of [[b, c], [c, d], [d, a]]) {
+        const middle: Flat = [(from[0] + to[0]) / 2 - one.middle[0], (from[1] + to[1]) / 2 - one.middle[1]], size = Math.hypot(middle[0], middle[1]) || 1;
+        verge(from, to, [middle[0] / size, middle[1] / size], top, top, one);
+      }
+    }
+    for (const street of roads) for (const way of [1, -1]) for (let k = 0; k + 1 < street.stations.length; k++) {
+      const a = street.stations[k], b = street.stations[k + 1], lip = street.walk > 0 ? curb : 0;
+      verge([a.at[0] + a.left[0] * street.edge * way, a.at[1] + a.left[1] * street.edge * way], [b.at[0] + b.left[0] * street.edge * way, b.at[1] + b.left[1] * street.edge * way], [a.left[0] * way, a.left[1] * way], a.y + lip, b.y + lip);
+    }
+  }
+
+  // Beyond its edge the land goes on (`around`): the same slope, easing level into a height behind and a valley
+  // in front, in rings that are wider the further out they are. What was cut and filled for the streets fades out
+  // over the first of them, and far off the country rolls in long hills of its own.
+  if (around > 0) {
+    const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240;
+    const country = (x: number, z: number, away: number): number => fall * (0.5 - level * Math.tanh(z / level) / depth) + rise * 1.25 * (lie(x * 2 / long, z * 2 / long) + 0.4 * swell(x * 4.6 / long + 9.1, z * 4.6 / long + 3.7)) + 16 * smooth(away / 500) * far(x / 1300, z / 1300);
+    let ring: number[] = [];
+    for (let col = 0; col < columns - 1; col++) ring.push(col);
+    for (let row = 0; row < rows - 1; row++) ring.push(row * columns + columns - 1);
+    for (let col = columns - 1; col > 0; col--) ring.push((rows - 1) * columns + col);
+    for (let row = rows - 1; row > 0; row--) ring.push(row * columns);
+    const edgeAt = ring.map((at): [number, number, number] => [land.positions[at * 3], land.positions[at * 3 + 1], land.positions[at * 3 + 2]]);
+    for (let out = Math.min(around, 6), step = 12; ; out = Math.min(around, out + step), step *= 2) {
+      const next: number[] = [];
+      for (const [x0, y0, z0] of edgeAt) {
+        const x = x0 * (width / 2 + out) / (width / 2), z = z0 * (depth / 2 + out) / (depth / 2), away = Math.hypot(x - x0, z - z0);
+        const y = country(x, z, away) + (y0 - country(x0, z0, 0)) * (1 - smooth(away / 60));
+        const sx = (country(x + 2, z, away) - country(x - 2, z, away)) / 4, sz = (country(x, z + 2, away) - country(x, z - 2, away)) / 4, length = Math.hypot(sx, 1, sz);
+        next.push(land.positions.length / 3);
+        land.positions.push(x, Math.round(y * 1e4) / 1e4, z);
+        land.normals.push(-sx / length, 1 / length, -sz / length);
+        // Close in, the patches of the land itself; further out, where the rings are wide, only what is wider than they are.
+        const near = 1 - smooth(away / 40);
+        land.colors.push(...mix(grass, dry, smooth(0.5 + near * (1.4 * patch(x / 23, z / 23) + 0.5 * patch(x / 5.1 + 40, z / 5.1)) + (1 - near) * 1.1 * patch(x / 900 + 7, z / 900))));
+      }
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length;
+        land.indices.push(next[i], ring[i], next[j], next[j], ring[i], ring[j]);
+      }
+      ring = next;
+      if (out >= around) break;
+    }
+  }
+
   // Round the land's edge a wall of earth, down below its lowest place: the land is a piece cut from a country.
   const foot = heights.reduce((least, height) => Math.min(least, height), Infinity) - 3, rim = shade(earth, 0.8);
   const wall = (a: number, b: number, out: Vec3): void => {
     const [ax, ay, az] = land.positions.slice(a * 3, a * 3 + 3), [bx, by, bz] = land.positions.slice(b * 3, b * 3 + 3);
     land.face([[ax, foot, az], [bx, foot, bz], [bx, by, bz], [ax, ay, az]], rim, out);
   };
-  for (let col = 0; col < columns - 1; col++) { wall(col, col + 1, [0, 0, -1]); wall((rows - 1) * columns + col, (rows - 1) * columns + col + 1, [0, 0, 1]); }
-  for (let row = 0; row < rows - 1; row++) { wall(row * columns, (row + 1) * columns, [-1, 0, 0]); wall(row * columns + columns - 1, (row + 1) * columns + columns - 1, [1, 0, 0]); }
+  if (!(around > 0)) for (let col = 0; col < columns - 1; col++) { wall(col, col + 1, [0, 0, -1]); wall((rows - 1) * columns + col, (rows - 1) * columns + col + 1, [0, 0, 1]); }
+  if (!(around > 0)) for (let row = 0; row < rows - 1; row++) { wall(row * columns, (row + 1) * columns, [-1, 0, 0]); wall(row * columns + columns - 1, (row + 1) * columns + columns - 1, [1, 0, 0]); }
 
   // A house on every lot, by the buildings package: a few made, each drawn on every lot it is given to.
   const named = props.houses ?? rowKinds;
@@ -292,12 +613,22 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // With a cross street at each end, the last lot of each side at each end has a side to it: its house has
   // windows there. Which side that is, is seen from the street: 1 the left of the house's front, 2 the right.
   const corners = new Map<number, number>();
-  if (cross > 0) for (const way of [1, -1]) {
-    const side = lots.map((one, index) => ({ one, index })).filter(each => each.one.way === way).sort((a, b) => a.one.station - b.one.station);
-    if (side.length < 2) continue;
-    for (const [each, toward] of [[side[0], -1], [side[side.length - 1], 1]] as const) {
+  /** Whether a piece of street has a corner of sidewalk at one end on one side: a street to turn into there. */
+  const turns = (street: Road, end: 0 | 1, way: number): boolean => {
+    const node = street.ends[end];
+    if (node < 0) return cross > 0;
+    const arms = junctions[node].arms, i = arms.findIndex(arm => arm.road === street.index && arm.end === end), next = end === 0 ? way < 0 : way > 0;
+    return (next ? meeting(arms[i], arms[(i + 1) % arms.length]) : meeting(arms[(i + arms.length - 1) % arms.length], arms[i])).kind === 'corner';
+  };
+  for (const street of roads) for (const way of [1, -1]) {
+    const side = lots.map((one, index) => ({ one, index })).filter(each => each.one.road === street.index && each.one.way === way).sort((a, b) => a.one.station - b.one.station);
+    const { stations, total } = street, count = stations.length;
+    for (const [each, toward, end] of [[side[0], -1, 0], [side[side.length - 1], 1, 1]] as const) {
+      if (!each || !turns(street, end, way)) continue;
+      // At the edge of the land a street with one lot has no corner house; at a junction the lot must be the one by the corner.
+      if (street.ends[end] < 0 ? side.length < 2 : (end ? total - each.one.station : each.one.station) > lot) continue;
       // The house looks out at the road; its right, seen from the street, is where `along` turned a quarter that way points.
-      const { one } = each, k = Math.min(count - 1, Math.max(0, Math.round(one.station / stations[count - 1].s * (count - 1)))), along = stations[k].along;
+      const { one } = each, k = Math.min(count - 1, Math.max(0, Math.round(one.station / total * (count - 1)))), along = stations[k].along;
       const right = (along[0] * toward) * one.out[1] - (along[1] * toward) * one.out[0];
       corners.set(each.index, right > 0 ? 2 : 1);
     }
@@ -306,7 +637,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     position: [one.middle[0], one.y, one.middle[1]], side: [one.out[0], 0, one.out[1]], lot: [one.width, one.deep], slope: one.lean,
     ...(corners.has(index) && { corner: corners.get(index) }),
     // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
-    attributes: { seed: own(index, 1), lot: Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
+    attributes: { seed: own(index, 1), lot: one.road * 1000000 + Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, ...(roads.length > 1 && { street: one.road }), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };
   // How the lots are to be built on. With `build lots` the lots the city gives carry it, so a row of the scene's own
   // builds the same houses; as it comes they do not, and a row on them is built as the row itself is set.
@@ -329,320 +660,559 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     if (house <= plot - back + 1e-6) { stood = house; behind = back; } else { behind = -2 * offset; stood = plot - behind; }
   }
   // Where a garage opens on the street the curb drops for it. Each is found along the road, and on its side.
-  const cuts: { s: number; way: number; half: number }[] = [];
+  const driveways: { road: number; s: number; way: number; half: number }[] = [];
   for (const drive of (built.drives as unknown as { points: { position: Vec3; width: number }[] }).points) {
-    const [k] = nearest(drive.position[0], drive.position[2]), station = stations[k], dx = drive.position[0] - station.at[0], dz = drive.position[2] - station.at[1];
-    cuts.push({ s: station.s + dx * station.along[0] + dz * station.along[1], way: dx * station.left[0] + dz * station.left[1] > 0 ? 1 : -1, half: drive.width / 2 + 0.25 });
+    const [on, k] = nearest(drive.position[0], drive.position[2]), station = roads[on].stations[k], dx = drive.position[0] - station.at[0], dz = drive.position[2] - station.at[1];
+    driveways.push({ road: on, s: station.s + dx * station.along[0] + dz * station.along[1], way: dx * station.left[0] + dz * station.left[1] > 0 ? 1 : -1, half: drive.width / 2 + 0.25 });
   }
-  /** How far the curb is dropped at a place along the road, on one side: 1 across a driveway, less on the flare each side of it. */
-  const dropped = (s: number, way: number): number => {
-    let most = 0;
-    for (const cut of cuts) if (cut.way === way) most = Math.max(most, Math.min(1, (cut.half + 0.7 - Math.abs(s - cut.s)) / 0.7));
-    return most;
-  };
-
-  // Where street trees stand: every so far along each side, or at the places a scene gives (`treePlaces`, each
-  // `[how far along the road, side]`), and never across a driveway. The sidewalk is laid round them: each has a
-  // well of soil a little below the paving, and the paving's joints stop at it. A tree that is moved takes its
-  // well with it, and nothing else changes.
-  const total = stations[count - 1].s;
-  /** The road at any distance along it, between its stations. */
-  const place = (s: number): Station => {
-    const f = Math.min(count - 1, Math.max(0, s / total * (count - 1))), k = Math.min(count - 2, Math.floor(f)), t = f - k, a = stations[k], b = stations[k + 1];
-    return { ...a, s: a.s + (b.s - a.s) * t, y: a.y + (b.y - a.y) * t, at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t] };
-  };
-  const within = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 1 && Math.abs(z) < depth / 2 - 1;
-  const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1.22), soil = 0.045, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
-  /**
-   * A tree, and what it has done to the paving by it: nothing (`wear` 0), lifted the corner of the next slab
-   * along (1), had that lip ground down since (2), or had the slab laid again (3). `toward` is which way along
-   * the road its root runs, `from` and `to` the slab it runs under, and `sink` how far its soil lies below the paving.
-   */
-  type Planted = { s: number; way: number; wear: number; toward: number; from: number; to: number; sink: number };
-  const planted: Planted[] = [];
-  const heave = 0.04;
-  if (walk >= 1.2) {
-    const wanted: [number, number, number][] = [];
-    if (props.treePlaces !== undefined) {
-      const given = props.treePlaces;
-      if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && (one.length === 2 || one.length === 3) && one.every(n => typeof n === 'number' && Number.isFinite(n))))
-        return invalid('treePlaces must be a list of at most 2000 places, each [how far along the road, 1 or -1 for its side] and, if wanted, what it has done to the paving: 0 to 3');
-      for (const [far, side, wear] of given as [number, number, number?][]) wanted.push([far, side < 0 ? -1 : 1, wear === undefined ? -1 : Math.min(3, Math.max(0, Math.round(wear)))]);
-    } else if (treesApart > 0) for (const way of [1, -1]) for (let far = treesApart * (way > 0 ? 0.5 : 1); far < total; far += treesApart) wanted.push([far, way, -1]);
-    for (const [far, way, asked] of wanted) {
-      const here = place(far), offset = way * (half + Math.min(0.9, walk / 2));
-      if (far <= wellLong || far >= total - wellLong || !within(here.at[0] + here.left[0] * offset, here.at[1] + here.left[1] * offset)) continue;
-      if (dropped(far, way) || dropped(far - wellLong / 2, way) || dropped(far + wellLong / 2, way)) continue;
-      if (planted.some(one => one.way === way && Math.abs(one.s - far) < wellLong + 0.3)) continue;
-      // What a tree has done to its sidewalk is its own, by where it stands: most have done nothing.
-      const key = Math.round(far * 10), luck = chance(key, way, seed + 11), toward = chance(key, way, seed + 12) < 0.5 ? -1 : 1, end = far + toward * wellLong / 2;
-      let wear = asked >= 0 ? asked : luck < 0.72 ? 0 : luck < 0.86 ? 1 : luck < 0.94 ? 2 : 3;
-      // The slab its root runs under: from the end of its well to the next line scored across the paving.
-      let other = toward > 0 ? Math.ceil((end + 0.5) / 1.5) * 1.5 : Math.floor((end - 0.5) / 1.5) * 1.5;
-      other = Math.min(total - 0.2, Math.max(0.2, other));
-      const from = Math.min(end, other), to = Math.max(end, other);
-      if (!welled || planting === 'strip' || to - from < 0.4 || dropped(from, way) || dropped(to, way) || planted.some(one => one.way === way && one.wear > 0 && one.from < to + 0.2 && from < one.to + 0.2)) wear = 0;
-      planted.push({ s: far, way, wear, toward, from, to, sink: planting === 'strip' ? soil : soil * (0.7 + 0.7 * chance(key, way, seed + 13)) });
-    }
-  }
-  /** The well a place along one side's sidewalk is in, if it is in one. */
-  const well = (far: number, way: number): Planted | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
-
-  // A planting strip: soil all along the curb in place of a well for each tree, broken where a driveway crosses.
-  const stripped = welled && planting === 'strip', bed: Planted = { s: 0, way: 0, wear: 0, toward: 1, from: 0, to: 0, sink: soil };
-  const bedded = (far: number, way: number): boolean => stripped && far > 1 && far < total - 1 && dropped(far, way) <= 0;
-
-  /** The slab a place along one side's sidewalk is on, if a tree's root has run under it. */
-  const worn = (far: number, way: number): Planted | undefined => planted.find(one => one.way === way && one.wear > 0 && far > one.from && far < one.to);
-
-  // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
-  // sidewalk, so that where the land falls away beside it nothing is seen under the street.
   const streets = new Mesh(), mulch = shade(tone('earth'), 0.68), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
-  const across = (station: Station, offset: number, lift: number): Vec3 => [station.at[0] + station.left[0] * offset, station.y + lift, station.at[1] + station.left[1] * offset];
-  const strip = (k: number, from: number, to: number, liftFrom: number, liftTo: number, color: Rgb, toward: (station: Station) => Vec3): void => {
-    const a = stations[k], b = stations[k + 1];
-    streets.face([across(a, from, liftFrom), across(a, to, liftTo), across(b, to, liftTo), across(b, from, liftFrom)], color, toward(a));
+  const white = tone('stripe'), tactile = tone('tactile'), scuff = gradientNoise(seed * 7 + 14);
+  const trees: Sites = { points: [] }, lamps: Sites = { points: [] }, parking: Sites = { points: [] }, curbs: Sites = { points: [] };
+  const crossings: Sites = { points: [] }, signs: Sites = { points: [] }, names: Sites = { points: [] }, signals: Sites = { points: [] }, hydrants: Sites = { points: [] }, drains: Sites = { points: [] }, covers: Sites = { points: [] };
+  const city = seed, drainsWanted = true;
+  /**
+   * Paint on the road, as it is after some years: a patch `wide` by `long`, laid by `spot` from 0 to 1 each way.
+   * It is in pieces along its longer side, each a little more or less worn into the grey of the road.
+   */
+  const daub = (spot: (u: number, v: number) => Vec3, wide: number, long: number, color: Rgb, key: number): void => {
+    const turned = wide > long, parts = Math.max(1, Math.round(Math.max(wide, long) / 0.5));
+    for (let n = 0; n < parts; n++) {
+      const [a, b] = [n / parts, (n + 1) / parts], corners = turned ? [spot(a, 0), spot(b, 0), spot(b, 1), spot(a, 1)] : [spot(0, a), spot(1, a), spot(1, b), spot(0, b)];
+      const [x, , z] = corners[0], rubbed = paintWear * Math.min(1, Math.max(0, 0.42 + 0.9 * scuff(x / 5.3, z / 5.3) + 0.5 * (chance(key, n, seed + 61) - 0.5)));
+      streets.face(corners, mix(color, asphalt, rubbed * 0.8), [0, 1, 0]);
+    }
   };
-  const up = (): Vec3 => [0, 1, 0];
-  for (let k = 0; k < count - 1; k++) {
-    // A road is not one grey: it is a little lighter or darker from one stretch to the next.
-    strip(k, -half, half, 0, 0, shade(asphalt, 0.94 + 0.12 * chance(Math.floor(stations[k].s / 14), 3, seed)), up);
-    for (const way of [1, -1]) {
-      if (walk > 0) {
-        const tone = shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), from = stations[k], to = stations[k + 1];
-        // A stretch between two stations is cut where a driveway's flare begins, where its curb is fully down, and
-        // where each ends: a driveway is narrower than a stretch, and would otherwise be missed or smeared along it.
-        const long = to.s - from.s, marks = [0, 1];
-        for (const cut of cuts) if (cut.way === way && long > 1e-6) for (const reach of [-cut.half - 0.7, -cut.half, cut.half, cut.half + 0.7]) {
-          const t = (cut.s + reach - from.s) / long;
-          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
-        }
-        // And where a tree's well begins and ends.
-        if (welled && long > 1e-6) for (const one of planted) if (one.way === way) {
-          const cuts = [one.s - wellLong / 2, one.s + wellLong / 2];
-          // And where the slab its root runs under begins and ends, and how far along it a lip was ground down.
-          if (one.wear > 0) cuts.push(one.from, one.to);
-          for (const where of cuts) {
+  // Each piece of street is laid in turn: its road and sidewalks, and the places along it.
+  const lay = (street: Road, seed: number): void => {
+    const { stations, half, walk, edge } = street, count = stations.length, cuts = driveways.filter(cut => cut.road === street.index);
+    const own = (index: number, sort: number): number => 1 + Math.floor(chance(index, sort, seed) * 999983);
+    const named = roads.length > 1 ? { street: street.index } : {};
+    /** How far the curb is dropped at a place along the road, on one side: 1 across a driveway, less on the flare each side of it. */
+    const dropped = (s: number, way: number): number => {
+      let most = 0;
+      for (const cut of cuts) if (cut.way === way) most = Math.max(most, Math.min(1, (cut.half + 0.7 - Math.abs(s - cut.s)) / 0.7));
+      return most;
+    };
+
+    // Where street trees stand: every so far along each side, or at the places a scene gives (`treePlaces`, each
+    // `[how far along the road, side]`), and never across a driveway. The sidewalk is laid round them: each has a
+    // well of soil a little below the paving, and the paving's joints stop at it. A tree that is moved takes its
+    // well with it, and nothing else changes.
+    const total = stations[count - 1].s;
+    /** The road at any distance along it, between its stations. */
+    const place = (s: number): Station => {
+      const f = Math.min(count - 1, Math.max(0, s / total * (count - 1))), k = Math.min(count - 2, Math.floor(f)), t = f - k, a = stations[k], b = stations[k + 1];
+      return { ...a, s: a.s + (b.s - a.s) * t, y: a.y + (b.y - a.y) * t, at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t] };
+    };
+    const within = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 1 && Math.abs(z) < depth / 2 - 1;
+    const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1.22), soil = 0.045, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
+    /**
+     * A tree, and what it has done to the paving by it: nothing (`wear` 0), lifted the corner of the next slab
+     * along (1), had that lip ground down since (2), or had the slab laid again (3). `toward` is which way along
+     * the road its root runs, `from` and `to` the slab it runs under, and `sink` how far its soil lies below the paving.
+     */
+    type Planted = { s: number; way: number; wear: number; toward: number; from: number; to: number; sink: number };
+    const planted: Planted[] = [];
+    const heave = 0.04;
+    if (walk >= 1.2) {
+      const wanted: [number, number, number][] = [];
+      if (props.treePlaces !== undefined && street.index === 0) {
+        const given = props.treePlaces;
+        if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && (one.length === 2 || one.length === 3) && one.every(n => typeof n === 'number' && Number.isFinite(n))))
+          return invalid('treePlaces must be a list of at most 2000 places, each [how far along the road, 1 or -1 for its side] and, if wanted, what it has done to the paving: 0 to 3');
+        for (const [far, side, wear] of given as [number, number, number?][]) wanted.push([far, side < 0 ? -1 : 1, wear === undefined ? -1 : Math.min(3, Math.max(0, Math.round(wear)))]);
+      } else if (treesApart > 0) for (const way of [1, -1]) for (let far = treesApart * (way > 0 ? 0.5 : 1); far < total; far += treesApart) wanted.push([far, way, -1]);
+      for (const [far, way, asked] of wanted) {
+        const here = place(far), offset = way * (half + Math.min(0.9, walk / 2));
+        if (far <= wellLong || far >= total - wellLong || !within(here.at[0] + here.left[0] * offset, here.at[1] + here.left[1] * offset)) continue;
+        if (dropped(far, way) || dropped(far - wellLong / 2, way) || dropped(far + wellLong / 2, way)) continue;
+        if (planted.some(one => one.way === way && Math.abs(one.s - far) < wellLong + 0.3)) continue;
+        // What a tree has done to its sidewalk is its own, by where it stands: most have done nothing.
+        const key = Math.round(far * 10), luck = chance(key, way, seed + 11), toward = chance(key, way, seed + 12) < 0.5 ? -1 : 1, end = far + toward * wellLong / 2;
+        let wear = asked >= 0 ? asked : luck < 0.72 ? 0 : luck < 0.86 ? 1 : luck < 0.94 ? 2 : 3;
+        // The slab its root runs under: from the end of its well to the next line scored across the paving.
+        let other = toward > 0 ? Math.ceil((end + 0.5) / 1.5) * 1.5 : Math.floor((end - 0.5) / 1.5) * 1.5;
+        other = Math.min(total - 0.2, Math.max(0.2, other));
+        const from = Math.min(end, other), to = Math.max(end, other);
+        if (!welled || planting === 'strip' || to - from < 0.4 || dropped(from, way) || dropped(to, way) || planted.some(one => one.way === way && one.wear > 0 && one.from < to + 0.2 && from < one.to + 0.2)) wear = 0;
+        planted.push({ s: far, way, wear, toward, from, to, sink: planting === 'strip' ? soil : soil * (0.7 + 0.7 * chance(key, way, seed + 13)) });
+      }
+    }
+    /** The well a place along one side's sidewalk is in, if it is in one. */
+    const well = (far: number, way: number): Planted | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
+
+    // A planting strip: soil all along the curb in place of a well for each tree, broken where a driveway crosses.
+    const stripped = welled && planting === 'strip', bed: Planted = { s: 0, way: 0, wear: 0, toward: 1, from: 0, to: 0, sink: soil };
+    const bedded = (far: number, way: number): boolean => stripped && far > 1 && far < total - 1 && dropped(far, way) <= 0;
+
+    /** The slab a place along one side's sidewalk is on, if a tree's root has run under it. */
+    const worn = (far: number, way: number): Planted | undefined => planted.find(one => one.way === way && one.wear > 0 && far > one.from && far < one.to);
+
+    // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
+    // sidewalk, so that where the land falls away beside it nothing is seen under the street.
+    const across = (station: Station, offset: number, lift: number): Vec3 => [station.at[0] + station.left[0] * offset, station.y + lift, station.at[1] + station.left[1] * offset];
+    const strip = (k: number, from: number, to: number, liftFrom: number, liftTo: number, color: Rgb, toward: (station: Station) => Vec3): void => {
+      const a = stations[k], b = stations[k + 1];
+      streets.face([across(a, from, liftFrom), across(a, to, liftTo), across(b, to, liftTo), across(b, from, liftFrom)], color, toward(a));
+    };
+    const up = (): Vec3 => [0, 1, 0];
+    for (let k = 0; k < count - 1; k++) {
+      // A road is not one grey: it is a little lighter or darker from one stretch to the next.
+      strip(k, -half, half, 0, 0, shade(asphalt, 0.94 + 0.12 * chance(Math.floor(stations[k].s / 14), 3, seed)), up);
+      for (const way of [1, -1]) {
+        if (walk > 0) {
+          const tone = shade(paving, 0.95 + 0.1 * chance(Math.floor(stations[k].s / 1.5), way, seed)), from = stations[k], to = stations[k + 1];
+          // A stretch between two stations is cut where a driveway's flare begins, where its curb is fully down, and
+          // where each ends: a driveway is narrower than a stretch, and would otherwise be missed or smeared along it.
+          const long = to.s - from.s, marks = [0, 1];
+          for (const cut of cuts) if (cut.way === way && long > 1e-6) for (const reach of [-cut.half - 0.7, -cut.half, cut.half, cut.half + 0.7]) {
+            const t = (cut.s + reach - from.s) / long;
+            if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+          }
+          // And where a tree's well begins and ends.
+          if (welled && long > 1e-6) for (const one of planted) if (one.way === way) {
+            const cuts = [one.s - wellLong / 2, one.s + wellLong / 2];
+            // And where the slab its root runs under begins and ends, and how far along it a lip was ground down.
+            if (one.wear > 0) cuts.push(one.from, one.to);
+            for (const where of cuts) {
+              const t = (where - from.s) / long;
+              if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+            }
+          }
+          if (stripped && long > 1e-6) for (const where of [1, total - 1]) {
             const t = (where - from.s) / long;
             if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
           }
-        }
-        if (stripped && long > 1e-6) for (const where of [1, total - 1]) {
-          const t = (where - from.s) / long;
-          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
-        }
-        marks.sort((one, other) => one - other);
-        const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
-        const band = (a: Station, b: Station, near: number, far: number, liftNear: number, liftFar: number, color: Rgb, toward: Vec3): void => {
-          streets.face([across(a, near, liftNear), across(a, far, liftFar), across(b, far, liftFar), across(b, near, liftNear)], color, toward);
-        };
-        const outward: Vec3 = [-from.left[0] * way, 0, -from.left[1] * way];
-        for (let m = 0; m + 1 < marks.length; m++) {
-          if (marks[m + 1] - marks[m] < 1e-6) continue;
-          const a = part(marks[m]), b = part(marks[m + 1]), da = dropped(a.s, way), db = dropped(b.s, way);
-          if (da > 0 || db > 0) {
-            // A driveway: the curb is low, and the walk ramps up from it to its own height.
-            const la = curb * (1 - 0.85 * da), lb = curb * (1 - 0.85 * db), ramp = Math.min(walk * 0.6, 0.9);
-            streets.face([across(a, way * half, la), across(a, way * (half + ramp), curb), across(b, way * (half + ramp), curb), across(b, way * half, lb)], shade(tone, 0.93), [0, 1, 0]);
-            band(a, b, way * (half + ramp), way * edge, curb, curb, tone, [0, 1, 0]);
-            if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, outward);
-          } else {
-            // The curb's own top, then the paving; and in a tree's well, soil a little below it between four edges.
-            const top = Math.min(0.15, walk / 3), open = stripped ? (bedded((a.s + b.s) / 2, way) ? bed : undefined) : well((a.s + b.s) / 2, way);
-            band(a, b, way * half, way * (half + top), curb, curb, shade(stone, 1.04), [0, 1, 0]);
-            if (open) {
-              const inward: Vec3 = [from.left[0] * way, 0, from.left[1] * way], along: Vec3 = [from.along[0], 0, from.along[1]], back: Vec3 = [-from.along[0], 0, -from.along[1]], rim = shade(paving, 0.72);
-              band(a, b, way * (half + top), way * wellNear, curb, curb, tone, [0, 1, 0]);
-              band(a, b, way * wellNear, way * wellFar, curb - open.sink, curb - open.sink, shade(mulch, 0.85 + 0.3 * chance(Math.round(a.s * 7), way, seed + 3)), [0, 1, 0]);
-              band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
-              band(a, b, way * wellNear, way * wellNear, curb - open.sink, curb, rim, inward);
-              band(a, b, way * wellFar, way * wellFar, curb - open.sink, curb, rim, outward);
-              if (stripped ? !bedded(a.s - 0.05, way) : Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - open.sink), across(a, way * wellFar, curb - open.sink), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
-              if (stripped ? !bedded(b.s + 0.05, way) : Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - open.sink), across(b, way * wellFar, curb - open.sink), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
+          marks.sort((one, other) => one - other);
+          const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
+          const band = (a: Station, b: Station, near: number, far: number, liftNear: number, liftFar: number, color: Rgb, toward: Vec3): void => {
+            streets.face([across(a, near, liftNear), across(a, far, liftFar), across(b, far, liftFar), across(b, near, liftNear)], color, toward);
+          };
+          const outward: Vec3 = [-from.left[0] * way, 0, -from.left[1] * way];
+          for (let m = 0; m + 1 < marks.length; m++) {
+            if (marks[m + 1] - marks[m] < 1e-6) continue;
+            const a = part(marks[m]), b = part(marks[m + 1]), da = dropped(a.s, way), db = dropped(b.s, way);
+            if (da > 0 || db > 0) {
+              // A driveway: the curb is low, and the walk ramps up from it to its own height.
+              const la = curb * (1 - 0.85 * da), lb = curb * (1 - 0.85 * db), ramp = Math.min(walk * 0.6, 0.9);
+              streets.face([across(a, way * half, la), across(a, way * (half + ramp), curb), across(b, way * (half + ramp), curb), across(b, way * half, lb)], shade(tone, 0.93), [0, 1, 0]);
+              band(a, b, way * (half + ramp), way * edge, curb, curb, tone, [0, 1, 0]);
+              if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, outward);
             } else {
-              const slab = worn((a.s + b.s) / 2, way);
-              if (slab && slab.wear === 1) {
-                // A root under a slab lifts one corner of the square of paving next to the well: the corner by the
-                // walk, where the root runs. The square stays stiff and tilts, hinged on its far joint and on the
-                // curb, so only that corner stands proud; its two free edges show the thickness of the concrete.
-                const end = slab.toward > 0 ? slab.from : slab.to, span = slab.to - slab.from, near = half + top;
-                const rise = (place: Station): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span);
-                const ra = rise(a), rb = rise(b), toLots: Vec3 = [from.left[0] * way, 0, from.left[1] * way], cutFace = shade(paving, 0.55), cutTop = shade(paving, 0.84);
-                streets.face([across(a, way * near, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * near, curb)], tone, [0, 1, 0]);
+              // The curb's own top, then the paving; and in a tree's well, soil a little below it between four edges.
+              const top = Math.min(0.15, walk / 3), open = stripped ? (bedded((a.s + b.s) / 2, way) ? bed : undefined) : well((a.s + b.s) / 2, way);
+              band(a, b, way * half, way * (half + top), curb, curb, shade(stone, 1.04), [0, 1, 0]);
+              if (open) {
+                const inward: Vec3 = [from.left[0] * way, 0, from.left[1] * way], along: Vec3 = [from.along[0], 0, from.along[1]], back: Vec3 = [-from.along[0], 0, -from.along[1]], rim = shade(paving, 0.72);
+                band(a, b, way * (half + top), way * wellNear, curb, curb, tone, [0, 1, 0]);
+                band(a, b, way * wellNear, way * wellFar, curb - open.sink, curb - open.sink, shade(mulch, 0.85 + 0.3 * chance(Math.round(a.s * 7), way, seed + 3)), [0, 1, 0]);
                 band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
-                // The edge of the concrete is not a black slot: its upper part catches the light of the paving beside it,
-                // and only the foot of it, down in the gap, is dark.
-                streets.face([across(a, way * wellFar, curb), across(a, way * wellFar, curb + ra * 0.4), across(b, way * wellFar, curb + rb * 0.4), across(b, way * wellFar, curb)], cutFace, toLots);
-                streets.face([across(a, way * wellFar, curb + ra * 0.4), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * wellFar, curb + rb * 0.4)], cutTop, toLots);
-                const lip = Math.abs(a.s - end) < 1e-4 ? a : Math.abs(b.s - end) < 1e-4 ? b : undefined;
-                if (lip) {
-                  const faces: Vec3 = [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward], high = rise(lip);
-                  streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high * 0.4), across(lip, way * wellFar, curb)], cutFace, faces);
-                  streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high), across(lip, way * wellFar, curb + high * 0.4)], cutTop, faces);
-                }
-              } else if (slab && slab.wear === 3) {
-                // A slab laid again is paler and plainer than those that have lain there for years.
-                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.22), [0, 1, 0]);
-              } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
+                band(a, b, way * wellNear, way * wellNear, curb - open.sink, curb, rim, inward);
+                band(a, b, way * wellFar, way * wellFar, curb - open.sink, curb, rim, outward);
+                if (stripped ? !bedded(a.s - 0.05, way) : Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - open.sink), across(a, way * wellFar, curb - open.sink), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
+                if (stripped ? !bedded(b.s + 0.05, way) : Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - open.sink), across(b, way * wellFar, curb - open.sink), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
+              } else {
+                const slab = worn((a.s + b.s) / 2, way);
+                if (slab && slab.wear === 1) {
+                  // A root under a slab lifts one corner of the square of paving next to the well: the corner by the
+                  // walk, where the root runs. The square stays stiff and tilts, hinged on its far joint and on the
+                  // curb, so only that corner stands proud; its two free edges show the thickness of the concrete.
+                  const end = slab.toward > 0 ? slab.from : slab.to, span = slab.to - slab.from, near = half + top;
+                  const rise = (place: Station): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span);
+                  const ra = rise(a), rb = rise(b), toLots: Vec3 = [from.left[0] * way, 0, from.left[1] * way], cutFace = shade(paving, 0.55), cutTop = shade(paving, 0.84);
+                  streets.face([across(a, way * near, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * near, curb)], tone, [0, 1, 0]);
+                  band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
+                  // The edge of the concrete is not a black slot: its upper part catches the light of the paving beside it,
+                  // and only the foot of it, down in the gap, is dark.
+                  streets.face([across(a, way * wellFar, curb), across(a, way * wellFar, curb + ra * 0.4), across(b, way * wellFar, curb + rb * 0.4), across(b, way * wellFar, curb)], cutFace, toLots);
+                  streets.face([across(a, way * wellFar, curb + ra * 0.4), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * wellFar, curb + rb * 0.4)], cutTop, toLots);
+                  const lip = Math.abs(a.s - end) < 1e-4 ? a : Math.abs(b.s - end) < 1e-4 ? b : undefined;
+                  if (lip) {
+                    const faces: Vec3 = [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward], high = rise(lip);
+                    streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high * 0.4), across(lip, way * wellFar, curb)], cutFace, faces);
+                    streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high), across(lip, way * wellFar, curb + high * 0.4)], cutTop, faces);
+                  }
+                } else if (slab && slab.wear === 3) {
+                  // A slab laid again is paler and plainer than those that have lain there for years.
+                  band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.22), [0, 1, 0]);
+                } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
+              }
+              if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
             }
-            if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
           }
         }
+        strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
       }
-      strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
+      // Paint wears: a line is paler in one stretch than the next.
+      const faded = (way: number): Rgb => mix(paint, asphalt, 0.8 * paintWear * Math.min(1, Math.max(0, 0.42 + 0.9 * scuff(stations[k].at[0] / 5.3, stations[k].at[1] / 5.3) + 0.5 * (chance(k, way, seed + 63) - 0.5))));
+      if (lines === 'double') { for (const way of [1, -1]) strip(k, mid + way * 0.09, mid + way * 0.21, 0.012, 0.012, faded(way), up); }
+      else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, mid - 0.06, mid + 0.06, 0.012, 0.012, faded(0), up);
     }
-    if (lines === 'double') for (const way of [1, -1]) strip(k, mid + way * 0.09, mid + way * 0.21, 0.012, 0.012, paint, up);
-    else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, mid - 0.06, mid + 0.06, 0.012, 0.012, paint, up);
-  }
 
-  // A cross street at each end (`cross`): the street's own half of it, level, as a street is where two meet on a
-  // hill. Past the last lot the sidewalk turns the corner, round, and runs along the lots' side; the road goes on
-  // through it to the cross street's asphalt, with a crosswalk painted where people cross and a line to stop at
-  // before it.
-  if (cross > 0) for (const [end, out, far] of [[stations[0], -1, 0], [stations[count - 1], 1, total]] as const) {
-    const span = edge + plot, lip = walk > 0 ? curb : 0, round = Math.min(walk, 2.4), white: Rgb = [0.8, 0.8, 0.78];
-    const o: Flat = [end.along[0] * out, end.along[1] * out], outward: Vec3 = [o[0], 0, o[1]], inward: Vec3 = [-o[0], 0, -o[1]];
-    const at = (x: number, t: number, lift: number): Vec3 => [end.at[0] + end.left[0] * x + o[0] * t, end.y + lift, end.at[1] + end.left[1] * x + o[1] * t];
-    const flat = (x0: number, x1: number, t0: number, t1: number, lift: number, color: Rgb): void => streets.face([at(x0, t0, lift), at(x1, t0, lift), at(x1, t1, lift), at(x0, t1, lift)], color, [0, 1, 0]);
-    const dark = shade(asphalt, 0.94 + 0.12 * chance(far > 0 ? 91 : 90, 3, seed));
-    flat(-half, half, 0, walk, 0, dark);
-    flat(-span, span, walk, walk + cross, 0, dark);
-    // Nothing is seen under it where the land falls away.
-    streets.face([at(-span, walk + cross, 0), at(span, walk + cross, 0), at(span, walk + cross, -1.2), at(-span, walk + cross, -1.2)], base, outward);
-    for (const way of [1, -1]) {
-      const side: Vec3 = [end.left[0] * way, 0, end.left[1] * way], back: Vec3 = [-side[0], 0, -side[2]];
-      streets.face([at(way * span, 0, lip), at(way * span, walk, lip), at(way * span, walk, -1.2), at(way * span, 0, -1.2)], base, side);
-      streets.face([at(way * span, walk, 0), at(way * span, walk + cross, 0), at(way * span, walk + cross, -1.2), at(way * span, walk, -1.2)], base, side);
-      streets.face([at(way * edge, 0, lip), at(way * span, 0, lip), at(way * span, 0, -1.2), at(way * edge, 0, -1.2)], base, inward);
-      if (walk <= 0) continue;
-      // The corner: paving out to a quarter circle, asphalt past it, and the curb's face between them.
-      const tone = shade(paving, 0.95 + 0.1 * chance(far > 0 ? 7 : 8, way, seed)), steps = 12;
-      const arc = (n: number): [number, number] => [half + round - round * Math.cos(n / steps * Math.PI / 2), walk - round + round * Math.sin(n / steps * Math.PI / 2)];
-      if (walk - round > 1e-3) {
-        flat(way * half, way * (half + round), 0, walk - round, lip, tone);
-        if (lip > 0) streets.face([at(way * half, 0, 0), at(way * half, walk - round, 0), at(way * half, walk - round, lip), at(way * half, 0, lip)], stone, back);
+    // A cross street at each end (`cross`): the street's own half of it, level, as a street is where two meet on a
+    // hill. Past the last lot the sidewalk turns the corner, round, and runs along the lots' side; the road goes on
+    // through it to the cross street's asphalt, with a crosswalk painted where people cross and a line to stop at
+    // before it.
+    if (cross > 0) for (const [end, out, far, node] of [[stations[0], -1, 0, street.ends[0]], [stations[count - 1], 1, total, street.ends[1]]] as const) {
+      if (node >= 0) continue;
+      const span = edge + plot, lip = walk > 0 ? curb : 0, round = Math.min(walk, 2.4), white: Rgb = [0.8, 0.8, 0.78];
+      const o: Flat = [end.along[0] * out, end.along[1] * out], outward: Vec3 = [o[0], 0, o[1]], inward: Vec3 = [-o[0], 0, -o[1]];
+      const at = (x: number, t: number, lift: number): Vec3 => [end.at[0] + end.left[0] * x + o[0] * t, end.y + lift, end.at[1] + end.left[1] * x + o[1] * t];
+      const flat = (x0: number, x1: number, t0: number, t1: number, lift: number, color: Rgb): void => streets.face([at(x0, t0, lift), at(x1, t0, lift), at(x1, t1, lift), at(x0, t1, lift)], color, [0, 1, 0]);
+      const dark = shade(asphalt, 0.94 + 0.12 * chance(far > 0 ? 91 : 90, 3, seed));
+      flat(-half, half, 0, walk, 0, dark);
+      flat(-span, span, walk, walk + cross, 0, dark);
+      // Nothing is seen under it where the land falls away.
+      streets.face([at(-span, walk + cross, 0), at(span, walk + cross, 0), at(span, walk + cross, -1.2), at(-span, walk + cross, -1.2)], base, outward);
+      for (const way of [1, -1]) {
+        const side: Vec3 = [end.left[0] * way, 0, end.left[1] * way], back: Vec3 = [-side[0], 0, -side[2]];
+        streets.face([at(way * span, 0, lip), at(way * span, walk, lip), at(way * span, walk, -1.2), at(way * span, 0, -1.2)], base, side);
+        streets.face([at(way * span, walk, 0), at(way * span, walk + cross, 0), at(way * span, walk + cross, -1.2), at(way * span, walk, -1.2)], base, side);
+        streets.face([at(way * edge, 0, lip), at(way * span, 0, lip), at(way * span, 0, -1.2), at(way * edge, 0, -1.2)], base, inward);
+        if (walk <= 0) continue;
+        // The corner: paving out to a quarter circle, asphalt past it, and the curb's face between them.
+        const tone = shade(paving, 0.95 + 0.1 * chance(far > 0 ? 7 : 8, way, seed)), steps = 12;
+        const arc = (n: number): [number, number] => [half + round - round * Math.cos(n / steps * Math.PI / 2), walk - round + round * Math.sin(n / steps * Math.PI / 2)];
+        if (walk - round > 1e-3) {
+          flat(way * half, way * (half + round), 0, walk - round, lip, tone);
+          if (lip > 0) streets.face([at(way * half, 0, 0), at(way * half, walk - round, 0), at(way * half, walk - round, lip), at(way * half, 0, lip)], stone, back);
+        }
+        flat(way * (half + round), way * span, 0, walk, lip, tone);
+        if (lip > 0) streets.face([at(way * (half + round), walk, 0), at(way * span, walk, 0), at(way * span, walk, lip), at(way * (half + round), walk, lip)], stone, outward);
+        for (let n = 0; n < steps; n++) {
+          const [x0, t0] = arc(n), [x1, t1] = arc(n + 1);
+          streets.face([at(way * (half + round), walk - round, lip), at(way * x0, t0, lip), at(way * x1, t1, lip)], tone, [0, 1, 0]);
+          streets.face([at(way * half, walk, 0), at(way * x0, t0, 0), at(way * x1, t1, 0)], dark, [0, 1, 0]);
+          if (lip > 0) {
+            const mid = (n + 0.5) / steps * Math.PI / 2, faces: Vec3 = [-Math.cos(mid) * side[0] + Math.sin(mid) * o[0], 0, -Math.cos(mid) * side[2] + Math.sin(mid) * o[1]];
+            streets.face([at(way * x0, t0, 0), at(way * x1, t1, 0), at(way * x1, t1, lip), at(way * x0, t0, lip)], stone, faces);
+          }
+        }
+        // Scored across like the rest, every slab along the lots' side.
+        for (let x = half + round + 1.5; x < span - 0.1; x += 1.5) flat(way * (x - 0.0055), way * (x + 0.0055), 0, walk, lip + 0.004, shade(paving, 0.8));
       }
-      flat(way * (half + round), way * span, 0, walk, lip, tone);
-      if (lip > 0) streets.face([at(way * (half + round), walk, 0), at(way * span, walk, 0), at(way * span, walk, lip), at(way * (half + round), walk, lip)], stone, outward);
-      for (let n = 0; n < steps; n++) {
-        const [x0, t0] = arc(n), [x1, t1] = arc(n + 1);
-        streets.face([at(way * (half + round), walk - round, lip), at(way * x0, t0, lip), at(way * x1, t1, lip)], tone, [0, 1, 0]);
-        streets.face([at(way * half, walk, 0), at(way * x0, t0, 0), at(way * x1, t1, 0)], dark, [0, 1, 0]);
-        if (lip > 0) {
-          const mid = (n + 0.5) / steps * Math.PI / 2, faces: Vec3 = [-Math.cos(mid) * side[0] + Math.sin(mid) * o[0], 0, -Math.cos(mid) * side[2] + Math.sin(mid) * o[1]];
-          streets.face([at(way * x0, t0, 0), at(way * x1, t1, 0), at(way * x1, t1, lip), at(way * x0, t0, lip)], stone, faces);
+      // The crosswalk: two lines across the road. And the line to stop at, on the side that drives up to it.
+      if (walk >= 1.6) for (const t of [0.2, walk - 0.5]) flat(-half + 0.2, half - 0.2, t, t + 0.3, 0.012, white);
+      if (total > 12) {
+        const a = place(far - out * 1.3), b = place(far - out * 1.0), from = -out * 0.35, to = -out * (half - 0.15);
+        streets.face([across(a, from, 0.012), across(a, to, 0.012), across(b, to, 0.012), across(b, from, 0.012)], white, [0, 1, 0]);
+      }
+    }
+
+    // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,
+    // none across a driveway's ramp, and at a tree's well only on the walking side of it.
+    if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
+      if (dropped(far, way)) continue;
+      const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
+      const begin = (stripped ? bedded(far, way) : well(far, way)) ? wellFar : half + Math.min(0.15, walk / 3);
+      streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
+    }
+
+    // And one line along it, so that the paving lies in squares, as a sidewalk is scored when it is poured: from one
+    // line across to the next, not through a driveway's ramp, a tree's well or its strip, or a slab a root has moved.
+    if (walk >= 2.2) for (const way of [1, -1]) for (let far = 1.5; far < total - 0.1; far += 1.5) {
+      const middle = far - 0.75, inner = half + Math.min(0.15, walk / 3), at = (inner + edge) / 2;
+      if (dropped(far - 1.5, way) || dropped(middle, way) || dropped(far, way) || well(far - 1.4, way) || well(middle, way) || well(far - 0.1, way) || (stripped && at < wellFar + 0.05) || worn(middle, way)) continue;
+      const a = place(far - 1.5), b = place(far);
+      streets.face([across(a, way * (at - 0.0055), curb + 0.004), across(a, way * (at + 0.0055), curb + 0.004), across(b, way * (at + 0.0055), curb + 0.004), across(b, way * (at - 0.0055), curb + 0.004)], shade(paving, 0.8), [0, 1, 0]);
+    }
+
+    // In a well the soil is not level: it dips at the trunk, where the roots stand out of it, and rises in a low
+    // ring round that; it is darker close in, where the tree shades it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
+    if (welled) for (const one of planted) {
+      const middle = (wellNear + wellFar) / 2, low = curb - one.sink, key = Math.round(one.s * 10), near = half + Math.min(0.15, walk / 3);
+      const spot = (far: number, offset: number, lift: number): Vec3 => across(place(far), one.way * offset, lift);
+      const rings = [[0.2, 0.006, 0.72], [0.36, 0.014, 0.9], [0.52, 0.004, 1.05]], sides = 10;
+      const ring = (n: number, turn: number): Vec3 => {
+        const [reach, lift] = n < 0 ? [0, 0.002] : rings[n], lumpy = 0.85 + 0.3 * chance(key + Math.round(turn * 7), n + 5, seed + 26);
+        return spot(one.s + Math.cos(turn) * reach * lumpy * 1.08, middle + Math.sin(turn) * reach * lumpy * 0.92, low + lift);
+      };
+      for (let n = 0; n < rings.length; n++) for (let k = 0; k < sides; k++) {
+        const t0 = k / sides * Math.PI * 2, t1 = (k + 1) / sides * Math.PI * 2;
+        streets.face([ring(n - 1, t0), ring(n, t0), ring(n, t1), ring(n - 1, t1)], shade(mulch, rings[n][2] * (0.92 + 0.16 * chance(key + k, n, seed + 27))), [0, 1, 0]);
+      }
+      // Beyond the ring the soil is in patches, some raked, some trodden, each a little higher or lower and its own
+      // shade; and bark and small stones lie on it.
+      const cols = 7, lines = 5, wide = wellFar - wellNear;
+      const knot = (i: number, j: number): Vec3 => {
+        const rim = i === 0 || i === cols || j === 0 || j === lines;
+        const along = (i / cols - 0.5) * wellLong + (rim ? 0 : (chance(key + i * 13 + j, 31, seed + 28) - 0.5) * 0.09);
+        const over = wellNear + j / lines * wide + (rim ? 0 : (chance(key + i * 13 + j, 32, seed + 28) - 0.5) * 0.09);
+        return spot(one.s + along, over, low + 0.0006 + (rim ? 0 : 0.003 * chance(key + i * 13 + j, 33, seed + 28)));
+      };
+      for (let i = 0; i < cols; i++) for (let j = 0; j < lines; j++) {
+        const along = ((i + 0.5) / cols - 0.5) * wellLong, over = wellNear + (j + 0.5) / lines * wide;
+        if (Math.hypot(along / 1.08, (over - middle) / 0.92) < 0.5) continue;
+        streets.face([knot(i, j), knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j)], shade(mulch, 0.8 + 0.34 * chance(key + i * 7 + j, 34, seed + 28)), [0, 1, 0]);
+      }
+      for (let n = 0; n < 44; n++) {
+        const along = (chance(key + n, 41, seed + 29) - 0.5) * (wellLong - 0.1), over = wellNear + 0.05 + chance(key + n, 42, seed + 29) * (wide - 0.1);
+        const sort = chance(key + n, 43, seed + 29), turn = chance(key + n, 44, seed + 29) * Math.PI, long = (sort < 0.7 ? 0.012 + 0.022 * chance(key + n, 45, seed + 29) : 0.007 + 0.008 * chance(key + n, 45, seed + 29)), across2 = long * (sort < 0.7 ? 0.38 : 0.8);
+        const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.0055 + (away < 0.52 ? 0.012 : 0);
+        const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
+        // Seven in ten are chips of bark, the rest small stones, grey.
+        streets.face([at(-long, -across2 * 0.6), at(-long * 0.7, across2), at(long, across2 * 0.7), at(long * 0.8, -across2)], sort < 0.7 ? shade(mulch, 0.55 + 0.9 * chance(key + n, 46, seed + 29)) : shade(paving, 0.36 + 0.3 * chance(key + n, 46, seed + 29)), [0, 1, 0]);
+      }
+      // A leaf: a small pointed shape lying its own way.
+      for (let n = 0; n < 26; n++) {
+        const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.14), over = wellNear + 0.07 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.14);
+        const kind = chance(key + n, one.way, seed + 23), turn = chance(key + n, one.way, seed + 24) * Math.PI, long = 0.022 + 0.02 * kind, wide = long * 0.45;
+        const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.004 + (away < 0.52 ? 0.016 : 0);
+        const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
+        streets.face([at(-long, 0), at(0, wide), at(long, 0), at(0, -wide)], kind < 0.55 ? shade(dry, 0.4 + 0.3 * kind) : shade(mulch, 1.3 + 0.4 * kind), [0, 1, 0]);
+      }
+      if (one.wear === 0) continue;
+      const end = one.toward > 0 ? one.from : one.to, span = one.to - one.from, other = one.toward > 0 ? one.to : one.from;
+      // (`thins`: it narrows to a hair at its far end, as a crack does where it has not yet run on.)
+      const line = (points: [number, number, number][], wide: number, color: Rgb, thins = false): void => {
+        for (let n = 0; n + 1 < points.length; n++) {
+          const [s0, o0, h0] = points[n], [s1, o1, h1] = points[n + 1], run = Math.hypot(s1 - s0, o1 - o0) || 1, us = -(o1 - o0) / run / 2, uo = (s1 - s0) / run / 2;
+          const w0 = wide * (thins ? 1 - 0.85 * n / (points.length - 1) : 1), w1 = wide * (thins ? 1 - 0.85 * (n + 1) / (points.length - 1) : 1);
+          streets.face([spot(s0 - us * w0, o0 - uo * w0, h0), spot(s0 + us * w0, o0 + uo * w0, h0), spot(s1 + us * w1, o1 + uo * w1, h1), spot(s1 - us * w1, o1 - uo * w1, h1)], thins ? shade(color, 1 + 0.45 * n / (points.length - 1)) : color, [0, 1, 0]);
+        }
+      };
+      if (one.wear === 3) {
+        // A slab laid again has fresh, sharp joints all round it.
+        for (const far of [one.from, one.to]) line([[far, near, curb + 0.005], [far, edge, curb + 0.005]], 0.016, shade(paving, 0.62));
+        continue;
+      }
+      if (one.wear === 1) {
+        // Lifted by one corner, the square has broken from that corner's neighbours: a crack from the corner of
+        // the well at the curb to the far joint at the walk, the line the lifted piece hinges on. And a finer one
+        // runs on from the lifted corner over the next square toward the lots.
+        const steps = 6, hinge: [number, number, number][] = [], onward: [number, number, number][] = [];
+        for (let n = 0; n <= steps; n++) {
+          const t = n / steps, stray = n > 0 && n < steps ? 0.05 * (chance(key + n, one.way, seed + 31) - 0.5) : 0;
+          const far = end + (other - end) * t + stray * one.toward, offset = near + 0.02 + (wellFar - near - 0.02) * t + stray;
+          hinge.push([far, offset, curb + 0.004 + heave * Math.max(0, 1 - Math.abs(far - end) / span) * Math.min(1, Math.max(0, (offset - near) / (wellFar - near)))]);
+          onward.push([end + one.toward * (0.04 + 0.34 * t + (n > 0 ? 0.06 * (chance(key + n, one.way, seed + 32) - 0.5) : 0)), wellFar + 0.012 + (edge - wellFar) * 0.7 * t, curb + 0.004]);
+        }
+        line(hinge, 0.007, shade(paving, 0.5));
+        line(onward, 0.007, shade(paving, 0.55), true);
+      } else {
+        // A lip that was ground down: a pale wedge where the corner stood up, widest at the corner, and across it
+        // the fine marks of the cut.
+        const reach = Math.min(0.38, span * 0.6), corner = curb + 0.003;
+        streets.face([spot(end, near + (wellFar - near) * 0.35, corner), spot(end, wellFar, corner), spot(end + one.toward * reach, wellFar, corner)], shade(paving, 1.2), [0, 1, 0]);
+        for (let n = 1; n <= 5; n++) {
+          const t = n / 6, far = end + one.toward * reach * t, inside = wellFar - (wellFar - near) * 0.65 * (1 - t);
+          line([[far, inside + 0.01, corner + 0.002], [far, wellFar - 0.01, corner + 0.002]], 0.005, shade(paving, 1.02));
         }
       }
-      // Scored across like the rest, every slab along the lots' side.
-      for (let x = half + round + 1.5; x < span - 0.1; x += 1.5) flat(way * (x - 0.0055), way * (x + 0.0055), 0, walk, lip + 0.004, shade(paving, 0.8));
     }
-    // The crosswalk: two lines across the road. And the line to stop at, on the side that drives up to it.
-    if (walk >= 1.6) for (const t of [0.2, walk - 0.5]) flat(-half + 0.2, half - 0.2, t, t + 0.3, 0.012, white);
-    if (total > 12) {
-      const a = place(far - out * 1.3), b = place(far - out * 1.0), from = -out * 0.35, to = -out * (half - 0.15);
-      streets.face([across(a, from, 0.012), across(a, to, 0.012), across(b, to, 0.012), across(b, from, 0.012)], white, [0, 1, 0]);
-    }
-  }
-
-  // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,
-  // none across a driveway's ramp, and at a tree's well only on the walking side of it.
-  if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
-    if (dropped(far, way)) continue;
-    const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
-    const begin = (stripped ? bedded(far, way) : well(far, way)) ? wellFar : half + Math.min(0.15, walk / 3);
-    streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
-  }
-
-  // And one line along it, so that the paving lies in squares, as a sidewalk is scored when it is poured: from one
-  // line across to the next, not through a driveway's ramp, a tree's well or its strip, or a slab a root has moved.
-  if (walk >= 2.2) for (const way of [1, -1]) for (let far = 1.5; far < total - 0.1; far += 1.5) {
-    const middle = far - 0.75, inner = half + Math.min(0.15, walk / 3), at = (inner + edge) / 2;
-    if (dropped(far - 1.5, way) || dropped(middle, way) || dropped(far, way) || well(far - 1.4, way) || well(middle, way) || well(far - 0.1, way) || (stripped && at < wellFar + 0.05) || worn(middle, way)) continue;
-    const a = place(far - 1.5), b = place(far);
-    streets.face([across(a, way * (at - 0.0055), curb + 0.004), across(a, way * (at + 0.0055), curb + 0.004), across(b, way * (at + 0.0055), curb + 0.004), across(b, way * (at - 0.0055), curb + 0.004)], shade(paving, 0.8), [0, 1, 0]);
-  }
-
-  // In a well the soil is not level: it dips at the trunk, where the roots stand out of it, and rises in a low
-  // ring round that; it is darker close in, where the tree shades it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
-  if (welled) for (const one of planted) {
-    const middle = (wellNear + wellFar) / 2, low = curb - one.sink, key = Math.round(one.s * 10), near = half + Math.min(0.15, walk / 3);
-    const spot = (far: number, offset: number, lift: number): Vec3 => across(place(far), one.way * offset, lift);
-    const rings = [[0.2, 0.006, 0.72], [0.36, 0.014, 0.9], [0.52, 0.004, 1.05]], sides = 10;
-    const ring = (n: number, turn: number): Vec3 => {
-      const [reach, lift] = n < 0 ? [0, 0.002] : rings[n], lumpy = 0.85 + 0.3 * chance(key + Math.round(turn * 7), n + 5, seed + 26);
-      return spot(one.s + Math.cos(turn) * reach * lumpy * 1.08, middle + Math.sin(turn) * reach * lumpy * 0.92, low + lift);
-    };
-    for (let n = 0; n < rings.length; n++) for (let k = 0; k < sides; k++) {
-      const t0 = k / sides * Math.PI * 2, t1 = (k + 1) / sides * Math.PI * 2;
-      streets.face([ring(n - 1, t0), ring(n, t0), ring(n, t1), ring(n - 1, t1)], shade(mulch, rings[n][2] * (0.92 + 0.16 * chance(key + k, n, seed + 27))), [0, 1, 0]);
-    }
-    // Beyond the ring the soil is in patches, some raked, some trodden, each a little higher or lower and its own
-    // shade; and bark and small stones lie on it.
-    const cols = 7, lines = 5, wide = wellFar - wellNear;
-    const knot = (i: number, j: number): Vec3 => {
-      const rim = i === 0 || i === cols || j === 0 || j === lines;
-      const along = (i / cols - 0.5) * wellLong + (rim ? 0 : (chance(key + i * 13 + j, 31, seed + 28) - 0.5) * 0.09);
-      const over = wellNear + j / lines * wide + (rim ? 0 : (chance(key + i * 13 + j, 32, seed + 28) - 0.5) * 0.09);
-      return spot(one.s + along, over, low + 0.0006 + (rim ? 0 : 0.003 * chance(key + i * 13 + j, 33, seed + 28)));
-    };
-    for (let i = 0; i < cols; i++) for (let j = 0; j < lines; j++) {
-      const along = ((i + 0.5) / cols - 0.5) * wellLong, over = wellNear + (j + 0.5) / lines * wide;
-      if (Math.hypot(along / 1.08, (over - middle) / 0.92) < 0.5) continue;
-      streets.face([knot(i, j), knot(i, j + 1), knot(i + 1, j + 1), knot(i + 1, j)], shade(mulch, 0.8 + 0.34 * chance(key + i * 7 + j, 34, seed + 28)), [0, 1, 0]);
-    }
-    for (let n = 0; n < 44; n++) {
-      const along = (chance(key + n, 41, seed + 29) - 0.5) * (wellLong - 0.1), over = wellNear + 0.05 + chance(key + n, 42, seed + 29) * (wide - 0.1);
-      const sort = chance(key + n, 43, seed + 29), turn = chance(key + n, 44, seed + 29) * Math.PI, long = (sort < 0.7 ? 0.012 + 0.022 * chance(key + n, 45, seed + 29) : 0.007 + 0.008 * chance(key + n, 45, seed + 29)), across2 = long * (sort < 0.7 ? 0.38 : 0.8);
-      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.0055 + (away < 0.52 ? 0.012 : 0);
-      const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
-      // Seven in ten are chips of bark, the rest small stones, grey.
-      streets.face([at(-long, -across2 * 0.6), at(-long * 0.7, across2), at(long, across2 * 0.7), at(long * 0.8, -across2)], sort < 0.7 ? shade(mulch, 0.55 + 0.9 * chance(key + n, 46, seed + 29)) : shade(paving, 0.36 + 0.3 * chance(key + n, 46, seed + 29)), [0, 1, 0]);
-    }
-    // A leaf: a small pointed shape lying its own way.
-    for (let n = 0; n < 26; n++) {
-      const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.14), over = wellNear + 0.07 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.14);
-      const kind = chance(key + n, one.way, seed + 23), turn = chance(key + n, one.way, seed + 24) * Math.PI, long = 0.022 + 0.02 * kind, wide = long * 0.45;
-      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.004 + (away < 0.52 ? 0.016 : 0);
-      const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
-      streets.face([at(-long, 0), at(0, wide), at(long, 0), at(0, -wide)], kind < 0.55 ? shade(dry, 0.4 + 0.3 * kind) : shade(mulch, 1.3 + 0.4 * kind), [0, 1, 0]);
-    }
-    if (one.wear === 0) continue;
-    const end = one.toward > 0 ? one.from : one.to, span = one.to - one.from, other = one.toward > 0 ? one.to : one.from;
-    // (`thins`: it narrows to a hair at its far end, as a crack does where it has not yet run on.)
-    const line = (points: [number, number, number][], wide: number, color: Rgb, thins = false): void => {
-      for (let n = 0; n + 1 < points.length; n++) {
-        const [s0, o0, h0] = points[n], [s1, o1, h1] = points[n + 1], run = Math.hypot(s1 - s0, o1 - o0) || 1, us = -(o1 - o0) / run / 2, uo = (s1 - s0) / run / 2;
-        const w0 = wide * (thins ? 1 - 0.85 * n / (points.length - 1) : 1), w1 = wide * (thins ? 1 - 0.85 * (n + 1) / (points.length - 1) : 1);
-        streets.face([spot(s0 - us * w0, o0 - uo * w0, h0), spot(s0 + us * w0, o0 + uo * w0, h0), spot(s1 + us * w1, o1 + uo * w1, h1), spot(s1 - us * w1, o1 - uo * w1, h1)], thins ? shade(color, 1 + 0.45 * n / (points.length - 1)) : color, [0, 1, 0]);
+    // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
+    // at the curb where there is room for one.
+    const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
+    const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
+    const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
+    if (walk >= 1.2) {
+      for (const way of [1, -1]) {
+        // A tree stands in the soil of its well.
+        for (const one of planted) if (one.way === way) {
+          const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - one.sink : curb);
+          // Where its root runs under a slab, which way that is, for the tree to turn its strongest root to.
+          const stood = place(one.s), aims = one.wear > 0 ? { heading: round(Math.atan2(stood.along[1] * one.toward * wellLong / 2 + stood.left[1] * way * (wellFar - wellNear) * 0.42, stood.along[0] * one.toward * wellLong / 2 + stood.left[0] * way * (wellFar - wellNear) * 0.42)) } : {};
+          trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims, ...named } });
+        }
+        if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
+          // A lamp does not stand in a tree's well: it is a step past it.
+          const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
+          const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
+          if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way, ...named } });
+        }
       }
-    };
-    if (one.wear === 3) {
-      // A slab laid again has fresh, sharp joints all round it.
-      for (const far of [one.from, one.to]) line([[far, near, curb + 0.005], [far, edge, curb + 0.005]], 0.016, shade(paving, 0.62));
-      continue;
     }
-    if (one.wear === 1) {
-      // Lifted by one corner, the square has broken from that corner's neighbours: a crack from the corner of
-      // the well at the curb to the far joint at the walk, the line the lifted piece hinges on. And a finer one
-      // runs on from the lifted corner over the next square toward the lots.
-      const steps = 6, hinge: [number, number, number][] = [], onward: [number, number, number][] = [];
-      for (let n = 0; n <= steps; n++) {
-        const t = n / steps, stray = n > 0 && n < steps ? 0.05 * (chance(key + n, one.way, seed + 31) - 0.5) : 0;
-        const far = end + (other - end) * t + stray * one.toward, offset = near + 0.02 + (wellFar - near - 0.02) * t + stray;
-        hinge.push([far, offset, curb + 0.004 + heave * Math.max(0, 1 - Math.abs(far - end) / span) * Math.min(1, Math.max(0, (offset - near) / (wellFar - near)))]);
-        onward.push([end + one.toward * (0.04 + 0.34 * t + (n > 0 ? 0.06 * (chance(key + n, one.way, seed + 32) - 0.5) : 0)), wellFar + 0.012 + (edge - wellFar) * 0.7 * t, curb + 0.004]);
+    // At a junction: a line to stop at on the side that drives up to it, a drain in each gutter where the street
+    // runs down to it, and by one of a junction's corners a hydrant.
+    const fire: { s: number; way: number }[] = [];
+    for (const end of [0, 1] as const) {
+      const node = street.ends[end];
+      if (node < 0) continue;
+      const junction = junctions[node], out = end ? 1 : -1, far = end ? total : 0, near = -out;
+      if (junction.arms.length >= 3 && control !== 'none' && total > 12) {
+        const a = place(far - out * 0.85), b = place(far - out * 0.5), from = near * (lines === 'none' ? 0.1 : 0.32), to = near * (half - 0.15);
+        daub((u, v) => { const here = place(a.s + (b.s - a.s) * v); return across(here, from + (to - from) * u, 0.012); }, Math.abs(to - from), Math.abs(b.s - a.s), white, node * 16 + end + 3);
       }
-      line(hinge, 0.007, shade(paving, 0.5));
-      line(onward, 0.007, shade(paving, 0.55), true);
-    } else {
-      // A lip that was ground down: a pale wedge where the corner stood up, widest at the corner, and across it
-      // the fine marks of the cut.
-      const reach = Math.min(0.38, span * 0.6), corner = curb + 0.003;
-      streets.face([spot(end, near + (wellFar - near) * 0.35, corner), spot(end, wellFar, corner), spot(end + one.toward * reach, wellFar, corner)], shade(paving, 1.2), [0, 1, 0]);
-      for (let n = 1; n <= 5; n++) {
-        const t = n / 6, far = end + one.toward * reach * t, inside = wellFar - (wellFar - near) * 0.65 * (1 - t);
-        line([[far, inside + 0.01, corner + 0.002], [far, wellFar - 0.01, corner + 0.002]], 0.005, shade(paving, 1.02));
+      const falls = place(far - out * Math.min(14, total / 2)).y - junction.y;
+      if (drainsWanted && falls > -0.15) for (const way of [1, -1]) {
+        const s = far - out * 1.9, station = place(s), slope = tilt(s), length = Math.hypot(1, slope);
+        drains.points.push({ position: across(station, way * (half - 0.3), 0.004), tangent: [station.along[0] / length, slope / length, station.along[1] / length], side: [-station.along[1], 0, station.along[0]], attributes: { seed: own(node * 4 + end * 2 + (way > 0 ? 1 : 0), 31), station: round(s), way, ...named } });
       }
+      const chosen = junction.arms[Math.floor(chance(node, 3, city + 41) * junction.arms.length)];
+      if (walk >= 1.2 && chosen.road === street.index && chosen.end === end) {
+        const s = far - out * 3.1, station = place(s);
+        hydrants.points.push({ position: across(station, near * (half + 0.5), curb), tangent: [station.along[0] * near, 0, station.along[1] * near], side: [-station.left[0] * near, 0, -station.left[1] * near], attributes: { seed: own(node, 33), station: round(s), way: near, ...named } });
+        fire.push({ s, way: near });
+      }
+    }
+    // The curb that is free to stand at: what a driveway, a hydrant and the approach to a junction leave. Each free
+    // length is a place of its own (`curbs`), and holds as many cars as fit in it, none of them forced: a short
+    // length takes a short car or none, and no car stands across a driveway.
+    if (park >= 1.6) for (const way of [1, -1].filter(side => parkedOn[side])) {
+      const taken: [number, number][] = [[-Infinity, street.ends[0] >= 0 ? 6.5 : 2.6], [total - (street.ends[1] >= 0 ? 6.5 : 2.6), Infinity]];
+      for (const cut of cuts) if (cut.way === way) taken.push([cut.s - cut.half - 0.1, cut.s + cut.half + 0.1]);
+      for (const one of fire) if (one.way === way) taken.push([one.s - 3, one.s + 3]);
+      taken.sort((a, b) => a[0] - b[0]);
+      let from = taken[0][1];
+      for (const [begin, finish] of taken.slice(1)) {
+        const room = begin - from, start = from;
+        from = Math.max(from, finish);
+        if (room < 3.2) continue;
+        const middle = start + room / 2, station = at(middle), slope = tilt(middle), length = Math.hypot(1, slope), key = Math.round(middle * 10);
+        const lie = (s: number, space: number): Sites['points'][number] => {
+          const here = at(s), lean = tilt(s), long = Math.hypot(1, lean);
+          // A car keeps to the right: on the left of the route it faces back down it.
+          return { position: across(here, way * (half - Math.max(1.08, park / 2)), 0), tangent: [-way * here.along[0] / long, -way * lean / long, -way * here.along[1] / long], side: [way * here.along[1], 0, -way * here.along[0]], attributes: { seed: own(Math.round(s * 10), 8 + way), station: round(s), way, slope: round(lean), length: round(space), ...named } };
+        };
+        const whole = { position: across(station, way * (half - Math.max(1.08, park / 2)), 0), tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length] as Vec3, side: [way * station.along[1], 0, -way * station.along[0]] as Vec3, attributes: { seed: own(key, 12 + way), station: round(middle), way, slope: round(slope), length: round(room), ...named } };
+        if (inside(whole.position)) curbs.points.push(whole);
+        if (!(cars > 0)) continue;
+        // The cars that fit, each in a space of its own size, and what is left over shared out between them.
+        const spaces: number[] = [];
+        for (let left = room, n = 0; ; n++) {
+          // A space for a small car, a middling one or a long one; and where none of those fits, for a very short car if that does.
+          const sizes = [4.6, 5.2, 5.9].filter(space => space <= left), fits = sizes.length ? sizes : left >= 3.2 ? [3.2] : [];
+          if (!fits.length) break;
+          const space = fits[Math.floor(chance(key + n, way, seed + 6) * fits.length)];
+          spaces.push(space);
+          left -= space;
+        }
+        const spare = (room - spaces.reduce((sum, space) => sum + space, 0)) / (spaces.length + 1);
+        let s = start;
+        spaces.forEach((space, n) => {
+          s += spare;
+          const one = lie(s + space / 2, space);
+          if (chance(key + n, way, seed + 5) < cars && inside(one.position)) parking.points.push(one);
+          s += space;
+        });
+      }
+    }
+  };
+  for (const street of roads) lay(street, seed + street.index * 7919);
+
+  // The junctions. Each is level. Its asphalt reaches out to where each way in is cut square; between each two
+  // ways in is a corner of sidewalk with a rounded curb, and where people cross from it the curb is let down in a
+  // ramp, with a strip of raised domes at its foot for a cane or a foot to find. A crossing is painted over each
+  // way in. Where the sidewalk runs straight past a street that ends, it is carried on unbroken.
+  const ccw = (v: Flat): Flat => [-v[1], v[0]], cw = (v: Flat): Flat => [v[1], -v[0]];
+  for (const [index, junction] of junctions.entries()) {
+    const arms = junction.arms, n = arms.length;
+    if (!n) continue;
+    const { at: centre, y } = junction, key = index + 1, ownSeed = (sort: number): number => 1 + Math.floor(chance(key, sort, seed + 70) * 999983);
+    const spot = (arm: Arm, t: number, side: Flat, off: number, lift = 0): Vec3 => [centre[0] + arm.out[0] * t + side[0] * off, y + lift, centre[1] + arm.out[1] * t + side[1] * off];
+    const flatOf = (v: Vec3): Flat => [v[0], v[2]], outward = (v: Vec3): Vec3 => [v[0] - centre[0], 0, v[2] - centre[1]];
+    const dark = shade(asphalt, 0.94 + 0.12 * chance(key, 3, seed + 50)), rim: Vec3[] = [];
+    const skirt = (a: Vec3, b: Vec3): void => streets.face([a, b, [b[0], y - 1.2, b[2]], [a[0], y - 1.2, a[2]]], base, outward([(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2]));
+    const kerb = (a: Vec3, b: Vec3, liftA: number, liftB: number): void => {
+      if (liftA <= 0 && liftB <= 0) return;
+      streets.face([a, b, [b[0], y + liftB, b[2]], [a[0], y + liftA, a[2]]], stone, [centre[0] - (a[0] + b[0]) / 2, 0, centre[1] - (a[2] + b[2]) / 2]);
+    };
+    let namedAt = 0;
+    for (let i = 0; i < n; i++) {
+      const a = arms[i], b = arms[(i + 1) % n], met = meeting(a, b), pa = ccw(a.out), pb = cw(b.out);
+      const lipA = a.walk > 0 ? curb : 0, lipB = b.walk > 0 ? curb : 0, tone = shade(paving, 0.95 + 0.1 * chance(key, i, seed + 51));
+      rim.push(spot(a, a.cut, cw(a.out), a.half), spot(a, a.cut, pa, a.half));
+      const aCurb = spot(a, a.cut, pa, a.half), bCurb = spot(b, b.cut, pb, b.half), aBack = spot(a, a.cut, pa, a.edge, lipA), bBack = spot(b, b.cut, pb, b.edge, lipB);
+      const up = (v: Vec3, lift: number): Vec3 => [v[0], y + lift, v[2]];
+      if (met.kind === 'straight') {
+        // No street on this side: the sidewalk goes straight on, scored as it is along the street.
+        if (a.walk > 0 && b.walk > 0) {
+          streets.face([up(aCurb, lipA), up(bCurb, lipB), bBack, aBack], tone, [0, 1, 0]);
+          kerb(aCurb, bCurb, lipA, lipB);
+          const long = Math.hypot(bCurb[0] - aCurb[0], bCurb[2] - aCurb[2]), top = Math.min(0.15, a.walk / 3);
+          for (let s = 1.5; s < long - 0.3; s += 1.5) {
+            const t = s / long, inner = up(aCurb, lipA + 0.004).map((c, j) => c + (up(bCurb, lipB + 0.004)[j] - c) * t) as Vec3, outer = up(aBack, 0.004).map((c, j) => c + (up(bBack, 0.004)[j] - c) * t) as Vec3;
+            const dx = (bCurb[0] - aCurb[0]) / long * 0.0055, dz = (bCurb[2] - aCurb[2]) / long * 0.0055, begin = top / Math.max(0.1, a.walk);
+            const from: Vec3 = [inner[0] + (outer[0] - inner[0]) * begin, inner[1], inner[2] + (outer[2] - inner[2]) * begin];
+            streets.face([[from[0] - dx, from[1], from[2] - dz], [from[0] + dx, from[1], from[2] + dz], [outer[0] + dx, outer[1], outer[2] + dz], [outer[0] - dx, outer[1], outer[2] - dz]], shade(paving, 0.8), [0, 1, 0]);
+          }
+        }
+        skirt(aBack, bBack);
+        continue;
+      }
+      if (met.kind === 'outside' || !(a.walk > 0 && b.walk > 0)) {
+        // The outside of a bend, or streets with no sidewalk: the curbs run on to where they meet.
+        const meets = spot(a, met.curbA, pa, a.half), behind = spot(a, met.backA, pa, a.edge, Math.max(lipA, lipB));
+        rim.push(meets);
+        if (a.walk > 0) { streets.face([up(aCurb, lipA), up(meets, lipA), behind, aBack], tone, [0, 1, 0]); kerb(aCurb, meets, lipA, lipA); }
+        if (b.walk > 0) { streets.face([up(meets, lipB), up(bCurb, lipB), bBack, behind], tone, [0, 1, 0]); kerb(meets, bCurb, lipB, lipB); }
+        skirt(aBack, behind);
+        skirt(behind, bBack);
+        continue;
+      }
+      // A corner. Its curb is a part of a circle that touches both curbs.
+      const lip = curb, r = Math.min(a.walk, b.walk, 2.4), cot = 1 / Math.tan(met.angle / 2), ta = met.curbA + r * cot, tb = met.curbB + r * cot;
+      const middle = flatOf(spot(a, ta, pa, a.half + r)), sweep = Math.PI - met.angle;
+      const ray = (phi: number): Flat => { const c = Math.cos(phi), s = Math.sin(phi); return [-pa[0] * c - pa[1] * s, pa[0] * s - pa[1] * c]; };
+      // The ramp: at the middle of the corner, as wide as two people, flared each side, and as long as the curb is high eight times over.
+      const ramped = n >= 3 && r >= 1.6, mid = sweep / 2, alpha = Math.min(0.72 / r, sweep * 0.3), beta = alpha + Math.min(0.5 / r, sweep * 0.15), reach = Math.min(1.3, r - 0.3);
+      const liftAt = (rho: number, phi: number): number => {
+        if (!ramped) return lip;
+        const off = Math.abs(phi - mid), f = off <= alpha ? 1 : Math.max(0, 1 - (off - alpha) / (beta - alpha)), g = Math.min(1, Math.max(0, (rho - (r - reach)) / reach));
+        return lip * (1 - 0.92 * f * g);
+      };
+      const point = (rho: number, phi: number, extra = 0): Vec3 => { const [dx, dz] = ray(phi); return [middle[0] + dx * rho, y + liftAt(rho, phi) + extra, middle[1] + dz * rho]; };
+      const steps = Math.max(6, Math.ceil(sweep / (Math.PI / 2) * 14));
+      const turnsAt = [...new Set([...Array.from({ length: steps + 1 }, (_, k) => sweep * k / steps), ...(ramped ? [mid - beta, mid - alpha, mid + alpha, mid + beta] : [])].map(phi => Math.round(phi * 1e6) / 1e6))].sort((p, q) => p - q);
+      const rings = ramped ? [0, r - reach, r - 0.72, r - 0.1, r] : [0, r];
+      for (let k = 0; k + 1 < turnsAt.length; k++) {
+        const [p0, p1] = [turnsAt[k], turnsAt[k + 1]];
+        for (let j = 0; j + 1 < rings.length; j++) {
+          const [r0, r1] = [rings[j], rings[j + 1]], domed = ramped && j === 2 && p0 >= mid - alpha - 1e-6 && p1 <= mid + alpha + 1e-6;
+          const color = domed ? tactile : ramped && liftAt(r1, (p0 + p1) / 2) < lip - 1e-4 ? shade(tone, 0.94) : tone;
+          streets.face([point(r0, p0), point(r1, p0), point(r1, p1)], color, [0, 1, 0]);
+          if (r0 > 0) streets.face([point(r0, p0), point(r1, p1), point(r0, p1)], color, [0, 1, 0]);
+        }
+        const [c0, c1] = [point(r, p0), point(r, p1)];
+        kerb([c0[0], y, c0[2]], [c1[0], y, c1[2]], c0[1] - y, c1[1] - y);
+      }
+      for (const phi of turnsAt.slice(1, -1)) { const [dx, dz] = ray(phi); rim.push([middle[0] + dx * r, y, middle[1] + dz * r]); }
+      const tanA = spot(a, ta, pa, a.half), tanB = spot(b, tb, pb, b.half);
+      if (ta < a.cut - 1e-3) { rim.splice(rim.length - (turnsAt.length - 2), 0, tanA); kerb(aCurb, tanA, lip, lip); }
+      if (tb < b.cut - 1e-3) { rim.push(tanB); kerb(tanB, bCurb, lip, lip); }
+      // The domes: rows of small studs across the foot of the ramp.
+      if (ramped) for (let rho = r - 0.66; rho < r - 0.14; rho += 0.1) for (let arc = -alpha * rho + 0.06; arc < alpha * rho - 0.04; arc += 0.1) {
+        const phi = mid + arc / rho, w = 0.021 / rho, stud = (dr: number, dp: number): Vec3 => point(rho + dr, phi + dp, 0.005);
+        streets.face([stud(-0.021, -w), stud(0.021, -w), stud(0.021, w), stud(-0.021, w)], shade(tactile, 1.16), [0, 1, 0]);
+      }
+      // The rest of the corner, out to the backs of the two sidewalks, is level.
+      const behind = spot(a, met.backA, pa, a.edge, lip), fan = [aBack, up(aCurb, lip), up(tanA, lip), [middle[0], y + lip, middle[1]] as Vec3, up(tanB, lip), up(bCurb, lip), bBack];
+      for (let k = 0; k + 1 < fan.length; k++) streets.face([behind, fan[k], fan[k + 1]], tone, [0, 1, 0]);
+      skirt(aBack, behind);
+      skirt(behind, bBack);
+      // A joint where the corner's paving meets each street's.
+      for (const [arm, side] of [[a, pa], [b, pb]] as const) {
+        const top = Math.min(0.15, arm.walk / 3);
+        streets.face([spot(arm, arm.cut - 0.022, side, arm.half + top, lip + 0.004), spot(arm, arm.cut, side, arm.half + top, lip + 0.004), spot(arm, arm.cut, side, arm.edge, lip + 0.004), spot(arm, arm.cut - 0.022, side, arm.edge, lip + 0.004)], shade(paving, 0.6), [0, 1, 0]);
+      }
+      // The names of the two streets, on a post at the corner; at a crossroads, at two corners of it.
+      if (n >= 3 && (namedAt === 0 || (namedAt === 1 && i >= 2))) {
+        const [dx, dz] = ray(sweep * 0.2), post: Vec3 = [middle[0] + dx * (r - 0.5), y + lip, middle[1] + dz * (r - 0.5)], side = ccw(a.out);
+        names.points.push({ position: post, tangent: [a.out[0], 0, a.out[1]], side: [side[0], 0, side[1]], text: a.name, cross: b.name, attributes: { seed: ownSeed(40 + i), junction: index } } as Sites['points'][number]);
+        namedAt++;
+      }
+    }
+    for (let k = 0; k < rim.length; k++) streets.face([[centre[0], y, centre[1]], rim[k], rim[(k + 1) % rim.length]], dark, [0, 1, 0]);
+    crossings.points.push({ position: [centre[0], y, centre[1]], attributes: { seed: ownSeed(1), arms: n, junction: index } });
+    if (n < 3) continue;
+    // A cover over the sewer where the streets cross.
+    const first = arms[0], lid = ccw(first.out);
+    covers.points.push({ position: [centre[0] + first.out[0] * 1.1 + lid[0] * 0.8, y + 0.004, centre[1] + first.out[1] * 1.1 + lid[1] * 0.8], tangent: [first.out[0], 0, first.out[1]], side: [lid[0], 0, lid[1]], attributes: { seed: ownSeed(2), junction: index } });
+    for (const [i, arm] of arms.entries()) {
+      const left = ccw(arm.out), right = cw(arm.out), lip = arm.walk > 0 ? curb : 0;
+      // A crossing over each way in, between the corners each side of it.
+      const inner = Math.max(...arms.filter(other => other !== arm).map(other => other.half * Math.abs(Math.sin(other.turn - arm.turn)))) + 0.15, t1 = arm.cut - 0.12, t0 = Math.max(inner, t1 - 2.6), reach = arm.half - 0.2;
+      if (crossing !== 'none' && t1 - t0 >= 1.2) {
+        const bar = (from: number, to: number, u0: number, u1: number, mark: number): void => daub((u, v) => spot(arm, from + (to - from) * v, left, u0 + (u1 - u0) * u, 0.012), Math.abs(u1 - u0), Math.abs(to - from), white, key * 64 + i * 16 + mark);
+        if (crossing !== 'bars') { bar(t0, t0 + 0.3, -reach, reach, 0); bar(t1 - 0.3, t1, -reach, reach, 1); }
+        if (crossing !== 'lines') {
+          const wide = crossing === 'bars' ? 0.6 : 0.4, apart = crossing === 'bars' ? 1.2 : 0.9, count = Math.max(1, Math.floor((2 * reach - wide) / apart) + 1), begin = -(count - 1) * apart / 2;
+          for (let k = 0; k < count; k++) bar(crossing === 'bars' ? t0 : t0 + 0.3, crossing === 'bars' ? t1 : t1 - 0.3, begin + k * apart - wide / 2, begin + k * apart + wide / 2, 2 + k);
+        }
+      }
+      // What tells traffic to stop, on its right as it drives up: a sign, or a signal on a mast over the road.
+      if (control === 'stops') signs.points.push({ position: spot(arm, arm.cut + 1, right, arm.half + (arm.walk > 0 ? 0.5 : 0.7), lip), tangent: [right[0], 0, right[1]], side: [arm.out[0], 0, arm.out[1]], kind: 'stop', attributes: { seed: ownSeed(10 + i), junction: index, street: arm.road } } as Sites['points'][number]);
+      else if (control === 'signals') signals.points.push({ position: spot(arm, arm.cut + 0.7, right, arm.half + (arm.walk > 0 ? 0.55 : 0.8), lip), tangent: [arm.out[0], 0, arm.out[1]], side: [left[0], 0, left[1]], attributes: { seed: ownSeed(20 + i), junction: index, street: arm.road } });
     }
   }
 
@@ -670,42 +1240,10 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     };
   }) };
 
-  // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
-  // at the curb in some of the spaces.
-  const trees: Sites = { points: [] }, lamps: Sites = { points: [] }, parking: Sites = { points: [] };
-  const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
-  const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
-  const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
-  if (walk >= 1.2) {
-    for (const way of [1, -1]) {
-      // A tree stands in the soil of its well.
-      for (const one of planted) if (one.way === way) {
-        const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - one.sink : curb);
-        // Where its root runs under a slab, which way that is, for the tree to turn its strongest root to.
-        const stood = place(one.s), aims = one.wear > 0 ? { heading: round(Math.atan2(stood.along[1] * one.toward * wellLong / 2 + stood.left[1] * way * (wellFar - wellNear) * 0.42, stood.along[0] * one.toward * wellLong / 2 + stood.left[0] * way * (wellFar - wellNear) * 0.42)) } : {};
-        trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims } });
-      }
-      if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
-        // A lamp does not stand in a tree's well: it is a step past it.
-        const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
-        const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
-        if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
-      }
-    }
-  }
-  if (cars > 0 && park >= 1.6) {
-    for (const way of [1, -1].filter(side => parkedOn[side])) for (let n = 0, s = 5; s < total - 5; s += 6.1, n++) {
-      if (chance(n, way, seed + 5) >= cars) continue;
-      const station = at(s), position = across(station, way * (half - Math.max(1.08, park / 2)), 0), slope = tilt(s), length = Math.hypot(1, slope);
-      // A car keeps to the right: on the left of the route it faces back down it.
-      // No one parks across a driveway.
-      if (inside(position) && !dropped(s - 2.2, way) && !dropped(s, way) && !dropped(s + 2.2, way)) parking.points.push({ position, tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length], side: [way * station.along[1], 0, -way * station.along[0]], attributes: { seed: own(n, 8 + way), station: round(s), way, slope: round(slope) } });
-    }
-  }
-
   return {
     land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
+    curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
-    route: { primitive: 'curve', vertices: stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
+    route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
   };
 }

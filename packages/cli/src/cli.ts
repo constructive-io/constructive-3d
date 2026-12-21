@@ -1,5 +1,7 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
 import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs } from 'node:util';
@@ -287,9 +289,20 @@ async function run([command, ...args]: string[]): Promise<number> {
   return 0;
 }
 
-void run(process.argv.slice(2)).then(code => {
-  process.exitCode = code;
-}, error => {
-  console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+// A large scene is a great many numbers: a neighbourhood of a few hundred fine houses is several gigabytes before it
+// is drawn, and Node stops at about four unless it is told otherwise when it starts. So, where whoever started it
+// has not said how much it may use, it starts itself again and says: most of the machine's memory.
+const roomy = [...process.execArgv, process.env.NODE_OPTIONS ?? ''].some(option => option.includes('max-old-space-size')) || process.env.CONSTRUCTIVE3D_HEAP !== undefined;
+if (!roomy && process.argv[1]) {
+  const again = spawn(process.execPath, ['--max-old-space-size=' + Math.max(4096, Math.floor(totalmem() / 1048576 * 0.7)), ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, CONSTRUCTIVE3D_HEAP: 'set' } });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => again.kill(signal));
+  again.on('error', error => { console.error(error.message); process.exitCode = 1; });
+  again.on('exit', (status, signal) => { process.exitCode = status ?? (signal ? 1 : 0); });
+} else {
+  void run(process.argv.slice(2)).then(code => {
+    process.exitCode = code;
+  }, error => {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  });
+}
