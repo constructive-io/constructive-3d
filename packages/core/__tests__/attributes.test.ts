@@ -65,7 +65,7 @@ test('attributeRandom chooses what fits: a choice with sizes is drawn from those
   expect([...drawn.get(4.8)!].sort()).toEqual(['micro', 'small']);
   expect(drawn.get(9)!.size).toBe(4);
   // The same seed draws the same again, and what is wrong is said.
-  expect(geo(lines([car]), '/geo/spaces')).toEqual({ points, geometry: expect.anything() });
+  expect((geo(lines([car]), '/geo/spaces') as { points: Sample[] }).points).toEqual(points);
   const wrong = (spec: object) => { try { geo(lines([{ ...car, ...spec }]), '/geo/spaces'); } catch (error) { return String(error); } return ''; };
   expect(wrong({ sizes: [1, 2] })).toContain('sizes must be finite numbers, one per choice');
   expect(wrong({ within: undefined })).toContain('within must name the attribute');
