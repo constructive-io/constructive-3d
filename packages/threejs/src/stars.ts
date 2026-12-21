@@ -93,10 +93,18 @@ export const STAR_VEIL_WITHIN = 0.1;
 /**
  * How many times an eye's own veil the veil is drawn. (More than once: a picture of the sky is looked at smaller
  * than the sky it shows, a view ninety degrees wide on a screen that fills a third of that, so a veil drawn to
- * the sky's measure is seen at under half its size. A veil that falls as the cube of the angle is as wide at
- * two and a half times its size as it is at two and a half times its strength.)
+ * the sky's measure is seen at under half its size. Not much more: a veil falls as the cube of the angle, so
+ * one half as strong again is a seventh wider, and a bright star drawn wider than that is a disc and not a point.)
  */
-export const STAR_VEIL = 2.5;
+export const STAR_VEIL = 1.5;
+/**
+ * The most a pixel of a star is drawn, in whites: its light is taken in less and less as it nears this, which the
+ * very brightest only come close to. Without it the Dog Star's middle is thirteen whites and Rigel's three (in a
+ * picture 1,000 high with a 60 degree view, on a night with no moon), and both spread into discs when a picture
+ * is opened up; with it they are 3.1 and 1.8. A star of the first magnitude is still over white, one of the
+ * second is an eighth less at its middle and one of the third a twentieth.
+ */
+export const STAR_MOST = 4;
 export function starVeil(degrees: number): number {
   const angle = Math.hypot(degrees, STAR_VEIL_WITHIN);
   return STAR_VEIL * (10 / angle ** 3 + 5 / angle ** 2);
@@ -181,7 +189,10 @@ ${veil}
 void main() {
   vec2 from = (gl_PointCoord - 0.5) * 2.0 * vImage.x;
   float square = dot(from, from);
-  gl_FragColor = vec4(vLight * (vImage.y * exp(-square / (2.0 * view.z * view.z)) + max(starVeil(sqrt(square) / vImage.w) - vImage.z, 0.0)), 1.0);
+  vec3 seen = vLight * (vImage.y * exp(-square / (2.0 * view.z * view.z)) + max(starVeil(sqrt(square) / vImage.w) - vImage.z, 0.0));
+  // No eye and no film answers in proportion to a point many times white: what is over white is taken in less
+  // and less, with its colour kept, so the brightest stars stay points and stay the colours they are.
+  gl_FragColor = vec4(seen / (1.0 + dot(seen, vec3(0.2126, 0.7152, 0.0722)) / ${glsl(STAR_MOST)}), 1.0);
   if (transformSky) {
     #include <tonemapping_fragment>
   }

@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import type { Diagnostic, FrameSnapshot, Result } from '@constructive-3d/core';
 
 import { assetIn, environmentTypes, imageTypes, sendVideo, videoTypes } from './assets.js';
-import { packImages } from './pack-images.js';
+import { framePieces, packImages } from './pack-images.js';
 import type { PhotoFit } from './photo-fit.js';
 import type { RenderData } from './render-data.js';
 import { viewerDirectory } from './view.js';
@@ -61,6 +61,7 @@ export async function renderPngs(
   const prefix = '/' + randomBytes(32).toString('hex');
   const shotName = (index: number) => 'shot-' + String(index + 1).padStart(digits, '0') + '.png';
   let captured = 0;
+  let held: (string | undefined)[] = [];
   let fitted = false;
   let origin: string;
   let finish: (diagnostics?: readonly Diagnostic[]) => void;
@@ -89,12 +90,22 @@ export async function renderPngs(
             finish(result.diagnostics);
             return;
           }
-          return send(200, 'application/json', JSON.stringify(packImages(lean(result.value))));
+          // A large frame goes as a head and a text for each object (see `framePieces`).
+          const { head, pieces } = framePieces(packImages(lean(result.value)));
+          held = pieces;
+          return send(200, 'application/json', head);
         } catch (error) {
           send(500);
           fail(error instanceof Error ? error : new Error(String(error)));
           return;
         }
+      }
+      const piece = /^\/frames\/(\d+)\/pieces\/(\d+)\.json$/.exec(path);
+      if (piece && Number(piece[1]) === captured && held[Number(piece[2])] !== undefined) {
+        // Each is asked for once, and let go when it has been sent.
+        const text = held[Number(piece[2])];
+        held[Number(piece[2])] = undefined;
+        return send(200, 'application/json', text);
       }
       if (path.startsWith('/assets/')) {
         const image = assets && assetIn(assets, path.slice('/assets/'.length), renderAssets);

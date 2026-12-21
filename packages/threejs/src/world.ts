@@ -476,7 +476,7 @@ export class Constructive3DWorld {
   /** The sky for this sun and this air: worked out again only when either has changed enough to show. */
   private compute(settings: Nishita, direction: Vec3, moon?: MoonSettings): WorldAtmosphere {
     const round = (value: number) => Math.round(value * 400) / 400;
-    const air: AtmosphereSettings = { air: settings.air, dust: settings.dust, ozone: settings.ozone, altitude: settings.altitude };
+    const air: AtmosphereSettings = { air: settings.air, dust: settings.dust, ozone: settings.ozone, altitude: settings.altitude, town: settings.town ?? 0 };
     const key = JSON.stringify([direction.map(round), air, settings.ground, moon && [moon.direction.map(round), Math.round(moon.phase)]]);
     if (this.atmosphere && key === this.atmosphereKey) return this.atmosphere;
     const picture = skyPicture(direction, air, settings.ground, 128, 64, moon), old = this.atmosphere?.texture;

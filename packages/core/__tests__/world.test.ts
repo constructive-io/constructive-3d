@@ -31,9 +31,11 @@ test('environment and integrator settings survive JSON storage and evaluation', 
 
 test('Nishita uses the authored sun absent a geographic sun', () => {
   const settings = ['world environment nishita', 'world environment rotation 90', 'world environment elevation 15',
-    'world environment dust 4', 'world environment altitude 200'];
+    'world environment dust 4', 'world environment altitude 200', 'world environment town 40'];
   const frame = value(evaluateFrame(value(compile(...settings)), 0));
-  expect(frame.world.environment).toMatchObject({ kind: 'nishita', intensity: 1, dust: 4, altitude: 200, air: 1, ozone: 1 });
+  expect(frame.world.environment).toMatchObject({ kind: 'nishita', intensity: 1, dust: 4, altitude: 200, air: 1, ozone: 1, town: 40 });
+  // With no town said there is none.
+  expect(value(evaluateFrame(value(compile('world environment nishita')), 0)).world.environment).toMatchObject({ town: 0 });
   expect(frame.world.sun).toMatchObject({ azimuth: 90, elevation: 15 });
   expect(frame.world.sun.direction[0]).toBeGreaterThan(0.95);
   const date = '2026-06-21T12:00:00-07:00';
@@ -51,7 +53,7 @@ test('Nishita ground colour survives storage and applies only to Nishita', () =>
 });
 
 test.each(['world environment hdr studio.png', 'world environment hdr ftp://host/studio.hdr',
-  'world environment intensity -1', 'world environment elevation 91', 'world environment air 11',
+  'world environment intensity -1', 'world environment elevation 91', 'world environment air 11', 'world environment town -1', 'world environment town 1001',
   'world environment ground -0.1 0 0', 'world environment ground 0 0 1.1',
   'pathtrace bounces max 2.5', 'pathtrace bounces volume 1025', 'pathtrace clamp indirect -1', 'pathtrace clamp typo 1',
 ])('rejects invalid GI setup: %s', line => expect(code(compile(line))).toBe('invalid-operands'));
