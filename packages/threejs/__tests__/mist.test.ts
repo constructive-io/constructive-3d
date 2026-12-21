@@ -230,3 +230,15 @@ test('every surface, every cloud and the sky are seen through it', () => {
   expect(uniforms.mistAir.value.toArray()).toEqual([0, 0, 0]);
   adapter.dispose();
 });
+
+test('a layer works out the way to each pixel where it covers the pixel, so its edge at the horizon is not drawn turned round', () => {
+  // A layer looked down on ends at the horizon. A pixel the horizon runs through is only part layer, and its middle
+  // can be over the horizon, where the layer's own plane is behind the eye: worked out there, the way to it comes
+  // out turned round, and that part of the pixel is drawn as the far cloud on the other side of the sky.
+  const { adapter, layer } = fogged({ roll: 0.6 });
+  const material = layer.material as ShaderMaterial;
+  expect(material.vertexShader).toContain('centroid varying vec3 vDirection;');
+  expect(material.fragmentShader).toContain('centroid varying vec3 vDirection;');
+  expect(material.fragmentShader).not.toMatch(/^varying vec3 vDirection;/m);
+  adapter.dispose();
+});
