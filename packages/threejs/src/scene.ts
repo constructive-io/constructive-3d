@@ -16,6 +16,7 @@ import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthored
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
+import { Constructive3DRain, rainWet } from './rain.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
 import { Constructive3DWorld,type EnvironmentLoader } from './world.js';
@@ -238,6 +239,7 @@ export class Constructive3DThreeScene {
   private readonly cloudShade = new Constructive3DCloudShade();
   /** Lights set out at more places than can all be lights at once: of each, only the nearest the eye are. */
   private readonly lampFields = new Set<Object3D>();
+  private readonly rain = new Constructive3DRain();
   /** For lights seen from far off: whether lamps are lit, by how dark it is out, and the size of the picture being drawn. */
   private readonly farLit = { value: 1 };
   private readonly farPicture = { value: new Vector2(1, 1) };
@@ -404,7 +406,13 @@ export class Constructive3DThreeScene {
     // Whatever else is drawn in the sky (clouds) is lit and written as the sky is.
     // Water moves with the scene's time and glitters under its sun.
     waterFrame.time.value = snapshot.time ?? 0;
-    waterFrame.wet.value = snapshot.world?.wet ?? 0;
+    // Rain (`world rain`): it falls through the lights, wets the ground, and rings the water that stands on it.
+    const raining = snapshot.world?.rain ?? 0, day = snapshot.world?.daylight ?? 0;
+    if (raining > 0 && !this.rain.lines.parent) this.scene.add(this.rain.lines);
+    else if (!(raining > 0) && this.rain.lines.parent) this.rain.lines.removeFromParent();
+    this.rain.apply(raining, snapshot.time ?? 0, [0.11 * day + 0.004, 0.12 * day + 0.004, 0.13 * day + 0.005]);
+    waterFrame.wet.value = rainWet(snapshot.world?.wet ?? 0, raining);
+    waterFrame.rain.value = raining;
     waterFrame.sun.value.copy(this.world.sun.position).sub(this.world.sun.target.position).normalize();
     const sunLit = snapshot.world && this.world.sun.visible ? this.world.sun.intensity : 0;
     waterFrame.sunColor.value.set(this.world.sun.color.r * sunLit, this.world.sun.color.g * sunLit, this.world.sun.color.b * sunLit);

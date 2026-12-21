@@ -232,6 +232,13 @@ round, and is whatever its lights are.
   than one before it.
 - In fog there is no far glow: the fog takes it. A foggy night is lit
   by the lamps near the camera.
+- Far lights are for lights far off. A lamp twenty units from the
+  camera drawn as a far light is not seen as one (its fixture is what is
+  seen at that distance), and a few of them are never a glow in the
+  sky. A car's headlight near the camera is a small bright sphere
+  (`add sphere 0.075`, `emission 40 38 35 1`) and a place that says its
+  light (`kind spot`), joined to a `light point` object so that it turns
+  with the car.
 
 How it is worked out:
 [Lights seen from far off](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).

@@ -59,6 +59,7 @@ export {
   createFrameRenderer, type FrameRendererOptions,
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
 export { roundNormals } from './rounded-normals.js';
+export { Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_ONWARD, RAIN_SHINE, RAIN_SHUTTER, RAIN_VEIL, RAIN_WET, rainDrops, rainFragment, rainVertex, rainWet } from './rain.js';
 export { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
@@ -70,7 +71,7 @@ export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
-  DOME_AIR, DOME_FACING, DOME_PARTS, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
+  DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
   LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
 } from './far-lights.js';
 export { DUST_LIGHT, FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL, type FaintStars, faintSkyPicture, faintStarLight, GALAXIES, type Galaxy, galaxyLight, skyPatch } from './milky-way.js';

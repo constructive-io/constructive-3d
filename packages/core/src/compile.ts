@@ -311,7 +311,7 @@ function compile(
   let exposure: number | undefined;
   let worldUsed = false, latlonUsed = false, sky = true, sun = true, timescale = 1;
   let skyLighting: boolean | undefined;
-  let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined;
+  let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined, rain: number | undefined;
   let environmentMode: { kind: 'hdr'; asset: string } | { kind: 'nishita' } | undefined;
   let environmentIntensity = 1, environmentRotation = 0;
   const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1, town: 0 };
@@ -495,6 +495,11 @@ function compile(
         const [value] = numbers(values);
         if (!(value >= 0 && value <= 1)) fail('invalid-operands', 'world wet must be from 0 to 1', source);
         wet = value;
+      } else if (key === 'rain') {
+        checkArity(command, args, [2], source);
+        const [value] = numbers(values);
+        if (!(value >= 0 && value <= 1)) fail('invalid-operands', 'world rain must be from 0 to 1', source);
+        rain = value;
       } else if (key === 'haze') {
         const [field] = values;
         const next = haze ?? { density: 0, color: [1, 1, 1] as Vec3, anisotropy: 0.7, height: 0 };
@@ -549,7 +554,7 @@ function compile(
         if (values[0] !== 'on' && values[0] !== 'off') fail('invalid-operands', 'Expected world ' + key + ' on|off or world ' + key + ' intensity N', source);
         if (key === 'sky') sky = values[0] === 'on';
         else sun = values[0] === 'on';
-      } else fail('invalid-operands', 'Expected world origin, datetime, timezone, timescale, sky, environment, sun, haze or wet', source);
+      } else fail('invalid-operands', 'Expected world origin, datetime, timezone, timescale, sky, environment, sun, haze, wet or rain', source);
       worldUsed = true;
     } else if (command === 'pathtrace') {
       checkArity(command, args, [3], source);
@@ -903,7 +908,7 @@ function compile(
       ...(skyLighting !== undefined && { skyLighting }),
       ...(environment && { environment: freeze(environment) }),
       ...(skyLightIntensity !== undefined && { skyLightIntensity }), ...(sunIntensity !== undefined && { sunIntensity }),
-      ...(haze && { haze: freeze({ ...haze, color: freeze(haze.color) }) }), ...(wet !== undefined && wet > 0 && { wet }) });
+      ...(haze && { haze: freeze({ ...haze, color: freeze(haze.color) }) }), ...(wet !== undefined && wet > 0 && { wet }), ...(rain !== undefined && rain > 0 && { rain }) });
   }
   return finishScene({
     fps, frameCount: options.frameCount, ranges,

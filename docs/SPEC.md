@@ -355,6 +355,7 @@ Setup accepts:
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
 | `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands. The three.js renderer does, for every surface it draws finely: ground dries in patches (soaked at 1, about half of it wet at 0.5, a few dark places at 0.2); water stands in hollows and in the tracks tyres have worn in a road; what soaks water up (a road, concrete, bare wood) goes much darker than what sheds it (paint, metal); and the film of water is smoother in one place than the next, which draws a lamp's light out along a wet road in streaks. One that does not is right to draw it dry |
+| `world rain N` | how hard it is raining, from 0 (not at all, the default) to 1 (a downpour). A renderer may draw it. The three.js renderer does: the drops as short streaks, each as long as a drop falls while a shutter is open, lit by the scene's lamps near them (most where the lamp is beyond the drop, since clear water sends light on the way it was going) and a little by the sky; the air thicker for it; the ground wet (as `world wet` 0.7 in any rain, to 1 in a downpour); and rings on standing water where drops fall. It does not make cloud: give it a sky. The drops move with the scene's time |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
 | `world environment intensity N` | scale environment illumination and reflections, `N >= 0` (default 1); 0 leaves the visible background unchanged |
@@ -1065,8 +1066,10 @@ draws it for the far lights a scene has, with nothing to set:
   sends part of it back), or a quarter of that for a place with a
   `normal` (`DOME_FACING`). No more than eight are drawn (`LIGHT_DOMES`):
   past that the two nearest each other are made one, at the middle of
-  their light and as wide as both, until eight are left. `lightDomes`
-  does this.
+  their light and as wide as both, until eight are left. None is taken
+  as narrower than 100 units (`DOME_NARROWEST`): the glow is a town's,
+  seen from outside it, and a lamp or two close to the eye are not a
+  town a pace across. `lightDomes` does this.
 - At a place `r` from a glow the light is its strength over `r` squared.
   The air scatters `density` of it in each unit of the way, evenly all
   round, where `density` is the scene's haze (the air's own, 0.00004 a

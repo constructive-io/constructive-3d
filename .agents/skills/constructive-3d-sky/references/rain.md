@@ -1,0 +1,74 @@
+# Rain and wet ground: `world rain`, `world wet`
+
+Two settings of the world, each from 0 to 1. Neither is a thing built in
+the scene: they are weather, and every asset drawn finely
+(`set realism fine`) takes them.
+
+```text
+include skies/overcast.c3d
+world rain 0.8
+```
+
+```text
+include skies/rain.c3d
+# (after rain: broken cloud, and `world wet 1`)
+```
+
+## `world rain N`: rain falling
+
+| What | How it is drawn |
+| --- | --- |
+| The drops | Short bright streaks, each as long as a drop falls while a shutter is open (a quarter of a unit). About 26,000 at 1, fewer in lighter rain by the square root. They fill a box about the camera and keep their places as it moves. |
+| Their light | Rain is clear water and is seen only where light comes through it. Each drop is lit by the lamps of the scene near it, by the square of how far, and most where the lamp is beyond the drop: rain is bright in front of a street lamp or a headlight and nearly nothing with the lamp behind the camera. By day the sky lights them a little, as a grey veil. |
+| The air | Thicker by `0.0012 × N` a unit: the end of a street is pale in a downpour. |
+| The ground | Wet at once: 0.7 in any rain to 1 in a downpour, or what `world wet` says if that is more. |
+| Standing water | Ringed where drops fall. |
+
+Rain wants lamps. A night street with rain and no light on it is a dark
+picture with nothing in it, which is how it is. Stand the camera so that
+a lamp or a car's headlights are ahead of it.
+
+Rain does not make cloud. Give it a sky to fall from: `overcast` or
+`storm` while it falls, `rain` for the broken cloud after.
+
+The drops move with the scene's time, so a film of rain is rain falling.
+
+## `world wet N`: the ground after rain
+
+| `wet` | What is seen |
+| --- | --- |
+| 0.2 | A few dark places left, in hollows. |
+| 0.5 | About half the ground dark, drying in patches. |
+| 1 | Soaked, with water standing in hollows and in the tracks tyres have worn in a road. |
+
+- What soaks water up (a road, concrete, bare wood) goes much darker
+  than what sheds it (paint, metal).
+- The film of water is smoother in one place than the next, which draws
+  a lamp's light out along a wet road in streaks.
+- Standing water is a mirror of the sky and the lamps.
+
+A storm passing is three pictures: `world rain 0.8` under `overcast`;
+`world wet 1` under `rain`; `world wet 0.4` under `broken`.
+
+## Known limits
+
+- A drop is one pixel wide at every distance. Rain very close to the
+  camera is not blurred.
+- The rain falls through roofs: under a porch or inside a room it is
+  still drawn.
+- Wet ground mirrors lights and the sky, and not the lit windows or
+  signs beside it.
+- Water does not run along curbs or gather at drains, and cars, leaves
+  and steep roofs are not wetted.
+
+## Pictures to check it by
+
+- A street at night with a lamp ahead and to one side: the rain should
+  be thick and bright round the lamp and thin away from it.
+- The same with a car's headlights toward the camera: two cones of rain.
+- By day under `overcast`: a faint grey veil, the far end of the street
+  paler than without it.
+- The road at the camera's feet: rings in the pools, none on the damp.
+
+What the settings are:
+[World](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#world).

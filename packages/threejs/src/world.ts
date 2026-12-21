@@ -58,8 +58,6 @@ void main() {
     // The air worked out: the picture of the sky, with the sun's disc and the glare round it laid over it.
     // Below the horizon the dome goes on as the haze at the horizon does: a scene's own ground is what is seen there.
     sky = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(max(h, 0.012)) / 3.14159265 + 0.5)).rgb;
-    // And the light of the scene's own towns in the air over them: brightest toward each, low down.
-    sky += domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
     // A scene's haze is between the eye and the sun too. What it takes from the disc it throws about it: through a
     // thick haze and low down the sun has no edge, and is a wide soft light with its brightest place where the sun is.
     // (How much haze the line of sight goes through: what is over the eye, by how aslant the line is.)
@@ -68,6 +66,10 @@ void main() {
     // haze's own colour, which is the sky a degree up, and the last dark degree over the horizon is not seen.
     // (Low down only. Higher, the haze between the eye and the sky is lit by the sky over it, and is not that bright.)
     if (sunHaze.x > 0.0) sky = mix(sky, texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb, (1.0 - past) * (1.0 - smoothstep(0.02, 0.12, h)));
+    // And the light of the scene's own towns in the air over them: brightest toward each, low down. (It is laid over
+    // the haze, as it is over what stands in the haze, having lost in the haze what it loses: so the horizon behind a
+    // street in fog is as bright as the street's far end.)
+    sky += domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
     // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the
     // eye, by how aslant the line of sight is. It is a degree or so of the sky, next the horizon, and it is why a
     // fog seen from just over it has no far edge: the fog goes into the mist, and the mist into the sky.

@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Points, PointsMaterial, type Scene, ShaderMaterial, Vector3, type Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
+  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
   FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, farLightAureole, farLightBlur, farLightSeen,
   LIGHT_DOMES, lightDomes,
 } from '../dist/index.js';
@@ -157,17 +157,19 @@ test('more glows than the sky draws are made fewer by joining the two nearest, a
   const blocks = Array.from({ length: LIGHT_DOMES + 3 }, (_, i) => ({
     geometry: block([[0, 0, 0]], [1, 1, 1]), emission: white,
     // Three of them close together at one end, the rest a long way apart.
-    matrix: new Matrix4().makeTranslation(i < 3 ? i * 10 : i * 2000, 0, 0),
+    matrix: new Matrix4().makeTranslation(i < 3 ? i * 300 : i * 2000, 0, 0),
   }));
   const glows = lightDomes(blocks);
   expect(glows).toHaveLength(LIGHT_DOMES);
   expect(glows.reduce((sum, glow) => sum + glow.light.x, 0)).toBeCloseTo((LIGHT_DOMES + 3) * DOME_UP, 6);
   // The three close together are one, at the middle of them and as wide as they stood apart.
   const joined = glows.find(glow => glow.light.x > 2.5 * DOME_UP)!;
-  expect(joined.at.x).toBeCloseTo(10, 6);
-  expect(joined.spread).toBeCloseTo(Math.sqrt(200 / 3), 6);
-  // A town far from the rest is left as it was.
-  expect(glows.some(glow => glow.at.x === (LIGHT_DOMES + 2) * 2000 && glow.spread === 0)).toBe(true);
+  expect(joined.at.x).toBeCloseTo(300, 6);
+  expect(joined.spread).toBeCloseTo(Math.sqrt(180000 / 3), 6);
+  // A town far from the rest is left where it was. Its lights are all in one place, and no glow is taken as
+  // narrower than a street or two: a lamp close by is not a town a pace across.
+  expect(glows.some(glow => glow.at.x === (LIGHT_DOMES + 2) * 2000 && glow.spread === DOME_NARROWEST)).toBe(true);
+  expect(glows.every(glow => glow.spread >= DOME_NARROWEST)).toBe(true);
 });
 
 test('a glow is brightest looked at low down toward its town, and fades up the sky, to either side and with distance', () => {
