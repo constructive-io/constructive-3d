@@ -10,13 +10,16 @@ export type CityPicture = CatalogPicture;
 export type CatalogCity = CatalogPart;
 
 /** How each picture is taken: the camera, the hour, and what is set for the picture alone. */
-const views: Readonly<Record<string, { eye: readonly number[]; look: readonly number[]; fovy: number; when?: string; set?: string; labels: readonly string[]; note: string; stamped?: boolean }>> = {
+const views: Readonly<Record<string, { eye: readonly number[]; look: readonly number[]; fovy: number; when?: string; set?: string; labels: readonly string[]; note: string; stamped?: boolean; network?: boolean }>> = {
   'city-switchback': { eye: [30, 92, 236], look: [4, 9, 6], fovy: 38, set: 'set kind switchback\nset near 400\nset far 900\n', labels: ['switchback'], note: 'c3d::city, the kind switchback' },
   'city-crescent': { eye: [16, 62, 150], look: [0, 6, 2], fovy: 40, set: 'set kind crescent\nset near 400\nset far 900\n', labels: ['crescent'], note: 'c3d::city, the kind crescent' },
   'city-climb': { eye: [78, 58, 168], look: [0, 15, 0], fovy: 40, set: 'set kind climb\nset near 400\nset far 900\n', labels: ['climb'], note: 'c3d::city, the kind climb' },
   'city-street': { eye: [-40, 11.3, 55], look: [40, 9.6, 57], fovy: 60, when: '16:30', set: 'set kind switchback\n', labels: ['a switchback, from the middle of its first run'], note: 'c3d::city, the kind switchback, from its road' },
   'city-bend': { eye: [24, 30, 78], look: [66, 9, 30], fovy: 48, when: '16:30', set: 'set kind switchback\n', labels: ['a switchback, over its first bend'], note: 'c3d::city, the kind switchback, over a bend' },
   'city-stamped': { eye: [24, 30, 78], look: [66, 9, 30], fovy: 48, when: '16:30', set: 'set kind switchback\n', stamped: true, labels: ['the same bend, its houses, cars and trees each stamped from the data of its place'], note: 'c3d::city with what stands in it made by stamp from data on its points' },
+  'city-grid': { eye: [150, 120, 200], look: [0, 16, -10], fovy: 42, set: 'set kind grid\n', network: true, labels: ['grid: blocks on a hill, a junction wherever two streets cross'], note: 'c3d::city, the kind grid, its houses a row on its lots' },
+  'city-quarter': { eye: [70, 200, 330], look: [0, 8, 14], fovy: 42, set: 'set kind quarter\n', network: true, labels: ['quarter: a curved avenue, a street across it, one that ends on it and one that joins them'], note: 'c3d::city, the kind quarter, its houses a row on its lots' },
+  'city-junction': { eye: [2.6, 20, 17], look: [-7.5, 21, -7], fovy: 62, when: '09:20', set: 'set kind grid\nset cars 1\n', network: true, labels: ['a junction of the grid, from its road: ramps, crossings, stop signs, the streets\' names, a hydrant and cars in the free curb'], note: 'c3d::city, the kind grid, a junction from the road' },
   'city-shops': { eye: [-34, 9.4, 12.6], look: [40, 8.4, -2], fovy: 58, when: '16:30', set: 'set kind crescent\nset houses ["edwardian"]\nset params {"shop": 1, "awning": 1.1}\nset floors 3\n', labels: ['a crescent of shops with flats over them'], note: 'c3d::city, the kind crescent, with houses ["edwardian"] and a shop under every bay' },
   'city-modern': { eye: [62, 46, 150], look: [0, 16, 20], fovy: 42, set: 'set kind climb\nset houses ["contemporary", "modern"]\nset lot 12\nset plot 24\nset house 16\nset near 400\nset far 900\n', labels: ['a climb of flats on lots 12 wide'], note: 'c3d::city, the kind climb, with houses ["contemporary", "modern"] on wider lots' },
 };
@@ -116,6 +119,129 @@ name trees
 connect /geo/trees/geometry /obj/trees/geometry
 `;
 
+/** A neighbourhood: a row of the scene's own on the city's lots, and what stands at every place the city gives. */
+const neighbourhood = (node: string): string => `
+# The houses: a row of the scene's own on the lots the city gives.
+add /geo/row buildingRow
+set realism fine
+connect /geo/${node}/lots /geo/row/points
+add geo
+name houses
+roughness 0.9
+connect /geo/row/geometry /obj/houses/geometry
+add geo
+name yards
+roughness 0.95
+connect /geo/row/ground /obj/yards/geometry
+add geo
+name glass
+roughness 0.08
+metalness 0.35
+connect /geo/row/glass /obj/glass/geometry
+
+add /geo/trees stand
+set realism fine
+set kind oak
+set sorts 4
+set seed 3
+set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
+connect /geo/${node}/trees /geo/trees/points
+add geo
+name trees
+connect /geo/trees/geometry /obj/trees/geometry
+
+add /geo/lamp streetLamp
+set realism fine
+set kind crook
+add /geo/lamps copy
+set orient horizontal
+set instances on
+connect /geo/${node}/lamps /geo/lamps/points
+connect /geo/lamp/geometry /geo/lamps/geometry
+add geo
+name lamps
+connect /geo/lamps/geometry /obj/lamps/geometry
+
+# A car in each space, chosen to fit it: a space carries its length, and a kind is drawn from those no longer.
+add /geo/spaces attributeRandom
+set seed 5
+set attributes [{"name": "kind", "type": "choice", "choices": ["microcar", "compact", "hatchback", "roadster", "classic", "coupe", "sedan", "suv", "wagon", "crossover", "van", "minivan", "pickup", "taxi"], "sizes": [3.2, 4.4, 4.7, 4.55, 4.85, 5.0, 5.25, 5.3, 5.3, 5.2, 5.5, 5.55, 5.95, 5.25], "weights": [1, 4, 5, 1, 1, 2, 6, 4, 2, 3, 1, 2, 2, 1], "within": "length"}, {"name": "color", "type": "choice", "choices": ["#8e2f2a", "#2f4a6e", "#d9d6cf", "#2c2d30", "#8d9296", "#3f5f4a", "#b9a57a", "#e4e2dc", "#5a5f66"]}]
+connect /geo/${node}/parking /geo/spaces/points
+add /geo/cars copy
+set instances on
+set type car
+set props {"realism": "fine"}
+set bind {"kind": "kind", "color": "color"}
+connect /geo/spaces/points /geo/cars/points
+add geo
+name cars
+connect /geo/cars/geometry /obj/cars/geometry
+
+# What stands at each junction: stop signs, the streets' names, a hydrant, drains in the gutters and a cover.
+add /geo/stops copy
+set instances on
+set orient horizontal
+set type streetSign
+set props {"kind": "stop"}
+connect /geo/${node}/signs /geo/stops/points
+add geo
+name stops
+connect /geo/stops/geometry /obj/stops/geometry
+add /geo/names copy
+set instances on
+set orient horizontal
+set type streetSign
+set props {"kind": "name"}
+set bind {"text": "text", "cross": "cross"}
+connect /geo/${node}/names /geo/names/points
+add geo
+name names
+connect /geo/names/geometry /obj/names/geometry
+add /geo/hydrant hydrant
+add /geo/hydrants copy
+set instances on
+set orient horizontal
+connect /geo/${node}/hydrants /geo/hydrants/points
+connect /geo/hydrant/geometry /geo/hydrants/geometry
+add geo
+name hydrants
+connect /geo/hydrants/geometry /obj/hydrants/geometry
+add /geo/drain utilityCover
+set kind drain
+add /geo/drains copy
+set instances on
+connect /geo/${node}/drains /geo/drains/points
+connect /geo/drain/geometry /geo/drains/geometry
+add geo
+name drains
+connect /geo/drains/geometry /obj/drains/geometry
+add /geo/cover utilityCover
+set kind manhole
+add /geo/covers copy
+set instances on
+connect /geo/${node}/covers /geo/covers/points
+connect /geo/cover/geometry /geo/covers/geometry
+add geo
+name covers
+connect /geo/covers/geometry /obj/covers/geometry
+
+# A tree in some back yards: a kind for each, of the height its place gives, a few of each made.
+add /geo/yards attributeRandom
+set seed 11
+set attributes [{"name": "kind", "type": "choice", "choices": ["tree", "blossom", "citrus", "conifer", "palm"], "weights": [5, 3, 3, 2, 1]}, {"name": "sort", "type": "integer", "min": 1, "max": 3}, {"name": "tall", "type": "choice", "choices": [4, 5.5, 7]}]
+connect /geo/${node}/gardenTrees /geo/yards/points
+add /geo/gardenTrees copy
+set instances on
+set type plant
+set orient none
+set props {"spread": 3.4, "realism": "fine"}
+set bind {"kind": "kind", "seed": "sort", "height": "tall"}
+connect /geo/yards/points /geo/gardenTrees/points
+add geo
+name gardenTrees
+connect /geo/gardenTrees/geometry /obj/gardenTrees/geometry
+`;
+
 function picture(name: string): CityPicture {
   const view = views[name], node = 'city';
   // The land is a piece of country: the ground round it lies below its foot.
@@ -127,6 +253,9 @@ function picture(name: string): CityPicture {
     scene += `\nadd /geo/${node} city\nset realism fine\n${view.set ?? ''}add geo\nname land\nroughness 0.9\nconnect /geo/${node}/land /obj/land/geometry\n`
       + `add geo\nname streets\nroughness 0.9\nconnect /geo/${node}/streets /obj/streets/geometry\n`
       + `add geo\nname yards\nroughness 0.9\nconnect /geo/${node}/yards /obj/yards/geometry\n` + stamped(node);
+  } else if (view.network) {
+    scene = scene.replace('use @constructive-3d/cities', 'use @constructive-3d/buildings\nuse @constructive-3d/cities').replace('zfar 20000', 'zfar 120000');
+    scene += `\nadd /geo/${node} city\nset build lots\n${view.set ?? ''}add geo\nname ${node}\nroughness 0.9\nconnect /geo/${node}/geometry /obj/${node}/geometry\n` + neighbourhood(node);
   } else {
     scene += `\nadd /geo/${node} city\nset realism fine\n${view.set ?? ''}add geo\nname ${node}\nroughness 0.9\nconnect /geo/${node}/geometry /obj/${node}/geometry\n`
       + `add geo\nname glass\nroughness 0.08\nmetalness 0.35\nconnect /geo/${node}/glass /obj/glass/geometry\n` + furnished(node);
@@ -154,6 +283,7 @@ units, which are metres. A city is centred on the origin, with the low side of i
 - [A city in three lines](#a-city-in-three-lines)
 ${catalog.parts.map(part => `- [\`${part.type}\`](#${part.type.replaceAll(':', '')})`).join('\n')}
 - [How it is worked out](#how-it-is-worked-out)
+- [Streets that meet](#streets-that-meet), [houses from lots](#houses-from-lots), [cars in the free curb](#cars-in-the-free-curb)
 - [Stamped from data](#stamped-from-data)
 - [Its houses](#its-houses), [a road of your own](#a-road-of-your-own), [what stands along the street](#what-stands-along-the-street), [ground of your own](#ground-of-your-own), [a kind of your own](#a-kind-of-your-own)
 
@@ -190,6 +320,80 @@ Four things, each answering the one before it.
 
 Then a house is stood on every lot by \`buildingRow\`: \`variety\` different houses are made, and each is drawn on every
 lot it is given to, so a city of a hundred and thirty houses stores eight.
+
+## Streets that meet
+
+A city is as many streets as wanted. \`routes\` is a list of them, each a list of places \`[x, z]\`, or an object
+with its \`path\` and, where it differs from the rest, its \`road\`, \`walk\` and \`name\`. Two kinds are plans of
+streets already: \`grid\`, blocks on a hill, and \`quarter\`, a curved avenue with streets across it and ending on it.
+
+    add /geo/town city
+    set routes [[[0, 120], [0, -120]], {"path": [[-120, 0], [120, 0]], "name": "MAIN ST", "road": 9}, [[60, 0], [60, 120]]]
+    set width 240
+    set depth 240
+
+Nothing is said about junctions: wherever two streets cross, or one ends on another, there is one. A junction is
+level, and every street comes to it level, at its height; between junctions a street is held to \`grade\` as one
+street is. Streets may be straight or curved and may meet at any angle from about thirty degrees. Each corner of
+sidewalk is rounded, with a ramp down to the road and a strip of yellow domes at its foot; each way in has a crossing
+(\`crossing\`: \`lines\`, \`ladder\`, \`bars\`, \`none\`) and a line to stop at. Paint is a little worn (\`worn\`).
+
+A street is cut into pieces at its junctions, and \`pieces\` is their curves. Every place the city gives says which
+piece it is on (\`street\`). Each street sets out its own lots; one given later fills what frontage the earlier
+streets leave, so the first streets of the list are the ones fronted by houses where two meet, and a lot beside a
+corner of sidewalk is a corner lot.
+
+| Gives | What is at each place |
+| --- | --- |
+| \`junctions\` | The middle of a junction, with how many streets meet there (\`arms\`). |
+| \`signs\` | A stop sign for each way in, on the right of those arriving (\`control stops\`). \`copy\` a \`streetSign\` of kind \`stop\`. |
+| \`signals\` | With \`control signals\`: a traffic signal for each way in. |
+| \`names\` | Two corners of each junction, with the two streets' names as \`text\` and \`cross\`: bind them to a \`streetSign\` of kind \`name\`. |
+| \`hydrants\`, \`drains\`, \`covers\` | A hydrant on one corner, a drain in the gutter where a street arrives, a cover in the middle. |
+| \`curbs\` | Every stretch of curb free for parking, with its \`length\`. |
+| \`gardenTrees\` | A place for a tree in some back yards (\`gardens\`), with a \`height\` for it. |
+
+\`around\` carries the land on past its edge, falling away and rising into far hills, so a city seen from the air
+lies in country and not on a table. Open ground comes up to the side of a lot or the back of a sidewalk in a bank
+of grass where the step is a low one, and stands as a wall where it is a tall one.
+
+A neighbourhood is not all of a piece, nor all at random. With \`families\` most houses of one side of a block are
+of one kind, as a builder put them up. \`shops\` and \`flats\` are the share of corner lots that are a shop with
+flats over it or a taller block of flats; \`vacant\` leaves a lot empty here and there. A lot says these of itself
+(\`kind\`, \`floors\`, \`params\`), and a \`buildingRow\` builds what its lots say. \`grid\` and \`quarter\` have some of
+each as they come; a single street has none unless it is set.
+
+## Houses from lots
+
+The city generates lots, and a building asset consumes them: that is the way to write a neighbourhood.
+
+    add /geo/town city
+    set kind grid
+    set build lots
+    add /geo/row buildingRow
+    set realism fine
+    connect /geo/town/lots /geo/row/points
+
+Draw the city's \`geometry\`, and the row's \`geometry\`, \`glass\` and \`ground\`. \`realism\` is set on the row, on
+the trees, on the cars: on each asset for itself, and nothing hands it down. A city that is not told \`build lots\`
+still stands its own houses, so a scene written before this is the same scene.
+
+## Cars in the free curb
+
+A street works out where a car may stand: the curb, less the way up to each junction, each driveway and the room
+about a hydrant. What is left is \`curbs\`, each stretch with its \`length\`. \`parking\` is the spaces that fit in
+those stretches, each with its own \`length\` (3.2, 4.6, 5.2 or 5.9), kept with the chance \`cars\`. A car is then
+chosen to fit its space: an \`attributeRandom\` choice with \`sizes\` and \`within\` draws only from the kinds no
+longer than the space.
+
+    add /geo/spaces attributeRandom
+    set attributes [{"name": "kind", "type": "choice", "choices": ["microcar", "hatchback", "sedan", "pickup"], "sizes": [3.2, 4.7, 5.25, 5.95], "within": "length"}]
+    connect /geo/town/parking /geo/spaces/points
+    add /geo/cars copy
+    set instances on
+    set type car
+    set bind {"kind": "kind"}
+    connect /geo/spaces/points /geo/cars/points
 
 ## Stamped from data
 
