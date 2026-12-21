@@ -1,6 +1,8 @@
 import { AdditiveBlending, type BufferGeometry, type IUniform, type Matrix4, ShaderMaterial, type Vector2, Vector3, Vector4 } from 'three';
 
-import { hazeOpticalDepth, mistOpticalDepth } from './haze.js';
+import { DOME_AIR, hazeOpticalDepth, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
+
+export { DOME_AIR, LIGHT_DOMES };
 
 /**
  * Lights seen from far off. A lamp a kilometre away lights nothing the eye can see, and its lantern is smaller
@@ -19,9 +21,16 @@ import { hazeOpticalDepth, mistOpticalDepth } from './haze.js';
 export const FAR_LIGHT_BLUR = 0.7;
 /**
  * How bright the middle of a far light is at most, in its strongest part of red, green and blue: over that it is
- * taken in less and less, as a star is. Little over white, so that a lamp keeps its colour and is not a white dot.
+ * taken in less and less, as a star is. White and no more, so that a lamp keeps its colour, is not a white dot,
+ * and is not bright enough for a picture's bloom to make a ball of it.
  */
-export const FAR_LIGHT_MOST = 1.2;
+export const FAR_LIGHT_MOST = 1;
+/**
+ * A light too bright for the picture is seen larger, not brighter: its blur is wider by this much of itself for
+ * each doubling of its light over the most a pixel holds, and never more than `FAR_LIGHT_WIDER[1]` times as wide.
+ * So the near lamps of a town are a little larger than the far ones and soft at the edge, and none is a disc.
+ */
+export const FAR_LIGHT_WIDER: readonly [number, number] = [0.16, 2];
 /**
  * Half the width of the thing a light is in (a lantern, a window), in units. Once that is wider than a pixel or
  * two the thing itself is seen, and is drawn as a shape, so the point fades out as it comes that near: at full
@@ -45,6 +54,33 @@ export function farLightSeen(strength: number, far: number, perRadian: number, t
   return peak / (1 + peak / FAR_LIGHT_MOST);
 }
 
+/** How wide a far light's blur is, in pixels, for the light `farLightSeen` would give it were it not held: `peak` is that light before it is held. */
+export function farLightBlur(peak: number): number {
+  return FAR_LIGHT_BLUR * Math.min(1 + FAR_LIGHT_WIDER[0] * Math.log2(1 + peak / FAR_LIGHT_MOST), FAR_LIGHT_WIDER[1]);
+}
+
+/**
+ * The air between does not only take light away: most of what haze takes from a beam it sends on nearly the way it
+ * was going, and that light arrives round the lamp and not from it. One lamp's is too faint to see in clear air.
+ * A thousand close together are a soft light about the middle of a town, and in fog a lamp is more glow than
+ * lamp. `FAR_LIGHT_FORWARD` is the share of the light taken that goes on so; `FAR_LIGHT_AUREOLE` how wide the
+ * glow is in clear air, in radians, as the width of a bell curve. Thicker air makes it wider, by one more of that
+ * width for each time over the light has been scattered, to `FAR_LIGHT_WIDEST` pixels.
+ */
+export const FAR_LIGHT_FORWARD = 0.5;
+export const FAR_LIGHT_AUREOLE = 0.006;
+export const FAR_LIGHT_WIDEST = 16;
+
+/**
+ * The glow round a far light, in the middle of it, as `farLightSeen` gives the light itself: `depth` is how much
+ * air is in the way (its optical depth: the light itself is left `exp(-depth)`). Of the light the air takes, the
+ * share sent forward goes on, and is taken from only by what is not sent forward again.
+ */
+export function farLightAureole(strength: number, far: number, perRadian: number, depth: number): number {
+  const wide = Math.min(FAR_LIGHT_AUREOLE * perRadian * (1 + depth), FAR_LIGHT_WIDEST);
+  return strength * FAR_LIGHT_FORWARD * (1 - Math.exp(-depth)) * Math.exp(-depth * (1 - FAR_LIGHT_FORWARD)) * perRadian * perRadian / (far * far) / (2 * Math.PI * wide * wide);
+}
+
 const glsl = (value: number): string => Number.isInteger(value) ? value + '.0' : String(value);
 
 const vertex = /* glsl */ `
@@ -57,6 +93,9 @@ uniform float constructive3dHazeDensity;
 uniform float constructive3dHazeHeight;
 uniform vec3 constructive3dMist;
 varying vec3 vLight;
+varying vec3 vGlow;
+varying float vWide;
+varying float vBlur;
 varying float vRadius;
 ${hazeOpticalDepth}
 ${mistOpticalDepth}
@@ -71,30 +110,45 @@ void main() {
   float away = flat_ ? 100.0 : far;
   float tau = hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist);
   // Lamps are lit by how dark it is out, as windows are.
-  vec3 whole = emission * light * lit * exp(-tau) * perRadian * perRadian / (away * away);
+  vec3 sent = emission * light * lit * perRadian * perRadian / (away * away);
   // A light that faces one way (a window in its wall) sends most straight out, less to the side, none behind.
-  if (dot(facing, facing) > 0.0) whole *= max(dot(normalize(mat3(modelMatrix) * facing), normalize(cameraPosition - at.xyz)), 0.0);
+  if (dot(facing, facing) > 0.0) sent *= max(dot(normalize(mat3(modelMatrix) * facing), normalize(cameraPosition - at.xyz)), 0.0);
   // Near enough for its fixture to be seen as a shape, the shape is what is drawn.
-  whole *= 1.0 - smoothstep(${glsl(FAR_LIGHT_NEAR[0])}, ${glsl(FAR_LIGHT_NEAR[1])}, ${glsl(FAR_LIGHT_FIXTURE)} * perRadian / away);
-  vLight = whole / ${glsl(2 * Math.PI * FAR_LIGHT_BLUR * FAR_LIGHT_BLUR)};
-  vRadius = ${glsl(3 * FAR_LIGHT_BLUR + 0.5)};
+  sent *= 1.0 - smoothstep(${glsl(FAR_LIGHT_NEAR[0])}, ${glsl(FAR_LIGHT_NEAR[1])}, ${glsl(FAR_LIGHT_FIXTURE)} * perRadian / away);
+  vLight = sent * exp(-tau) / ${glsl(2 * Math.PI * FAR_LIGHT_BLUR * FAR_LIGHT_BLUR)};
+  // Over white it is taken in less and less, with its colour kept: at its brightest its strongest part is the most
+  // and the others in proportion, so a sodium lamp stays orange however near it is. And what is over is seen as
+  // a wider light and not a brighter one.
+  float most = max(vLight.r, max(vLight.g, vLight.b));
+  vBlur = ${glsl(FAR_LIGHT_BLUR)} * min(1.0 + ${glsl(FAR_LIGHT_WIDER[0])} * log2(1.0 + most / ${glsl(FAR_LIGHT_MOST)}), ${glsl(FAR_LIGHT_WIDER[1])});
+  vLight /= 1.0 + most / ${glsl(FAR_LIGHT_MOST)};
+  vRadius = 3.0 * vBlur + 0.5;
+  // And the glow round it: the part of what the air took that it sent on forward. One too faint to add to
+  // anything, with a great many others, is left out, and the light is then only as large as its point.
+  vWide = min(${glsl(FAR_LIGHT_AUREOLE)} * perRadian * (1.0 + tau), ${glsl(FAR_LIGHT_WIDEST)});
+  vGlow = sent * ${glsl(FAR_LIGHT_FORWARD)} * (1.0 - exp(-tau)) * exp(-tau * ${glsl(1 - FAR_LIGHT_FORWARD)}) / (6.2831853 * vWide * vWide);
+  if (max(vGlow.r, max(vGlow.g, vGlow.b)) < 0.00002) vGlow = vec3(0.0);
+  else vRadius = max(vRadius, 2.5 * vWide);
   // It is drawn a fixture's width nearer the eye than it is, so that its own lantern or wall does not hide it.
   seen.xyz *= max(far - ${glsl(2 * FAR_LIGHT_FIXTURE)}, 0.5 * far) / far;
   gl_Position = projectionMatrix * seen;
   // One too faint to tell is not drawn.
-  if (max(vLight.r, max(vLight.g, vLight.b)) < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (most < 0.002 && vGlow.r + vGlow.g + vGlow.b <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   gl_PointSize = 2.0 * vRadius;
 }`;
 
 const fragment = /* glsl */ `
 varying vec3 vLight;
+varying vec3 vGlow;
+varying float vWide;
+varying float vBlur;
 varying float vRadius;
 void main() {
   vec2 from = (gl_PointCoord - 0.5) * 2.0 * vRadius;
-  vec3 seen = vLight * exp(-dot(from, from) / ${glsl(2 * FAR_LIGHT_BLUR * FAR_LIGHT_BLUR)});
-  // Over white it is taken in less and less, with its colour kept: at its brightest its strongest part is the most
-  // and the others in proportion, so a sodium lamp stays orange however near it is.
-  gl_FragColor = vec4(seen / (1.0 + max(seen.r, max(seen.g, seen.b)) / ${glsl(FAR_LIGHT_MOST)}), 1.0);
+  float out2 = dot(from, from);
+  // (The glow goes to nothing at the edge of what is drawn of it, and is not cut off there.)
+  vec3 seen = vLight * exp(-out2 / (2.0 * vBlur * vBlur)) + vGlow * max(exp(-out2 / (2.0 * vWide * vWide)) - 0.0439, 0.0);
+  gl_FragColor = vec4(seen, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -132,8 +186,6 @@ export function farLightMaterial(air: FarLightAir): ShaderMaterial {
  * sends it evenly all round, and along a straight line that adds up in closed form (see `domeSeen`).
  */
 
-/** How many glows the sky draws at once. Lights further apart than can be told from the eye's place are still one glow each until there are more than this; then the two nearest each other are made one, and so on. */
-export const LIGHT_DOMES = 8;
 /**
  * How much of a light's strength goes up into the air, for one that shines every way: twice what it sends
  * sideways, since under a lantern's cap most of its light goes down and the pavement sends a part of that back up.
@@ -143,8 +195,6 @@ export const DOME_UP = 2;
 export const DOME_FACING = 0.25;
 /** How many candela to the square metre one unit of a lamp-lit surface is: the pavement under a street lamp, 2, is 0.15. */
 export const LAMP_LUX = 12.5;
-/** The height over which the air that scatters a town's light thins, by e in each. */
-export const DOME_AIR = 1500;
 
 export interface LightDome {
   /** Where its middle is, and how far its lights spread from that (the root of the mean square). */
@@ -154,43 +204,71 @@ export interface LightDome {
   light: Vector3;
 }
 
-/** One object's lights as a glow, in the object's own space: worked out once for a geometry and kept with it. */
-function gathered(geometry: BufferGeometry): LightDome | undefined {
-  const kept = geometry.userData.constructive3dDome as LightDome | undefined;
+/**
+ * One object's lights as glows, in the object's own space: worked out once for a geometry and kept with it. A few
+ * lights, or lights all in one place, are one glow. A whole town in one object is several: its lights are parted
+ * into up to `LIGHT_DOMES` groups, each light with the group whose middle it is nearest, so that the bright middle
+ * of a town, its works and its houses each light the sky over themselves in their own colour.
+ */
+function gathered(geometry: BufferGeometry): LightDome[] {
+  const kept = geometry.userData.constructive3dDomes as LightDome[] | undefined;
   if (kept) return kept;
   const places = geometry.getAttribute('position'), lights = geometry.getAttribute('light'), facings = geometry.getAttribute('facing');
-  if (!places || !lights) return;
-  const at = new Vector3(), light = new Vector3(), up: number[] = [];
-  let whole = 0;
-  for (let i = 0; i < places.count; i++) {
+  if (!places || !lights) return [];
+  const count = places.count, up = new Float32Array(count), share = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
     const faces = facings && (facings.getX(i) !== 0 || facings.getY(i) !== 0 || facings.getZ(i) !== 0);
-    const share = faces ? DOME_FACING * DOME_UP : DOME_UP, weight = share * (0.2126 * lights.getX(i) + 0.7152 * lights.getY(i) + 0.0722 * lights.getZ(i));
-    up.push(weight);
-    whole += weight;
-    at.x += weight * places.getX(i); at.y += weight * places.getY(i); at.z += weight * places.getZ(i);
-    light.x += share * lights.getX(i); light.y += share * lights.getY(i); light.z += share * lights.getZ(i);
+    share[i] = faces ? DOME_FACING * DOME_UP : DOME_UP;
+    up[i] = share[i] * (0.2126 * lights.getX(i) + 0.7152 * lights.getY(i) + 0.0722 * lights.getZ(i));
   }
-  if (!(whole > 0)) return;
-  at.divideScalar(whole);
-  let square = 0;
-  for (let i = 0; i < places.count; i++) square += up[i] * ((places.getX(i) - at.x) ** 2 + (places.getY(i) - at.y) ** 2 + (places.getZ(i) - at.z) ** 2);
-  return geometry.userData.constructive3dDome = { at, spread: Math.sqrt(square / whole), light };
+  // The groups: begun at lights as far from one another as there are, then each light given to the nearest
+  // group's middle and the middles found again, a few times over. (Only lights that shine count.)
+  const lit: number[] = [];
+  for (let i = 0; i < count; i++) if (up[i] > 0) lit.push(i);
+  if (!lit.length) return geometry.userData.constructive3dDomes = [];
+  const groups = lit.length < 64 ? 1 : LIGHT_DOMES, middles: number[][] = [[places.getX(lit[0]), places.getY(lit[0]), places.getZ(lit[0])]];
+  const of = new Int32Array(count), far2 = (i: number, middle: number[]): number => (places.getX(i) - middle[0]) ** 2 + (places.getY(i) - middle[1]) ** 2 + (places.getZ(i) - middle[2]) ** 2;
+  while (middles.length < groups) {
+    let most = -1, at = lit[0];
+    for (const i of lit) { const near = Math.min(...middles.map(middle => far2(i, middle))); if (near > most) { most = near; at = i; } }
+    if (!(most > 0)) break;
+    middles.push([places.getX(at), places.getY(at), places.getZ(at)]);
+  }
+  for (let pass = 0; pass < (middles.length > 1 ? 6 : 1); pass++) {
+    const sums = middles.map(() => [0, 0, 0, 0]);
+    for (const i of lit) {
+      let best = 0, least = Infinity;
+      for (let g = 0; g < middles.length; g++) { const far = far2(i, middles[g]); if (far < least) { least = far; best = g; } }
+      of[i] = best;
+      const sum = sums[best];
+      sum[0] += up[i] * places.getX(i); sum[1] += up[i] * places.getY(i); sum[2] += up[i] * places.getZ(i); sum[3] += up[i];
+    }
+    for (let g = 0; g < middles.length; g++) if (sums[g][3] > 0) middles[g] = [sums[g][0] / sums[g][3], sums[g][1] / sums[g][3], sums[g][2] / sums[g][3]];
+  }
+  const domes = middles.map(middle => ({ at: new Vector3(...middle), spread: 0, light: new Vector3(), whole: 0 }));
+  for (const i of lit) {
+    const dome = domes[of[i]];
+    dome.spread += up[i] * far2(i, middles[of[i]]);
+    dome.whole += up[i];
+    dome.light.x += share[i] * lights.getX(i); dome.light.y += share[i] * lights.getY(i); dome.light.z += share[i] * lights.getZ(i);
+  }
+  return geometry.userData.constructive3dDomes = domes.filter(dome => dome.whole > 0).map(({ at, spread, light, whole }) => ({ at, spread: Math.sqrt(spread / whole), light }));
 }
 
 const bright = (light: Vector3): number => 0.2126 * light.x + 0.7152 * light.y + 0.0722 * light.z;
 
 /**
- * The glows of a scene's far lights: each object's lights as one, where it stands (`matrix`) and as strong as its
+ * The glows of a scene's far lights: each object's lights as one or a few, where it stands (`matrix`) and as strong as its
  * `emission` makes them, and then the nearest two made one until there are no more than `most`. Two made one
  * stand at the middle of their light, as wide as both together.
  */
 export function lightDomes(objects: readonly { geometry: BufferGeometry; matrix: Matrix4; emission: Vector3 }[], most = LIGHT_DOMES): LightDome[] {
   const domes: LightDome[] = [];
   for (const { geometry, matrix, emission } of objects) {
-    const own = gathered(geometry);
-    if (!own) continue;
-    const light = own.light.clone().multiply(emission);
-    if (bright(light) > 0) domes.push({ at: own.at.clone().applyMatrix4(matrix), spread: own.spread * matrix.getMaxScaleOnAxis(), light });
+    for (const own of gathered(geometry)) {
+      const light = own.light.clone().multiply(emission);
+      if (bright(light) > 0) domes.push({ at: own.at.clone().applyMatrix4(matrix), spread: own.spread * matrix.getMaxScaleOnAxis(), light });
+    }
   }
   while (domes.length > most) {
     let a = 0, b = 1, least = Infinity;
@@ -207,17 +285,48 @@ export function lightDomes(objects: readonly { geometry: BufferGeometry; matrix:
 }
 
 /**
+ * The air thins upward, so a line of sight that climbs has less and less air to light. The way is taken in
+ * parts, each so many times the length in which the air along the line thins by e (`DOME_AIR` over how steeply
+ * the line climbs), and each part's air is the mean over it: all the air to a quarter of that length, then less,
+ * and past three times it very little.
+ */
+export const DOME_PARTS: readonly number[] = [0.25, 0.6, 1.1, 1.8, 3];
+const partAir = (from: number, to: number): number => (Math.exp(-from) - Math.exp(-to)) / (to - from);
+const DOME_PART_AIR: readonly number[] = [...DOME_PARTS.map((to, i) => partAir(i ? DOME_PARTS[i - 1] : 0, to)), Math.exp(-3.7)];
+
+/**
  * How bright the sky is along a line of sight for one glow of strength 1, before the air's density and the
  * eye's exposure: `to` is from the eye to the glow, `way` the line of sight (a unit vector), `spread` the glow's
- * width. The light at a place `r` from the glow is 1 over `r` squared; summed along the line from the eye, that is
- * (a quarter turn plus the angle the glow is past the eye, seen from where the line passes nearest it) over how
- * near the line passes, with the glow's width counted into that so a line through its middle is not without end.
- * And less by how high over the glow the line passes it, as the air thins. The sky's shader does the same.
+ * width. The light at a place `r` from the glow is 1 over `r` squared; summed along a part of the line that is
+ * the angle that part takes up, seen from the glow, over how near the line passes it (with the glow's width
+ * counted into that, so a line through its middle is not without end). Each part counts for as much air as it
+ * has (`DOME_PARTS`): along the ground the air is all there and the whole line counts, and straight up only the
+ * first kilometre or two does. So a town lights the sky low down toward itself and leaves it dark overhead. An
+ * eye over the glow has less air about it too. The sky's shader does the same.
  */
 export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 0, domeHeight = 0): number {
   const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
-  const over = Math.max(eyeHeight + Math.max(along, 0) * way.y - domeHeight, 0);
-  return (Math.PI / 2 + Math.atan(along / off)) / off * Math.exp(-over / DOME_AIR);
+  const reach = DOME_AIR / Math.max(way.y, 1e-4), nearest = along / reach;
+  let from = Math.atan(-along / off), sum = 0;
+  for (let k = 0; k <= DOME_PARTS.length; k++) {
+    const end = k < DOME_PARTS.length ? Math.atan((DOME_PARTS[k] * reach - along) / off) : Math.PI / 2;
+    // (Where the glow is beside the first part and narrow in it, that part's air is the air beside the glow.)
+    const air = k === 0 ? DOME_PART_AIR[0] + (Math.exp(-Math.min(Math.max(nearest, 0), DOME_PARTS[0])) - DOME_PART_AIR[0]) * Math.min(1, Math.max(0, 1 - off / (DOME_PARTS[0] * reach))) : DOME_PART_AIR[k];
+    sum += air * (end - from);
+    from = end;
+  }
+  return sum / off * Math.exp(-Math.max(eyeHeight - domeHeight, 0) / DOME_AIR);
+}
+
+/**
+ * The same between the eye and a thing `far` off, for the air in front of a hill or a street: the part of the
+ * line up to it, and the air taken as it is where the line passes the glow nearest (lines to things on the ground
+ * are nearly level, and that is near enough). A surface's shader does the same.
+ */
+export function domeBefore(to: Vector3, way: Vector3, spread: number, far: number, eyeHeight = 0, domeHeight = 0): number {
+  const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
+  const over = Math.max(eyeHeight + Math.min(Math.max(along, 0), far) * way.y - domeHeight, 0);
+  return (Math.atan((far - along) / off) + Math.atan(along / off)) / off * Math.exp(-over / DOME_AIR);
 }
 
 /** The glows as the sky's shader takes them: a place and width each, and the light, less by `scale`; the rest are nothing. */
@@ -235,12 +344,16 @@ uniform vec4 domeAt[${LIGHT_DOMES}];
 uniform vec3 domeLight[${LIGHT_DOMES}];
 vec3 domeGlow(vec3 way) {
   vec3 glow = vec3(0.0);
+  float reach = ${glsl(DOME_AIR)} / max(way.y, 1e-4);
   for (int i = 0; i < ${LIGHT_DOMES}; i++) {
     if (domeLight[i].r + domeLight[i].g + domeLight[i].b <= 0.0) continue;
     vec3 to = domeAt[i].xyz - cameraPosition;
     float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0) + domeAt[i].w * domeAt[i].w);
-    float over = max(cameraPosition.y + max(along, 0.0) * way.y - domeAt[i].y, 0.0);
-    glow += domeLight[i] * (1.5707963 + atan(along / off)) / off * exp(-over / ${glsl(DOME_AIR)});
+    float from = atan(-along / off), end = atan((${glsl(DOME_PARTS[0])} * reach - along) / off);
+    float sum = mix(${glsl(DOME_PART_AIR[0])}, exp(-clamp(along / reach, 0.0, ${glsl(DOME_PARTS[0])})), clamp(1.0 - off / (${glsl(DOME_PARTS[0])} * reach), 0.0, 1.0)) * (end - from);
+${DOME_PARTS.slice(1).map((part, k) => `    from = end; end = atan((${glsl(part)} * reach - along) / off); sum += ${glsl(DOME_PART_AIR[k + 1])} * (end - from);`).join('\n')}
+    sum += ${glsl(DOME_PART_AIR[DOME_PARTS.length])} * (1.5707963 - end);
+    glow += domeLight[i] * sum / off * exp(-max(cameraPosition.y - domeAt[i].y, 0.0) / ${glsl(DOME_AIR)});
   }
   return glow;
 }

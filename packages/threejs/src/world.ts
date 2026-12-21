@@ -307,6 +307,12 @@ export class Constructive3DWorld {
     this.group.add(this.sky, this.stars.points, this.sun, this.sun.target, this.ambient);
   }
 
+  /** The glows the sky draws are given to whatever else is seen through them: the same numbers, set once for each picture. */
+  shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }): void {
+    this.sky.material.uniforms.domeAt = at;
+    this.sky.material.uniforms.domeLight = light;
+  }
+
   apply(world: WorldSnapshot | undefined): void {
     this.group.visible = Boolean(world);
     if (!world) return;

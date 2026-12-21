@@ -1,5 +1,30 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
-import { Color, FogExp2, type Material, type Scene, type Texture, Vector3 } from 'three';
+import { Color, FogExp2, type Material, type Scene, type Texture, Vector3, Vector4 } from 'three';
+
+/** How many glows the sky draws at once. Lights further apart than can be told from the eye's place are still one glow each until there are more than this; then the two nearest each other are made one, and so on. */
+export const LIGHT_DOMES = 8;
+/** The height over which the air that scatters a town's light thins, by e in each. */
+export const DOME_AIR = 1500;
+/**
+ * A surface's part of the glow over a scene's far lights: the light of those glows in the air between the eye and
+ * the surface. It is what puts a town's light in front of the hills beyond it, and makes the far side of a lit
+ * valley paler than the near. (The whole reckoning is with the sky's part, `domeGlow`.)
+ */
+export const domeBeforeGlow = /* glsl */ `
+uniform vec4 constructive3dDomeAt[${LIGHT_DOMES}];
+uniform vec3 constructive3dDomeLight[${LIGHT_DOMES}];
+vec3 constructive3dDomeBefore(vec3 way, float far) {
+  vec3 glow = vec3(0.0);
+  for (int i = 0; i < ${LIGHT_DOMES}; i++) {
+    if (constructive3dDomeLight[i].r + constructive3dDomeLight[i].g + constructive3dDomeLight[i].b <= 0.0) continue;
+    vec3 to = constructive3dDomeAt[i].xyz - cameraPosition;
+    float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0) + constructive3dDomeAt[i].w * constructive3dDomeAt[i].w);
+    float over = max(cameraPosition.y + clamp(along, 0.0, far) * way.y - constructive3dDomeAt[i].y, 0.0);
+    glow += constructive3dDomeLight[i] * (atan((far - along) / off) + atan(along / off)) / off * exp(-over / ${DOME_AIR}.0);
+  }
+  return glow;
+}
+`;
 
 export const hazeOpticalDepth = /* glsl */ `
 float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
@@ -102,6 +127,9 @@ export class Constructive3DHaze {
   readonly mist = { value: new Vector3() };
   /** And that mist's own colour in the light there is. */
   readonly mistLight = { value: new Color(1, 1, 1) };
+  /** The glows of the scene's far lights, as the sky draws them: a place and width each, and the light. Set for each picture by the sky. */
+  readonly domeAt = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) };
+  readonly domeLight = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) };
 
   /**
    * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
@@ -144,6 +172,8 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dHazeToward = this.toward;
       shader.uniforms.constructive3dMist = this.mist;
       shader.uniforms.constructive3dMistLight = this.mistLight;
+      shader.uniforms.constructive3dDomeAt = this.domeAt;
+      shader.uniforms.constructive3dDomeLight = this.domeLight;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
@@ -175,6 +205,7 @@ export class Constructive3DHaze {
             uniform vec3 constructive3dMistLight;
             ${hazeOpticalDepth}
             ${mistOpticalDepth}
+            ${domeBeforeGlow}
           #endif`)
         .replace('#include <fog_fragment>', `
           #ifdef USE_FOG
@@ -193,6 +224,9 @@ export class Constructive3DHaze {
                 tau += constructive3dDamp;
               }
               gl_FragColor.rgb = mix(gl_FragColor.rgb, constructive3dInto, 1.0 - exp(-tau));
+              // And the light of the scene's towns in the air between: what is beyond a town is seen through its glow.
+              vec3 constructive3dLine = constructive3dWorldPosition - cameraPosition;
+              gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine));
             } else {
               #include <fog_fragment>
             }

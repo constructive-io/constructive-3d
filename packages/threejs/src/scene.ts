@@ -262,6 +262,8 @@ export class Constructive3DThreeScene {
   constructor(options: { readonly loadTexture?: TextureLoaderFunction; readonly loadEnvironment?: EnvironmentLoader;
     readonly onEnvironmentChange?: () => void; readonly onMediaChange?: () => void; readonly previewProjectors?: boolean } = {}) {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
+    // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
+    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -580,6 +582,8 @@ export class Constructive3DThreeScene {
     const farKey = far.map(({ geometry, matrix, emission }) => geometry.uuid + matrix.elements.join() + emission.toArray().join()).join(';');
     if (farKey !== this.farKey) { this.farKey = farKey; this.farDomes = lightDomes(far); }
     this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, lit: this.farLit.value };
+    // (The sky sets the glows as it is drawn, for itself and for every surface. With no sky drawn there are none.)
+    for (const light of this.haze.domeLight.value) light.set(0, 0, 0);
     if (this.projectors) {
       const roots = snapshot.objects.flatMap(sample => sample.kind === 'geo' ? [this.entries.get(sample.path).object] : []);
       this.projectors.apply(snapshot, this.scene, roots);
