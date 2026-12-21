@@ -1,7 +1,7 @@
 import { celestialToScene } from '@constructive-3d/core';
 import { AdditiveBlending, Vector3 } from 'three';
 
-import { catalogueStars, Constructive3DStars, faintStars, starColour, starLux } from '../dist/stars.js';
+import { catalogueStars, Constructive3DStars, faintStars, STAR_BLUR_LEAST, starBlur, starColour, starLux, starSteadiness } from '../dist/stars.js';
 
 test('the bright stars are the real ones, where the catalogue has them', () => {
   const stars = catalogueStars();
@@ -107,9 +107,42 @@ test('the stars are points of light drawn just after the sky, and turn with the 
   (points.onBeforeRender as unknown as (...args: unknown[]) => void)(renderer, scene, camera);
   expect(material.uniforms.view.value.x).toBe(1.2);
   expect(material.uniforms.view.value.y).toBeCloseTo(500 / Math.tan(22.5 * Math.PI / 180), 6);
-  expect(material.uniforms.view.value.z).toBeCloseTo(0.8, 9);
+  expect(material.uniforms.view.value.z).toBeCloseTo(1, 9);
   expect(material.uniforms.mist.value.toArray()).toEqual([470, 0.0009, 40]);
   (points.onBeforeRender as unknown as (...args: unknown[]) => void)(renderer, { userData: {} }, camera);
   expect(material.uniforms.mist.value.toArray()).toEqual([0, 0, 0]);
   stars.dispose();
+});
+
+test('a star is blurred widely enough to be steady as a camera turns, in a picture of any size', () => {
+  // The same share of a large picture, and a whole pixel in a small one.
+  expect(STAR_BLUR_LEAST).toBe(1);
+  expect(starBlur(600)).toBe(1);
+  expect(starBlur(1000)).toBe(1);
+  expect(starBlur(2160)).toBeCloseTo(1.728, 9);
+  // The light of a blurred point, read at the middles of the pixels, with the point anywhere in a pixel.
+  const read = (blur: number, x: number, y: number) => {
+    let most = 0, sum = 0;
+    for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
+      const light = Math.exp(-((i - x) ** 2 + (j - y) ** 2) / (2 * blur * blur)) / (2 * Math.PI * blur * blur);
+      most = Math.max(most, light);
+      sum += light;
+    }
+    return { most, sum };
+  };
+  for (const height of [318, 600, 1000, 2160]) {
+    const blur = starBlur(height), middle = read(blur, 0, 0), corner = read(blur, 0.5, 0.5);
+    // All its light is there wherever it is, to a part in ten thousand.
+    for (const [x, y] of [[0, 0], [0.5, 0.5], [0.5, 0], [0.31, 0.17]]) expect(read(blur, x, y).sum).toBeCloseTo(1, 4);
+    // Its brightest pixel keeps over three quarters of its light at the worst place (it kept three fifths at 0.7).
+    expect(corner.most / middle.most).toBeCloseTo(starSteadiness(blur), 9);
+    expect(corner.most / middle.most).toBeGreaterThan(0.77);
+  }
+  expect(starSteadiness(0.7)).toBeLessThan(0.61);
+  // Before each picture the stars are told the blur for that picture's height.
+  const stars = new Constructive3DStars(), camera = { projectionMatrix: { elements: Object.assign(new Array(16).fill(0), { 5: 2 }) } };
+  for (const height of [318, 600, 2160]) {
+    (stars.points.onBeforeRender as unknown as (...args: unknown[]) => void)({ getRenderTarget: () => ({ width: height * 1.6, height }) }, { userData: {} }, camera);
+    expect(stars.points.material.uniforms.view.value.z).toBeCloseTo(starBlur(height), 9);
+  }
 });

@@ -63,6 +63,28 @@ seen:
   the sun is six degrees down, the faint ones not until night, and a
   moonlit night has far fewer. Thin cloud dims a star; thick cloud, land
   and buildings hide it. The air dims and yellows a star low down.
+- **A star's size in a picture.** A star is a point; it is drawn as a
+  blur one pixel wide in a picture up to 1,250 pixels high, and the same
+  share of a higher one. That is as narrow as stays steady: a narrower
+  blur puts a star's light in one pixel when the star is at the middle of
+  it and in four at a corner, so the stars shimmer as a camera turns and
+  are unequal in a still. What follows from it:
+  - **A small picture has fewer stars than a large one made smaller.**
+    A star's light is shared by the sky one pixel takes in, and a small
+    picture's pixel takes in more sky. A clear moonless field with 510
+    stars standing 25 levels of 255 over the sky at 1,600 pixels wide has
+    287 at 960 wide and 40 at 508 wide. The same 1,600-wide picture made
+    508 wide afterwards keeps 248. So draw large and reduce; and beside a
+    sheet of small pictures put a piece of the sky at its drawn size.
+  - **The brightest stars are bigger, not brighter,** once they are past a
+    picture's white: `view look film` spreads what is over white into a
+    glow. Without it they are only as large as the blur.
+  - **To check a moving picture,** turn the camera a quarter of a pixel a
+    frame over 33 frames (a `lookat` on a null whose place is an `expr` of
+    `$F`), follow each star from frame to frame, and read its brightest
+    pixel. At 960 by 600 the faint stars change by 5 levels of 255 along
+    the way and the middling ones by 7; the ten brightest keep their
+    summed light within 3 in 100.
 
 A scene's light after sunset is given as a camera that has followed the
 dusk down has it, so that night is not simply black. See
