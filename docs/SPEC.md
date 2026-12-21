@@ -3429,10 +3429,13 @@ sheet only by its image still draws cirrus. `iceTrails`, `iceDrawn` and
 With `horizon` above 0 the geometry also carries `horizon`, four numbers
 from 0 to 1: the colour of the image taken as a whole (each pixel
 weighted by its alpha) and the mean of its alpha times the setting. The
-sheet then goes on past its reach: four more rings of squares at
-`height`, at 1.6, 2.5, 12 and 150 times its reach, and a last ring under
-the outermost, below the level of the origin by 0.06 of its distance, so
-that the layer meets the horizon and passes under it.
+sheet then goes on past its reach: six more rings of squares at
+`height`, at 1.6, 2.5, 12, 150, 2,000 and 25,000 times its reach, and a
+last ring under the outermost, below the level of the origin by 0.06 of
+its distance, so that the layer meets the horizon and passes under it.
+(As far as that because a layer looked down on ends under the horizon by
+the eye's height over how far off its edge is: a fog ending a thousand
+kilometres out leaves a row of sky under the horizon from 1,800 m up.)
 
 A mesh with `sky: true` and an `image` is drawn in the sky, not as a
 surface:

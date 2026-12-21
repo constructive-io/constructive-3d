@@ -122,11 +122,12 @@ test('a layer of cloud that holds to the horizon says what it is there, and reac
   expect(solid).toBeCloseTo(alpha / (pixels.length / 4), 3);
   // Past its edge it goes on level, far enough to be on the horizon, and then down below it.
   const ys = overcast.positions.filter((_, i) => i % 3 === 1), far = Math.max(...overcast.positions.map(Math.abs));
-  expect(overcast.positions).toHaveLength((25 * 25 + 5 * 96) * 3);
-  expect(overcast.indices).toHaveLength((24 * 24 * 2 + 5 * 96 * 2) * 3);
+  // (Six rings at its height and one under the last.)
+  expect(overcast.positions).toHaveLength((25 * 25 + 7 * 96) * 3);
+  expect(overcast.indices).toHaveLength((24 * 24 * 2 + 7 * 96 * 2) * 3);
   expect(far / 1200).toBeGreaterThan(1000);
   expect(Math.min(...ys)).toBeLessThan(-far * 0.05);
-  expect(ys.filter(y => y === 1200)).toHaveLength(25 * 25 + 4 * 96);
+  expect(ys.filter(y => y === 1200)).toHaveLength(25 * 25 + 6 * 96);
   expect(overcast.uvs).toHaveLength(overcast.positions.length / 3 * 2);
   for (const at of overcast.indices) expect(at).toBeLessThan(overcast.positions.length / 3);
   // Any layer can be told to, by as much as is asked; and a sheet can be told not to.

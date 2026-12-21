@@ -1,6 +1,6 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 
-import { bakePattern, cloudDepths, cloudGlow, cloudHeights, cloudKinds, cloudLayer, iceDrawn, iceLeft, iceTrails, LAMP_UP, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
+import { bakePattern, CLOUD_RINGS, cloudDepths, cloudGlow, cloudHeights, cloudKinds, cloudLayer, iceDrawn, iceLeft, iceTrails, LAMP_UP, type PatternImage, patternNodeTypes, patterns, patternsCatalog } from '../dist/index.js';
 
 const contexts = patterns();
 function value<T>(result: Result<T>): T {
@@ -157,6 +157,25 @@ test('the catalogue has every kind of cloud, each with a scene that builds', () 
   }
   expect(catalog.cloudsByDay.map(one => one.name)).toEqual(['clouds-at-dawn', 'clouds-at-noon', 'clouds-at-dusk', 'clouds-at-night']);
   for (const one of catalog.cloudsByDay) expect(build(one.scene).filter(entry => entry.type === 'c3d::clouds')).toHaveLength(1);
+});
+
+test('a layer that holds to the horizon reaches it: looked down on from a height, no row of sky is left past its edge', () => {
+  // A fog 170 to 470 m deep, as a marine layer is.
+  const fog = made({ kind: 'stratus', height: 170, depth: 300, resolution: 8 }) as Sheet & { horizon?: number[] };
+  expect(fog.horizon?.[3]).toBeGreaterThan(0);
+  const level = fog.positions.filter((_, i) => i % 3 === 1 && fog.positions[i] === 170).length;
+  const far = Math.max(...fog.positions.filter((_, i) => i % 3 === 0)), last = CLOUD_RINGS[CLOUD_RINGS.length - 1];
+  expect(far).toBe(last * 40 * 170);
+  expect(level).toBeGreaterThan(25 * 25);
+  // From an eye over its top, the layer's edge lies under the horizon by the eye's height over how far off the edge
+  // is. In pixels, for a picture 2160 tall through a 45 degree lens: well under one from 1,800 m, and from 12 km.
+  const pixels = (eye: number) => (eye - 470) / far * (1080 / Math.tan(Math.PI / 8));
+  expect(pixels(1800)).toBeLessThan(0.05);
+  expect(pixels(12000)).toBeLessThan(0.25);
+  // (A thousand kilometres out, which is where it used to end, left more than a row at 1000 tall from 1,800 m.)
+  expect((1800 - 470) / (150 * 40 * 170) * (500 / Math.tan(Math.PI / 8))).toBeGreaterThan(1);
+  // And still passes under the horizon at the last: a ring below the level of the origin.
+  expect(Math.min(...fog.positions.filter((_, i) => i % 3 === 1))).toBeCloseTo(-0.06 * last * 40 * 170, 0);
 });
 
 test('a kind of cloud is one definition: its pattern, and the layer it makes', () => {
