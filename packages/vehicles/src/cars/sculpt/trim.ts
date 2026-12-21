@@ -279,22 +279,22 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
   }
   // A truck's bumper is a steel beam of its own across its front, turned back at each end, with a lamp in each
   // end and a hook to be towed by; and five amber lamps stand along the front of its roof.
-  const beam = truck && bumper !== 'chrome', beamY = noseY(0.13), beamZ = zF + 0.075;
+  const beam = truck && bumper !== 'chrome', beamY = noseY(0.13), beamZ = zF + 0.03;
   if (beam) {
-    add('hub', box(noseW * 2 - 0.16, 0.2, 0.09, [0, beamY, beamZ]));
+    add('hub', box(noseW * 2 - 0.16, 0.2, 0.08, [0, beamY, beamZ]));
     for (const side of [1, -1]) {
       for (const half of [[0, 0.5], [0.5, 1]]) add('hub', blob([side * (noseW - 0.08), beamY, beamZ - 0.03], [0.1, 0.1, 0.075], 10, 6, half[0], half[1]));
-      lamp('indicator', [side * noseW * 0.72, beamY, beamZ + 0.046], 0.16, 0.07, 0.02, side);
+      lamp('indicator', [side * noseW * 0.72, beamY, beamZ + 0.041], 0.16, 0.07, 0.02, side);
       add('frame', box(0.035, 0.06, 0.07, [side * noseW * 0.32, beamY - 0.11, beamZ + 0.02]));
     }
-    add('shadow', box(noseW * 0.9, 0.012, 0.004, [0, beamY + 0.06, beamZ + 0.046]));
+    add('shadow', box(noseW * 0.9, 0.012, 0.004, [0, beamY + 0.06, beamZ + 0.041]));
     for (const share of [-0.62, -0.31, 0, 0.31, 0.62]) {
       const x = share * s.ring(1).a, z = zf1 - 0.1;
       for (const half of [[0, 0.5], [0.5, 1]]) add('signal', blob([x, roofY(x, z) + 0.012, z], [0.045, 0.022, 0.03], 8, 6, half[0], half[1]));
     }
   }
   const plateF = beam ? beamY - 0.01 : noseY(bumper === 'chrome' ? 0.3 : 0.2);
-  add('plate', box(0.32, 0.11, 0.014, [0, plateF, beam ? beamZ + 0.05 : body.faceZ(1, 0, plateF) + (bumper === 'chrome' ? 0.07 : 0.008)]));
+  add('plate', box(0.32, 0.11, 0.014, [0, plateF, beam ? beamZ + 0.045 : body.faceZ(1, 0, plateF) + (bumper === 'chrome' ? 0.07 : 0.008)]));
   if (!truck) {
     const plateR = tailY(lamps === 'slim' ? 0.56 : 0.72);
     add('plate', box(0.32, 0.11, 0.014, [0, plateR, body.faceZ(-1, 0, plateR) - 0.008]));

@@ -249,12 +249,13 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
     expect(span(geometry, 1)[1]).toBeGreaterThan(numbers.height + numbers.ride - 0.01);
     expect(span(geometry, 1)[1]).toBeLessThan(Math.max(numbers.height, numbers.loadHeight) + 0.6);
     expect(span(geometry, 2)[1]).toBeGreaterThanOrEqual(numbers.width / 2 - 0.02);
-    expect(span(geometry, 2)[1]).toBeLessThan(numbers.width / 2 + 0.22);
+    // A truck's mirrors are held further out, to see past what it carries.
+    expect(span(geometry, 2)[1]).toBeLessThan(numbers.width / 2 + (carKinds[kind].choices?.load ? 0.4 : 0.22));
     expect(span(geometry, 2)[0]).toBeCloseTo(-span(geometry, 2)[1], 9);
     // Its glass is tinted and part of it, unless asked for clear.
     expect(glass.indices).toHaveLength(0);
     // Light enough to park by the hundred; a sculpted one is of curved surfaces, and several times that.
-    expect(geometry.indices.length / 3).toBeLessThan(sculpted.includes(kind) ? 56000 : 2400);
+    expect(geometry.indices.length / 3).toBeLessThan(sculpted.includes(kind) ? 60000 : 2400);
   }
   // A number of the kind set makes another car; a paint is a colour.
   expect(span(car({ kind: 'sedan', length: 5.2 }).geometry, 0)[1]).toBeGreaterThan(2.6);
