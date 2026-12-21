@@ -17,8 +17,10 @@ hairpin bends), `crescent` (one curve across the slope), `climb` (straight up a 
 `city` gives `land`, `streets`, `houses`, `yards`, and points: `lots` and `sites` (one per house, with `seed`,
 `height`, `slope`, `width`, `depth`), `trees`, `lamps`, `parking`. The city lays the ground and says where; what stands there is its own asset.
 Street trees are a `stand` (a few different trees; each place keeps its own when another is moved), each in the well of soil the
-sidewalk opens for it; `treePlaces` on the city moves them, and the well goes with the tree. Lamps and cars are
-one thing stood at each place with `copy`:
+sidewalk opens for it; `treePlaces` on the city moves them, and the well goes with the tree. `set planting strip` (with a wider `walk`, 3.5 or so) gives one bed of
+soil along the curb, broken at driveways, in place of wells. A third number in a `treePlaces` entry says what the
+tree has done to the paving: 0 nothing, 1 a corner lifted, 2 that lip ground down, 3 the slab laid again. Lamps
+and cars are one thing stood at each place with `copy`:
 
 ```constructive-3d
 use @constructive-3d/plants

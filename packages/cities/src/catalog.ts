@@ -269,6 +269,9 @@ slab. Where one has lifted a corner the tree is turned so that its strongest roo
     set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
     connect /geo/hill/trees /geo/trees/points
 
+\`set planting strip\` gives one bed of soil all along the curb in place of a well for each tree, broken where a
+driveway crosses; it wants a wider sidewalk (\`walk\` 3.5 or so), and the walking surface stays whole beside it.
+
 \`treePlaces\` on the city stands the trees where you say, each \`[how far along the road, 1 or -1 for its side]\`:
 the well goes where the tree goes.
 

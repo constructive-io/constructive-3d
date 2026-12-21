@@ -56,7 +56,7 @@ A city on a hill: land with a slope and hills of its own, a road graded over it 
 
 `width`: The land from side to side, along x. `depth`: The land from front to back, along z. `fall`: How much higher the land is at its back (−z) than at its front. 0: no slope but its hills. `rise`: How far its hills stand above and below the slope. `long`: From one hill's crest to the next. `runs`: For a `switchback`: how many long runs the road climbs in. `run`: For a `switchback`: the straight part of each run. `apart`: For a `switchback`: from one run to the next. A bend is half of this across. `bow`: For a `crescent` and a `climb`: how far the road swings from side to side. 0: straight. `road`: The road from curb to curb. `walk`: Each sidewalk. 0: none. `curb`: How far a sidewalk stands above the road. `grade`: The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill. `bank`: How far from the road and the lots the land is cut or filled before it is the hill again. `lot`: The width of each lot along the street. `plot`: The depth of each lot, from the back of the sidewalk. `house`: How deep each house is, front wall to back. `gap`: The slot left between two neighbours. `variety`: How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. `floors`: Floors above the ground floor for every house. 0: as each kind has them. `cell`: The land has a height every this far. `trees`: How far apart the places for street trees are. 0: none. `lamps`: How far apart the places for lamps are on each side. 0: none. `cars`: The share of the spaces along the curbs that are places for a car, from 0 to 1. `near`: With `detail lod`: from here, houses are drawn as flat panels. `far`: With `detail lod`: from here, as plain boxes. `seed`: Another city: other hills, other houses in another order, other cars.
 
-`plan` is one of `switchback`, `crescent`, `climb`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`.
+`plan` is one of `switchback`, `crescent`, `climb`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`. `planting` is one of `wells`, `strip`.
 
 Each is the first of these unless the kind has its own: `switchback` plan `switchback`; `crescent` plan `crescent`; `climb` plan `climb`.
 
@@ -176,6 +176,9 @@ slab. Where one has lifted a corner the tree is turned so that its strongest roo
     set kind oak
     set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
     connect /geo/hill/trees /geo/trees/points
+
+`set planting strip` gives one bed of soil all along the curb in place of a well for each tree, broken where a
+driveway crosses; it wants a wider sidewalk (`walk` 3.5 or so), and the walking surface stays whole beside it.
 
 `treePlaces` on the city stands the trees where you say, each `[how far along the road, 1 or -1 for its side]`:
 the well goes where the tree goes.

@@ -45,7 +45,7 @@ export const cityKinds: PartKinds = {
 
 export const cityChoices = {
   plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'],
-  detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'],
+  detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'],
 } as const;
 export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b' };
 
@@ -126,7 +126,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
-  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail);
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
   if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
   const half = road / 2, edge = half + walk;
@@ -325,7 +325,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     return { ...a, s: a.s + (b.s - a.s) * t, y: a.y + (b.y - a.y) * t, at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t] };
   };
   const within = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 1 && Math.abs(z) < depth / 2 - 1;
-  const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1), soil = 0.06, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
+  const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1.22), soil = 0.045, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
   /**
    * A tree, and what it has done to the paving by it: nothing (`wear` 0), lifted the corner of the next slab
    * along (1), had that lip ground down since (2), or had the slab laid again (3). `toward` is which way along
@@ -354,19 +354,23 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       let other = toward > 0 ? Math.ceil((end + 0.5) / 1.5) * 1.5 : Math.floor((end - 0.5) / 1.5) * 1.5;
       other = Math.min(total - 0.2, Math.max(0.2, other));
       const from = Math.min(end, other), to = Math.max(end, other);
-      if (!welled || to - from < 0.4 || dropped(from, way) || dropped(to, way) || planted.some(one => one.way === way && one.wear > 0 && one.from < to + 0.2 && from < one.to + 0.2)) wear = 0;
-      planted.push({ s: far, way, wear, toward, from, to, sink: soil * (0.7 + 0.7 * chance(key, way, seed + 13)) });
+      if (!welled || planting === 'strip' || to - from < 0.4 || dropped(from, way) || dropped(to, way) || planted.some(one => one.way === way && one.wear > 0 && one.from < to + 0.2 && from < one.to + 0.2)) wear = 0;
+      planted.push({ s: far, way, wear, toward, from, to, sink: planting === 'strip' ? soil : soil * (0.7 + 0.7 * chance(key, way, seed + 13)) });
     }
   }
   /** The well a place along one side's sidewalk is in, if it is in one. */
   const well = (far: number, way: number): Planted | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
+
+  // A planting strip: soil all along the curb in place of a well for each tree, broken where a driveway crosses.
+  const stripped = welled && planting === 'strip', bed: Planted = { s: 0, way: 0, wear: 0, toward: 1, from: 0, to: 0, sink: soil };
+  const bedded = (far: number, way: number): boolean => stripped && far > 1 && far < total - 1 && dropped(far, way) <= 0;
 
   /** The slab a place along one side's sidewalk is on, if a tree's root has run under it. */
   const worn = (far: number, way: number): Planted | undefined => planted.find(one => one.way === way && one.wear > 0 && far > one.from && far < one.to);
 
   // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
   // sidewalk, so that where the land falls away beside it nothing is seen under the street.
-  const streets = new Mesh(), mulch = shade(tone('earth'), 0.5), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
+  const streets = new Mesh(), mulch = shade(tone('earth'), 0.68), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
   const across = (station: Station, offset: number, lift: number): Vec3 => [station.at[0] + station.left[0] * offset, station.y + lift, station.at[1] + station.left[1] * offset];
   const strip = (k: number, from: number, to: number, liftFrom: number, liftTo: number, color: Rgb, toward: (station: Station) => Vec3): void => {
     const a = stations[k], b = stations[k + 1];
@@ -396,6 +400,10 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
           }
         }
+        if (stripped && long > 1e-6) for (const where of [1, total - 1]) {
+          const t = (where - from.s) / long;
+          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+        }
         marks.sort((one, other) => one - other);
         const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
         const band = (a: Station, b: Station, near: number, far: number, liftNear: number, liftFar: number, color: Rgb, toward: Vec3): void => {
@@ -413,7 +421,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, outward);
           } else {
             // The curb's own top, then the paving; and in a tree's well, soil a little below it between four edges.
-            const top = Math.min(0.15, walk / 3), open = well((a.s + b.s) / 2, way);
+            const top = Math.min(0.15, walk / 3), open = stripped ? (bedded((a.s + b.s) / 2, way) ? bed : undefined) : well((a.s + b.s) / 2, way);
             band(a, b, way * half, way * (half + top), curb, curb, shade(stone, 1.04), [0, 1, 0]);
             if (open) {
               const inward: Vec3 = [from.left[0] * way, 0, from.left[1] * way], along: Vec3 = [from.along[0], 0, from.along[1]], back: Vec3 = [-from.along[0], 0, -from.along[1]], rim = shade(paving, 0.72);
@@ -422,8 +430,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
               band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
               band(a, b, way * wellNear, way * wellNear, curb - open.sink, curb, rim, inward);
               band(a, b, way * wellFar, way * wellFar, curb - open.sink, curb, rim, outward);
-              if (Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - open.sink), across(a, way * wellFar, curb - open.sink), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
-              if (Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - open.sink), across(b, way * wellFar, curb - open.sink), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
+              if (stripped ? !bedded(a.s - 0.05, way) : Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - open.sink), across(a, way * wellFar, curb - open.sink), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
+              if (stripped ? !bedded(b.s + 0.05, way) : Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - open.sink), across(b, way * wellFar, curb - open.sink), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
             } else {
               const slab = worn((a.s + b.s) / 2, way);
               if (slab && slab.wear === 1) {
@@ -458,18 +466,18 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
     if (dropped(far, way)) continue;
     const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
-    const begin = well(far, way) ? wellFar : half + Math.min(0.15, walk / 3);
+    const begin = (stripped ? bedded(far, way) : well(far, way)) ? wellFar : half + Math.min(0.15, walk / 3);
     streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
   }
 
-  // In a well the soil is not level: it is heaped a little round the trunk, darker there where the tree shades
-  // it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
+  // In a well the soil is not level: it dips at the trunk, where the roots stand out of it, and rises in a low
+  // ring round that; it is darker close in, where the tree shades it, and leaves lie on it. By a worn slab: the crack a lifted corner has run, or the marks of its repair.
   if (welled) for (const one of planted) {
     const middle = (wellNear + wellFar) / 2, low = curb - one.sink, key = Math.round(one.s * 10), near = half + Math.min(0.15, walk / 3);
     const spot = (far: number, offset: number, lift: number): Vec3 => across(place(far), one.way * offset, lift);
-    const rings = [[0.2, 0.022, 0.5], [0.36, 0.013, 0.68], [0.52, 0.004, 0.86]], sides = 10;
+    const rings = [[0.2, 0.006, 0.72], [0.36, 0.014, 0.9], [0.52, 0.004, 1.05]], sides = 10;
     const ring = (n: number, turn: number): Vec3 => {
-      const [reach, lift] = n < 0 ? [0, 0.026] : rings[n], lumpy = 0.85 + 0.3 * chance(key + Math.round(turn * 7), n + 5, seed + 26);
+      const [reach, lift] = n < 0 ? [0, 0.002] : rings[n], lumpy = 0.85 + 0.3 * chance(key + Math.round(turn * 7), n + 5, seed + 26);
       return spot(one.s + Math.cos(turn) * reach * lumpy * 1.08, middle + Math.sin(turn) * reach * lumpy * 0.92, low + lift);
     };
     for (let n = 0; n < rings.length; n++) for (let k = 0; k < sides; k++) {
@@ -480,7 +488,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (let n = 0; n < 26; n++) {
       const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.14), over = wellNear + 0.07 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.14);
       const kind = chance(key + n, one.way, seed + 23), turn = chance(key + n, one.way, seed + 24) * Math.PI, long = 0.022 + 0.02 * kind, wide = long * 0.45;
-      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.004 + (away < 0.52 ? 0.024 * Math.max(0, 1 - away / 0.52) + 0.006 : 0);
+      const away = Math.hypot(along / 1.08, (over - middle) / 0.92), lift = low + 0.004 + (away < 0.52 ? 0.016 : 0);
       const c = Math.cos(turn), d = Math.sin(turn), at = (u: number, v: number): Vec3 => spot(one.s + along + c * u - d * v, over + d * u + c * v, lift);
       streets.face([at(-long, 0), at(0, wide), at(long, 0), at(0, -wide)], kind < 0.55 ? shade(dry, 0.4 + 0.3 * kind) : shade(mulch, 1.3 + 0.4 * kind), [0, 1, 0]);
     }
@@ -562,7 +570,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
         // A lamp does not stand in a tree's well: it is a step past it.
         const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
-        const station = place(clear), position = across(station, way * (half + 0.45), curb);
+        const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
         if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
       }
     }
