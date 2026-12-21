@@ -362,6 +362,7 @@ Setup accepts:
 | `world environment elevation DEG` | Nishita sun elevation in `[0, 90]` degrees without a geographic sun (default 30) |
 | `world environment altitude M` | Nishita observer altitude in `[0, 60000]` metres (default 0) |
 | `world environment air N`, `world environment dust N`, `world environment ozone N` | Nishita density multipliers in `[0, 10]` (default 1 each) |
+| `world environment town N` | the light of the towns around in the air after dark: how many times a dark sky's own glow it adds overhead, `[0, 1000]` (default 0, open country; 1 a village's edge, 5 a small town, 40 a city, 100 the middle of a great one) |
 | `world environment ground R G B` | optional Nishita lower-hemisphere colour in linear RGB, each channel in `[0, 1]`; no override by default |
 | `world haze density N` | scattering coefficient per metre at height 0, `N >= 0` (default 0, clear air; night lasers read well at 0.005 to 0.02) |
 | `world haze color R G B` | scattering albedo, linear RGB, each `>= 0` (default 1 1 1) |
@@ -462,12 +463,15 @@ every moment, and nothing is switched on:
   the veil an eye spreads round a point of light: ten over the cube of the
   angle from the star and five over its square (degrees; candelas to the
   square metre for each lux), from a tenth of a degree out, drawn two and a
-  half times over because a picture of the sky is looked at smaller than the
-  sky. The veil has its share of the star's light and the sharp image the
+  half as strong again because a picture of the sky is looked at smaller than
+  the sky. The veil has its share of the star's light and the sharp image the
   rest, so each star has its whole light and no more. A first-magnitude
   star's veil is brighter than a dark sky for a fifth of a degree round it;
   a faint star's is nowhere brighter than the star. It is what makes a
-  constellation's chief stars stand out from the field.
+  constellation's chief stars stand out from the field. What is over white
+  in a star's image is taken in less and less, up to four whites and with
+  its colour kept, as an eye and a film take it: the brightest stars stay
+  points, and an orange one stays orange.
 - **The faint light of the sky** that is not the air's is drawn with the
   stars and turns with them:
   - the stars too faint to draw one by one, summed by patch of sky from
@@ -479,7 +483,9 @@ every moment, and nothing is switched on:
     stars to the square degree at the poles of the Milky Way, some hundreds
     along it, over a thousand below its centre. A dark sky's own glow is
     measured far from the Milky Way and has the first 27 in it already, so
-    only what is over that is added;
+    only what is over that is added, and a third as much again for the
+    starlight the dust between the stars sends on. Its colour is told from
+    the sky's usual by half as much again as it measures;
   - the galaxies an eye can find that are not in that sum, Andromeda and
     Triangulum, each a glow falling off evenly from its middle with its
     true place, size, tilt and whole light.
@@ -487,6 +493,19 @@ every moment, and nothing is switched on:
   cloud and land, and worth what a lux is worth: by day and under a moon
   it is there and is not seen. It is not drawn at all until a lux is worth
   a twentieth of a unit.
+- **A town's sky** (`world environment town N`) is never dark: its lamps
+  light the air over it, from when they come on at sunset. Overhead the
+  glow is `N` dark skies' worth, in the lamps' colour; lower down the line
+  of sight is longer in the lit air and it is brighter, three and a half
+  times at ten degrees up and no more than four and a half, the air being
+  dim to see through at length. An eye under it is used to more light (a
+  quarter of the town's sky light is counted with the night's own), so a
+  lux is worth less there. Nothing is done to the stars: the faint ones,
+  the Milky Way and the galaxies are still there in true measure and are
+  lost in the brighter sky, a small town keeping some hundreds of stars
+  and a trace of the Milky Way overhead and a city a few dozen. An eye in
+  the dark sees the glow grey; a picture opened up as a camera's shows it
+  orange.
 
 A sky that is not worked out keeps its made-up stars. (A sun put somewhere
 by hand with `world environment elevation` is never below the horizon, so

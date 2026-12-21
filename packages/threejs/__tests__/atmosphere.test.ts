@@ -1,4 +1,7 @@
-import { atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, transmittance } from '../src/atmosphere';
+import {
+  atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, TOWN_SEEN, TOWN_SKY_LUX,
+  townGlow, transmittance,
+} from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
   Array.from(picture.data.slice((y * picture.width + x) * 4, (y * picture.width + x) * 4 + 3));
@@ -214,4 +217,51 @@ test('clouds are put into the picture the scene is lit by: where they are, as th
   expect(Math.abs(far[2] - haze[2])).toBeLessThan(Math.abs(pixel(endless, 5, 60)[2] - haze[2]));
   // With no clouds it is the sky's picture.
   expect(Array.from(cloudedPicture(picture, [], [0.3, 0.8, 0.2], sun, above))).toEqual(Array.from(picture.data));
+});
+
+test('a town lights the air over it: its sky is never dark, brighter low down, and has fewer stars', () => {
+  const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const sine = (degrees: number) => Math.sin(degrees * Math.PI / 180);
+  // How a town's glow lies in the sky: one overhead, three and a half times that ten degrees up, and no more
+  // than four and a half however low, because the air it is in is dim to see through at length.
+  expect(townGlow(1)).toBe(1);
+  expect(townGlow(sine(30))).toBeGreaterThan(1.7);
+  expect(townGlow(sine(30))).toBeLessThan(1.8);
+  expect(townGlow(sine(10))).toBeGreaterThan(3.3);
+  expect(townGlow(sine(10))).toBeLessThan(3.6);
+  expect(townGlow(0)).toBeCloseTo(1 / (1 - Math.exp(-0.25)), 2);
+  // The light it sheds on level ground, for a lux to the steradian overhead.
+  expect(TOWN_SKY_LUX).toBeGreaterThan(4.9);
+  expect(TOWN_SKY_LUX).toBeLessThan(5.1);
+  // What an eye is used to under it: a quarter of its light is counted with the night's own.
+  const city = { ...clearAir, town: 40 }, village = { ...clearAir, town: 1 };
+  expect(nightLux(undefined, { ...clearAir, town: 0 })).toBe(nightLux());
+  expect(nightLux(undefined, city)).toBeCloseTo(0.002 + TOWN_SEEN * 40 * 2e-4 * TOWN_SKY_LUX, 12);
+  expect(TOWN_SEEN).toBe(0.25);
+  // So a lux is worth less under a city: stars are fainter there by a little over a half, and none are brighter.
+  const sun = [0.2, -0.8, 0.1] as const, deep = sun[1] / Math.hypot(...sun);
+  const worth = (air = clearAir) => nightGain(deep, nightLux(undefined, air));
+  expect(worth(city) / worth()).toBeGreaterThan(0.38);
+  expect(worth(city) / worth()).toBeLessThan(0.48);
+  expect(worth(village) / worth()).toBeGreaterThan(0.93);
+  expect(atmosphereLight(sun, city).gain).toBeCloseTo(worth(city), 9);
+  // The sky itself: overhead, a city's is forty-one dark skies' worth of light to an eye used to it, which is
+  // seventeen times as bright as open country's is to an eye used to that; and far brighter near the horizon.
+  const dark = skyPicture(sun, clearAir, undefined, 64, 32), lit = skyPicture(sun, city, undefined, 64, 32), edge = skyPicture(sun, village, undefined, 64, 32);
+  // (The top rows of the picture are a few degrees from the zenith, where a town's glow is 1.01.)
+  expect(luma(lit.zenith) / worth(city)).toBeGreaterThan(luma(dark.zenith) / worth() * 38);
+  expect(luma(lit.zenith) / worth(city)).toBeLessThan(luma(dark.zenith) / worth() * 44);
+  expect(luma(lit.zenith) / luma(dark.zenith)).toBeGreaterThan(15);
+  expect(luma(lit.zenith) / luma(dark.zenith)).toBeLessThan(21);
+  expect(luma(lit.horizon)).toBeGreaterThan(luma(lit.zenith) * 2.5);
+  expect(luma(edge.zenith) / luma(dark.zenith)).toBeGreaterThan(1.7);
+  expect(luma(edge.zenith) / luma(dark.zenith)).toBeLessThan(2.1);
+  // It is the colour of lamps, not of the night air: more red in it than blue, where the dark sky has more blue.
+  expect(lit.zenith[0]).toBeGreaterThan(lit.zenith[2] * 1.5);
+  expect(dark.zenith[2]).toBeGreaterThan(dark.zenith[0]);
+  // A sky with no town is the sky there was.
+  expect(Array.from(skyPicture(sun, { ...clearAir, town: 0 }, undefined, 64, 32).data)).toEqual(Array.from(dark.data));
+  // The lamps are not on by day: a town's noon sky is the sky's own.
+  const noon = [0.3, 0.9, 0.2] as const;
+  expect(Array.from(skyPicture(noon, city, undefined, 32, 16).data)).toEqual(Array.from(skyPicture(noon, clearAir, undefined, 32, 16).data));
 });

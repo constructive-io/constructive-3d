@@ -15,6 +15,18 @@ export const FAINT_STAR_LUX = 2.54e-6 * 1e-4 / (DEG * DEG);
  * this is added to it.
  */
 export const FAINT_STARS_EVERYWHERE = 27;
+/**
+ * The dust between the stars sends some of their light on toward us, from where the stars are thick: the Milky
+ * Way is brighter than the sum of its stars by about a third (and a catalogue misses the faintest stars of its
+ * most crowded fields besides). What is over the stars there are everywhere is drawn this many times over.
+ */
+export const DUST_LIGHT = 1.3;
+/**
+ * How many times over the colour of the summed light differs from the sky's usual, which is the colour index
+ * `MILKY_WAY_COLOUR_USUAL`: the warm centre and the paler arms are a small difference, and are drawn half as
+ * large again, as a camera's film has them.
+ */
+export const MILKY_WAY_COLOUR = 1.5, MILKY_WAY_COLOUR_USUAL = 0.85;
 
 /**
  * Which patch of the sky a direction is in: the sky cut into twelve equal faces and each face into `side` by
@@ -91,8 +103,8 @@ export function faintSkyPicture(width = 1024): { width: number; height: number; 
         sum += light[skyPatch(side, ra + dx * 0.3 * wide, up)];
         tint += colour[skyPatch(colourSide, ra + dx * wide, Math.min(89.99, Math.max(-89.99, dec + dy)))];
       }
-      data[(y * width + x) * 2] = Math.max(sum / ring.length - FAINT_STARS_EVERYWHERE, 0) * FAINT_STAR_LUX * 1e4;
-      data[(y * width + x) * 2 + 1] = tint / ring.length;
+      data[(y * width + x) * 2] = Math.max(sum / ring.length - FAINT_STARS_EVERYWHERE, 0) * DUST_LIGHT * FAINT_STAR_LUX * 1e4;
+      data[(y * width + x) * 2 + 1] = MILKY_WAY_COLOUR_USUAL + (tint / ring.length - MILKY_WAY_COLOUR_USUAL) * MILKY_WAY_COLOUR;
     }
   }
   return { width, height, data };
