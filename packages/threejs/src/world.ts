@@ -5,6 +5,7 @@ import {
 } from 'three';
 
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
+import { mistDistance, thinAir } from './haze.js';
 import { Constructive3DStars } from './stars.js';
 
 const skyVertex = /* glsl */`
@@ -30,7 +31,10 @@ uniform vec3 moonLight;
 uniform vec2 sunHaze;
 uniform vec3 mist;
 uniform vec3 mistLight;
+uniform float clearRange;
 varying vec3 vDirection;
+${mistDistance}
+${thinAir}
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
   vec3 dir = normalize(vDirection);
@@ -65,9 +69,12 @@ void main() {
     // (Mist is thin cloud, and half the colour of cloud in this light. And the sun is seen through it as through haze.)
     float over = cameraPosition.y - mist.x;
     if (mist.y > 0.0 && over >= 0.0) {
-      float damp = exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));
+      float column = mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005), damp = exp(-column);
       vec3 level = texture2D(skyPicture, vec2(atan(dir.z, dir.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb;
-      sky = mix(mix(level, mistLight, 0.5), sky, damp);
+      // (The mist is itself seen through the air between, as far off as it is, as it is over the fog under it: so
+      // the two meet at the horizon in one colour.)
+      float off = mistDistance(cameraPosition, vec3(dir.x, max(h, 0.0005), dir.z), column, mist);
+      sky = mix(mix(level, mix(level, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + max(h, 0.0005) * off) / clearRange)), sky, damp);
       past *= damp;
     }
     // (What haze throws on forward is not the sun's own colour close in. The light nearest the sun's line has been
@@ -268,7 +275,7 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() } },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -278,6 +285,7 @@ export class Constructive3DWorld {
       const uniforms = this.sky.material.uniforms, mist = scene.userData.constructive3dMist as Vector3 | undefined;
       if (mist) { uniforms.mist.value.copy(mist); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
       else uniforms.mist.value.set(0, 0, 0);
+      uniforms.clearRange.value = (scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000;
     };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;

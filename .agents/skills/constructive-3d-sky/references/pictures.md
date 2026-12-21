@@ -62,8 +62,6 @@ Said plainly so they are not taken for settings:
 - Under a high sun a fog top seen from just over it is a smooth white sea
   with little form. Form shows from about 35 degrees of sun down, and
   from high up at any hour.
-- From about 1,800 m a thin ragged strip can show where the far fog meets
-  the sky.
 - Under a full moon a fog top is bright and even; its swells show less
   than at sunset.
 - A street lamp casts no shadow, so its light passes through walls. See

@@ -2,7 +2,7 @@ import { compileScene, type ContextValue, evaluateFrame, type Result } from '@co
 import { Color, type Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, type ShaderMaterial, type Vector2, Vector3, type WebGLRenderer } from 'three';
 
 import { skyMist } from '../dist/geometry.js';
-import { mistOpticalDepth } from '../dist/haze.js';
+import { mistDistance, mistOpticalDepth, thinAir } from '../dist/haze.js';
 import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -68,6 +68,54 @@ test('mist lies over a layer\'s top and thins upward: how much of it a line of s
   expect(along(eye, [900, 380, 0], mist)).toBeCloseTo(along(eye, [450, 470, 0], mist), 9);
   expect(along([0, 300, 0], [5000, 469, 0], mist)).toBe(0);
   expect(along(eye, [9000, 550, 0], [470, 0, 40])).toBe(0);
+});
+
+/** The shader's own place, worked here: how far off the mist along a way is. */
+function off(start: [number, number, number], dir: [number, number, number], depth: number, [top, density, height]: [number, number, number]): number {
+  if (density <= 0 || height <= 0 || depth <= 0) return 0;
+  let over = start[1] - top, before = 0;
+  if (over < 0) {
+    if (dir[1] <= 1e-6) return 0;
+    before = -over / dir[1];
+    over = 0;
+  }
+  const here = Math.max(density * Math.exp(-Math.min(over / height, 40)), 1e-30), mid = -Math.log(1 - 0.5 * (1 - Math.exp(-depth)));
+  const turn = mid * dir[1] / (height * here);
+  return Math.min(before + (Math.abs(turn) < 1e-3 ? mid / here : -Math.log(Math.max(1 - turn, 1e-6)) * height / dir[1]), 1e7);
+}
+
+test('mist is as far off as where half its light has been met: near from just over a fog, far from high over it', () => {
+  for (const part of ['float mistDistance(vec3 start, vec3 dir, float depth, vec3 mist) {', 'if (mist.y <= 0.0 || mist.z <= 0.0 || depth <= 0.0) return 0.0;',
+    'float over = start.y - mist.x, before = 0.0;', 'before = -over / dir.y;',
+    'float here = max(mist.y * exp(-min(over / mist.z, 40.0)), 1e-30), mid = -log(1.0 - 0.5 * (1.0 - exp(-depth)));', 'float turn = mid * dir.y / (mist.z * here);',
+    'return min(before + (abs(turn) < 1e-3 ? mid / here : -log(max(1.0 - turn, 1e-6)) * mist.z / dir.y), 1e7);']) expect(mistDistance).toContain(part);
+  const mist: [number, number, number] = [470, 0.001, 40];
+  const to = (eye: [number, number, number], dir: [number, number, number], far: number): [number, number, number] => [eye[0] + dir[0] * far, eye[1] + dir[1] * far, eye[2] + dir[2] * far];
+  // Whichever way the line of sight goes, the mist nearer than that place is the half: of thick mist, the mist
+  // that stops half the light (0.69 of depth); of thin mist, half of what there is.
+  const ways: [[number, number, number], [number, number, number], number][] = [
+    [[0, 560, 0], [1, 0, 0], 60000], [[0, 560, 0], [Math.cos(0.02), -Math.sin(0.02), 0], 4000], [[0, 560, 0], [Math.cos(0.05), Math.sin(0.05), 0], 30000],
+    [[0, 1800, 0], [Math.cos(0.01), -Math.sin(0.01), 0], 132000], [[0, 300, 0], [Math.cos(0.3), Math.sin(0.3), 0], 9000], [[0, 600, 0], [1, 0, 0], 300]];
+  for (const [eye, dir, far] of ways) {
+    const depth = along(eye, to(eye, dir, far), mist), place = off(eye, dir, depth, mist);
+    expect(depth).toBeGreaterThan(0);
+    expect(place).toBeLessThan(far);
+    expect(along(eye, to(eye, dir, place), mist)).toBeCloseTo(-Math.log(1 - 0.5 * (1 - Math.exp(-depth))), 6);
+  }
+  expect(along([0, 600, 0], [300, 600, 0], mist)).toBeLessThan(0.02);
+  expect(off([0, 600, 0], [1, 0, 0], along([0, 600, 0], [300, 600, 0], mist), mist)).toBeCloseTo(150, 0);
+  // From 90 metres over the fog, looking level, the mist is the mist about the eye: a few kilometres off. From
+  // 1,330 metres over it, looking a tenth of a degree under level, all of it is where the line of sight comes down
+  // to it at last, hundreds of kilometres away, and is lost in the air between.
+  const level = off([0, 560, 0], [1, 0, 0], 100, mist), high = off([0, 1800, 0], [Math.cos(0.002), -Math.sin(0.002), 0], 100, mist);
+  expect(level).toBeGreaterThan(5000);
+  expect(level).toBeLessThan(8000);
+  expect(high).toBeGreaterThan(550000);
+  expect(high).toBeLessThan(1330 / Math.sin(0.002));
+  // None where there is no mist, and none along a way that never climbs to it.
+  expect(off([0, 560, 0], [1, 0, 0], 0, mist)).toBe(0);
+  expect(off([0, 560, 0], [1, 0, 0], 1, [470, 0, 40])).toBe(0);
+  expect(off([0, 300, 0], [1, 0, 0], 1, mist)).toBe(0);
 });
 
 test('a layer with depth says what mist is over it, and a scene has the lowest such layer\'s', () => {
@@ -157,8 +205,12 @@ test('every surface, every cloud and the sky are seen through it', () => {
   dome.onBeforeRender(gl, adapter.scene, eye, dome.geometry, dome.material, null as never);
   expect(sky.mist.value.toArray()).toEqual(surface.toArray());
   expect(sky.mistLight.value.toArray()).toEqual([0.5, 0.4, 0.3]);
-  for (const part of ['float over = cameraPosition.y - mist.x;', 'if (mist.y > 0.0 && over >= 0.0) {', 'float damp = exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));',
-    'sky = mix(mix(level, mistLight, 0.5), sky, damp);', 'past *= damp;']) expect(dome.material.fragmentShader).toContain(part);
+  for (const part of ['float over = cameraPosition.y - mist.x;', 'if (mist.y > 0.0 && over >= 0.0) {', 'float column = mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005), damp = exp(-column);',
+    // The mist next the horizon is seen through the air between, as the mist over the fog under it is: one colour both sides.
+    'float off = mistDistance(cameraPosition, vec3(dir.x, max(h, 0.0005), dir.z), column, mist);',
+    'sky = mix(mix(level, mix(level, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + max(h, 0.0005) * off) / clearRange)), sky, damp);',
+    'past *= damp;', mistDistance, thinAir]) expect(dome.material.fragmentShader).toContain(part);
+  expect(sky.clearRange.value).toBe((adapter.scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000);
   adapter.scene.onAfterRender(gl, adapter.scene, eye);
   // The layer gone, so is its mist, in the next picture.
   layer.parent!.visible = false;
