@@ -257,9 +257,9 @@ const room = /* glsl */`
     vec3 key = floor(c3dWinMid * 3.0 + 0.5);
     float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0), h5 = c3dWinHash(key + 101.0), h6 = c3dWinHash(key + 139.0);
     // Whose room it is. The faces of a bay look three ways out of one room, so which way a window faces is no part
-    // of it: only where it stands, a step in from its glass. Whether the room is lit, the colour of its lamp, how
+    // of it: only where it stands, a stride and a quarter in from its glass, where the lines in from a bay's faces meet. Whether the room is lit, the colour of its lamp, how
     // strong it is and the colour of its walls are the room's, and every window of it shows the same.
-    vec3 roomKey = floor((c3dWinMid - c3dN * 0.9) / vec3(3.4, 3.0, 3.4));
+    vec3 roomKey = floor((c3dWinMid - c3dN * 1.25) / vec3(3.4, 3.0, 3.4));
     float r1 = c3dWinHash(roomKey + 733.0), r2 = c3dWinHash(roomKey + 23.0), r3 = c3dWinHash(roomKey + 41.0), r4 = c3dWinHash(roomKey + 73.0), r5 = c3dWinHash(roomKey + 101.0);
     float lit = step(r1, c3dWindowLights * c3dWindowNight.y) * step(r2 * 0.8 + 0.1, c3dWindowNight.x);
     vec3 lamp = c3dWinLamp(r3);
@@ -357,7 +357,7 @@ const room = /* glsl */`
       // Its light falls off with the square of the distance and with the angle it strikes at; the rest of the room's
       // light has come off the other walls and is everywhere alike.
       float direct = max(dot(facing, toLamp) * inversesqrt(span), 0.0) / max(span, 0.5);
-      float shone = lit * power * (direct * 1.15 + 0.17);
+      float shone = lit * power * (direct * mix(1.15, 0.4, screen) + 0.17);
       // By day the window is the lamp: a patch of sky of its own size.
       float reach = dot(q, q);
       // What a patch of sky that size sends to a place: by the angle it leaves at, the angle it arrives at and the
@@ -375,11 +375,14 @@ const room = /* glsl */`
         vec2 off = abs(q.xy - screenAt);
         float set = lit * screen * step(off.x, 0.52) * step(off.y, 0.31), shown = lit * screen * step(off.x, 0.49) * step(off.y, 0.28);
         float stand = lit * screen * step(abs(q.x - screenAt.x), 0.7) * step(q.y, screenAt.y - 0.38) * step(low + 0.11, q.y);
-        vec2 cell = floor((q.xy - screenAt) / vec2(0.2, 0.14) + c3dWindowNight.z * vec2(0.13, 0.0));
-        float content = 0.1 + 0.62 * c3dWinHash(vec3(cell, floor(c3dWindowNight.z * 0.4) + h1 * 9.0)) * (0.6 + 0.4 * sin(c3dWindowNight.z * 5.0 + h1 * 30.0));
+        // Its picture is soft shapes in quiet colours that drift and change.
+        vec2 on = (q.xy - screenAt) / vec2(0.49, 0.28);
+        float drift = c3dWindowNight.z * 0.35 + h1 * 30.0;
+        float content = 0.36 + 0.2 * sin(on.x * 2.3 + drift) * sin(on.y * 1.9 - drift * 0.7) + 0.14 * sin(on.x * 4.1 - on.y * 3.2 + drift * 1.3);
+        vec3 hue = 0.8 + 0.2 * cos(6.2832 * (on.x * 0.21 + on.y * 0.13 + drift * 0.05 + vec3(0.0, 0.33, 0.67)));
         inside = mix(inside, inside * 0.35, stand);
         inside = mix(inside, vec3(0.012), set);
-        inside = mix(inside, lamp * power * content * content * 1.6, shown);
+        inside = mix(inside, lamp * hue * power * content * 2.6, shown);
       }
       inside = mix(mean, inside, seen);
       // Cloth, a hand's width behind the glass.

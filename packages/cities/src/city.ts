@@ -314,9 +314,41 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     return most;
   };
 
+  // Where street trees stand: every so far along each side, or at the places a scene gives (`treePlaces`, each
+  // `[how far along the road, side]`), and never across a driveway. The sidewalk is laid round them: each has a
+  // well of soil a little below the paving, and the paving's joints stop at it. A tree that is moved takes its
+  // well with it, and nothing else changes.
+  const total = stations[count - 1].s;
+  /** The road at any distance along it, between its stations. */
+  const place = (s: number): Station => {
+    const f = Math.min(count - 1, Math.max(0, s / total * (count - 1))), k = Math.min(count - 2, Math.floor(f)), t = f - k, a = stations[k], b = stations[k + 1];
+    return { ...a, s: a.s + (b.s - a.s) * t, y: a.y + (b.y - a.y) * t, at: [a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t] };
+  };
+  const within = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 1 && Math.abs(z) < depth / 2 - 1;
+  const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1), soil = 0.06, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
+  const planted: { s: number; way: number }[] = [];
+  if (walk >= 1.2) {
+    const wanted: [number, number][] = [];
+    if (props.treePlaces !== undefined) {
+      const given = props.treePlaces;
+      if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && one.length === 2 && one.every(n => typeof n === 'number' && Number.isFinite(n))))
+        return invalid('treePlaces must be a list of at most 2000 places, each [how far along the road, 1 or -1 for its side]');
+      for (const [far, side] of given as [number, number][]) wanted.push([far, side < 0 ? -1 : 1]);
+    } else if (treesApart > 0) for (const way of [1, -1]) for (let far = treesApart * (way > 0 ? 0.5 : 1); far < total; far += treesApart) wanted.push([far, way]);
+    for (const [far, way] of wanted) {
+      const here = place(far), offset = way * (half + Math.min(0.9, walk / 2));
+      if (far <= wellLong || far >= total - wellLong || !within(here.at[0] + here.left[0] * offset, here.at[1] + here.left[1] * offset)) continue;
+      if (dropped(far, way) || dropped(far - wellLong / 2, way) || dropped(far + wellLong / 2, way)) continue;
+      if (planted.some(one => one.way === way && Math.abs(one.s - far) < wellLong + 0.3)) continue;
+      planted.push({ s: far, way });
+    }
+  }
+  /** The well a place along one side's sidewalk is in, if it is in one. */
+  const well = (far: number, way: number): { s: number; way: number } | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
+
   // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
   // sidewalk, so that where the land falls away beside it nothing is seen under the street.
-  const streets = new Mesh(), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
+  const streets = new Mesh(), mulch = shade(tone('earth'), 0.5), asphalt = tone('asphalt'), paving = tone('paving'), stone = tone('curbstone'), paint = tone('line'), base = tone('base'), yard = tone('yard');
   const across = (station: Station, offset: number, lift: number): Vec3 => [station.at[0] + station.left[0] * offset, station.y + lift, station.at[1] + station.left[1] * offset];
   const strip = (k: number, from: number, to: number, liftFrom: number, liftTo: number, color: Rgb, toward: (station: Station) => Vec3): void => {
     const a = stations[k], b = stations[k + 1];
@@ -336,6 +368,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           const t = (cut.s + reach - from.s) / long;
           if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
         }
+        // And where a tree's well begins and ends.
+        if (welled && long > 1e-6) for (const one of planted) if (one.way === way) for (const reach of [-wellLong / 2, wellLong / 2]) {
+          const t = (one.s + reach - from.s) / long;
+          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+        }
         marks.sort((one, other) => one - other);
         const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
         const band = (a: Station, b: Station, near: number, far: number, liftNear: number, liftFar: number, color: Rgb, toward: Vec3): void => {
@@ -352,7 +389,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             band(a, b, way * (half + ramp), way * edge, curb, curb, tone, [0, 1, 0]);
             if (curb > 0) streets.face([across(a, way * half, 0), across(a, way * half, la), across(b, way * half, lb), across(b, way * half, 0)], stone, outward);
           } else {
-            band(a, b, way * half, way * edge, curb, curb, tone, [0, 1, 0]);
+            // The curb's own top, then the paving; and in a tree's well, soil a little below it between four edges.
+            const top = Math.min(0.15, walk / 3), open = well((a.s + b.s) / 2, way);
+            band(a, b, way * half, way * (half + top), curb, curb, shade(stone, 1.04), [0, 1, 0]);
+            if (open) {
+              const inward: Vec3 = [from.left[0] * way, 0, from.left[1] * way], along: Vec3 = [from.along[0], 0, from.along[1]], back: Vec3 = [-from.along[0], 0, -from.along[1]], rim = shade(paving, 0.72);
+              band(a, b, way * (half + top), way * wellNear, curb, curb, tone, [0, 1, 0]);
+              band(a, b, way * wellNear, way * wellFar, curb - soil, curb - soil, shade(mulch, 0.85 + 0.3 * chance(Math.round(a.s * 7), way, seed + 3)), [0, 1, 0]);
+              band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
+              band(a, b, way * wellNear, way * wellNear, curb - soil, curb, rim, inward);
+              band(a, b, way * wellFar, way * wellFar, curb - soil, curb, rim, outward);
+              if (Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - soil), across(a, way * wellFar, curb - soil), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
+              if (Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - soil), across(b, way * wellFar, curb - soil), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
+            } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
             if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
           }
         }
@@ -361,6 +410,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     if (lines === 'double') for (const way of [1, -1]) strip(k, way * 0.09, way * 0.21, 0.012, 0.012, paint, up);
     else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, -0.06, 0.06, 0.012, 0.012, paint, up);
+  }
+
+  // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,
+  // none across a driveway's ramp, and at a tree's well only on the walking side of it.
+  if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
+    if (dropped(far, way)) continue;
+    const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
+    const begin = well(far, way) ? wellFar : half + Math.min(0.15, walk / 3);
+    streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
   }
 
   // Under each lot a level slab, down into the hill: a lot is a step above the one below it. It begins at the
@@ -388,18 +446,20 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
   // at the curb in some of the spaces.
   const trees: Sites = { points: [] }, lamps: Sites = { points: [] }, parking: Sites = { points: [] };
-  const total = stations[count - 1].s;
   const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
   const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
   const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
   if (walk >= 1.2) {
     for (const way of [1, -1]) {
-      if (treesApart > 0) for (let s = treesApart * (way > 0 ? 0.5 : 1); s < total; s += treesApart) {
-        const position = across(at(s), way * (half + Math.min(0.9, walk / 2)), curb);
-        if (inside(position) && !dropped(s, way)) trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(s), way } });
+      // A tree stands in the soil of its well.
+      for (const one of planted) if (one.way === way) {
+        const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - soil : curb);
+        trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(one.s), way } });
       }
       if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
-        const station = at(s), position = across(station, way * (half + 0.45), curb);
+        // A lamp does not stand in a tree's well: it is a step past it.
+        const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
+        const station = place(clear), position = across(station, way * (half + 0.45), curb);
         if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way } });
       }
     }
