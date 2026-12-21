@@ -42,11 +42,21 @@ connect /geo/hill/lamps /geo/lamps/points
 connect /geo/lamp/geometry /geo/lamps/geometry
 add light
 name lights
-light point
-light intensity 60
+light spot
+light cone 72
+light penumbra 0.9
+light intensity 30
 position 0 4.2 0
+rotate -90 1 0 0
 connect /geo/hill/lamps /obj/lights/points
 ```
+
+The lamps' lights are spots turned to shine down (`rotate -90 1 0 0`), as a lantern under its hood does: each
+makes a pool on the pavement. A `light point` at the lantern lights the leaves of the tree over it from a metre
+away, and the tree glows bright green.
+
+With `set build lots` the city stands no houses and a `buildingRow` on its `lots` stands the same ones (see the
+cities catalogue); give the row `set realism fine` of its own, or its windows have no rooms behind them.
 
 ## Stamped from data
 
