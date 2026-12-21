@@ -1245,8 +1245,8 @@ export function evaluatePlant(
         const s = k / pieces, about = one.angle + veer * s * s + 0.2 * math.sin(s * 5 + wave) * s, out = within + length * s;
         const r = math.max(girth * (0.5 * one.weight * (1 - s) ** 1.6 + 0.03), least);
         // It is a ridge in the ground more than a thing lying on it: half out where it leaves the trunk, and under
-        // by its end.
-        vertices.push([foot[0] + math.cos(about) * out, foot[1] + r * (0.25 - 2.6 * s ** 1.2), foot[2] + math.sin(about) * out]);
+        // by its end, and well under: a thin tail left at the surface is a hose lying on the ground.
+        vertices.push([foot[0] + math.cos(about) * out, foot[1] + r * 0.25 - s ** 1.2 * math.max(2.6 * r, girth * 0.6), foot[2] + math.sin(about) * out]);
         radii.push(r);
       }
       roots.push({ primitive: 'curve', vertices, radii });
