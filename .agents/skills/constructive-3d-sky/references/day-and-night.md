@@ -63,6 +63,32 @@ seen:
   the sun is six degrees down, the faint ones not until night, and a
   moonlit night has far fewer. Thin cloud dims a star; thick cloud, land
   and buildings hide it. The air dims and yellows a star low down.
+- **The Milky Way, the two Clouds and two galaxies** are there with the
+  stars, where they are in the sky, and need nothing written: the Milky
+  Way is the summed light of every star too faint to draw (from the Gaia
+  catalogue, by patch of sky), so it has its real dark lanes, bright
+  clouds and warm centre; Andromeda and Triangulum are faint glows in
+  their places. They are light in true measure, so the sky decides what
+  shows: a dark moonless night has the band at two to five times the sky
+  beside it; a moon, a dusk, a town's glow under cloud or thin cloud takes
+  it away, and nothing has to be switched. To see it as a camera on a
+  tripod does, fix the exposure open (`view exposure 4`); as an eye sees
+  it the whole picture is dark and the band is a faint cloud.
+  The reference is `docs/examples/sky-milky-way.c3d`
+  (`docs/gallery/reference/sky-milky-way.jpg`).
+- **Bright stars are bigger** by the veil an eye spreads round a point, so
+  a constellation's chief stars stand out: in a picture 1,000 high with a
+  60 degree view the Dog Star is 11 pixels across at half white, Rigel and
+  Betelgeuse 6, a second-magnitude star 4 and a faint star 2. To find a constellation, work out where it
+  is from the place and the hour (`celestialToScene` and `siderealTime` in
+  the core give a direction for a right ascension and declination) and aim
+  the camera there; Orion is due south and 50 degrees up from San
+  Francisco at 21:30 in mid January.
+- **Choose a night with no moon** for a dark sky: the moon is the real one
+  for the date, and a half moon washes the Milky Way out. New moons in
+  2026 fall near 18 January, 17 February, 19 March, 17 April, 16 May,
+  15 June, 14 July, 12 August, 11 September, 10 October, 9 November and
+  9 December.
 - **A star's size in a picture.** A star is a point; it is drawn as a
   blur one pixel wide in a picture up to 1,250 pixels high, and the same
   share of a higher one. That is as narrow as stays steady: a narrower
@@ -82,9 +108,9 @@ seen:
   - **To check a moving picture,** turn the camera a quarter of a pixel a
     frame over 33 frames (a `lookat` on a null whose place is an `expr` of
     `$F`), follow each star from frame to frame, and read its brightest
-    pixel. At 960 by 600 the faint stars change by 5 levels of 255 along
-    the way and the middling ones by 7; the ten brightest keep their
-    summed light within 3 in 100.
+    pixel. At 960 by 600 the faint stars change by 6 levels of 255 along
+    the way and the middling ones by 9; the ten brightest keep their
+    summed light within 2 in 100.
 
 A scene's light after sunset is given as a camera that has followed the
 dusk down has it, so that night is not simply black. See
