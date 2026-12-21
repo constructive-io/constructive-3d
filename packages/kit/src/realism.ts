@@ -1,4 +1,4 @@
-import { type ContextValues, type ExtensionContextDefinition, type ExtensionNodeType, fail } from '@constructive-3d/core';
+import { type ContextValues, deferGeometry, type ExtensionContextDefinition, type ExtensionNodeType, fail, isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
 
 /**
  * How real an asset is drawn: `plain`, shapes with a colour each, or `fine`, with the detail of real surfaces laid
@@ -20,7 +20,7 @@ const marked = new Map<string, WeakMap<object, unknown>>();
 /**
  * Geometry marked for the renderer as `detail: 'fine'`, with its `surface` where it has one: the same geometry,
  * every part of it (the parts of a merge, what is repeated, each level of detail) carrying the mark. What it is
- * made of is not copied, and the same geometry is marked once.
+ * made of is not copied, and the same geometry is marked once. Geometry that is made when it is wanted is marked when it is made.
  */
 export function withDetail<T>(value: T, surface?: Surface, fine = true, lights?: number): T {
   const sort = `${surface ?? ''} ${fine} ${lights ?? ''}`;
@@ -30,6 +30,8 @@ export function withDetail<T>(value: T, surface?: Surface, fine = true, lights?:
     if (Array.isArray(one)) return typeof one[0] === 'object' && one[0] !== null ? remembered(one, () => Object.freeze(one.map(mark))) : one;
     // An image is not geometry, and is known to a renderer by being the same one.
     if (!isRecord(one) || 'pixels' in one) return one;
+    // A description of a geometry that is made when it is wanted: a description of that geometry, marked.
+    if (isDeferredGeometry(one)) return remembered(one, () => deferGeometry(`${one.key} marked ${sort}`, () => withDetail(resolveDeferredGeometry(one.key), surface, fine, lights)));
     return remembered(one, () => {
       const copy: Record<string, unknown> = {};
       for (const [key, part] of Object.entries(one)) copy[key] = typeof part === 'object' && part !== null ? mark(part) : part;

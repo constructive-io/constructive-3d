@@ -1,5 +1,6 @@
 import { compileScene, type ContextValues, evaluateFrame, measureGeometry, type Result } from '@constructive-3d/core';
 import { isDeferredGeometry, resolveDeferredGeometry, withDeferredGeometry } from '@constructive-3d/core';
+import { withRealism } from '@constructive-3d/kit';
 
 import { buildingNodeTypes, buildings, evaluateRow, rowDefaults, rowKinds, rowMost, rowNotes } from '../dist/index.js';
 
@@ -13,7 +14,7 @@ function value<T>(result: Result<T>): T {
   return result.value;
 }
 const refused = (text: string): string => {
-  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts: buildings() });
+  const compiled = compileScene({ path: '/s/s.c3d', text }, { contexts: withRealism(buildings()) });
   if ('diagnostics' in compiled) return compiled.diagnostics[0].message;
   const made = evaluateFrame(compiled.value, 0);
   return 'diagnostics' in made ? made.diagnostics[0].message : 'built';
@@ -187,4 +188,23 @@ test('where the host makes geometry when it is wanted, a row gives each building
   // Two rows with the same building in them name it by the same key: it is one geometry wherever it stands.
   const again = withDeferredGeometry(true, () => evaluateRow({ path: '/geo/other', props: props as never, inputs: {} })) as unknown as typeof whole;
   expect(again.geometry.geometries.map(one => (one.levels[0].geometry as unknown as { key: string }).key)).toEqual(lazy.geometry.geometries.map(one => (one.levels[0].geometry as unknown as { key: string }).key));
+});
+
+test('a building made when it is wanted is marked as the row is: its glass is glass, and fine where the row is', () => {
+  const scene = compileScene({ path: 'row.c3d', text: 'add /geo/row buildingRow\nset count 3\nset variety 2\nset realism fine\nset lights 0.5' }, { contexts: withRealism(buildings()) });
+  if ('diagnostics' in scene) throw new Error(JSON.stringify(scene.diagnostics));
+  const outputs = (options?: { deferGeometry: boolean }) => {
+    const frame = evaluateFrame(scene.value, 0, options);
+    if ('diagnostics' in frame) throw new Error(JSON.stringify(frame.diagnostics));
+    return frame.value.contexts.geo[0].outputs as unknown as Record<'geometry' | 'glass', { geometries: { levels: { geometry: Record<string, unknown> }[] }[] }>;
+  };
+  const whole = outputs(), lazy = outputs({ deferGeometry: true });
+  for (const which of ['geometry', 'glass'] as const) {
+    const given = lazy[which].geometries[0].levels[0].geometry, same = whole[which].geometries[0].levels[0].geometry;
+    expect(isDeferredGeometry(given)).toBe(true);
+    const made = resolveDeferredGeometry((given as unknown as { key: string }).key) as Record<string, unknown>;
+    expect([made.detail, made.surface, made.lights]).toEqual([same.detail, same.surface, same.lights]);
+    expect(made.positions).toEqual(same.positions);
+  }
+  expect(whole.glass.geometries[0].levels[0].geometry).toMatchObject({ detail: 'fine', surface: 'glass', lights: 0.5 });
 });
