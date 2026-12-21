@@ -1,7 +1,7 @@
 {
   "name": "@constructive-3d/vehicles",
   "version": "0.23.0",
-  "description": "Vehicles for Constructive3D scenes: cars, vans, a bus, motorcycles and trams, each a node with kinds, numbers, choices and colours.",
+  "description": "Vehicles for Constructive3D scenes: cars, vans, trucks, buses, motorcycles and trams, each a node with kinds, numbers, choices and colours.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/vehicles",
   "license": "BSD-3-Clause",
