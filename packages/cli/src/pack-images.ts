@@ -151,3 +151,26 @@ export function unpackImages<T>(value: T): T {
   };
   return walk(value) as T;
 }
+
+/**
+ * A frame as the texts it is sent in. Packed or not, a frame is one text, and a text can be only so long (some
+ * 537 MB): a neighbourhood of fine streets is more. So a frame whose objects come to more than `limit` characters
+ * is sent as a head, with a mark where each object was (`{ $piece: n }`), and each object as a text of its own,
+ * which the page asks for one at a time and puts back with `joinPieces`. A smaller frame is one text, as before.
+ */
+export function framePieces(frame: { readonly objects: readonly unknown[] }, limit = 64e6): { head: string; pieces: string[] } {
+  const pieces = frame.objects.map(object => JSON.stringify(object));
+  if (pieces.reduce((sum, piece) => sum + piece.length, 0) < limit) return { head: JSON.stringify(frame), pieces: [] };
+  return { head: JSON.stringify({ ...frame, objects: pieces.map((_, index) => ({ $piece: index })) }), pieces };
+}
+
+/** A frame's head with each mark replaced by its object, which `piece` fetches. */
+export async function joinPieces<T extends { readonly objects: readonly unknown[] }>(head: T, piece: (index: number) => Promise<unknown>): Promise<T> {
+  const marked = (object: unknown): object is { $piece: number } => typeof object === 'object' && object !== null && typeof (object as { $piece?: unknown }).$piece === 'number';
+  if (!head.objects.some(marked)) return head;
+  const objects: unknown[] = [];
+  // One at a time: each is large, and the page holds no more of them as text than it must.
+  for (const object of head.objects) objects.push(marked(object) ? await piece(object.$piece) : object);
+  return { ...head, objects };
+}
+

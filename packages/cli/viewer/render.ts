@@ -2,7 +2,7 @@ import type { FrameSnapshot } from '@constructive-3d/core';
 import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
-import { unpackImages } from '../src/pack-images.js';
+import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
 import { capturePhoto } from './photo.js';
 
@@ -59,7 +59,13 @@ export async function capturePngs(): Promise<void> {
     const load = async (index: number): Promise<FrameSnapshot> => {
       const source = await fetch('./frames/' + index + '.json');
       if (!source.ok) throw new Error('Could not load frame ' + (index + 1));
-      return unpackImages(await source.json() as FrameSnapshot);
+      // A large frame comes as a head and its objects one at a time.
+      const whole = await joinPieces(await source.json() as FrameSnapshot, async piece => {
+        const part = await fetch('./frames/' + index + '/pieces/' + piece + '.json');
+        if (!part.ok) throw new Error('Could not load frame ' + (index + 1));
+        return part.json();
+      });
+      return unpackImages(whole as FrameSnapshot);
     };
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
