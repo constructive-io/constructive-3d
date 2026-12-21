@@ -440,12 +440,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
                 // curb, so only that corner stands proud; its two free edges show the thickness of the concrete.
                 const end = slab.toward > 0 ? slab.from : slab.to, span = slab.to - slab.from, near = half + top;
                 const rise = (place: Station): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span);
-                const ra = rise(a), rb = rise(b), toLots: Vec3 = [from.left[0] * way, 0, from.left[1] * way], cutFace = shade(paving, 0.5);
+                const ra = rise(a), rb = rise(b), toLots: Vec3 = [from.left[0] * way, 0, from.left[1] * way], cutFace = shade(paving, 0.55), cutTop = shade(paving, 0.84);
                 streets.face([across(a, way * near, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * near, curb)], tone, [0, 1, 0]);
                 band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
-                streets.face([across(a, way * wellFar, curb), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * wellFar, curb)], cutFace, toLots);
+                // The edge of the concrete is not a black slot: its upper part catches the light of the paving beside it,
+                // and only the foot of it, down in the gap, is dark.
+                streets.face([across(a, way * wellFar, curb), across(a, way * wellFar, curb + ra * 0.4), across(b, way * wellFar, curb + rb * 0.4), across(b, way * wellFar, curb)], cutFace, toLots);
+                streets.face([across(a, way * wellFar, curb + ra * 0.4), across(a, way * wellFar, curb + ra), across(b, way * wellFar, curb + rb), across(b, way * wellFar, curb + rb * 0.4)], cutTop, toLots);
                 const lip = Math.abs(a.s - end) < 1e-4 ? a : Math.abs(b.s - end) < 1e-4 ? b : undefined;
-                if (lip) streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + rise(lip)), across(lip, way * wellFar, curb)], cutFace, [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward]);
+                if (lip) {
+                  const faces: Vec3 = [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward], high = rise(lip);
+                  streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high * 0.4), across(lip, way * wellFar, curb)], cutFace, faces);
+                  streets.face([across(lip, way * near, curb), across(lip, way * wellFar, curb + high), across(lip, way * wellFar, curb + high * 0.4)], cutTop, faces);
+                }
               } else if (slab && slab.wear === 3) {
                 // A slab laid again is paler and plainer than those that have lain there for years.
                 band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.22), [0, 1, 0]);
@@ -494,10 +501,12 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     if (one.wear === 0) continue;
     const end = one.toward > 0 ? one.from : one.to, span = one.to - one.from, other = one.toward > 0 ? one.to : one.from;
-    const line = (points: [number, number, number][], wide: number, color: Rgb): void => {
+    // (`thins`: it narrows to a hair at its far end, as a crack does where it has not yet run on.)
+    const line = (points: [number, number, number][], wide: number, color: Rgb, thins = false): void => {
       for (let n = 0; n + 1 < points.length; n++) {
-        const [s0, o0, h0] = points[n], [s1, o1, h1] = points[n + 1], run = Math.hypot(s1 - s0, o1 - o0) || 1, us = -(o1 - o0) / run * wide / 2, uo = (s1 - s0) / run * wide / 2;
-        streets.face([spot(s0 - us, o0 - uo, h0), spot(s0 + us, o0 + uo, h0), spot(s1 + us, o1 + uo, h1), spot(s1 - us, o1 - uo, h1)], color, [0, 1, 0]);
+        const [s0, o0, h0] = points[n], [s1, o1, h1] = points[n + 1], run = Math.hypot(s1 - s0, o1 - o0) || 1, us = -(o1 - o0) / run / 2, uo = (s1 - s0) / run / 2;
+        const w0 = wide * (thins ? 1 - 0.85 * n / (points.length - 1) : 1), w1 = wide * (thins ? 1 - 0.85 * (n + 1) / (points.length - 1) : 1);
+        streets.face([spot(s0 - us * w0, o0 - uo * w0, h0), spot(s0 + us * w0, o0 + uo * w0, h0), spot(s1 + us * w1, o1 + uo * w1, h1), spot(s1 - us * w1, o1 - uo * w1, h1)], thins ? shade(color, 1 + 0.45 * n / (points.length - 1)) : color, [0, 1, 0]);
       }
     };
     if (one.wear === 3) {
@@ -517,7 +526,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         onward.push([end + one.toward * (0.04 + 0.34 * t + (n > 0 ? 0.06 * (chance(key + n, one.way, seed + 32) - 0.5) : 0)), wellFar + 0.012 + (edge - wellFar) * 0.7 * t, curb + 0.004]);
       }
       line(hinge, 0.007, shade(paving, 0.5));
-      line(onward, 0.006, shade(paving, 0.55));
+      line(onward, 0.007, shade(paving, 0.55), true);
     } else {
       // A lip that was ground down: a pale wedge where the corner stood up, widest at the corner, and across it
       // the fine marks of the cut.
