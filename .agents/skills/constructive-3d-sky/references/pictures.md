@@ -55,6 +55,51 @@ Open it at full size. Then:
 - **Compare like with like.** Same camera, seed, weather and exposure,
   one thing changed.
 
+## The reference sunset
+
+One picture is kept to hold every change to the sky against:
+`docs/examples/sky-sunset-over-fog.c3d`, drawn at 1600x1000 as
+`docs/gallery/reference/sky-sunset-over-fog.jpg`. It is the sun going
+down behind a ridge on 18 June 2026 at 20:26, from 1,800 m over a fog
+170 to 470 m deep.
+
+After a change to the sky, a cloud kind, fog, haze, mist or the look,
+draw it again and compare:
+
+```sh
+constructive-3d render docs/examples/sky-sunset-over-fog.c3d --frames 0-0 --out out --size 1600x1000
+```
+
+```python
+import numpy as np
+from PIL import Image
+new, kept = (np.asarray(Image.open(p).convert('RGB')).astype(float)
+             for p in ('out/shot-0001.png', 'docs/gallery/reference/sky-sunset-over-fog.jpg'))
+print(abs(new - kept).mean())                 # 0.6 when nothing has changed (the kept one is a JPEG)
+luma = new @ np.array([0.2126, 0.7152, 0.0722])
+thin = np.median((luma[:-2] + luma[2:]) / 2 - luma[1:-1], axis=1)
+print(thin[212:232].max())                    # 1.4: no thin dark row where the fog meets the sky
+```
+
+What it should keep, by eye at full size:
+
+- The near slopes come out of the fog warm and sharp; the smaller peaks
+  behind them go pale into the haze. That difference is what says how
+  high the camera is.
+- The sun's glow goes down into the far fog by degrees. No level line
+  under the sun, no dark row at the horizon, no ragged strip.
+- The fog's swells are lit from the sun's side and shaded on the other,
+  with no pattern seen twice.
+- High cloud is pink where the low fog has begun to cool.
+
+A mean difference over 1.5, or a thin row over 2, is a change to look
+at. If the change is meant, draw the picture again, look at it at full
+size, and replace the kept one in the same pull request, saying why.
+The horizon is the place faults have shown: a pixel the horizon runs
+through is only part fog, and tilting the camera a tenth of a degree
+moves it to a different row, so check a few tilts as well
+(`camera lookat -7290 -500 -6844`, then `-480`, `-520`).
+
 ## Known limits
 
 Said plainly so they are not taken for settings:
