@@ -181,10 +181,16 @@ test('the kinds that are plans of streets: blocks on a hill, and a quarter that 
   // The land goes on past its edge: it is wider than the grid of heights.
   const xs = grid.land.positions.filter((_, i) => i % 3 === 0);
   expect(Math.max(...xs)).toBeGreaterThan(grid.grid.extent[2] + 1000);
+  // And the town goes on past it at less detail: roads and plain houses beyond the edge, none of them on the land itself.
+  sound(grid.outskirts);
+  expect(grid.outskirts.indices.length / 3).toBeGreaterThan(2000);
+  const [x0, z0, x1, z1] = grid.grid.extent, p = grid.outskirts.positions;
+  for (let i = 0; i < p.length; i += 3) expect(p[i] < x0 + 0.01 || p[i] > x1 - 0.01 || p[i + 2] < z0 + 0.01 || p[i + 2] > z1 - 0.01).toBe(true);
+  expect(cityBuilt({ kind: 'grid', build: 'lots', outskirts: 0 }, '/geo/city').outskirts.indices).toHaveLength(0);
   // A plain street has none of this.
   const plain = cityBuilt({ kind: 'climb', build: 'lots' }, '/geo/city');
   expect((plain.lots.points as unknown as { kind?: string }[]).some(lot => lot.kind !== undefined)).toBe(false);
-  expect([plain.gardenTrees.points.length, plain.junctions.points.length, plain.signs.points.length]).toEqual([0, 0, 0]);
+  expect([plain.gardenTrees.points.length, plain.junctions.points.length, plain.signs.points.length, plain.outskirts.indices.length]).toEqual([0, 0, 0, 0]);
 });
 
 test('cars stand in the curb that is free: each space in a stretch of free curb, no two over one another', () => {
@@ -245,7 +251,7 @@ set variety 2
 connect /geo/hill/lots /geo/row/points
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
   const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
-  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
+  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
   expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(4);
   expect((node('/geo/trees').geometry as { kind: string }).kind).toBeDefined();
   expect((node('/geo/row').geometry as { geometries: unknown[] }).geometries.length).toBeGreaterThan(0);

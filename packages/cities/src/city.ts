@@ -21,7 +21,7 @@ export const cityKinds: PartKinds = {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
       width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,7 +37,7 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
   },
@@ -45,7 +45,7 @@ export const cityKinds: PartKinds = {
     about: 'Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet.',
     numbers: {
       width: 232, depth: 290, fall: 36, rise: 3, long: 160, runs: 3, run: 108.7, apart: 68.7, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'grid' },
   },
@@ -53,7 +53,7 @@ export const cityKinds: PartKinds = {
     about: 'A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two.',
     numbers: {
       width: 300, depth: 280, fall: 22, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.16, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'quarter' },
   },
@@ -84,7 +84,7 @@ interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: numbe
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
 export interface BuiltCity {
-  land: Made; streets: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
+  land: Made; streets: Made; outskirts: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
   curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
@@ -238,7 +238,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
-  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 20000), banks = true;
+  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 20000), outskirts = read('outskirts', 0, 5000), banks = true;
   const vacant = read('vacant', 0, 0.9), shops = read('shops', 0, 1), flats = read('flats', 0, 1), families = read('families', 0, 1), gardens = read('gardens', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
   const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control);
@@ -568,8 +568,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // Beyond its edge the land goes on (`around`): the same slope, easing level into a height behind and a valley
   // in front, in rings that are wider the further out they are. What was cut and filled for the streets fades out
   // over the first of them, and far off the country rolls in long hills of its own.
+  const town = new Mesh();
   if (around > 0) {
-    const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240;
+    const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240, reach = Math.min(outskirts, around - 40);
     const country = (x: number, z: number, away: number): number => fall * (0.5 - level * Math.tanh(z / level) / depth) + rise * 1.25 * (lie(x * 2 / long, z * 2 / long) + 0.4 * swell(x * 4.6 / long + 9.1, z * 4.6 / long + 3.7)) + 16 * smooth(away / 500) * far(x / 1300, z / 1300);
     let ring: number[] = [];
     for (let col = 0; col < columns - 1; col++) ring.push(col);
@@ -577,7 +578,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (let col = columns - 1; col > 0; col--) ring.push((rows - 1) * columns + col);
     for (let row = rows - 1; row > 0; row--) ring.push(row * columns);
     const edgeAt = ring.map((at): [number, number, number] => [land.positions[at * 3], land.positions[at * 3 + 1], land.positions[at * 3 + 2]]);
-    for (let out = Math.min(around, 6), step = 12; ; out = Math.min(around, out + step), step *= 2) {
+    // (Where the town goes on, the rings stay close together, so what stands there stands on the ground.)
+    for (let out = Math.min(around, 6), step = 12; ; out = Math.min(around, out + (out < reach + 30 ? 6 : step)), step *= out < reach + 30 ? 1 : 2) {
       const next: number[] = [];
       for (const [x0, y0, z0] of edgeAt) {
         const x = x0 * (width / 2 + out) / (width / 2), z = z0 * (depth / 2 + out) / (depth / 2), away = Math.hypot(x - x0, z - z0);
@@ -587,8 +589,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         land.positions.push(x, Math.round(y * 1e4) / 1e4, z);
         land.normals.push(-sx / length, 1 / length, -sz / length);
         // Close in, the patches of the land itself; further out, where the rings are wide, only what is wider than they are.
-        const near = 1 - smooth(away / 40);
-        land.colors.push(...mix(grass, dry, smooth(0.5 + near * (1.4 * patch(x / 23, z / 23) + 0.5 * patch(x / 5.1 + 40, z / 5.1)) + (1 - near) * 1.1 * patch(x / 900 + 7, z / 900))));
+        const near = 1 - smooth(away / 14);
+        land.colors.push(...mix(grass, dry, smooth(0.5 + near * 1.4 * patch(x / 23, z / 23) + (1 - near) * (0.7 * patch(x / 310 + 3, z / 310) + 0.9 * patch(x / 900 + 7, z / 900)))));
       }
       for (let i = 0; i < ring.length; i++) {
         const j = (i + 1) % ring.length;
@@ -596,6 +598,75 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
       ring = next;
       if (out >= around) break;
+    }
+
+    // The town goes on past the land's edge (`outskirts`), at less detail: every street that runs off the land runs
+    // on over the country, with plain houses along it that thin out the further they are, and trees behind them.
+    if (reach > 20) {
+      const ground = (x: number, z: number): number => {
+        const out = Math.max(Math.abs(x) - width / 2, Math.abs(z) - depth / 2, 0), x0 = x * (width / 2) / (width / 2 + out), z0 = z * (depth / 2) / (depth / 2 + out), away = Math.hypot(x - x0, z - z0);
+        return country(x, z, away) + (heightAt(x0, z0) - country(x0, z0, 0)) * (1 - smooth(away / 60));
+      };
+      const tar = tone('asphalt'), walked = tone('paving'), roofs: Rgb[] = [[0.2, 0.19, 0.18], [0.3, 0.28, 0.26], [0.24, 0.17, 0.14], [0.36, 0.35, 0.33]], leaf: Rgb = [0.06, 0.15, 0.045];
+      const paints: Rgb[] = [[0.72, 0.64, 0.42], [0.36, 0.5, 0.62], [0.5, 0.6, 0.4], [0.74, 0.68, 0.58], [0.62, 0.34, 0.28], [0.4, 0.42, 0.5], [0.78, 0.62, 0.3], [0.62, 0.62, 0.56], [0.7, 0.5, 0.5], [0.3, 0.44, 0.42]];
+      // A plain house: four walls and a roof, flat or with a ridge from front to back (`pitch`, its rise).
+      const box = (cx: number, cz: number, ux: number, uz: number, wide: number, deep: number, foot: number, top: number, wall: Rgb, cap: Rgb, pitch = 0): void => {
+        const vx = -uz, vz = ux, corner = (a: number, b: number, y: number): Vec3 => [cx + ux * a * wide / 2 + vx * b * deep / 2, y, cz + uz * a * wide / 2 + vz * b * deep / 2];
+        for (const [a, b, c, d, nx, nz] of [[-1, -1, 1, -1, -vx, -vz], [1, -1, 1, 1, ux, uz], [1, 1, -1, 1, vx, vz], [-1, 1, -1, -1, -ux, -uz]]) {
+          town.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)], shade(wall, 0.86 + 0.14 * Math.abs(nx * 0.6 + nz * 0.8)), [nx, 0, nz]);
+        }
+        if (!(pitch > 0)) { town.face([corner(-1, -1, top), corner(1, -1, top), corner(1, 1, top), corner(-1, 1, top)], cap, [0, 1, 0]); return; }
+        for (const a of [-1, 1]) {
+          town.face([corner(a, -1, top), corner(a, 1, top), corner(0, 1, top + pitch), corner(0, -1, top + pitch)], shade(cap, a > 0 ? 1.1 : 0.9), [ux * a * pitch, wide / 2, uz * a * pitch]);
+        }
+        for (const b of [-1, 1]) town.face([corner(-1, b, top), corner(1, b, top), corner(0, b, top + pitch)], wall, [vx * b, 0, vz * b]);
+      };
+      // A tree from far off: a dark crown of six sides, widest a third of the way up.
+      const crown = (x: number, z: number, y: number, wide: number, tall: number, color: Rgb): void => {
+        const at = (k: number, r: number, h: number): Vec3 => [x + Math.cos(k * Math.PI / 3) * r, y + h, z + Math.sin(k * Math.PI / 3) * r];
+        for (let k = 0; k < 6; k++) {
+          const out: Vec3 = [Math.cos((k + 0.5) * Math.PI / 3), 0.3, Math.sin((k + 0.5) * Math.PI / 3)], lit = shade(color, 0.85 + 0.35 * Math.max(0, out[0] * 0.5 + out[2] * 0.3 + 0.4));
+          town.face([at(k, wide * 0.3, 0), at(k + 1, wide * 0.3, 0), at(k + 1, wide / 2, tall * 0.4), at(k, wide / 2, tall * 0.4)], shade(lit, 0.8), [out[0], -0.2, out[2]]);
+          town.face([at(k, wide / 2, tall * 0.4), at(k + 1, wide / 2, tall * 0.4), at(k + 1, wide * 0.3, tall * 0.85), at(k, wide * 0.3, tall * 0.85)], lit, out);
+          town.face([at(k, wide * 0.3, tall * 0.85), at(k + 1, wide * 0.3, tall * 0.85), [x, y + tall, z]], shade(lit, 1.15), [out[0] * 0.4, 1, out[2] * 0.4]);
+        }
+      };
+      const stood: [number, number][] = [];
+      for (const street of roads) for (const end of [0, 1]) {
+        if (street.ends[end] !== -1) continue;
+        const from = street.stations[end ? street.stations.length - 1 : 0], [px, pz] = from.at;
+        if (Math.max(Math.abs(px) - width / 2, Math.abs(pz) - depth / 2) < -4) continue;
+        const ux = end ? from.along[0] : -from.along[0], uz = end ? from.along[1] : -from.along[1], lx = uz, lz = -ux;
+        // Its road, laid on the country: asphalt between two sidewalks, with a skirt down each side into the ground.
+        const steps = Math.ceil(reach / 4), rows: Vec3[][] = [];
+        for (let k = 0; k <= steps; k++) {
+          const along = k * reach / steps, x = px + ux * along, z = pz + uz * along, y = from.y + (ground(x, z) + 0.3 - from.y) * smooth(along / 10);
+          rows.push([-street.edge, -street.edge, -street.half, street.half, street.edge, street.edge].map((across, i): Vec3 => [x + lx * across, y + (i === 0 || i === 5 ? -1.6 : i === 1 || i === 4 ? 0.12 : 0), z + lz * across]));
+        }
+        for (let k = 0; k < steps; k++) for (let i = 0; i < 5; i++) {
+          town.face([rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]], i === 2 ? tar : walked, i === 0 ? [-lx, 0, -lz] : i === 4 ? [lx, 0, lz] : [0, 1, 0]);
+        }
+        // Its houses: a plain box on each lot, most of them near the land and few of them far from it.
+        const mine: [number, number][] = [];
+        for (const way of [1, -1]) for (let k = 0; ; k++) {
+          const along = 5 + lot / 2 + k * lot;
+          if (along > reach - lot) break;
+          const luck = chance(k, way + 3 * street.index + 40 * end, seed + 91);
+          if (luck > 1 - 0.85 * smooth(along / reach)) continue;
+          const deep = 11 + 4 * chance(k, way + 7 * street.index, seed + 92), across = (street.edge + 2.2 + deep / 2) * way, x = px + ux * along + lx * across, z = pz + uz * along + lz * across;
+          if (stood.some(([ox, oz]) => Math.hypot(ox - x, oz - z) < lot + 6)) continue;
+          mine.push([x, z]);
+          const base = ground(x, z), tall = 6.4 + 3.2 * Math.floor(chance(k, way + 11 * street.index, seed + 93) * 2.4);
+          const cap = roofs[Math.floor(chance(k, way + 31 * street.index, seed + 99) * roofs.length)];
+          box(x, z, ux, uz, lot - 0.4, deep, base - 3, base + 0.6 + tall, shade(paints[Math.floor(chance(k, way + 13 * street.index + end, seed + 94) * paints.length)], 0.9 + 0.2 * luck), cap, chance(k, way + 37 * street.index, seed + 100) < 0.4 ? 2.2 : 0);
+          // And behind some, a tree: a dark crown, as a tree is from far off.
+          if (chance(k, way + 17 * street.index, seed + 95) < 0.55) {
+            const back = (street.edge + 2.2 + deep + 5 + 6 * chance(k, way + 19 * street.index, seed + 96)) * way, tx = px + ux * along + lx * back, tz = pz + uz * along + lz * back, ty = ground(tx, tz), size = 2.2 + 1.6 * chance(k, way + 23 * street.index, seed + 97);
+            crown(tx, tz, ty + 1.2, size * 2.2, size * 2.4, shade(leaf, 0.8 + 0.5 * chance(k, way + 29 * street.index, seed + 98)));
+          }
+        }
+        stood.push(...mine);
+      }
     }
   }
 
@@ -1264,7 +1335,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   }) };
 
   return {
-    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
+    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), outskirts: made(town), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
     curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers, gardenTrees,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },

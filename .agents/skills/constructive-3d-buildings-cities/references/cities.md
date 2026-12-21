@@ -108,7 +108,8 @@ Cars: `parking` is spaces packed into the free curb, each with a `length`. Choos
 `attributeRandom`: a choice with `sizes` (one per choice) and `"within": "length"` draws only from kinds no longer
 than the space. Never put a car on a place of your own beside a driveway: take the city's.
 
-Land: `around` (4000 on the plans) carries the land past its edge into country; draw nothing under it. `worn`
+Land: `around` (4000 on the plans) carries the land past its edge into country; draw nothing under it. `outskirts`
+(340 on the plans) carries the town on at less detail along every street that leaves the land: an aerial needs both. `worn`
 fades the paint. Old single-street scenes are unchanged but for `parking`, which now leaves driveways, hydrants and
 the way up to a junction clear.
 
