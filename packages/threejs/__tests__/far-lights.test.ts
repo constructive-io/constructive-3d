@@ -2,7 +2,8 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Points, PointsMaterial, type Scene, ShaderMaterial, Vector3, type Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeSeen, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, farLightSeen,
+  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeBefore, domeSeen, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
+  FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, farLightAureole, farLightBlur, farLightSeen,
   LIGHT_DOMES, lightDomes,
 } from '../dist/index.js';
 
@@ -83,12 +84,19 @@ test('places drawn from `lights` are points of light, each its own colour and st
   // The shader: strength over distance squared by the pixels to the radian squared, through the haze and the
   // mist; a facing light by the cosine; held near white by its strongest part; drawn a little nearer the eye.
   const { vertexShader, fragmentShader } = glow.material;
-  expect(vertexShader).toContain('exp(-tau) * perRadian * perRadian / (away * away)');
+  expect(vertexShader).toContain('emission * light * lit * perRadian * perRadian / (away * away)');
+  expect(vertexShader).toContain('vLight = sent * exp(-tau) /');
+  // And the glow the air puts round it: the forward share of what it took, wider in thicker air.
+  expect(vertexShader).toContain(`vWide = min(${FAR_LIGHT_AUREOLE} * perRadian * (1.0 + tau), ${FAR_LIGHT_WIDEST}.0)`);
+  expect(vertexShader).toContain(`sent * ${FAR_LIGHT_FORWARD} * (1.0 - exp(-tau)) * exp(-tau * ${1 - FAR_LIGHT_FORWARD}) / (6.2831853 * vWide * vWide)`);
   expect(vertexShader).toContain('hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist)');
   expect(vertexShader).toContain('max(dot(normalize(mat3(modelMatrix) * facing), normalize(cameraPosition - at.xyz)), 0.0)');
   expect(vertexShader).toContain(`1.0 - smoothstep(${FAR_LIGHT_NEAR[0]}.0, ${FAR_LIGHT_NEAR[1]}.0, ${FAR_LIGHT_FIXTURE} * perRadian / away)`);
   expect(vertexShader).toContain(`max(far - ${2 * FAR_LIGHT_FIXTURE}, 0.5 * far) / far`);
-  expect(fragmentShader).toContain(`seen / (1.0 + max(seen.r, max(seen.g, seen.b)) / ${FAR_LIGHT_MOST})`);
+  // Held near white by its strongest part, in the colour it has; and what is over is a wider light, not a brighter.
+  expect(vertexShader).toContain(`vLight /= 1.0 + most / ${FAR_LIGHT_MOST}.0`);
+  expect(vertexShader).toContain(`vBlur = ${FAR_LIGHT_BLUR} * min(1.0 + ${FAR_LIGHT_WIDER[0]} * log2(1.0 + most / ${FAR_LIGHT_MOST}.0), ${FAR_LIGHT_WIDER[1]}.0)`);
+  expect(fragmentShader).toContain('vLight * exp(-out2 / (2.0 * vBlur * vBlur))');
   // The same places drawn from `geometry` are the square marks they always were.
   const [marks] = adapter.getObject('/obj/marks').children as Points[];
   expect(marks.material).toBeInstanceOf(PointsMaterial);
@@ -176,12 +184,32 @@ test('a glow is brightest looked at low down toward its town, and fades up the s
   expect(at(180, 1)).toBeLessThan(low * 0.06);
   expect(at(180, 1)).toBeGreaterThan(0);
   // Through the middle of it the width keeps it from being without end: all the way across, over its width.
-  expect(domeSeen(to, new Vector3(0, 0, 1), spread)).toBeCloseTo((Math.PI / 2 + Math.atan(3000 / spread)) / spread, 9);
+  expect(domeSeen(to, new Vector3(0, 0, 1), spread)).toBeCloseTo((Math.PI / 2 + Math.atan(3000 / spread)) / spread, 5);
   // Twice as far off, looked at the same way, it is less than half as bright.
   expect(domeSeen(new Vector3(0, 0, 6000), new Vector3(0, Math.sin(0.2), Math.cos(0.2)), spread)).toBeLessThan(domeSeen(to, new Vector3(0, Math.sin(0.2), Math.cos(0.2)), spread) * 0.5);
-  // And the air is thinner higher up: a line of sight that passes the town a long way over it has less to light.
-  const steep = new Vector3(0, Math.sin(1), Math.cos(1));
-  expect(domeSeen(to, steep, spread, 0, 0) / domeSeen(to, steep, spread, 0, 3000 * Math.sin(1) * Math.cos(1))).toBeCloseTo(Math.exp(-3000 * Math.cos(1) * Math.sin(1) / DOME_AIR), 6);
+  // The air thins upward. Straight up from five kilometres off, only the first kilometre or two of the line has
+  // air to light: the sum is what adding it up in small steps gives, and a fifth of what it would be if the air
+  // did not thin. Low toward the town nearly all of it is still there.
+  const beside = new Vector3(5000, 0, 0), up = new Vector3(0, 1, 0);
+  let stepped = 0;
+  for (let at = 5; at < 60000; at += 10) stepped += Math.exp(-at / DOME_AIR) / (5000 * 5000 + spread * spread + at * at) * 10;
+  expect(domeSeen(beside, up, spread) / stepped).toBeGreaterThan(0.85);
+  expect(domeSeen(beside, up, spread) / stepped).toBeLessThan(1.15);
+  expect(domeSeen(beside, up, spread)).toBeLessThan(Math.PI / 2 / Math.hypot(5000, spread) * 0.25);
+  const shallow = new Vector3(Math.cos(0.03), Math.sin(0.03), 0);
+  let level = 0;
+  for (let at = 5; at < 200000; at += 10) level += Math.exp(-at * shallow.y / DOME_AIR) / (spread * spread + (5000 * shallow.y) ** 2 + (at - 5000 * shallow.x) ** 2) * 10;
+  expect(domeSeen(beside, shallow, spread) / level).toBeGreaterThan(0.85);
+  expect(domeSeen(beside, shallow, spread) / level).toBeLessThan(1.15);
+  // An eye high over the town has thinner air about it.
+  expect(domeSeen(beside, up, spread, 1500, 0) / domeSeen(beside, up, spread)).toBeCloseTo(Math.exp(-1), 6);
+  // And in front of a hill there is only the air up to it: nothing at no distance, all of it far beyond the town.
+  const flat = new Vector3(1, 0, 0);
+  expect(domeBefore(beside, flat, spread, 0)).toBeCloseTo(0, 9);
+  expect(domeBefore(beside, flat, spread, 5000) / domeSeen(beside, flat, spread)).toBeGreaterThan(0.45);
+  expect(domeBefore(beside, flat, spread, 5000)).toBeCloseTo(Math.atan(5000 / spread) / spread, 9);
+  expect(domeBefore(beside, flat, spread, 5000) / domeSeen(beside, flat, spread)).toBeLessThan(0.55);
+  expect(domeBefore(beside, flat, spread, 1e7) / domeSeen(beside, flat, spread)).toBeCloseTo(1, 3);
 });
 
 test('a scene hands the sky the glows of its far lights, lit by how dark it is, and the sky draws them', () => {
@@ -210,4 +238,60 @@ add geo\nname lamps\nemission 4 4 4 1\nconnect /geo/town/lights /obj/lamps/geome
   const noon = town('12:00'), day = noon.scene.getObjectByName('@world/sky') as Points;
   day.onBeforeRender(undefined as never, noon.scene as Scene, undefined as never, undefined as never, undefined as never, undefined as never);
   expect(((day.material as ShaderMaterial).uniforms.domeLight.value as Vector3[])[0].toArray()).toEqual([0, 0, 0]);
+});
+
+test('the air sends on part of the light it takes, as a glow round the lamp: nothing in clear air, most of the lamp in fog', () => {
+  const far = 3000, lamp = farLightSeen(10, far, perRadian);
+  // Clear air to three kilometres takes a ninth of a lamp's light: the glow of one lamp is a thousandth of the lamp.
+  const clear = farLightAureole(10, far, perRadian, 4e-5 * far);
+  expect(clear / lamp).toBeGreaterThan(0.0003);
+  expect(clear / lamp).toBeLessThan(0.003);
+  // With no air in the way there is none; twice the lamp is twice the glow.
+  expect(farLightAureole(10, far, perRadian, 0)).toBe(0);
+  expect(farLightAureole(20, far, perRadian, 0.12) / farLightAureole(10, far, perRadian, 0.12)).toBeCloseTo(2, 9);
+  // All the glow's light, summed over its width, is the forward share of what was taken, less what is taken from that.
+  const depth = 0.5, wide = Math.min(FAR_LIGHT_AUREOLE * perRadian * (1 + depth), FAR_LIGHT_WIDEST), sent = 10 * perRadian * perRadian / (far * far);
+  expect(farLightAureole(10, far, perRadian, depth) * 2 * Math.PI * wide * wide / sent).toBeCloseTo(FAR_LIGHT_FORWARD * (1 - Math.exp(-depth)) * Math.exp(-depth * (1 - FAR_LIGHT_FORWARD)), 9);
+  // In fog four deep the lamp itself is one fiftieth and the glow holds several times its light, spread wide.
+  const fog = 4, glow = FAR_LIGHT_FORWARD * (1 - Math.exp(-fog)) * Math.exp(-fog * (1 - FAR_LIGHT_FORWARD));
+  expect(glow / Math.exp(-fog)).toBeGreaterThan(3);
+  expect(Math.min(FAR_LIGHT_AUREOLE * perRadian * (1 + 40), FAR_LIGHT_WIDEST)).toBe(FAR_LIGHT_WIDEST);
+});
+
+test('a whole town in one object is several glows: its bright middle and its far ends each light their own sky', () => {
+  // Two hundred warm lights about the origin, a hundred white ones three kilometres east, fifty orange ones four north.
+  const spot = (n: number, x: number, z: number, wide: number) => Array.from({ length: n }, (_, i) => [x + Math.cos(i * 2.4) * wide * Math.sqrt((i + 0.5) / n), 5, z + Math.sin(i * 2.4) * wide * Math.sqrt((i + 0.5) / n)]);
+  const places = [...spot(200, 0, 0, 300), ...spot(100, 3000, 0, 200), ...spot(50, 0, 4000, 150)];
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(places.flat()), 3));
+  geometry.setAttribute('light', new BufferAttribute(new Float32Array(places.flatMap((_, i) => i < 200 ? [1, 0.7, 0.4] : i < 300 ? [1, 1, 1] : [1, 0.5, 0.1])), 3));
+  const glows = lightDomes([{ geometry, matrix: new Matrix4(), emission: white }]);
+  expect(glows.length).toBeGreaterThan(2);
+  expect(glows.length).toBeLessThanOrEqual(LIGHT_DOMES);
+  // No light is lost, and none is in two glows.
+  expect(glows.reduce((sum, glow) => sum + glow.light.x, 0)).toBeCloseTo(350 * DOME_UP, 3);
+  // The east end's glows are white and stand there; the north end's are orange and stand there.
+  const east = glows.filter(glow => glow.at.x > 2000), north = glows.filter(glow => glow.at.z > 3000);
+  expect(east.reduce((sum, glow) => sum + glow.light.z, 0)).toBeCloseTo(100 * DOME_UP, 3);
+  expect(north.reduce((sum, glow) => sum + glow.light.z, 0)).toBeCloseTo(50 * 0.1 * DOME_UP, 3);
+  for (const glow of east) expect(glow.spread).toBeLessThan(260);
+  // Worked out once for a geometry: asked again, the same.
+  expect(lightDomes([{ geometry, matrix: new Matrix4(), emission: white }]).map(glow => glow.at.toArray())).toEqual(glows.map(glow => glow.at.toArray()));
+  // A few lights are one glow however far apart.
+  const few = new BufferGeometry();
+  few.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 5000, 0, 0]), 3));
+  few.setAttribute('light', new BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1]), 3));
+  expect(lightDomes([{ geometry: few, matrix: new Matrix4(), emission: white }])).toHaveLength(1);
+});
+
+test('a light too bright for the picture is drawn wider, not brighter, and never as a disc', () => {
+  expect(FAR_LIGHT_MOST).toBe(1);
+  // One the picture holds is a point as wide as a star's.
+  expect(farLightBlur(0.01)).toBeCloseTo(FAR_LIGHT_BLUR, 2);
+  // Each doubling over the most adds a sixth of its width; a lamp fifty times too bright is under twice as wide.
+  expect(farLightBlur(3) / FAR_LIGHT_BLUR).toBeCloseTo(1 + 2 * FAR_LIGHT_WIDER[0], 9);
+  expect(farLightBlur(50) / FAR_LIGHT_BLUR).toBeGreaterThan(1.8);
+  expect(farLightBlur(1e6) / FAR_LIGHT_BLUR).toBe(FAR_LIGHT_WIDER[1]);
+  // And its middle is never over the most, however strong or near.
+  expect(farLightSeen(4000, 300, perRadian)).toBeLessThan(FAR_LIGHT_MOST);
 });

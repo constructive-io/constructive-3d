@@ -189,24 +189,22 @@ round, and is whatever its lights are.
 
 - Lower `world environment town` for a scene that draws its city's
   lights: `town` is the towns that are not in the scene, the same all
-  round the horizon. A small town across a valley: `town 1`. A large
-  city: `town 4`. Standing in the city's streets: `town 40`, as before.
-- More of a city than is built is its lights alone. `scatter` gives the
-  places (in groups: `gather` 0.5 to 0.9), `jitter` with `y` stands them
-  at the heights of windows (10 for houses, 40 to 120 for a centre),
-  `attributeRandom` gives each a strength and a colour, and one geometry
-  object draws them. One object is one glow, so make a district an
-  object: houses under sodium and warm lamps, a centre whiter and
-  brighter, works orange.
-- A far light's strength stands for more than one lamp: 10 to 40 for a
-  house or a street corner three kilometres off, 100 and more for a lit
-  tower. From a low place a district that far off is a few pixels tall,
-  and lights of one height are a solid bar: give a centre its heights,
-  and build it of two or three districts, low and wide round tall and
-  narrow.
+  round the horizon. With a town or a city in view: `town 0.5` or less.
+  Standing in the city's streets: `town 40`, as before.
+- More of a city than is built is its lights alone, and `cityLights`
+  lays them out: houses, a middle with tall buildings, shops, works, the
+  roads out and the houses beyond. See [city-lights.md](city-lights.md).
+- By hand, for a few lights: `scatter` gives places, `attributeRandom`
+  gives each a strength and a colour, and one geometry object draws
+  them. A far light's strength is a `light intensity`: about 8 for a
+  window, 20 for a road's lamp.
+- The glow is low. It is brightest toward the town and a few degrees
+  up, and gone overhead: five kilometres from a city the stars high up
+  are as they are with no city.
 - Hazier air (`world haze density`, `world environment dust`) is more
   glow and dimmer lights. Clear air is sharp lights under a faint dome.
-- The glow is on the sky, not on hills in front of the sky.
+- The glow is in front of the land too: a hill beyond a town is paler
+  than one before it.
 
 How it is worked out:
 [Lights seen from far off](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).

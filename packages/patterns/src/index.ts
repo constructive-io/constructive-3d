@@ -7,6 +7,7 @@ import { groundNodeTypes } from './ground.js';
 import { libraryRelease } from './library.js';
 import { type Baked, bakePattern, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 import { patternKinds } from './pattern-kinds.js';
+import { cityLightsNodeTypes } from './city-lights.js';
 import { reliefNodeTypes } from './relief.js';
 import { type SkyKinds, skyKinds } from './sky-kinds.js';
 import { type StrewKind, strewKinds, strewNodeTypes } from './strew.js';
@@ -22,6 +23,7 @@ export { CLOUD_RINGS, cloudDefaults, cloudDensities, cloudDepths, type CloudGlow
 export { groundAnswer, groundDefaults, groundFields, groundFieldsOf, groundNodeTypes, groundUneven, isLand, type Land, landAt } from './ground.js';
 export { type Baked, type BakeOptions, bakePattern, type PatternColor, type PatternDefinition, type PatternImage, type PatternKinds } from './pattern.js';
 export { patternKinds } from './pattern-kinds.js';
+export { type CityLight, cityLights, cityLightsDefaults, cityLightsNodeTypes, type CityTower, type District, towerMesh } from './city-lights.js';
 export { gradientNoise, isReliefGrid, reliefAt, reliefDefaults, type ReliefGrid, reliefGrid, reliefNodeTypes, scatterDefaults, scatterPoints } from './relief.js';
 export { type SeaState, seaState } from './sea-state.js';
 export { skyFile, skyScene, withSkies } from './skies.js';
@@ -195,7 +197,7 @@ export function patternNodeTypes(options: PatternsOptions = {}): ExtensionNodeTy
     ],
     evaluate: ({ path, props, inputs }) => evaluatePattern(path, props, kinds, inputs.geometry),
   }, ...cloudNodeTypes(options.clouds ? { ...cloudKinds, ...options.clouds } : cloudKinds), ...waterNodeTypes(options.waters ? { ...waterKinds, ...options.waters } : waterKinds),
-  ...groundNodeTypes(kinds, (path, props) => evaluatePattern(path, props as ContextValues, kinds)), ...reliefNodeTypes(),
+  ...groundNodeTypes(kinds, (path, props) => evaluatePattern(path, props as ContextValues, kinds)), ...reliefNodeTypes(), ...cityLightsNodeTypes(),
   ...strewNodeTypes(options.strewn ? { ...strewKinds, ...options.strewn } : strewKinds)];
 }
 

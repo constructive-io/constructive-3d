@@ -973,7 +973,7 @@ connect /geo/lampLights/lights /obj/farLamps/geometry
   larger picture of the same view shows the same lights smaller and
   brighter, as it shows stars.
 - Over white it is taken in less and less, by its strongest part of red,
-  green and blue, and never more than 1.2 (`FAR_LIGHT_MOST`): a lamp
+  green and blue, and never more than white (`FAR_LIGHT_MOST`): a lamp
   keeps its colour however near or strong it is.
 - A place with a `normal` is a flat thing that glows, as a window is: it
   sends most light straight out from its face, less to the side by the
@@ -1042,9 +1042,20 @@ draws it for the far lights a scene has, with nothing to set:
   `along` the part of that along the line and `off` how near the line
   passes it (with the glow's width counted in, so a line through its
   middle is not without end):
-  `strength x density / (4 pi) x (pi / 2 + atan(along / off)) / off`,
-  and less by how high over the glow the line passes it, by e in each
-  1,500 units (`DOME_AIR`). `domeSeen` gives it.
+  `strength x density / (4 pi) x (pi / 2 + atan(along / off)) / off`
+  where the air is the same all the way.
+- The air thins upward, by e in each 1,500 units (`DOME_AIR`), so a line
+  of sight that climbs has less and less of it to light. The line is
+  taken in six parts (`DOME_PARTS`), each so many times the length in
+  which the air along it thins by e, and each part counts for the air it
+  has: the angle the part takes up, seen from the glow, over `off`, times
+  the mean of the air over the part. Along the ground that is the sum
+  above. Straight up, only the first kilometre or two of the line counts:
+  five kilometres from a town the sky overhead has a tenth of what it
+  would have in air that did not thin. So a town lights the sky low down
+  toward itself and leaves it dark overhead, and the stars high up are
+  as they were. An eye high over the glow has thinner air about it too.
+  `domeSeen` gives it.
 - A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
   the glow is added to the sky in what the night's eye sees, as the
   stars and the moon are. It is lit as the lights are: none by day.
@@ -1054,7 +1065,35 @@ draws it for the far lights a scene has, with nothing to set:
   the sky. `world environment town` is still the light of all the towns
   that are not in the scene, the same all round: a scene that draws its
   city's lights wants a low one.
-- It is drawn on the sky only, not on the hills between.
+- Everything in the scene is seen through it. A surface has the part of
+  the glow that is in the air between the eye and it (`domeBefore`, in
+  the haze every material is given): a hill beyond a town is paler than
+  one before it, and the far side of a lit valley paler than the near.
+- One object's lights are one glow when they are few (under 64), and up
+  to eight when they are many: the lights are parted into groups, each
+  light with the group whose middle is nearest, so that a whole town in
+  one object lights the sky over its bright middle, its works and its
+  houses each in their own colour.
+
+**The glow round a light.** Most of what haze takes from a beam it sends
+on nearly the way it was going, so that light arrives round the lamp. A
+far light is drawn with it: half of what the air took
+(`FAR_LIGHT_FORWARD`), itself less by half of what air is in the way, in
+a bell curve 0.006 radians wide (`FAR_LIGHT_AUREOLE`) and wider by as
+much again for each time over the light has been scattered, to 16 pixels
+(`FAR_LIGHT_WIDEST`). `farLightAureole` gives it. In clear air one lamp's
+is a thousandth of the lamp and is left out when it is too faint to add
+to anything; the thousand lights of a town's middle make a soft light
+about it; in fog a lamp is more glow than lamp.
+
+**A light too bright for the picture.** Its middle is never over white
+(`FAR_LIGHT_MOST`, 1), in its own colour. What is over makes it wider and
+not brighter: by 0.16 of its width for each doubling, to twice
+(`FAR_LIGHT_WIDER`, `farLightBlur`). So the near lamps of a town are a
+little larger than the far ones, soft at the edge, and never discs.
+
+A whole town's lights, laid out as a town is, come from `cityLights`
+(`@constructive-3d/patterns`).
 
 #### PBR materials
 
