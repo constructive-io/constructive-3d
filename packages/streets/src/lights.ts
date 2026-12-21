@@ -19,12 +19,39 @@ export const lampColors = { color: '#1f2b27', lightColor: '#fff1c8' };
  * `geometry` is its post and `lantern` the part that is lit, for a scene to make glow; `points` are where its
  * lights are.
  */
-export function lampParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places } {
+/** A lantern this high lights the ground under it as a street lamp does; one higher is stronger by the square of its height, to light it the same. */
+export const LAMP_HANGS = 4.7;
+/** A street lamp's light down onto the street: how strong, at `LAMP_HANGS`, and how wide (a spot's half-angle, in degrees). */
+export const LAMP_POOL = 22, LAMP_CONE = 88;
+/** And the little it sends every other way, which is what shows the post, the wall behind and the leaves beside it. */
+export const LAMP_SPILL = 4;
+/** How far its light reaches, in lantern heights. */
+export const LAMP_REACH = 6.4;
+
+/**
+ * What lights a lantern is, at a place and in a colour: a pool cast down, soft at its edge, and a spill all
+ * round. Each says all that it is (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`), so one
+ * `light` object joined to them is the whole lamp's light, and a lamp that is copied, moved or turned takes its
+ * light with it.
+ */
+export function lampFittings(at: Vec3, color: Vec3): Places['points'] {
+  const strong = (Math.max(at[1], 0.5) / LAMP_HANGS) ** 2, range = Math.round(Math.max(at[1], 0.5) * LAMP_REACH * 10) / 10;
+  return [
+    { position: at, color, kind: 'spot', aim: [0, -1, 0], cone: LAMP_CONE, penumbra: 1, intensity: LAMP_POOL * strong, range, shadow: 1 },
+    { position: at, color, kind: 'point', intensity: LAMP_SPILL * strong, range, shadow: 1 },
+  ] as unknown as Places['points'];
+}
+
+export function lampParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places; fittings: Places } {
   const { kind, read, tone, mesh } = setUp(props, node, lampKinds, lampColors);
   const height = read('height', 0.3, 30), arm = read('arm', 0, 10), arms = Math.round(read('arms', 1, 4)), base = read('base', 0.03, 1);
-  const post = tone('color'), light = tone('lightColor'), glow = new Mesh(), points: Places = { points: [] };
+  const post = tone('color'), light = tone('lightColor'), glow = new Mesh(), points: Places = { points: [] }, fittings: Places = { points: [] };
   // A light there takes the lantern's colour, no brighter than 1 in any part.
-  const most = Math.max(1, ...light), lit = (at: Vec3): void => { points.points.push({ position: at, color: [light[0] / most, light[1] / most, light[2] / most] }); };
+  const most = Math.max(1, ...light), lit = (at: Vec3): void => {
+    const color: Vec3 = [light[0] / most, light[1] / most, light[2] / most];
+    points.points.push({ position: at, color });
+    fittings.points.push(...lampFittings(at, color));
+  };
   // An old iron post: a fluted foot, a slender shaft, and a collar at its top.
   const iron = (top: number): void => mesh.lathe(0, 0, [[0, base], [0.12, base], [0.2, base * 0.75], [Math.min(0.7, top * 0.25), base * 0.55], [Math.min(0.85, top * 0.3), base * 0.42],
     [Math.min(0.95, top * 0.34), 0.075], [top - 0.07, 0.055], [top - 0.04, 0.1], [top, 0.1], [top, 0]], 12, post);
@@ -117,7 +144,7 @@ export function lampParts(props: Props, node: string): { geometry: Made; lantern
     mesh.lathe(0, 0, [[height - 0.06, base * 1.25], [height, base * 1.15], [height, 0]], 12, post);
     lit([0, height - 0.14, 0]);
   }
-  return { geometry: made(mesh), lantern: made(glow), points };
+  return { geometry: made(mesh), lantern: made(glow), points, fittings };
 }
 
 export const signalKinds: PartKinds = {

@@ -715,7 +715,7 @@ A street lamp. An arm, where it has one, reaches toward +z; `arms` sets more of 
 
 Colours: `color` #1f2b27, `lightColor` #fff1c8. `triple` comes with `color` #5c5935 and `lightColor` #f1dda9. `cobra` comes with `color` #8c9196. `modern` comes with `color` #3a3f44. `path` comes with `color` #3a3f44.
 
-Besides `geometry` it gives `lantern`: The part of it that is lit, as a mesh of its own, for a scene to make glow. `points`: Where its lights are: places for lights of the scene.
+Besides `geometry` it gives `lantern`: The part of it that is lit, as a mesh of its own, for a scene to make glow. `points`: Where its lights are: places for lights of the scene. `fittings`: Its lights, whole: at each lantern a pool cast down and a spill all round, each place saying its own kind, aim, cone, strength, reach and shadow. Join them to one `light` and the lamp is lit; copy them as the lamp is copied and each copy is.
 
 ### `c3d::trafficSignal`
 
