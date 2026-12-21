@@ -1,0 +1,162 @@
+# The reference sunset: the sun going down behind a ridge, seen from 1,800 m over a fog 170 to 470 m deep, with a
+# thin sheet at 2,700 m and cirrus over it. San Francisco, 18 June 2026, 20:26. The sky, the light and the hour are
+# worked out from the place and the date; the land, the fog and the cloud are made from their seeds.
+# Its picture at 1600x1000 is docs/gallery/reference/sky-sunset-over-fog.jpg: draw this again after any change to
+# the sky, fog, haze, mist or the look, and compare. (The town, lake and woods are under the fog, out of sight.)
+use @constructive-3d/patterns
+use @constructive-3d/streets
+use @constructive-3d/buildings
+use @constructive-3d/plants
+
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T20:26:00-07:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+world haze density 0.00006
+world haze height 1500
+view transform standard
+view look film
+display none
+
+s Cam0
+position 0 1800 0
+camera lookat -7290 -500 -6844
+fovy 45
+znear 20
+zfar 120000
+
+add /geo/land surfacePattern
+set definition {"size": 8000, "let": {"wu": "@u + 0.02 * fbm(@u * 3, @v * 3, 3, 0.5, 3, 3)", "wv": "@v + 0.02 * fbm(@u * 3, @v * 3, 3, 0.5, 4, 3)", "id": "cell(@wu * 22, @wv * 22, 5, 22)", "hedge": "worley2(@wu * 22, @wv * 22, 5, 22)", "use": "0.5 + 0.5 * fbm(@u * 2, @v * 2, 3, 0.5, 11, 2)", "wood": "smoothstep(0.62, 0.66, @use + 0.25 * (cell(@wu * 22, @wv * 22, 5, 22) - 0.5) + 0.06 * fbm(@u * 40, @v * 40, 3, 0.5, 2, 40))", "tone": "rand(floor(@id * 4096) + 3)", "soft": "0.5 + 0.5 * fbm(@u * 30, @v * 30, 4, 0.55, 8, 30)", "canopy": "0.5 + 0.5 * fbm(@u * 160, @v * 160, 3, 0.6, 6, 160)"}, "color": {"mix": [{"mix": [{"ramp": "@tone + 0.14 * (@soft - 0.5)", "stops": [[0, "#4a6a30"], [0.3, "#5f8239"], [0.5, "#7d9544"], [0.68, "#b5ab62"], [0.8, "#8c6c46"], [0.9, "#6d8c3f"], [1, "#456530"]]}, "#2c4021"], "by": "1 - smoothstep(0.012, 0.03, @hedge)"}, {"ramp": "@canopy", "stops": [[0, "#1f3018"], [1, "#3c5527"]]}], "by": "@wood"}, "roughness": "0.9"}
+set resolution 1024
+set width 64000
+set depth 64000
+add geo
+name land
+position 0 -2 0
+connect /geo/land/geometry /obj/land/geometry
+
+add /geo/green surfacePattern
+set kind grass
+set width 1300
+set depth 1000
+add geo
+name green
+position 0 -0.5 0
+connect /geo/green/geometry /obj/green/geometry
+
+add /geo/lake water
+set kind lake
+set width 1500
+set depth 1100
+add geo
+name lake
+position -2600 1 -900
+connect /geo/lake/geometry /obj/lake/geometry
+
+add /geo/places scatter
+set count 500
+set width 2200
+set depth 1500
+set gather 0.8
+set seed 5
+add /geo/wood stand
+set kind oak
+set detail image
+connect /geo/places/points /geo/wood/points
+add geo
+name wood
+position 2400 0 600
+connect /geo/wood/geometry /obj/wood/geometry
+
+add /geo/places2 scatter
+set count 500
+set width 1800
+set depth 1800
+set gather 0.6
+set seed 9
+add /geo/pines stand
+set kind conifer
+set detail image
+connect /geo/places2/points /geo/pines/points
+add geo
+name pines
+position -1500 0 -2700
+connect /geo/pines/geometry /obj/pines/geometry
+
+add /geo/town streetGrid
+set columns 9
+set rows 12
+set trees 12
+set cars 0
+set people 0
+set traffic 0
+add geo
+name town
+connect /geo/town/geometry /obj/town/geometry
+
+add /geo/blocks buildingRow
+set seed 3
+connect /geo/town/lots /geo/blocks/points
+add geo
+name blocks
+connect /geo/blocks/geometry /obj/blocks/geometry
+
+
+add /geo/sky clouds
+set kind "stratus"
+set height 170
+set depth 300
+set roll 0.6
+set density 1.5
+set mist 40
+add /geo/hi clouds
+set kind cirrus
+set coverage 0.55
+set opacity 0.7
+add geo
+name hi
+connect /geo/hi/geometry /obj/hi/geometry
+add /geo/mid clouds
+set kind stratus
+set height 2700
+set depth 0
+set coverage 0.22
+set softness 0.35
+set seed 5
+set scale 2.5
+add geo
+name mid
+connect /geo/mid/geometry /obj/mid/geometry
+add /geo/rangegrid relief
+set width 30000
+set depth 30000
+set cell 40
+set long 3000
+set rise 0
+set middle 900
+set roll 12
+set short 300
+set rough 4
+set hills 850
+set beyond 3000
+set ridge 9000
+set ranges 1
+set erosion 1
+set seed 9
+add /geo/range ground
+set params {"dry": 0.9}
+set width 30000
+set depth 30000
+connect /geo/rangegrid/grid /geo/range/relief
+add geo
+name range
+position 0 -3 0
+rotate 60 0 1 0
+connect /geo/range/geometry /obj/range/geometry
+add geo
+name clouds
+connect /geo/sky/geometry /obj/clouds/geometry
+
