@@ -1,8 +1,9 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
-import { AdditiveBlending, type BufferGeometry, Points, PointsMaterial, ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Points, PointsMaterial, type Scene, ShaderMaterial, Vector3, type Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, farLightSeen,
+  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_UP, domeSeen, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, farLightSeen,
+  LIGHT_DOMES, lightDomes,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -117,4 +118,96 @@ test('an object with no emission draws its lights white, at the strength each gi
   const [glow] = adapter.getObject('/obj/glow').children as Points<BufferGeometry, ShaderMaterial>[];
   expect(glow.material.uniforms.emission.value.toArray()).toEqual([1, 1, 1]);
   adapter.dispose();
+});
+
+// A block of lights as the renderer keeps them: places, and each one's colour and strength.
+const block = (places: number[][], light: number[], facing?: number[]) => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(places.flat()), 3));
+  geometry.setAttribute('light', new BufferAttribute(new Float32Array(places.flatMap(() => light)), 3));
+  geometry.setAttribute('facing', new BufferAttribute(new Float32Array(places.flatMap(() => facing ?? [0, 0, 0])), 3));
+  return geometry;
+};
+const white = new Vector3(1, 1, 1);
+
+test('the lights of a town are gathered into one glow: at the middle of them, as wide as they spread, with all their light', () => {
+  const town = block([[-100, 4, 0], [100, 4, 0], [0, 4, -100], [0, 4, 100]], [1, 0.8, 0.5]);
+  const [glow, ...rest] = lightDomes([{ geometry: town, matrix: new Matrix4().makeTranslation(0, 0, 500), emission: new Vector3(4, 4, 4) }]);
+  expect(rest).toHaveLength(0);
+  expect(glow.at.toArray().map(v => +v.toFixed(6))).toEqual([0, 4, 500]);
+  expect(glow.spread).toBeCloseTo(100, 5);
+  // Four lamps of 4, each sending up `DOME_UP` of what it sends sideways, in the colour of the lamps.
+  expect(glow.light.toArray().map(v => +v.toFixed(4))).toEqual([16 * DOME_UP, 12.8 * DOME_UP, 8 * DOME_UP]);
+  // A window faces one way and sends less of its light up; a block with no light is no glow at all.
+  const windows = lightDomes([{ geometry: block([[0, 4, 0]], [1, 1, 1], [0, 0, 1]), matrix: new Matrix4(), emission: white }]);
+  expect(windows[0].light.x).toBeCloseTo(DOME_UP * DOME_FACING, 6);
+  expect(lightDomes([{ geometry: block([[0, 4, 0]], [0, 0, 0]), matrix: new Matrix4(), emission: white }])).toHaveLength(0);
+  expect(lightDomes([{ geometry: town, matrix: new Matrix4(), emission: new Vector3() }])).toHaveLength(0);
+});
+
+test('more glows than the sky draws are made fewer by joining the two nearest, and no light is lost', () => {
+  const blocks = Array.from({ length: LIGHT_DOMES + 3 }, (_, i) => ({
+    geometry: block([[0, 0, 0]], [1, 1, 1]), emission: white,
+    // Three of them close together at one end, the rest a long way apart.
+    matrix: new Matrix4().makeTranslation(i < 3 ? i * 10 : i * 2000, 0, 0),
+  }));
+  const glows = lightDomes(blocks);
+  expect(glows).toHaveLength(LIGHT_DOMES);
+  expect(glows.reduce((sum, glow) => sum + glow.light.x, 0)).toBeCloseTo((LIGHT_DOMES + 3) * DOME_UP, 6);
+  // The three close together are one, at the middle of them and as wide as they stood apart.
+  const joined = glows.find(glow => glow.light.x > 2.5 * DOME_UP)!;
+  expect(joined.at.x).toBeCloseTo(10, 6);
+  expect(joined.spread).toBeCloseTo(Math.sqrt(200 / 3), 6);
+  // A town far from the rest is left as it was.
+  expect(glows.some(glow => glow.at.x === (LIGHT_DOMES + 2) * 2000 && glow.spread === 0)).toBe(true);
+});
+
+test('a glow is brightest looked at low down toward its town, and fades up the sky, to either side and with distance', () => {
+  const to = new Vector3(0, 0, 3000), spread = 400;
+  const at = (azimuth: number, height: number) => {
+    const a = azimuth * Math.PI / 180, h = height * Math.PI / 180;
+    return domeSeen(to, new Vector3(Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)), spread);
+  };
+  const low = at(0, 1);
+  expect(at(0, 10)).toBeLessThan(low * 0.6);
+  expect(at(0, 45)).toBeLessThan(at(0, 10) * 0.5);
+  expect(at(30, 1)).toBeLessThan(low * 0.25);
+  // (Turned away from it there is still a little: the air about the eye is lit by the town behind.)
+  expect(at(180, 1)).toBeLessThan(low * 0.06);
+  expect(at(180, 1)).toBeGreaterThan(0);
+  // Through the middle of it the width keeps it from being without end: all the way across, over its width.
+  expect(domeSeen(to, new Vector3(0, 0, 1), spread)).toBeCloseTo((Math.PI / 2 + Math.atan(3000 / spread)) / spread, 9);
+  // Twice as far off, looked at the same way, it is less than half as bright.
+  expect(domeSeen(new Vector3(0, 0, 6000), new Vector3(0, Math.sin(0.2), Math.cos(0.2)), spread)).toBeLessThan(domeSeen(to, new Vector3(0, Math.sin(0.2), Math.cos(0.2)), spread) * 0.5);
+  // And the air is thinner higher up: a line of sight that passes the town a long way over it has less to light.
+  const steep = new Vector3(0, Math.sin(1), Math.cos(1));
+  expect(domeSeen(to, steep, spread, 0, 0) / domeSeen(to, steep, spread, 0, 3000 * Math.sin(1) * Math.cos(1))).toBeCloseTo(Math.exp(-3000 * Math.cos(1) * Math.sin(1) / DOME_AIR), 6);
+});
+
+test('a scene hands the sky the glows of its far lights, lit by how dark it is, and the sky draws them', () => {
+  const places = JSON.stringify(Array.from({ length: 40 }, (_, i) => [(i % 8) * 30 - 105, 4, Math.floor(i / 8) * 30 + 940]));
+  const town = (hour: string) => drawn(`world origin 37.77 -122.42 10\nworld timezone America/Los_Angeles\nworld datetime 2026-06-15T${hour}:00-07:00
+world sky on\nworld environment nishita
+add /geo/town attributeSet\nset points ${places}\nset attributes [{"name":"color","value":[1,0.8,0.5]}]
+add geo\nname lamps\nemission 4 4 4 1\nconnect /geo/town/lights /obj/lamps/geometry`.replace(/\\n/g, '\n'));
+  const night = town('23:00'), handed = night.scene.userData.constructive3dLightDomes as { domes: { at: Vector3; light: Vector3 }[]; density: number; lit: number };
+  expect(handed.domes).toHaveLength(1);
+  expect(handed.domes[0].at.z).toBeCloseTo(1000, 3);
+  expect(handed.domes[0].light.x).toBeCloseTo(40 * 4 * DOME_UP, 3);
+  expect(handed.lit).toBe(1);
+  expect(handed.density).toBeGreaterThan(0);
+  // The sky takes them when it is drawn: the place and width of each, and its light in what the night's eye sees.
+  const sky = night.scene.getObjectByName('@world/sky') as Points, uniforms = (sky.material as ShaderMaterial).uniforms;
+  sky.onBeforeRender(undefined as never, night.scene as Scene, undefined as never, undefined as never, undefined as never, undefined as never);
+  const at = (uniforms.domeAt.value as Vector4[])[0], light = (uniforms.domeLight.value as Vector3[])[0];
+  expect(at.z).toBeCloseTo(1000, 3);
+  expect(at.w).toBeGreaterThan(50);
+  expect(light.x).toBeGreaterThan(light.z);
+  expect(light.z).toBeGreaterThan(0);
+  expect((uniforms.domeLight.value as Vector3[])[1].toArray()).toEqual([0, 0, 0]);
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('sky += domeGlow(');
+  // By day the lamps are off and there is no glow.
+  const noon = town('12:00'), day = noon.scene.getObjectByName('@world/sky') as Points;
+  day.onBeforeRender(undefined as never, noon.scene as Scene, undefined as never, undefined as never, undefined as never, undefined as never);
+  expect(((day.material as ShaderMaterial).uniforms.domeLight.value as Vector3[])[0].toArray()).toEqual([0, 0, 0]);
 });
