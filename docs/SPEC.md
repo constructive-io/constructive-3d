@@ -840,6 +840,22 @@ sixteen and dims the furthest of those, the last to nothing, so none goes
 out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
 further off is seen by its lantern.
 
+A light set out at many places that is told to cast shadows
+(`light shadow on`) casts them from the two places nearest the eye
+(`NEAR_SHADOWS`), chosen for each picture from those that are lit; the
+count is fixed, so nothing is built again as the eye moves. Its shadow
+is fitted at every place as far as its `light range`, which it should be
+given. A spot wider than 75° from its axis has its shadows inside 75°
+and lights what is outside that unshadowed, since a shadow is a picture
+taken from the light and a picture cannot take in a half-space. A point
+light's shadow is six pictures, each at most 1024 across
+(`POINT_SHADOW_MAP`), looked up within a few squares of that picture
+from the face it falls on rather than by the size of the scene. And
+nothing nearer such a light than 0.4 units casts a shadow in it
+(`FIXTURE_CLEAR`): it stands inside its own lantern. For a spot that is
+the slab 0.4 deep in front of it; for a point light, the cube 0.4 round
+it.
+
 ```text
 add light
 name emitters

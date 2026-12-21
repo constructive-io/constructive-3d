@@ -73,9 +73,35 @@ way.
   the camera are lights and the furthest of those are dimmed, so none
   goes out all at once as the camera moves. A lamp further off is seen by
   its lantern.
-- Lamps cast no shadow unless given `light shadow on`, and that is too
-  much for a whole town: a lamp's light passes through a wall to what is
-  behind it. The downward pool keeps most of it on the ground.
+- Lamps cast no shadow unless told to, and then only the two nearest the
+  camera do: a shadow is a picture taken from the light, and a town's
+  worth of them cannot be taken for every frame. Give each of the two
+  lights `light range 30` and `light shadow on`:
+
+  ```text
+  light intensity 22
+  light range 30
+  light shadow on
+  ```
+
+  The range is how far the light reaches, and a shadow needs it: without
+  one the shadow is fitted to the whole scene and is too coarse to see.
+  With both lights casting, a thing between the lamp and a wall takes the
+  lamp's light off the wall behind it and leaves the pavement lit.
+- What that does not do, so it is not a surprise:
+  - A lamp past the nearest two still shines through walls. Which two
+    cast changes as the camera moves, so in a moving shot a shadow far
+    down the street appears as the camera nears its lamp.
+  - The pool's shadow reaches 75° from straight down. Past that, high on
+    a wall close beside the lamp, the pool is weak and the spill's shadow
+    covers it.
+  - Nothing within 0.4 m of the light casts a shadow in it, or the lamp's
+    own lantern would. For the pool that is the 0.4 m under the light, so
+    the part of a thing standing beside the lamp that is higher than
+    that casts none in the pool: behind a panel taller than the lamp and
+    less than a metre from it, a band of the wall keeps some of the
+    pool's light. A person, a car or a fence is below it and casts whole.
+  - Draw with `--shadow-map-size 4096` for clean edges.
 
 ## Lamps lighting the cloud from beneath
 

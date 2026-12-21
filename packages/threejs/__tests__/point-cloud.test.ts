@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, NEAR_LIGHTS, nearLights } from '../dist/index.js';
+import { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -101,4 +101,84 @@ test('of lights set out at many places, only the nearest the eye are lights, the
   const few = lamps.slice(0, 5);
   nearLights(few, eye);
   expect(few.every(lamp => lamp.visible && lamp.intensity === 60)).toBe(true);
+});
+
+test('of lights at many places told to cast shadows, the two nearest the eye do', () => {
+  expect(NEAR_SHADOWS).toBe(2);
+  const lamps = Array.from({ length: 40 }, (_, index) => {
+    const lamp = new SpotLight(0xffffff, 22);
+    lamp.matrixWorld.makeTranslation(10 * index, 6, 0);
+    lamp.userData.constructive3dAuthored = [true, 22, true];
+    return lamp;
+  });
+  const eye = new Object3D();
+  nearLights(lamps, eye);
+  expect(lamps.map((lamp, index) => lamp.castShadow ? index : -1).filter(index => index >= 0)).toEqual([0, 1]);
+  // The same count wherever the eye is, so nothing is built again as it moves: the two it is nearest now.
+  eye.matrixWorld.makeTranslation(204, 0, 0);
+  nearLights(lamps, eye);
+  expect(lamps.map((lamp, index) => lamp.castShadow ? index : -1).filter(index => index >= 0)).toEqual([20, 21]);
+  // A hidden lamp casts none, and the next nearest does in its place. Lamps not told to cast do not.
+  lamps[20].userData.constructive3dAuthored = [false, 22, true];
+  nearLights(lamps, eye);
+  expect(lamps.map((lamp, index) => lamp.castShadow ? index : -1).filter(index => index >= 0)).toEqual([19, 21]);
+  for (const lamp of lamps) lamp.userData.constructive3dAuthored = [true, 22, false];
+  nearLights(lamps, eye);
+  expect(lamps.some(lamp => lamp.castShadow)).toBe(false);
+  // And lights that say nothing of shadows are left as they are.
+  const plain = new PointLight(0xffffff, 60);
+  plain.castShadow = true;
+  plain.userData.constructive3dAuthored = [true, 60];
+  nearLights([plain], eye);
+  expect(plain.castShadow).toBe(true);
+});
+
+test('a lamp\'s light told to cast shadows: fitted at every lamp, cast by the nearest two, and clear of its own fixture', () => {
+  const places = Array.from({ length: 5 }, (_, index) => [8 * index, 3.45, 0]);
+  const scene = value(compileScene({ path: 'lamps.c3d', text: ['add light', 'name pools', 'light spot 0 -1 0', 'light cone 88', 'light penumbra 1', 'light intensity 22',
+    'light range 40', 'light shadow on', 'add /geo/cloud attributeSet', 'set points ' + JSON.stringify(places), 'set attributes []',
+    'connect /geo/cloud/points /obj/pools/points', 'add geo', 'name ground', 'add /geo/floor box', 'set width 60', 'set height 0.2', 'set depth 20',
+    'connect /geo/floor/geometry /obj/ground/geometry'].join('\n') }));
+  const adapter = new Constructive3DThreeScene();
+  adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
+  adapter.refitShadows();
+  const lamps = adapter.getObject('/obj/pools').children as SpotLight[];
+  expect(lamps).toHaveLength(5);
+  for (const lamp of lamps) {
+    expect(lamp).toBeInstanceOf(SpotLight);
+    expect((lamp.userData.constructive3dAuthored as unknown[])[2]).toBe(true);
+    // As far as the light reaches, and from clear of the lantern it stands in.
+    expect(lamp.shadow.camera.far).toBe(40);
+    expect(lamp.shadow.camera.near).toBe(FIXTURE_CLEAR);
+    // A spot this wide has its shadows within 75 degrees of straight down.
+    expect(lamp.shadow.focus).toBeCloseTo(75 / 88, 9);
+  }
+  const eye = new Object3D();
+  eye.matrixWorld.makeTranslation(30, 1.7, 4);
+  adapter.scene.onBeforeRender(null as never, adapter.scene, eye as never, null as never);
+  expect(lamps.map(lamp => lamp.castShadow)).toEqual([false, false, false, true, true]);
+  expect(lamps.every(lamp => lamp.visible)).toBe(true);
+  adapter.dispose();
+});
+
+test('a lamp\'s light that shines every way casts shadows too: six small pictures, looked up close to what it lights', () => {
+  const places = Array.from({ length: 3 }, (_, index) => [8 * index, 3.45, 0]);
+  const scene = value(compileScene({ path: 'spill.c3d', text: ['add light', 'name spill', 'light point', 'light intensity 4', 'light range 30', 'light shadow on',
+    'add /geo/cloud attributeSet', 'set points ' + JSON.stringify(places), 'set attributes []', 'connect /geo/cloud/points /obj/spill/points',
+    'add geo', 'name ground', 'add /geo/floor box', 'set width 4000', 'set height 0.2', 'set depth 4000', 'connect /geo/floor/geometry /obj/ground/geometry'].join('\n') }));
+  const adapter = new Constructive3DThreeScene();
+  adapter.configureAuthoredShadows(true, 4096);
+  adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
+  adapter.refitShadows();
+  const lamps = adapter.getObject('/obj/spill').children as PointLight[];
+  expect(lamps).toHaveLength(3);
+  for (const lamp of lamps) {
+    expect(lamp).toBeInstanceOf(PointLight);
+    expect(lamp.shadow.camera.far).toBe(30);
+    expect(lamp.shadow.camera.near).toBe(FIXTURE_CLEAR);
+    expect(lamp.shadow.mapSize.x).toBe(POINT_SHADOW_MAP);
+    // Four squares of its picture at the end of its range: centimetres, in a scene kilometres across.
+    expect(lamp.shadow.normalBias).toBeCloseTo(4 * 30 / POINT_SHADOW_MAP, 9);
+  }
+  adapter.dispose();
 });

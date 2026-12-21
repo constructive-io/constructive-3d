@@ -180,6 +180,12 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
 
 /** Of lights set out at many places, as a town's lamps are, how many are lights at once: the nearest the eye. */
 export const NEAR_LIGHTS = 16;
+/** And of those, how many cast shadows, where the light they were stood from is told to: the nearest of all. */
+export const NEAR_SHADOWS = 2;
+/** A light stood at a place is inside its fixture: nothing nearer it than this casts a shadow in its light. */
+export const FIXTURE_CLEAR = 0.4;
+/** The most the width of one of the six shadow pictures of a light stood at many places that shines every way. */
+export const POINT_SHADOW_MAP = 1024;
 const eyeAt = new Vector3();
 
 /**
@@ -187,16 +193,23 @@ const eyeAt = new Vector3();
  * than that, the nearest the eye are lights and the rest are not: a lamp far down the street is seen by its
  * lantern, and what it lights is too far off to be missed. The furthest of those that are lights are dimmed, the
  * last of them to nothing, so that none goes out all at once as the eye moves.
+ * A shadow is a picture of the scene drawn from the light, so where the lights are told to cast shadows only the
+ * nearest two do: what a lamp across the street lights goes unshadowed, and what the lamp beside the eye lights
+ * does not.
  */
 export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D): void {
   eyeAt.setFromMatrixPosition(camera.matrixWorld);
   const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
   const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
+  // (The nearest of those that are lit and told to cast: a lamp that is hidden gives its place to the next.)
+  const casting = new Set(far.map((_, index) => index).filter(index => { const [visible, , casts] = lights[index].userData.constructive3dAuthored as [boolean, number, boolean?]; return visible && casts; })
+    .sort((a, b) => far[a] - far[b]).slice(0, NEAR_SHADOWS));
   lights.forEach((light, index) => {
-    const [visible, intensity] = light.userData.constructive3dAuthored as [boolean, number];
+    const [visible, intensity, casts] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
     const share = far.length > NEAR_LIGHTS ? Math.min(1, Math.max(0, (edge - far[index]) / Math.max(0.25 * edge, 1e-6))) : 1;
     light.visible = visible && share > 0;
     light.intensity = intensity * share;
+    if (casts !== undefined) light.castShadow = light.visible && casting.has(index);
   });
 }
 
@@ -506,7 +519,7 @@ export class Constructive3DThreeScene {
           light.userData.constructive3dAuthored = [light.visible, light.intensity];
           lights.push([light, instance, authoredVisible]);
         }
-        if (sample.lightInstances.length > NEAR_LIGHTS) this.lampFields.add(object);
+        if (sample.lightInstances.length > NEAR_LIGHTS || sample.lightInstances.length > NEAR_SHADOWS && sample.lightInstances[0]?.shadow?.enabled) this.lampFields.add(object);
         else this.lampFields.delete(object);
       } else if (sample.light && isAuthoredLight(object)) {
         applyLight(object, sample.light, object.matrix);
@@ -543,7 +556,29 @@ export class Constructive3DThreeScene {
     // And again for each picture, about the eye it is taken from: the renderer asks before it draws the shadows.
     this.sunShadowBounds = sunShadow && bounds ? bounds : undefined;
     const sphere = bounds && !bounds.isEmpty() ? bounds.getBoundingSphere(new Sphere()) : undefined;
-    for (const [light, sample] of this.lights) applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize);
+    for (const [light, sample] of this.lights) {
+      const stood = light.userData.constructive3dAuthored as [boolean, number, boolean?] | undefined;
+      if (!stood) { applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize); continue; }
+      // A light stood at one of many places: its shadow is fitted as if it were lit, since which of them are lit
+      // is found for each picture, and so is which of them cast. And its own fixture, which it is inside, casts none.
+      const shown = light.visible;
+      light.visible = stood[0];
+      applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize);
+      stood[2] = light.castShadow;
+      light.visible = shown;
+      if (light.castShadow && (light instanceof SpotLight || light instanceof PointLight)) {
+        light.shadow.camera.near = Math.min(FIXTURE_CLEAR, light.shadow.camera.far / 10);
+        light.shadow.camera.updateProjectionMatrix();
+        // (A light with no direction looks up what is in its way a little off the face it lights, and by the size
+        // of the whole scene that is metres: by the size of a square of its own picture at its range, it is not.)
+        // And its picture is six, one for each way it shines, so each is kept small.
+        if (light instanceof PointLight) {
+          const size = Math.min(light.shadow.mapSize.x, POINT_SHADOW_MAP);
+          if (light.shadow.mapSize.x !== size) { light.shadow.map?.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(size); }
+          light.shadow.normalBias = Math.min(4 * light.shadow.camera.far / size, 0.01 * light.shadow.camera.far);
+        }
+      }
+    }
   }
 
   /**

@@ -64,8 +64,9 @@ Said plainly so they are not taken for settings:
   from high up at any hour.
 - Under a full moon a fog top is bright and even; its swells show less
   than at sunset.
-- A street lamp casts no shadow, so its light passes through walls. See
-  [town-light.md](town-light.md) for how to make one that does not burn
-  the wall beside it.
+- Only the two street lamps nearest the camera cast shadows, and only if
+  their lights are told to; any other lamp's light passes through walls.
+  See [town-light.md](town-light.md) for that, and for a lamp that does
+  not burn the wall beside it.
 - Bright stars are a pixel or two across, so they are lost in small
   copies sooner than they would be in a photograph.
