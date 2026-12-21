@@ -28,7 +28,7 @@ export const cityParts: readonly Part[] = [
     kinds: cityKinds, choices: cityChoices, colors: cityColors,
     lists: {
       route: 'A road of your own in place of the kind\'s plan: places `[x, z]` along it, whose corners are rounded.',
-      treePlaces: 'Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`. The sidewalk opens a well of soil round each, and a tree that is moved takes its well with it.',
+      treePlaces: 'Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`, and a third number if wanted for what it has done to the paving: 0 nothing, 1 the corner of the next slab lifted by a root, 2 that lip ground down, 3 the slab laid again. The sidewalk opens a well of soil round each, and a tree that is moved takes its well and its damage with it.',
       houses: 'The kinds of building its houses are, by turns: any of `building`\'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`.',
       params: 'Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`.', parts: 'Changes to the parts of every house, as `building` takes them.',
       houseColors: 'Colours given to every house, as `building` takes `colors`.',
@@ -50,6 +50,7 @@ export const cityParts: readonly Part[] = [
         station: 'How far along the road it is, from the road\'s start.', way: '1 on the left of the road, -1 on its right.',
         height: 'On `lots` and `sites`: the height the lot is level at.', slope: 'On `lots`, `sites` and `parking`: how steeply the road climbs there.',
         'width, depth': 'On `sites`: the size of the house that fits the lot.',
+        'wear, root': 'On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab\'s corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1).',
       },
     }],
     make: (props: Props, node: string) => {

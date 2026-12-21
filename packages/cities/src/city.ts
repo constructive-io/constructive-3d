@@ -326,25 +326,43 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   };
   const within = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 1 && Math.abs(z) < depth / 2 - 1;
   const wellLong = 1.3, wellNear = half + 0.35, wellFar = Math.min(half + 1.45, edge - 1), soil = 0.06, welled = walk >= 1.2 && wellFar - wellNear >= 0.5;
-  const planted: { s: number; way: number }[] = [];
+  /**
+   * A tree, and what it has done to the paving by it: nothing (`wear` 0), lifted the corner of the next slab
+   * along (1), had that lip ground down since (2), or had the slab laid again (3). `toward` is which way along
+   * the road its root runs, `from` and `to` the slab it runs under, and `sink` how far its soil lies below the paving.
+   */
+  type Planted = { s: number; way: number; wear: number; toward: number; from: number; to: number; sink: number };
+  const planted: Planted[] = [];
+  const heave = 0.045;
   if (walk >= 1.2) {
-    const wanted: [number, number][] = [];
+    const wanted: [number, number, number][] = [];
     if (props.treePlaces !== undefined) {
       const given = props.treePlaces;
-      if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && one.length === 2 && one.every(n => typeof n === 'number' && Number.isFinite(n))))
-        return invalid('treePlaces must be a list of at most 2000 places, each [how far along the road, 1 or -1 for its side]');
-      for (const [far, side] of given as [number, number][]) wanted.push([far, side < 0 ? -1 : 1]);
-    } else if (treesApart > 0) for (const way of [1, -1]) for (let far = treesApart * (way > 0 ? 0.5 : 1); far < total; far += treesApart) wanted.push([far, way]);
-    for (const [far, way] of wanted) {
+      if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && (one.length === 2 || one.length === 3) && one.every(n => typeof n === 'number' && Number.isFinite(n))))
+        return invalid('treePlaces must be a list of at most 2000 places, each [how far along the road, 1 or -1 for its side] and, if wanted, what it has done to the paving: 0 to 3');
+      for (const [far, side, wear] of given as [number, number, number?][]) wanted.push([far, side < 0 ? -1 : 1, wear === undefined ? -1 : Math.min(3, Math.max(0, Math.round(wear)))]);
+    } else if (treesApart > 0) for (const way of [1, -1]) for (let far = treesApart * (way > 0 ? 0.5 : 1); far < total; far += treesApart) wanted.push([far, way, -1]);
+    for (const [far, way, asked] of wanted) {
       const here = place(far), offset = way * (half + Math.min(0.9, walk / 2));
       if (far <= wellLong || far >= total - wellLong || !within(here.at[0] + here.left[0] * offset, here.at[1] + here.left[1] * offset)) continue;
       if (dropped(far, way) || dropped(far - wellLong / 2, way) || dropped(far + wellLong / 2, way)) continue;
       if (planted.some(one => one.way === way && Math.abs(one.s - far) < wellLong + 0.3)) continue;
-      planted.push({ s: far, way });
+      // What a tree has done to its sidewalk is its own, by where it stands: most have done nothing.
+      const key = Math.round(far * 10), luck = chance(key, way, seed + 11), toward = chance(key, way, seed + 12) < 0.5 ? -1 : 1, end = far + toward * wellLong / 2;
+      let wear = asked >= 0 ? asked : luck < 0.72 ? 0 : luck < 0.86 ? 1 : luck < 0.94 ? 2 : 3;
+      // The slab its root runs under: from the end of its well to the next line scored across the paving.
+      let other = toward > 0 ? Math.ceil((end + 0.5) / 1.5) * 1.5 : Math.floor((end - 0.5) / 1.5) * 1.5;
+      other = Math.min(total - 0.2, Math.max(0.2, other));
+      const from = Math.min(end, other), to = Math.max(end, other);
+      if (!welled || to - from < 0.4 || dropped(from, way) || dropped(to, way) || planted.some(one => one.way === way && one.wear > 0 && one.from < to + 0.2 && from < one.to + 0.2)) wear = 0;
+      planted.push({ s: far, way, wear, toward, from, to, sink: soil * (0.7 + 0.7 * chance(key, way, seed + 13)) });
     }
   }
   /** The well a place along one side's sidewalk is in, if it is in one. */
-  const well = (far: number, way: number): { s: number; way: number } | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
+  const well = (far: number, way: number): Planted | undefined => (welled ? planted.find(one => one.way === way && Math.abs(far - one.s) < wellLong / 2) : undefined);
+
+  /** The slab a place along one side's sidewalk is on, if a tree's root has run under it. */
+  const worn = (far: number, way: number): Planted | undefined => planted.find(one => one.way === way && one.wear > 0 && far > one.from && far < one.to);
 
   // The road: asphalt from curb to curb, a curb and a sidewalk each side, and a wall down from the back of each
   // sidewalk, so that where the land falls away beside it nothing is seen under the street.
@@ -369,9 +387,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
         }
         // And where a tree's well begins and ends.
-        if (welled && long > 1e-6) for (const one of planted) if (one.way === way) for (const reach of [-wellLong / 2, wellLong / 2]) {
-          const t = (one.s + reach - from.s) / long;
-          if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+        if (welled && long > 1e-6) for (const one of planted) if (one.way === way) {
+          const cuts = [one.s - wellLong / 2, one.s + wellLong / 2];
+          // And where the slab its root runs under begins and ends, and how far along it a lip was ground down.
+          if (one.wear > 0) cuts.push(one.from, one.to);
+          if (one.wear === 2) cuts.push(one.toward > 0 ? one.from + 0.3 : one.to - 0.3);
+          for (const where of cuts) {
+            const t = (where - from.s) / long;
+            if (t > 1e-4 && t < 1 - 1e-4) marks.push(t);
+          }
         }
         marks.sort((one, other) => one - other);
         const part = (t: number): Station => ({ ...from, s: from.s + long * t, y: from.y + (to.y - from.y) * t, at: [from.at[0] + (to.at[0] - from.at[0]) * t, from.at[1] + (to.at[1] - from.at[1]) * t] });
@@ -395,13 +419,38 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             if (open) {
               const inward: Vec3 = [from.left[0] * way, 0, from.left[1] * way], along: Vec3 = [from.along[0], 0, from.along[1]], back: Vec3 = [-from.along[0], 0, -from.along[1]], rim = shade(paving, 0.72);
               band(a, b, way * (half + top), way * wellNear, curb, curb, tone, [0, 1, 0]);
-              band(a, b, way * wellNear, way * wellFar, curb - soil, curb - soil, shade(mulch, 0.85 + 0.3 * chance(Math.round(a.s * 7), way, seed + 3)), [0, 1, 0]);
+              band(a, b, way * wellNear, way * wellFar, curb - open.sink, curb - open.sink, shade(mulch, 0.85 + 0.3 * chance(Math.round(a.s * 7), way, seed + 3)), [0, 1, 0]);
               band(a, b, way * wellFar, way * edge, curb, curb, tone, [0, 1, 0]);
-              band(a, b, way * wellNear, way * wellNear, curb - soil, curb, rim, inward);
-              band(a, b, way * wellFar, way * wellFar, curb - soil, curb, rim, outward);
-              if (Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - soil), across(a, way * wellFar, curb - soil), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
-              if (Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - soil), across(b, way * wellFar, curb - soil), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
-            } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
+              band(a, b, way * wellNear, way * wellNear, curb - open.sink, curb, rim, inward);
+              band(a, b, way * wellFar, way * wellFar, curb - open.sink, curb, rim, outward);
+              if (Math.abs(a.s - (open.s - wellLong / 2)) < 1e-4) streets.face([across(a, way * wellNear, curb - open.sink), across(a, way * wellFar, curb - open.sink), across(a, way * wellFar, curb), across(a, way * wellNear, curb)], rim, along);
+              if (Math.abs(b.s - (open.s + wellLong / 2)) < 1e-4) streets.face([across(b, way * wellNear, curb - open.sink), across(b, way * wellFar, curb - open.sink), across(b, way * wellFar, curb), across(b, way * wellNear, curb)], rim, back);
+            } else {
+              const slab = worn((a.s + b.s) / 2, way);
+              if (slab && slab.wear === 1) {
+                // A root under a slab lifts the corner of it nearest the tree, and the slab stays flat and stiff:
+                // it tilts. Its edge stands proud of the paving by the well and of the curb, and casts a shadow.
+                const end = slab.toward > 0 ? slab.from : slab.to, span = slab.to - slab.from, near = half + top;
+                // It is highest along the tree's side of the walk, and comes down to the paving at the lots.
+                const rise = (place: Station, offset: number): number => heave * Math.max(0, 1 - Math.abs(place.s - end) / span) * Math.min(1, Math.max(0, (edge - offset) / Math.max(1e-6, edge - wellFar)));
+                const an = rise(a, near), bn = rise(b, near);
+                streets.face([across(a, way * near, curb + an), across(a, way * wellFar, curb + an), across(b, way * wellFar, curb + bn), across(b, way * near, curb + bn)], tone, [0, 1, 0]);
+                streets.face([across(a, way * wellFar, curb + an), across(a, way * edge, curb), across(b, way * edge, curb), across(b, way * wellFar, curb + bn)], tone, [0, 1, 0]);
+                streets.face([across(a, way * near, curb), across(a, way * near, curb + an), across(b, way * near, curb + bn), across(b, way * near, curb)], shade(paving, 0.62), outward);
+                const lip = Math.abs(a.s - end) < 1e-4 ? a : Math.abs(b.s - end) < 1e-4 ? b : undefined;
+                if (lip) {
+                  const high = rise(lip, near), faces: Vec3 = [-from.along[0] * slab.toward, 0, -from.along[1] * slab.toward];
+                  streets.face([across(lip, way * near, curb), across(lip, way * near, curb + high), across(lip, way * wellFar, curb + high), across(lip, way * wellFar, curb)], shade(paving, 0.5), faces);
+                  streets.face([across(lip, way * wellFar, curb), across(lip, way * wellFar, curb + high), across(lip, way * edge, curb)], shade(paving, 0.5), faces);
+                }
+              } else if (slab && slab.wear === 3) {
+                // A slab laid again is paler and plainer than those that have lain there for years.
+                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.09), [0, 1, 0]);
+              } else if (slab && slab.wear === 2 && Math.abs((a.s + b.s) / 2 - (slab.toward > 0 ? slab.from : slab.to)) < 0.3) {
+                // A lip that was ground down: a pale strip along the edge that stood up, where the cut is fresh.
+                band(a, b, way * (half + top), way * edge, curb, curb, shade(paving, 1.13), [0, 1, 0]);
+              } else band(a, b, way * (half + top), way * edge, curb, curb, tone, [0, 1, 0]);
+            }
             if (curb > 0) band(a, b, way * half, way * half, 0, curb, stone, outward);
           }
         }
@@ -415,10 +464,35 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // The lines in a sidewalk: a scored line across it every slab, a wider joint between one pour and the next,
   // none across a driveway's ramp, and at a tree's well only on the walking side of it.
   if (walk >= 1.2) for (const way of [1, -1]) for (let n = 1, far = 1.5; far < total - 0.1; far += 1.5, n++) {
-    if (dropped(far, way)) continue;
+    // (The line at the end of a lifted slab is its raised edge, which is there already.)
+    if (dropped(far, way) || planted.some(one => one.way === way && one.wear === 1 && Math.abs(far - (one.toward > 0 ? one.from : one.to)) < 0.05)) continue;
     const pour = n % 4 === 0, thick = pour ? 0.022 : 0.011, a = place(far - thick / 2), b = place(far + thick / 2);
     const begin = well(far, way) ? wellFar : half + Math.min(0.15, walk / 3);
     streets.face([across(a, way * begin, curb + 0.004), across(a, way * edge, curb + 0.004), across(b, way * edge, curb + 0.004), across(b, way * begin, curb + 0.004)], shade(paving, pour ? 0.6 : 0.8), [0, 1, 0]);
+  }
+
+  // In a well: fallen leaves and bark on the soil, and darker earth close round the trunk. By a lifted slab: a
+  // crack from the corner of the well across the paving beside it, toward the lot.
+  if (welled) for (const one of planted) {
+    const middle = (wellNear + wellFar) / 2, low = curb - one.sink + 0.004, key = Math.round(one.s * 10);
+    const fleck = (far: number, offset: number, long: number, wide: number, lift: number, color: Rgb): void => {
+      const a = place(far - long / 2), b = place(far + long / 2);
+      streets.face([across(a, one.way * (offset - wide / 2), lift), across(a, one.way * (offset + wide / 2), lift), across(b, one.way * (offset + wide / 2), lift), across(b, one.way * (offset - wide / 2), lift)], color, [0, 1, 0]);
+    };
+    fleck(one.s, middle, 0.62, 0.62, low, shade(mulch, 0.6));
+    for (let n = 0; n < 14; n++) {
+      const along = (chance(key + n, one.way, seed + 21) - 0.5) * (wellLong - 0.16), over = wellNear + 0.08 + chance(key + n, one.way, seed + 22) * (wellFar - wellNear - 0.16), kind = chance(key + n, one.way, seed + 23);
+      fleck(one.s + along, over, 0.02 + 0.03 * kind, 0.015 + 0.025 * chance(key + n, one.way, seed + 24), low + 0.003, kind < 0.4 ? shade(dry, 0.45 + 0.2 * kind) : shade(mulch, 1.15 + 0.35 * kind));
+    }
+    if (one.wear === 1) {
+      // The crack: one line in short straight pieces, each beginning where the last ended.
+      const end = one.toward > 0 ? one.from : one.to, steps = 5, wide = 0.012;
+      const at = (n: number): [number, number] => [end - one.toward * (0.06 + 0.3 * n / steps + (n > 0 && n < steps ? 0.07 * (chance(key + n, one.way, seed + 31) - 0.5) : 0)), wellFar + (edge - wellFar) * 0.8 * n / steps];
+      for (let n = 0; n < steps; n++) {
+        const [s0, o0] = at(n), [s1, o1] = at(n + 1), a = place(s0 - wide / 2), b = place(s0 + wide / 2), c = place(s1 + wide / 2), d = place(s1 - wide / 2), lift = curb + 0.004;
+        streets.face([across(a, one.way * o0, lift), across(b, one.way * o0, lift), across(c, one.way * o1, lift), across(d, one.way * o1, lift)], shade(paving, 0.5), [0, 1, 0]);
+      }
+    }
   }
 
   // Under each lot a level slab, down into the hill: a lot is a step above the one below it. It begins at the
@@ -453,8 +527,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (const way of [1, -1]) {
       // A tree stands in the soil of its well.
       for (const one of planted) if (one.way === way) {
-        const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - soil : curb);
-        trees.points.push({ position, attributes: { seed: own(trees.points.length, 2 + way), station: round(one.s), way } });
+        const position = across(place(one.s), way * (welled ? (wellNear + wellFar) / 2 : half + Math.min(0.9, walk / 2)), welled ? curb - one.sink : curb);
+        trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward } });
       }
       if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
         // A lamp does not stand in a tree's well: it is a step past it.

@@ -15,19 +15,22 @@ hairpin bends), `crescent` (one curve across the slope), `climb` (straight up a 
 ## Places, and what stands at them
 
 `city` gives `land`, `streets`, `houses`, `yards`, and points: `lots` and `sites` (one per house, with `seed`,
-`height`, `slope`, `width`, `depth`), `trees`, `lamps`, `parking`. Stand one thing at each with `copy`:
+`height`, `slope`, `width`, `depth`), `trees`, `lamps`, `parking`. The city lays the ground and says where; what stands there is its own asset.
+Street trees are a `stand` (a few different trees; each place keeps its own when another is moved), each in the well of soil the
+sidewalk opens for it; `treePlaces` on the city moves them, and the well goes with the tree. Lamps and cars are
+one thing stood at each place with `copy`:
 
 ```constructive-3d
 use @constructive-3d/plants
 use @constructive-3d/streets
 
-add /geo/tree plant
-set kind tree
-add /geo/trees copy
-set orient none
-set instances on
+add /geo/trees stand
+set kind oak
+set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 0}
 connect /geo/hill/trees /geo/trees/points
-connect /geo/tree/geometry /geo/trees/geometry
+add geo
+name trees
+connect /geo/trees/geometry /obj/trees/geometry
 
 add /geo/lamp streetLamp
 add /geo/lamps copy
