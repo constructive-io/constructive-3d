@@ -88,6 +88,13 @@ way.
   one the shadow is fitted to the whole scene and is too coarse to see.
   With both lights casting, a thing between the lamp and a wall takes the
   lamp's light off the wall behind it and leaves the pavement lit.
+- Draw lamp shadows with large shadow pictures: `--shadow-map-size 4096`
+  on the command line. At the default size a tree's leaf shadows on a
+  wall and on the pavement come out in blocks.
+- A lamp's lights belong just under its lantern, wherever that hangs. A
+  crook lamp's lantern is 1.05 units out from its post toward the street
+  and 3.8 up, so one fixed `position` on the light does not find it on
+  both sides of a street: work the places out from each lamp's `side`.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
     cast changes as the camera moves, and a shadow fades in as the camera
@@ -100,7 +107,10 @@ way.
     that one thing with a light of its own.
   - The pool's shadow reaches 75° from straight down. Past that, high on
     a wall close beside the lamp, the pool is weak and the spill's shadow
-    covers it.
+    covers it. Measured: on a house front 7 units from a lamp, behind a
+    street tree, the unshadowed part of the pool is worth 3 levels of
+    255; on a wall 2.5 units from the lamp it shows as a step in a
+    shadow's edge about 2.8 up.
   - Nothing within 0.4 m of the light casts a shadow in it, or the lamp's
     own lantern would. For the pool that is the 0.4 m under the light, so
     the part of a thing standing beside the lamp that is higher than

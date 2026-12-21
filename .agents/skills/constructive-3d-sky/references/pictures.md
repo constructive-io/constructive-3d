@@ -105,7 +105,14 @@ through is only part fog, and tilting the camera a tenth of a degree
 moves it to a different row, so check a few tilts as well
 (`camera lookat -7290 -500 -6844`, then `-480`, `-520`). And check it
 at 13:10 as well as at sunset: a fault that is lost in the sunset's glow
-shows at noon. Two have been found there. A pixel the horizon runs
+shows at noon. The five tilts kept as a check, with the scene's
+`world datetime` set to `2026-06-18T13:10:00-07:00`, are the lookat
+heights `-480`, `-493`, `-500`, `-507` and `-520`: the horizon then
+falls on rows 224.8, 223.2, 222.3, 221.5 and 219.9 of 1000, so it is
+tried in the middle of a row and on the line between two. The row
+darker than both its neighbours (the `line` measure above, taken over
+the twenty rows round each horizon) reads 0.00, 0.00, 0.00, 0.00 and
+0.07. Two have been found there. A pixel the horizon runs
 through was drawn with its direction turned round, which left a dark row
 under a setting sun at some tilts. And a fog's sheet that stopped a
 thousand kilometres out left a row of sky under the horizon from 1,800 m
