@@ -50,6 +50,30 @@ float mistDistance(vec3 start, vec3 dir, float depth, vec3 mist) {
 }
 `;
 
+/**
+ * The glare round the sun, as the air, a scene's haze and the mist over a fog throw it on: everything of the sun
+ * in the sky but its disc. \`toward\` is the cosine of the angle from the sun, \`past\` how much of the sun's light
+ * comes through what is in the way. The sky draws it, and so does a layer of cloud looked down on, over as much
+ * of itself as is lost in the same air: so the glow does not end where the far fog begins.
+ * (What haze throws on forward is not the sun's own colour close in. The light nearest the sun's line has been
+ * turned least, by the largest drops, which turn every colour alike and many times over: it is pale, a cream
+ * where the sun itself is orange, and the colour comes back with the angle.)
+ */
+export const sunGlare = /* glsl */ `
+vec3 sunGlare(float toward, float past, vec3 sunColor) {
+  vec3 cream = max(sunColor.r, max(sunColor.g, sunColor.b)) * vec3(1.0, 0.86, 0.7);
+  return sunColor * (pow(toward, 1800.0) * 0.9 * past + pow(toward, 90.0) * 0.04)
+    + (1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4
+      + sunColor * (pow(toward, 60.0) * 0.5 + pow(toward, 9.0) * 0.07));
+}
+/** How much of the sun's light comes down a line of sight \`h\` over level (its sine) to an eye at a height: through a scene's haze (\`sunHaze\`) and the mist over its fog. */
+float skyPast(float h, float eye, vec2 sunHaze, vec3 mist) {
+  float past = exp(-sunHaze.x * exp(-max(eye, 0.0) / sunHaze.y) / max(h + 0.02, 0.03)), over = eye - mist.x;
+  if (mist.y > 0.0 && over >= 0.0) past *= exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));
+  return past;
+}
+`;
+
 export const thinAir = /* glsl */ `
 /**
  * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that

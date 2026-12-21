@@ -614,7 +614,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['reached += clear * taken * (far + s);', 'float away = solid > 1e-4 ? reached / solid : far;', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + dir * away, hazeAir.x, hazeAir.y) : 0.0;',
     'color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));', // (The mist is seen through the air between as the cloud is, as far off as the mist is.)
     'float off = mistDistance(cameraPosition, dir, damp, mistAir);', 'vec3 mistShown = mix(haze, mix(haze, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + dir.y * off) / clearRange));',
-    'gl_FragColor = vec4(mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);',
+    'vec3 shown = mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp));',
+    // (And the glare round a low sun is in the air in front of the far cloud as it is in front of the sky: a layer
+    // looked down on has the sky's glare there, by as much as it is lost in that air, so the glow does not end on a line.)
+    'if (glareSun.a > 0.0 && !within && dir.y < 0.0) shown += glareSun.a * sunGlare(max(dot(dir, normalize(glareDirection)), 0.0), skyPast(dir.y, cameraPosition.y, glareHaze, mistAir), glareSun.rgb)',
+    '* smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));',
+    'gl_FragColor = vec4(shown, min(1.0, solid + veil) * opacity);',
     'float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;',
     'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)), min(1.0, solid + veil) * opacity);'])
     expect(material.fragmentShader).toContain(part);

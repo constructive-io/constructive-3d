@@ -607,8 +607,10 @@ test('under a computed sky distance fades into the sky: the air itself where no 
   expect(dome.uniforms.sunHaze.value.toArray()).toEqual([0.01 * 1500, 1500]);
   for (const part of ['float past = exp(-sunHaze.x * exp(-max(cameraPosition.y, 0.0) / sunHaze.y) / max(h + 0.02, 0.03)), toward = max(cosSun, 0.0);',
     '(1.0 - past) * (1.0 - smoothstep(0.02, 0.12, h)));', 'vec3 cream = max(sunColor.r, max(sunColor.g, sunColor.b)) * vec3(1.0, 0.86, 0.7);',
-    '(smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(toward, 1800.0) * 0.9) * past + pow(toward, 90.0) * 0.04)',
-    '(1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4']) expect(dome.fragmentShader).toContain(part);
+    // The disc is the sky's alone. The glare round it is shared with a layer of cloud looked down on, which draws it too.
+    'sky += sunVisible * (sunColor * smoothstep(0.99985, 0.99994, cosSun) * 8.0 * past + sunGlare(toward, past, sunColor)) * smoothstep(-0.02, 0.02, h);',
+    'vec3 sunGlare(float toward, float past, vec3 sunColor) {', 'return sunColor * (pow(toward, 1800.0) * 0.9 * past + pow(toward, 90.0) * 0.04)',
+    '+ (1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4']) expect(dome.fragmentShader).toContain(part);
   apply('world environment nishita', 'world environment elevation 2');
   const clear = [300, 9000].map(height => adapter.world.cloudSunAt(height, new Color()).r);
   apply('world environment nishita', 'world environment elevation 2', 'world haze density 0.00006', 'world haze height 1500');
