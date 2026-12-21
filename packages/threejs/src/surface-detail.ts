@@ -293,7 +293,12 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // or two, which is what draws a lamp's light out along it.
           float lie = c3dDetailNoise(flat2 * 2.3 + 6.0) * (1.0 - smoothstep(0.08, 0.3, pixel)) * c3dDetailDamp * (1.0 - c3dDetailPool);
           vec3 swell = sign(det) * (dFdx(lie) * r1 + dFdy(lie) * r2);
-          normal = normalize(abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) - swell * 0.03);
+          // On a sliver of a triangle seen from far off the pixels beside this one are off its edge, and what they
+          // say of the surface can come to nothing at all: a normal of no length is no number, and shows as a
+          // white point that blooms. There the surface keeps the normal it had.
+          vec3 bent = abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) - swell * 0.03;
+          float bentLength = dot(bent, bent);
+          if (bentLength > 1e-20 && bentLength < 1e20) normal = bent * inversesqrt(bentLength);
         }`;
     const emissive = paint ? /* glsl */`
         // A lens has the daylight in it: it is never as dark as paint of its colour in shade.
