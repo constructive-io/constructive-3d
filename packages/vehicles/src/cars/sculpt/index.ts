@@ -35,10 +35,14 @@ const hash = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + 
  */
 export function buildSculpted(add: Add, spec: Spec, without: readonly string[] = []): Mounts {
   const shape = shapeOf(spec), b = spec.body, detail = spec.detail ?? 2;
-  const as = (group: string): Paint => (slot, solid, part) => add(slot, solid, part ?? group);
+  const sloped = !!(b.sculpt?.wedge) && !shape.truck && !shape.coach;
+  const as = (group: string): Paint => (slot, solid, part) => {
+    if (sloped) for (let i = 0; i < solid.positions.length; i += 3) solid.positions[i + 1] = shape.warp([solid.positions[i], solid.positions[i + 1], solid.positions[i + 2]])[1];
+    add(slot, solid, part ?? group);
+  };
   const body = buildBody(as('body'), shape);
   const roofY = buildCabin(as('cabin'), shape, body.floorY);
-  const lamps = buildTrim(as('trim'), shape, body, roofY, without);
+  const lamps = buildTrim(as('trim'), shape, body, roofY, without).map(lamp => ({ ...lamp, center: shape.warp(lamp.center) }));
   // A truck has a chassis behind its cab, and on it whatever it carries: a part of its own, given only the room there is.
   let load: LoadMount | undefined;
   if (shape.truck) {
@@ -56,7 +60,7 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
   }
   if (!without.includes('wheel')) {
     wheels.forEach((mount, i) => {
-      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[spec.wheels] ?? spec.wheels, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) };
+      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[spec.wheels] ?? spec.wheels, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) + (spec.rollDeg ?? 0) * (mount.side < 0 ? -1 : 1) };
       // The outer of two is dished in to its hub, where a single wheel's hub stands out.
       const made: WheelSpec = mount.twin ? { ...fitted, twin: true, offset: -0.22 * mount.radius, dish: 0.03 * mount.radius, cap: Math.max(fitted.cap, 0.3) } : fitted;
       buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);

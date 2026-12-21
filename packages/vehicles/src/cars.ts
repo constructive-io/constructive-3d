@@ -36,7 +36,8 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   [cabinBack, roofBack, roofFront, cabinFront]: number[], nose: number, tail: number, roof: number, more: Record<string, number> = {}): Record<string, number> => ({
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
-  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0, ...more,
+  crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -252,9 +253,15 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
   const bays = Math.round(read('bays', 0, 24)), byBays = form === 'coach' && bays > 0;
-  const length = byBays ? 2.05 + 1.25 + bays * 0.74 + 0.45 : read('length', 1.5, 30), wheelbase = byBays ? length * 0.57 : read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
+  const bonnet = 1.62, length = byBays ? bonnet + 1.25 + bays * 0.74 + 0.45 : read('length', 1.5, 30), wheelbase = byBays ? length * 0.62 : read('wheelbase', 0.6, 20), wheel = read('wheel', 0.15, 1);
   if (wheelbase + 2 * wheel > length) return invalid('wheelbase and two wheels must fit in length');
   const cabin = { rearBase: read('cabinBack', 0, 0.9), rearTop: read('roofBack', 0, 0.95), frontTop: read('roofFront', 0.05, 1), frontBase: read('cabinFront', 0.1, 1) };
+  // A rake is how far a glass leans from upright: given, it sets where the glass meets the body, under where it meets the roof.
+  const screenRake = read('screenRake', 0, 80), backRake = read('backRake', 0, 85), glassM = Math.max(0.1, read('height', 0.8, 5) - read('belt', 0.3, 4));
+  if (screenRake > 0) cabin.frontBase = Math.min(0.97, cabin.frontTop + glassM * Math.tan(screenRake * Math.PI / 180) / length);
+  if (backRake > 0) cabin.rearBase = Math.max(0.01, cabin.rearTop - glassM * Math.tan(backRake * Math.PI / 180) / length);
+  const trackM = read('track', 0, 3.6), frontOverhang = read('frontOverhang', 0, 6);
+  if (frontOverhang > 0 && (frontOverhang < wheel || frontOverhang + wheelbase + wheel > length)) return invalid('frontOverhang must leave room for both wheels in length');
   if (!(cabin.rearBase <= cabin.rearTop && cabin.rearTop < cabin.frontTop && cabin.frontTop <= cabin.frontBase)) return invalid('cabinBack, roofBack, roofFront and cabinFront must rise in that order');
   const rim = read('rim', 0, 1), nose = read('noseLength', 0, 3), windows = pick('windows', carChoices.windows);
   const body: Body = {
@@ -265,20 +272,26 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     // A fastback's roof: where it starts, a point on its way up and where it meets the windscreen.
     cabin: form === 'fastback' ? { ...cabin, fastback: [[cabin.rearTop, 0.59, 0.88], [cabin.rearTop + (cabin.frontTop - cabin.rearTop) * 0.4574, 0.92, 0.99], [cabin.frontTop, 1, 1]] } : cabin,
     ...(form === 'fastback' && { fascia: 'ev-fastback' }),
-    sculpt: { crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12), dome: read('dome', 0, 0.6) },
+    sculpt: {
+      crown: read('crown', 0, 1), fall: read('fall', 0, 0.6), drop: read('drop', 0, 0.5), corner: read('corner', 0.03, 1.2), flare: read('flare', 0, 0.12), dome: read('dome', 0, 0.6),
+      wedge: read('wedge', -0.08, 0.08), shoulder: read('shoulder', -0.05, 0.2), bow: read('bow', -0.03, 0.12),
+    },
+    ...(frontOverhang > 0 && { frontOverhangM: frontOverhang }),
     coach: form === 'coach',
   };
+  // A track is the way between the middles of the two wheels of an axle: given, the wheels stand that far apart whatever the body's width.
+  if (trackM > 0) body.wheelOutsetM = trackM / 2 - (body.widthM / 2 - body.wheelWidthM / 2);
   const sculpted = pick('shape', carChoices.shape) === 'sculpted', load = pick('load', carChoices.load);
   // A truck seats two, and has one axle behind or two.
   body.rearAxles = load !== 'none' && sculpted ? Math.round(read('axles', 1, 2)) : undefined;
   // The cabin of a bus told how many bays it has begins a bonnet's length from its nose.
-  if (byBays) { const front = 1 - 2.05 / length; body.cabin = { rearBase: 0.004, rearTop: 0.02, frontTop: front - 0.012, frontBase: front }; }
+  if (byBays) { const front = 1 - bonnet / length; if (!frontOverhang) body.frontOverhangM = 0.98; body.cabin = { rearBase: 0.004, rearTop: 0.02, frontTop: front - 0.012, frontBase: front }; }
   if (!(body.beltM < body.heightM)) return invalid('belt must be less than height');
   const livery = pick('livery', carChoices.livery), top = pick('top', carChoices.top), sensors = form === 'open' ? 'none' : pick('sensors', carChoices.sensors);
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };

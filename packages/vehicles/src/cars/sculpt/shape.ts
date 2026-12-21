@@ -48,6 +48,8 @@ export interface Shape {
   /** The exponent of the cabin's plan: the higher, the squarer its corners. */
   plan: number;
   railY: number;
+  /** Where a point of the body is once the line under its glass is sloped: itself, where there is no wedge. */
+  warp: (p: P) => P;
   /** How far the roof turns in above the glass, and how far it rises in its middle. */
   roofRound: number; roofCrown: number;
 }
@@ -115,7 +117,7 @@ export function shapeOf(spec: Spec): Shape {
     return Number.isFinite(bump) ? 0.5 * (flat + bump + Math.sqrt((flat - bump) ** 2 + 0.0012)) : flat;
   };
 
-  const hoodCrown = 0.025 + 0.045 * crown, deckCrown = bed ? 0 : 0.02 + 0.03 * crown;
+  const bow = sculpt.bow ?? 0, hoodCrown = Math.max(0, 0.025 + 0.045 * crown + bow), deckCrown = bed ? 0 : Math.max(0, 0.02 + 0.03 * crown + bow * 0.7);
   const rise = through([[zR, deckCrown * 0.7], [Math.min(zr0 - 0.15, zR + 0.3), deckCrown], [zr0, 0.012], [zf0, 0.012], [(zf0 + zF) / 2, hoodCrown], [zF, hoodCrown * 0.7]]);
   const centre = (z: number): number => framed(z) ? deck : coach ? shoulder(z) + (hooded(z) ? hoodCrown * (1 - 0.5 * turn(uF(z))) : 0.012) : level(z) + rise(z) * (1 - 0.5 * Math.max(turn(uF(z)), turn(uR(z))));
 
@@ -141,7 +143,7 @@ export function shapeOf(spec: Spec): Shape {
   const numbers = (z: number) => {
     const hw = half(z), ys = shoulder(z), yb = Math.min(bottom(z), ys - 0.12), box = framed(z);
     const upright = coach && !hooded(z), waist = yb + 0.45 * (ys - yb), tuck = box ? 0 : Math.min(hw * 0.3, (upright ? 0.012 : 0.035) + 0.05 * crown), lean = box || upright ? 0 : 0.008 + 0.035 * crown;
-    const round = box || upright ? 0.012 : Math.min(0.03 + 0.14 * crown, 0.42 * (ys - waist), 0.36 * hw);
+    const round = box || upright ? 0.012 : Math.min(Math.max(0.012, 0.03 + 0.14 * crown + (sculpt.shoulder ?? 0)), 0.42 * (ys - waist), 0.36 * hw);
     return { hw, ys, yb, waist, tuck, lean, round, cr: centre(z) - ys };
   };
   const wallAt = ({ hw, ys, yb, waist, tuck, lean }: ReturnType<typeof numbers>, y: number): number =>
@@ -175,9 +177,18 @@ export function shapeOf(spec: Spec): Shape {
     : (v: number): number => zr0 + (zr1 - zr0) * Math.sign(v) * Math.abs(v) ** 0.88;
   const ring = (v: number) => ({ a: mix(a0, a1, v), zf: zf0 + (zf1 - zf0) * Math.sign(v) * Math.abs(v) ** 0.92, zr: back(v), y: mix(belt, railY, v) });
 
+  // A wedge: the line under the glass rises toward the back. The whole body between the tops of its wheels and
+  // its roof is sheared with it, so that the glass, the doors and what is fitted to them stay together.
+  const wedge = truck || coach ? 0 : sculpt.wedge ?? 0, zMid = (zr0 + zf0) / 2, lowY = Math.min(2 * r + 0.05, belt - 0.2);
+  const warp = (p: P): P => {
+    if (!wedge) return p;
+    const share = p[1] <= lowY ? 0 : p[1] <= belt ? (p[1] - lowY) / (belt - lowY) : clamp((railY - p[1]) / Math.max(1e-6, railY - belt));
+    return [p[0], p[1] - wedge * (clamp(p[2], zr0 - 0.2, zf0 + 0.2) - zMid) * share * share * (3 - 2 * share), p[2]];
+  };
+
   return {
     b, spec, L, W, lift, y0, hood, belt, deck, top, zR, zF, zr0, zr1, zf1, zf0, frontZ, rearZs, r, crown, open, truck, bed, clear, zCab, cF, cR, coach, zCowl,
     half, shoulder, centre, bottom, arch, archRadius, axles, section,
-    wallX: (z, y) => wallAt(numbers(z), y), topY: (z, x) => topAt(numbers(z), x), ring, plan: coach ? 9 : 4.6, railY, roofRound, roofCrown,
+    warp, wallX: (z, y) => wallAt(numbers(z), y), topY: (z, x) => topAt(numbers(z), x), ring, plan: coach ? 9 : 4.6, railY, roofRound, roofCrown,
   };
 }
