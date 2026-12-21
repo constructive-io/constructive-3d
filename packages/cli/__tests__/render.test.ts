@@ -238,3 +238,21 @@ test('a long list of numbers is sent as bytes and comes back a list, and one tha
   expect((back.objects[0].geometry.parts[1] as number[][])[0]).toEqual(positions);
   expect(back.objects[0].geometry.far).toEqual(far);
 });
+
+test('a frame too large for one text is sent as a head and a text for each object, and comes back the same frame', async () => {
+  const { framePieces, joinPieces } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
+  const frame = { frame: 0, objects: [{ name: 'a', geometry: { positions: [1, 2, 3] } }, { name: 'b', geometry: { positions: [4, 5, 6] } }], lights: [] };
+  // A small frame is one text, as it always was.
+  const small = framePieces(frame);
+  expect(small.pieces).toEqual([]);
+  expect(JSON.parse(small.head)).toEqual(frame);
+  expect(await joinPieces(JSON.parse(small.head) as typeof frame, () => Promise.reject(new Error('no piece is asked for')))).toEqual(frame);
+  // Past the limit the head holds a mark for each object, and each object is a text of its own.
+  const large = framePieces(frame, 10);
+  expect(large.pieces).toHaveLength(2);
+  expect(JSON.parse(large.head)).toEqual({ frame: 0, objects: [{ $piece: 0 }, { $piece: 1 }], lights: [] });
+  const asked: number[] = [];
+  const back = await joinPieces(JSON.parse(large.head) as typeof frame, index => { asked.push(index); return Promise.resolve(JSON.parse(large.pieces[index])); });
+  expect(back).toEqual(frame);
+  expect(asked).toEqual([0, 1]);
+});
