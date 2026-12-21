@@ -22,6 +22,7 @@ export const cityNotes: Readonly<Record<string, Readonly<Record<string, string>>
     vacant: 'The share of lots with nothing built on them, from 0.', shops: 'The share of corner lots that are a shop with flats over it.', flats: 'The share of corner lots that are a block of flats, a floor or two taller than the houses.',
     families: 'How much one side of a block keeps to one kind of house, from 0, every house as it comes, to 1, all of a kind: a builder put up a row at a time.',
     gardens: 'The share of back yards with a place for a tree in them (`gardenTrees`).',
+    outskirts: 'With `around`: how far the town goes on past the land\'s edge at less detail. Every street that runs off the land runs on over the country, with plain houses along it that thin out, and trees behind them. 0: open country.',
     around: 'How far the land goes on past its edge, as open country: the same slope, easing level, in long hills. 0: the land ends at its edge in a wall of earth, as a piece cut from a country.',
     near: 'With `detail lod`: from here, houses are drawn as flat panels.', far: 'With `detail lod`: from here, as plain boxes.', seed: 'Another city: other hills, other houses in another order, other cars.',
   },
@@ -54,6 +55,7 @@ export const cityParts: readonly Part[] = [
       parking: 'Places for cars at the curb, each along the road and tilted as it is, in a space of its own `length`: a car no longer than that fits.',
       curbs: 'Each stretch of curb that is free to stand at, as a place at its middle with its `length`: what driveways, hydrants and the approach to a junction leave. `parking` is these, filled.',
       gardenTrees: 'Places for a tree in some back yards, each with a `height` for it.',
+      outskirts: 'The town beyond the land\'s edge: its roads, its plain houses and their trees.',
       junctions: 'The middle of each junction, with how many ways in it has (`arms`).',
       signs: 'With `control stops`: a place for a stop sign on the right of each way into a junction, facing who drives up. Each carries `kind`: `stop`.',
       names: 'A place for a post with the names of the two streets at a corner of each junction: each carries `text`, the name of the street it is turned along, and `cross`, the other\'s.',
@@ -76,7 +78,7 @@ export const cityParts: readonly Part[] = [
     }],
     make: (props: Props, node: string) => {
       const built = cityBuilt(props, node);
-      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, built.yards, built.houses];
+      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, ...(built.outskirts.indices.length ? [built.outskirts] : []), built.yards, built.houses];
       return { ...built, geometry: { kind: 'merge', geometries: drawn } };
     },
   },

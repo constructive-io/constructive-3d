@@ -354,7 +354,8 @@ corner of sidewalk is a corner lot.
 | \`gardenTrees\` | A place for a tree in some back yards (\`gardens\`), with a \`height\` for it. |
 
 \`around\` carries the land on past its edge, falling away and rising into far hills, so a city seen from the air
-lies in country and not on a table. Open ground comes up to the side of a lot or the back of a sidewalk in a bank
+lies in country and not on a table. \`outskirts\` carries the town on too, at less detail: every street that runs
+off the land runs on, with plain houses along it that thin out the further they are, and trees behind them. Open ground comes up to the side of a lot or the back of a sidewalk in a bank
 of grass where the step is a low one, and stands as a wall where it is a tall one.
 
 A neighbourhood is not all of a piece, nor all at random. With \`families\` most houses of one side of a block are
