@@ -76,3 +76,34 @@ test('blends source colors by 3D distance and retains mesh topology', () => {
     colors: [2 / 3, 1 / 3, 0, 0.5, 0, 0.5, 0, 0, 1],
   });
 });
+
+test('a place says what its own light is, and a copy turns its aim with it', () => {
+  // A lamp's lights as places: a pool aimed down and out along +z, and a spill all round.
+  const fitting = 'set points [{"position":[0,4,1],"kind":"spot","aim":[0,-1,1],"cone":70,"penumbra":0.5,"intensity":20,"range":25,"shadow":1},'
+    + '{"position":[0,4,1],"kind":"point","intensity":3,"shadow":0}]';
+  const scene = compile('add /geo/lamp attributeSet', fitting, 'set attributes []',
+    // Two lamps: one as made, one stood at x 10 and turned a quarter turn, so its arm reaches toward +x.
+    'add /geo/row copy', 'set points [{"position":[0,0,0]},{"position":[10,0,0],"tangent":[0,0,-1]}]', 'set orient horizontal',
+    'connect /geo/lamp/points /geo/row/geometry',
+    'add light', 'name lamps', 'light point', 'light intensity 1', 'light range 5', 'light shadow off',
+    'connect /geo/row/points /obj/lamps/points');
+  const lights = value(evaluateFrame(scene, 0)).lights[0].lightInstances;
+  expect(lights.map(light => light.kind)).toEqual(['spot', 'point', 'spot', 'point']);
+  // What the place says is used: its strength, cone, edge, reach, and whether it casts a shadow.
+  expect(lights[0]).toEqual(expect.objectContaining({ intensity: 20, coneAngle: 70, penumbra: 0.5, range: 25 }));
+  expect(lights[0].shadow.enabled).toBe(true);
+  expect(lights[1].shadow.enabled).toBe(false);
+  // And the light's own for what it does not say.
+  expect(lights[1].range).toBe(5);
+  // The first lamp's pool is aimed as it was made. The second's is turned with its lamp, and stands where its arm now reaches.
+  const round = (v: readonly number[]) => v.map(n => Math.round(n * 1000) / 1000 + 0);
+  expect(round(lights[0].direction)).toEqual(round([0, -Math.SQRT1_2, Math.SQRT1_2]));
+  expect(Math.abs(lights[2].direction[1] + Math.SQRT1_2)).toBeLessThan(1e-6);
+  expect(Math.abs(Math.abs(lights[2].direction[0]) - Math.SQRT1_2)).toBeLessThan(1e-6);
+  expect(Math.abs(lights[2].direction[2])).toBeLessThan(1e-6);
+  expect(Math.sign(lights[2].position[0] - 10)).toBe(Math.sign(lights[2].direction[0]));
+  // A place that says what a light cannot be is refused.
+  const bad = evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [{"position":[0,4,1],"kind":"area"}]', 'set attributes []',
+    'add light', 'name lamps', 'light point', 'connect /geo/lamp/points /obj/lamps/points'), 0);
+  expect(JSON.stringify(bad)).toContain('kind must be point or spot');
+});

@@ -530,17 +530,18 @@ export class Constructive3DThreeScene {
         object.updateMatrixWorld();
       } else if (sample.lightInstances) {
         const children = object.children as (PointLight | SpotLight)[];
-        // (A light of the other kind than is now asked for is done away with, and those after it.)
-        const spot = sample.lightInstances[0]?.kind === 'spot', kept = children.findIndex(light => light instanceof SpotLight !== spot);
-        while (children.length > (kept < 0 ? sample.lightInstances.length : Math.min(kept, sample.lightInstances.length))) {
+        // (Each place may be a light of its own kind. A light of the other kind than is now asked for at its place is
+        // done away with, and those after it.)
+        const instances = sample.lightInstances, kept = children.findIndex((light, index) => index < instances.length && light instanceof SpotLight !== (instances[index].kind === 'spot'));
+        while (children.length > (kept < 0 ? instances.length : Math.min(kept, instances.length))) {
           const light = children[children.length - 1];
           light.removeFromParent();
           light.dispose();
         }
-        for (const [index, instance] of sample.lightInstances.entries()) {
+        for (const [index, instance] of instances.entries()) {
           let light = children[index];
           if (!light) {
-            light = spot ? new SpotLight() : new PointLight();
+            light = instance.kind === 'spot' ? new SpotLight() : new PointLight();
             light.name = path + '/@points/' + index;
             light.matrixAutoUpdate = false;
             light.matrixWorldAutoUpdate = false;

@@ -53,6 +53,31 @@ A lamp is two lights at the same places, because a lantern has a cap: most
 of its light goes down and out over the pavement, and a little goes every
 way.
 
+The lamp itself knows this. `streetLamp` gives `fittings`: at each
+lantern a pool and a spill, each place saying its own kind, aim, cone,
+strength, reach and shadow. Copy them as the lamp is copied and join
+them to one light, and every lamp is lit, whichever way it is turned:
+
+```text
+add /geo/lamp streetLamp
+set kind crook
+add /geo/lit copy
+set orient horizontal
+connect /geo/town/lamps /geo/lit/points
+connect /geo/lamp/fittings /geo/lit/geometry
+add light
+name lamps
+light point
+connect /geo/lit/points /obj/lamps/points
+```
+
+A taller lamp is stronger and reaches further, so the ground under it
+is lit the same. Use the two lights by hand, as above, only to light a
+lamp some other way than it lights itself. Anything else that is lit
+can give such places: see
+[Lighting](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lighting)
+in the spec, "A place may say what its own light is".
+
 - `pools` is a spot looking straight down, as wide as it can be
   (`light cone 88`) and fading from its middle to its edge
   (`light penumbra 1`). It makes the pool across the sidewalk and curb and

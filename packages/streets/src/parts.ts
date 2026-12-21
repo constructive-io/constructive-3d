@@ -106,7 +106,7 @@ export const streetParts: readonly StreetPart[] = [
   { type: 'c3d::bench', group: 'stands', about: 'A bench along x, its front toward +z.', kinds: benchKinds, colors: benchColors, make: solid(benchMesh) },
   {
     type: 'c3d::streetLamp', group: 'stands', about: 'A street lamp. An arm, where it has one, reaches toward +z; `arms` sets more of them round the post.', kinds: lampKinds, colors: lampColors,
-    gives: { lantern: 'The part of it that is lit, as a mesh of its own, for a scene to make glow.', points: 'Where its lights are: places for lights of the scene.' }, make: lampParts,
+    gives: { lantern: 'The part of it that is lit, as a mesh of its own, for a scene to make glow.', points: 'Where its lights are: places for lights of the scene.', fittings: 'Its lights, whole: at each lantern a pool cast down and a spill all round, each place saying its own kind, aim, cone, strength, reach and shadow. Join them to one `light` and the lamp is lit; copy them as the lamp is copied and each copy is.' }, make: lampParts,
   },
   {
     type: 'c3d::trafficSignal', group: 'stands', about: 'A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over the road.', kinds: signalKinds, choices: { lit: ['green', 'amber', 'red', 'none'] },

@@ -927,6 +927,39 @@ set attributes [{"name":"color","value":[0.3,0.6,1]}]
 connect /geo/cloud/points /obj/emitters/points
 ```
 
+**A place may say what its own light is.** That is how a thing that is
+lit carries its light with it: a street lamp, a headlight, a traffic
+signal, a porch light. The thing gives places, each saying its light, and
+one `light` object joined to them is all of its lights. What a place says
+is used, and the light's own setting for whatever it does not say.
+
+| A place's | Meaning |
+| --- | --- |
+| `color` | The light's colour, linear RGB in 0 to 1. |
+| `intensity` | Its strength. |
+| `kind` | `point` or `spot`. One object's places may be of both kinds. |
+| `aim` | The way a spot points. `copy` turns it with each copy, as it turns the place, and whatever the light object stands in turns it too. |
+| `cone`, `penumbra` | A spot's half-angle in degrees (0 to 90) and how soft its edge is (0 to 1). |
+| `range` | How far it reaches. |
+| `shadow` | 1 for a light that casts shadows, 0 for one that casts none. |
+
+So a lamp that is copied along a street, turned to face the road or
+leaned over takes its pool of light with it: copy its places as the lamp
+is copied. `streetLamp` gives such places as `fittings`: at each lantern
+a pool cast down and a spill all round.
+
+```text
+add /geo/lamp streetLamp
+set kind crook
+add /geo/lit copy
+connect /geo/street/lamps /geo/lit/points
+connect /geo/lamp/fittings /geo/lit/geometry
+add light
+name lamps
+light point
+connect /geo/lit/points /obj/lamps/points
+```
+
 `emission R G B A` sets a geometry or curve's emitted radiance (linear,
 unclamped, default 0 0 0 1; ports `emisr emisg emisb emisa`). The material
 snapshot carries `emission` only when any of R, G, B is non-zero.
