@@ -256,13 +256,18 @@ const room = /* glsl */`
     if (dot(c3dN, c3dEye) < 0.0) c3dN = -c3dN;
     vec3 key = floor(c3dWinMid * 3.0 + 0.5);
     float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0), h5 = c3dWinHash(key + 101.0), h6 = c3dWinHash(key + 139.0);
-    float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x);
-    vec3 lamp = c3dWinLamp(h3);
+    // Whose room it is. The faces of a bay look three ways out of one room, so which way a window faces is no part
+    // of it: only where it stands, a step in from its glass. Whether the room is lit, the colour of its lamp, how
+    // strong it is and the colour of its walls are the room's, and every window of it shows the same.
+    vec3 roomKey = floor((c3dWinMid - c3dN * 0.9) / vec3(3.4, 3.0, 3.4));
+    float r1 = c3dWinHash(roomKey + 7.0), r2 = c3dWinHash(roomKey + 23.0), r3 = c3dWinHash(roomKey + 41.0), r4 = c3dWinHash(roomKey + 73.0), r5 = c3dWinHash(roomKey + 101.0);
+    float lit = step(r1, c3dWindowLights * c3dWindowNight.y) * step(r2 * 0.8 + 0.1, c3dWindowNight.x);
+    vec3 lamp = c3dWinLamp(r3);
     // A screen is dimmer than a lamp, and never still.
-    float screen = step(0.9, h3);
+    float screen = step(0.9, r3);
     // A lit room is brighter than a street under its lamps, but not so bright that its colour is lost.
-    float power = mix(1.3 + 0.9 * h4, 0.6 + 0.2 * sin(c3dWindowNight.z * 7.0 + h1 * 40.0) * sin(c3dWindowNight.z * 2.3 + h2 * 9.0), screen);
-    vec3 wall = c3dWinWall(h5);
+    float power = mix(0.65 + 0.45 * r4, 0.4 + 0.14 * sin(c3dWindowNight.z * 7.0 + r1 * 40.0) * sin(c3dWindowNight.z * 2.3 + r2 * 9.0), screen);
+    vec3 wall = c3dWinWall(r5);
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.
     float seen = 1.0 - smoothstep(0.1, 0.4, pixel / max(min(c3dWinHalf.x, c3dWinHalf.y), 0.05));
@@ -278,7 +283,6 @@ const room = /* glsl */`
     // window, a bathroom's or a pantry's, has a blind or nets and not curtains.
     // (The faces of a bay look three ways out of one room, so which way a window faces is no part of it: only
     // whether it faces more to the front or the back, the left or the right, of where it stands.)
-    vec3 roomKey = floor((c3dWinMid - c3dN * 0.9) / vec3(3.4, 3.0, 3.4));
     float hc = mix(c3dWinHash(roomKey + 139.0), h6, step(0.7, h5));
     hc = mix(hc, 0.6 + 0.39 * h6, step(c3dWinHalf.x, 0.3) * step(0.05, c3dWinHalf.x));
     vec3 cloth = c3dWinCloth(hc);
@@ -427,7 +431,8 @@ const room = /* glsl */`
     // The cloth is lit from outside as anything in the street is; glass itself has no colour of its own.
     diffuseColor.rgb = cloth * pleat * hides * through;
     // The room, where it shows; and after dark its light coming through the cloth.
-    vec3 shows = lit * lamp * power * mix(cloth, vec3(1.0), 0.3) * pleat * mix(0.55, 0.9, sheer);
+    float head = 1.0 - 0.45 * smoothstep(0.55, 1.0, (c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05));
+    vec3 shows = lit * lamp * power * mix(cloth, vec3(1.0), 0.2) * pleat * pleat * head * mix(0.34, 0.8, sheer);
     c3dWinGlow = (inside * (1.0 - hides) + shows * hides) * through;
   }`;
 
