@@ -167,23 +167,23 @@ export const carKinds: PartKinds = {
   },
   'box-truck': {
     about: 'A delivery truck: a cab over its front wheels and a tall box on the frame behind it.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'box', bumper: 'guard' },
-    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.5, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
+    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.38, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
   },
   flatbed: {
     about: 'A truck with a flat deck behind its cab, a board at its head and stakes along its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'flatbed', bumper: 'guard' },
-    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.45, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
+    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.34, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
   },
   tipper: {
     about: 'A dump truck: two axles behind, and a steel body that tips, with a hood over the cab.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tipper', bumper: 'guard' },
-    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
+    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
   },
   tanker: {
     about: 'A tank truck: two axles behind, and a long round tank with hatches along its top.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tank', bumper: 'guard' },
-    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.8, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
+    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
   },
   'fire-engine': {
     about: 'A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights.', choices: { shape: 'sculpted', wheels: 'truck', load: 'ladder', bumper: 'chrome', top: 'lightbar' },
-    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.75, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
+    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.62, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
   },
   ambulance: {
     about: 'An ambulance: a van\'s cab, a box behind it with a stripe along it, and a bar of lights.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'box', livery: 'band', top: 'lightbar' },

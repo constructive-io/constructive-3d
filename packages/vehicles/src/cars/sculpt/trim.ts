@@ -124,7 +124,22 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
 
   // Mirrors: a shell on a stalk at the foot of each front pillar.
   const mirrorZ = zf0 - 0.2, mirrorX = s.wallX(mirrorZ, belt - 0.05), tall = truck || top > 2.2;
-  for (const side of [1, -1]) {
+  // A truck's mirrors are tall glasses held out on two arms, one from the door and one from the pillar above, with a
+  // round one under each that shows the road beside the wheel.
+  if (truck) for (const side of [1, -1]) {
+    const up = (y: number): number => clamp((y - belt) / Math.max(1e-6, s.railY - belt)), high = belt + Math.min(0.62, (s.railY - belt) * 0.72);
+    const low: P = [side * (s.wallX(mirrorZ, belt - 0.04) - 0.006), belt - 0.04, mirrorZ], upper: P = [side * (s.ring(up(high)).a - 0.012), high, mirrorZ - 0.1];
+    const out = mirrorX + 0.27, top0: P = [side * out, high - 0.04, mirrorZ + 0.02], foot0: P = [side * out, belt + 0.12, mirrorZ + 0.02];
+    for (const at of [low, upper]) for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(at, [0.022, 0.035, 0.05], 8, 6, half[0], half[1]));
+    add('trim', strut(low, foot0, 0.018, 6));
+    add('trim', strut(upper, top0, 0.018, 6));
+    add('trim', strut([foot0[0], foot0[1] - 0.14, foot0[2]], top0, 0.016, 6));
+    const mid: P = [side * (out + 0.035), (top0[1] + foot0[1]) / 2 + 0.03, mirrorZ + 0.02], tallOf = (top0[1] - foot0[1]) * 0.5;
+    for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(mid, [0.085, tallOf, 0.04], 10, 6, half[0], half[1]));
+    add('chrome', box(0.15, tallOf * 1.75, 0.008, [mid[0], mid[1], mid[2] - 0.04]));
+    for (const half of [[0, 0.5], [0.5, 1]]) add('chrome', blob([side * (out + 0.03), foot0[1] - 0.1, mirrorZ - 0.005], [0.075, 0.075, 0.035], 10, 6, half[0], half[1]));
+  }
+  for (const side of truck ? [] : [1, -1]) {
     // Its foot is on the door, under the glass: a pad on the wall that the stalk grows out of.
     const footY = belt - (tall ? 0.05 : 0.03), foot: P = [side * (s.wallX(mirrorZ, footY) - 0.006), footY, mirrorZ];
     for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(foot, [0.022, 0.03, 0.05], 8, 6, half[0], half[1]));
@@ -262,8 +277,24 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
     for (let k = 0; k < bars; k++) { const y = noseY(mix(from, to, (k + 0.5) / bars)); add('chrome', box(wide, 0.014, 0.014, [0, y, body.faceZ(1, 0, y) + 0.006])); }
   }
-  const plateF = noseY(bumper === 'chrome' ? 0.3 : 0.2);
-  add('plate', box(0.32, 0.11, 0.014, [0, plateF, body.faceZ(1, 0, plateF) + (bumper === 'chrome' ? 0.07 : 0.008)]));
+  // A truck's bumper is a steel beam of its own across its front, turned back at each end, with a lamp in each
+  // end and a hook to be towed by; and five amber lamps stand along the front of its roof.
+  const beam = truck && bumper !== 'chrome', beamY = noseY(0.13), beamZ = zF + 0.075;
+  if (beam) {
+    add('hub', box(noseW * 2 - 0.16, 0.2, 0.09, [0, beamY, beamZ]));
+    for (const side of [1, -1]) {
+      for (const half of [[0, 0.5], [0.5, 1]]) add('hub', blob([side * (noseW - 0.08), beamY, beamZ - 0.03], [0.1, 0.1, 0.075], 10, 6, half[0], half[1]));
+      lamp('indicator', [side * noseW * 0.72, beamY, beamZ + 0.046], 0.16, 0.07, 0.02, side);
+      add('frame', box(0.035, 0.06, 0.07, [side * noseW * 0.32, beamY - 0.11, beamZ + 0.02]));
+    }
+    add('shadow', box(noseW * 0.9, 0.012, 0.004, [0, beamY + 0.06, beamZ + 0.046]));
+    for (const share of [-0.62, -0.31, 0, 0.31, 0.62]) {
+      const x = share * s.ring(1).a, z = zf1 - 0.1;
+      for (const half of [[0, 0.5], [0.5, 1]]) add('signal', blob([x, roofY(x, z) + 0.012, z], [0.045, 0.022, 0.03], 8, 6, half[0], half[1]));
+    }
+  }
+  const plateF = beam ? beamY - 0.01 : noseY(bumper === 'chrome' ? 0.3 : 0.2);
+  add('plate', box(0.32, 0.11, 0.014, [0, plateF, beam ? beamZ + 0.05 : body.faceZ(1, 0, plateF) + (bumper === 'chrome' ? 0.07 : 0.008)]));
   if (!truck) {
     const plateR = tailY(lamps === 'slim' ? 0.56 : 0.72);
     add('plate', box(0.32, 0.11, 0.014, [0, plateR, body.faceZ(-1, 0, plateR) - 0.008]));
