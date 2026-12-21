@@ -1174,7 +1174,12 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(with_.fragmentShader).toMatch(/c3dDetailNoise\(flat2 \* 61\.0\) \* 0\.4 \* \(1\.0 - smoothstep\(0\.0015, 0\.006, pixel\)\)/);
   // After rain (\`world wet\`) what lies flat is darker, has a sheen, and is a mirror where water stands.
   expect(with_.uniforms.c3dDetailWet).toBe((jest.requireActual('../dist/index.js') as typeof import('../src/index')).waterFrame.wet);
-  expect(with_.fragmentShader).toMatch(/c3dDetailDamp = smoothstep\(0\.8, 0\.97, c3dDetailFacing\.y\) \* \(1\.0 - leaf\) \* c3dDetailWet/);
+  // It dries in patches, water stands in hollows and in worn tracks, what soaks water up goes darker than what
+  // sheds it, and the film of water is not equally smooth everywhere.
+  expect(with_.fragmentShader).toContain('c3dDetailDamp = smoothstep(0.8, 0.97, c3dDetailFacing.y) * (1.0 - leaf) * smoothstep(0.0, 0.3, c3dDetailWet * 1.3 - drying);');
+  expect(with_.fragmentShader).toContain('hollow + 0.1 * c3dDetailWorn');
+  expect(with_.fragmentShader).toContain('plain *= 1.0 - mix(0.16, 0.56, smoothstep(0.3, 0.85, roughness)) * c3dDetailDamp;');
+  expect(with_.fragmentShader).toContain('min(roughnessFactor, mix(0.2, 0.46, c3dDetailSheen))');
   expect(with_.fragmentShader).toMatch(/0\.08, c3dDetailPool\)/);
   // Paint is not a road: its roughness is left to its clear coat. What is on a car and is not paint has a finish of
   // its own, marked at each corner (\`c3dFinish\`): chrome is a mirror, a lamp's lens is glass, a tyre is rubber

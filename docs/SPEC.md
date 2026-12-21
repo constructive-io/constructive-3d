@@ -354,7 +354,7 @@ Setup accepts:
 | `world timescale N` | world seconds per scene second (default 1; 60 runs a minute per second) |
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
-| `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands; one that does not is right to draw it dry |
+| `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands. The three.js renderer does, for every surface it draws finely: ground dries in patches (soaked at 1, about half of it wet at 0.5, a few dark places at 0.2); water stands in hollows and in the tracks tyres have worn in a road; what soaks water up (a road, concrete, bare wood) goes much darker than what sheds it (paint, metal); and the film of water is smoother in one place than the next, which draws a lamp's light out along a wet road in streaks. One that does not is right to draw it dry |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
 | `world environment intensity N` | scale environment illumination and reflections, `N >= 0` (default 1); 0 leaves the visible background unchanged |
@@ -5771,8 +5771,12 @@ attribute of the same name. Invalid props or points fail with
 | `{"name","type":"integer","min","max"}` | `min + floor(u × (max - min + 1))`, with safe integers `min <= max` |
 | `{"name","type":"choice","choices","weights"?}` | The first choice whose cumulative weight exceeds `u × sum`; any finite JSON values |
 
+| `{"name","type":"choice","choices","sizes","within","weights"?}` | A choice that fits: `sizes` is a number per choice and `within` names a number on the point; only choices whose size is no more than that number are drawn from, by their weights, and where none is small enough the smallest is taken |
+
 `weights` defaults to 1 per choice; weights are finite and nonnegative
-with a positive sum, and a zero-weight choice is never picked. The draw
+with a positive sum, and a zero-weight choice is never picked. With
+`sizes` and `within`, a car is chosen for a parking space by the length
+of the space: `"sizes": [4.2, 4.8, 5.5], "within": "length"`. The draw
 `u` in [0, 1) depends only on `seed`, the point index and the attribute
 name, so reordering entries or adding another attribute leaves existing
 draws unchanged. The point key `p` is the `core:forEach` item seed for

@@ -10,6 +10,7 @@ units, which are metres. A city is centred on the origin, with the low side of i
 - [A city in three lines](#a-city-in-three-lines)
 - [`c3d::city`](#c3dcity)
 - [How it is worked out](#how-it-is-worked-out)
+- [Streets that meet](#streets-that-meet), [houses from lots](#houses-from-lots), [cars in the free curb](#cars-in-the-free-curb)
 - [Stamped from data](#stamped-from-data)
 - [Its houses](#its-houses), [a road of your own](#a-road-of-your-own), [what stands along the street](#what-stands-along-the-street), [ground of your own](#ground-of-your-own), [a kind of your own](#a-kind-of-your-own)
 
@@ -42,27 +43,35 @@ Change `set kind` for another plan of road, `set seed` for other hills and other
 
 ![the same bend, its houses, cars and trees each stamped from the data of its place](../gallery/catalog/cities/city-stamped.jpg)
 
+![grid: blocks on a hill, a junction wherever two streets cross](../gallery/catalog/cities/city-grid.jpg)
+
+![quarter: a curved avenue, a street across it, one that ends on it and one that joins them](../gallery/catalog/cities/city-quarter.jpg)
+
+![a junction of the grid, from its road: ramps, crossings, stop signs, the streets' names, a hydrant and cars in the free curb](../gallery/catalog/cities/city-junction.jpg)
+
 ![a crescent of shops with flats over them](../gallery/catalog/cities/city-shops.jpg)
 
 ![a climb of flats on lots 12 wide](../gallery/catalog/cities/city-modern.jpg)
 
-A city on a hill: land with a slope and hills of its own, a road graded over it with a sidewalk each side, level lots along the road and a house on every lot. It is centred on the origin, with the low side of the land toward +z.
+A city on a hill: land with a slope and hills of its own, streets graded over it with a sidewalk each side, a junction wherever two streets meet, level lots along the streets and a house on every lot. It is centred on the origin, with the low side of the land toward +z.
 
-| Kind | What it is | `width` | `depth` | `fall` | `rise` | `long` | `runs` | `run` | `apart` | `bow` | `road` | `park` | `walk` | `curb` | `grade` | `bank` | `cross` | `lot` | `plot` | `house` | `gap` | `variety` | `floors` | `cell` | `trees` | `lamps` | `cars` | `near` | `far` | `seed` |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `switchback` | A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend. | 250 | 230 | 26 | 7 | 150 | 3 | 92 | 66 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.13 | 9 | 0 | 8 | 25 | 13 | 0.3 | 8 | 0 | 2 | 16 | 32 | 0.5 | 120 | 420 | 1 |
-| `crescent` | A street that crosses a slope in one long curve, houses on both sides. | 240 | 150 | 14 | 5 | 130 | 1 | 0 | 0 | 34 | 6.4 | 2.3 | 2.6 | 0.15 | 0.13 | 9 | 0 | 8 | 28 | 13 | 0.3 | 8 | 0 | 2 | 16 | 32 | 0.5 | 120 | 420 | 1 |
-| `climb` | A street straight up a steep hill, each house a step above the one below it. | 150 | 220 | 34 | 4 | 150 | 1 | 0 | 0 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.18 | 9 | 0 | 8 | 28 | 13 | 0 | 8 | 0 | 2 | 16 | 32 | 0.5 | 120 | 420 | 1 |
+| Kind | What it is | `width` | `depth` | `fall` | `rise` | `long` | `runs` | `run` | `apart` | `bow` | `road` | `park` | `walk` | `curb` | `grade` | `bank` | `cross` | `lot` | `plot` | `house` | `gap` | `variety` | `floors` | `cell` | `trees` | `lamps` | `cars` | `worn` | `around` | `outskirts` | `vacant` | `shops` | `flats` | `families` | `gardens` | `near` | `far` | `seed` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `switchback` | A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend. | 250 | 230 | 26 | 7 | 150 | 3 | 92 | 66 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.13 | 9 | 0 | 8 | 25 | 13 | 0.3 | 8 | 0 | 2 | 16 | 32 | 0.5 | 0.35 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 120 | 420 | 1 |
+| `crescent` | A street that crosses a slope in one long curve, houses on both sides. | 240 | 150 | 14 | 5 | 130 | 1 | 0 | 0 | 34 | 6.4 | 2.3 | 2.6 | 0.15 | 0.13 | 9 | 0 | 8 | 28 | 13 | 0.3 | 8 | 0 | 2 | 16 | 32 | 0.5 | 0.35 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 120 | 420 | 1 |
+| `climb` | A street straight up a steep hill, each house a step above the one below it. | 150 | 220 | 34 | 4 | 150 | 1 | 0 | 0 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.18 | 9 | 0 | 8 | 28 | 13 | 0 | 8 | 0 | 2 | 16 | 32 | 0.5 | 0.35 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 120 | 420 | 1 |
+| `grid` | Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet. | 240 | 298 | 36 | 3 | 160 | 3 | 112.2 | 72.2 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.18 | 9 | 0 | 8 | 28 | 13 | 0 | 8 | 0 | 2 | 16 | 32 | 0.5 | 0.35 | 4000 | 340 | 0.02 | 0.3 | 0.3 | 0.7 | 0.45 | 120 | 420 | 1 |
+| `quarter` | A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two. | 300 | 280 | 22 | 4 | 150 | 1 | 0 | 0 | 0 | 6.4 | 2.3 | 2.6 | 0.15 | 0.16 | 9 | 0 | 8 | 28 | 13 | 0 | 8 | 0 | 2 | 16 | 32 | 0.5 | 0.35 | 4000 | 340 | 0.02 | 0.3 | 0.3 | 0.7 | 0.45 | 120 | 420 | 1 |
 
-`width`: The land from side to side, along x. `depth`: The land from front to back, along z. `fall`: How much higher the land is at its back (−z) than at its front. 0: no slope but its hills. `rise`: How far its hills stand above and below the slope. `long`: From one hill's crest to the next. `runs`: For a `switchback`: how many long runs the road climbs in. `run`: For a `switchback`: the straight part of each run. `apart`: For a `switchback`: from one run to the next. A bend is half of this across. `bow`: For a `crescent` and a `climb`: how far the road swings from side to side. 0: straight. `road`: The road that is driven on: its lanes, without the cars parked beside them. `park`: A row of parked cars: the street is this much wider from curb to curb for each side that is parked on (`parking`). `walk`: Each sidewalk. 0: none. `curb`: How far a sidewalk stands above the road. `grade`: The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill. `bank`: How far from the road and the lots the land is cut or filled before it is the hill again. `cross`: A cross street at each end of the street: how wide this street's half of it is. The sidewalk turns the corner and a crosswalk is painted. Two streets set end to end make a whole one. 0: none. `lot`: The width of each lot along the street. `plot`: The depth of each lot, from the back of the sidewalk. `house`: How deep each house is, front wall to back. `gap`: The slot left between two neighbours. `variety`: How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. `floors`: Floors above the ground floor for every house. 0: as each kind has them. `cell`: The land has a height every this far. `trees`: How far apart the places for street trees are. 0: none. `lamps`: How far apart the places for lamps are on each side. 0: none. `cars`: The share of the spaces along the curbs that are places for a car, from 0 to 1. `near`: With `detail lod`: from here, houses are drawn as flat panels. `far`: With `detail lod`: from here, as plain boxes. `seed`: Another city: other hills, other houses in another order, other cars.
+`width`: The land from side to side, along x. `depth`: The land from front to back, along z. `fall`: How much higher the land is at its back (−z) than at its front. 0: no slope but its hills. `rise`: How far its hills stand above and below the slope. `long`: From one hill's crest to the next. `runs`: For a `switchback`: how many long runs the road climbs in. For a `grid`: how many streets go up the hill. `run`: For a `switchback`: the straight part of each run. For a `grid`: from one cross street to the next. `apart`: For a `switchback`: from one run to the next; a bend is half of this across. For a `grid`: from one street up the hill to the next; twice a lot's depth and a street, and the lots of two streets stand back to back. `bow`: For a `crescent` and a `climb`: how far the road swings from side to side. 0: straight. `road`: The road that is driven on: its lanes, without the cars parked beside them. `park`: A row of parked cars: the street is this much wider from curb to curb for each side that is parked on (`parking`). `walk`: Each sidewalk. 0: none. `curb`: How far a sidewalk stands above the road. `grade`: The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill. `bank`: How far from the road and the lots the land is cut or filled before it is the hill again. `cross`: A cross street at each end of the street: how wide this street's half of it is. The sidewalk turns the corner and a crosswalk is painted. Two streets set end to end make a whole one. 0: none. `lot`: The width of each lot along the street. `plot`: The depth of each lot, from the back of the sidewalk. `house`: How deep each house is, front wall to back. `gap`: The slot left between two neighbours. `variety`: How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. `floors`: Floors above the ground floor for every house. 0: as each kind has them. `cell`: The land has a height every this far. `trees`: How far apart the places for street trees are. 0: none. `lamps`: How far apart the places for lamps are on each side. 0: none. `cars`: The share of the spaces along the curbs that have a car in them, from 0 to 1. The spaces are what fits in the curb that is free: clear of driveways, hydrants and the approach to a junction. `worn`: How worn the paint on the road is, from 0, new, to 1: paler in one stretch than the next. `around`: How far the land goes on past its edge, as open country: the same slope, easing level, in long hills. 0: the land ends at its edge in a wall of earth, as a piece cut from a country. `outskirts`: With `around`: how far the town goes on past the land's edge at less detail. Every street that runs off the land runs on over the country, with plain houses along it that thin out, and trees behind them. 0: open country. `vacant`: The share of lots with nothing built on them, from 0. `shops`: The share of corner lots that are a shop with flats over it. `flats`: The share of corner lots that are a block of flats, a floor or two taller than the houses. `families`: How much one side of a block keeps to one kind of house, from 0, every house as it comes, to 1, all of a kind: a builder put up a row at a time. `gardens`: The share of back yards with a place for a tree in them (`gardenTrees`). `near`: With `detail lod`: from here, houses are drawn as flat panels. `far`: With `detail lod`: from here, as plain boxes. `seed`: Another city: other hills, other houses in another order, other cars.
 
-`plan` is one of `switchback`, `crescent`, `climb`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `parking` is one of `both`, `left`, `right`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`. `planting` is one of `wells`, `strip`. `build` is one of `houses`, `lots`.
+`plan` is one of `switchback`, `crescent`, `climb`, `grid`, `quarter`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `parking` is one of `both`, `left`, `right`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`. `planting` is one of `wells`, `strip`. `build` is one of `houses`, `lots`. `crossing` is one of `lines`, `ladder`, `bars`, `none`. `control` is one of `stops`, `signals`, `none`.
 
-Each is the first of these unless the kind has its own: `switchback` plan `switchback`; `crescent` plan `crescent`; `climb` plan `climb`.
+Each is the first of these unless the kind has its own: `switchback` plan `switchback`; `crescent` plan `crescent`; `climb` plan `climb`; `grid` plan `grid`; `quarter` plan `quarter`.
 
 `paint` is what is written on it, in capital letters, figures and hyphens; a `/` starts a new line. As it comes: ``.
 
-`route`: A road of your own in place of the kind's plan: places `[x, z]` along it, whose corners are rounded. `treePlaces`: Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`, and a third number if wanted for what it has done to the paving: 0 nothing, 1 the corner of the next slab lifted by a root, 2 that lip ground down, 3 the slab laid again. The sidewalk opens a well of soil round each, and a tree that is moved takes its well and its damage with it. `houses`: The kinds of building its houses are, by turns: any of `building`'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`. `params`: Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`. `parts`: Changes to the parts of every house, as `building` takes them. `houseColors`: Colours given to every house, as `building` takes `colors`.
+`route`: A road of your own in place of the kind's plan: places `[x, z]` along it, whose corners are rounded. `routes`: Streets of your own, as many as wanted, in place of the kind's plan: each a list of places `[x, z]`, or `{"path": [[x, z], …], "road": 9, "walk": 3, "name": "MAIN ST"}` for a street with a width and a name of its own. Where two cross there is a junction with four ways in; where one ends on another, one with three. The streets come in order: the lots along the first are set out first, and a later street has the frontage they leave. `treePlaces`: Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`, and a third number if wanted for what it has done to the paving: 0 nothing, 1 the corner of the next slab lifted by a root, 2 that lip ground down, 3 the slab laid again. The sidewalk opens a well of soil round each, and a tree that is moved takes its well and its damage with it. `houses`: The kinds of building its houses are, by turns: any of `building`'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`. `params`: Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`. `parts`: Changes to the parts of every house, as `building` takes them. `houseColors`: Colours given to every house, as `building` takes `colors`.
 
 Every place a city gives carries data in its `attributes`, for `copy` to bind a setting to and `attributeSet` to reckon with:
 
@@ -71,15 +80,18 @@ Every place a city gives carries data in its `attributes`, for `copy` to bind a 
 | `seed` | A whole number of its own, the same for the same city: bind it to a node's `seed` and no two copies are alike. |
 | `station` | How far along the road it is, from the road's start. |
 | `way` | 1 on the left of the road, -1 on its right. |
+| `street` | Where there is more than one street: which piece of street it is on, counted from 0. A street is in pieces from one junction to the next. |
+| `length` | On `parking`: how long the space is. On `curbs`: how long the free stretch of curb is. |
+| `junction, arms` | On what stands at a junction: which junction it is; and on `junctions`, how many ways in it has. |
 | `lot, order` | On `lots`: the lot's own number, from where it is along the road and on which side, and its place in the order the lots are built on. |
 | `height` | On `lots` and `sites`: the height the lot is level at. |
 | `slope` | On `lots`, `sites` and `parking`: how steeply the road climbs there. |
 | `width, depth` | On `sites`: the size of the house that fits the lot. |
 | `wear, root` | On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab's corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1); and where it has worn the paving, `heading`: the way that root runs, as an angle from +x toward +z, which a `stand` turns its tree to. |
 
-Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b.
+Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b, `stripe` #cccbc6, `tactile` #c9a534.
 
-Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `yards`: The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`), and with `build lots` how the city would build on them (`row`): `buildingRow` then stands the city's own houses from them. `copy` takes them too. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height. `trees`: Places for street trees: each in the soil of its own well in the sidewalk, by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is.
+Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `yards`: The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`), and with `build lots` how the city would build on them (`row`): `buildingRow` then stands the city's own houses from them. `copy` takes them too. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height: of the first piece of street, where there are several. `pieces`: Every piece of street, from one junction or the edge of the land to the next, each the middle of its road as a curve. A place's `street` is its piece's number in this list. `trees`: Places for street trees: each in the soil of its own well in the sidewalk, by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is, in a space of its own `length`: a car no longer than that fits. `curbs`: Each stretch of curb that is free to stand at, as a place at its middle with its `length`: what driveways, hydrants and the approach to a junction leave. `parking` is these, filled. `gardenTrees`: Places for a tree in some back yards, each with a `height` for it. `outskirts`: The town beyond the land's edge: its roads, its plain houses and their trees. `junctions`: The middle of each junction, with how many ways in it has (`arms`). `signs`: With `control stops`: a place for a stop sign on the right of each way into a junction, facing who drives up. Each carries `kind`: `stop`. `names`: A place for a post with the names of the two streets at a corner of each junction: each carries `text`, the name of the street it is turned along, and `cross`, the other's. `signals`: With `control signals`: a place for a traffic signal on the right of each way into a junction, its lights to who drives up and its arm over the road. `hydrants`: A place for a fire hydrant by one corner of each junction, its outlet to the road. No car stands by it. `drains`: Places for a storm drain in each gutter where a street runs down to a junction, lying as the road lies. `covers`: A place for a manhole cover in the middle of each junction.
 
 ## How it is worked out
 
@@ -99,6 +111,81 @@ Four things, each answering the one before it.
 
 Then a house is stood on every lot by `buildingRow`: `variety` different houses are made, and each is drawn on every
 lot it is given to, so a city of a hundred and thirty houses stores eight.
+
+## Streets that meet
+
+A city is as many streets as wanted. `routes` is a list of them, each a list of places `[x, z]`, or an object
+with its `path` and, where it differs from the rest, its `road`, `walk` and `name`. Two kinds are plans of
+streets already: `grid`, blocks on a hill, and `quarter`, a curved avenue with streets across it and ending on it.
+
+    add /geo/town city
+    set routes [[[0, 120], [0, -120]], {"path": [[-120, 0], [120, 0]], "name": "MAIN ST", "road": 9}, [[60, 0], [60, 120]]]
+    set width 240
+    set depth 240
+
+Nothing is said about junctions: wherever two streets cross, or one ends on another, there is one. A junction is
+level, and every street comes to it level, at its height; between junctions a street is held to `grade` as one
+street is. Streets may be straight or curved and may meet at any angle from about thirty degrees. Each corner of
+sidewalk is rounded, with a ramp down to the road and a strip of yellow domes at its foot; each way in has a crossing
+(`crossing`: `lines`, `ladder`, `bars`, `none`) and a line to stop at. Paint is a little worn (`worn`).
+
+A street is cut into pieces at its junctions, and `pieces` is their curves. Every place the city gives says which
+piece it is on (`street`). Each street sets out its own lots; one given later fills what frontage the earlier
+streets leave, so the first streets of the list are the ones fronted by houses where two meet, and a lot beside a
+corner of sidewalk is a corner lot.
+
+| Gives | What is at each place |
+| --- | --- |
+| `junctions` | The middle of a junction, with how many streets meet there (`arms`). |
+| `signs` | A stop sign for each way in, on the right of those arriving (`control stops`). `copy` a `streetSign` of kind `stop`. |
+| `signals` | With `control signals`: a traffic signal for each way in. |
+| `names` | Two corners of each junction, with the two streets' names as `text` and `cross`: bind them to a `streetSign` of kind `name`. |
+| `hydrants`, `drains`, `covers` | A hydrant on one corner, a drain in the gutter where a street arrives, a cover in the middle. |
+| `curbs` | Every stretch of curb free for parking, with its `length`. |
+| `gardenTrees` | A place for a tree in some back yards (`gardens`), with a `height` for it. |
+
+`around` carries the land on past its edge, falling away and rising into far hills, so a city seen from the air
+lies in country and not on a table. `outskirts` carries the town on too, at less detail: every street that runs
+off the land runs on, with plain houses along it that thin out the further they are, and trees behind them. Open ground comes up to the side of a lot or the back of a sidewalk in a bank
+of grass where the step is a low one, and stands as a wall where it is a tall one.
+
+A neighbourhood is not all of a piece, nor all at random. With `families` most houses of one side of a block are
+of one kind, as a builder put them up. `shops` and `flats` are the share of corner lots that are a shop with
+flats over it or a taller block of flats; `vacant` leaves a lot empty here and there. A lot says these of itself
+(`kind`, `floors`, `params`), and a `buildingRow` builds what its lots say. `grid` and `quarter` have some of
+each as they come; a single street has none unless it is set.
+
+## Houses from lots
+
+The city generates lots, and a building asset consumes them: that is the way to write a neighbourhood.
+
+    add /geo/town city
+    set kind grid
+    set build lots
+    add /geo/row buildingRow
+    set realism fine
+    connect /geo/town/lots /geo/row/points
+
+Draw the city's `geometry`, and the row's `geometry`, `glass` and `ground`. `realism` is set on the row, on
+the trees, on the cars: on each asset for itself, and nothing hands it down. A city that is not told `build lots`
+still stands its own houses, so a scene written before this is the same scene.
+
+## Cars in the free curb
+
+A street works out where a car may stand: the curb, less the way up to each junction, each driveway and the room
+about a hydrant. What is left is `curbs`, each stretch with its `length`. `parking` is the spaces that fit in
+those stretches, each with its own `length` (3.2, 4.6, 5.2 or 5.9), kept with the chance `cars`. A car is then
+chosen to fit its space: an `attributeRandom` choice with `sizes` and `within` draws only from the kinds no
+longer than the space.
+
+    add /geo/spaces attributeRandom
+    set attributes [{"name": "kind", "type": "choice", "choices": ["microcar", "hatchback", "sedan", "pickup"], "sizes": [3.2, 4.7, 5.25, 5.95], "within": "length"}]
+    connect /geo/town/parking /geo/spaces/points
+    add /geo/cars copy
+    set instances on
+    set type car
+    set bind {"kind": "kind"}
+    connect /geo/spaces/points /geo/cars/points
 
 ## Stamped from data
 

@@ -44,7 +44,8 @@ const heightAt = (grid: { extent: readonly number[]; columns: number; rows: numb
 test('a city: every kind is land, a street and lots, each a sound mesh', () => {
   expect(cityNodeTypes().map(node => node.type)).toEqual(['c3d::city']);
   for (const kind of Object.keys(cityKinds)) {
-    const city = cityBuilt({ kind }, '/geo/city'), { width, depth } = cityKinds[kind].numbers;
+    // A plan of several streets is some hundreds of houses, which the tests of a row look at: here its houses are left to one.
+    const city = cityBuilt({ kind, ...(['grid', 'quarter'].includes(kind) && { build: 'lots' }) }, '/geo/city'), { width, depth } = cityKinds[kind].numbers;
     sound(city.land);
     sound(city.streets);
     expect(city.grid.extent).toEqual([-width / 2, -depth / 2, width / 2, depth / 2]);
@@ -109,6 +110,107 @@ test('a cross street at each end adds to the street and moves nothing else', () 
   expect(crossed.grid.heights).not.toEqual(plain.grid.heights);
 });
 
+test('streets of a scene\'s own are a network: a junction where two cross and where one ends on another', () => {
+  // The houses are left to a row (`build lots`): the streets, the lots and the places are what is looked at.
+  const props = { kind: 'climb', width: 240, depth: 240, fall: 16, grade: 0.12, build: 'lots', routes: [[[0, 120], [0, -120]], { path: [[-120, 0], [120, 0]], name: 'MAIN ST', road: 9 }, [[60, 0], [60, 120]]] };
+  const city = cityBuilt(props, '/geo/city');
+  sound(city.streets);
+  sound(city.land);
+  // A crossroads and a street that ends on another: four ways in, and three. Six pieces of street between them and the land's edge.
+  expect(city.junctions.points.map(point => point.attributes.arms).sort()).toEqual([3, 4]);
+  expect(city.pieces).toHaveLength(6);
+  // No piece is steeper than the grade, and each comes to its junction at the junction's height.
+  const centres = city.junctions.points.map(point => point.position);
+  for (const { vertices } of city.pieces) {
+    for (let k = 1; k < vertices.length; k++) {
+      const run = Math.hypot(vertices[k][0] - vertices[k - 1][0], vertices[k][2] - vertices[k - 1][2]);
+      expect(Math.abs(vertices[k][1] - vertices[k - 1][1])).toBeLessThanOrEqual(0.12 * run + 1e-9);
+    }
+    for (const end of [vertices[0], vertices[vertices.length - 1]]) {
+      const junction = centres.find(centre => Math.hypot(centre[0] - end[0], centre[2] - end[2]) < 12);
+      if (junction) expect(end[1]).toBeCloseTo(junction[1], 9);
+    }
+  }
+  // The lots of all the streets lie clear of every street and of one another.
+  const lots = city.lots.points, all = city.pieces.flatMap(piece => piece.vertices);
+  expect(lots.length).toBeGreaterThan(60);
+  for (const [i, one] of lots.entries()) {
+    const [x, , z] = one.position, [wide, deep] = one.lot!;
+    // Its middle is half its depth behind its own street's sidewalk, and no part of it is in any street.
+    expect(Math.min(...city.pieces[one.attributes.street].vertices.map(point => Math.hypot(point[0] - x, point[2] - z)))).toBeGreaterThan(7.5 / 2 + 2.6 + deep / 2 - 0.5);
+    expect(Math.min(...all.map(point => Math.hypot(point[0] - x, point[2] - z)))).toBeGreaterThan(7.5 / 2 + 2.6 + wide / 2 - 0.5);
+    for (const other of lots.slice(i + 1)) expect(Math.hypot(other.position[0] - x, other.position[2] - z)).toBeGreaterThan(Math.min(wide, deep) - 0.5);
+  }
+  expect(new Set(lots.map(lot => lot.attributes.lot)).size).toBe(lots.length);
+  expect(new Set(lots.map(lot => lot.attributes.street)).size).toBeGreaterThan(3);
+  // A house by a corner has a side to the other street.
+  expect(lots.filter(point => 'corner' in point).length).toBeGreaterThanOrEqual(4);
+  // What stands at a junction: a stop sign for each way in, the streets' names, a hydrant, a cover, drains.
+  expect(city.signs.points).toHaveLength(7);
+  expect(city.signs.points.every(point => (point as unknown as { kind: string }).kind === 'stop')).toBe(true);
+  expect(city.names.points.map(point => (point as unknown as { text: string; cross: string })).some(({ text, cross }) => text === 'MAIN ST' || cross === 'MAIN ST')).toBe(true);
+  expect([city.hydrants.points.length, city.covers.points.length]).toEqual([2, 2]);
+  expect(city.drains.points.length).toBeGreaterThan(2);
+  expect(cityBuilt({ ...props, control: 'signals' }, '/geo/city').signals.points).toHaveLength(7);
+  expect(cityBuilt({ ...props, control: 'none' }, '/geo/city').signs.points).toHaveLength(0);
+  // Each crossing is painted its own way, and paint that is not worn is all one white.
+  const painted = (crossing: string): number => cityBuilt({ ...props, crossing }, '/geo/city').streets.indices.length;
+  expect(painted('none')).toBeLessThan(painted('lines'));
+  expect(painted('lines')).toBeLessThan(painted('ladder'));
+  // One street given as `routes` is the street given as `route`.
+  const path = [[-110, 60], [-20, 60], [30, 10], [30, -50], [110, -70]];
+  expect(cityBuilt({ routes: [path], build: 'lots' }, '/geo/city').streets).toEqual(cityBuilt({ route: path, build: 'lots' }, '/geo/city').streets);
+  // What is wrong with streets is said.
+  expect(() => cityBuilt({ routes: [[[0, 100], [0, -100]], [[-100, -40], [100, 40]], [[-100, -52], [100, 28]]], width: 240, depth: 240 }, '/geo/city')).toThrow(/too close together/);
+  expect(() => cityBuilt({ routes: [[[0, 100], [0, -100]], [[-30, 100], [30, -100]]], width: 240, depth: 240 }, '/geo/city')).toThrow(/too sharp an angle/);
+  expect(() => cityBuilt({ routes: [[[0, 0]]] }, '/geo/city')).toThrow(/routes\[0\] must be a list of 2 to 400 places/);
+});
+
+test('the kinds that are plans of streets: blocks on a hill, and a quarter that grew', () => {
+  const grid = cityBuilt({ kind: 'grid', build: 'lots' }, '/geo/city'), quarter = cityBuilt({ kind: 'quarter', build: 'lots' }, '/geo/city');
+  expect(grid.junctions.points.map(point => point.attributes.arms)).toEqual(Array.from({ length: 9 }, () => 4));
+  expect(quarter.junctions.points.map(point => point.attributes.arms).sort()).toEqual([3, 3, 3, 4]);
+  // The streets up the hill have the lots; a cross street runs past the sides of their corner houses.
+  expect(grid.lots.points.length).toBeGreaterThan(150);
+  // Corners have shops and flats, most of a side of a block is of one kind, and some back yards have a tree.
+  const said = grid.lots.points as unknown as { kind?: string; floors?: number; params?: { shop?: number }; corner?: number }[];
+  expect(said.filter(lot => lot.params?.shop === 1).length).toBeGreaterThan(2);
+  expect(said.filter(lot => lot.params?.shop === 1).every(lot => lot.corner !== undefined && lot.kind === 'edwardian')).toBe(true);
+  expect(said.filter(lot => lot.kind !== undefined).length).toBeGreaterThan(said.length / 2);
+  expect(grid.gardenTrees.points.length).toBeGreaterThan(20);
+  // The land goes on past its edge: it is wider than the grid of heights.
+  const xs = grid.land.positions.filter((_, i) => i % 3 === 0);
+  expect(Math.max(...xs)).toBeGreaterThan(grid.grid.extent[2] + 1000);
+  // And the town goes on past it at less detail: roads and plain houses beyond the edge, none of them on the land itself.
+  sound(grid.outskirts);
+  expect(grid.outskirts.indices.length / 3).toBeGreaterThan(2000);
+  const [x0, z0, x1, z1] = grid.grid.extent, p = grid.outskirts.positions;
+  for (let i = 0; i < p.length; i += 3) expect(p[i] < x0 + 0.01 || p[i] > x1 - 0.01 || p[i + 2] < z0 + 0.01 || p[i + 2] > z1 - 0.01).toBe(true);
+  expect(cityBuilt({ kind: 'grid', build: 'lots', outskirts: 0 }, '/geo/city').outskirts.indices).toHaveLength(0);
+  // A plain street has none of this.
+  const plain = cityBuilt({ kind: 'climb', build: 'lots' }, '/geo/city');
+  expect((plain.lots.points as unknown as { kind?: string }[]).some(lot => lot.kind !== undefined)).toBe(false);
+  expect([plain.gardenTrees.points.length, plain.junctions.points.length, plain.signs.points.length, plain.outskirts.indices.length]).toEqual([0, 0, 0, 0]);
+});
+
+test('cars stand in the curb that is free: each space in a stretch of free curb, no two over one another', () => {
+  for (const props of [{ kind: 'climb', cars: 1, build: 'lots' }, { kind: 'grid', cars: 1, build: 'lots' }]) {
+    const city = cityBuilt(props, '/geo/city'), spaces = city.parking.points, curbs = city.curbs.points;
+    expect(spaces.length).toBeGreaterThan(10);
+    const same = (a: { attributes: Record<string, number> }, b: { attributes: Record<string, number> }): boolean => a.attributes.way === b.attributes.way && a.attributes.street === b.attributes.street;
+    for (const [i, space] of spaces.entries()) {
+      expect([3.2, 4.6, 5.2, 5.9]).toContain(space.attributes.length);
+      expect(curbs.some(curb => same(curb, space) && Math.abs(space.attributes.station - curb.attributes.station) <= (curb.attributes.length - space.attributes.length) / 2 + 0.01)).toBe(true);
+      for (const other of spaces.slice(i + 1)) if (same(other, space)) expect(Math.abs(other.attributes.station - space.attributes.station)).toBeGreaterThanOrEqual((other.attributes.length + space.attributes.length) / 2 - 0.01);
+    }
+    // With fewer cars, the same spaces, some of them empty.
+    const fewer = cityBuilt({ ...props, cars: 0.4 }, '/geo/city').parking.points;
+    expect(fewer.length).toBeLessThan(spaces.length);
+    for (const space of fewer) expect(spaces).toContainEqual(space);
+    expect(cityBuilt({ ...props, cars: 0 }, '/geo/city').curbs).toEqual(city.curbs);
+  }
+});
+
 test('settings: sides, a route of its own, the houses and the places', () => {
   const both = cityBuilt({ kind: 'crescent' }, '/geo/city'), left = cityBuilt({ kind: 'crescent', sides: 'left' }, '/geo/city');
   expect(left.lots.points.length).toBeLessThan(both.lots.points.length);
@@ -149,7 +251,7 @@ set variety 2
 connect /geo/hill/lots /geo/row/points
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
   const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
-  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['geometry', 'glass', 'grid', 'houses', 'lamps', 'land', 'lots', 'parking', 'route', 'sites', 'streets', 'trees', 'yards']);
+  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
   expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(4);
   expect((node('/geo/trees').geometry as { kind: string }).kind).toBeDefined();
   expect((node('/geo/row').geometry as { geometries: unknown[] }).geometries.length).toBeGreaterThan(0);
@@ -245,7 +347,7 @@ test('a row given a city\'s lots stands the city\'s own houses, each on its own 
 
 test('what is wrong with a setting is an error that names it', () => {
   const error = (setting: string) => refused(`add /geo/hill city\n${setting}\n`);
-  expect(error('set kind village')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('kind must be one of switchback, crescent, climb') });
+  expect(error('set kind village')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('kind must be one of switchback, crescent, climb, grid, quarter') });
   expect(error('set grade 2')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('grade must be a number from 0.01 to 0.5') });
   expect(error('set apart 8')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('apart must be at least') });
   expect(error('set run 400')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('width must be more') });
@@ -253,7 +355,7 @@ test('what is wrong with a setting is an error that names it', () => {
   expect(error('set sides "front"')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('sides must be one of both, left, right') });
   expect(error('set houses ["castle"]')).toMatchObject({ message: expect.stringContaining('kinds must be a list of kinds of building') });
   expect(error('set cell 0.01')).toMatchObject({ code: 'invalid-city' });
-  expect(cityChoices.plan).toEqual(['switchback', 'crescent', 'climb']);
+  expect(cityChoices.plan).toEqual(['switchback', 'crescent', 'climb', 'grid', 'quarter']);
 });
 
 test('the catalogue lists every kind, and its page shows a picture that exists for each', () => {
@@ -261,7 +363,16 @@ test('the catalogue lists every kind, and its page shows a picture that exists f
   expect(catalog.parts.map(part => part.type)).toEqual(cityParts.map(part => part.type));
   expect(catalog.parts[0].kinds.map(kind => kind.name)).toEqual(Object.keys(cityKinds));
   expect(catalog.parts[0].numbers.every(number => number.note.length > 0)).toBe(true);
-  for (const picture of catalog.parts[0].pictures) expect(() => build(picture.scene.replace(/^include .*$/m, '').replace(/^use .*$/gm, '').replace(/add \/geo\/ground[\s\S]*?(?=\nadd \/geo\/city)/, ''))).not.toThrow();
+  // A neighbourhood is a few hundred houses, a picture's work and not a test's: its scene is read here without its row,
+  // which the test of a row on a city's lots looks at.
+  for (const picture of catalog.parts[0].pictures) {
+    const scene = picture.scene.replace(/^include .*$/m, '').replace(/^use .*$/gm, '').replace(/add \/geo\/ground[\s\S]*?(?=\nadd \/geo\/city)/, '')
+      .replace(/# The houses: a row[\s\S]*?connect \/geo\/row\/glass \/obj\/glass\/geometry\n/, '')
+      .replace(/# A car in each space[\s\S]*?connect \/geo\/cars\/geometry \/obj\/cars\/geometry\n/, '')
+      // (And a city's own houses as plain boxes: that every house of every picture can be made is the buildings' tests' to say.)
+      .replace('add /geo/city city\n', 'add /geo/city city\nset detail mass\n');
+    expect(() => build(scene)).not.toThrow();
+  }
   const shown = [...page.matchAll(/\]\((\.\.\/gallery\/catalog\/cities\/[^)]+)\)/g)].map(match => match[1]);
   expect(shown.length).toBe(catalog.parts[0].pictures.length);
   expect(missingPictures(shown)).toEqual([]);

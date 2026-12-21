@@ -46,6 +46,32 @@ const specs = [
   { name: 'style', type: 'choice', choices: ['brick', 'glass', 'never'], weights: [3, 1, 0] },
 ];
 
+test('attributeRandom chooses what fits: a choice with sizes is drawn from those within a number on the point', () => {
+  const lines = (attributes: unknown) => [
+    'add /geo/spaces attributeRandom', 'set seed 7', 'set attributes ' + json(attributes),
+    'set points ' + json([2.5, 3.2, 4.4, 4.8, 5.3, 6, 9].flatMap(length => Array.from({ length: 60 }, (_, i) => ({ position: [i, 0, length], attributes: { length } })))),
+  ];
+  const car = { name: 'kind', type: 'choice', choices: ['micro', 'small', 'saloon', 'pickup'], sizes: [3.1, 4.3, 5.1, 5.8], weights: [1, 4, 6, 2], within: 'length' };
+  const { points } = geo(lines([car]), '/geo/spaces') as { points: Sample[] };
+  const size: Record<string, number> = { micro: 3.1, small: 4.3, saloon: 5.1, pickup: 5.8 };
+  const drawn = new Map<number, Set<string>>();
+  for (const sample of points) {
+    const room = sample.attributes.length as number, kind = sample.attributes.kind as string;
+    // Nothing is larger than its room, but where nothing fits: then the smallest.
+    if (room >= 3.1) expect(size[kind]).toBeLessThanOrEqual(room); else expect(kind).toBe('micro');
+    drawn.set(room, (drawn.get(room) ?? new Set()).add(kind));
+  }
+  expect([...drawn.get(3.2)!]).toEqual(['micro']);
+  expect([...drawn.get(4.8)!].sort()).toEqual(['micro', 'small']);
+  expect(drawn.get(9)!.size).toBe(4);
+  // The same seed draws the same again, and what is wrong is said.
+  expect((geo(lines([car]), '/geo/spaces') as { points: Sample[] }).points).toEqual(points);
+  const wrong = (spec: object) => { try { geo(lines([{ ...car, ...spec }]), '/geo/spaces'); } catch (error) { return String(error); } return ''; };
+  expect(wrong({ sizes: [1, 2] })).toContain('sizes must be finite numbers, one per choice');
+  expect(wrong({ within: undefined })).toContain('within must name the attribute');
+  expect(wrong({ within: 'width' })).toContain('no number width');
+});
+
 test('attributeRandom writes seeded number, integer and weighted choice attributes per point', () => {
   const { points, geometry } = geo(random(42, specs), '/geo/lots') as { points: Sample[]; geometry: unknown };
   expect(points).toHaveLength(10);

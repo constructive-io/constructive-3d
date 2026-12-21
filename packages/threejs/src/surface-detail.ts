@@ -50,6 +50,8 @@ float c3dDetailWorn = 0.0;
 /** How wet this is, 0 to 1, and how much of it is standing water. Only what lies flat is wet. */
 float c3dDetailDamp = 0.0;
 float c3dDetailPool = 0.0;
+/** How smooth the film of water on a wet thing is here, 0 to 1: it is never the same from one step to the next. */
+float c3dDetailSheen = 0.0;
 /** How much a colour lying flat is asphalt: dark and without a colour of its own. Paint on a road is neither. */
 float c3dDetailRoad(vec3 c, vec3 facing) {
   float most = max(c.r, max(c.g, c.b)), least = min(c.r, min(c.g, c.b));
@@ -245,9 +247,16 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // its hollows. The wetter it is, the more of it is under water. Grass does not show it.
           if (c3dDetailWet > 0.0) {
             float hollow = c3dDetailNoise(flat2 * 0.23 + 71.0) * 0.65 + c3dDetailNoise(flat2 * 0.9 + 12.0) * 0.35;
-            c3dDetailDamp = smoothstep(0.8, 0.97, c3dDetailFacing.y) * (1.0 - leaf) * c3dDetailWet;
-            c3dDetailPool = c3dDetailDamp * smoothstep(0.66 - 0.28 * c3dDetailWet, 0.74 - 0.28 * c3dDetailWet, hollow);
-            plain *= 1.0 - 0.42 * c3dDetailDamp;
+            // Ground does not dry all at once. Soaked, all of it is wet; as it dries, the wet draws back into
+            // patches some metres across with dry ground between, and the last of it is a few dark places.
+            float drying = c3dDetailNoise(flat2 * 0.07 + 5.0) * 0.6 + c3dDetailNoise(flat2 * 0.37 + 31.0) * 0.4;
+            c3dDetailDamp = smoothstep(0.8, 0.97, c3dDetailFacing.y) * (1.0 - leaf) * smoothstep(0.0, 0.3, c3dDetailWet * 1.3 - drying);
+            // Water stands in the hollows, and in the tracks that tyres have worn in a road.
+            c3dDetailPool = c3dDetailDamp * smoothstep(0.66 - 0.28 * c3dDetailWet, 0.74 - 0.28 * c3dDetailWet, hollow + 0.1 * c3dDetailWorn);
+            c3dDetailSheen = c3dDetailNoise(flat2 * 1.3 + 9.0);
+            // What soaks water up goes dark with it: a road, concrete, bare wood, earth. What sheds it (paint, metal,
+            // glazed tile) hardly changes colour, and only shines.
+            plain *= 1.0 - mix(0.16, 0.56, smoothstep(0.3, 0.85, roughness)) * c3dDetailDamp;
           }
           // A leaf: dark in its clumps and light at their edges, lighter on top than underneath, and never one green.
           float clump = c3dDetailNoise(c3dDetailAt.xz * 1.9 + c3dDetailAt.y * 0.8) * 0.6 + c3dDetailNoise(c3dDetailAt.xy * 6.3 + c3dDetailAt.z * 2.1) * 0.4;
@@ -328,7 +337,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         roughnessFactor = mix(mix(mix(mix(roughnessFactor, 0.46, c3dDetailSatin), 0.27, c3dDetailAlloy), 0.48, c3dDetailIron), 0.34, c3dDetailFlake);` : glass ? '' : /* glsl */`
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
         // Wet, it has a film of water over it; under standing water it is a mirror.
-        roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);
+        // (The film is thin in one place and full in the next, so a lamp's light is drawn out along a wet road in
+        // streaks, not as one even glow.)
+        roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, mix(0.2, 0.46, c3dDetailSheen)), c3dDetailDamp), 0.08, c3dDetailPool);
         {
           // What the mesh says a face is made of. Joinery is painted in oil and takes a soft light from the sky;
           // sheet metal is smoother still; brick, stone and concrete have no sheen whatever the scene says.

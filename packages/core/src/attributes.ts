@@ -101,10 +101,10 @@ function timeVariable(ast: Expression): string | undefined {
   }
 }
 
-type Draw = (u: number) => ContextValue;
+type Draw = (u: number, sample: Sample) => ContextValue;
 
 function distribution(spec: Record<string, unknown>, invalid: Invalid): Draw {
-  const { type, min, max, choices, weights } = spec;
+  const { type, min, max, choices, weights, sizes, within } = spec;
   if (type === 'number' || type === 'integer') {
     const valid = type === 'number' ? Number.isFinite : Number.isSafeInteger;
     if (!valid(min) || !valid(max) || (min as number) > (max as number)) {
@@ -124,6 +124,29 @@ function distribution(spec: Record<string, unknown>, invalid: Invalid): Draw {
   }
   const total = (w as number[]).reduce((sum, x) => sum + x, 0);
   if (!(total > 0) || !Number.isFinite(total)) return invalid('weights must have a positive finite sum');
+  // Choices with `sizes`, and `within` naming a number on the point: only the choices no larger than that number
+  // are drawn from, each by its weight; where none is small enough, the smallest is taken.
+  if (sizes !== undefined || within !== undefined) {
+    if (!Array.isArray(sizes) || sizes.length !== values.length || !sizes.every(x => Number.isFinite(x))) return invalid('sizes must be finite numbers, one per choice');
+    if (typeof within !== 'string' || !NAME.test(within)) return invalid('within must name the attribute of a point that says how much room there is');
+    const least = (sizes as number[]).reduce((best, size, i) => ((w as number[])[i] > 0 && (best < 0 || size < (sizes as number[])[best]) ? i : best), -1);
+    return (u, sample) => {
+      const room = readPointAttribute(sample, within);
+      if (typeof room !== 'number' || !Number.isFinite(room)) return invalid('a point has no number ' + within + ' to choose within');
+      let fits = 0;
+      for (let i = 0; i < values.length; i++) if ((sizes as number[])[i] <= room) fits += (w as number[])[i];
+      if (!(fits > 0)) return values[least];
+      const target = u * fits;
+      let cumulative = 0, chosen = least;
+      for (let i = 0; i < values.length; i++) {
+        if (!((sizes as number[])[i] <= room) || !((w as number[])[i] > 0)) continue;
+        chosen = i;
+        cumulative += (w as number[])[i];
+        if (target < cumulative) break;
+      }
+      return values[chosen];
+    };
+  }
   let last = w.length - 1;
   while ((w as number[])[last] === 0) last--;
   return u => {
@@ -154,7 +177,7 @@ export function randomAttributes({ path, props, inputs }: ExtensionNodeEvalConte
     const attributes: Record<string, ContextValue> = { ...sample.attributes };
     for (const { name, hash, draw } of specs) {
       attributes[writable(name, sample, message => invalid('point ' + index + ': ' + message))] =
-        draw(mix32(pointSeed ^ hash) / 4294967296);
+        draw(mix32(pointSeed ^ hash) / 4294967296, sample);
     }
     return { ...sample, attributes };
   });
