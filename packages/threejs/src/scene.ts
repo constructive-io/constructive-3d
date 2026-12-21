@@ -378,6 +378,8 @@ export class Constructive3DThreeScene {
       ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, sunDirectionAt: this.world.cloudSunDirectionAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
         // The dustier the air, the nearer a cloud is lost in it.
         clear: 60000 / (1.5 + atmosphere.air.dust),
+        // The glare round the sun is in the air in front of a far cloud as it is in front of the sky.
+        glare: this.world.glare,
         // And a scene's own haze is between the eye and its clouds as it is between the eye and its hills.
         ...(!overrideHaze && snapshot.world?.haze && snapshot.world.haze.density > 0 && { haze: (({ density, height, color }) => { const peak = Math.max(...color, 1e-6); return [density, height, color[0] / peak, color[1] / peak, color[2] / peak] as const; })(snapshot.world.haze) }) } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,

@@ -5,7 +5,7 @@ import {
 } from 'three';
 
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
-import { mistDistance, thinAir } from './haze.js';
+import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { Constructive3DStars } from './stars.js';
 
 const skyVertex = /* glsl */`
@@ -35,6 +35,7 @@ uniform float clearRange;
 varying vec3 vDirection;
 ${mistDistance}
 ${thinAir}
+${sunGlare}
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 void main() {
   vec3 dir = normalize(vDirection);
@@ -77,13 +78,8 @@ void main() {
       sky = mix(mix(level, mix(level, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + max(h, 0.0005) * off) / clearRange)), sky, damp);
       past *= damp;
     }
-    // (What haze throws on forward is not the sun's own colour close in. The light nearest the sun's line has been
-    // turned least, by the largest drops, which turn every colour alike and many times over: it is pale, a cream
-    // where the sun itself is orange, and the colour comes back with the angle.)
-    vec3 cream = max(sunColor.r, max(sunColor.g, sunColor.b)) * vec3(1.0, 0.86, 0.7);
-    sky += sunVisible * (sunColor * ((smoothstep(0.99985, 0.99994, cosSun) * 8.0 + pow(toward, 1800.0) * 0.9) * past + pow(toward, 90.0) * 0.04)
-      + (1.0 - past) * (mix(sunColor, cream, 0.6) * pow(toward, 7000.0) * 2.0 + mix(sunColor, cream, 0.3) * pow(toward, 420.0) * 2.4
-        + sunColor * (pow(toward, 60.0) * 0.5 + pow(toward, 9.0) * 0.07))) * smoothstep(-0.02, 0.02, h);
+    // The disc, and the glare round it that the air, the haze and the mist throw on.
+    sky += sunVisible * (sunColor * smoothstep(0.99985, 0.99994, cosSun) * 8.0 * past + sunGlare(toward, past, sunColor)) * smoothstep(-0.02, 0.02, h);
     // The moon: a ball half a degree across, lit from where the sun is, so its phase and the way its horns point
     // are worked out and not drawn. Seen through the haze and the mist as the sun is. Its dark part is not quite
     // dark: the Earth lights it.
@@ -246,6 +242,11 @@ export class Constructive3DWorld {
   private readonly moonDirection = new Vector3(0, 1, 0);
   private readonly trueSun = new Vector3(0, 1, 0);
   readonly skyAbove = new Color();
+  /** The sun as the sky draws its glare: where it is, its colour there, whether it is drawn, and the scene's haze in its way. A cloud looked down on draws the same glare over itself. */
+  get glare(): { readonly direction: Vector3; readonly color: Vector3; readonly visible: () => number; readonly haze: Vector2 } {
+    const uniforms = this.sky.material.uniforms;
+    return { direction: uniforms.sunDirection.value as Vector3, color: uniforms.sunColor.value as Vector3, visible: () => uniforms.sunVisible.value as number, haze: uniforms.sunHaze.value as Vector2 };
+  }
   /** The part of that light that comes from overhead, without the part from round the horizon: what the floor of a hollow in the top of a cloud layer is lit by. */
   readonly skyOverhead = new Color();
   readonly sunDirection = new Vector3(0, 1, 0);

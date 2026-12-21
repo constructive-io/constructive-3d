@@ -3458,6 +3458,15 @@ surface:
   that is: stopped sooner, one line would meet a crest and the next
   none, and the far edge of a fog would be a ragged strip with the sky
   showing through it.
+- The glare round a low sun is in the air in front of far cloud as it
+  is in front of the sky. A layer with depth that is looked down on has
+  the glare the sky draws in that direction laid over it, by as much as
+  the layer is lost in the air, the haze and the mist between (`1 −
+  exp(−(haze + mist + d / range))`), and fading as the sky's does through
+  the degree under the horizon. So the sun's glow goes down into the far
+  reaches of a fog by degrees and does not end on a level line where the
+  fog begins, as it would on a sea. The sun's disc is not drawn over
+  cloud.
 
 A renderer that does not know `sky` draws the mesh as any other that
 carries an image. The Blender exporter sends such a mesh with each

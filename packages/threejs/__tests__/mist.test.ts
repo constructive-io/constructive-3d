@@ -2,7 +2,7 @@ import { compileScene, type ContextValue, evaluateFrame, type Result } from '@co
 import { Color, type Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, type ShaderMaterial, type Vector2, Vector3, type WebGLRenderer } from 'three';
 
 import { skyMist } from '../dist/geometry.js';
-import { mistDistance, mistOpticalDepth, thinAir } from '../dist/haze.js';
+import { mistDistance, mistOpticalDepth, sunGlare, thinAir } from '../dist/haze.js';
 import { Constructive3DThreeScene } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -210,6 +210,14 @@ test('every surface, every cloud and the sky are seen through it', () => {
     'float off = mistDistance(cameraPosition, vec3(dir.x, max(h, 0.0005), dir.z), column, mist);',
     'sky = mix(mix(level, mix(level, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + max(h, 0.0005) * off) / clearRange)), sky, damp);',
     'past *= damp;', mistDistance, thinAir]) expect(dome.material.fragmentShader).toContain(part);
+  // And the glare round the sun is the sky's own, handed to the layer: the same sun, the same colour, the same haze
+  // in its way, worked by the one function, so that the glow is the same on both sides of where the far fog begins.
+  expect(uniforms.glareDirection.value.toArray()).toEqual(sky.sunDirection.value.toArray());
+  expect(uniforms.glareSun.value.toArray()).toEqual([...sky.sunColor.value.toArray(), sky.sunVisible.value]);
+  expect(uniforms.glareHaze.value.toArray()).toEqual(sky.sunHaze.value.toArray());
+  for (const shader of [fragment, dome.material.fragmentShader]) expect(shader).toContain(sunGlare);
+  for (const part of ['float skyPast(float h, float eye, vec2 sunHaze, vec3 mist) {', 'float past = exp(-sunHaze.x * exp(-max(eye, 0.0) / sunHaze.y) / max(h + 0.02, 0.03)), over = eye - mist.x;',
+    'if (mist.y > 0.0 && over >= 0.0) past *= exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));']) expect(sunGlare).toContain(part);
   expect(sky.clearRange.value).toBe((adapter.scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000);
   adapter.scene.onAfterRender(gl, adapter.scene, eye);
   // The layer gone, so is its mist, in the next picture.

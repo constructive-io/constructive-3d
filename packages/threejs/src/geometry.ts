@@ -12,7 +12,7 @@ import { subtractMeshes } from './difference.js';
 import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { hazeOpticalDepth, mistDistance, mistOpticalDepth, thinAir } from './haze.js';
+import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
@@ -362,6 +362,10 @@ uniform vec2 hazeAir;
 uniform vec3 mistAir;
 uniform vec3 mistLight;
 uniform vec3 hazeTint;
+// The sun as the sky draws its glare: its colour and whether it is drawn, where it is, and the scene's haze in its way.
+uniform vec4 glareSun;
+uniform vec3 glareDirection;
+uniform vec2 glareHaze;
 uniform vec2 perMetre;
 uniform vec4 volume;
 #define LEVEL_TOP 0.5
@@ -719,6 +723,7 @@ ${hazeOpticalDepth}
 ${mistOpticalDepth}
 ${mistDistance}
 ${thinAir}
+${sunGlare}
 /**
  * Strands of ice, at a place \`along\` and \`across\` the way they lie, in metres: how much more or less ice there
  * is there than the image says, about 1 on the whole. An image's pixel is tens of metres and a strand is finer, so
@@ -1005,7 +1010,13 @@ void main() {
       // sky. From just over the fog the mist is about the eye, and is seen as it is.)
       float off = mistDistance(cameraPosition, dir, damp, mistAir);
       vec3 mistShown = mix(haze, mix(haze, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + dir.y * off) / clearRange));
-      gl_FragColor = vec4(mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);
+      vec3 shown = mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp));
+      // (And the glare round a low sun is in that same air, in front of the far cloud as it is in front of the
+      // sky. Looked down on, a layer lost in the air has the glare the sky has there, by as much as it is lost:
+      // without it the sun's glow ended on a ruled line where the far fog began, as on a sea.)
+      if (glareSun.a > 0.0 && !within && dir.y < 0.0) shown += glareSun.a * sunGlare(max(dot(dir, normalize(glareDirection)), 0.0), skyPast(dir.y, cameraPosition.y, glareHaze, mistAir), glareSun.rgb)
+        * smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
+      gl_FragColor = vec4(shown, min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1137,6 +1148,8 @@ export interface SkyLight {
     readonly sunDirectionAt?: (height: number, target: Vector3) => Vector3;
     /** How far off a heap of cloud has lost all but a third or so of itself to the air between, in scene units: 24,000 where it is not said. A sheet with no depth keeps itself 1.6 times as far. */
     readonly clear?: number;
+    /** The sun as the sky draws its glare: where it is, its colour, whether it is drawn (1 or 0) and the scene's haze in its way. A layer looked down on draws the same glare over as much of itself as is lost in the air. */
+    readonly glare?: { readonly direction: Vector3; readonly color: Vector3; readonly visible: () => number; readonly haze: Vector2 };
   };
 }
 
@@ -1291,7 +1304,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });
@@ -1392,6 +1405,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       uniforms.hazeAir.value.set(computed.haze?.[0] ?? 0, computed.haze?.[1] ?? 0);
       uniforms.hazeTint.value.set(computed.haze?.[2] ?? 1, computed.haze?.[3] ?? 1, computed.haze?.[4] ?? 1);
       uniforms.clearRange.value = computed.clear ?? 24000;
+      const glare = computed.glare;
+      if (glare) {
+        uniforms.glareSun.value.set(glare.color.x, glare.color.y, glare.color.z, glare.visible());
+        uniforms.glareDirection.value.copy(glare.direction);
+        uniforms.glareHaze.value.copy(glare.haze);
+      } else uniforms.glareSun.value.set(0, 0, 0, 0);
       // A step toward the sun across the sheet, a fifth of the layer's height long.
       const flat = Math.hypot(toLight.x, toLight.z) || 1, step = height * 0.2;
       // Billows a fifth of the layer's height across.
