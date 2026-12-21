@@ -23,9 +23,12 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
     for (const side of [1, -1]) {
       // A mirror on a long stalk at each front corner, round and bowed, that shows the ground in front of the bonnet.
-      const foot: P = [side * noseHalf * 0.9, hood - 0.05, zF - cF - 0.1], head: P = [side * (noseHalf + 0.16), hood + 0.5, zF + 0.02];
+      // Its two legs stand on the top of the wing, wherever that is: each foot is a pad on the bonnet itself.
+      const onHood = (z: number): P => { const x = s.half(z) * 0.86; return [side * x, s.topY(z, x) - 0.004, z]; };
+      const foot = onHood(zF - cF - 0.12), brace = onHood(zF - cF - 0.5), head: P = [side * (noseHalf + 0.16), hood + 0.42, zF - 0.02];
+      for (const at of [foot, brace]) for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(at, [0.035, 0.014, 0.035], 8, 6, half[0], half[1]));
       add('trim', strut(foot, head, 0.016, 5));
-      add('trim', strut([side * noseHalf * 0.9, hood - 0.05, zF - cF - 0.45], head, 0.012, 5));
+      add('trim', strut(brace, head, 0.012, 5));
       for (const half of [[0, 0.5], [0.5, 1]]) add('chrome', blob([head[0], head[1] + 0.02, head[2] - 0.03], [0.13, 0.13, 0.05], 10, 6, half[0], half[1]));
     }
     // The arm with the sign that stops the traffic, folded against the left side under the driver's window.
@@ -61,7 +64,10 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
   // Mirrors: a shell on a stalk at the foot of each front pillar.
   const mirrorZ = zf0 - 0.2, mirrorX = s.wallX(mirrorZ, belt - 0.05), tall = truck || top > 2.2;
   for (const side of [1, -1]) {
-    add('trim', strut([side * (mirrorX - 0.02), belt + 0.06, mirrorZ], [side * (mirrorX + 0.1), belt + (tall ? 0.22 : 0.09), mirrorZ + 0.02], 0.018, 5));
+    // Its foot is on the door, under the glass: a pad on the wall that the stalk grows out of.
+    const footY = belt - 0.05, foot: P = [side * (s.wallX(mirrorZ, footY) - 0.006), footY, mirrorZ];
+    for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(foot, [0.022, 0.03, 0.05], 8, 6, half[0], half[1]));
+    add('trim', strut(foot, [side * (mirrorX + 0.1), belt + (tall ? 0.22 : 0.09), mirrorZ + 0.02], 0.02, 6));
     add('paint', blob([side * (mirrorX + 0.13), belt + (tall ? 0.3 : 0.11), mirrorZ + 0.02], tall ? [0.05, 0.16, 0.05] : [0.095, 0.062, 0.05], 10, 6, 0, 0.5));
     add('paint', blob([side * (mirrorX + 0.13), belt + (tall ? 0.3 : 0.11), mirrorZ + 0.02], tall ? [0.05, 0.16, 0.05] : [0.095, 0.062, 0.05], 10, 6, 0.5, 1));
     add('chrome', box(tall ? 0.075 : 0.13, tall ? 0.26 : 0.078, 0.008, [side * (mirrorX + 0.13), belt + (tall ? 0.3 : 0.11), mirrorZ - 0.03]));
@@ -102,6 +108,26 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     sheet(add, rows, { slot: bumper === 'guard' ? 'trim' : 'paint', toward: p => [1, (p[1] - axle.r) * 0.3, (p[2] - axle.z) * 0.3], mirror: true });
   }
 
+  // Inside each arch, a liner: a dark shell over the wheel from the wall in to behind the tyre, and a wall that
+  // closes it, so that nothing is seen through an arch but the wheel.
+  for (const axle of s.axles) {
+    if (!Number.isFinite(s.arch(axle.z))) continue;
+    const reach = s.archRadius(axle.r) + 0.004, inner = Math.max(0.15, W - axle.width - 0.16), shell: P[][] = [], wall: P[][] = [];
+    const low = (z: number): number => s.bottom(z) + 0.004;
+    for (const way of [-1, 1]) {
+      const legs: P[][] = [[[inner, low(axle.z + way * reach), axle.z + way * reach], [s.wallX(axle.z + way * reach, low(axle.z + way * reach)) - 0.004, low(axle.z + way * reach), axle.z + way * reach]]];
+      if (way < 0) shell.push(...legs);
+      if (way < 0) for (let k = 0; k <= 14; k++) {
+        const angle = Math.PI * (1 - k / 14), z = axle.z + reach * Math.cos(angle), y = axle.r + reach * Math.sin(angle);
+        shell.push([[inner, y, z], [s.wallX(z, clamp(y, s.bottom(z), s.shoulder(z) - 0.02)) - 0.004, y, z]]);
+        wall.push([[inner, Math.min(low(z), y), z], [inner, y, z]]);
+      }
+      if (way > 0) shell.push(...legs);
+    }
+    sheet(add, shell, { slot: 'shadow', toward: p => [0, axle.r - p[1], axle.z - p[2]], mirror: true });
+    sheet(add, wall, { slot: 'shadow', toward: () => [1, 0, 0], mirror: true });
+  }
+
   // A bumper of its own: a plated bar that bows with the face and turns the corners.
   if (bumper === 'chrome') {
     for (const end of truck ? [1] : [1, -1]) {
@@ -116,7 +142,7 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
   }
 
   // Lamps. Each is a part of its own, built of a reflector, a bulb or a lens and what holds them, and stood in its place.
-  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.62, 0.9], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9], own = !without.includes('lamp');
+  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.55, 0.92], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9], own = !without.includes('lamp');
   if (lamps === 'round') {
     // Round ones stand out of the body in pods, an amber lamp under each.
     for (const side of [1, -1]) {
@@ -144,7 +170,8 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     wallOf([inner, back], outline[outline.length - 1], [1, 0, 0]);
     const wide = (corner - inner) * 0.94, tall = (high - low - 0.024) * 0.86, cx = (inner + corner) / 2;
     for (const side of [1, -1]) {
-      add('gloss', placed(bucket, [0, 0, 0], 0, side < 0));
+      // The bowl of the lamp is bright metal: seen through the cover it is a lamp, not a hole in the body.
+      add('chrome', placed(bucket, [0, 0, 0], 0, side < 0));
       headlamps.push({ center: [side * cx, mid, body.faceZ(1, cx, mid)], width: wide, height: tall, side });
       if (own) lamp(lamps === 'slim' ? 'led' : 'projector', [side * cx, mid, body.faceZ(1, cx, mid) - 0.012], wide, tall, 0.09, side);
     }
@@ -170,7 +197,13 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
   if (!truck) {
     const plateR = tailY(lamps === 'slim' ? 0.56 : 0.72);
     add('plate', box(0.32, 0.11, 0.014, [0, plateR, body.faceZ(-1, 0, plateR) - 0.008]));
-    add('chrome', strut([W * 0.5, s.bottom(zR + cR) + 0.01, zR + cR + 0.25], [W * 0.5, s.bottom(zR + cR) + 0.01, zR + 0.02], 0.03, 6));
+    // The exhaust: a silencer hung under the floor, and its pipe out under the bumper, tucked up against it.
+    // Under a low car they are tucked up into the floor: nothing hangs nearer the road than a hand's breadth.
+    const pipeX = W * 0.52, under = (z: number): number => Math.max(s.bottom(z) - 0.012, 0.14);
+    add('frame', placed(turned([[-0.22, 0.03], [-0.19, 0.075], [0.19, 0.075], [0.22, 0.03]], 10, 40), [pipeX, under(zR + cR + 0.62) - 0.02, zR + cR + 0.62], 0));
+    add('frame', strut([pipeX, under(zR + cR + 0.4) - 0.02, zR + cR + 0.4], [pipeX, under(zR + 0.1) + 0.008, zR + 0.1], 0.022, 6));
+    add('chrome', strut([pipeX, under(zR + 0.1) + 0.008, zR + 0.1], [pipeX, under(zR + 0.03) + 0.012, zR - 0.012], 0.027, 8));
+    add('shadow', strut([pipeX, under(zR + 0.03) + 0.012, zR - 0.011], [pipeX, under(zR + 0.03) + 0.012, zR - 0.0125], 0.02, 8));
   }
 
   // A spare wheel on the back.

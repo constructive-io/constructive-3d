@@ -27,7 +27,8 @@ export function baked(solids: readonly (readonly [string, Solid])[], colors: Rea
   if (ground === undefined) for (const [, solid] of solids) for (const index of solid.indices) floor = Math.min(floor, solid.positions[index * 3 + 1]);
   const geometry = new Mesh(), glass = new Mesh(), finishes: number[] = [];
   for (const [slot, solid] of solids) {
-    const into = slot === apart ? glass : geometry, color = colors[slot] ?? colors.paint, first = geometry.positions.length / 3;
+    // The clear cover of a lamp is glass too, and goes with the windows where they are a mesh of their own.
+    const into = slot === apart || (apart !== '' && slot === 'cover') ? glass : geometry, color = colors[slot] ?? colors.paint, first = geometry.positions.length / 3;
     const at = (index: number): Vec3 => [solid.positions[index * 3 + 2], solid.positions[index * 3 + 1] - floor, -solid.positions[index * 3]];
     // A curved surface comes with a normal at every corner, and keeps them.
     const curved = (solid as Smooth).normals;

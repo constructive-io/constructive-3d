@@ -75,7 +75,8 @@ export function shapeOf(spec: Spec): Shape {
   // A bus has a bonnet that is narrower and lower than its body, which ends in a wall of its own above it.
   const coach = !!b.coach && !truck, zCowl = zf0 + 0.03, hooded = (z: number): boolean => coach && z > zCowl;
 
-  const archRadius = (radius: number): number => radius * 1.1 + 0.035;
+  // An arch stands clear of its tyre by what the wheel needs to rise and to steer: a hand's breadth, not more.
+  const archRadius = (radius: number): number => radius * 1.07 + 0.028;
   const cF = clamp(sculpt.corner, 0.05, Math.max(0.08, zF - frontZ - archRadius(r) - 0.06));
   const cR = truck ? 0.02 : clamp(sculpt.corner * 0.85, 0.05, Math.max(0.08, rearZs[rearZs.length - 1] - zR - archRadius(rr) - 0.06));
   const uF = (z: number): number => clamp((z - (zF - cF)) / cF), uR = (z: number): number => clamp((zR + cR - z) / cR);

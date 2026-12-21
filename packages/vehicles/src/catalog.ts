@@ -51,6 +51,8 @@ function pictures(part: Part): VehiclePicture[] {
     all.push(pictureRow(`${name}-people`, part.type, near, ['convertible', 'sedan', 'taxi', 'pickup'], kind => `set kind ${kind}\nset people 4\nset seed 3\n`, `${part.type} with \`people 4\`: a driver and who else there are seats for`, false, true));
     all.push(pictureRow(`${name}-tinted`, part.type, dark, ['sedan', 'crossover', 'cargo-van', 'shuttle'], kind => `set kind ${kind}\n`, `${part.type} as it comes, its glass tinted and nothing drawn behind it`));
   }
+  // A wheel taken apart along its axle.
+  if (part.type === 'c3d::wheel') all.push(pictureRow(`${name}-exploded`, part.type, { ...view, gap: 2.6, eye: [0, 1.1, 9], look: [0, 0.36, 0], fovy: 26, turn: -62, size: [1200, 420] }, ['split-spoke', 'dual'], kind => `set kind ${kind}\nset explode 1\n`, `${part.type} with \`explode 1\`: the pieces a wheel is put together of`));
   return all;
 }
 

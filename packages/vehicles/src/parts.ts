@@ -35,7 +35,7 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     spokeWidth: 'How wide a spoke is at the hub, as a share of the radius of the rim.', branching: 'How many times `rule` is written in place of every `F` of `spoke`.', holes: 'Holes round a pressed disc.',
     cap: 'The radius of the cap over its middle, as a share of the radius of the rim. 0: none.', bolts: 'How many nuts hold it on. 0: one in the middle.', boltCircle: 'The radius of the circle the nuts stand on.',
     treadDepth: 'How deep the grooves of the tread are when it is new.', whitewall: 'A white band on the wall of the tyre, as a share of the wall.', rotor: 'The radius of the brake, as a share of the radius of the rim.',
-    twin: 'From 0.5, a second wheel beside it, as on the back axle of a truck.', wear: 'How worn the tyre is: 0 new, 1 bald.', roll: 'How far it has rolled round, in degrees.',
+    twin: 'From 0.5, a second wheel beside it, as on the back axle of a truck.', wear: 'How worn the tyre is: 0 new, 1 bald.', roll: 'How far it has rolled round, in degrees.', explode: 'From 0 to 1, how far its pieces are moved apart along the axle, to show what it is put together of: the brake and its caliper, the tyre, the rim, the face, and the hub\'s nuts and cap.',
   },
   'c3d::cargoBody': { length: 'From its back to its front.', width: 'Across.', height: 'From the top of the frame it stands on to its top.', over: 'How far it reaches forward over the cab: the room of a house, the hood of a tipping body, the ladder of a fire engine.' },
   'c3d::carLamp': { width: 'Across its opening.', height: 'The height of its opening.', depth: 'How deep its housing is.' },
