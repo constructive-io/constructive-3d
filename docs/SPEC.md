@@ -2007,7 +2007,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
 | `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
 | `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass` (objects) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points` (objects) |
 | `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
 | `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
 | `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
@@ -2374,6 +2374,38 @@ set instances on
 connect /geo/post/geometry /geo/posts/geometry
 connect /geo/posts/geometry /obj/posts/geometry
 ```
+
+**Places copied are places.** Where the `geometry` wired in is not a
+shape but points (a list, an object with `points` or `samples`, or a
+points primitive), each of them is set at every point: moved, turned and
+scaled as a shape would be, its `tangent`, `side`, `normal` and `up`
+turned with it, and keeping whatever else it carries (a `color`, an
+`intensity`, its `attributes`). They come out as `points`, in the order
+of the points copied to and then of the points copied, and `geometry` is
+the same places as a points primitive. So what stands at a place on one
+thing stands at that place on every copy of it. A street lamp gives
+`points`, where its lights are; copied to the lamp posts of a street
+with the `orient` the posts were copied with, they are the place inside
+every lantern, whichever way its post faces:
+
+```text
+add /geo/lamp streetLamp
+set kind crook
+add /geo/posts copy
+set orient horizontal
+connect /geo/street/lamps /geo/posts/points
+connect /geo/lamp/geometry /geo/posts/geometry
+add /geo/lampLights copy
+set orient horizontal
+connect /geo/street/lamps /geo/lampLights/points
+connect /geo/lamp/points /geo/lampLights/geometry
+add light
+name pools
+light spot 0 -1 0
+connect /geo/lampLights/points /obj/pools/points
+```
+
+A shape copied gives no `points`.
 
 See [street.c3d](../starter/scenes/street.c3d) for point instancing in a
 larger scene, and [copy-to-points.c3d](examples/copy-to-points.c3d) for
