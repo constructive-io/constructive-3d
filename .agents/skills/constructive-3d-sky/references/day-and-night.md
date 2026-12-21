@@ -78,12 +78,28 @@ seen:
   (`docs/gallery/reference/sky-milky-way.jpg`).
 - **Bright stars are bigger** by the veil an eye spreads round a point, so
   a constellation's chief stars stand out: in a picture 1,000 high with a
-  60 degree view the Dog Star is 11 pixels across at half white, Rigel and
-  Betelgeuse 6, a second-magnitude star 4 and a faint star 2. To find a constellation, work out where it
+  60 degree view the Dog Star is 8 pixels across at half white, Rigel 5,
+  Betelgeuse 6, a second-magnitude star 4 and a faint star 2. What is over
+  white in a star is rolled off with its colour kept, so the brightest
+  stay points when a picture is opened up. To find a constellation, work out where it
   is from the place and the hour (`celestialToScene` and `siderealTime` in
   the core give a direction for a right ascension and declination) and aim
   the camera there; Orion is due south and 50 degrees up from San
   Francisco at 21:30 in mid January.
+- **The sky of a town** is one line, `world environment town N` after
+  `world environment nishita` (or after a sky preset): how many dark skies'
+  worth of glow the towns around put in the air overhead. 0 is open
+  country and the default; 1 a village's edge; 5 a small town; 40 a city;
+  100 the middle of a great one. Nothing else is set: the faint stars, the
+  Milky Way and the galaxies go of themselves as the sky brightens, the
+  glow is brighter toward the horizon, and it comes on with the lamps at
+  sunset. It says how large the town is that the scene stands in, which is
+  mostly town the scene does not hold; the scene's own lamps and windows
+  light the street and are set as `town-light.md` says. Counted in one
+  1,600 by 1,000 view of the summer Milky Way: 790 stars standing clear of
+  the sky with no town, 260 with `town 5`, 60 with `town 40`. A cloud
+  under a town's sky is lit from beneath only where it is given the town's
+  lamps (`town-light.md`); this setting is for the clear air.
 - **Choose a night with no moon** for a dark sky: the moon is the real one
   for the date, and a half moon washes the Milky Way out. New moons in
   2026 fall near 18 January, 17 February, 19 March, 17 April, 16 May,

@@ -314,7 +314,7 @@ function compile(
   let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined;
   let environmentMode: { kind: 'hdr'; asset: string } | { kind: 'nishita' } | undefined;
   let environmentIntensity = 1, environmentRotation = 0;
-  const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1 };
+  const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1, town: 0 };
   let environmentGround: Vec3 | undefined;
   let pathTracing: PathTracingSettings | undefined;
   let haze: { density: number; color: Vec3; anisotropy: number; height: number } | undefined;

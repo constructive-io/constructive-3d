@@ -1,9 +1,9 @@
 import { celestialToScene } from '@constructive-3d/core';
 import { AdditiveBlending, Vector3 } from 'three';
 
-import { FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, faintSkyPicture, faintStarLight, GALAXIES, galaxyLight, skyPatch } from '../dist/milky-way.js';
+import { DUST_LIGHT, FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL, faintSkyPicture, faintStarLight, GALAXIES, galaxyLight, skyPatch } from '../dist/milky-way.js';
 import {
-  catalogueStars, Constructive3DStars, FAINT_SKY_FROM, faintStars, STAR_BLUR_LEAST, STAR_VEIL, STAR_VEIL_LEAST, STAR_VEIL_WITHIN, starBlur, starColour,
+  catalogueStars, Constructive3DStars, FAINT_SKY_FROM, faintStars, STAR_BLUR_LEAST, STAR_MOST, STAR_VEIL, STAR_VEIL_LEAST, STAR_VEIL_WITHIN, starBlur, starColour,
   starImage, starLux, starSteadiness, starVeil, starVeilShare,
 } from '../dist/stars.js';
 
@@ -103,7 +103,17 @@ test('the stars are points of light drawn just after the sky, and turn with the 
     'float past = exp(-sunHaze.x * exp(-max(cameraPosition.y, 0.0) / sunHaze.y) / max(h + 0.02, 0.03));',
     'if (mist.y > 0.0 && over >= 0.0) past *= exp(-mist.y * mist.z * exp(-min(over / mist.z, 40.0)) / max(h, 0.0005));'])
     expect(material.vertexShader).toContain(part);
-  expect(material.fragmentShader).toContain('gl_FragColor = vec4(vLight * (vImage.y * exp(-square / (2.0 * view.z * view.z)) + max(starVeil(sqrt(square) / vImage.w) - vImage.z, 0.0)), 1.0);');
+  expect(material.fragmentShader).toContain('vec3 seen = vLight * (vImage.y * exp(-square / (2.0 * view.z * view.z)) + max(starVeil(sqrt(square) / vImage.w) - vImage.z, 0.0));');
+  // What is over white is taken in less and less, with its colour kept: no pixel of a star is over four whites.
+  expect(STAR_MOST).toBe(4);
+  expect(material.fragmentShader).toContain('gl_FragColor = vec4(seen / (1.0 + dot(seen, vec3(0.2126, 0.7152, 0.0722)) / 4.0), 1.0);');
+  // (In a picture 1,000 high with a 60 degree view on a moonless night: the Dog Star's middle is 13 whites and is
+  // drawn at 3; a first-magnitude star's is 1.45 and is still over white; a third-magnitude star's is hardly changed.)
+  const middle = (magnitude: number) => starImage(13.8 * starLux(magnitude), 500 / Math.tan(Math.PI / 6), starBlur(1000)).at(0), most = (light: number) => light / (1 + light / STAR_MOST);
+  expect(middle(-1.46)).toBeGreaterThan(12);
+  expect(most(middle(-1.46))).toBeLessThan(3.2);
+  expect(most(middle(1))).toBeGreaterThan(1);
+  expect(most(middle(3)) / middle(3)).toBeGreaterThan(0.94);
   // Before each picture they are told what a lux is worth, how many pixels there are to the radian, and the mist.
   stars.gain = 1.2;
   const renderer = { getRenderTarget: () => ({ width: 1600, height: 1000 }) }, camera = { projectionMatrix: { elements: Object.assign(new Array(16).fill(0), { 5: 1 / Math.tan(22.5 * Math.PI / 180) }) } };
@@ -153,7 +163,7 @@ test('a star is blurred widely enough to be steady as a camera turns, in a pictu
 
 test('a bright star is bigger than a faint one by the veil an eye spreads round a point, and has the same light', () => {
   // The veil: ten over the cube of the angle and five over its square, a stated number of times, never nearer than a tenth of a degree.
-  expect(STAR_VEIL).toBe(2.5);
+  expect(STAR_VEIL).toBe(1.5);
   expect(starVeil(1)).toBeCloseTo(STAR_VEIL * (10 / Math.hypot(1, STAR_VEIL_WITHIN) ** 3 + 5 / Math.hypot(1, STAR_VEIL_WITHIN) ** 2), 9);
   expect(starVeil(0)).toBeCloseTo(STAR_VEIL * 10500, 6);
   expect(starVeil(2) / starVeil(1)).toBeLessThan(0.2);
@@ -252,6 +262,13 @@ test('the faint light of the sky is a picture of the whole sky, with only what i
   expect(at(270, -30)).toBeGreaterThan(4);
   expect(at(270, -30)).toBeLessThan(15);
   for (let i = 0; i < data.length; i += 2) expect(data[i]).toBeGreaterThanOrEqual(0);
+  // It is the stars' light and a third as much again, which the dust between them sends on; and its colour is
+  // told from the sky's usual by half as much again as it measures: warm toward the centre, pale along the arms.
+  expect(DUST_LIGHT).toBe(1.3);
+  expect([MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL]).toEqual([1.5, 0.85]);
+  const colour = (ra: number, dec: number) => data[(Math.floor((dec + 90) / 180 * height) * width + Math.floor(ra / 360 * width)) * 2 + 1];
+  expect(colour(268, -30)).toBeGreaterThan(1.2);
+  expect(colour(192.86, 27.13)).toBeLessThan(0.85);
   // The galaxies an eye can find, as facts: where, how bright in all, how long, how narrow, which way.
   expect(GALAXIES.map(galaxy => galaxy.name)).toEqual(['Andromeda', 'Triangulum']);
   const [andromeda, triangulum] = GALAXIES;

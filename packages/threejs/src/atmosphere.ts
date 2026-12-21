@@ -23,6 +23,11 @@ export interface AtmosphereSettings {
   readonly ozone: number;
   /** How high the viewer stands, in metres. */
   readonly altitude: number;
+  /**
+   * The light of the towns around, in the air after dark: how many times a dark sky's own glow it adds to the sky
+   * overhead. 0 is open country, 1 a village's edge, 5 a small town, 40 a city, 100 the middle of a great one.
+   */
+  readonly town?: number;
 }
 
 /** The moon, as a sky needs it: where it is and how much of it is lit. */
@@ -121,6 +126,29 @@ const NIGHT_TINT = [0.92, 1, 1.19];
 /** The glow of a night sky with no moon and no town under it (air glow and the stars too faint to see one by one), in lux to the steradian. */
 const NIGHT_SKY = 2e-4;
 
+/**
+ * A town's lamps light the air over it, and the air sends some of that light back down: the sky of a town is never
+ * dark. It is the lamps' colour (as bright as white; an eye in the dark sees it grey, and a camera orange). Overhead it is as bright as the town is large (`town`, in dark
+ * skies); lower down the line of sight is longer in the lit air and the sky is brighter, until the air's own
+ * dimness stops it: (1 - exp(-depth / sine)) over (1 - exp(-depth)), for air that stops a quarter of a light
+ * going straight up through it, which is three and a half times the zenith at ten degrees up.
+ */
+const TOWN_DEPTH = 0.25, TOWN_TINT = [1.29, 0.96, 0.52];
+export function townGlow(sine: number): number {
+  return (1 - Math.exp(-TOWN_DEPTH / Math.max(sine, 0.03))) / (1 - Math.exp(-TOWN_DEPTH));
+}
+/**
+ * How much of a town's sky an eye looking up at it grows used to: a quarter. (All of it, and the stars a town
+ * still has would be dull grey points under a dull sky; they are not, they are few and as sharp as ever.)
+ */
+export const TOWN_SEEN = 0.25;
+/** The light on level ground from the whole of a town's sky whose glow overhead is one lux to the steradian, in lux: 5. */
+export const TOWN_SKY_LUX = (() => {
+  let sum = 0;
+  for (let i = 0; i < 400; i++) { const sine = (i + 0.5) / 400; sum += townGlow(sine) * sine / 400; }
+  return 2 * Math.PI * sum;
+})();
+
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const smoothstep = (a: number, b: number, value: number): number => {
   const t = clamp01((value - a) / (b - a));
@@ -182,13 +210,15 @@ function moonThrough(moon: MoonSettings, altitude: number, air: AtmosphereSettin
 }
 
 /**
- * The night's own light on the ground, in lux: the stars' and the air's glow, and the moon's when a scene has a
- * moon and it is up. It is what `nightGain` goes by.
+ * The night's own light on the ground, in lux: the stars' and the air's glow, the moon's when a scene has a
+ * moon and it is up, and the glow of the towns around. It is what `nightGain` goes by: an eye under a town's sky
+ * is used to more light than one in open country, and sees fewer stars for that as well as for the brighter sky.
  */
 export function nightLux(moon?: MoonSettings, air: AtmosphereSettings = clearAir): number {
-  if (!moon) return STARLIGHT;
+  const dark = STARLIGHT + TOWN_SEEN * (air.town ?? 0) * NIGHT_SKY * TOWN_SKY_LUX;
+  if (!moon) return dark;
   const lit = moonThrough(moon, 0.02 + air.altitude / 1000, air);
-  return STARLIGHT + moonlight(moon.phase) * (0.2126 * lit[0] + 0.7152 * lit[1] + 0.0722 * lit[2]);
+  return dark + moonlight(moon.phase) * (0.2126 * lit[0] + 0.7152 * lit[1] + 0.0722 * lit[2]);
 }
 
 /**
@@ -293,6 +323,8 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
     // The night's own: the glow of the air and of the stars too faint to be seen one by one. It is always there,
     // and is seen when nothing else is. (Brighter low down, where the line of sight is long in the layer that glows.)
     const glow = NIGHT_SKY * worth;
+    // And a town's: the light of its lamps in the air over it, from when they come on.
+    const town = (air.town ?? 0) * NIGHT_SKY * worth * (1 - smoothstep(-0.1, 0.03, sy));
     // The sky is the same on either side of the light, so half of it is worked out, by how far round from the light
     // a direction is, and each column of the picture reads from that half.
     const sunFlat = Math.hypot(sx, sz), sunTurn = Math.atan2(sz, sx);
@@ -331,10 +363,10 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
         // Away from the sun, low in the sky: the band of rose that stands opposite a sun just set.
         const rose = blue * Math.max(0, -Math.cos(Math.PI * k / (K - 1))) * Math.exp(-band * band);
         // The blue hour, and what the sky keeps while the sun is near the horizon.
-        const dark = kept * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up), own = glow * (1 + 0.7 * (1 - up) ** 3);
-        half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT + 0.9 * own;
-        half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT + own;
-        half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT + 1.15 * own;
+        const dark = kept * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up), own = glow * (1 + 0.7 * (1 - up) ** 3), lamps = town * townGlow(up);
+        half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT + 0.9 * own + TOWN_TINT[0] * lamps;
+        half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT + own + TOWN_TINT[1] * lamps;
+        half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT + 1.15 * own + TOWN_TINT[2] * lamps;
       }
       for (let x = 0; x < width; x++) {
         let turn = Math.abs(((x + 0.5) / width - 0.5) * 2 * Math.PI - sunTurn);
