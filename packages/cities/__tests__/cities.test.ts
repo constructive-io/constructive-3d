@@ -367,7 +367,10 @@ test('the catalogue lists every kind, and its page shows a picture that exists f
   // which the test of a row on a city's lots looks at.
   for (const picture of catalog.parts[0].pictures) {
     const scene = picture.scene.replace(/^include .*$/m, '').replace(/^use .*$/gm, '').replace(/add \/geo\/ground[\s\S]*?(?=\nadd \/geo\/city)/, '')
-      .replace(/# The houses: a row[\s\S]*?connect \/geo\/row\/glass \/obj\/glass\/geometry\n/, '');
+      .replace(/# The houses: a row[\s\S]*?connect \/geo\/row\/glass \/obj\/glass\/geometry\n/, '')
+      .replace(/# A car in each space[\s\S]*?connect \/geo\/cars\/geometry \/obj\/cars\/geometry\n/, '')
+      // (And a city's own houses as plain boxes: that every house of every picture can be made is the buildings' tests' to say.)
+      .replace('add /geo/city city\n', 'add /geo/city city\nset detail mass\n');
     expect(() => build(scene)).not.toThrow();
   }
   const shown = [...page.matchAll(/\]\((\.\.\/gallery\/catalog\/cities\/[^)]+)\)/g)].map(match => match[1]);
