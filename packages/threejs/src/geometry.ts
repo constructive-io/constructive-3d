@@ -310,7 +310,11 @@ uniform vec4 volume;
 uniform vec4 lay;
 uniform vec2 perMetre;
 varying vec2 vUv;
-varying vec3 vDirection;
+// (The way to each pixel is worked out where the layer covers it, not at the pixel's middle. A layer looked down on
+// ends at the horizon, and a pixel the horizon runs through is only part layer: worked out at its middle, which is
+// over the horizon, where the layer's own plane is behind the eye, the way came out turned round, and that part of
+// the pixel was drawn as the far cloud on the other side of the sky: one dark row under a setting sun.)
+centroid varying vec3 vDirection;
 varying vec3 vEye;
 void main() {
   vUv = uv;
@@ -387,7 +391,7 @@ uniform mat4 solidInverse;
 varying vec3 vEye;
 const float ICE_STOPS = 4.5;
 varying vec2 vUv;
-varying vec3 vDirection;
+centroid varying vec3 vDirection;
 /** How strongly a droplet throws light forward, round the sun: 1 if it scattered evenly. */
 float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float cloudNoise(vec2 p) {

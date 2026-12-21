@@ -3467,6 +3467,15 @@ surface:
   reaches of a fog by degrees and does not end on a level line where the
   fog begins, as it would on a sea. The sun's disc is not drawn over
   cloud.
+- The direction to a pixel of a layer is worked out where the layer
+  covers that pixel, not at the pixel's middle (centroid interpolation).
+  A layer looked down on ends at the horizon, and a pixel the horizon
+  runs through is only part layer. Where that pixel's middle is above
+  the horizon, the layer's plane continued there is behind the eye, and
+  a direction worked out at the middle comes out turned round: that part
+  of the pixel would be drawn as the far cloud of the opposite side of
+  the sky, which under a setting sun is one dark row across the picture
+  that comes and goes as the camera tilts.
 
 A renderer that does not know `sky` draws the mesh as any other that
 carries an image. The Blender exporter sends such a mesh with each
