@@ -2208,7 +2208,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
 | `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
 | `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points`, `lights` (objects) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind`, `levels` (objects), `cell` (number) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points`, `lights` (objects) |
 | `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
 | `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
 | `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
@@ -2344,7 +2344,38 @@ An `instances` value may have `levels` in place of `geometry`: a list as
 squares of ground `cell` wide (64, left out), and each group is drawn at
 the level for the distance from the camera to the middle of its places.
 A long street of one house so drawn is whole where the camera is and
-plain boxes at its far end, and each level's mesh is stored once.
+plain boxes at its far end, and each level's mesh is stored once. A
+level may be several meshes (a merge): each is drawn at every place.
+
+**Geometry made when it is wanted.** A level's `geometry` may be a
+description of it, `{ "kind": "deferred", "key": "…" }`, in place of the
+geometry. Nothing of it is made until a group comes near enough to show
+that level. It is asked for a little before then, while the level
+beyond is still what is drawn, and until it is there the nearest level
+that is there is drawn in its place, so nothing is missing. Every group
+that shows the level draws the one geometry. A group changes level a
+little further out than it changes back, so one on a threshold does not
+flicker. What is held is counted, and past a budget (1.5 GB, left
+alone) what has been longest out of every group's range is let go; it
+is made again, the same, if the camera returns.
+
+A key says everything its geometry is made from, so one key is one
+geometry however often and in whatever order it is asked for: what is
+drawn does not depend on where the camera has been. A node gives
+descriptions only to a host that says it can draw them (`evaluateFrame`
+with `deferGeometry: true`); for any other, `deferGeometry(key, make)` in
+a node makes the geometry there and then. `resolveDeferredGeometry(key)`
+gives a key's geometry, and `settledGeometry(value)` a geometry with
+every description in it made, for a reader that wants the whole scene.
+`buildingRow` gives each building in full this way, and `copy` with a
+`type` and `instances on` everything it makes. The `render` command
+draws this way: a scene of some hundreds of houses is then megabytes of
+descriptions, and only what a picture shows in full is made for it.
+
+A long list of plain numbers (sixty-four or more: a mesh's corners, its
+colours, the places of its copies) is not frozen in a node's result and
+is not copied when the result is taken, though what holds it is frozen:
+frozen, such a list takes three times the memory.
 
 `@constructive-3d/threejs` draws both, changing the level as the camera moves.
 The Blender exporter sends each thing at the one level the frame's
@@ -2537,7 +2568,25 @@ off` each point has a `transform` of its making; with `instances on`
 the result is one `instances` value for each mesh of each different
 making, with a matrix for every point that asked for it. `glass` is the
 node's `glass` output given the same way, and an empty merge where the
-node has none or `type` is not set. A `type` that names no node, a
+node has none or `type` is not set.
+
+With `instances on` a `type` may have `levels`, a list of
+`{ "distance": 150, "props": { … } }`: from each distance outward the
+thing is made with those settings over its own (a plainer tree, a car
+without its interior), and with `"props": null` it is not drawn. The
+result is then one `instances` value for each different making, with a
+level for the thing itself and one for each of these, the places grouped
+by squares of ground `cell` wide (64). Where the host makes geometry
+when it is wanted, every level is a description, and a `copy` with no
+`levels` is given so too: a thing is made when a group that has it comes
+near. Distances that do not rise, settings the node does not have and
+`levels` without `instances on` are `invalid-copy` errors.
+
+    set type plant
+    set instances on
+    set levels [{"distance": 120, "props": {"detail": "image"}}, {"distance": 600, "props": null}]
+
+A `type` that names no node, a
 setting the node does not have, or a `bind` that is not a field name or
 `{ from, scale, offset }` is an `invalid-copy` error.
 

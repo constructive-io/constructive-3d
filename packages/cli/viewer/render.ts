@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
@@ -56,6 +56,24 @@ export async function capturePngs(): Promise<void> {
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
     const adapter = new Constructive3DThreeScene();
+    // Geometry that is made when it is wanted is made by the command line, which has the scene: asked for by its
+    // key, a few at a time, since each is a mesh of some size.
+    let asking = 0;
+    const queue: (() => void)[] = [];
+    configureLazyGeometry({
+      resolve: async key => {
+        if (asking >= 3) await new Promise<void>(next => queue.push(next));
+        asking++;
+        try {
+          const made = await fetch('./geometry/' + encodeURIComponent(key));
+          if (!made.ok) throw new Error('Could not load a geometry of the frame');
+          return await made.json() as unknown;
+        } finally {
+          asking--;
+          queue.shift()?.();
+        }
+      },
+    });
     const load = async (index: number): Promise<FrameSnapshot> => {
       const source = await fetch('./frames/' + index + '.json');
       if (!source.ok) throw new Error('Could not load frame ' + (index + 1));
@@ -90,6 +108,8 @@ export async function capturePngs(): Promise<void> {
         if (!camera) throw new Error('No render camera found: ' + path);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
+        // Everything this picture draws in full is made before it is drawn.
+        await settleLazyGeometry(adapter.scene, camera);
         if (photo) {
           if (adapter.toneMapping !== undefined) renderer.toneMapping = adapter.toneMapping;
           await capturePhoto(renderer, adapter.scene, camera, photo, capture, beam);

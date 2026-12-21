@@ -1,4 +1,5 @@
 import { compileScene, type ContextValues, evaluateFrame, measureGeometry, type Result } from '@constructive-3d/core';
+import { isDeferredGeometry, resolveDeferredGeometry, withDeferredGeometry } from '@constructive-3d/core';
 
 import { buildingNodeTypes, buildings, evaluateRow, rowDefaults, rowKinds, rowMost, rowNotes } from '../dist/index.js';
 
@@ -165,4 +166,25 @@ test('the ground of each lot: paving and a driveway in front, a yard behind, a f
   expect(heights(0)).toEqual([0, 0]);
   expect(heights(0.1)).toEqual([-0.4, 0.4]);
   expect(refused('add /geo/r buildingRow\nset points [{"position": [0, 0, 0], "slope": 3}]\n')).toContain('slope must be how much the street rises');
+});
+
+test('where the host makes geometry when it is wanted, a row gives each building in full as a description of it', () => {
+  const props = { count: 5, variety: 2, seed: 4 };
+  const whole = row(props) as unknown as { geometry: { geometries: { matrices: number[]; levels: { distance: number; geometry: { positions: number[] } | null }[] }[] }; glass: typeof whole.geometry };
+  const lazy = withDeferredGeometry(true, () => row(props)) as unknown as typeof whole;
+  for (const which of ['geometry', 'glass'] as const) {
+    expect(lazy[which].geometries.length).toBe(whole[which].geometries.length);
+    lazy[which].geometries.forEach((one, i) => {
+      const full = one.levels[0].geometry as unknown as { kind: string; key: string } | null, same = whole[which].geometries[i];
+      expect(one.matrices).toEqual(same.matrices);
+      // The plainer levels are there as they were; the building in full is made when its key is asked for, the same building.
+      expect(one.levels.slice(1)).toEqual(same.levels.slice(1));
+      if (same.levels[0].geometry === null) return void expect(full).toBeNull();
+      expect(isDeferredGeometry(full)).toBe(true);
+      expect((resolveDeferredGeometry(full!.key) as { positions: number[] }).positions).toEqual(same.levels[0].geometry.positions);
+    });
+  }
+  // Two rows with the same building in them name it by the same key: it is one geometry wherever it stands.
+  const again = withDeferredGeometry(true, () => evaluateRow({ path: '/geo/other', props: props as never, inputs: {} })) as unknown as typeof whole;
+  expect(again.geometry.geometries.map(one => (one.levels[0].geometry as unknown as { key: string }).key)).toEqual(lazy.geometry.geometries.map(one => (one.levels[0].geometry as unknown as { key: string }).key));
 });

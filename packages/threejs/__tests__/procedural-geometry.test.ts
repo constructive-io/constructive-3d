@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, type ContextValue, evaluateFrame, type Result,sampleNoise2D } from '@constructive-3d/core';
+import { compileScene, type ContextValue, deferGeometry, evaluateFrame, type Result, sampleNoise2D, withDeferredGeometry } from '@constructive-3d/core';
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { Constructive3DPlayer, Constructive3DThreeScene, contactShade, windowFrame } from '../dist/index.js';
+import { Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -929,23 +929,73 @@ test('draws one mesh at many places, and changes level of detail with distance',
   expect([here, there].every(group => group instanceof LOD)).toBe(true);
   // A group stands at the middle of its places, and its places are written from there.
   expect([here.position.x, there.position.x]).toEqual([3, 42]);
-  const whole = here.levels[0].object as InstanceType<typeof InstancedMesh>;
-  expect([whole.count, (there.levels[0].object as InstanceType<typeof InstancedMesh>).count]).toEqual([2, 1]);
+  // Nothing is drawn of a group until it is looked at: then the level for its distance, and only that.
+  expect([here.children.length, there.children.length]).toEqual([0, 0]);
+  // Seen from x = -18, the near group is whole and the group 60 off is at its second level.
+  const lens = new PerspectiveCamera();
+  lens.position.set(-18, 0, 0);
+  lens.updateMatrixWorld();
+  grouped.updateMatrixWorld(true);
+  for (const group of [here, there]) group.update(lens);
+  const drawnOf = (group: InstanceType<typeof LOD>) => group.children.filter(child => child.visible) as InstanceType<typeof InstancedMesh>[];
+  const [whole] = drawnOf(here), [lesser] = drawnOf(there);
+  expect([drawnOf(here).length, drawnOf(there).length, whole.count, lesser.count]).toEqual([1, 1, 2, 1]);
   whole.getMatrixAt(1, matrix);
   expect(matrix.elements[12]).toBe(2);
-  expect((there.levels[0].object as InstanceType<typeof InstancedMesh>).geometry).toBe(whole.geometry);
-  expect((there.levels[1].object as InstanceType<typeof InstancedMesh>).geometry).toBe((here.levels[1].object as InstanceType<typeof InstancedMesh>).geometry);
-  expect(here.levels.map(level => level.distance)).toEqual([0, 50, 200]);
-  expect(here.levels[2].object.children).toHaveLength(0);
-  // Seen from x = 0, the near group is whole and the group 60 off is at its second level.
-  const eye = new PerspectiveCamera();
-  eye.position.set(-18, 0, 0);
-  eye.updateMatrixWorld();
-  grouped.updateMatrixWorld(true);
-  for (const group of [here, there]) group.update(eye);
-  expect([here, there].map(group => group.levels.findIndex(level => level.object.visible))).toEqual([0, 1]);
+  expect([whole.geometry.getAttribute('position').getX(1), lesser.geometry.getAttribute('position').getX(1)]).toEqual([1, 0.5]);
+  // From the other side each shows the other level, and every group draws the one geometry of a level.
+  lens.position.set(62, 0, 0);
+  lens.updateMatrixWorld();
+  for (const group of [here, there]) group.update(lens);
+  expect(drawnOf(there)[0].geometry).toBe(whole.geometry);
+  expect(drawnOf(here)[0].geometry).toBe(lesser.geometry);
+  // Past the last distance, with no geometry there, nothing.
+  lens.position.set(-400, 0, 0);
+  lens.updateMatrixWorld();
+  for (const group of [here, there]) group.update(lens);
+  expect([drawnOf(here).length, drawnOf(there).length]).toEqual([0, 0]);
+
+  // A level given as a description of its geometry (`deferred`) is made when a group comes near enough to show it,
+  // and asked for a little before that; until it is there, the level that is there is drawn. One making serves every group.
+  let asked = 0;
+  const lazy = withDeferredGeometry(true, () => ({
+    kind: 'instances', cell: 10, matrices: [...at(1), ...at(5), ...at(42)],
+    levels: [{ distance: 0, geometry: deferGeometry('test whole triangle', () => { asked++; return triangle; }) }, { distance: 50, geometry: small }],
+  })) as unknown as ContextValue;
+  apply(lazy);
+  const [nearby, beyond] = adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[];
+  adapter.getObject(path).updateMatrixWorld(true);
+  lens.position.set(-200, 0, 0);
+  lens.updateMatrixWorld();
+  for (const group of [nearby, beyond]) group.update(lens);
+  expect(asked).toBe(0);
+  expect(drawnOf(nearby)[0].geometry.getAttribute('position').getX(1)).toBe(0.5);
+  // Within the distance and a third again it is asked for, while the plainer level is still what is drawn.
+  lens.position.set(-58, 0, 0);
+  lens.updateMatrixWorld();
+  nearby.update(lens);
+  expect(asked).toBe(1);
+  expect(lazyGeometryStats.held).toBeGreaterThan(0);
+  expect(drawnOf(nearby)[0].geometry.getAttribute('position').getX(1)).toBe(0.5);
+  lens.position.set(-10, 0, 0);
+  lens.updateMatrixWorld();
+  for (const group of [nearby, beyond]) group.update(lens);
+  expect(drawnOf(nearby)[0].geometry.getAttribute('position').getX(1)).toBe(1);
+  lens.position.set(40, 0, 0);
+  lens.updateMatrixWorld();
+  for (const group of [nearby, beyond]) group.update(lens);
+  expect(drawnOf(beyond)[0].geometry).toBe(drawnOf(nearby)[0].geometry);
+  expect(asked).toBe(1);
+  // The same description again is the same object; and when its object goes, what was made for it is let go.
+  const before = lazyGeometryStats.bytes;
+  apply(withDeferredGeometry(true, () => ({ ...(lazy as object), levels: [{ distance: 0, geometry: deferGeometry('test whole triangle', () => triangle) }, { distance: 50, geometry: small }] })) as unknown as ContextValue);
+  expect(adapter.getObject(path).children[0].children[0]).toBe(nearby);
+  expect(before).toBeGreaterThan(0);
   apply(leveled);
-  expect(adapter.getObject(path).children[0]).toBe(grouped);
+  expect(lazyGeometryStats.bytes).toBe(0);
+  const regrouped = adapter.getObject(path).children[0];
+  apply(leveled);
+  expect(adapter.getObject(path).children[0]).toBe(regrouped);
 
   // Tinted at each place: `tints` is three numbers for each, which the mesh's own colour is multiplied by there.
   const tinted = { kind: 'instances', geometry: triangle, matrices: [...at(0), ...at(5)], tints: [1, 1, 1, 0.5, 1.2, 0.25] } as unknown as ContextValue;
@@ -988,9 +1038,14 @@ test('draws one mesh at many places, and changes level of detail with distance',
   }
   // With levels, every level of every group sinks.
   apply({ ...(leveled as object), sink: [100, 180] } as unknown as ContextValue);
-  for (const group of adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[]) for (const level of group.levels.slice(0, 2)) {
+  // (What a group draws at a distance: its level for that distance, shown as it is when it is looked at from there.)
+  const levelAt = (group: InstanceType<typeof LOD>, distance: number): InstanceType<typeof InstancedMesh> => {
+    (group as unknown as { showAt(distance: number): void }).showAt(distance);
+    return group.children.find(child => child.visible) as InstanceType<typeof InstancedMesh>;
+  };
+  for (const group of adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[]) for (const distance of [1, 120]) {
     const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
-    ((level.object as InstanceType<typeof InstancedMesh>).material as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(shader, undefined);
+    (levelAt(group, distance).material as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(shader, undefined);
     expect(shader.uniforms.c3dSink.value).toEqual([100, 180]);
   }
   const sunkGroups = adapter.getObject(path).children[0];
@@ -1001,8 +1056,8 @@ test('draws one mesh at many places, and changes level of detail with distance',
   // With levels, each group's meshes are tinted by the places they draw, at every level.
   apply({ ...(leveled as object), tints: [1, 1, 1, 0.5, 0.5, 0.5, 0.25, 0.75, 1] } as unknown as ContextValue);
   const [close, away] = adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[];
-  expect(Array.from((close.levels[0].object as InstanceType<typeof InstancedMesh>).instanceColor!.array)).toEqual([1, 1, 1, 0.5, 0.5, 0.5]);
-  expect(Array.from((away.levels[1].object as InstanceType<typeof InstancedMesh>).instanceColor!.array)).toEqual([0.25, 0.75, 1]);
+  expect(Array.from(levelAt(close, 1).instanceColor!.array)).toEqual([1, 1, 1, 0.5, 0.5, 0.5]);
+  expect(Array.from(levelAt(away, 120).instanceColor!.array)).toEqual([0.25, 0.75, 1]);
 
   apply({ kind: 'lod', levels: [
     { distance: 0, geometry: { primitive: 'box', args: [1, 1, 1] } }, { distance: 50, geometry: { primitive: 'sphere', args: [1, 1, 8] } }, { distance: 200, geometry: null },

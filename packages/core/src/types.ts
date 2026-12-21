@@ -407,6 +407,11 @@ export interface EvaluateFrameOptions {
   readonly deterministic?: boolean;
   /** Override the progress expression on the specified camera (canonical object path). */
   readonly cameraProgress?: { readonly camera: string; readonly progress: number };
+  /**
+   * The host can draw geometry that is made when it is wanted (see `deferGeometry`): a node may then give a
+   * description in place of a geometry, to be asked for with `resolveDeferredGeometry`.
+   */
+  readonly deferGeometry?: boolean;
 }
 
 export type EvaluateOptions = EvaluateFrameOptions;
@@ -471,9 +476,18 @@ export function finite(value: number, description: string, source?: SourceLocati
   return value;
 }
 
+/**
+ * Whether a value is a long list of plain numbers: the corners of a mesh, its colours, the places of its copies.
+ * Such a list is not frozen. Frozen, every number in it becomes an object of its own, and the list takes three
+ * times the memory: for a city that is gigabytes. What holds it is frozen, so the list cannot be swapped for another.
+ */
+export const isNumberList = (value: unknown): value is number[] =>
+  Array.isArray(value) && value.length >= 64 && typeof value[0] === 'number' && typeof value[value.length - 1] === 'number' && typeof value[value.length >> 1] === 'number';
+
 export function freeze<T>(value: T): T {
-  if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
-    for (const child of Object.values(value)) freeze(child);
+  if (value !== null && typeof value === 'object' && !Object.isFrozen(value) && !isNumberList(value)) {
+    if (Array.isArray(value)) for (const child of value) freeze(child);
+    else for (const child of Object.values(value)) freeze(child);
     Object.freeze(value);
   }
   return value;

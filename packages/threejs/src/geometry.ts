@@ -1,4 +1,4 @@
-import { architecturalPositions, type GeometrySnapshot } from '@constructive-3d/core';
+import { architecturalPositions, type GeometrySnapshot, isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
 import {
   BoxGeometry, BufferGeometry, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
   LinearMipmapLinearFilter, LineBasicMaterial, LineSegments, LOD, type Material, Matrix4, Mesh,
@@ -14,6 +14,7 @@ import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
+import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
@@ -1593,6 +1594,7 @@ export function createMeshGeometry(positions: readonly number[], indices?: reado
 
 export function disposeProceduralGeometry(root: Object3D): void {
   root.traverse(object => {
+    if (object.userData.lazy) disposeLazyLevels(object.userData.lazy as LazyLevels);
     if (object instanceof Mesh || object instanceof Line || object instanceof Points) object.geometry.dispose();
   });
   root.clear();
@@ -1644,6 +1646,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
 
   function update(previous: Object3D | undefined, value: unknown, closeStack = false): Object3D | undefined {
     if (!value || typeof value !== 'object' || Array.isArray(value) || ancestors.has(value)) return;
+    // A description of a geometry where nothing waits for it: made now, by the making kept in core.
+    if (isDeferredGeometry(value)) return update(previous, resolveDeferredGeometry(value.key), closeStack);
     const { kind, primitive, args, geometry, geometries, translate, rotate, scale, base, cutters, matrices, levels } = value as Record<string, unknown>;
     if (kind === 'instances') {
       // One mesh drawn at many places: `matrices` holds sixteen numbers for each place, a column at a time.
@@ -1665,13 +1669,21 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         const size = (value as { cell?: unknown }).cell, cell = typeof size === 'number' && size > 0 ? size : 64;
         if (previous instanceof Group && previous.userData.primitive === 'instances-lod' && previous.userData.cell === cell
           && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.sink ?? [], sink ?? []) && sameNumbers(previous.userData.distances, steps.map(step => step.distance))
-          && steps.every((step, i) => previous.userData.levelsOf[i] === step.geometry)) return previous;
+          && steps.every((step, i) => previous.userData.levelsOf[i] === step.geometry || (isDeferredGeometry(step.geometry) && isDeferredGeometry(previous.userData.levelsOf[i]) && previous.userData.levelsOf[i].key === step.geometry.key))) return previous;
+        // Each level's mesh is made now if it was given whole, and when a square comes near enough to show it if it was
+        // given as a description (see `lazyLevels`). Each square draws the level for its distance of those that are made.
         ancestors.add(value);
-        const meshes = steps.map(step => {
-          const one = step.geometry === null || step.geometry === undefined ? undefined : update(undefined, step.geometry, closeStack);
-          if (one && (!(one instanceof Mesh) || one instanceof InstancedMesh)) disposeProceduralGeometry(one);
-          return one instanceof Mesh && !(one instanceof InstancedMesh) ? one : undefined;
-        });
+        const lazy = lazyLevels(steps, matrices as number[], tints, given => {
+          // A level is a mesh, or several (a car is its paint, its glass and its tyres): each is drawn at every place.
+          const one = update(undefined, given, closeStack), parts: { mesh: Mesh; local?: Matrix4 }[] = [];
+          if (!one) return parts;
+          one.updateMatrixWorld(true);
+          one.traverse(child => {
+            if (child instanceof Mesh && !(child instanceof InstancedMesh)) parts.push(child === one ? { mesh: child } : { mesh: child, local: child.matrixWorld.clone() });
+            else if (child instanceof InstancedMesh || child instanceof Line || child instanceof Points) child.geometry.dispose();
+          });
+          return parts;
+        }, drawn);
         ancestors.delete(value);
         const cells = new Map<string, number[]>(), places = matrices as number[];
         for (let i = 0; i < places.length; i += 16) {
@@ -1679,34 +1691,16 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           if (!cells.has(key)) cells.set(key, []);
           cells.get(key)!.push(i);
         }
-        const all = new Group(), matrix = new Matrix4();
+        const all = new Group();
         for (const members of cells.values()) {
           // A group is as far off as the middle of its places.
           const middle = [0, 0, 0];
           for (const i of members) for (let k = 0; k < 3; k++) middle[k] += places[i + 12 + k] / members.length;
-          const lod = new LOD();
-          lod.position.fromArray(middle);
-          steps.forEach((step, level) => {
-            const one = meshes[level];
-            if (!one) return void lod.addLevel(new Group(), step.distance);
-            const mesh = shadowed(new InstancedMesh(one.geometry as BufferGeometry, drawn(one.material), members.length));
-            mesh.castShadow = one.castShadow;
-            members.forEach((i, n) => {
-              matrix.fromArray(places, i);
-              matrix.elements[12] -= middle[0];
-              matrix.elements[13] -= middle[1];
-              matrix.elements[14] -= middle[2];
-              mesh.setMatrixAt(n, matrix);
-              if (tints) mesh.setColorAt(n, tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
-            });
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.computeBoundingSphere();
-            mesh.userData = { primitive: 'instances' };
-            lod.addLevel(mesh, step.distance);
-          });
-          all.add(lod);
+          const one = new LazyCell(lazy, members, middle, tint, (mesh, from) => { shadowed(mesh).castShadow = from.castShadow; return mesh; });
+          lazy.cells.push(one);
+          all.add(one);
         }
-        all.userData = { primitive: 'instances-lod', key: matrices, tints, sink, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
+        all.userData = { primitive: 'instances-lod', lazy, key: matrices, tints, sink, cell, distances: steps.map(step => step.distance), levelsOf: steps.map(step => step.geometry) };
         return all;
       }
       if (previous instanceof InstancedMesh && previous.userData.instancesOf === geometry && sameNumbers(previous.userData.key, matrices) && sameNumbers(previous.userData.tints ?? [], tints ?? []) && sameNumbers(previous.userData.sink ?? [], sink ?? [])) {

@@ -79,3 +79,4 @@ export {
   starImage, starLux, starSteadiness, starVeil, starVeilShare,
 } from './stars.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';
+export { configureLazyGeometry, type LazyCell, type LazyGeometryOptions, lazyGeometryStats, settleLazyGeometry } from './lazy-levels.js';

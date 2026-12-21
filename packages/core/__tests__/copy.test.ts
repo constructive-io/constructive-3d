@@ -2,8 +2,8 @@ import { evaluate as evaluateGraph, type NodeDefinitionWithImpl } from '@fbp/eva
 import type { Graph, Node } from '@fbp/spec';
 
 import {
-  compileScene,   type ContextValue, type ContextValues, createContextRegistry, evaluateFrame, fromStorageGraph, type Result,
-  serializeStorageGraph, toStorageGraph,
+  compileScene,   type ContextValue, type ContextValues, createContextRegistry, evaluateFrame, freeze, fromStorageGraph, isDeferredGeometry, isNumberList,
+  resolveDeferredGeometry, type Result, serializeStorageGraph, settledGeometry, toStorageGraph,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -278,4 +278,57 @@ test('places are given as lights too: each with its colour, its strength and the
   expect(plain.contexts.geo.find(entry => entry.path === '/geo/panes').outputs.lights).toEqual({ primitive: 'lights', vertices: [[0, 0, 0]] });
   const shape = value(evaluateFrame(value(compile(box, node, set('points', points), wire)), 0));
   expect(shape.contexts.geo.find(entry => entry.path === '/geo/copy').outputs.lights).toEqual({ primitive: 'lights', vertices: [] });
+});
+
+test('with levels, a thing copied is made with other settings from each distance outward, or not drawn', () => {
+  const sites = [{ position: [0, 0, 0], attributes: { wide: 2 } }, { position: [5, 0, 0], attributes: { wide: 2 } }, { position: [10, 0, 0], attributes: { wide: 4 } }];
+  const typed = (...more: string[]) => evaluateFrame(value(compile(node, 'set type box', set('points', sites), set('bind', { width: 'wide' }), 'set instances on', ...more)), 0);
+  const leveled = geometry(typed(set('levels', [{ distance: 40, props: { height: 9 } }, { distance: 200, props: null }]), 'set cell 32')) as unknown as
+    { geometries: { kind: string; cell: number; matrices: number[]; levels: { distance: number; geometry: { args: number[] } | null }[] }[] };
+  // Each different making is one thing with its levels, at every place it stands.
+  expect(leveled.geometries.map(one => [one.kind, one.cell, one.matrices.length / 16])).toEqual([['instances', 32, 2], ['instances', 32, 1]]);
+  expect(leveled.geometries[0].levels.map(level => [level.distance, level.geometry?.args ?? null])).toEqual([[0, [2, 1, 1]], [40, [2, 9, 1]], [200, null]]);
+  expect(leveled.geometries[1].levels[1].geometry?.args).toEqual([4, 9, 1]);
+  for (const [lines, message] of [
+    [[set('levels', [{ distance: 40, props: null }])], undefined],
+    [[set('levels', { distance: 40 })], 'levels must be a list'],
+    [[set('levels', [{ distance: 40, props: null }, { distance: 30, props: null }])], 'levels[1].distance must be a number, more than the one before it'],
+    [[set('levels', [{ distance: 40, props: { tall: 1 } }])], 'has no setting tall'],
+    [[set('levels', [{ distance: 40, props: 3 }])], 'levels[0].props must be settings'],
+    [['set cell 0'], 'cell must be a number more than 0'],
+  ] as const) {
+    const result = typed(...lines);
+    if (message === undefined) expect('value' in result).toBe(true);
+    else expect(result).toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining(message) }] });
+  }
+  expect(evaluateFrame(value(compile(node, 'set type box', set('points', sites), set('levels', [{ distance: 40, props: null }]))), 0))
+    .toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining('levels need instances on') }] });
+});
+
+test('where the host makes geometry when it is wanted, a copy gives descriptions and the same key is the same geometry', () => {
+  const sites = [{ position: [0, 0, 0], attributes: { wide: 2 } }, { position: [5, 0, 0], attributes: { wide: 2 } }, { position: [10, 0, 0], attributes: { wide: 4 } }];
+  const scene = value(compile(node, 'set type box', set('points', sites), set('bind', { width: 'wide' }), 'set instances on', set('levels', [{ distance: 40, props: { height: 9 } }])));
+  const lazy = geometry(evaluateFrame(scene, 0, { deferGeometry: true })) as unknown as { geometries: { matrices: number[]; levels: { distance: number; geometry: unknown }[] }[] };
+  const keys = lazy.geometries.flatMap(one => one.levels.map(level => level.geometry as { kind: string; key: string }));
+  expect(keys.every(isDeferredGeometry)).toBe(true);
+  expect(new Set(keys.map(one => one.key)).size).toBe(4);
+  // What a key gives is what the host that waits for nothing is given, and the same every time it is asked.
+  const whole = geometry(evaluateFrame(scene, 0)) as unknown as typeof lazy;
+  lazy.geometries.forEach((one, i) => one.levels.forEach((level, k) => {
+    const made = resolveDeferredGeometry((level.geometry as { key: string }).key);
+    expect(made).toEqual(whole.geometries[i].levels[k].geometry);
+    expect(resolveDeferredGeometry((level.geometry as { key: string }).key)).toEqual(made);
+  }));
+  expect(settledGeometry(lazy)).toEqual(whole);
+  expect(resolveDeferredGeometry('no such key')).toBeUndefined();
+  // A copy with no levels is one level, made when wanted.
+  const plain = geometry(evaluateFrame(value(compile(node, 'set type box', set('points', sites), 'set instances on')), 0, { deferGeometry: true })) as unknown as typeof lazy;
+  expect(plain.geometries.map(one => one.levels.map(level => [level.distance, isDeferredGeometry(level.geometry)]))).toEqual([[[0, true]]]);
+});
+
+test('a long list of plain numbers is not frozen, and what holds it is', () => {
+  const corners = Array.from({ length: 300 }, (_, i) => i * 0.5), mixed = [...corners.slice(0, 80), 'a'];
+  const mesh = freeze({ primitive: 'mesh', positions: corners, few: [1, 2, 3], mixed });
+  expect([Object.isFrozen(mesh), Object.isFrozen(mesh.positions), Object.isFrozen(mesh.few), Object.isFrozen(mesh.mixed)]).toEqual([true, false, true, true]);
+  expect([isNumberList(corners), isNumberList([1, 2, 3]), isNumberList(mixed)]).toEqual([true, false, false]);
 });

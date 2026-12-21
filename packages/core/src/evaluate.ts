@@ -1,6 +1,7 @@
 import { type ChannelHistory,createChannelSampler } from './ch-operators.js';
 import { cyclic, sample } from './channels.js';
 import { checkAudioFrame, createContextEvaluation } from './contexts.js';
+import { withDeferredGeometry } from './deferred.js';
 import { evaluateExpression, type Expression } from './expression.js';
 import { add, aim, aimDirection, column, direction, euler, identity, inverseDirection, matrix, multiply, normalize,
   point, sampleOpenPath, scale, sub, worldUp, wrap } from './math.js';
@@ -21,7 +22,7 @@ export function evaluateFrame(scene: CompiledScene, frame: number, options: Eval
     if (!Number.isSafeInteger(frame) || frame < 0 || (scene.frameCount !== undefined && frame >= scene.frameCount)) {
       fail('invalid-frame', 'Frame is outside the scene: ' + frame);
     }
-    return { value: evaluate(scene, frame, options) };
+    return { value: withDeferredGeometry(options.deferGeometry === true, () => evaluate(scene, frame, options)) };
   } catch (error) {
     if (error instanceof EvaluationError) return { diagnostics: [error.diagnostic] };
     throw error;

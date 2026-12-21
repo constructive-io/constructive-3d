@@ -1,4 +1,5 @@
 import { validSegment } from './channels.js';
+import { deferringGeometry } from './deferred.js';
 import { evaluateExpression, type Expression, type ReferenceFunction } from './expression.js';
 import { comparePaths, type GraphBuilder } from './graph.js';
 import { type OperatorBindings, type OperatorDefinition, operatorNamed } from './operators.js';
@@ -7,7 +8,7 @@ import { allowedSource, type ContextRegistry, type ContextStage,geoTransformDefa
 import {
   type AudioFrameData, type ContextNodeSnapshot, type ContextValue, type ContextValues,
   type EvaluateFrameOptions,   EvaluationError, type ExtensionNodeType, type ExtensionPropDefinition, fail, type FrameSnapshot,
-  freeze,   type GraphPort, type GraphProp, type ParameterRange, type SourceLocation,
+  freeze,   type GraphPort, type GraphProp, isNumberList, type ParameterRange, type SourceLocation,
 } from './types.js';
 
 const propTypes = new Set(['string', 'number', 'boolean', 'object']);
@@ -63,6 +64,12 @@ export function copyValue(value: unknown, invalid: () => never, geometry = false
     if (typeof item === 'string' || typeof item === 'boolean' ||
         (typeof item === 'number' && Number.isFinite(item))) return item;
     if ((!Array.isArray(item) && !isRecord(item)) || active.has(item)) return invalid();
+    // A long list of numbers (a mesh's corners) is taken as it is and not copied: a city has gigabytes of them.
+    if (isNumberList(item)) {
+      let plain = true;
+      for (let i = 0; i < item.length && plain; i++) plain = typeof item[i] === 'number' && Number.isFinite(item[i]);
+      if (plain) return item;
+    }
     const cached = memo.get(item) ?? (geometry ? geometryCopies.get(item) : undefined);
     if (cached !== undefined) return cached;
     active.add(item);
@@ -179,7 +186,7 @@ export interface ExtensionNode {
   drivers: Map<string, InputDriver>;
 }
 
-const geoResults = new WeakMap<ExtensionNode, { inputs: ContextValues; outputs: ContextValues }>();
+const geoResults = new WeakMap<ExtensionNode, { inputs: ContextValues; outputs: ContextValues; deferred: boolean }>();
 
 export class Extensions {
   private readonly types = new Map<OperatorDefinition, NodeDefinition>();
@@ -445,7 +452,8 @@ export function createContextEvaluation(
         continue;
       }
       const cached = stage === 'geo' ? geoResults.get(node) : undefined;
-      if (cached && Object.keys(inputs).length === Object.keys(cached.inputs).length &&
+      // (What a node gave a host that makes geometry when it is wanted is not what it gives one that does not.)
+      if (cached && cached.deferred === deferringGeometry() && Object.keys(inputs).length === Object.keys(cached.inputs).length &&
           Object.entries(inputs).every(([key, value]) => Object.is(value, cached.inputs[key]))) {
         publish(cached.outputs);
         continue;
@@ -484,7 +492,7 @@ export function createContextEvaluation(
         return [name, output];
       }));
       publish(outputs);
-      if (stage === 'geo') geoResults.set(node, { inputs, outputs });
+      if (stage === 'geo') geoResults.set(node, { inputs, outputs, deferred: deferringGeometry() });
     }
   }
   return {
