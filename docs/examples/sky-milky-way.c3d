@@ -1,0 +1,37 @@
+# The reference night: the Milky Way rising over a dark plain, its centre 32 degrees up in the east-south-east.
+# The Atacama, 2,600 m up, 14 June 2026, 20:30, a night with no moon. Nothing here is drawn by hand: the stars are
+# the catalogue's in their places, the band is the summed light of the stars too faint to draw, and the place, the
+# date and the hour put them where they are. The exposure is fixed four stops open, as a camera on a tripod has it;
+# take the line out for the sky as an eye sees it, which is much darker.
+# Its picture at 1600x1000 is docs/gallery/reference/sky-milky-way.jpg: draw this again after any change to the
+# stars, the night sky or the look, and compare.
+world origin -24.63 -70.40 2600
+world timezone America/Santiago
+world datetime 2026-06-14T20:30:00-04:00
+world sky on
+world sky lighting on
+world environment nishita
+world sun on
+world haze density 0.00003
+world haze height 1500
+view transform standard
+view look film
+view exposure 4
+display none
+
+s Cam0
+position 0 2 0
+camera lookat 760 560 330
+fovy 75
+znear 0.5
+zfar 120000
+
+add /geo/ground box
+set width 40000
+set height 1
+set depth 40000
+add geo
+name ground
+position 0 -0.5 0
+diffuse 0.16 0.13 0.1 1
+connect /geo/ground/geometry /obj/ground/geometry

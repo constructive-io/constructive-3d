@@ -458,6 +458,35 @@ every moment, and nothing is switched on:
   and so do the scene's haze and the mist over a layer of cloud. They are
   drawn just after the sky, so land, buildings and cloud are in front of them:
   thin cloud dims a star and thick cloud hides it.
+- **A bright star is bigger than a faint one**, though both are points, by
+  the veil an eye spreads round a point of light: ten over the cube of the
+  angle from the star and five over its square (degrees; candelas to the
+  square metre for each lux), from a tenth of a degree out, drawn two and a
+  half times over because a picture of the sky is looked at smaller than the
+  sky. The veil has its share of the star's light and the sharp image the
+  rest, so each star has its whole light and no more. A first-magnitude
+  star's veil is brighter than a dark sky for a fifth of a degree round it;
+  a faint star's is nowhere brighter than the star. It is what makes a
+  constellation's chief stars stand out from the field.
+- **The faint light of the sky** that is not the air's is drawn with the
+  stars and turns with them:
+  - the stars too faint to draw one by one, summed by patch of sky from
+    the Gaia catalogue (every star fainter than magnitude 6.5, 1.8 thousand
+    million of them; 196,608 patches 0.46 degrees across; a byte to the
+    patch, and a colour index to each of 12,288 coarser ones). That is the
+    Milky Way with its dark lanes, its bright clouds and its warm centre,
+    and the two Magellanic Clouds, in true measure: 27 tenth-magnitude
+    stars to the square degree at the poles of the Milky Way, some hundreds
+    along it, over a thousand below its centre. A dark sky's own glow is
+    measured far from the Milky Way and has the first 27 in it already, so
+    only what is over that is added;
+  - the galaxies an eye can find that are not in that sum, Andromeda and
+    Triangulum, each a glow falling off evenly from its middle with its
+    true place, size, tilt and whole light.
+  Like a star it is dimmed by the air, the haze and the mist, hidden by
+  cloud and land, and worth what a lux is worth: by day and under a moon
+  it is there and is not seen. It is not drawn at all until a lux is worth
+  a twentieth of a unit.
 
 A sky that is not worked out keeps its made-up stars. (A sun put somewhere
 by hand with `world environment elevation` is never below the horizon, so

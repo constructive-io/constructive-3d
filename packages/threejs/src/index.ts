@@ -69,5 +69,9 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
-export { catalogueStars, Constructive3DStars, faintStars, type Star, STAR_BLUR_LEAST, starBlur, starColour, starLux, starSteadiness } from './stars.js';
+export { FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, type FaintStars, faintSkyPicture, faintStarLight, GALAXIES, type Galaxy, galaxyLight, skyPatch } from './milky-way.js';
+export {
+  catalogueStars, Constructive3DStars, FAINT_SKY_FROM, faintStars, type Star, STAR_BLUR_LEAST, STAR_VEIL, STAR_VEIL_LEAST, STAR_VEIL_WITHIN, starBlur, starColour,
+  starImage, starLux, starSteadiness, starVeil, starVeilShare,
+} from './stars.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';

@@ -133,3 +133,16 @@ Said plainly so they are not taken for settings:
   not burn the wall beside it.
 - Bright stars are a pixel or two across, so they are lost in small
   copies sooner than they would be in a photograph.
+
+## The reference night
+
+`docs/examples/sky-milky-way.c3d`, drawn at 1600x1000 as
+`docs/gallery/reference/sky-milky-way.jpg`: the Milky Way rising over a
+dark plain in the Atacama on a moonless night, its centre 32 degrees up,
+the exposure fixed four stops open. Draw it again after any change to the
+stars, the night sky or the look. What to find in it: the band running up
+from the horizon with a dark lane along its middle and a bright cloud
+below the lane; the Scorpion with its orange chief star in the middle of
+the picture; two bright stars close together at the upper right, each
+with a soft glow; no patch of the band showing as squares.
+
