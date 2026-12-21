@@ -560,6 +560,10 @@ the longest steps among them reach. From `near` a group of them is drawn as flat
 the groups are squares of ground `cell` wide, so the houses at the far end of a long street are light while the
 near ones are whole.
 
+Lots can say how they are to be built on: where what gives the `points` carries `row` (a city's `lots` do, with `build lots`),
+those settings are the row's, whatever its own. And lots that are numbered (`order` in a point's `attributes`)
+are built on in that order, whatever order they come in, so a lot keeps its house.
+
 With `ground lots` a row lays out its lots, as `ground`: connect it to an object of its own. In front of each
 house is paving from the lot's front to the wall, with a slab scored across for each garage and, on some lots, a bed
 at the wall's foot; where the wall stands well back, most have a garden out to the lot's line instead, behind a kerb or

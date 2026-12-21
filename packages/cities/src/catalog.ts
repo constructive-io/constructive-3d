@@ -237,9 +237,21 @@ painted houses of San Francisco. \`params\`, \`parts\`, \`paint\`, \`houseColors
 
 \`detail\` is \`lod\` as it comes: every part nearer than \`near\`, flat panels to \`far\`, and plain boxes beyond.
 
-For houses of another node altogether, connect \`lots\` to it and draw \`land\` and \`streets\` without \`houses\`.
-Every lot carries its \`slope\`, so a row with \`ground lots\` lays its own lots to meet the sidewalk: draw its
-\`ground\` too.
+With \`set build lots\` the city stands no houses of its own and leaves them to a row of the scene's: connect
+\`lots\` to a \`buildingRow\` and draw its \`geometry\`, \`glass\` and \`ground\`. The lots say how they are to be
+built on (the city's \`houses\`, \`house\`, \`variety\`, \`detail\`, \`seed\` and the rest, carried as \`row\`), and
+each lot has its number (\`lot\`) and its place in the order of building (\`order\`). So the row stands the very
+houses the city would have, each on its own lot, in whatever order the lots reach it, and every driveway still
+meets its dropped curb. Change the houses at the city, not at the row.
+
+    add /geo/hill city
+    set build lots
+    add /geo/row buildingRow
+    connect /geo/hill/lots /geo/row/points
+
+For other houses altogether, leave \`build\` as it comes, connect \`lots\` to a row or a node of your own and draw
+\`land\` and \`streets\` without \`houses\`: the row is then built as the row itself is set. Every lot carries its
+\`slope\`, so a row with \`ground lots\` lays its own lots to meet the sidewalk: draw its \`ground\` too.
 
     add /geo/row buildingRow
     set kinds ["georgian"]

@@ -56,7 +56,7 @@ A city on a hill: land with a slope and hills of its own, a road graded over it 
 
 `width`: The land from side to side, along x. `depth`: The land from front to back, along z. `fall`: How much higher the land is at its back (−z) than at its front. 0: no slope but its hills. `rise`: How far its hills stand above and below the slope. `long`: From one hill's crest to the next. `runs`: For a `switchback`: how many long runs the road climbs in. `run`: For a `switchback`: the straight part of each run. `apart`: For a `switchback`: from one run to the next. A bend is half of this across. `bow`: For a `crescent` and a `climb`: how far the road swings from side to side. 0: straight. `road`: The road from curb to curb. `walk`: Each sidewalk. 0: none. `curb`: How far a sidewalk stands above the road. `grade`: The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill. `bank`: How far from the road and the lots the land is cut or filled before it is the hill again. `lot`: The width of each lot along the street. `plot`: The depth of each lot, from the back of the sidewalk. `house`: How deep each house is, front wall to back. `gap`: The slot left between two neighbours. `variety`: How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. `floors`: Floors above the ground floor for every house. 0: as each kind has them. `cell`: The land has a height every this far. `trees`: How far apart the places for street trees are. 0: none. `lamps`: How far apart the places for lamps are on each side. 0: none. `cars`: The share of the spaces along the curbs that are places for a car, from 0 to 1. `near`: With `detail lod`: from here, houses are drawn as flat panels. `far`: With `detail lod`: from here, as plain boxes. `seed`: Another city: other hills, other houses in another order, other cars.
 
-`plan` is one of `switchback`, `crescent`, `climb`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`. `planting` is one of `wells`, `strip`.
+`plan` is one of `switchback`, `crescent`, `climb`. `sides` is one of `both`, `left`, `right`. `lines` is one of `double`, `dashed`, `none`. `detail` is one of `lod`, `full`, `panels`, `mass`. `land` is one of `hill`, `none`. `planting` is one of `wells`, `strip`. `build` is one of `houses`, `lots`.
 
 Each is the first of these unless the kind has its own: `switchback` plan `switchback`; `crescent` plan `crescent`; `climb` plan `climb`.
 
@@ -71,6 +71,7 @@ Every place a city gives carries data in its `attributes`, for `copy` to bind a 
 | `seed` | A whole number of its own, the same for the same city: bind it to a node's `seed` and no two copies are alike. |
 | `station` | How far along the road it is, from the road's start. |
 | `way` | 1 on the left of the road, -1 on its right. |
+| `lot, order` | On `lots`: the lot's own number, from where it is along the road and on which side, and its place in the order the lots are built on. |
 | `height` | On `lots` and `sites`: the height the lot is level at. |
 | `slope` | On `lots`, `sites` and `parking`: how steeply the road climbs there. |
 | `width, depth` | On `sites`: the size of the house that fits the lot. |
@@ -78,7 +79,7 @@ Every place a city gives carries data in its `attributes`, for `copy` to bind a 
 
 Colours: `grass` #6f8552, `dry` #9a9460, `earth` #7d6a52, `asphalt` #3d3f43, `paving` #b4b0a6, `curbstone` #9d9a92, `line` #e0a92a, `base` #a39d92, `yard` #aaa59b.
 
-Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `yards`: The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`). `buildingRow` and `copy` take them. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height. `trees`: Places for street trees: each in the soil of its own well in the sidewalk, by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is.
+Besides `geometry` it gives `glass`: The windows of its houses, for an object with low `roughness`. `land`: The land alone. `streets`: The road, its sidewalks and the slab under each lot. `houses`: The houses alone, without their glass. `yards`: The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards. `lots`: The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`), and with `build lots` how the city would build on them (`row`): `buildingRow` then stands the city's own houses from them. `copy` takes them too. `sites`: Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each. `grid`: The heights of the land as it was left, for `ground`'s `relief`, `drape`'s `heightfield` and `scatter`. `route`: The middle of the road as a curve, at the road's height. `trees`: Places for street trees: each in the soil of its own well in the sidewalk, by the curb. `lamps`: Places for lamps, each turned to the road. `parking`: Places for cars at the curb, each along the road and tilted as it is.
 
 ## How it is worked out
 
@@ -145,9 +146,21 @@ painted houses of San Francisco. `params`, `parts`, `paint`, `houseColors` and `
 
 `detail` is `lod` as it comes: every part nearer than `near`, flat panels to `far`, and plain boxes beyond.
 
-For houses of another node altogether, connect `lots` to it and draw `land` and `streets` without `houses`.
-Every lot carries its `slope`, so a row with `ground lots` lays its own lots to meet the sidewalk: draw its
-`ground` too.
+With `set build lots` the city stands no houses of its own and leaves them to a row of the scene's: connect
+`lots` to a `buildingRow` and draw its `geometry`, `glass` and `ground`. The lots say how they are to be
+built on (the city's `houses`, `house`, `variety`, `detail`, `seed` and the rest, carried as `row`), and
+each lot has its number (`lot`) and its place in the order of building (`order`). So the row stands the very
+houses the city would have, each on its own lot, in whatever order the lots reach it, and every driveway still
+meets its dropped curb. Change the houses at the city, not at the row.
+
+    add /geo/hill city
+    set build lots
+    add /geo/row buildingRow
+    connect /geo/hill/lots /geo/row/points
+
+For other houses altogether, leave `build` as it comes, connect `lots` to a row or a node of your own and draw
+`land` and `streets` without `houses`: the row is then built as the row itself is set. Every lot carries its
+`slope`, so a row with `ground lots` lays its own lots to meet the sidewalk: draw its `ground` too.
 
     add /geo/row buildingRow
     set kinds ["georgian"]
