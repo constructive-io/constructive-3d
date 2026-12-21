@@ -55,9 +55,26 @@ export function readPointAttribute(sample: Sample, name: string): unknown {
   return sample.attributes && Object.hasOwn(sample.attributes, name) ? sample.attributes[name] : undefined;
 }
 
+/**
+ * Places as lights seen from far off: what a town's lamps and windows are to an eye across a valley. Each is a
+ * point of light with the colour its place gives (`color`, white without one) and the strength (`intensity`, 1
+ * without one). A place with a `normal` is a flat thing that glows, as a window is: it sends its light out from
+ * that face. Drawn by an object with an `emission`, which is the strength and colour of a place that says neither.
+ */
+export function lightsShown(samples: readonly Sample[]): ContextValue {
+  const colors = samples.map(sample => readPointAttribute(sample, 'color')), intensities = samples.map(sample => readPointAttribute(sample, 'intensity'));
+  const colored = colors.some(color => matches(color, 'vector3')), strong = intensities.some(value => typeof value === 'number' && Number.isFinite(value));
+  return {
+    primitive: 'lights', vertices: samples.map(sample => sample.position),
+    ...(colored && { colors: colors.map(color => matches(color, 'vector3') ? color as Vec3 : [1, 1, 1]) }),
+    ...(strong && { intensities: intensities.map(value => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 1) }),
+    ...(samples.some(sample => matches(sample.normal, 'vector3')) && { normals: samples.map(sample => matches(sample.normal, 'vector3') ? sample.normal as Vec3 : [0, 0, 0]) }),
+  };
+}
+
 function output(samples: readonly Sample[], invalid: () => never): ContextValues {
   const points = copyValue(samples, invalid) as readonly Sample[];
-  return { points, geometry: { primitive: 'points', vertices: points.map(sample => sample.position) } };
+  return { points, geometry: { primitive: 'points', vertices: points.map(sample => sample.position) }, lights: lightsShown(points) };
 }
 
 function list(value: unknown, invalid: Invalid): Record<string, unknown>[] {

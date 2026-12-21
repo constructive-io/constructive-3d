@@ -1614,7 +1614,7 @@ function cast<T extends Mesh>(mesh: T): T {
 }
 
 export function updateProceduralGeometry(root: Group, descriptor: unknown, material: SurfaceMaterial,
-  roofMaterial: RoofMaterial, materials: { line: () => LineBasicMaterial; points: () => PointsMaterial; color: () => SurfaceMaterial }): void {
+  roofMaterial: RoofMaterial, materials: { line: () => LineBasicMaterial; points: () => PointsMaterial; lights: () => ShaderMaterial; color: () => SurfaceMaterial }): void {
   const ancestors = new Set<object>();
 
   function updateChildren(group: Group, descriptors: readonly unknown[], closeStack = false): void {
@@ -1799,6 +1799,28 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
       const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(vertices.flat(), 3));
       const object = primitive === 'curve' ? new Line(geometry, materials.line()) : new Points(geometry, materials.points());
       object.userData = { primitive, key: vertices };
+      return object;
+    }
+    if (primitive === 'lights') {
+      // Lights seen from far off: a point of light at each place, in its own colour and as strong as it says.
+      const { vertices, colors, intensities, normals } = value as Record<string, unknown>;
+      if (!Array.isArray(vertices) || !vertices.length || !vertices.every(vertex => numbers(vertex, 3))) return;
+      const key = [vertices, colors ?? 0, intensities ?? 0, normals ?? 0];
+      if (previous instanceof Points && previous.userData.primitive === primitive && sameNumbers(previous.userData.key, key)) {
+        previous.material = materials.lights();
+        return previous;
+      }
+      const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(vertices.flat(), 3));
+      const light = vertices.flatMap((_, i) => {
+        const colour = Array.isArray(colors) && numbers(colors[i], 3) ? colors[i] as number[] : [1, 1, 1];
+        const strength = Array.isArray(intensities) && Number.isFinite(intensities[i]) ? Math.max(0, intensities[i] as number) : 1;
+        return colour.map(part => part * strength);
+      });
+      geometry.setAttribute('light', new Float32BufferAttribute(light, 3));
+      // And the way it faces, where it faces one way (nothing: it shines every way).
+      geometry.setAttribute('facing', new Float32BufferAttribute(vertices.flatMap((_, i) => Array.isArray(normals) && numbers(normals[i], 3) ? normals[i] as number[] : [0, 0, 0]), 3));
+      const object = new Points(geometry, materials.lights());
+      object.userData = { primitive, key };
       return object;
     }
     if (primitive === 'stack') {

@@ -69,6 +69,10 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export {
+  DOME_AIR, DOME_FACING, DOME_PARTS, DOME_UP, domeBefore, domeSeen, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
+  LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
+} from './far-lights.js';
 export { DUST_LIGHT, FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL, type FaintStars, faintSkyPicture, faintStarLight, GALAXIES, type Galaxy, galaxyLight, skyPatch } from './milky-way.js';
 export {
   catalogueStars, Constructive3DStars, FAINT_SKY_FROM, faintStars, type Star, STAR_BLUR_LEAST, STAR_MOST, STAR_VEIL, STAR_VEIL_LEAST, STAR_VEIL_WITHIN, starBlur, starColour,

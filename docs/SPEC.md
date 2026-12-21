@@ -892,7 +892,8 @@ once. The snapshot has them all; a renderer may make lights of the
 nearest the eye only. The built-in one makes lights of the nearest
 sixteen and dims the furthest of those, the last to nothing, so none goes
 out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
-further off is seen by its lantern.
+further off is seen by its lantern, and further off still as a point of
+light: see [lights seen from far off](#lights-seen-from-far-off).
 
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
@@ -931,6 +932,168 @@ unclamped, default 0 0 0 1; ports `emisr emisg emisb emisa`). The material
 snapshot carries `emission` only when any of R, G, B is non-zero.
 Emission glows; it lights other surfaces only in renderers that trace
 indirect light.
+
+#### Lights seen from far off
+
+A lamp a kilometre off lights nothing the eye can make out, and its
+lantern is smaller than a pixel. But a lamp is not seen by its shape: all
+the light it sends the eye arrives in one point of the picture however
+far off it is, which is how a town across a valley is seen, long after
+its houses are lost. So places can be drawn as points of light.
+
+`attributeSet`, `attributeRandom` and `copy` give `lights`: their places
+as `{ primitive: 'lights', vertices, colors?, intensities?, normals? }`.
+`colors` is there where any place has a `color` (white for one that has
+none), `intensities` where any has an `intensity` (1 for one that has
+none), and `normals` where any has a `normal`. A geometry object draws
+them:
+
+```text
+add /geo/lampLights copy
+set orient horizontal
+connect /geo/town/lamps /geo/lampLights/points
+connect /geo/lamp/points /geo/lampLights/geometry
+add geo
+name farLamps
+emission 4 4 4 1
+connect /geo/lampLights/lights /obj/farLamps/geometry
+```
+
+- A light's strength is the object's `emission` times the place's own
+  `color` and `intensity`, as a radiant intensity: the number a light of
+  the scene has as its `light intensity`. So a lamp whose spill is a
+  `light point` of 4 is drawn with `emission 4 4 4 1`. With no
+  `emission` the object's is white, 1.
+- What reaches the eye is that strength over the square of the distance,
+  less what the scene's haze and the mist over its fog take on the way.
+  A pixel takes in a fixed piece of the view, so that light is as bright
+  as a surface filling the pixel at the strength over the distance
+  squared times the square of the pixels to a radian. It is drawn as a
+  lens draws a point, in a blur 0.7 pixels wide (`FAR_LIGHT_BLUR`). A
+  larger picture of the same view shows the same lights smaller and
+  brighter, as it shows stars.
+- Over white it is taken in less and less, by its strongest part of red,
+  green and blue, and never more than white (`FAR_LIGHT_MOST`): a lamp
+  keeps its colour however near or strong it is.
+- A place with a `normal` is a flat thing that glows, as a window is: it
+  sends most light straight out from its face, less to the side by the
+  cosine of the angle, and none behind. A place without one shines every
+  way. `copy` turns a place's `normal` with the thing it is copied onto.
+- Lit by how dark it is out, as windows are: none by day, the first with
+  the sun six degrees up, all once it is six degrees down. A scene with
+  no `world` has them lit.
+- Near, the fixture is seen as a shape, and is drawn by whatever draws
+  it (a lantern with its own `emission`). The point fades as its fixture,
+  taken as 0.15 units in radius (`FAR_LIGHT_FIXTURE`), grows from one
+  pixel in radius to two (`FAR_LIGHT_NEAR`), and is gone nearer than
+  that: in a picture 900 high with a 62° view, from about 110 units off
+  down to 55.
+- It is hidden by what stands in front of it, and is drawn 0.3 units
+  nearer the eye than it is, so its own lantern or wall does not hide it.
+- They light nothing and cast nothing, and an object's lights are one
+  thing to draw however many there are. `farLightSeen` gives the
+  brightness of one for a strength, a distance and a picture.
+
+Windows are places too. A city gives `sites`, where each house stands
+and the way its front looks; a few places on a house front, each with a
+`normal`, copied to the sites are a window place on every house, and
+`attributeRandom` then lights some of them, each in a colour of its own:
+
+```text
+add /geo/panes attributeSet
+set points [{"position":[-2.4,3.6,8.5],"normal":[0,0,1]},{"position":[0.4,6.7,8.5],"normal":[0,0,1]},{"position":[2.4,3.6,8.5],"normal":[0,0,1]}]
+set attributes [{"name":"pane","value":1}]
+add /geo/windows copy
+set orient horizontal
+connect /geo/hill/sites /geo/windows/points
+connect /geo/panes/points /geo/windows/geometry
+add /geo/lit attributeRandom
+set seed 7
+set attributes [{"name":"intensity","type":"choice","choices":[0,0.5,1,1.6],"weights":[6,1,2,1]},{"name":"color","type":"choice","choices":[[1,0.6,0.28],[1,0.72,0.42],[0.7,0.82,1]],"weights":[4,4,1]}]
+connect /geo/windows/points /geo/lit/points
+add geo
+name farWindows
+emission 8 8 8 1
+connect /geo/lit/lights /obj/farWindows/geometry
+```
+
+A place whose `intensity` is 0 is a dark window.
+
+**The glow over them.** A town's lamps light the air over it, and from
+outside the town that is a dome of light standing over it: brightest low
+down toward the town, fading up the sky and to either side, in the colour
+of its lamps. A sky that is worked out (`world environment nishita`)
+draws it for the far lights a scene has, with nothing to set:
+
+- Each object's lights are gathered into one glow: where the middle of
+  their light is, how far they spread from it, and the light they send
+  up, which is twice the strength they are drawn with (`DOME_UP`: under
+  a lantern's cap most of a lamp's light goes down, and the pavement
+  sends part of it back), or a quarter of that for a place with a
+  `normal` (`DOME_FACING`). No more than eight are drawn (`LIGHT_DOMES`):
+  past that the two nearest each other are made one, at the middle of
+  their light and as wide as both, until eight are left. `lightDomes`
+  does this.
+- At a place `r` from a glow the light is its strength over `r` squared.
+  The air scatters `density` of it in each unit of the way, evenly all
+  round, where `density` is the scene's haze (the air's own, 0.00004 a
+  unit times `world environment dust`, when no `world haze` is set). Summed
+  along a line of sight that is, for a glow at `to` from the eye, with
+  `along` the part of that along the line and `off` how near the line
+  passes it (with the glow's width counted in, so a line through its
+  middle is not without end):
+  `strength x density / (4 pi) x (pi / 2 + atan(along / off)) / off`
+  where the air is the same all the way.
+- The air thins upward, by e in each 1,500 units (`DOME_AIR`), so a line
+  of sight that climbs has less and less of it to light. The line is
+  taken in six parts (`DOME_PARTS`), each so many times the length in
+  which the air along it thins by e, and each part counts for the air it
+  has: the angle the part takes up, seen from the glow, over `off`, times
+  the mean of the air over the part. Along the ground that is the sum
+  above. Straight up, only the first kilometre or two of the line counts:
+  five kilometres from a town the sky overhead has a tenth of what it
+  would have in air that did not thin. So a town lights the sky low down
+  toward itself and leaves it dark overhead, and the stars high up are
+  as they were. An eye high over the glow has thinner air about it too.
+  `domeSeen` gives it.
+- A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
+  the glow is added to the sky in what the night's eye sees, as the
+  stars and the moon are. It is lit as the lights are: none by day.
+- So it follows the lights. A hazier air glows more and shows the lights
+  themselves less; a district of sodium lamps glows orange and one of
+  white lamps white; a town to the left of the view lights the left of
+  the sky. `world environment town` is still the light of all the towns
+  that are not in the scene, the same all round: a scene that draws its
+  city's lights wants a low one.
+- Everything in the scene is seen through it. A surface has the part of
+  the glow that is in the air between the eye and it (`domeBefore`, in
+  the haze every material is given): a hill beyond a town is paler than
+  one before it, and the far side of a lit valley paler than the near.
+- One object's lights are one glow when they are few (under 64), and up
+  to eight when they are many: the lights are parted into groups, each
+  light with the group whose middle is nearest, so that a whole town in
+  one object lights the sky over its bright middle, its works and its
+  houses each in their own colour.
+
+**The glow round a light.** Most of what haze takes from a beam it sends
+on nearly the way it was going, so that light arrives round the lamp. A
+far light is drawn with it: half of what the air took
+(`FAR_LIGHT_FORWARD`), itself less by half of what air is in the way, in
+a bell curve 0.006 radians wide (`FAR_LIGHT_AUREOLE`) and wider by as
+much again for each time over the light has been scattered, to 16 pixels
+(`FAR_LIGHT_WIDEST`). `farLightAureole` gives it. In clear air one lamp's
+is a thousandth of the lamp and is left out when it is too faint to add
+to anything; the thousand lights of a town's middle make a soft light
+about it; in fog a lamp is more glow than lamp.
+
+**A light too bright for the picture.** Its middle is never over white
+(`FAR_LIGHT_MOST`, 1), in its own colour. What is over makes it wider and
+not brighter: by 0.16 of its width for each doubling, to twice
+(`FAR_LIGHT_WIDER`, `farLightBlur`). So the near lamps of a town are a
+little larger than the far ones, soft at the edge, and never discs.
+
+A whole town's lights, laid out as a town is, come from `cityLights`
+(`@constructive-3d/patterns`).
 
 #### PBR materials
 
@@ -2007,7 +2170,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
 | `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
 | `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points` (objects) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind` (objects) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points`, `lights` (objects) |
 | `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
 | `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
 | `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
@@ -2057,8 +2220,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
 | `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `park`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `parking`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
-| `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
-| `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points` (objects) |
+| `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points`, `lights` (objects) |
+| `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points`, `lights` (objects) |
 | `window`, `door`, `roof`, `siding`, `cornice`, `wallPanel`, `stairs`, `deck`, `fence`, `portico`, `chimney`, `bracket`, `frieze`, `balustrade`, `column`, `shingles`, `pediment`, `turret`, `storefront` | The parts of a building, from `@constructive-3d/buildings`; see "Buildings" below. | — (`roof`: `footprint`) | `geometry` (object); a window, a door, a roof, a pediment, a turret and a storefront also `glass` |
 | `mesh` | `positions` (object, required), `indices`, `uvs`, `normals`, `colors` (objects), `smooth` (boolean) | — | `geometry` (object) |
 | `terraform` | `grid` (object), `edits` (array, defaults to `[]`) | `grid`, `edits` (override props) | `grid` (object) |
@@ -2074,8 +2237,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `resample` | `curve` (object), exactly one of `length` or `count` (number), `loop` (boolean), `phase` (number) | `curve` (object), `phase` (number), override props | `geometry` (object), `points` (object) |
 | `pointTint` | `points`, `baseColor` (objects), `radius` (number) | `geometry`, `points` (objects), `radius` (number); inputs override props | `geometry` (object) |
 | `jitter` | `seed` (safe integer, required), `points` (object), `x`, `y`, `z`, `along`, `side`, `scale` (0 each) | `points` (object), each number prop as an input of the same name; all override props | `points`, `geometry` (objects) |
-| `attributeRandom` | `seed` (safe integer, required), `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
-| `attributeSet` | `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry` (objects) |
+| `attributeRandom` | `seed` (safe integer, required), `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry`, `lights` (objects) |
+| `attributeSet` | `attributes` (array, required), `points` (object) | `points` (object, overrides prop) | `points`, `geometry`, `lights` (objects) |
 | `pointFilter` | `points`, `obstacle` (objects), `clearance` (0), `overlapRadius` (0) | `points`, `obstacle` (objects, override props) | `points` (object) |
 | `gable` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
 | `hip` | `width` (4), `depth` (6), `height` (2), `overhang` (0) | — | `geometry` (object) |
@@ -2382,8 +2545,9 @@ points primitive), each of them is set at every point: moved, turned and
 scaled as a shape would be, its `tangent`, `side`, `normal` and `up`
 turned with it, and keeping whatever else it carries (a `color`, an
 `intensity`, its `attributes`). They come out as `points`, in the order
-of the points copied to and then of the points copied, and `geometry` is
-the same places as a points primitive. So what stands at a place on one
+of the points copied to and then of the points copied; `geometry` is
+the same places as a points primitive, and `lights` the same places as
+[lights seen from far off](#lights-seen-from-far-off). So what stands at a place on one
 thing stands at that place on every copy of it. A street lamp gives
 `points`, where its lights are; copied to the lamp posts of a street
 with the `orient` the posts were copied with, they are the place inside
@@ -2406,7 +2570,7 @@ light spot 0 -1 0
 connect /geo/lampLights/points /obj/pools/points
 ```
 
-A shape copied gives no `points`.
+A shape copied gives no `points` and no `lights`.
 
 See [street.c3d](../starter/scenes/street.c3d) for point instancing in a
 larger scene, and [copy-to-points.c3d](examples/copy-to-points.c3d) for
@@ -5529,6 +5693,8 @@ fields of the samples.
 Both nodes return `points`, an immutable array of samples in input order
 that keeps every input field and writes into each sample's `attributes`
 object, and `geometry`, `{ primitive: 'points', vertices }` for display.
+They return `lights` too: the same places as
+[lights seen from far off](#lights-seen-from-far-off).
 Each entry of `attributes` names an attribute matching
 `[A-Za-z_][A-Za-z0-9_]*`. The names `position`, `attributes`, `index`
 and `total` are reserved, and a name that is also a top-level sample

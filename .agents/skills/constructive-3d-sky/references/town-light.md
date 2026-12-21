@@ -109,10 +109,12 @@ way.
 
   Each light takes the colour of the lamp's `lightColor` from its place.
 - A street tree can stand close enough to a lamp for its leaves to wrap
-  the lantern. With the lights in the lantern, the pool looking down and
-  the spill weak, that is a patch of lit leaves a metre or so across. A
-  light put at the top of the post instead, or one strong point light,
-  is inside the crown and lights it all to a bright green ball.
+  the lantern. Three things together keep that a patch of lit leaves by
+  the lantern and not a bright green ball: the lights in the lantern (a
+  light at the top of the post is inside the crown), the pool looking
+  down with a weak spill (not one strong point light), and both casting
+  shadows (`light range 30`, `light shadow on`), so leaves that cannot
+  see the lantern are not lit through the leaves that can.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
     cast changes as the camera moves, and a shadow fades in as the camera
@@ -136,6 +138,76 @@ way.
     less than a metre from it, a band of the wall keeps some of the
     pool's light. A person, a car or a fence is below it and casts whole.
   - Draw with `--shadow-map-size 4096` for clean edges.
+
+## A town seen from far off
+
+Past a hundred metres or so a lantern is smaller than a pixel and a lamp
+lights nothing you can make out, but the lamp itself is still seen: as a
+point of light. Draw the places as `lights`:
+
+```text
+add /geo/lampLights copy
+set orient horizontal
+connect /geo/city/lamps /geo/lampLights/points
+connect /geo/lamp/points /geo/lampLights/geometry
+add geo
+name farLamps
+emission 4 4 4 1
+connect /geo/lampLights/lights /obj/farLamps/geometry
+```
+
+- `attributeSet`, `attributeRandom` and `copy` give `lights`. A street
+  that gives `lamps` directly (a `streetGrid`) goes through an
+  `attributeSet` to get it.
+- `emission` is the strength, in the units of a `light intensity`: use
+  the spill's (4), since that is what a lantern sends sideways. Each
+  place's own `color` and `intensity` multiply it.
+- Brightness goes by distance, the haze and the size of the picture. At
+  1600 x 900 with a 62° view a lamp of 4 is a full bright dot to about 400
+  units, two thirds as bright at 700, and a faint speck at 2,000.
+- They come on at dusk by themselves and are off by day.
+- Within about 60 units the point is gone and the lantern itself is what
+  is seen, so the same lamps can have both.
+- They light nothing. Keep `pools` and `spill` for the street the camera
+  stands in.
+- A window is a place with a `normal`: it is seen from in front and not
+  from behind. For houses too far off to have glass, copy a few window
+  places to the city's `sites` and light some at random with
+  `attributeRandom` (`intensity` of 0 is a dark one). `emission 8 8 8 1`
+  for windows.
+- A far hillside of plain houses is dark without them and reads as
+  empty. With them: lamps up every street, windows on the fronts and on
+  the end walls that stand clear of a lower neighbour, and a few
+  stronger, cooler lights where streets cross.
+
+### The glow over a far town
+
+Far lights light the sky over them, with nothing to set: each object's
+lights are one dome of glow, brightest low down toward them and in their
+colour. So the glow of a city seen from outside it is not the same all
+round, and is whatever its lights are.
+
+- Lower `world environment town` for a scene that draws its city's
+  lights: `town` is the towns that are not in the scene, the same all
+  round the horizon. With a town or a city in view: `town 0.5` or less.
+  Standing in the city's streets: `town 40`, as before.
+- More of a city than is built is its lights alone, and `cityLights`
+  lays them out: houses, a middle with tall buildings, shops, works, the
+  roads out and the houses beyond. See [city-lights.md](city-lights.md).
+- By hand, for a few lights: `scatter` gives places, `attributeRandom`
+  gives each a strength and a colour, and one geometry object draws
+  them. A far light's strength is a `light intensity`: about 8 for a
+  window, 20 for a road's lamp.
+- The glow is low. It is brightest toward the town and a few degrees
+  up, and gone overhead: five kilometres from a city the stars high up
+  are as they are with no city.
+- Hazier air (`world haze density`, `world environment dust`) is more
+  glow and dimmer lights. Clear air is sharp lights under a faint dome.
+- The glow is in front of the land too: a hill beyond a town is paler
+  than one before it.
+
+How it is worked out:
+[Lights seen from far off](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).
 
 ## Lamps lighting the cloud from beneath
 

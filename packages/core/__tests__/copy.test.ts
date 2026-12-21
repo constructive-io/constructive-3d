@@ -250,3 +250,32 @@ test('places copied are places: each stands at every point, turned as a shape wo
   const shape = value(evaluateFrame(value(compile(box, node, set('points', points), wire)), 0));
   expect(shape.contexts.geo.find(entry => entry.path === '/geo/copy').outputs.points).toEqual({ points: [] });
 });
+
+test('places are given as lights too: each with its colour, its strength and the way it faces', () => {
+  const scene = value(compile(
+    'add /geo/panes attributeSet', set('points', [{ position: [0, 3, 2], normal: [0, 0, 1] }, { position: [1, 6, 2], normal: [0, 0, 1], intensity: 0.5 }]),
+    set('attributes', [{ name: 'color', value: [1, 0.6, 0.3] }]),
+    node, set('orient', 'horizontal'), set('points', [{ position: [10, 0, 0], side: [1, 0, 0] }, { position: [-10, 1, 0], side: [-1, 0, 0] }]),
+    'connect /geo/panes/points /geo/copy/geometry'));
+  const frame = value(evaluateFrame(scene, 0));
+  const of = (path: string) => frame.contexts.geo.find(entry => entry.path === path).outputs.lights as
+    { primitive: string; vertices: number[][]; colors?: number[][]; intensities?: number[]; normals?: number[][] };
+  // The panes as they are given: one says how strong it is, so each has a strength, 1 where it does not say.
+  expect(of('/geo/panes')).toEqual({ primitive: 'lights', vertices: [[0, 3, 2], [1, 6, 2]], colors: [[1, 0.6, 0.3], [1, 0.6, 0.3]],
+    intensities: [1, 0.5], normals: [[0, 0, 1], [0, 0, 1]] });
+  // And copied to two houses that face each other: four panes, each facing out from its own house.
+  const copied = of('/geo/copy');
+  expect(copied.primitive).toBe('lights');
+  expect(copied.vertices).toHaveLength(4);
+  const near = (a: number[], b: number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
+  near(copied.vertices[0], [12, 3, 0]);
+  near(copied.normals[0], [1, 0, 0]);
+  near(copied.vertices[2], [-12, 4, 0]);
+  near(copied.normals[2], [-1, 0, 0]);
+  expect(copied.intensities).toEqual([1, 0.5, 1, 0.5]);
+  // Places that say nothing are plain lights, and a shape copied gives none.
+  const plain = value(evaluateFrame(value(compile('add /geo/panes attributeSet', set('points', [[0, 0, 0]]), set('attributes', [{ name: 'a', value: 1 }]))), 0));
+  expect(plain.contexts.geo.find(entry => entry.path === '/geo/panes').outputs.lights).toEqual({ primitive: 'lights', vertices: [[0, 0, 0]] });
+  const shape = value(evaluateFrame(value(compile(box, node, set('points', points), wire)), 0));
+  expect(shape.contexts.geo.find(entry => entry.path === '/geo/copy').outputs.lights).toEqual({ primitive: 'lights', vertices: [] });
+});

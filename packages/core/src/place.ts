@@ -1,4 +1,4 @@
-import { readPoints } from './attributes.js';
+import { lightsShown, readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
 import { groundMarks, placeMarks } from './marks.js';
 import { cross, direction, length, point as moved, worldUp } from './math.js';
@@ -177,10 +177,14 @@ function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
 
 /** What `copy` gives: one geometry at every point, or with a `type` a node made for each point from its data. */
 export function evaluateCopies(context: ExtensionNodeEvalContext): ContextValues {
-  if (context.props.type !== undefined) return { ...evaluateCopyOf(context), points: { points: [] } };
+  const none: ContextValues = { points: { points: [] }, lights: { primitive: 'lights', vertices: [] } };
+  if (context.props.type !== undefined) return { ...evaluateCopyOf(context), ...none };
   const places = copiedPoints(context);
-  if (places) return { geometry: { primitive: 'points', vertices: places.map(place => place.position) }, glass: { kind: 'merge', geometries: [] }, points: { points: places as unknown as ContextValue } };
-  return { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] }, points: { points: [] } };
+  if (places) {
+    return { geometry: { primitive: 'points', vertices: places.map(place => place.position) }, glass: { kind: 'merge', geometries: [] },
+      points: { points: places as unknown as ContextValue }, lights: lightsShown(places) };
+  }
+  return { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] }, ...none };
 }
 
 const turned = ['tangent', 'side', 'normal', 'up'];
@@ -190,7 +194,7 @@ const turned = ['tangent', 'side', 'normal', 'up'];
  * each one of them set at every point, moved, turned and scaled as a shape would be, and keeping what else it
  * carries (its colour, its strength). So what stands at a place on one lamp stands at that place on every lamp.
  */
-function copiedPoints({ path, props, inputs }: ExtensionNodeEvalContext): { position: Vec3 }[] | undefined {
+function copiedPoints({ path, props, inputs }: ExtensionNodeEvalContext): ReturnType<typeof readPoints> | undefined {
   const { geometry } = inputs;
   const held = isRecord(geometry) && (geometry.primitive === 'points' || Array.isArray(geometry.points) || Array.isArray(geometry.samples));
   if (!held && !Array.isArray(geometry)) return;
