@@ -9,7 +9,7 @@ export const cityNotes: Readonly<Record<string, Readonly<Record<string, string>>
     fall: 'How much higher the land is at its back (−z) than at its front. 0: no slope but its hills.', rise: 'How far its hills stand above and below the slope.', long: 'From one hill\'s crest to the next.',
     runs: 'For a `switchback`: how many long runs the road climbs in.', run: 'For a `switchback`: the straight part of each run.', apart: 'For a `switchback`: from one run to the next. A bend is half of this across.',
     bow: 'For a `crescent` and a `climb`: how far the road swings from side to side. 0: straight.',
-    road: 'The road from curb to curb.', walk: 'Each sidewalk. 0: none.', curb: 'How far a sidewalk stands above the road.',
+    road: 'The road that is driven on: its lanes, without the cars parked beside them.', park: 'A row of parked cars: the street is this much wider from curb to curb for each side that is parked on (`parking`).', walk: 'Each sidewalk. 0: none.', curb: 'How far a sidewalk stands above the road.',
     grade: 'The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill.',
     bank: 'How far from the road and the lots the land is cut or filled before it is the hill again.',
     cross: 'A cross street at each end of the street: how wide this street\'s half of it is. The sidewalk turns the corner and a crosswalk is painted. Two streets set end to end make a whole one. 0: none.',

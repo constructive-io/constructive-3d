@@ -69,7 +69,7 @@ add /geo/g street\nset length 30\nset people 0\nset cars 0\nset definition {"roa
   expect(wide(park)).toBeLessThan(3);
   // A street stands a host's kind of a part along itself.
   expect((street as unknown as { geometries: unknown[] }).geometries.length).toBeGreaterThan(1);
-  expect(() => assets([], { kinds: { 'c3d::plant': { fig: {} } } })).toThrow('No asset c3d::plant that takes kinds: there are c3d::car, c3d::motorcycle, c3d::tram, c3d::person');
+  expect(() => assets([], { kinds: { 'c3d::plant': { fig: {} } } })).toThrow('No asset c3d::plant that takes kinds: there are c3d::car, c3d::wheel, c3d::cargoBody, c3d::carLamp, c3d::motorcycle, c3d::tram, c3d::person');
 });
 
 test('the guide to digital assets: every scene on it builds, and it lists every package and every node that takes a definition', () => {

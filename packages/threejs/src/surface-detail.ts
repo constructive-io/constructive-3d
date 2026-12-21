@@ -102,8 +102,10 @@ varying float c3dDetailFinish;`,
 varying vec3 c3dDetailRound;
 varying vec3 c3dDetailEdge;
 varying float c3dDetailFinish;
-// What a face of a car is made of, where its mesh says (\`finishes\`): plated metal, the lens of a lamp, rubber.
-float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0;`,
+// What a face of a car is made of, where its mesh says (\`finishes\`): 1 plated metal, 2 and 3 the lens of a lamp,
+// 4 rubber, 5 moulded plastic, 6 paint whatever its colour, 7 a cast and machined alloy, 8 cast iron, 9 paint with
+// flakes of metal in it.
+float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0, c3dDetailSatin = 0.0, c3dDetailCoat = 0.0, c3dDetailAlloy = 0.0, c3dDetailIron = 0.0, c3dDetailFlake = 0.0;`,
   normal: /* glsl */`
         // A mesh that was not given its edges has none to turn.
         if (dot(c3dDetailRound, c3dDetailRound) > 0.25) {
@@ -177,7 +179,12 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // reflector pressed in small facets, each of which throws back a different piece of the day. A tyre is rubber.
           c3dDetailChrome = step(0.5, c3dDetailFinish) * step(c3dDetailFinish, 1.5);
           c3dDetailLens = step(1.5, c3dDetailFinish) * step(c3dDetailFinish, 3.5);
-          c3dDetailRubber = step(3.5, c3dDetailFinish);
+          c3dDetailRubber = step(3.5, c3dDetailFinish) * step(c3dDetailFinish, 4.5);
+          c3dDetailSatin = step(4.5, c3dDetailFinish) * step(c3dDetailFinish, 5.5);
+          c3dDetailCoat = step(5.5, c3dDetailFinish) * step(c3dDetailFinish, 6.5);
+          c3dDetailAlloy = step(6.5, c3dDetailFinish) * step(c3dDetailFinish, 7.5);
+          c3dDetailIron = step(7.5, c3dDetailFinish) * step(c3dDetailFinish, 8.5);
+          c3dDetailFlake = step(8.5, c3dDetailFinish) * step(c3dDetailFinish, 9.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.94, 0.96), c3dDetailChrome);
           float pixel = max(length(dFdx(c3dDetailAt)), length(dFdy(c3dDetailAt)));
           vec2 facet = floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) * 110.0);
@@ -185,6 +192,12 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * lit, c3dDetailLens);
           // The tread and the wall of a tyre are a duller black than the dust on them.
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.8 + 0.5 * c3dDetailNoise(c3dDetailAt.xy * 9.0 + c3dDetailAt.z * 7.0)), c3dDetailRubber);
+          // Metallic paint has flakes of aluminium under its clear coat, each lying its own way: seen near, it
+          // sparkles, and from further off it is only brighter where the light comes off it.
+          float flake = c3dDetailHash(floor(c3dDetailFlat(c3dDetailAt, c3dDetailFacing) * 2600.0) + floor(c3dDetailAt.y * 2600.0));
+          diffuseColor.rgb *= 1.0 + c3dDetailFlake * (flake - 0.4) * 0.5 * (1.0 - smoothstep(0.0006, 0.004, pixel));
+          // Cast iron is turned on a lathe, and keeps the fine rings of the tool.
+          diffuseColor.rgb *= 1.0 - c3dDetailIron * 0.18 * c3dDetailNoise(vec2(length(c3dDetailAt.xy) * 900.0, 0.5));
         }` : glass ? /* glsl */`
         {
           // Glass is as dark as the room behind it, and rooms differ: curtains drawn in one, a pale wall in another.
@@ -310,7 +323,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
-        roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);` : glass ? '' : /* glsl */`
+        roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);
+        // Plastic trim has a sheen and no more; an alloy is bright but not a mirror; iron is duller; flakes scatter the light.
+        roughnessFactor = mix(mix(mix(mix(roughnessFactor, 0.46, c3dDetailSatin), 0.27, c3dDetailAlloy), 0.48, c3dDetailIron), 0.34, c3dDetailFlake);` : glass ? '' : /* glsl */`
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
         // Wet, it has a film of water over it; under standing water it is a mirror.
         roughnessFactor = mix(mix(roughnessFactor, min(roughnessFactor, 0.44), c3dDetailDamp), 0.08, c3dDetailPool);
@@ -328,7 +343,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : glass ? '' : made.fragment))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens);' : glass ? '' : '\n        metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.7), 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)));'))
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(mix(mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens), 0.92, c3dDetailAlloy), 0.85, c3dDetailIron), 0.55, c3dDetailFlake);' : glass ? '' : '\n        metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.7), 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)));'))
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + normal)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + emissive);
@@ -347,10 +362,13 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
         #endif`);
-    // Tyres, trim and dark glass have no clear coat: only what is painted a colour does.
+    // Tyres, trim and dark glass have no clear coat: only what is painted a colour does, or what says it is paint.
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
-          material.clearcoat *= smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * (1.0 - c3dDetailRubber);
+          material.clearcoat *= max(smoothstep(0.02, 0.09, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), c3dDetailCoat + c3dDetailFlake) * (1.0 - c3dDetailRubber) * (1.0 - c3dDetailSatin) * (1.0 - c3dDetailAlloy) * (1.0 - c3dDetailIron);
+          // A car's coat is not a mirror: it is thinner and a little soft, so a lamp shows in it as a glow and not a spark.
+          material.clearcoat *= 1.0 - 0.45 * (c3dDetailCoat + c3dDetailFlake);
+          material.clearcoatRoughness = max(material.clearcoatRoughness, 0.2 * (c3dDetailCoat + c3dDetailFlake));
         #endif`);
   });
   return () => {

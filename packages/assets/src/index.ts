@@ -73,7 +73,7 @@ export function assets(base: readonly ExtensionContextDefinition[] = [], options
   }));
   // Every asset takes `realism`. Clouds and water are drawn in ways of their own already.
   return kit.withRealism(assetPackages.reduce((contexts, one) => fromLibrary(one.library, contexts, one.install(contexts, Object.fromEntries(Object.entries(kinds).filter(([type]) => one.kinded.includes(type))))), base),
-    ['c3d::clouds', 'c3d::water'], { 'c3d::car': 'paint', 'c3d::motorcycle': 'paint', 'c3d::tram': 'paint', 'c3d::person': 'soft' });
+    ['c3d::clouds', 'c3d::water'], { 'c3d::car': 'paint', 'c3d::wheel': 'paint', 'c3d::carLamp': 'paint', 'c3d::cargoBody': 'paint', 'c3d::motorcycle': 'paint', 'c3d::tram': 'paint', 'c3d::person': 'soft' });
 }
 
 type Contexts = readonly ExtensionContextDefinition[];

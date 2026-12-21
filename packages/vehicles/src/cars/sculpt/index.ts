@@ -1,26 +1,66 @@
 // A sculpted car: a body of curved surfaces in place of flat faces, with the same sizes, choices and colours.
+// It is an assembly. The body says where each wheel goes and how large it may be, where a load sits on the frame and
+// where something stands on the roof; the wheel, the load and what is on the roof are each built by a part of
+// their own, which knows nothing of the car but the place it was given.
+import { type P } from '@constructive-3d/kit';
+
+import { buildCargo, type CargoKind } from '../../cargo/build.js';
+import { fittedWheel } from '../../wheels.js';
+import { buildWheel, type WheelSpec } from '../../wheels/build.js';
 import { type Add, type Spec } from '../build.js';
 import { buildBody } from './body.js';
 import { buildCabin } from './cabin.js';
-import { buildLoad } from './loads.js';
+import { buildChassis, type LoadMount } from './chassis.js';
 import { shapeOf } from './shape.js';
-import { buildTrim } from './trim.js';
-import { buildWheel } from './wheel.js';
+import { type Paint, placed, shifted, type Smooth } from './surface.js';
+import { buildTrim, type LampMount } from './trim.js';
 
 export { type Smooth } from './surface.js';
 
-/** A car of four wheels or more, about the origin: its front toward +z, its left toward +x, its wheels on the ground. */
-export function buildSculpted(add: Add, spec: Spec): void {
-  const shape = shapeOf(spec), b = spec.body;
-  const body = buildBody(add, shape);
-  const roofY = buildCabin(add, shape, body.floorY);
-  buildTrim(add, shape, body, roofY);
-  if (shape.truck) buildLoad(add, shape);
+/** Where a wheel goes, in the frame the car is built in (x to its left, y up, z to its front): the middle of its outer tyre, and how large it is. */
+export interface WheelMount { center: P; radius: number; width: number; side: number; steer: number; twin: boolean }
+/** Where the parts of a car that are made by other parts go. */
+export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadMount }
+
+/** The body a truck's `load` asks for. */
+const cargoOf: Readonly<Record<string, CargoKind>> = { ladder: 'fire', tank: 'tank', box: 'box', flatbed: 'flatbed', tipper: 'tipper', camper: 'camper', utility: 'utility' };
+
+/** The kind of wheel a car's `wheels` asks for. */
+const wheelKindOf: Readonly<Record<string, string>> = { mag: 'five-spoke' };
+const hash = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + 0.5) * 43758.5453; return v - Math.floor(v); };
+
+/**
+ * A car of four wheels or more, about the origin: its front toward +z, its left toward +x, its wheels on the ground.
+ * `without` names the parts another node supplies, which are then left out: their places are given back all the same.
+ */
+export function buildSculpted(add: Add, spec: Spec, without: readonly string[] = []): Mounts {
+  const shape = shapeOf(spec), b = spec.body, detail = spec.detail ?? 2;
+  const as = (group: string): Paint => (slot, solid, part) => add(slot, solid, part ?? group);
+  const body = buildBody(as('body'), shape);
+  const roofY = buildCabin(as('cabin'), shape, body.floorY);
+  const lamps = buildTrim(as('trim'), shape, body, roofY, without);
+  // A truck has a chassis behind its cab, and on it whatever it carries: a part of its own, given only the room there is.
+  let load: LoadMount | undefined;
+  if (shape.truck) {
+    load = buildChassis(as('chassis'), shape);
+    const { center, length, width, height, over } = load;
+    if (!without.includes('load')) buildCargo((slot, solid) => add(slot, shifted(solid, center), 'load'), { kind: cargoOf[spec.load ?? 'box'] ?? 'box', length, width, height, over, stripe: spec.livery === 'side-band', detail });
+  }
+  const wheels: WheelMount[] = [];
   for (const axle of shape.axles) {
     // A truck's back wheels are two side by side.
-    const twin = shape.truck && !axle.steer ? 1.9 : 1, width = axle.width * twin;
+    const twin = (shape.truck || shape.coach) && !axle.steer;
     for (const side of [1, -1]) {
-      buildWheel(add, spec, { radius: axle.r, width, side, x: side * (b.widthM / 2 - width / 2 + (b.wheelOutsetM ?? 0.03) - (twin > 1 ? 0.03 : 0)), z: axle.z, steer: axle.steer ? spec.steerDeg : 0 });
+      wheels.push({ center: [side * (b.widthM / 2 - axle.width / 2 + (b.wheelOutsetM ?? 0.03) - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin });
     }
   }
+  if (!without.includes('wheel')) {
+    wheels.forEach((mount, i) => {
+      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[spec.wheels] ?? spec.wheels, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) };
+      // The outer of two is dished in to its hub, where a single wheel's hub stands out.
+      const made: WheelSpec = mount.twin ? { ...fitted, twin: true, offset: -0.22 * mount.radius, dish: 0.03 * mount.radius, cap: Math.max(fitted.cap, 0.3) } : fitted;
+      buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);
+    });
+  }
+  return { wheels, lamps, load };
 }

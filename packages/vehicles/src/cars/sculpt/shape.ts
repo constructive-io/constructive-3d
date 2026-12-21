@@ -26,6 +26,8 @@ export interface Shape {
   zR: number; zF: number; zr0: number; zr1: number; zf1: number; zf0: number;
   frontZ: number; rearZs: number[]; r: number;
   crown: number; open: boolean; truck: boolean; bed: boolean; clear: boolean;
+  /** A bus, and where its body ends and its bonnet begins. */
+  coach: boolean; zCowl: number;
   /** Where a truck's cab ends and its frame begins. */
   zCab: number;
   /** How far from each end the body begins to turn in. */
@@ -50,8 +52,14 @@ export interface Shape {
   roofRound: number; roofCrown: number;
 }
 
-/** How the wall and the top are shared out among the points of a section. */
-const WALL = [0, 0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82, 0.92, 1], TURN = [0.2, 0.4, 0.6, 0.8], TOP = [0, 0.14, 0.32, 0.52, 0.72, 0.88, 1];
+/**
+ * How the wall and the top are shared out among the points of a section. Some of them stand close together in
+ * fours: a line that runs along the body (where a bumper meets it, where a bonnet shuts) is a groove between the
+ * middle two, sunk where the line is and level with the rest where it is not.
+ */
+const WALL = [0, 0.075, 0.2, 0.35, 0.354, 0.362, 0.366, 0.48, 0.6, 0.72, 0.8, 0.835, 0.92, 1], TURN = [0.2, 0.4, 0.6, 0.8], TOP = [0, 0.09, 0.093, 0.099, 0.102, 0.3, 0.5, 0.72, 0.88, 1];
+/** Which points of a section those are: the two in the floor of the groove where a bumper ends, the same for the edge of a bonnet, and the one a line along the shoulder stands out at. */
+export const RAILS = { bumper: [4, 5], lid: [WALL.length + TURN.length + 2, WALL.length + TURN.length + 3], line: 10 };
 
 export function shapeOf(spec: Spec): Shape {
   const b = spec.body, L = b.lengthM, W = b.widthM / 2, lift = spec.rideHeightM, sculpt = b.sculpt;
@@ -64,8 +72,10 @@ export function shapeOf(spec: Spec): Shape {
   const rearZs = (b.rearAxles ?? 1) >= 2 ? [rearZ + gap, rearZ - gap] : [rearZ];
   const zCab = zr0 - 0.02, frame = W * 0.44;
   const framed = (z: number): boolean => truck && z < zCab;
+  // A bus has a bonnet that is narrower and lower than its body, which ends in a wall of its own above it.
+  const coach = !!b.coach && !truck, zCowl = zf0 + 0.03, hooded = (z: number): boolean => coach && z > zCowl;
 
-  const archRadius = (radius: number): number => radius * 1.13 + 0.045;
+  const archRadius = (radius: number): number => radius * 1.1 + 0.035;
   const cF = clamp(sculpt.corner, 0.05, Math.max(0.08, zF - frontZ - archRadius(r) - 0.06));
   const cR = truck ? 0.02 : clamp(sculpt.corner * 0.85, 0.05, Math.max(0.08, rearZs[rearZs.length - 1] - zR - archRadius(rr) - 0.06));
   const uF = (z: number): number => clamp((z - (zF - cF)) / cF), uR = (z: number): number => clamp((zR + cR - z) / cR);
@@ -75,6 +85,7 @@ export function shapeOf(spec: Spec): Shape {
 
   const half = (z: number): number => {
     if (framed(z)) return frame;
+    if (coach) return (hooded(z) ? W * b.noseTaper - cwF * turn(uF(z)) : W) - cwR * turn(uR(z));
     const tF = clamp((z - frontZ) / Math.max(0.05, zF - cF - frontZ)), tR = clamp((rearZ - z) / Math.max(0.05, rearZ - zR - cR));
     return W * (1 - (1 - b.noseTaper) * tF * tF - (truck ? 0 : (1 - b.tailTaper) * tR * tR)) - cwF * turn(uF(z)) - (truck ? 0 : cwR * turn(uR(z)));
   };
@@ -95,18 +106,21 @@ export function shapeOf(spec: Spec): Shape {
     }
     return high;
   };
+  const hoodLine = through([[zCowl, hood], [zF - cF, hood - sculpt.fall], [zF + 0.3, hood - sculpt.fall - 0.01]]);
   const shoulder = (z: number): number => {
     if (framed(z)) return deck;
+    if (coach) return (hooded(z) ? hoodLine(z) - tyF * turn(uF(z)) : belt) - tyR * turn(uR(z));
     const flat = level(z), bump = Math.min(fenders(z), flat + 0.5) - (tyF * turn(uF(z)) + tyR * turn(uR(z)));
     return Number.isFinite(bump) ? 0.5 * (flat + bump + Math.sqrt((flat - bump) ** 2 + 0.0012)) : flat;
   };
 
   const hoodCrown = 0.025 + 0.045 * crown, deckCrown = bed ? 0 : 0.02 + 0.03 * crown;
   const rise = through([[zR, deckCrown * 0.7], [Math.min(zr0 - 0.15, zR + 0.3), deckCrown], [zr0, 0.012], [zf0, 0.012], [(zf0 + zF) / 2, hoodCrown], [zF, hoodCrown * 0.7]]);
-  const centre = (z: number): number => framed(z) ? deck : level(z) + rise(z) * (1 - 0.5 * Math.max(turn(uF(z)), turn(uR(z))));
+  const centre = (z: number): number => framed(z) ? deck : coach ? shoulder(z) + (hooded(z) ? hoodCrown * (1 - 0.5 * turn(uF(z))) : 0.012) : level(z) + rise(z) * (1 - 0.5 * Math.max(turn(uF(z)), turn(uR(z))));
 
   const bottom = (z: number): number => {
     if (framed(z)) return Math.max(y0, deck - 0.24);
+    if (coach) return y0 + (hooded(z) ? 0.06 : 0) + rb * (turn(uF(z)) + turn(uR(z)));
     const sF = clamp((z - frontZ - r) / Math.max(0.05, zF - frontZ - r)), sR = clamp((rearZs[rearZs.length - 1] - rr - z) / Math.max(0.05, rearZs[rearZs.length - 1] - rr - zR));
     return y0 + 0.06 * sF * sF + 0.08 * sR * sR + rb * (turn(uF(z)) + turn(uR(z)));
   };
@@ -125,8 +139,8 @@ export function shapeOf(spec: Spec): Shape {
 
   const numbers = (z: number) => {
     const hw = half(z), ys = shoulder(z), yb = Math.min(bottom(z), ys - 0.12), box = framed(z);
-    const waist = yb + 0.45 * (ys - yb), tuck = box ? 0 : Math.min(hw * 0.3, 0.035 + 0.05 * crown), lean = box ? 0 : 0.008 + 0.035 * crown;
-    const round = box ? 0.012 : Math.min(0.03 + 0.14 * crown, 0.42 * (ys - waist), 0.36 * hw);
+    const upright = coach && !hooded(z), waist = yb + 0.45 * (ys - yb), tuck = box ? 0 : Math.min(hw * 0.3, (upright ? 0.012 : 0.035) + 0.05 * crown), lean = box || upright ? 0 : 0.008 + 0.035 * crown;
+    const round = box || upright ? 0.012 : Math.min(0.03 + 0.14 * crown, 0.42 * (ys - waist), 0.36 * hw);
     return { hw, ys, yb, waist, tuck, lean, round, cr: centre(z) - ys };
   };
   const wallAt = ({ hw, ys, yb, waist, tuck, lean }: ReturnType<typeof numbers>, y: number): number =>
@@ -135,14 +149,16 @@ export function shapeOf(spec: Spec): Shape {
   const topAt = ({ hw, ys, lean, cr }: ReturnType<typeof numbers>, x: number): number => ys + cr * (1 - (x / Math.max(1e-6, hw - lean)) ** (cr < 0 ? 4 : 2));
 
   const section = (z: number, low = -Infinity, opening = 0): Section => {
-    const n = numbers(z), { ys, yb, waist, lean, round, cr } = n, corner = n.hw - lean;
+    const n = numbers(z), { ys, yb, waist, lean, round, cr } = n, corner = n.hw - lean, box = framed(z);
     // The turn over the shoulder: from a point on the wall to a point on the top, bent toward where their tangents meet.
     const yA = ys - round, A: P = [wallAt(n, yA), yA], xC = corner - round, C: P = [xC, topAt(n, xC)];
     const slopeA = -2 * lean * (yA - waist) / Math.max(1e-6, ys - waist) ** 2, slopeC = cr < 0 ? -4 * cr * xC ** 3 / Math.max(1e-6, corner) ** 4 : -2 * cr * xC / Math.max(1e-6, corner) ** 2;
     // A + p (slopeA, 1) = C + q (1, slopeC)
     const p = ((C[1] - A[1]) - slopeC * (C[0] - A[0])) / (1 - slopeC * slopeA), B: P = [A[0] + p * slopeA, A[1] + p];
     const from = clamp(Math.max(yb, low), yb, yA - 0.02), points: P[] = [];
-    for (const f of WALL) { const y = mix(from, yA, f); points.push([wallAt(n, y), y]); }
+    // A line along the shoulder: the wall stands out a little under it, and the light breaks there. It dies away toward each end.
+    const line = box || coach ? 0 : 0.0055 * (1 - Math.max(turn(uF(z)), turn(uR(z)))) * clamp((yA - from) / 0.3);
+    WALL.forEach((f, i) => { const y = mix(from, yA, f); points.push([wallAt(n, y) + (i === RAILS.line ? line : i === RAILS.line - 1 ? line * 0.6 : 0), y]); });
     for (const t of TURN) points.push([(1 - t) ** 2 * A[0] + 2 * t * (1 - t) * B[0] + t * t * C[0], (1 - t) ** 2 * A[1] + 2 * t * (1 - t) * B[1] + t * t * C[1]]);
     const edge = clamp(opening, 0, xC - 0.01);
     for (const g of TOP) { const x = mix(xC, edge, g); points.push([x, topAt(n, x)]); }
@@ -150,16 +166,17 @@ export function shapeOf(spec: Spec): Shape {
   };
 
   // The cabin: rings of glass and pillar that narrow as they rise, the windscreen and the back window leaning in.
-  const roofRound = 0.06 + 0.07 * crown, roofCrown = 0.025 + 0.03 * crown, railY = open ? top : top - roofCrown - roofRound;
-  const a0 = half((zr0 + zf0) / 2) * 0.93 - 0.01, a1 = W * b.roofInset * 0.93;
+  const roofRound = 0.06 + 0.07 * crown + (sculpt.dome ?? 0), roofCrown = 0.025 + 0.03 * crown + (sculpt.dome ?? 0) * 0.25, railY = open ? top : top - roofCrown - roofRound;
+  // The walls of a bus go straight up into its glass; a car's glass stands in from its shoulders.
+  const a0 = coach ? W - 0.014 : half((zr0 + zf0) / 2) * 0.93 - 0.01, a1 = coach ? W * b.roofInset - 0.014 : W * b.roofInset * 0.93;
   const back = b.cabin.fastback
     ? through([[0, zr0], [b.cabin.fastback[0][1], at(b.cabin.fastback[0][0])], [1, at(b.cabin.fastback[1][0])]])
     : (v: number): number => zr0 + (zr1 - zr0) * Math.sign(v) * Math.abs(v) ** 0.88;
   const ring = (v: number) => ({ a: mix(a0, a1, v), zf: zf0 + (zf1 - zf0) * Math.sign(v) * Math.abs(v) ** 0.92, zr: back(v), y: mix(belt, railY, v) });
 
   return {
-    b, spec, L, W, lift, y0, hood, belt, deck, top, zR, zF, zr0, zr1, zf1, zf0, frontZ, rearZs, r, crown, open, truck, bed, clear, zCab, cF, cR,
+    b, spec, L, W, lift, y0, hood, belt, deck, top, zR, zF, zr0, zr1, zf1, zf0, frontZ, rearZs, r, crown, open, truck, bed, clear, zCab, cF, cR, coach, zCowl,
     half, shoulder, centre, bottom, arch, archRadius, axles, section,
-    wallX: (z, y) => wallAt(numbers(z), y), topY: (z, x) => topAt(numbers(z), x), ring, plan: 4.6, railY, roofRound, roofCrown,
+    wallX: (z, y) => wallAt(numbers(z), y), topY: (z, x) => topAt(numbers(z), x), ring, plan: coach ? 9 : 4.6, railY, roofRound, roofCrown,
   };
 }

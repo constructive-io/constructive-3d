@@ -20,7 +20,7 @@ export const cityKinds: PartKinds = {
   switchback: {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
-      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
+      width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
       lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
@@ -28,7 +28,7 @@ export const cityKinds: PartKinds = {
   crescent: {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
-      width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
+      width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
       lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
@@ -36,7 +36,7 @@ export const cityKinds: PartKinds = {
   climb: {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
-      width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 7.5, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
+      width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
       lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
@@ -44,7 +44,7 @@ export const cityKinds: PartKinds = {
 };
 
 export const cityChoices = {
-  plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'],
+  plan: ['switchback', 'crescent', 'climb'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'], parking: ['both', 'left', 'right', 'none'],
   detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'], build: ['houses', 'lots'],
 } as const;
 export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b' };
@@ -122,14 +122,18 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const { read, tone, pick, invalid } = setUp(props, node, kinds, cityColors, 'invalid-city');
   const width = read('width', 40, 2000), depth = read('depth', 40, 2000), fall = read('fall', -400, 400), rise = read('rise', 0, 200), long = read('long', 10, 5000);
   const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
-  const road = read('road', 3, 40), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
+  const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
-  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build);
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
   if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
-  const half = road / 2, edge = half + walk;
+  // The street from curb to curb is the road that is driven on and a row of parked cars on each side that has one:
+  // a street that is parked on is that much wider, and one that is not is not left too wide for its traffic.
+  const parkedOn = { 1: parked === 'both' || parked === 'left' ? 1 : 0, [-1]: parked === 'both' || parked === 'right' ? 1 : 0 } as Record<number, number>;
+  // The middle of what is driven on is off the middle of the street where only one side is parked on.
+  const half = (road + park * (parkedOn[1] + parkedOn[-1])) / 2, edge = half + walk, mid = (parkedOn[-1] - parkedOn[1]) * park / 2;
 
   // The route: a path of a scene's own with its corners rounded, or the plan's.
   let path: Flat[];
@@ -487,8 +491,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
       strip(k, way * edge, way * edge, walk > 0 ? curb : 0, -1.2, base, station => [station.left[0] * way, 0, station.left[1] * way]);
     }
-    if (lines === 'double') for (const way of [1, -1]) strip(k, way * 0.09, way * 0.21, 0.012, 0.012, paint, up);
-    else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, -0.06, 0.06, 0.012, 0.012, paint, up);
+    if (lines === 'double') for (const way of [1, -1]) strip(k, mid + way * 0.09, mid + way * 0.21, 0.012, 0.012, paint, up);
+    else if (lines === 'dashed' && Math.floor(stations[k].s / 3) % 3 === 0) strip(k, mid - 0.06, mid + 0.06, 0.012, 0.012, paint, up);
   }
 
   // A cross street at each end (`cross`): the street's own half of it, level, as a street is where two meet on a
@@ -689,10 +693,10 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
     }
   }
-  if (cars > 0 && half >= 3.2) {
-    for (const way of [1, -1]) for (let n = 0, s = 5; s < total - 5; s += 6.1, n++) {
+  if (cars > 0 && park >= 1.6) {
+    for (const way of [1, -1].filter(side => parkedOn[side])) for (let n = 0, s = 5; s < total - 5; s += 6.1, n++) {
       if (chance(n, way, seed + 5) >= cars) continue;
-      const station = at(s), position = across(station, way * (half - 1.08), 0), slope = tilt(s), length = Math.hypot(1, slope);
+      const station = at(s), position = across(station, way * (half - Math.max(1.08, park / 2)), 0), slope = tilt(s), length = Math.hypot(1, slope);
       // A car keeps to the right: on the left of the route it faces back down it.
       // No one parks across a driveway.
       if (inside(position) && !dropped(s - 2.2, way) && !dropped(s, way) && !dropped(s + 2.2, way)) parking.points.push({ position, tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length], side: [way * station.along[1], 0, -way * station.along[0]], attributes: { seed: own(n, 8 + way), station: round(s), way, slope: round(slope) } });

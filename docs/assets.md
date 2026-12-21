@@ -66,7 +66,7 @@ out: the node's `kind`, or its first), so it says only what differs:
 A setting of the node is still laid over the definition, and what is wrong in one is an error that names the node
 and the setting.
 
-These nodes take a definition of this shape: `city`, `car`, `motorcycle`, `tram`, `person`, `bridge`, `viaduct`, `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza`, and the things
+These nodes take a definition of this shape: `city`, `car`, `wheel`, `carLamp`, `cargoBody`, `motorcycle`, `tram`, `person`, `bridge`, `viaduct`, `playground`, `swings`, `slide`, `climber`, `fountain`, `monument`, `parkSteps`, `plaza`, and the things
 that stand in a street: `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litterBin`, `hydrant`,
 `bikeRack`, `planter`, `parkingMeter`, `streetSign`, `mailbox`, `treeGrate`, `busShelter`,
 `utilityPole`, `trafficCone`, `barrier`, `newsbox`, `utilityCover` and `roadPatch`.

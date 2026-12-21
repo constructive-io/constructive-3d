@@ -171,6 +171,20 @@ the catalogue.
 
 ### Sculpted cars
 
+A sculpted car is put together of parts. The car says where things go; a part of its own builds each: its wheels
+are [`wheel`](wheels.md)s, its lamps [`carLamp`](car-lamps.md)s, and a truck's load a [`cargoBody`](cargo-bodies.md).
+
+- `explode` (0 to 1) moves the parts apart, to show them.
+- `detail` (`low`, `medium`, `high`, `fine`) says how much is built. About 14,000 to 26,000 triangles at `low`,
+  28,000 to 52,000 at `high`; a faceted car is under 2,400, and is the one to park by the hundred.
+- `wheelSeed` turns each wheel on its axle. Neither it nor `wheels` moves a corner of the body or the seats.
+- Outputs `wheelPlaces`, `lampPlaces` and, of a truck, `loadPlace` say where the parts go and how big they may be.
+  Geometry wired to the inputs `wheel`, `lamp` or `load` takes the place of the car's own there.
+- A school bus is `body coach`: upright walls behind a narrower bonnet, a roof turned over by `dome`, and a bay of
+  windows for every row of seats. `set bays 14` makes it as long as fourteen bays. `livery rails` is its rub rails.
+- At `realism fine` paint keeps its coat whatever its colour, so a black car still shows its shape; plastic, rubber,
+  alloy, chrome and cast iron are each drawn as what they are.
+
 `set shape sculpted` on any kind, or one of the 20 kinds that come so. The same numbers say the same things:
 a sculpted `sedan` is as long, wide and tall as a faceted one, with its cabin in the same place.
 

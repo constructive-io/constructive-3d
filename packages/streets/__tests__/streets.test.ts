@@ -52,7 +52,7 @@ test('every part is a node, and every kind of every part is a sound mesh standin
   expect(streetParts.map(one => one.type)).toEqual(['c3d::road', 'c3d::curb', 'c3d::sidewalk', 'c3d::roadLine', 'c3d::roadMarking', 'c3d::utilityCover', 'c3d::roadPatch', 'c3d::bench', 'c3d::streetLamp', 'c3d::trafficSignal', 'c3d::bollard', 'c3d::litterBin', 'c3d::hydrant',
     'c3d::bikeRack', 'c3d::planter', 'c3d::parkingMeter', 'c3d::streetSign', 'c3d::mailbox', 'c3d::treeGrate', 'c3d::busShelter', 'c3d::utilityPole', 'c3d::trafficCone', 'c3d::barrier', 'c3d::newsbox']);
   // The vehicles and the people are other packages': a street knows them to set them out, and does not make them nodes again.
-  expect(standingParts.map(one => one.type)).toEqual([...streetParts.map(one => one.type), 'c3d::car', 'c3d::motorcycle', 'c3d::tram', 'c3d::person']);
+  expect(standingParts.map(one => one.type)).toEqual([...streetParts.map(one => one.type), 'c3d::car', 'c3d::wheel', 'c3d::cargoBody', 'c3d::carLamp', 'c3d::motorcycle', 'c3d::tram', 'c3d::person']);
   for (const one of streetParts) {
     const node = nodes.find(each => each.type === one.type)!, props = node.props ?? [];
     expect(node.outputs!.map(output => output.name)).toEqual(['geometry', ...Object.keys(one.gives ?? {})]);

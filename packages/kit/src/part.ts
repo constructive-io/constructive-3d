@@ -84,6 +84,11 @@ export interface Part {
   /** What it gives besides `geometry`, and what each is. */
   readonly gives?: Readonly<Record<string, string>>;
   /**
+   * What it takes from other nodes, and what each is: a part of it that another node makes (a car's wheels), wired to
+   * it in the scene. `make` is handed those that are wired, by name.
+   */
+  readonly takes?: Readonly<Record<string, string>>;
+  /**
    * It is joined to the next of its kind (a pole, by its wires): a street stands them evenly along its length and
    * tells each how far the next is with `span`, and `ahead` or `back` where one way is another length.
    */
@@ -92,7 +97,7 @@ export interface Part {
   readonly driven?: readonly string[];
   /** Its kinds are shapes of its own that it reads itself (a road's lanes, a painted sign): it takes no `definition`, and a host adds no kinds to it. */
   readonly fixed?: boolean;
-  readonly make: (props: Props, node: string) => Record<string, unknown>;
+  readonly make: (props: Props, node: string, taken?: Readonly<Record<string, unknown>>) => Record<string, unknown>;
 }
 
 /** Every colour a part takes by name. */
@@ -116,11 +121,12 @@ export function partNodeTypes(parts: readonly Part[]): ExtensionNodeType[] {
       ...Object.keys(part.lists ?? {}).map(list => ({ name: list, type: 'object' as const })),
     ];
     return {
-      type: part.type, inputs: (part.driven ?? []).map(input => ({ name: input, type: 'number' as const })), outputs: ['geometry', ...Object.keys(part.gives ?? {})].map(output => ({ name: output, type: 'object' as const })), props,
+      type: part.type, inputs: [...(part.driven ?? []).map(input => ({ name: input, type: 'number' as const })), ...Object.keys(part.takes ?? {}).map(input => ({ name: input, type: 'object' as const }))], outputs: ['geometry', ...Object.keys(part.gives ?? {})].map(output => ({ name: output, type: 'object' as const })), props,
       // A driven number that has something driving it is used in place of the setting.
       evaluate: ({ path, props: given, inputs }) => {
         const driven = (part.driven ?? []).filter(input => typeof inputs[input] === 'number');
-        return freeze(part.make(driven.length ? { ...given, ...Object.fromEntries(driven.map(input => [input, inputs[input]])) } : given, path)) as unknown as ContextValues;
+        const taken = Object.keys(part.takes ?? {}).filter(input => inputs[input] !== undefined && inputs[input] !== null);
+        return freeze(part.make(driven.length ? { ...given, ...Object.fromEntries(driven.map(input => [input, inputs[input]])) } : given, path, taken.length ? Object.fromEntries(taken.map(input => [input, inputs[input]])) : undefined)) as unknown as ContextValues;
       },
     };
   });

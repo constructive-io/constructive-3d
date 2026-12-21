@@ -18,6 +18,9 @@ skill describes.
 | A person: a kind, a build, a pose, clothes, hair, a hat, a bag | `person` | [references/people.md](references/people.md) |
 | Someone walking along a path, or wandering about | `person` with `path` or `wander`, and `travel` | [references/people.md](references/people.md#walking) |
 | A car, a van or a bus; glass you can see through; people aboard | `car` | [references/vehicles.md](references/vehicles.md) |
+| A wheel alone, or wheels of your own on a car | `wheel` | [references/wheels.md](references/wheels.md) |
+| A headlamp or tail lamp alone, or lamps of your own on a car | `carLamp` | [references/car-lamps.md](references/car-lamps.md) |
+| A truck's box, deck, tank or other body; one chassis under several | `cargoBody`, `car` with `load` | [references/cargo-bodies.md](references/cargo-bodies.md) |
 | A motorcycle | `motorcycle` | [references/vehicles.md](references/vehicles.md#motorcycles) |
 | A cable car, a streetcar or a tram | `tram` | [references/vehicles.md](references/vehicles.md#trams) |
 | A street with cars at its curbs, traffic in its lanes and people on its sidewalks | `street` with `cars`, `traffic` and `people` | [references/in-a-street.md](references/in-a-street.md) |

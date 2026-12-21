@@ -2,13 +2,55 @@
 // bumpers and lamps that are parts of their own, number plates, what it carries on its roof, and what is painted on.
 import { box, type P, strut } from '@constructive-3d/kit';
 
+import { buildLamp, type LampKind } from '../../lamps/build.js';
 import { SENSOR_RIGS } from '../sensors.js';
 import { type BodyMade } from './body.js';
 import { type Shape } from './shape.js';
-import { blob, clamp, mix, type Paint, placed, sheet, turned } from './surface.js';
+import { blob, clamp, mix, pad, type Paint, placed, sheet, type Smooth, smooth, tri, turned } from './surface.js';
 
-export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: number, z: number) => number): void {
-  const { spec, b, W, zR, zF, zr0, zr1, zf0, zf1, cF, cR, belt, top, truck, open, bed, hood, deck } = s;
+/** Where a headlamp is, in the frame the car is built in: the middle of its opening, and the size of it. */
+export interface LampMount { center: P; width: number; height: number; side: number }
+
+export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: number, z: number) => number, without: readonly string[] = []): LampMount[] {
+  const fine = (s.spec.detail ?? 2) >= 1, detail = s.spec.detail ?? 2, headlamps: LampMount[] = [];
+  /** What a school bus is fitted with: guards over its front wheels, mirrors that see across its nose, an arm with a sign, lamps that warn, and a door at its back. */
+  const coachFittings = (): void => {
+    const front = s.axles.find(one => one.steer), noseHalf = s.half(s.zCowl + 0.2);
+    if (front) {
+      const R = front.r + 0.08, rows: P[][] = [];
+      for (let k = 0; k <= 10; k++) { const a = Math.PI * (1.02 - 1.0 * k / 10), z = front.z + R * Math.cos(a), y = front.r + R * Math.sin(a); rows.push([[noseHalf - 0.05, y + 0.03, z], [(noseHalf + W) / 2, y + 0.045, z], [W + 0.01, y, z], [W + 0.01, y - 0.07, z]]); }
+      sheet(add, rows, { slot: 'paint', toward: p => [0.4, p[1] - front.r, 0], mirror: true });
+    }
+    for (const side of [1, -1]) {
+      // A mirror on a long stalk at each front corner, round and bowed, that shows the ground in front of the bonnet.
+      const foot: P = [side * noseHalf * 0.9, hood - 0.05, zF - cF - 0.1], head: P = [side * (noseHalf + 0.16), hood + 0.5, zF + 0.02];
+      add('trim', strut(foot, head, 0.016, 5));
+      add('trim', strut([side * noseHalf * 0.9, hood - 0.05, zF - cF - 0.45], head, 0.012, 5));
+      for (const half of [[0, 0.5], [0.5, 1]]) add('chrome', blob([head[0], head[1] + 0.02, head[2] - 0.03], [0.13, 0.13, 0.05], 10, 6, half[0], half[1]));
+    }
+    // The arm with the sign that stops the traffic, folded against the left side under the driver's window.
+    const signZ = zf0 - 1.35, signY = belt - 0.36, wallAt = s.wallX(signZ, signY);
+    add('tail', placed(turned([[0, 0.25], [0.014, 0.25], [0.014, 0]], 8, 30), [wallAt + 0.035, signY, signZ], 0));
+    add('plate', placed(turned([[0.014, 0.21], [0.017, 0.21], [0.017, 0.17], [0.014, 0.17]], 8, 30), [wallAt + 0.035, signY, signZ], 0));
+    add('trim', box(0.03, 0.08, 0.34, [wallAt + 0.02, signY, signZ + 0.3]));
+    // Lamps that warn, in pairs at each top corner, front and back: red outermost, amber within.
+    const high = s.ring(0.86), frontZ = high.zf + 0.012, backZ = high.zr - 0.012;
+    for (const side of [1, -1]) for (const [share, kind] of [[0.8, 'tail-round'], [0.56, 'indicator']] as [number, LampKind][]) {
+      const size = kind === 'indicator' ? 0.17 : 0.19;
+      lamp(kind, [side * high.a * share, high.y, frontZ], size, size, 0.04, side);
+      lamp(kind, [side * high.a * share, high.y, backZ], size, size, 0.04, side, -1);
+    }
+    // The door at the back, to get out by: its edges, its window's frame and a handle.
+    const doorY0 = s.bottom(zR) + 0.25, doorY1 = belt + (s.railY - belt) * 0.7, tz = (y: number): number => body.faceZ(-1, 0.3, Math.min(y, belt - 0.02)) - 0.004;
+    for (const x of [-0.42, 0.42]) add('shadow', box(0.012, doorY1 - doorY0, 0.006, [x, (doorY0 + doorY1) / 2, tz(belt * 0.6)]));
+    add('shadow', box(0.85, 0.012, 0.006, [0, doorY0, tz(doorY0)]));
+    add('chrome', box(0.05, 0.16, 0.03, [0.3, belt - 0.25, tz(belt - 0.25) - 0.012]));
+  };
+  /** A lamp of a kind stood at a place, facing the front or (`end` -1) the back; on the right of the car it is the mirror of the one on the left. */
+  const lamp = (kind: LampKind, center: P, width: number, height: number, depth: number, side: number, end = 1): void => {
+    buildLamp((slot, solid) => add(slot, placed(solid as Smooth, center, end > 0 ? 0 : 180, end > 0 ? side < 0 : side > 0)), { kind, width, height, depth, housing: false, cover: false, detail });
+  };
+  const { spec, b, W, zR, zF, zr0, zr1, zf0, zf1, cF, cR, belt, top, truck, open, bed, hood, deck, coach } = s;
   const lamps = spec.lamps ?? 'block', grille = spec.grille ?? 'bars', bumper = spec.bumper ?? 'body', livery = spec.livery;
   const base = s.ring(0), rail = s.ring(1);
   /** A height on the wall at a station: 0 at the sill, 1 at the shoulder. */
@@ -25,24 +67,16 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     add('chrome', box(tall ? 0.075 : 0.13, tall ? 0.26 : 0.078, 0.008, [side * (mirrorX + 0.13), belt + (tall ? 0.3 : 0.11), mirrorZ - 0.03]));
   }
 
-  // A line laid on the wall from one height to another at a station: the gap round a door.
-  const seam = (z: number, from: number, to: number): void => {
-    const low = Math.max(up(z, from), Number.isFinite(s.arch(z)) ? s.arch(z) + 0.015 : -Infinity), high = up(z, to);
-    if (high - low < 0.08) return;
-    const rows = [0, 0.25, 0.5, 0.75, 1].map(t => { const y = mix(low, high, t), x = s.wallX(z, y) + 0.0035; return [[x, y, z - 0.006], [x, y, z + 0.006]] as P[]; });
-    sheet(add, rows, { slot: 'shadow', toward: () => [1, 0, 0], mirror: true });
-  };
-  const doors = open || b.windows === 'coupe' || b.windows === 'one' || b.windows === 'panel' || truck ? [zf0 - 0.05, mix(zr0, zf0, truck ? 0.08 : 0.42)] : [zf0 - 0.05, mix(zr0, zf0, 0.5), zr0 + 0.07];
+  // A handle on each door, in a pocket sunk for the hand.
   if (b.windows !== 'row') {
-    for (const z of doors) seam(z, 0.08, 0.985);
-    for (let i = 1; i < doors.length; i++) {
-      const z = doors[i] + 0.16, y = belt - 0.11;
-      for (const side of [1, -1]) add(bumper === 'chrome' ? 'chrome' : 'paintShade', box(0.03, 0.028, 0.17, [side * (s.wallX(z, y) + 0.012), y, z]));
-    }
-    // The lines of the bonnet and of the boot, across the top.
-    for (const [z, wide] of [[zf0 + 0.12, 0.92], ...(zr0 - zR > 0.6 && !bed && !truck ? [[zr0 - 0.1, 0.9]] : [])]) {
-      const reach = (s.half(z) - 0.06) * wide, rows = [-1, -0.6, -0.2, 0.2, 0.6, 1].map(t => [[t * reach, s.topY(z, t * reach) + 0.003, z - 0.006], [t * reach, s.topY(z, t * reach) + 0.003, z + 0.006]] as P[]);
-      sheet(add, rows, { slot: 'shadow', toward: () => [0, 1, 0] });
+    for (let i = 1; i < body.doors.length; i++) {
+      const z = body.doors[i] + 0.17, y = belt - 0.115;
+      for (const side of [1, -1]) {
+        const x = s.wallX(z, y);
+        sheet(add, [-0.105, -0.09, 0, 0.09, 0.105].map((dz, k) => { const tall = k === 0 || k === 4 ? 0.012 : 0.024; return [[side * (x + 0.0025), y - tall, z + dz], [side * (x + 0.0025), y + tall, z + dz]] as P[]; }), { slot: 'shadow', toward: () => [side, 0, 0] });
+        add(bumper === 'chrome' ? 'chrome' : 'paint', blob([side * (x + 0.012), y + 0.004, z + 0.01], [0.012, 0.013, 0.085], 8, 6, 0, 0.5));
+        add(bumper === 'chrome' ? 'chrome' : 'paint', blob([side * (x + 0.012), y + 0.004, z + 0.01], [0.012, 0.013, 0.085], 8, 6, 0.5, 1));
+      }
     }
   }
 
@@ -81,35 +115,49 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
   }
 
-  // The line where a painted bumper meets the body: along the wall from the arch, round the corner and across the face.
-  const cut = (end: number, v: number): void => {
-    const zEnd = end > 0 ? zF : zR, c = end > 0 ? cF : cR, path: P[] = [];
-    for (const far of [c + 0.22, c + 0.1]) { const z = zEnd - end * far; path.push([s.wallX(z, up(z, v)), up(z, v), z]); }
-    for (let k = 0; k <= 6; k++) { const z = zEnd - end * c * (1 - Math.sin(k * Math.PI / 12)), y = up(z, v); path.push([s.wallX(z, y), y, z]); }
-    const corner = path[path.length - 1];
-    for (const share of [0.9, 0.7, 0.45, 0.2, 0]) path.push([corner[0] * share, corner[1], body.faceZ(end, corner[0] * share, corner[1])]);
-    const rows = path.map((p, i) => {
-      const before = path[Math.max(0, i - 1)], after = path[Math.min(path.length - 1, i + 1)], along = [after[0] - before[0], after[2] - before[2]], long = Math.hypot(along[0], along[1]) || 1;
-      // Out of the surface: across the path, away from the middle of the car.
-      const out = [-end * along[1] / long, end * along[0] / long], side = out[0] * p[0] + out[1] * (p[2] - (zEnd - end * c)) < 0 && i < path.length - 3 ? -1 : 1;
-      const q: P = [p[0] + side * out[0] * 0.004, p[1], p[2] + side * out[1] * 0.004];
-      return [[q[0], q[1] - 0.007, q[2]], [q[0], q[1] + 0.007, q[2]]] as P[];
-    });
-    sheet(add, rows, { slot: 'shadow', toward: p => [p[0] * 0.6, 0, end], mirror: true });
-  };
-  if (bumper === 'body') { cut(1, 0.37); if (!truck) cut(-1, 0.34); }
-
-  // Lamps that are parts of their own: round ones in plated rims.
-  const round = (end: number, x: number, y: number, radius: number, slot: string): void => {
-    const z = body.faceZ(end, x, y) - end * 0.012, turnBy = end > 0 ? -90 : 90;
-    add('chrome', placed(turned([[0, radius * 1.14], [0.03, radius * 1.14], [0.036, radius]], 14), [x, y, z], turnBy));
-    add(slot, placed(turned([[0.03, radius], [0.048, radius * 0.7], [0.056, 0]], 14, 60), [x, y, z], turnBy));
-  };
+  // Lamps. Each is a part of its own, built of a reflector, a bulb or a lens and what holds them, and stood in its place.
+  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.62, 0.9], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9], own = !without.includes('lamp');
   if (lamps === 'round') {
+    // Round ones stand out of the body in pods, an amber lamp under each.
     for (const side of [1, -1]) {
-      round(1, side * noseW * 0.7, noseY(0.76), Math.min(0.1, noseW * 0.13), 'light');
-      add('signal', box(0.12, 0.045, 0.02, [side * noseW * 0.7, noseY(0.52), body.faceZ(1, side * noseW * 0.7, noseY(0.52)) + 0.008]));
-      if (!truck) for (const [share, slot] of [[0.78, 'tail'], [0.56, 'signal']] as [number, string][]) round(-1, side * tailW * share, tailY(0.76), Math.min(0.07, tailW * 0.09), slot);
+      const x = side * noseW * 0.7, y = noseY(0.76), R = Math.min(0.1, noseW * 0.13), deep = R * 0.75, z = body.faceZ(1, x, y) + deep - 0.022;
+      headlamps.push({ center: [x, y, z], width: R * 2, height: R * 2, side });
+      add('paint', placed(turned([[-deep - 0.02, R * 0.7], [-deep * 0.5, R * 1.04], [-0.004, R * 1.13]], 16, 60), [x, y, z], -90));
+      if (own) lamp('round', [x, y, z], R * 2, R * 2, deep, side);
+      lamp('indicator', [x, noseY(0.52), body.faceZ(1, x, noseY(0.52)) + 0.004], 0.12, 0.045, 0.02, side);
+      if (!truck) for (const [share, kind] of [[0.78, 'tail-round'], [0.56, 'indicator']] as [number, LampKind][]) {
+        const tx = side * tailW * share, ty = tailY(0.76), r = Math.min(0.07, tailW * 0.09);
+        lamp(kind, [tx, ty, body.faceZ(-1, tx, ty) - 0.006], kind === 'indicator' ? r * 1.5 : r * 2, kind === 'indicator' ? r * 1.5 : r * 2, 0.04, side, -1);
+      }
+    }
+  } else if (fine) {
+    // The others are set in the corner of the body, behind an opening in its skin that turns the corner with it.
+    const inner = (lamps === 'slim' ? 0.3 : 0.56) * noseW, back = zF - cF * 0.72 - 0.006, low = Math.min(up(back, lampF[0]), noseY(lampF[0])) - 0.012, high = Math.max(up(back, lampF[1]), noseY(lampF[1])) + 0.012, mid = (low + high) / 2;
+    const outline: P[] = [];
+    for (let k = 0; k <= 6; k++) { const z = mix(back, zF, Math.sin(k * Math.PI / 12)); outline.push([s.wallX(z, mid) - 0.005, z]); }
+    const corner = outline[outline.length - 1][0];
+    for (const share of [0.7, 0.4, 0]) { const x = mix(inner, corner, share); outline.push([x, body.faceZ(1, x, mid) - 0.005]); }
+    const bucket = smooth(), origin: P = [inner, 0, back];
+    for (const [y, facing] of [[low, 1], [high, -1]]) for (let k = 0; k < outline.length - 1; k++) tri(bucket, [origin[0], y, origin[2]], [outline[k][0], y, outline[k][1]], [outline[k + 1][0], y, outline[k + 1][1]], [0, facing, 0], [0, facing, 0], [0, facing, 0]);
+    const wallOf = (a: P, c: P, toward: P): void => { tri(bucket, [a[0], low, a[1]], [c[0], low, c[1]], [c[0], high, c[1]], toward, toward, toward); tri(bucket, [a[0], low, a[1]], [c[0], high, c[1]], [a[0], high, a[1]], toward, toward, toward); };
+    wallOf([inner, back], outline[0], [0, 0, 1]);
+    wallOf([inner, back], outline[outline.length - 1], [1, 0, 0]);
+    const wide = (corner - inner) * 0.94, tall = (high - low - 0.024) * 0.86, cx = (inner + corner) / 2;
+    for (const side of [1, -1]) {
+      add('gloss', placed(bucket, [0, 0, 0], 0, side < 0));
+      headlamps.push({ center: [side * cx, mid, body.faceZ(1, cx, mid)], width: wide, height: tall, side });
+      if (own) lamp(lamps === 'slim' ? 'led' : 'projector', [side * cx, mid, body.faceZ(1, cx, mid) - 0.012], wide, tall, 0.09, side);
+    }
+    // In the dark glass of a tail lamp its lights stand: a loop and a block, or one line across.
+    if (!truck) for (const side of [1, -1]) {
+      const y = tailY((lampR[0] + lampR[1]) / 2), tall = (tailY(lampR[1]) - tailY(lampR[0])) * 0.84;
+      if (lamps === 'slim') {
+        const x = side * tailW * 0.5;
+        add('tail', pad([x, y, body.faceZ(-1, x, y) - 0.004], [tailW * 0.46, Math.max(0.008, tall * 0.22), 0.008], 0, 5, 10, 4));
+      } else {
+        const x = side * tailW * 0.74, wideR = tailW * 0.44;
+        lamp('tail', [x, y, body.faceZ(-1, x, y) + 0.004], wideR, tall, -0.024, side, -1);
+      }
     }
   }
   // The bars of a grille, a badge, the plates, and a pipe under the tail.
@@ -133,17 +181,21 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
   }
 
   // What is painted on: lines along the wall, kept clear of the arches, and stripes over the top.
-  const along = (slot: string, low: number, high: number, from: number, to: number): void => {
+  const along = (slot: string, low: number, high: number, from: number, to: number, proud = 0.004): void => {
     let run: P[][] = [];
     const end = (): void => { if (run.length > 1) sheet(add, run, { slot, toward: () => [1, 0, 0], mirror: true }); run = []; };
     for (let k = 0, count = Math.max(2, Math.ceil((to - from) / 0.11)); k <= count; k++) {
       const z = mix(from, to, k / count), y0 = up(z, low), y1 = up(z, high);
       if (Number.isFinite(s.arch(z)) && s.arch(z) + 0.02 > y0) { end(); continue; }
-      run.push([[s.wallX(z, y0) + 0.004, y0, z], [s.wallX(z, (y0 + y1) / 2) + 0.004, (y0 + y1) / 2, z], [s.wallX(z, y1) + 0.004, y1, z]]);
+      run.push(proud > 0.006
+        ? [[s.wallX(z, y0), y0 - 0.006, z], [s.wallX(z, y0) + proud, y0, z], [s.wallX(z, y1) + proud, y1, z], [s.wallX(z, y1), y1 + 0.006, z]]
+        : [[s.wallX(z, y0) + proud, y0, z], [s.wallX(z, (y0 + y1) / 2) + proud, (y0 + y1) / 2, z], [s.wallX(z, y1) + proud, y1, z]]);
     }
     end();
   };
   const sideFrom = zR + cR * 0.6, sideTo = zF - cF * 0.6;
+  // Rails along a bus, to take the rubs: three of them, standing out of the wall, from its back to its door.
+  if (livery === 'rails') for (const [low, high] of [[0.2, 0.235], [0.5, 0.535], [0.78, 0.815]]) along('accent', low, high, zR + 0.08, coach ? zf0 - 1.12 : sideTo, 0.014);
   if (livery === 'pinstripe') { along('accent', 0.7, 0.735, sideFrom, sideTo); along('accent', 0.61, 0.625, sideFrom + 0.2, sideTo - 0.2); }
   else if (livery === 'side-band') { along('accent', 0.66, 0.86, sideFrom, sideTo); along('accent', 0.56, 0.61, sideFrom, sideTo); }
   else if (livery === 'checker') {
@@ -168,7 +220,8 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     for (const side of [1, -1]) add('trim', box(0.035, 0.22, 0.1, [side * tailW * 0.7, y + 0.11, zR + 0.2]));
     add('paint', box(tailW * 2, 0.03, 0.24, [0, y + 0.23, zR + 0.18], [8, 0, 0]));
   }
-  if (open) return;
+  if (open) return headlamps;
+  if (coach) coachFittings();
 
   // On the roof.
   const roofZ = (zr1 + zf1) / 2, tx = rail.a * 0.9, crest = roofY(0, roofZ);
@@ -195,4 +248,5 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
     add('sign', box(wide * 0.2, 0.09, 0.24, [0, crest + 0.09, z]));
   }
+  return headlamps;
 }

@@ -19,9 +19,12 @@ const views: Readonly<Record<string, View>> = {
     // The long ones stand further apart and are seen from further off.
     rows: {
       bus: { gap: 13.5, eye: [1.5, 3.2, 22.5], look: [1.5, 1, 0] }, limousine: { gap: 7.8, eye: [0, 2.6, 18.5] },
-      'box-truck': TRUCKS, flatbed: TRUCKS, 'fire-engine': TRUCKS, camper: TRUCKS,
+      'box-truck': TRUCKS, flatbed: TRUCKS, 'fire-engine': TRUCKS, camper: TRUCKS, 'school-bus': { gap: 12, eye: [0.8, 3.8, 31], look: [0.8, 1.3, 0] },
     },
   },
+  'c3d::wheel': { gap: 1.12, eye: [0, 1.5, 15], look: [0, 0.42, 0], fovy: 8, turn: -24, per: 6, ground: 'concrete', size: [1200, 300] },
+  'c3d::carLamp': { gap: 0.62, eye: [0.6, 0.5, 5.2], look: [0, 0.1, 0], fovy: 13, turn: -68, ground: 'concrete', size: [1200, 300] },
+  'c3d::cargoBody': { gap: 7.6, eye: [0, 4.4, 30], look: [0, 1, 0], fovy: 18, turn: -38, per: 4, ground: 'concrete', size: [1200, 340] },
   'c3d::motorcycle': { gap: 3.2, eye: [0, 1.7, 8], look: [0, 0.6, 0], fovy: 26, turn: -36, ground: 'concrete', size: [1200, 340] },
   'c3d::tram': { gap: 1, eye: [0, 4.4, 25], look: [0, 1.7, 0], fovy: 26, turn: -32, per: 1, ground: 'asphalt', size: [1200, 380] },
 };
@@ -40,6 +43,11 @@ function pictures(part: Part): VehiclePicture[] {
       'round-chrome': 'set lamps round\nset bumper chrome\nset wheels whitewall\n', 'slim-plain': 'set lamps slim\nset grille none\nset wheels turbine\n', 'mesh-guard': 'set grille mesh\nset bumper guard\nset wheels mag\n',
     };
     all.push(pictureRow(`${name}-faces`, part.type, { ...view, turn: -58 }, Object.keys(faces), face => `set kind sedan\nset shape sculpted\nset color "#7c2f2a"\n${faces[face]}`, `${part.type}, a sculpted sedan by \`lamps\`, \`grille\` and \`bumper\``, false, true));
+    // The same car on six sets of wheels; the same chassis under three loads; a car taken apart; and a car on wheels of another node's making.
+    all.push(pictureRow(`${name}-wheels`, part.type, { ...view, gap: 5.4, eye: [0, 1.1, 42], look: [0, 0.7, 0], fovy: 8.6, turn: 0, size: [1200, 230] }, ['mag', 'split-spoke', 'mesh', 'turbine', 'wire', 'hubcap'], wheels => `set kind sedan\nset shape sculpted\nset wheels ${wheels}\n`, `${part.type}, a sculpted sedan by \`wheels\``, false, true));
+    all.push(pictureRow(`${name}-loads`, part.type, { ...view, ...TRUCKS, turn: 142 }, ['box', 'flatbed', 'tank'], load => `set kind box-truck\nset load ${load}\n`, `${part.type}, the chassis of a box-truck by \`load\``, false, true));
+    all.push(pictureRow(`${name}-exploded`, part.type, { ...view, gap: 1, eye: [0, 5.8, 13], look: [0, 1.2, 0], fovy: 30, size: [1200, 600] }, ['sedan'], kind => `set kind ${kind}\nset shape sculpted\nset explode 1\n`, `${part.type} with \`explode 1\`: the parts a sculpted car is put together of`, false, true));
+    all.push(pictureRow(`${name}-fitted`, part.type, { ...view, set: '' }, ['wire', 'off-road', 'mesh'], wheel => `set kind sedan\nset shape sculpted\nset glass clear\nadd /geo/fitted-${wheel} wheel\nset kind ${wheel}\nconnect /geo/fitted-${wheel}/geometry /geo/car-${wheel}/wheel\n`, `${part.type} with a \`wheel\` of another node's making wired to it`, false, true));
     all.push(pictureRow(`${name}-people`, part.type, near, ['convertible', 'sedan', 'taxi', 'pickup'], kind => `set kind ${kind}\nset people 4\nset seed 3\n`, `${part.type} with \`people 4\`: a driver and who else there are seats for`, false, true));
     all.push(pictureRow(`${name}-tinted`, part.type, dark, ['sedan', 'crossover', 'cargo-van', 'shuttle'], kind => `set kind ${kind}\n`, `${part.type} as it comes, its glass tinted and nothing drawn behind it`));
   }
@@ -55,7 +63,7 @@ export function vehicleCatalog(parts: readonly Part[] = vehicleParts): VehicleCa
 /** The catalogue as a page of Markdown, with its pictures in the documentation gallery, or in `images`. */
 export function vehicleCatalogMarkdown(catalog: VehicleCatalog, images = '../gallery/catalog/vehicles'): string {
   const link = (part: CatalogVehicle): string => `[\`${part.type}\`](#${part.type.replaceAll(':', '')})`;
-  const road = catalog.parts.filter(part => part.group === 'road'), rails = catalog.parts.filter(part => part.group === 'rails');
+  const road = catalog.parts.filter(part => part.group === 'road'), rails = catalog.parts.filter(part => part.group === 'rails'), fittings = catalog.parts.filter(part => part.group === 'parts');
   return `# Vehicles
 
 Everything here is made by \`@constructive-3d/vehicles\`: what drives, parks and runs on rails. Each is one node. Nothing is a
@@ -68,6 +76,8 @@ scene units, which are metres. A vehicle stands on the ground about the origin w
 - [A car in three lines](#a-car-in-three-lines)
 - [Sculpted cars](#sculpted-cars)
 - [On the road](#on-the-road): ${road.map(link).join(', ')}
+- [Put together of parts](#put-together-of-parts)
+- [Parts](#parts): ${fittings.map(link).join(', ')}
 - [On rails](#on-rails): ${rails.map(link).join(', ')}
 - [People aboard](#people-aboard)
 - [A kind of your own](#a-kind-of-your-own)
@@ -124,7 +134,34 @@ and the same numbers say the same things:
     set lamps round
     set bumper chrome
 
-A sculpted car is 9,000 to 16,000 triangles where a faceted one is under 2,400: put it where it is looked at.
+A sculpted car is far heavier than a faceted one, which is under 2,400 triangles: put it where it is looked at, and
+say how much of it is built with \`detail\`, from \`low\` to \`fine\`. The gaps round its doors, bonnet and boot are
+grooves in the skin, its glass stands in from rubber seals, and a truck or a bus is a family of its own: a truck is a
+cab and a chassis that carries a load, and a school bus (\`body coach\`) is as long as its \`bays\` of windows make it.
+
+## Put together of parts
+
+A sculpted car is an assembly. The car says where things go and how big they may be; a part of its own builds each
+thing. Its wheels are \`wheel\`s, its lamps \`carLamp\`s and a truck's load a \`cargoBody\`, each a node that can be
+made alone. \`explode\` moves the parts apart to show them (pictured under \`car\` below).
+
+The car gives the places: \`wheelPlaces\` (each with its \`radius\` and \`width\`), \`lampPlaces\` and, of a truck,
+\`loadPlace\` (with the \`length\`, \`width\` and \`height\` there is room for). Wire a part of your own to its
+\`wheel\`, \`lamp\` or \`load\` and the car leaves out its own and sets yours there, scaled to fit where it is a wheel:
+
+    add /geo/rim wheel
+    set kind wire
+    add /geo/mine car
+    set kind sedan
+    set shape sculpted
+    connect /geo/rim/geometry /geo/mine/wheel
+
+Anything that gives geometry can be wired so, not only these nodes. A change to the wheels, or to \`wheelSeed\`, which
+turns each wheel on its axle, leaves the body and the seats as they were.
+
+## Parts
+
+${fittings.map(part => partMarkdown(part, images)).join('')}
 
 ## On the road
 

@@ -6,10 +6,16 @@ import { vehicleParts } from './parts.js';
 
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/vehicles';
+export { cargoChoices, cargoColors, cargoKinds, cargoParts } from './cargo.js';
+export { buildCargo, type CargoKind, type CargoSpec } from './cargo/build.js';
 export { carChoices, carKinds, carPaints, carParts, motorcycleChoices, motorcycleKinds, motorcycleMesh } from './cars.js';
 export { type CatalogVehicle, vehicleCatalog, vehicleCatalogMarkdown, type VehiclePicture } from './catalog.js';
+export { lampChoices, lampColors, lampKinds, lampParts } from './lamps.js';
+export { buildLamp, type LampKind, type LampSpec } from './lamps/build.js';
 export { vehicleNotes, vehicleParts } from './parts.js';
 export { tramKinds, tramMesh } from './trams.js';
+export { fittedWheel, wheelChoices, wheelColors, wheelKinds, wheelParts } from './wheels.js';
+export { buildWheel, type WheelSpec } from './wheels/build.js';
 
 export interface VehiclesOptions {
   /** Kinds of a host's own, by node type and name: each a definition laid over the kind it is `from`. */

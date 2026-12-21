@@ -23,15 +23,19 @@ export interface Body {
   rearWheelScale?: number; wheelOutsetM?: number; rimRadiusM?: number; fascia?: string; noseM?: number; bed?: boolean;
   rakeDeg?: number; seatM?: number; barRiseM?: number;
   /** A sculpted body: how round it is, how its bonnet and boot fall, how its ends turn in, and how its arches stand out. */
-  sculpt?: { crown: number; fall: number; drop: number; corner: number; flare: number };
+  sculpt?: { crown: number; fall: number; drop: number; corner: number; flare: number; dome?: number };
   /** How many axles it has behind: 1, or 2 for a heavy truck. */
   rearAxles?: number;
+  /** A bus: walls that stand upright from its skirt to its roof, behind a bonnet that is narrower than they are. */
+  coach?: boolean;
 }
 /** `round`: how many times the sides of what is round (a wheel, a rim), 1 as built or more for a finer one. */
 export interface Spec {
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;
   /** Of a sculpted body: its lamps, grille and bumpers, what a truck carries and how high, whether its glass is seen through, and a spare wheel on its back. */
   lamps?: string; grille?: string; bumper?: string; load?: string; loadHeightM?: number; clear?: boolean; spare?: boolean;
+  /** How much of it is built (0 for far off, 3 everything), and what its wheels' places round their axles are drawn from. */
+  detail?: number; wheelSeed?: number;
 }
 /** Takes a solid, with the name of the colour it is painted in. */
 export type Add = (slot: string, mesh: Solid, part?: string) => void;
