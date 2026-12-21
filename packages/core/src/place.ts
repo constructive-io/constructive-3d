@@ -1,7 +1,8 @@
+import { readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
 import { groundMarks, placeMarks } from './marks.js';
-import { cross, length, worldUp } from './math.js';
-import { type ContextValue, type ContextValues, type ExtensionNodeEvalContext, fail, type Vec3 } from './types.js';
+import { cross, direction, length, point as moved, worldUp } from './math.js';
+import { type ContextValue, type ContextValues, type ExtensionNodeEvalContext, fail, type Matrix4, type Vec3 } from './types.js';
 
 type Invalid = (message: string) => never;
 export type Orient = 'full' | 'horizontal' | 'none';
@@ -176,7 +177,37 @@ function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
 
 /** What `copy` gives: one geometry at every point, or with a `type` a node made for each point from its data. */
 export function evaluateCopies(context: ExtensionNodeEvalContext): ContextValues {
-  return context.props.type === undefined ? { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] } } : evaluateCopyOf(context);
+  if (context.props.type !== undefined) return { ...evaluateCopyOf(context), points: { points: [] } };
+  const places = copiedPoints(context);
+  if (places) return { geometry: { primitive: 'points', vertices: places.map(place => place.position) }, glass: { kind: 'merge', geometries: [] }, points: { points: places as unknown as ContextValue } };
+  return { geometry: evaluateCopy(context), glass: { kind: 'merge', geometries: [] }, points: { points: [] } };
+}
+
+const turned = ['tangent', 'side', 'normal', 'up'];
+
+/**
+ * Where the thing copied is not a shape but places (a lamp's lights, a tree's nests), the copies are places too:
+ * each one of them set at every point, moved, turned and scaled as a shape would be, and keeping what else it
+ * carries (its colour, its strength). So what stands at a place on one lamp stands at that place on every lamp.
+ */
+function copiedPoints({ path, props, inputs }: ExtensionNodeEvalContext): { position: Vec3 }[] | undefined {
+  const { geometry } = inputs;
+  const held = isRecord(geometry) && (geometry.primitive === 'points' || Array.isArray(geometry.points) || Array.isArray(geometry.samples));
+  if (!held && !Array.isArray(geometry)) return;
+  const invalid = (message: string): never => fail('invalid-copy', path + ': ' + message);
+  const { orient } = props;
+  if (!isOrient(orient)) return invalid('orient must be full, horizontal or none');
+  const points = inputs.points ?? props.points;
+  const samples = isRecord(points) ? points.points ?? points.samples : points;
+  if (!Array.isArray(samples)) return invalid('points must be an array or a wrapper with a points or samples array');
+  const copied = readPoints(geometry, message => invalid('geometry: ' + message));
+  return samples.flatMap((sample, index) => {
+    const matrix = placementMatrix(placement(sample, orient, message => invalid(`point ${index}: ${message}`))) as unknown as Matrix4;
+    return copied.map(each => ({
+      ...each, position: moved(matrix, each.position),
+      ...Object.fromEntries(turned.flatMap(name => matches(each[name], 'vector3') ? [[name, direction(matrix, each[name] as Vec3)]] : [])),
+    }));
+  });
 }
 
 export function evaluateCopy({ path, props, inputs }: ExtensionNodeEvalContext): ContextValue {

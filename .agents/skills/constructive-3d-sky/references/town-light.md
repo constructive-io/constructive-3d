@@ -91,10 +91,28 @@ way.
 - Draw lamp shadows with large shadow pictures: `--shadow-map-size 4096`
   on the command line. At the default size a tree's leaf shadows on a
   wall and on the pavement come out in blocks.
-- A lamp's lights belong just under its lantern, wherever that hangs. A
-  crook lamp's lantern is 1.05 units out from its post toward the street
-  and 3.8 up, so one fixed `position` on the light does not find it on
-  both sides of a street: work the places out from each lamp's `side`.
+- A lamp's lights belong in its lantern, wherever that hangs. A crook
+  lamp's lantern is 1.05 units out from its post toward the street and
+  3.8 up, so one fixed `position` on the light does not find it on both
+  sides of a street. Where the lamps are a `streetLamp` copied to places
+  (a `city` gives `lamps` as the foot of each post), copy the lamp's own
+  `points` to the same places and stand the lights there:
+
+  ```text
+  add /geo/lampLights copy
+  set orient horizontal
+  connect /geo/city/lamps /geo/lampLights/points
+  connect /geo/lamp/points /geo/lampLights/geometry
+  connect /geo/lampLights/points /obj/pools/points
+  connect /geo/lampLights/points /obj/spill/points
+  ```
+
+  Each light takes the colour of the lamp's `lightColor` from its place.
+- A street tree can stand close enough to a lamp for its leaves to wrap
+  the lantern. With the lights in the lantern, the pool looking down and
+  the spill weak, that is a patch of lit leaves a metre or so across. A
+  light put at the top of the post instead, or one strong point light,
+  is inside the crown and lights it all to a bright green ball.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
     cast changes as the camera moves, and a shadow fades in as the camera

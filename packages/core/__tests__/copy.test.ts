@@ -220,3 +220,33 @@ test('with a type, a node is made at each point from the point\'s data, and each
     [set('bind', { width: 3 }), 'bind width must name a point field'],
   ]) expect(typed(wrong)).toMatchObject({ diagnostics: [{ code: 'invalid-copy', message: expect.stringContaining(message) }] });
 });
+
+test('places copied are places: each stands at every point, turned as a shape would be, and keeps what it carries', () => {
+  // A lamp whose lantern hangs a unit out along its own +z, and two posts facing opposite ways across a street.
+  const lantern = { points: [{ position: [0, 3.8, 1], side: [0, 0, 1] }] };
+  const posts = [{ position: [-4, 0, 10], side: [1, 0, 0] }, { position: [4, 2, 20], side: [-1, 0, 0] }];
+  const scene = value(compile(node, set('orient', 'horizontal'), set('points', posts),
+    'add /geo/lamp attributeSet', set('points', lantern.points), set('attributes', [{ name: 'color', value: [1, 0.9, 0.7] }]),
+    'connect /geo/lamp/points /geo/copy/geometry',
+    'add light', 'name lights', 'light point', 'connect /geo/copy/points /obj/lights/points'));
+  const frame = value(evaluateFrame(scene, 0));
+  const { points: placed, geometry: seen } = frame.contexts.geo.find(entry => entry.path === '/geo/copy').outputs as
+    { points: { points: { position: number[]; attributes: { color: number[] }; side: number[] }[] }; geometry: { primitive: string; vertices: number[][] } };
+  const near = (a: number[], b: number[]) => a.forEach((x, i) => expect(x).toBeCloseTo(b[i], 9));
+  expect(placed.points).toHaveLength(2);
+  // Each lantern hangs toward the street from its own post, and its own way out is turned with it.
+  near(placed.points[0].position, [-3, 3.8, 10]);
+  near(placed.points[1].position, [3, 5.8, 20]);
+  near(placed.points[0].side, [1, 0, 0]);
+  near(placed.points[1].side, [-1, 0, 0]);
+  expect(placed.points[1].attributes.color).toEqual([1, 0.9, 0.7]);
+  expect(seen.primitive).toBe('points');
+  near(seen.vertices[1], [3, 5.8, 20]);
+  // And a light of the scene stands at each, in the colour the place gives.
+  const lights = frame.objects.find(object => object.path === '/obj/lights').lightInstances;
+  near([...lights[0].position], [-3, 3.8, 10]);
+  expect(lights[1].color).toEqual([1, 0.9, 0.7]);
+  // A shape copied gives no places.
+  const shape = value(evaluateFrame(value(compile(box, node, set('points', points), wire)), 0));
+  expect(shape.contexts.geo.find(entry => entry.path === '/geo/copy').outputs.points).toEqual({ points: [] });
+});

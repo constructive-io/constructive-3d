@@ -412,7 +412,7 @@ const geo: BuiltinNodeType[] = [
     },
   },
   {
-    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry', 'glass'),
+    type: 'c3d::copy', inputs: ports('object', 'points', 'geometry'), outputs: ports('object', 'geometry', 'glass', 'points'),
     props: [{ name: 'points', type: 'object' }, { name: 'orient', type: 'string', default: 'full' }, { name: 'instances', type: 'string', default: 'off' },
       { name: 'type', type: 'string' }, { name: 'props', type: 'object' }, { name: 'bind', type: 'object' }],
     evaluate: evaluateCopies,
