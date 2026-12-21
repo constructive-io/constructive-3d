@@ -59,7 +59,7 @@ test('people aboard: a driver first, as many as there are seats for, and only wh
     for (const axis of [0, 1, 2]) {
       expect([kind, axis, span(full, axis)[0]]).toEqual([kind, axis, span(bare, axis)[0]]);
       // Only in an open car does anybody stand above it.
-      if (axis !== 1 || kind !== 'convertible') expect([kind, axis, span(full, axis)[1]]).toEqual([kind, axis, span(bare, axis)[1]]);
+      if (axis !== 1 || (carKinds as Record<string, { choices?: { body?: string } }>)[kind].choices?.body !== 'open') expect([kind, axis, span(full, axis)[1]]).toEqual([kind, axis, span(bare, axis)[1]]);
     }
   }
   expect(refused('add /geo/c car\nset people 9\n')).toMatchObject({ code: 'invalid-vehicle', message: '/geo/c: people must be a number from 0 to 4' });
@@ -98,8 +98,55 @@ test('in a scene: a kind by name, changed, and what is wrong said as an invalid-
   expect(refused(scene('set kind sedan\nset belt 1.6\n'))!.message).toContain('/geo/cab: belt must be less than height');
 });
 
+test('sculpted cars: any kind in curved surfaces, with its own normals, lamps, grille, bumpers and what a truck carries', () => {
+  const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; glass: Made }>('c3d::car', props);
+  expect(carChoices.shape).toEqual(['faceted', 'sculpted']);
+  for (const [kind, { numbers }] of Object.entries(carKinds)) {
+    // Every kind can be had either way, and is the same size both ways.
+    const flat = car({ kind, shape: 'faceted' }).geometry, round = car({ kind, shape: 'sculpted' }).geometry;
+    sound(flat);
+    sound(round);
+    expect(round.indices.length).toBeGreaterThan(flat.indices.length * 3);
+    expect(span(round, 1)[0]).toBeCloseTo(0, 9);
+    expect(span(round, 2)[0]).toBeCloseTo(-span(round, 2)[1], 9);
+    expect(span(round, 0)[1]).toBeGreaterThanOrEqual(numbers.length / 2);
+    expect(span(round, 0)[1]).toBeLessThan(numbers.length / 2 + 0.13);
+    // The same car twice is the same mesh.
+    expect(car({ kind, shape: 'sculpted' }).geometry).toEqual(round);
+  }
+  // Its surfaces curve: far more directions among its normals than a car of flat faces has.
+  const directions = (mesh: Made) => { const seen = new Set<string>(); for (let i = 0; i < mesh.normals.length; i += 3) seen.add([0, 1, 2].map(k => mesh.normals[i + k].toFixed(1)).join()); return seen.size; };
+  expect(directions(car({ shape: 'sculpted' }).geometry)).toBeGreaterThan(directions(car().geometry) * 2);
+  // Each lamp, grille and bumper is another car; a number of the surface moves it.
+  const sedan = car({ shape: 'sculpted' }).geometry;
+  for (const [name, values] of [['lamps', carChoices.lamps], ['grille', carChoices.grille], ['bumper', carChoices.bumper]] as const) for (const value of values.slice(1)) {
+    const other = car({ shape: 'sculpted', [name]: value }).geometry;
+    sound(other);
+    expect([name, value, other.positions.length === sedan.positions.length && other.colors.every((c, i) => c === sedan.colors[i])]).toEqual([name, value, false]);
+  }
+  for (const [name, value] of Object.entries({ crown: 0.9, fall: 0.2, drop: 0.2, corner: 0.5, flare: 0.06 })) expect([name, car({ shape: 'sculpted', [name]: value }).geometry.positions]).not.toEqual([name, sedan.positions]);
+  // A truck carries its load on a frame behind the cab, on one axle or two, and stands as tall as the load.
+  const truck = (props: Record<string, unknown>) => car({ kind: 'flatbed', ...props }).geometry;
+  for (const load of carChoices.load.slice(1)) {
+    sound(truck({ load, loadHeight: 3.2 }));
+    expect([load, truck({ load, loadHeight: 3.2 }).positions.length !== truck({ load: 'none' }).positions.length]).toEqual([load, true]);
+  }
+  for (const load of ['box', 'tank', 'camper']) expect(span(truck({ load, loadHeight: 3.2 }), 1)[1]).toBeGreaterThan(3.15);
+  expect(truck({ axles: 2 }).indices.length).toBeGreaterThan(truck({}).indices.length + 500);
+  expect(span(car({ kind: 'offroader' }).geometry, 0)[0]).toBeLessThan(span(car({ kind: 'offroader', spare: 0 }).geometry, 0)[0] - 0.1);
+  // A bar of lights is red on one side and blue on the other.
+  const lit = (props: Record<string, unknown>) => painted(car({ kind: 'police', beaconColor: RED.hex, tailColor: '#00ff00', ...props }).geometry, RED.rgb);
+  expect(lit({})).toBeGreaterThan(lit({ top: 'none' }));
+});
+
 test('cars: every kind stands on its wheels, as long, wide and tall as it says, with its choices and its glass', () => {
-  expect(Object.keys(carKinds)).toEqual(['sedan', 'taxi', 'hatchback', 'suv', 'crossover', 'robotaxi', 'shuttle', 'convertible', 'lowrider', 'muscle', 'pickup', 'van', 'cargo-van', 'bus']);
+  const faceted = ['sedan', 'taxi', 'hatchback', 'suv', 'crossover', 'robotaxi', 'shuttle', 'convertible', 'lowrider', 'muscle', 'pickup', 'van', 'cargo-van', 'bus'];
+  const sculpted = ['coupe', 'sports', 'roadster', 'wagon', 'compact', 'microcar', 'minivan', 'offroader', 'limousine', 'classic', 'police', 'rally', 'box-truck', 'flatbed', 'tipper', 'tanker', 'fire-engine', 'ambulance', 'school-bus', 'camper'];
+  expect(Object.keys(carKinds)).toEqual([...faceted, ...sculpted]);
+  const chosen = (kind: string): Record<string, string> => (carKinds as Record<string, { choices?: Record<string, string> }>)[kind].choices ?? {};
+  // The first kinds are as they were, of flat faces; those after them are sculpted.
+  for (const kind of faceted) expect([kind, chosen(kind).shape]).toEqual([kind, undefined]);
+  for (const kind of sculpted) expect([kind, chosen(kind).shape]).toEqual([kind, 'sculpted']);
   const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; glass: Made }>('c3d::car', props);
   for (const [kind, { numbers }] of Object.entries(carKinds)) {
     const { geometry, glass } = car({ kind });
@@ -110,38 +157,39 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
     expect([...new Set(finishes)].sort()).toEqual(expect.arrayContaining([0, 4]));
     expect(finishes.every(one => [0, 1, 2, 3, 4].includes(one))).toBe(true);
     // As long as it says and its bumpers more, on its wheels, as tall as it says and what it carries on its roof, as wide and its mirrors.
+    // A spare wheel on its back stands behind it.
     for (const end of span(geometry, 0)) {
       expect(Math.abs(end)).toBeGreaterThanOrEqual(numbers.length / 2);
-      expect(Math.abs(end)).toBeLessThan(numbers.length / 2 + 0.12);
+      expect([kind, Math.abs(end) < numbers.length / 2 + (numbers.spare && end < 0 ? 0.32 : 0.12)]).toEqual([kind, true]);
     }
     expect(span(geometry, 1)[0]).toBeCloseTo(0, 9);
     expect(span(geometry, 1)[1]).toBeGreaterThan(numbers.height + numbers.ride - 0.01);
-    expect(span(geometry, 1)[1]).toBeLessThan(numbers.height + 0.6);
+    expect(span(geometry, 1)[1]).toBeLessThan(Math.max(numbers.height, numbers.loadHeight) + 0.6);
     expect(span(geometry, 2)[1]).toBeGreaterThanOrEqual(numbers.width / 2 - 0.02);
     expect(span(geometry, 2)[1]).toBeLessThan(numbers.width / 2 + 0.22);
     expect(span(geometry, 2)[0]).toBeCloseTo(-span(geometry, 2)[1], 9);
     // Its glass is tinted and part of it, unless asked for clear.
     expect(glass.indices).toHaveLength(0);
-    // Light enough to park by the hundred.
-    expect(geometry.indices.length / 3).toBeLessThan(2400);
+    // Light enough to park by the hundred; a sculpted one is of curved surfaces, and several times that.
+    expect(geometry.indices.length / 3).toBeLessThan(sculpted.includes(kind) ? 16000 : 2400);
   }
   // A number of the kind set makes another car; a paint is a colour.
   expect(span(car({ kind: 'sedan', length: 5.2 }).geometry, 0)[1]).toBeGreaterThan(2.6);
   expect(span(car({ ride: 0.2 }).geometry, 1)[1] - span(car().geometry, 1)[1]).toBeCloseTo(0.2, 9);
   const red = (props: Record<string, unknown>, name = 'color') => painted(car({ [name]: RED.hex, ...props }).geometry, RED.rgb);
   expect(red({})).toBeGreaterThan(100);
-  expect(() => car({ kind: 'tank' })).toThrow('kind must be one of sedan, taxi, hatchback, suv, crossover, robotaxi, shuttle, convertible, lowrider, muscle, pickup, van, cargo-van, bus');
+  expect(() => car({ kind: 'tank' })).toThrow(`kind must be one of ${[...faceted, ...sculpted].join(', ')}`);
   expect(() => car({ wheelbase: 4.4 })).toThrow('/geo/p: wheelbase and two wheels must fit in length');
   expect(() => car({ roofFront: 0.2 })).toThrow('/geo/p: cabinBack, roofBack, roofFront and cabinFront must rise in that order');
   expect(() => car({ belt: 1.6 })).toThrow('/geo/p: belt must be less than height');
 
   // Each choice is the kind's own unless set. What is painted on it is in its band colour.
-  expect(Object.keys(carChoices)).toEqual(['body', 'windows', 'wheels', 'livery', 'top', 'spoiler', 'sensors', 'glass']);
+  expect(Object.keys(carChoices)).toEqual(['body', 'windows', 'wheels', 'livery', 'top', 'spoiler', 'sensors', 'glass', 'shape', 'lamps', 'grille', 'bumper', 'load']);
   expect(red({}, 'bandColor')).toBe(0);
   for (const livery of carChoices.livery.slice(1)) expect(red({ livery }, 'bandColor')).toBeGreaterThan(8);
   expect(red({ kind: 'taxi' }, 'bandColor')).toBe(red({ livery: 'checker', top: 'sign' }, 'bandColor'));
   expect(red({ kind: 'taxi', livery: 'none', top: 'none' }, 'bandColor')).toBe(0);
-  expect(() => car({ livery: 'flames' })).toThrow('/geo/p: livery must be one of none, stripes, pinstripe, two-tone, checker, band');
+  expect(() => car({ livery: 'flames' })).toThrow('/geo/p: livery must be one of none, stripes, pinstripe, two-tone, checker, band, doors');
   // On its roof: a cab's sign, a rack, a cover; behind: a lip or a wing; what it sees with, if it drives itself.
   const top = (props: Record<string, unknown>) => span(car(props).geometry, 1)[1];
   expect(top({ top: 'sign' })).toBeGreaterThan(top({}) + 0.1);

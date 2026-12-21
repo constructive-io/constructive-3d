@@ -16,6 +16,11 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     rim: 'The radius of the rim of a wheel. 0: as its `wheels` have it.', noseLength: 'How long the nose is ahead of the bonnet. 0: 6% of the length; a bus has a short one for a flat front.',
     bed: 'From 0.5, the deck behind the cabin is an open bed.', board: 'From 0.5, an open car carries a surfboard in its other seat.',
     people: 'How many people are aboard, the driver first: up to 4, or 2 in an open car, a van or a pickup. They show in an open car, or with `glass clear`.', seed: 'Who they are: another number, other people.',
+    crown: 'Of a sculpted body: how round it is across, from 0, a box with soft edges, to 1, round as a beetle. It turns the shoulders, the roof and the nose alike.',
+    fall: 'Of a sculpted body: how far the bonnet falls from the foot of the windscreen to the nose.', drop: 'Of a sculpted body: how far the boot falls to the tail.',
+    corner: 'Of a sculpted body: the radius its nose and tail are turned in by, seen from above.', flare: 'Of a sculpted body: how far the lip round each wheel arch stands out of the wall.',
+    axles: 'Of a truck: how many axles it has behind, 1 or 2.', spare: 'Of a sculpted body: from 0.5, a spare wheel on its back.',
+    loadHeight: 'Of a truck: how high the top of what it carries is above the road. 0: a little above its cab.',
   },
   'c3d::motorcycle': {
     wheelbase: 'From the front axle to the back one.', wheel: 'The radius of a wheel.', tyre: 'The width of a wheel.', rake: 'How far its fork leans back, in degrees.', seat: 'The height of its seat.',
@@ -33,7 +38,7 @@ const solid = (mesh: (props: Props, node: string) => unknown) => (props: Props, 
 /** The vehicles, as nodes. The nodes and the catalogue are both made from these. */
 export const vehicleParts: readonly Part[] = [
   {
-    type: 'c3d::car', group: 'road', about: 'A vehicle, standing on the road with its front toward +x: a car, a van or a bus. A street parks them along its curbs and drives them in its lanes.', kinds: carKinds, choices: carChoices, colors: carColors,
+    type: 'c3d::car', group: 'road', about: 'A vehicle, standing on the road with its front toward +x: a car, a van, a truck or a bus. The first kinds are of flat faces and light; those from `coupe` on are sculpted in curved surfaces, and `shape` makes any kind either. A street parks them along its curbs and drives them in its lanes.', kinds: carKinds, choices: carChoices, colors: carColors,
     gives: { glass: 'With `glass clear`: its windows, as a mesh of their own, for a scene to draw so that the seats show through.' }, make: carParts,
   },
   {

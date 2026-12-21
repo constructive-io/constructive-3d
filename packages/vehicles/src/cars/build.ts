@@ -22,9 +22,17 @@ export interface Body {
   windows?: string;
   rearWheelScale?: number; wheelOutsetM?: number; rimRadiusM?: number; fascia?: string; noseM?: number; bed?: boolean;
   rakeDeg?: number; seatM?: number; barRiseM?: number;
+  /** A sculpted body: how round it is, how its bonnet and boot fall, how its ends turn in, and how its arches stand out. */
+  sculpt?: { crown: number; fall: number; drop: number; corner: number; flare: number };
+  /** How many axles it has behind: 1, or 2 for a heavy truck. */
+  rearAxles?: number;
 }
 /** `round`: how many times the sides of what is round (a wheel, a rim), 1 as built or more for a finer one. */
-export interface Spec { round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean }
+export interface Spec {
+  round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;
+  /** Of a sculpted body: its lamps, grille and bumpers, what a truck carries and how high, whether its glass is seen through, and a spare wheel on its back. */
+  lamps?: string; grille?: string; bumper?: string; load?: string; loadHeightM?: number; clear?: boolean; spare?: boolean;
+}
 /** Takes a solid, with the name of the colour it is painted in. */
 export type Add = (slot: string, mesh: Solid, part?: string) => void;
 /** The heights and stations a car is drawn between. */
@@ -308,6 +316,9 @@ export function buildCar(add: Add, spec: Spec): void {
     sideBand('accent', sillY + (belt - sillY) * 0.42, 0.018, z1 + 0.45, z4 - 0.35);
   } else if (spec.livery === 'two-tone' && !cargo) {
     sideBand('accent', sillY + (belt - sillY) * 0.28, (belt - sillY) * 0.5, z1 + 0.1, z4 - 0.05);
+  } else if (spec.livery === 'doors') {
+    // The doors in the second colour, from the sill to the glass.
+    sideBand('accent', (sillY + belt) / 2, (belt - sillY) * 0.94, zr0 + 0.05, zf0 - 0.05);
   } else if (spec.livery === 'side-band') {
     sideBand('accent', belt - 0.2, 0.2, z1 + 0.1, z4 - 0.1);
     sideBand('accent', belt - 0.36, 0.05, z1 + 0.1, z4 - 0.1);
@@ -358,6 +369,12 @@ export function buildCar(add: Add, spec: Spec): void {
     add('trim', box(0.5, 0.03, 0.2, [0, top + 0.015, roofZ + 0.1]));
     add('sign', box(0.44, 0.14, 0.15, [0, top + 0.1, roofZ + 0.1]));
     add('accent', box(0.3, 0.05, 0.16, [0, top + 0.1, roofZ + 0.1]));
+  } else if (spec.roof === 'lightbar') {
+    // A bar of lights across the roof: one colour to each side of a clear middle.
+    const wide = tx * 1.5, z = roofZ + (zf1 - zr1) * 0.18;
+    add('trim', box(wide, 0.03, 0.3, [0, top + 0.03, z]));
+    for (const s of [-1, 1]) add(s > 0 ? 'beaconLeft' : 'beaconRight', box(wide * 0.36, 0.1, 0.26, [s * wide * 0.3, top + 0.095, z]));
+    add('sign', box(wide * 0.2, 0.09, 0.24, [0, top + 0.09, z]));
   } else if (spec.roof === 'rack') {
     const span = (zf1 - zr1) * 0.72;
     for (const s of [-1, 1]) add('trim', box(0.035, 0.035, span, [s * tx * 0.86, top + 0.1, roofZ]));

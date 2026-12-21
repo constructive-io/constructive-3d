@@ -3832,29 +3832,41 @@ origin, its front toward +x: a hull lofted from tail to nose, a cabin of
 glass, bumpers, a grille, lamps, door seams, mirrors and wheels. Its
 kinds are `sedan`, `taxi`, `hatchback`, `suv`, `crossover`, `robotaxi`,
 `shuttle`, `convertible`, `lowrider`, `muscle`, `pickup`, `van`,
-`cargo-van` and `bus`. A kind is its numbers, its choices and its
-colours, and any of them can be set.
+`cargo-van` and `bus`, which are of flat faces, and `coupe`, `sports`,
+`roadster`, `wagon`, `compact`, `microcar`, `minivan`, `offroader`,
+`limousine`, `classic`, `police`, `rally`, `box-truck`, `flatbed`,
+`tipper`, `tanker`, `fire-engine`, `ambulance`, `school-bus` and
+`camper`, which are sculpted: a skin of curved surfaces with normals of
+its own, its lamps and grille regions of that skin. A kind is its
+numbers, its choices and its colours, and any of them can be set.
 
 - Numbers: `length`, `width`, `height`, `wheelbase`, `wheel`, `tyre`,
   `clearance`; the heights `hood`, `belt` and `deck`; where the cabin
   stands, each a share of the length from the back bumper, `cabinBack`,
   `roofBack`, `roofFront`, `cabinFront`; how it narrows, `nose`, `tail`
   and `roof`; `ride`, `steer`, `scoop`, `rearWheel`, `rim`,
-  `noseLength`, `bed` and `board`.
+  `noseLength`, `bed` and `board`; of a sculpted body `crown`, `fall`,
+  `drop`, `corner` and `flare`; `spare`; and of a truck `axles` and
+  `loadHeight`.
 - Choices: `body` (`car`; `open`: no roof, two seats and a wheel in a
   tub; `fastback`: a roof that falls to the tail; `cargo`: a tall van in
-  one hull), `windows` (`full`, `coupe`, `panel`, `row`, `one`),
+  one hull), `windows` (`full`, `coupe`, `panel`, `row`, `one`, `three`),
   `wheels` (`steel`, `wire`, `mag`, `whitewall`, `turbine`), `livery`
-  (`none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band`), `top`
-  (`none`, `sign`, `rack`, `vinyl`), `spoiler` (`none`, `ducktail`,
-  `wing`), `sensors` (`none`, `dome`, `pods`, `bar`: what a car that
-  drives itself sees with) and `glass`.
+  (`none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band`,
+  `doors`), `top` (`none`, `sign`, `rack`, `vinyl`, `lightbar`),
+  `spoiler` (`none`, `ducktail`, `wing`), `sensors` (`none`, `dome`,
+  `pods`, `bar`: what a car that drives itself sees with), `glass`,
+  `shape` (`faceted`, `sculpted`), and of a sculpted car `lamps`
+  (`block`, `slim`, `round`), `grille` (`bars`, `mesh`, `none`),
+  `bumper` (`body`, `chrome`, `guard`) and `load` (`none`, `box`,
+  `flatbed`, `tipper`, `tank`, `ladder`, `camper`: what a truck carries
+  on a frame behind its cab).
 - Colours: `color` (its paint; the sills are a shade of it),
   `bandColor` (what is painted on it), `trimColor`, `chromeColor`,
   `glassColor` (tinted glass), `clearColor` (clear glass), `tyreColor`,
   `hubColor`, `whitewallColor`, `lightColor`, `tailColor`, `signalColor`, `plateColor`, `interiorColor`,
   `seatColor`, `signColor`, `shadowColor`, `vinylColor`, `sensorColor`,
-  `lensColor` and `boardColor`.
+  `lensColor`, `boardColor` and `beaconColor`.
 
 With `glass tinted` the windows are part of `geometry` and a closed car
 is drawn without its seats. With `glass clear` the seats are drawn and

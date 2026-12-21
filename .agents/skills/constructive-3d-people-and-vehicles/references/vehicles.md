@@ -25,7 +25,11 @@ connect /geo/mine/geometry /obj/mine/geometry
 
 ## Cars
 
-`car` is a car, a van or a bus. With no `kind` it is a `sedan`. It gives `geometry` and `glass`.
+`car` is a car, a van, a truck or a bus. With no `kind` it is a `sedan`. It gives `geometry` and `glass`.
+
+There are 34 kinds. The first 14 are `faceted`: light bodies of flat faces, made to be parked by the hundred.
+The 20 after them are `sculpted`: bodies of curved surfaces, for a car that is looked at. `shape` is a choice,
+so any kind can be had either way. [Sculpted cars](#sculpted-cars) says how they are made.
 
 | Kind | What it is | `length` | `width` | `height` | `wheelbase` | `wheel` | `tyre` | `clearance` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -43,6 +47,26 @@ connect /geo/mine/geometry /obj/mine/geometry
 | `van` | A van: a short nose, glass for the driver, a box behind with a band along it and a rack on its roof. | 4.95 | 1.96 | 2 | 3 | 0.35 | 0.24 | 0.26 |
 | `cargo-van` | A tall delivery van, one hull from its wrapped nose to its doors, its windows cut out of it. | 6.95 | 2.05 | 2.65 | 4.32 | 0.36 | 0.24 | 0.25 |
 | `bus` | A city bus: a long box with a row of windows and a band under them, flat in front. | 12 | 2.55 | 3.05 | 6.1 | 0.48 | 0.3 | 0.3 |
+| `coupe` | A low two-door car: a long bonnet, a short cabin whose roof runs down to a high tail, slim lamps. | 4.55 | 1.86 | 1.31 | 2.66 | 0.34 | 0.25 | 0.14 |
+| `sports` | A sports car with its engine behind the seats: very low and wide, a wedge of a nose, a wing on its tail. | 4.5 | 1.98 | 1.15 | 2.65 | 0.35 | 0.3 | 0.11 |
+| `roadster` | A small open two-seater of the old kind: round lamps in plated rims, plated bumpers, wire wheels. | 4 | 1.62 | 1.22 | 2.32 | 0.31 | 0.19 | 0.14 |
+| `wagon` | An estate car: a saloon with its roof carried to the tail, three windows a side and rails on its roof. | 4.85 | 1.84 | 1.48 | 2.82 | 0.33 | 0.23 | 0.17 |
+| `compact` | A small town car: a short nose, an upright back, room for four. | 3.95 | 1.72 | 1.49 | 2.52 | 0.3 | 0.2 | 0.15 |
+| `microcar` | A car for two, hardly longer than it is tall: a wheel at each corner, in two colours. | 2.7 | 1.6 | 1.55 | 1.8 | 0.28 | 0.18 | 0.15 |
+| `minivan` | A people carrier: one long volume from a short sloping nose to an upright tail, three windows a side. | 5.1 | 1.98 | 1.78 | 3.05 | 0.34 | 0.23 | 0.17 |
+| `offroader` | A square four-wheel-drive: upright glass, high off the road on big wheels, guards for bumpers, a spare wheel on its back. | 4.6 | 1.88 | 1.9 | 2.75 | 0.41 | 0.27 | 0.27 |
+| `limousine` | A saloon stretched to twice its cabin: a row of windows a side, plated bumpers, white walls. | 7.2 | 1.9 | 1.47 | 5.2 | 0.34 | 0.23 | 0.17 |
+| `classic` | A round car of the nineteen-fifties: fenders that swell, a roof like an upturned bowl, a tail that falls away, plated bumpers and white walls. | 4.3 | 1.64 | 1.55 | 2.5 | 0.33 | 0.17 | 0.2 |
+| `police` | A patrol car: a large saloon, its doors in a second colour, a bar of lights across its roof and a guard for a front bumper. | 5 | 1.9 | 1.47 | 2.95 | 0.35 | 0.24 | 0.17 |
+| `rally` | A small hatchback made to race: wide arches, a scoop, stripes over it and a wing on its roof's edge. | 4.05 | 1.8 | 1.42 | 2.55 | 0.33 | 0.24 | 0.13 |
+| `box-truck` | A delivery truck: a cab over its front wheels and a tall box on the frame behind it. | 7.2 | 2.3 | 2.5 | 4.2 | 0.42 | 0.25 | 0.32 |
+| `flatbed` | A truck with a flat deck behind its cab, a board at its head and stakes along its sides. | 6.6 | 2.2 | 2.35 | 3.9 | 0.4 | 0.24 | 0.3 |
+| `tipper` | A dump truck: two axles behind, and a steel body that tips, with a hood over the cab. | 7.4 | 2.5 | 2.95 | 4.3 | 0.5 | 0.3 | 0.36 |
+| `tanker` | A tank truck: two axles behind, and a long round tank with hatches along its top. | 8.4 | 2.5 | 3 | 5 | 0.5 | 0.3 | 0.36 |
+| `fire-engine` | A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights. | 8 | 2.5 | 3 | 4.6 | 0.5 | 0.3 | 0.34 |
+| `ambulance` | An ambulance: a van's cab, a box behind it with a stripe along it, and a bar of lights. | 6 | 2.2 | 2.3 | 3.6 | 0.36 | 0.24 | 0.24 |
+| `school-bus` | A school bus: a bonnet in front, a long body of small windows, yellow with black lines along it. | 9.6 | 2.45 | 3 | 5.6 | 0.48 | 0.28 | 0.32 |
+| `camper` | A motor home: a van's cab with a house on the frame behind it, a room over the cab, a door and windows in its sides. | 6.6 | 2.25 | 2.4 | 3.8 | 0.36 | 0.24 | 0.25 |
 
 The heights of the body, where the cabin stands, and how the body narrows:
 
@@ -62,6 +86,26 @@ The heights of the body, where the cabin stands, and how the body narrows:
 | `van` | 1.08 | 1.18 | 1.18 | 0.012 | 0.03 | 0.74 | 0.86 | 0.93 | 0.97 | 0.9 |
 | `cargo-van` | 1.2 | 1.25 | 1.25 | 0.01 | 0.025 | 0.77 | 0.88 | 0.89 | 0.98 | 0.94 |
 | `bus` | 1.3 | 1.38 | 1.38 | 0.004 | 0.012 | 0.965 | 0.978 | 0.97 | 0.98 | 0.95 |
+| `coupe` | 0.8 | 0.88 | 0.92 | 0.1 | 0.3 | 0.5 | 0.65 | 0.9 | 0.9 | 0.78 |
+| `sports` | 0.68 | 0.78 | 0.88 | 0.22 | 0.38 | 0.55 | 0.74 | 0.86 | 0.94 | 0.74 |
+| `roadster` | 0.76 | 0.82 | 0.8 | 0.3 | 0.38 | 0.6 | 0.68 | 0.86 | 0.84 | 0.86 |
+| `wagon` | 0.9 | 0.98 | 1 | 0.03 | 0.1 | 0.6 | 0.72 | 0.9 | 0.94 | 0.82 |
+| `compact` | 0.88 | 0.98 | 1 | 0.04 | 0.14 | 0.62 | 0.78 | 0.9 | 0.94 | 0.82 |
+| `microcar` | 0.94 | 1 | 1 | 0.03 | 0.1 | 0.68 | 0.9 | 0.92 | 0.95 | 0.85 |
+| `minivan` | 1 | 1.08 | 1.1 | 0.02 | 0.07 | 0.7 | 0.9 | 0.92 | 0.96 | 0.86 |
+| `offroader` | 1.16 | 1.2 | 1.2 | 0.02 | 0.04 | 0.6 | 0.66 | 0.97 | 0.98 | 0.92 |
+| `limousine` | 0.93 | 1 | 0.97 | 0.14 | 0.2 | 0.74 | 0.81 | 0.9 | 0.92 | 0.82 |
+| `classic` | 0.95 | 1.02 | 0.9 | 0.12 | 0.31 | 0.6 | 0.69 | 0.76 | 0.74 | 0.8 |
+| `police` | 0.95 | 1 | 0.98 | 0.18 | 0.28 | 0.6 | 0.72 | 0.9 | 0.92 | 0.82 |
+| `rally` | 0.86 | 0.96 | 1 | 0.04 | 0.16 | 0.6 | 0.76 | 0.9 | 0.94 | 0.8 |
+| `box-truck` | 1.3 | 1.5 | 1.05 | 0.76 | 0.77 | 0.93 | 0.975 | 0.97 | 1 | 0.92 |
+| `flatbed` | 1.25 | 1.45 | 1 | 0.74 | 0.75 | 0.92 | 0.97 | 0.97 | 1 | 0.92 |
+| `tipper` | 1.55 | 1.8 | 1.25 | 0.74 | 0.75 | 0.93 | 0.975 | 0.97 | 1 | 0.92 |
+| `tanker` | 1.55 | 1.8 | 1.25 | 0.78 | 0.79 | 0.94 | 0.98 | 0.97 | 1 | 0.92 |
+| `fire-engine` | 1.5 | 1.75 | 1.2 | 0.64 | 0.65 | 0.93 | 0.975 | 0.97 | 1 | 0.92 |
+| `ambulance` | 1.15 | 1.35 | 0.9 | 0.64 | 0.65 | 0.8 | 0.91 | 0.94 | 1 | 0.9 |
+| `school-bus` | 1.45 | 1.6 | 1.5 | 0.01 | 0.02 | 0.8 | 0.84 | 0.86 | 0.98 | 0.94 |
+| `camper` | 1.15 | 1.4 | 0.9 | 0.64 | 0.65 | 0.8 | 0.91 | 0.94 | 1 | 0.9 |
 
 | Number | Meaning |
 | --- | --- |
@@ -88,6 +132,14 @@ The rest are the same in almost every kind:
 | `bed` | 0; `pickup` 1 | From 0.5, the deck behind the cabin is an open bed. |
 | `board` | 0 | From 0.5, an open car carries a surfboard in its other seat. |
 | `people` | 0 | How many people are aboard, the driver first. See [people aboard](#people-aboard). |
+| `crown` | 0.35 | Of a sculpted body: how round it is across, from 0, a box with soft edges, to 1. It turns the shoulders, the roof and the nose alike. |
+| `fall` | 0.03 | Of a sculpted body: how far the bonnet falls from the foot of the windscreen to the nose, beyond what `hood` and `belt` say. |
+| `drop` | 0.03 | Of a sculpted body: how far the tail falls away below `deck` at the back bumper. |
+| `corner` | 0.3 | Of a sculpted body: the radius the nose and the tail are turned with, seen from above and from the side. |
+| `flare` | 0.012 | Of a sculpted body: how far the lip of a wheel arch stands out from the wall. |
+| `axles` | 1 | Of a truck with a `load`: how many axles it has behind, 1 or 2. Each has twin wheels. |
+| `spare` | 0; `offroader` 1 | From 0.5, a spare wheel on its back. |
+| `loadHeight` | 0 | Of a truck: how high the top of what it carries is above the road. 0: a little above its cab. |
 | `seed` | 0 | Who they are: another number, other people. |
 
 Choices. Each is the first of its list unless the kind has its own:
@@ -95,22 +147,124 @@ Choices. Each is the first of its list unless the kind has its own:
 | Choice | One of | Kinds with their own |
 | --- | --- | --- |
 | `body` | `car`, `open` (no roof, two seats and a wheel in a tub), `fastback` (a roof that falls to the tail), `cargo` (a tall van in one hull) | `crossover` and `robotaxi` `fastback`; `convertible` `open`; `cargo-van` `cargo` |
-| `windows` | `full`, `coupe`, `panel`, `row`, `one` | `muscle` `coupe`; `pickup` `one`; `van` `panel`; `bus` `row` |
-| `wheels` | `steel`, `wire`, `mag`, `whitewall`, `turbine` | `hatchback`, `suv`, `crossover`, `robotaxi`, `convertible` and `muscle` `mag`; `lowrider` `wire` |
-| `livery` | `none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band` | `taxi` `checker`; `shuttle` and `cargo-van` `two-tone`; `lowrider` `pinstripe`; `muscle` `stripes`; `van` and `bus` `band` |
-| `top` | `none`, `sign`, `rack`, `vinyl` | `taxi` `sign`; `suv`, `van` and `cargo-van` `rack`; `robotaxi` and `lowrider` `vinyl` |
-| `spoiler` | `none`, `ducktail`, `wing` | `muscle` `ducktail` |
+| `windows` | `full`, `coupe`, `panel`, `row`, `one`, `three` (three windows a side) | `muscle`, `coupe`, `classic` `coupe`; `pickup`, `sports`, `microcar`, `box-truck`, `flatbed`, `tipper`, `tanker`, `ambulance`, `camper` `one`; `van` `panel`; `bus`, `limousine`, `school-bus` `row`; `wagon`, `minivan`, `offroader` `three` |
+| `wheels` | `steel`, `wire`, `mag`, `whitewall`, `turbine` | `hatchback`, `suv`, `crossover`, `robotaxi`, `convertible`, `muscle`, `coupe`, `wagon`, `microcar`, `minivan`, `rally` `mag`; `lowrider`, `roadster` `wire`; `sports` `turbine`; `limousine`, `classic` `whitewall` |
+| `livery` | `none`, `stripes`, `pinstripe`, `two-tone`, `checker`, `band`, `doors` (the doors in `bandColor`) | `taxi` `checker`; `shuttle`, `cargo-van`, `microcar` `two-tone`; `lowrider` `pinstripe`; `muscle`, `rally` `stripes`; `van`, `bus`, `ambulance`, `school-bus` `band`; `police` `doors` |
+| `top` | `none`, `sign`, `rack`, `vinyl`, `lightbar` (a bar of lights, `tailColor` to one side and `beaconColor` to the other) | `taxi` `sign`; `suv`, `van`, `cargo-van`, `wagon`, `offroader` `rack`; `robotaxi`, `lowrider` `vinyl`; `police`, `fire-engine`, `ambulance` `lightbar` |
+| `spoiler` | `none`, `ducktail`, `wing` | `muscle` `ducktail`; `sports`, `rally` `wing` |
 | `sensors` | `none`, `dome`, `pods`, `bar`: what a car that drives itself sees with | `robotaxi` `dome`; `shuttle` `pods` |
 | `glass` | `tinted`, `clear` | |
+| `shape` | `faceted` (flat faces), `sculpted` (curved surfaces) | the 20 kinds from `coupe` to `camper` `sculpted` |
+| `lamps` | `block`, `slim`, `round` (in plated rims): of a sculpted car | `coupe`, `sports`, `microcar`, `minivan` `slim`; `roadster`, `offroader`, `classic`, `school-bus` `round` |
+| `grille` | `bars`, `mesh`, `none`: of a sculpted car | `coupe`, `rally` `mesh`; `sports`, `microcar` `none` |
+| `bumper` | `body` (painted, a line where it meets the body), `chrome` (plated bars), `guard` (dark, with the sills and arches): of a sculpted car | `roadster`, `limousine`, `classic`, `fire-engine` `chrome`; `offroader`, `police`, `box-truck`, `flatbed`, `tipper`, `tanker`, `school-bus` `guard` |
+| `load` | `none`, `box`, `flatbed`, `tipper`, `tank`, `ladder`, `camper`: what a sculpted truck carries on a frame behind its cab | `box-truck`, `ambulance` `box`; `flatbed` `flatbed`; `tipper` `tipper`; `tanker` `tank`; `fire-engine` `ladder`; `camper` `camper` |
 
 Colours, each a setting as `"#rrggbb"`. As a `sedan` comes: `color` #6f8291 (its paint), `bandColor` #3d4852
 (what is painted on it), `trimColor` #2b2e33, `chromeColor` #a9adb2, `glassColor` #1a232d (tinted glass),
 `clearColor` #73869b (clear glass), `tyreColor` #19191c, `hubColor` #9a9ea3, `whitewallColor` #d9d4c7,
 `lightColor` #f0e9c4, `tailColor` #a8261f, `signalColor` #d98628, `plateColor` #e3dfd2, `interiorColor`
 #4a4a4e, `seatColor` #5a5560, `signColor` #f0e3a0, `shadowColor` #1d1d21, `vinylColor` #e6dfcf, `sensorColor`
-#c7cfd1, `lensColor` #263741, `boardColor` #f0deb1. Most kinds have a paint of their own, listed under
+#c7cfd1, `lensColor` #263741, `boardColor` #f0deb1, `beaconColor` #2456c9. Most kinds have a paint of their own, listed under
 [`c3d::car`](https://github.com/constructive-io/constructive-3d/blob/main/docs/vehicles/README.md#c3dcar) in
 the catalogue.
+
+### Sculpted cars
+
+`set shape sculpted` on any kind, or one of the 20 kinds that come so. The same numbers say the same things:
+a sculpted `sedan` is as long, wide and tall as a faceted one, with its cabin in the same place.
+
+```constructive-3d
+use @constructive-3d/vehicles
+
+add /geo/old car
+set kind classic
+set color "#7c2f2a"
+add geo
+name old
+connect /geo/old/geometry /obj/old/geometry
+
+add /geo/mine car
+set kind sedan
+set shape sculpted
+set lamps round
+set bumper chrome
+set wheels whitewall
+add geo
+name mine
+position 0 0 4
+connect /geo/mine/geometry /obj/mine/geometry
+
+add /geo/hauler car
+set kind flatbed
+set load tank
+set axles 2
+set loadHeight 3.2
+add geo
+name hauler
+position 0 0 9
+connect /geo/hauler/geometry /obj/hauler/geometry
+```
+
+Pictures: [the 20 kinds](https://github.com/constructive-io/constructive-3d/blob/main/docs/vehicles/README.md#c3dcar),
+[the first kinds sculpted](https://github.com/constructive-io/constructive-3d/blob/main/docs/gallery/catalog/vehicles/car-sculpted.jpg),
+[lamps, grilles and bumpers](https://github.com/constructive-io/constructive-3d/blob/main/docs/gallery/catalog/vehicles/car-faces.jpg).
+
+What the surface numbers are, kind by kind:
+
+| Kind | `crown` | `fall` | `drop` | `corner` | `flare` | `axles` | `spare` | `loadHeight` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `coupe` | 0.5 | 0.07 | 0.03 | 0.38 | 0.012 | 1 | 0 | 0 |
+| `sports` | 0.55 | 0.1 | 0.03 | 0.42 | 0.03 | 1 | 0 | 0 |
+| `roadster` | 0.7 | 0.03 | 0.1 | 0.34 | 0.02 | 1 | 0 | 0 |
+| `wagon` | 0.35 | 0.03 | 0.03 | 0.3 | 0.012 | 1 | 0 | 0 |
+| `compact` | 0.5 | 0.03 | 0.03 | 0.28 | 0.012 | 1 | 0 | 0 |
+| `microcar` | 0.6 | 0.03 | 0.03 | 0.22 | 0.012 | 1 | 0 | 0 |
+| `minivan` | 0.4 | 0.03 | 0.03 | 0.3 | 0.012 | 1 | 0 | 0 |
+| `offroader` | 0.06 | 0.03 | 0.03 | 0.12 | 0.05 | 1 | 1 | 0 |
+| `limousine` | 0.3 | 0.03 | 0.03 | 0.3 | 0.012 | 1 | 0 | 0 |
+| `classic` | 0.8 | 0.1 | 0.2 | 0.5 | 0.04 | 1 | 0 | 0 |
+| `police` | 0.3 | 0.03 | 0.03 | 0.3 | 0.012 | 1 | 0 | 0 |
+| `rally` | 0.4 | 0.03 | 0.03 | 0.3 | 0.045 | 1 | 0 | 0 |
+| `box-truck` | 0.15 | 0.03 | 0.03 | 0.14 | 0.012 | 1 | 0 | 3.3 |
+| `flatbed` | 0.15 | 0.03 | 0.03 | 0.14 | 0.012 | 1 | 0 | 0 |
+| `tipper` | 0.12 | 0.03 | 0.03 | 0.14 | 0.012 | 2 | 0 | 2.75 |
+| `tanker` | 0.12 | 0.03 | 0.03 | 0.14 | 0.012 | 2 | 0 | 3.3 |
+| `fire-engine` | 0.12 | 0.03 | 0.03 | 0.14 | 0.012 | 1 | 0 | 2.9 |
+| `ambulance` | 0.3 | 0.12 | 0.03 | 0.22 | 0.012 | 1 | 0 | 2.75 |
+| `school-bus` | 0.2 | 0.12 | 0.03 | 0.2 | 0.012 | 1 | 0 | 0 |
+| `camper` | 0.3 | 0.12 | 0.03 | 0.22 | 0.012 | 1 | 0 | 3 |
+
+How the body is made (`packages/vehicles/src/cars/sculpt/`), for whoever changes it:
+
+- **A loft of sections.** The body is cross-sections at stations along its length, joined into one skin
+  (`shape.ts`, `body.ts`). A section is a wall that tucks in at the sill and leans in to the shoulder, a turn
+  over the shoulder that is a quadratic Bezier curve tangent to both, and a top crowned as a parabola. `crown`
+  sets the lean, the radius of the turn and the height of the crown together.
+- **Lines along the car** (the shoulder, the half-width, the centre line) are monotone cubic interpolants
+  through a few points (the Fritsch-Carlson method), so a line never overshoots the points it is given: no
+  bulge between the belt and the bonnet. The nose and the tail are turned by quarter circles of radius
+  `corner`, in plan and in side view at once, with stations at equal angles round the turn.
+- **Wheel arches** are cut by raising the bottom of each section to a circle about the axle; the stations fall
+  on equal angles of that circle, so an arch is round. Where the body is lower than its wheels, the fender
+  rises over the arch (a smooth maximum of the shoulder line and a parabola over each axle).
+- **The cabin** (`cabin.ts`) is rings in plan, each a superellipse of exponent 4.6 (a rectangle with round
+  corners), that narrow as they rise by `roof`; the windscreen and back window lean by the cabin numbers; the
+  roof turns over on a quarter circle and is crowned. Glass, posts and seals are regions of that one surface,
+  so there is no step between glass and pillar.
+- **Lamps, grille openings, two-tone paint and door colours** are regions of the skin, not parts laid on it.
+  Mirrors, handles, plated bumpers, round lamps, arch lips, seams and what is on the roof are parts (`trim.ts`).
+  Wheels are lathed: a tyre with round shoulders, a rim, and a face by `wheels` (`wheel.ts`). What a truck
+  carries is in `loads.ts`.
+- **Normals** are the surface's own: each corner's is the mean of the faces about it, weighted by their area,
+  so the body shades as a curve. The faceted cars have one normal to a face.
+- **Weight.** A sculpted car is 9,000 to 16,000 triangles; a faceted one 1,300 to 2,100. A street parks the
+  faceted kinds. Put a sculpted car where it is looked at.
+
+To add a kind: add it to `carKinds` in `packages/vehicles/src/cars.ts` with `shape: 'sculpted'`, render it close
+(`set realism fine`, from the front quarter, the side and the back), add it to the lists in
+`packages/vehicles/__tests__/vehicles.test.ts`, then write the catalogue and its picture with
+`node packages/vehicles/scripts/catalog.mts --render car-`.
 
 ### Glass you can see through
 
@@ -121,7 +275,7 @@ With `set glass clear` the seats are drawn and the windows are the `glass` outpu
 ### People aboard
 
 `people` seats that many in a car, the driver first with hands on the wheel: up to 4, or 2 in an open car, a
-van, a cargo van or a car with a `bed`. A car with `sensors` has no driver: all are passengers. `seed` says who
+van, a cargo van, a truck with a `load` or a car with a `bed`. A car with `sensors` has no driver: all are passengers. `seed` says who
 they are. They are part of the car's `geometry`, and they are made only where they show: in an open car, or
 with `glass clear`.
 

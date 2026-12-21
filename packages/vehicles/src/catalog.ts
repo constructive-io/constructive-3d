@@ -9,12 +9,18 @@ import { vehicleNotes, vehicleParts } from './parts.js';
 export type VehiclePicture = CatalogPicture;
 export type CatalogVehicle = CatalogPart;
 
+/** Trucks stand further apart, and are seen from further off and a little higher. */
+const TRUCKS: Partial<View> = { gap: 10.5, eye: [0.8, 3.6, 27], look: [0.8, 1.2, 0] };
+
 const views: Readonly<Record<string, View>> = {
   // Cars are shown the way they are best looked at: near, on a pale floor, their glass clear so that the seats show.
   'c3d::car': {
     gap: 6.6, eye: [0, 2.5, 15.5], look: [0, 0.65, 0], fovy: 21, turn: -38, per: 3, ground: 'concrete', size: [1200, 340], set: 'set glass clear\n',
     // The long ones stand further apart and are seen from further off.
-    rows: { bus: { gap: 13.5, eye: [1.5, 3.2, 22.5], look: [1.5, 1, 0] } },
+    rows: {
+      bus: { gap: 13.5, eye: [1.5, 3.2, 22.5], look: [1.5, 1, 0] }, limousine: { gap: 7.8, eye: [0, 2.6, 18.5] },
+      'box-truck': TRUCKS, flatbed: TRUCKS, 'fire-engine': TRUCKS, camper: TRUCKS,
+    },
   },
   'c3d::motorcycle': { gap: 3.2, eye: [0, 1.7, 8], look: [0, 0.6, 0], fovy: 26, turn: -36, ground: 'concrete', size: [1200, 340] },
   'c3d::tram': { gap: 1, eye: [0, 4.4, 25], look: [0, 1.7, 0], fovy: 26, turn: -32, per: 1, ground: 'asphalt', size: [1200, 380] },
@@ -28,6 +34,12 @@ function pictures(part: Part): VehiclePicture[] {
     // What is painted on a car, and a few of them as they come: glass tinted, nothing drawn behind it.
     const near: View = { ...view, gap: 5, eye: [0, 3, 19], look: [0, 0.7, 0], size: [1200, 340] }, dark: View = { ...near, gap: 7.2, eye: [0, 3, 17.5], set: '' };
     all.push(pictureRow(`${name}-livery`, part.type, near, part.choices?.livery ?? [], livery => `set livery ${livery}\nset color "#a8352b"\nset bandColor "#efe9da"\n`, `${part.type}, a sedan by livery`, false, true));
+    // The first kinds again, sculpted; and the faces a sculpted car can have.
+    all.push(pictureRow(`${name}-sculpted`, part.type, view, ['sedan', 'hatchback', 'pickup'], kind => `set kind ${kind}\nset shape sculpted\n`, `${part.type} with \`shape sculpted\`: the first kinds in curved surfaces`, false, true));
+    const faces: Readonly<Record<string, string>> = {
+      'round-chrome': 'set lamps round\nset bumper chrome\nset wheels whitewall\n', 'slim-plain': 'set lamps slim\nset grille none\nset wheels turbine\n', 'mesh-guard': 'set grille mesh\nset bumper guard\nset wheels mag\n',
+    };
+    all.push(pictureRow(`${name}-faces`, part.type, { ...view, turn: -58 }, Object.keys(faces), face => `set kind sedan\nset shape sculpted\nset color "#7c2f2a"\n${faces[face]}`, `${part.type}, a sculpted sedan by \`lamps\`, \`grille\` and \`bumper\``, false, true));
     all.push(pictureRow(`${name}-people`, part.type, near, ['convertible', 'sedan', 'taxi', 'pickup'], kind => `set kind ${kind}\nset people 4\nset seed 3\n`, `${part.type} with \`people 4\`: a driver and who else there are seats for`, false, true));
     all.push(pictureRow(`${name}-tinted`, part.type, dark, ['sedan', 'crossover', 'cargo-van', 'shuttle'], kind => `set kind ${kind}\n`, `${part.type} as it comes, its glass tinted and nothing drawn behind it`));
   }
@@ -54,6 +66,7 @@ This page is written by \`packages/vehicles/scripts/catalog.mts\` from the packa
 scene units, which are metres. A vehicle stands on the ground about the origin with its front toward +x.
 
 - [A car in three lines](#a-car-in-three-lines)
+- [Sculpted cars](#sculpted-cars)
 - [On the road](#on-the-road): ${road.map(link).join(', ')}
 - [On rails](#on-rails): ${rails.map(link).join(', ')}
 - [People aboard](#people-aboard)
@@ -97,6 +110,21 @@ Connect it to an object of its own:
     connect /geo/cab/glass /obj/cab-glass/geometry
 
 The pictures of the kinds below are made this way.
+
+## Sculpted cars
+
+The first kinds of \`car\` are of flat faces: light, made to be parked by the hundred. The kinds from \`coupe\` on are
+sculpted: one skin of curved surfaces with normals of its own, the lamps and the grille regions of that skin, lathed
+wheels, and for a truck a \`load\` on a frame behind its cab. \`shape\` is a choice, so any kind can be had either way,
+and the same numbers say the same things:
+
+    add /geo/mine car
+    set kind sedan
+    set shape sculpted
+    set lamps round
+    set bumper chrome
+
+A sculpted car is 9,000 to 16,000 triangles where a faceted one is under 2,400: put it where it is looked at.
 
 ## On the road
 
