@@ -2,12 +2,13 @@ import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, Ma
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
   type Material, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, PointsMaterial,
-  Scene, Sphere, SpotLight, type ToneMapping, Vector3, type WebGLRenderer,
+  Scene, type ShaderMaterial, Sphere, SpotLight, type ToneMapping, Vector2, Vector3, type WebGLRenderer,
 } from 'three';
 
 import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
+import { farLightMaterial } from './far-lights.js';
 import { Constructive3DSolidDepth } from './solid-depth.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
@@ -30,6 +31,7 @@ interface Entry {
   proceduralColor?: SurfaceMaterial;
   proceduralLine?: LineBasicMaterial;
   proceduralPoints?: PointsMaterial;
+  proceduralFarLights?: ShaderMaterial;
   roofMaterials?: Map<string, SurfaceMaterial>;
 }
 
@@ -155,7 +157,7 @@ function roofSample(sample: MaterialSnapshot | undefined, asset: string): Materi
   return sample && asset ? { ...sample, texture: { asset, repeat: [1, 1] } } : sample;
 }
 
-function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, proceduralColor, proceduralLine, proceduralPoints, roofMaterials }: Entry): void {
+function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, proceduralColor, proceduralLine, proceduralPoints, proceduralFarLights, roofMaterials }: Entry): void {
   object.removeFromParent();
   if (type === 'beam') (object as BeamMesh).spotlight?.dispose();
   if (type === 'light-instances') {
@@ -168,6 +170,7 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
     proceduralColor?.dispose();
     proceduralLine?.dispose();
     proceduralPoints?.dispose();
+    proceduralFarLights?.dispose();
     for (const material of roofMaterials?.values() ?? []) material.dispose();
   } else if (object instanceof Mesh || object instanceof Line) {
     object.geometry.dispose();
@@ -235,6 +238,9 @@ export class Constructive3DThreeScene {
   private readonly cloudShade = new Constructive3DCloudShade();
   /** Lights set out at more places than can all be lights at once: of each, only the nearest the eye are. */
   private readonly lampFields = new Set<Object3D>();
+  /** For lights seen from far off: whether lamps are lit, by how dark it is out, and the size of the picture being drawn. */
+  private readonly farLit = { value: 1 };
+  private readonly farPicture = { value: new Vector2(1, 1) };
   private readonly solidDepth = new Constructive3DSolidDepth();
   /** How many pictures of the scene are being drawn, one inside another. */
   private pictures = 0;
@@ -261,6 +267,11 @@ export class Constructive3DThreeScene {
     this.scene.onBeforeRender = (renderer, _scene, camera) => {
       if (this.sunShadowBounds && this.world.sun.visible) this.world.fitShadow(this.sunShadowBounds, camera);
       orderSky(this.scene, camera.matrixWorld.elements[13]);
+      if (renderer && 'getDrawingBufferSize' in renderer) {
+        const target = (renderer as WebGLRenderer).getRenderTarget();
+        if (target) this.farPicture.value.set(target.width, target.height);
+        else (renderer as WebGLRenderer).getDrawingBufferSize(this.farPicture.value);
+      }
       for (const field of this.lampFields) {
         if (field.parent) nearLights(field.children as (PointLight | SpotLight)[], camera);
         else this.lampFields.delete(field);
@@ -397,6 +408,7 @@ export class Constructive3DThreeScene {
     // Windows are lit by the hour: how dark it is out, and how late.
     const sunUp = snapshot.world?.sun?.elevation;
     windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, sunUp ?? 90);
+    this.farLit.value = snapshot.world ? windowFrame.night.value.x : 1;
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
@@ -478,6 +490,13 @@ export class Constructive3DThreeScene {
             const material = entry.proceduralPoints ??= this.prepareMaterial(new PointsMaterial({ size: 4, sizeAttenuation: false }));
             applyMaterial(material, sample.material);
             return this.resolveMaterial(material, object, path, sample.material) as PointsMaterial;
+          },
+          lights: () => {
+            // Lights seen from far off: as strong and of the colour the object's emission gives (white, 1, without one).
+            const [er, eg, eb] = sample.material?.emission ?? [0, 0, 0], unset = !(er > 0 || eg > 0 || eb > 0);
+            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
+            lights.uniforms.emission.value.set(unset ? 1 : er, unset ? 1 : eg, unset ? 1 : eb);
+            return lights;
           },
           color: () => {
             if (!entry.proceduralColor) {
