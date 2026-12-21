@@ -612,7 +612,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // along from just above is entered near by and seen kilometres off. And the scene's own haze is in the way as
   // well, as much of it as a mesh the same way off is seen through.)
   for (const part of ['reached += clear * taken * (far + s);', 'float away = solid > 1e-4 ? reached / solid : far;', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + dir * away, hazeAir.x, hazeAir.y) : 0.0;',
-    'color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));', 'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);',
+    'color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));', // (The mist is seen through the air between as the cloud is, as far off as the mist is.)
+    'float off = mistDistance(cameraPosition, dir, damp, mistAir);', 'vec3 mistShown = mix(haze, mix(haze, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + dir.y * off) / clearRange));',
+    'gl_FragColor = vec4(mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);',
     'float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;',
     'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)), min(1.0, solid + veil) * opacity);'])
     expect(material.fragmentShader).toContain(part);
@@ -694,7 +696,10 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
     'place.y += volume.x;', 'place = eye + 1000.0 * vec3(way.x * sin(polar), cos(polar), way.y * sin(polar));',
     'within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back']) expect(volume.vertexShader).toContain(part);
   for (const part of ['if (volume.x > 0.0) {', 'if (ends <= far) discard;', 'vec2 from = vEye.xy + dir.xz * far * perMetre;', 'float t = t0 + off.y / depth;',
-    'float path = min(ends - far, depth * (7.0 + 33.0 * roll)), dt = path / count;',
+    // Looked at almost level from high over a rolling top, the walk goes on until it has sunk through the top's
+    // relief: cut short, one line of sight found a crest and the next none, and the far edge was a strip of dashes.
+    'float sink = roll > 0.0 && dir.y < 0.0 ? min(0.85 * roll, 0.6) * depth / max(-dir.y, 0.0005) : 0.0;',
+    'float path = min(ends - far, max(depth * (7.0 + 33.0 * roll), sink)), dt = path / count;',
     // A layer thins into the air toward the horizon seen from beneath it. Looked down on it is a floor, solid to the horizon.
     'bool beneath = !within && dir.y > 0.0;', 'if (beneath) solid *= smoothstep(0.012, 0.06, dir.y);',
     // And seen from above it is not tinted the grey of its underside.

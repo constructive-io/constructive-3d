@@ -29,6 +29,41 @@ float mistOpticalDepth(vec3 start, vec3 end, vec3 mist) {
 }
 `;
 
+/**
+ * How far off the mist along a way is: by where half the light the eye has from it has been met. \`depth\` is all
+ * the mist along the way (what \`mistOpticalDepth\` gives). Mist thins by e in each \`mist.z\` of height, so along a
+ * way that climbs or sinks it thins or thickens as evenly, and the place has a closed form. A way that starts
+ * under the mist's foot meets none until it has climbed there.
+ */
+export const mistDistance = /* glsl */ `
+float mistDistance(vec3 start, vec3 dir, float depth, vec3 mist) {
+  if (mist.y <= 0.0 || mist.z <= 0.0 || depth <= 0.0) return 0.0;
+  float over = start.y - mist.x, before = 0.0;
+  if (over < 0.0) {
+    if (dir.y <= 1e-6) return 0.0;
+    before = -over / dir.y;
+    over = 0.0;
+  }
+  float here = max(mist.y * exp(-min(over / mist.z, 40.0)), 1e-30), mid = -log(1.0 - 0.5 * (1.0 - exp(-depth)));
+  float turn = mid * dir.y / (mist.z * here);
+  return min(before + (abs(turn) < 1e-3 ? mid / here : -log(max(1.0 - turn, 1e-6)) * mist.z / dir.y), 1e7);
+}
+`;
+
+export const thinAir = /* glsl */ `
+/**
+ * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
+ * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
+ * it, and the same cloud seen from over it is clear to several times the distance.
+ */
+float thinAir(float eye, float cloud) {
+  float low = max(min(eye, cloud), 0.0) / 2000.0, high = max(max(eye, cloud), 0.0) / 2000.0, up = max(cloud, 0.0) / 2000.0;
+  float between = high - low > 1e-3 ? (exp(-low) - exp(-high)) / (high - low) : exp(-low);
+  float fromGround = up > 1e-3 ? (1.0 - exp(-up)) / up : 1.0;
+  return between / fromGround;
+}
+`;
+
 /** Clear air: how much it scatters in a metre at the ground (a hill pales by a third in ten kilometres), and the height over which it thins. */
 export const AIR_DENSITY = 4e-5, AIR_HEIGHT = 1500;
 

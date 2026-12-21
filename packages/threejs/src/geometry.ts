@@ -12,7 +12,7 @@ import { subtractMeshes } from './difference.js';
 import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { hazeOpticalDepth, mistOpticalDepth } from './haze.js';
+import { hazeOpticalDepth, mistDistance, mistOpticalDepth, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
@@ -717,17 +717,8 @@ vec4 cloudSheetOf(sampler2D image, vec2 at, vec2 dx, vec2 dy) {
 vec4 cloudSheet(vec2 at) { return cloudSheetOf(map, at, dFdx(at), dFdy(at)); }
 ${hazeOpticalDepth}
 ${mistOpticalDepth}
-/**
- * How much thinner the air is between an eye at one height and a cloud at another than between the ground and that
- * cloud. Haze lies low: it is most of it gone two kilometres up. So far cloud seen from the ground is lost in
- * it, and the same cloud seen from over it is clear to several times the distance.
- */
-float thinAir(float eye, float cloud) {
-  float low = max(min(eye, cloud), 0.0) / 2000.0, high = max(max(eye, cloud), 0.0) / 2000.0, up = max(cloud, 0.0) / 2000.0;
-  float between = high - low > 1e-3 ? (exp(-low) - exp(-high)) / (high - low) : exp(-low);
-  float fromGround = up > 1e-3 ? (1.0 - exp(-up)) / up : 1.0;
-  return between / fromGround;
-}
+${mistDistance}
+${thinAir}
 /**
  * Strands of ice, at a place \`along\` and \`across\` the way they lie, in metres: how much more or less ice there
  * is there than the image says, about 1 on the whole. An image's pixel is tens of metres and a strand is finer, so
@@ -813,7 +804,13 @@ void main() {
       // Not where the layer's top rolls: there a level line of sight passes over the hollows, through clear air that
       // is inside the layer, for kilometres before it meets the next swell, and cut short it would find no cloud
       // at all and show the ground.)
-      float path = min(ends - far, depth * (7.0 + 33.0 * roll)), dt = path / count;
+      // (And from high over a rolling top, looking almost level at where it meets the sky: the line of sight comes
+      // down on the layer so slowly that in that length it has sunk less than the top's own relief, and has passed
+      // over every hollow and met nothing. One line would find a crest and the next none, and the far edge of a fog
+      // was a ragged strip of dashes with the sky behind it showing through. So the walk goes on until it has sunk
+      // through the relief, which is the upper half of the layer at most, however far that is.)
+      float sink = roll > 0.0 && dir.y < 0.0 ? min(0.85 * roll, 0.6) * depth / max(-dir.y, 0.0005) : 0.0;
+      float path = min(ends - far, max(depth * (7.0 + 33.0 * roll), sink)), dt = path / count;
       float fine = exp(-far / 45000.0), spans = max(length(dFdx(dir)), length(dFdy(dir)));
       // How coarsely the image is read is by how much of it a pixel spans. Near the horizon a pixel spans far more
       // along the line of sight than across it, and the walk itself adds up along it, so it is read nearer the
@@ -1002,7 +999,13 @@ void main() {
       // (Mist is not dust: it is thin cloud, and half the colour of cloud in this light.)
       float damp = mistOpticalDepth(cameraPosition, cameraPosition + dir * away, mistAir);
       color = mix(haze, color, exp(-away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
-      gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);
+      // (And the mist is itself seen through the air between, as the cloud under it is. Looked at almost level
+      // from high over a fog, all the mist in the way is hundreds of kilometres off, where the line of sight comes
+      // down to it at last: with its own colour there, the fog's far edge was a bright band ruled under a darker
+      // sky. From just over the fog the mist is about the eye, and is seen as it is.)
+      float off = mistDistance(cameraPosition, dir, damp, mistAir);
+      vec3 mistShown = mix(haze, mix(haze, mistLight, 0.5), exp(-off * thinAir(cameraPosition.y, cameraPosition.y + dir.y * off) / clearRange));
+      gl_FragColor = vec4(mix(mix(haze * hazeTint, mistShown, damp / max(murk + damp, 1e-6)), color, exp(-murk - damp)), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
