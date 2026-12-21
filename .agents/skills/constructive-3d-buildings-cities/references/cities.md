@@ -68,3 +68,11 @@ and let `copy` make a `building` afresh at each: `set type building`, `set bind 
 
 For a road of your own, `set route [[x, z], …]`. For another node's houses, connect `lots` to a `buildingRow`
 with `set ground lots`, which lays each lot to meet the sidewalk on the slope.
+
+## A street's ends, and a grid of streets
+
+`set cross 6` ends the street in a cross street at each end: this street's half of it, level, with the sidewalk
+turned round the corner, a crosswalk and a line to stop at. Nothing else about the city moves. Two cities set end to
+end, each with the same `cross`, make one whole cross street between them; streets side by side, their lots back to
+back (`set land none`, each `position`ed two lot depths and a road apart), make a neighbourhood. The cross street is
+as wide as the lots are deep each side, so side-by-side streets' cross streets meet into one.

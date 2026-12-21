@@ -12,6 +12,7 @@ export const cityNotes: Readonly<Record<string, Readonly<Record<string, string>>
     road: 'The road from curb to curb.', walk: 'Each sidewalk. 0: none.', curb: 'How far a sidewalk stands above the road.',
     grade: 'The steepest the road may be: 0.13 climbs 13 in 100. Where the land is steeper the road is cut into it or carried on fill.',
     bank: 'How far from the road and the lots the land is cut or filled before it is the hill again.',
+    cross: 'A cross street at each end of the street: how wide this street\'s half of it is. The sidewalk turns the corner and a crosswalk is painted. Two streets set end to end make a whole one. 0: none.',
     lot: 'The width of each lot along the street.', plot: 'The depth of each lot, from the back of the sidewalk.', house: 'How deep each house is, front wall to back.', gap: 'The slot left between two neighbours.',
     variety: 'How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.', floors: 'Floors above the ground floor for every house. 0: as each kind has them.',
     cell: 'The land has a height every this far.', trees: 'How far apart the places for street trees are. 0: none.', lamps: 'How far apart the places for lamps are on each side. 0: none.',
