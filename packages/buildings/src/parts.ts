@@ -999,6 +999,48 @@ export function stairsMesh(props: Props, node: string): PartMesh {
       mesh.face(b, wall, [1, 0, 0]);
       mesh.face([a[1], b[1], b[2], a[2]], cap, [0, 1, 1]);
       mesh.face([a[2], b[2], b[3], a[3]], wall, [0, 0, 1]);
+      // A mason finishes such a wall as he does a house's: a coping on it that overhangs and sheds the rain, a
+      // plinth at its foot a shade darker where the splash of the pavement reaches, and on a wall tall enough a
+      // panel framed in a moulding, its top following the slope.
+      const over = 0.022, thick = 0.05, top = (at: number): number => h + rail + (foot - h - rail) * (at - landing) / Math.max(z - landing, 1e-6);
+      const coping = (z0: number, y0: number, z1: number, y1: number): void => {
+        const l = x - over, r = x + side + over;
+        mesh.face([[l, y0 + thick, z0], [r, y0 + thick, z0], [r, y1 + thick, z1], [l, y1 + thick, z1]], cap, [0, 1, y0 === y1 ? 0 : 1]);
+        mesh.face([[l, y0, z0], [l, y0 + thick, z0], [l, y1 + thick, z1], [l, y1, z1]], shade(cap, 0.9), [-1, 0, 0]);
+        mesh.face([[r, y0, z0], [r, y0 + thick, z0], [r, y1 + thick, z1], [r, y1, z1]], shade(cap, 0.9), [1, 0, 0]);
+        mesh.face([[l, y0, z0], [r, y0, z0], [r, y1, z1], [l, y1, z1]], shade(cap, 0.7), [0, -1, 0]);
+        mesh.face([[l, y1, z1], [r, y1, z1], [r, y1 + thick, z1], [l, y1 + thick, z1]], cap, [0, 0, 1]);
+      };
+      // (It is the top of the wall, not more on top of it: the flight is as tall as it was.)
+      if (landing > 0) coping(0, h + rail - thick, landing, h + rail - thick);
+      coping(landing, h + rail - thick, z, foot - thick);
+      const plinth = Math.min(0.2, foot * 0.45), dark = shade(wall, 0.8);
+      mesh.box([x - 0.014, 0, 0], [x + side + 0.014, plinth, z + 0.014], dark);
+      // The panel: only where the wall stands a good way over its plinth, so a short flight has none.
+      const margin = 0.16, band = 0.06, out = 0.016, low = plinth + margin, z0 = margin * 0.7;
+      // (Its far end is where the wall is still tall enough to hold a panel a hand high.)
+      const fall = (h + rail - foot) / Math.max(z - landing, 1e-6), z1 = Math.min(z - margin, fall > 1e-6 ? landing + (h + rail - margin - low - 0.3) / fall : z - margin);
+      if (z1 - z0 > 0.8 && h + rail - margin - low > 0.5) {
+        const lid = (at: number, drop: number): number => (at <= landing ? h + rail : top(at)) - thick - margin - drop;
+        const moulding = shade(cap, 0.96);
+        for (const [face, way] of [[x, -1], [x + side, 1]] as const) {
+          const f = face + way * out;
+          // The outer and the inner outline, each from its low near corner round: along the foot, up the far end,
+          // back along the top (which bends where the landing ends), and down.
+          const bend = landing > z0 + band && landing < z1 - band;
+          const ring = (inset: number): Vec3[] => {
+            const n = z0 + inset, e = z1 - inset, points: Vec3[] = [[f, low + inset, n], [f, low + inset, e], [f, lid(e, inset * Math.hypot(1, fall)), e]];
+            if (bend) points.push([f, lid(landing, inset * Math.hypot(1, fall)), landing + inset * fall * 0.5]);
+            points.push([f, lid(n, inset * (n > landing ? Math.hypot(1, fall) : 1)), n]);
+            return points;
+          };
+          const outer = ring(0), inner = ring(band);
+          for (let k = 0; k < outer.length; k++) {
+            const j = (k + 1) % outer.length;
+            mesh.face([outer[k], outer[j], inner[j], inner[k]], moulding, [way, 0, 0]);
+          }
+        }
+      }
       if (open) {
         const mid = x + side / 2, spacing = read('spacing', 0.03);
         if (landing > 0.2) balusterRun(mesh, [mid, h + rail, 0.02], [mid, h + rail, landing], high, spacing, kind, side * 0.55, 0.06, baluster, cap);

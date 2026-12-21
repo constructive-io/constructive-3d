@@ -441,6 +441,8 @@ const backParts = {
 const ladyParts = {
   ...backParts,
   Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
+  // The raised basement is rendered and scored in courses as cut stone is, as San Francisco's are.
+  Base: { type: 'c3d::siding', board: 0.34, bond: 0.78, color: '@Base' },
   Panel: { type: 'c3d::wallPanel', color: '@Accent', frameColor: '@Trim', motifColor: '@Accent2' },
   Stairs: { type: 'c3d::stairs', balusters: '$balusters', color: '@Step', wallColor: '@Base', trimColor: '@Trim', balusterColor: '@Trim', postColor: '@Trim', accentColor: '@Accent' },
   Garage: { type: 'c3d::door', panels: 3, columns: 4, trim: 0.09, frame: 0.05, depth: 0.36, color: '@Accent', wallColor: '@Base', frameColor: '@Trim' },
@@ -673,6 +675,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       ...backParts,
       ...roofParts('#8a5a48', 0.3),
       Wall: { type: 'c3d::siding', board: 0.15, color: '@Wall' },
+      Base: { type: 'c3d::siding', board: 0.36, bond: 0.84, color: '@Base' },
       Window: { type: 'c3d::window', hood: 0.16, keystone: 0.16, trim: 0.11, sill: 0.1, depth: 0.14, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash', keyColor: '@Accent' },
       BayWindow: { type: 'c3d::window', trim: 0, sill: 0.07, depth: 0.1, frame: 0.07, glassColor: '@Glass', wallColor: '@Wall', frameColor: '@Trim', sashColor: '@Sash' },
       Panel: { type: 'c3d::wallPanel', color: '@Accent', frameColor: '@Trim' },
