@@ -28,6 +28,7 @@ export const cityParts: readonly Part[] = [
     kinds: cityKinds, choices: cityChoices, colors: cityColors,
     lists: {
       route: 'A road of your own in place of the kind\'s plan: places `[x, z]` along it, whose corners are rounded.',
+      treePlaces: 'Where its street trees stand, in place of one every `trees`: each `[how far along the road, 1 or -1 for its side]`. The sidewalk opens a well of soil round each, and a tree that is moved takes its well with it.',
       houses: 'The kinds of building its houses are, by turns: any of `building`\'s. Left out: `italianate`, `victorian`, `queenanne`, `edwardian`.',
       params: 'Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`.', parts: 'Changes to the parts of every house, as `building` takes them.',
       houseColors: 'Colours given to every house, as `building` takes `colors`.',
@@ -40,7 +41,7 @@ export const cityParts: readonly Part[] = [
       sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each.',
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
       route: 'The middle of the road as a curve, at the road\'s height.',
-      trees: 'Places for street trees, in the sidewalk by the curb.', lamps: 'Places for lamps, each turned to the road.', parking: 'Places for cars at the curb, each along the road and tilted as it is.',
+      trees: 'Places for street trees: each in the soil of its own well in the sidewalk, by the curb.', lamps: 'Places for lamps, each turned to the road.', parking: 'Places for cars at the curb, each along the road and tilted as it is.',
     },
     tables: [{
       title: 'Data', about: 'Every place a city gives carries data in its `attributes`, for `copy` to bind a setting to and `attributeSet` to reckon with:',

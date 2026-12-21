@@ -3881,6 +3881,12 @@ which the catalogue lists.
 `base`. `trafficSignal` does the same; `lit` chooses which light is on
 (`red`, `amber`, `green`, `none`), and only that one is in `lantern`.
 
+A `city` lays its own sidewalks, and opens each round its street trees: a tree stands in a well of soil a
+little below the paving, between the curb and the walking way, and the scored lines of the paving stop at the
+well. `treePlaces`, a list of `[how far along the road, 1 or -1 for its side]`, stands the trees where a scene
+says in place of one every `trees`; a tree that is moved takes its well with it and nothing else changes. A
+lamp is never in a well.
+
 `sidewalk` has its curb's face at z = 0 and its paving toward +z.
 `strip` is the width of a planted strip behind the curb, `pits` how far
 apart tree pits are, and `drives` a list of places along x where a
