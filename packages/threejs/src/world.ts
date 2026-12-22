@@ -7,6 +7,7 @@ import {
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
+import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { Constructive3DStars } from './stars.js';
 
 const skyVertex = /* glsl */`
@@ -35,6 +36,7 @@ uniform vec3 mistLight;
 uniform float clearRange;
 varying vec3 vDirection;
 ${domeGlow}
+${lampGlowShader('lamp', 'lampGlow')}
 ${mistDistance}
 ${thinAir}
 ${sunGlare}
@@ -70,6 +72,8 @@ void main() {
     // the haze, as it is over what stands in the haze, having lost in the haze what it loses: so the horizon behind a
     // street in fog is as bright as the street's far end.)
     sky += domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
+    // And the light of the lamps near the eye in the haze about them, where the sky is what is behind a lamp.
+    sky += lampGlow(cameraPosition, normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5);
     // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the
     // eye, by how aslant the line of sight is. It is a degree or so of the sky, next the horizon, and it is why a
     // fog seen from just over it has no far edge: the fog goes into the mist, and the mist into the sky.
@@ -283,6 +287,8 @@ export class Constructive3DWorld {
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
         computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 },
+        lampAt: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) }, lampLight: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) },
+        lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 },
         domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 } },
     }));
     this.sky.name = '@world/sky';
@@ -311,6 +317,11 @@ export class Constructive3DWorld {
   }
 
   /** The glows the sky draws are given to whatever else is seen through them: the same numbers, set once for each picture. */
+  /** The lamps that light the haze about them are the scene's, as surfaces have them: the sky draws the same glow where it is behind a lamp. */
+  shareLamps(at: { value: Vector4[] }, light: { value: Vector4[] }, aim: { value: Vector4[] }, air: { value: number }, thins: { value: number }): void {
+    Object.assign(this.sky.material.uniforms, { lampAt: at, lampLight: light, lampAim: aim, lampAir: air, lampThins: thins });
+  }
+
   shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }): void {
     this.sky.material.uniforms.domeAt = at;
     this.sky.material.uniforms.domeLight = light;

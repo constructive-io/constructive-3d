@@ -1,4 +1,5 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
+import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { RAIN_VEIL } from './rain.js';
 import { Color, FogExp2, type Material, type Scene, type Texture, Vector3, Vector4 } from 'three';
 
@@ -134,6 +135,10 @@ export class Constructive3DHaze {
   readonly domeLight = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) };
   /** How much of a glow's light the air takes in each unit of the way from its town to the eye: the haze's density. */
   readonly domeThins = { value: 0 };
+  /** The lamps near the eye that light the haze about them: where and how far each shines, its light, its aim and cone. Set for each picture by the scene. */
+  readonly lampAt = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) };
+  readonly lampLight = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) };
+  readonly lampAim = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) };
 
   /**
    * `air`, where the sky is worked out, is that sky at the horizon and how much dust is in it. Then distance fades
@@ -182,6 +187,11 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dDomeAt = this.domeAt;
       shader.uniforms.constructive3dDomeLight = this.domeLight;
       shader.uniforms.constructive3dDomeThins = this.domeThins;
+      shader.uniforms.constructive3dLampAt = this.lampAt;
+      shader.uniforms.constructive3dLampLight = this.lampLight;
+      shader.uniforms.constructive3dLampAim = this.lampAim;
+      shader.uniforms.constructive3dLampAir = this.density;
+      shader.uniforms.constructive3dLampThins = this.height;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
@@ -214,6 +224,7 @@ export class Constructive3DHaze {
             ${hazeOpticalDepth}
             ${mistOpticalDepth}
             ${domeBeforeGlow}
+            ${lampGlowShader('constructive3dLamp', 'constructive3dLampGlow')}
           #endif`)
         .replace('#include <fog_fragment>', `
           #ifdef USE_FOG
@@ -235,6 +246,8 @@ export class Constructive3DHaze {
               // And the light of the scene's towns in the air between: what is beyond a town is seen through its glow.
               vec3 constructive3dLine = constructive3dWorldPosition - cameraPosition;
               gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine));
+              // And the light of the lamps near the eye in the haze between: the glow round a street lamp in fog.
+              gl_FragColor.rgb += constructive3dLampGlow(cameraPosition, normalize(constructive3dLine), length(constructive3dLine));
             } else {
               #include <fog_fragment>
             }

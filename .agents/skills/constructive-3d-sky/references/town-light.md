@@ -164,6 +164,53 @@ in the spec, "A place may say what its own light is".
     pool's light. A person, a car or a fence is below it and casts whole.
   - Draw with `--shadow-map-size 4096` for clean edges.
 
+## Lamps in fog and mist
+
+Any `light` that is a point or a spot lights the haze about it. Nothing
+is set: give the scene a haze (`include skies/fog.c3d`, or `world haze
+density 0.05`) and its lamps glow.
+
+- A street lamp has a soft glow that is brightest next to the lantern
+  and falls away over a few metres.
+- A headlight shining toward the camera glares, and hides the car
+  behind it. One shining away from the camera hardly shows.
+- A spot glows only in its cone, and fades to the cone's edge.
+- Thicker haze is more glow: fog (0.05) a great deal, mist (0.012) a
+  quarter of that, falling rain a trace, clear air none.
+- The sixteen lamps brightest at the camera glow. A strong lamp across
+  the street is kept before a weak one beside the camera.
+
+A car's headlights are two things each: a small bright sphere for the
+bulb, and a place that says its light, joined to a `light point` object
+standing where the car stands so that it turns with the car.
+
+```text
+add /geo/heads attributeSet
+set points [{"position": [2.4, 0.66, -0.62], "kind": "spot", "aim": [1, -0.06, 0], "cone": 36, "penumbra": 0.8, "intensity": 70, "range": 60, "shadow": 0}, {"position": [2.4, 0.66, 0.62], "kind": "spot", "aim": [1, -0.06, 0], "cone": 36, "penumbra": 0.8, "intensity": 70, "range": 60, "shadow": 0}]
+set attributes []
+add light
+name beams
+position 56 0 28.2
+rotate 180 0 1 0
+light point
+connect /geo/heads/points /obj/beams/points
+add sphere 0.075
+name bulb
+position 53.62 0.66 27.58
+diffuse 0 0 0 1
+emission 40 38 35 1
+```
+
+(A car's front is toward +x. `light point`, not `light spot`: a spot
+object's own turn is its aim, and it does not turn its places.)
+
+Checked by: the fog about a lantern should be brightest at the lantern
+with no ring or edge; a headlight's glare should lean toward the side
+the beam points; nothing should glow in clear air.
+
+How it is worked out:
+[The glow round a lamp near the eye](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).
+
 ## A town seen from far off
 
 Past a hundred metres or so a lantern is smaller than a pixel and a lamp
@@ -235,10 +282,8 @@ round, and is whatever its lights are.
 - Far lights are for lights far off. A lamp twenty units from the
   camera drawn as a far light is not seen as one (its fixture is what is
   seen at that distance), and a few of them are never a glow in the
-  sky. A car's headlight near the camera is a small bright sphere
-  (`add sphere 0.075`, `emission 40 38 35 1`) and a place that says its
-  light (`kind spot`), joined to a `light point` object so that it turns
-  with the car.
+  sky. For a car's headlight near the camera see "Lamps in fog and
+  mist" above.
 
 How it is worked out:
 [Lights seen from far off](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lights-seen-from-far-off).

@@ -1127,6 +1127,36 @@ is a thousandth of the lamp and is left out when it is too faint to add
 to anything; the thousand lights of a town's middle make a soft light
 about it; in fog a lamp is more glow than lamp.
 
+**The glow round a lamp near the eye.** A `light` that is a point or a
+spot lights the haze about it as well as what it shines on, in any haze
+thicker than 0.0004 a unit (`LAMP_GLOW_LEAST`). Along a line of sight the
+lamp's light is its strength over the square of how far off it is, and
+that adds up, along a straight line, to the angle the lit part of the
+line takes up as seen from the lamp, over how near the line passes it.
+The haze sends the eye `density` of it in each unit: one part in 4 pi,
+five times over for the light it sends on more than once
+(`LAMP_GLOW_MANY`), and more where the light is going on toward the eye
+than where it is coming back (`LAMP_GLOW_ONWARD`). So a street lamp in
+fog has a soft glow that falls off as one over the distance from it, a
+headlight shining toward the eye glares and one shining away hardly
+shows, and in clear air there is nothing.
+
+- A spot lights only the haze in its cone: the part of each line of
+  sight inside the cone is found exactly, and the glow fades toward the
+  cone's edge as the light does (`penumbra`).
+- The glow stops at the first solid thing on the line, and at the
+  lamp's `range`. A lamp high over a ground fog (`world haze height`)
+  has less haze about it and less glow.
+- The sixteen lamps brightest at the eye are drawn (`LAMP_GLOWS`): each
+  one's strength over the square of how far off it is. Of lights stood
+  at many places these are among the ones that are lights
+  ([A place may say what its own light is](#lighting)).
+- Every surface drawn in haze has the glow that is in front of it, and
+  the sky has it where the sky is behind a lamp. `lampGlowSeen` gives
+  it, and `lampLit` the lit part of a line.
+- Nothing casts a shadow in it: a lamp's glow is not cut by its own
+  post or by a car's body.
+
 **A light too bright for the picture.** Its middle is never over white
 (`FAR_LIGHT_MOST`, 1), in its own colour. What is over makes it wider and
 not brighter: by 0.16 of its width for each doubling, to twice
