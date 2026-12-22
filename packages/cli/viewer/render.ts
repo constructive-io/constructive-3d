@@ -51,7 +51,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, ...quality }: RenderData =
+    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
@@ -61,6 +61,7 @@ export async function capturePngs(): Promise<void> {
     let asking = 0;
     const queue: (() => void)[] = [];
     configureLazyGeometry({
+      ...(showLevels && { showLevels: true }),
       resolve: async key => {
         if (asking >= 3) await new Promise<void>(next => queue.push(next));
         asking++;

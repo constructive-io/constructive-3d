@@ -1,5 +1,5 @@
 import { isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
-import { type BufferGeometry, type Camera, type Color, InstancedMesh, LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
+import { type BufferGeometry, type Camera, type Color, InstancedMesh, LOD, type Material, Matrix4, type Mesh, MeshLambertMaterial, type Object3D, Vector3 } from 'three';
 
 /**
  * Levels of detail whose geometry is made when it is wanted.
@@ -24,15 +24,20 @@ export interface LazyGeometryOptions {
   slack?: number;
   /** Gives the geometry of a key: at once, or later. Left out, the making kept in core is run, here. */
   resolve?: (key: string) => unknown;
+  /** For looking at the levels themselves: each is drawn in a colour of its own, the nearest green, then yellow, orange, red and violet. */
+  showLevels?: boolean;
 }
 
-const settings = { budget: 1.5e9, ahead: 1.3, slack: 0.06, resolve: resolveDeferredGeometry as (key: string) => unknown };
+const settings = { budget: 1.5e9, ahead: 1.3, slack: 0.06, resolve: resolveDeferredGeometry as (key: string) => unknown, showLevels: false };
+const levelColors = [0x3fae4a, 0xe6d23a, 0xe8892b, 0xd23c3c, 0x8b55c9], levelMaterials: MeshLambertMaterial[] = [];
+const levelMaterial = (level: number): MeshLambertMaterial => levelMaterials[level] ??= new MeshLambertMaterial({ color: levelColors[Math.min(level, levelColors.length - 1)] });
 
 export function configureLazyGeometry(options: LazyGeometryOptions): void {
   if (options.budget !== undefined && options.budget >= 0) settings.budget = options.budget;
   if (options.ahead !== undefined && options.ahead >= 1) settings.ahead = options.ahead;
   if (options.slack !== undefined && options.slack >= 0 && options.slack < 0.5) settings.slack = options.slack;
   if (options.resolve) settings.resolve = options.resolve;
+  if (options.showLevels !== undefined) settings.showLevels = options.showLevels;
 }
 
 /** What is held now, for a host to show or to measure. */
@@ -156,7 +161,7 @@ export class LazyCell extends LOD {
     if (had) this.forget(level);
     const { places, tints } = this.of, [mx, my, mz] = this.middle;
     return this.drawn[level] = parts.map(({ mesh: from, local }) => {
-      const mesh = new InstancedMesh(from.geometry, this.of.material(from.material), this.members.length);
+      const mesh = new InstancedMesh(from.geometry, settings.showLevels ? levelMaterial(level) : this.of.material(from.material), this.members.length);
       const array = mesh.instanceMatrix.array as Float32Array;
       this.members.forEach((i, n) => {
         if (local) {
@@ -166,7 +171,7 @@ export class LazyCell extends LOD {
         array[n * 16 + 12] -= mx;
         array[n * 16 + 13] -= my;
         array[n * 16 + 14] -= mz;
-        if (tints) mesh.setColorAt(n, this.tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
+        if (tints && !settings.showLevels) mesh.setColorAt(n, this.tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
