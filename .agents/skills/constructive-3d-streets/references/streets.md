@@ -130,8 +130,9 @@ connect /geo/street/geometry /obj/street/geometry
 A lamp's post and its lantern come out apart, so that a scene can make the lantern glow. A street gives two
 things for this:
 
-- `lanterns`, the lit part of every lamp. Draw it on an object of its own and give that object an `emission` of
-  about `2 1.7 1.05 1`.
+- `lanterns`, the lit part of every lamp and signal. Draw it on an object of its own and give that object an
+  `emission` of about `2 1.7 1.05 1`. The lamps glow in that colour; a signal glows green, amber or red, the
+  colour of its lens, whatever the emission's colour is.
 - `lamps`, the place of each light. One light object connected to `lamps` puts a light at every lamp.
 
 ```constructive-3d

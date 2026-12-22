@@ -25,8 +25,10 @@ way.
 
 ## Street lamps
 
-A street gives `lanterns`, the lit part of every lamp, and `lamps`, the
-place of each light with its colour.
+A street gives `lanterns`, the lit part of every lamp and signal, and
+`lamps`, the place of each light with its colour. One `emission` lights
+them all: a lamp's pale glass passes it as it is, and a signal's lens
+passes it green, amber or red.
 
 ```text
 add geo

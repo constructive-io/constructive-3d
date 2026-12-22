@@ -18,6 +18,8 @@ import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
+import { shareLensGlow } from './lens.js';
+import { syncMaterialShaderPatches } from './material-shader.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
@@ -166,8 +168,10 @@ function rounded(part: unknown): boolean {
  */
 function copied<T extends Material>(material: T): T {
   const own = material.clone();
-  own.onBeforeCompile = material.onBeforeCompile;
-  own.customProgramCacheKey = material.customProgramCacheKey;
+  // A copy has the shader hooks of the one it was copied from, and its patches each by name. (Were it handed the
+  // other's patched hook, a patch given to both afterwards would be written into the copy's shader twice.)
+  syncMaterialShaderPatches(material, own);
+  shareLensGlow(material, own);
   return own;
 }
 

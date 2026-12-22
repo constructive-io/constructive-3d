@@ -12,8 +12,9 @@
  *
  * It is a patch on the scene's own material, so the surface is lit, shadowed and fogged as before.
  */
-import { type Material, MeshPhysicalMaterial } from 'three';
+import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
+import { lensGlowOf } from './lens.js';
 import { patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
 
@@ -85,6 +86,7 @@ vec2 c3dDetailFlat(vec3 at, vec3 facing) {
 }`;
 
 const vertex = /* glsl */`
+uniform vec3 c3dDetailGlow;
 uniform float c3dDetailTime;
 varying vec3 c3dDetailAt;
 varying vec3 c3dDetailFacing;`;
@@ -157,15 +159,18 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   }
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain });
+    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_COLOR
         {
           // Leaves move: a slow lean with the wind and a quicker shiver, more the higher up the plant they are.
+          // A leaf is known by its green, so nothing moves that is known to be something else: a thing that
+          // glows (the green lens of a signal), a face that says what it is made of, paint and glass.
           float c3dDetailGreen = smoothstep(0.02, 0.12, color.g - max(color.r * 1.06, color.b * 1.15));
-          float c3dDetailSway = c3dDetailGreen * min(max(position.y, 0.0), 12.0) * 0.012;
+          float c3dDetailStill = ${glass || paint ? '0.0' : 'step(c3dDetailGlow.r + c3dDetailGlow.g + c3dDetailGlow.b, 0.0) * step(c3dFinish, 0.5)'};
+          float c3dDetailSway = c3dDetailGreen * min(max(position.y, 0.0), 12.0) * 0.012 * c3dDetailStill;
           transformed.x += (sin(c3dDetailTime * 0.9 + position.z * 0.31) + 0.35 * sin(c3dDetailTime * 3.7 + position.x * 2.1 + position.y * 1.7)) * c3dDetailSway;
           transformed.z += (cos(c3dDetailTime * 0.7 + position.x * 0.27) + 0.35 * sin(c3dDetailTime * 4.1 + position.z * 1.9)) * c3dDetailSway * 0.7;
         }
