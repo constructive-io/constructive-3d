@@ -1,4 +1,13 @@
-import { Material, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
+import { Material, ShaderChunk, type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
+
+/**
+ * A lit material's fragment shader with the part where each light is counted written out in place of its
+ * `#include`, so that more than one patch may change what is done light by light. Written out already, it is
+ * left as it is.
+ */
+export function lightsWrittenOut(fragment: string): string {
+  return fragment.replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin);
+}
 
 export type MaterialShaderPatch = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer) => void;
 

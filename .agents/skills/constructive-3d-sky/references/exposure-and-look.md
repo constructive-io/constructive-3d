@@ -26,13 +26,21 @@ Three `view` commands decide how a sky's light becomes a picture.
 - **Among lamps, less so.** An eye standing in lamp light is used to the
   lamps, and sees the colour of what is dim beside them. Where lamps are
   lit about the camera only a third of that grey is left: a street at
-  night has green trees, coloured cars and painted house fronts, and its
-  sky is the dull warm colour of the town's glow. Nothing is set. It goes
+  night has green trees, coloured cars and painted house fronts. And the
+  night sky is dim beside lamps: once the night is deep, an eye among
+  them sees a fifth of the sky's own light, its stars, the glow of far
+  towns and the clouds, so the sky over a lit street is a dark navy with a low warm edge
+  and not a pale ceiling. The lamps, what they light, and what the sky
+  lights are as they were. Nothing is set. It goes
   by the lamp light at the camera (each lit lamp's `intensity` over the
   square of its distance): none of it at 0.02, all of it from 0.25, which
   is a street lamp about ten metres off. A camera out in the dark looking
   at a lit town is still an eye in the dark. A scene with no lamps is as
   it was.
+  A camera that moves between pools of light and the dark of a block
+  keeps one sky: the measure eases with the lamp light at the camera, the
+  same for a frame however the camera came there, so a film has no jump
+  and a still is the frame of the film.
 - Adds a little contrast, rolls bright light off toward white, warms the
   light and cools the shadows when the sun is low, darkens the corners.
 

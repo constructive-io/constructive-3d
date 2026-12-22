@@ -1,6 +1,6 @@
 import {
   atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, TOWN_SEEN, TOWN_SKY_LUX,
-  TOWN_UNDER, townGlow, townUnder, transmittance,
+  TOWN_HAZE, TOWN_UNDER, townAir, townAirShader, townGlow, townSky, townUnder, transmittance,
 } from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
@@ -222,17 +222,54 @@ test('clouds are put into the picture the scene is lit by: where they are, as th
 test('a town lights the air over it: its sky is never dark, brighter low down, and has fewer stars', () => {
   const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   const sine = (degrees: number) => Math.sin(degrees * Math.PI / 180);
-  // How a town's glow lies in the sky: one overhead, three and a half times that ten degrees up, and no more
-  // than four and a half however low, because the air it is in is dim to see through at length.
-  expect(townGlow(1)).toBe(1);
-  expect(townGlow(sine(30))).toBeGreaterThan(1.7);
-  expect(townGlow(sine(30))).toBeLessThan(1.8);
-  expect(townGlow(sine(10))).toBeGreaterThan(3.3);
-  expect(townGlow(sine(10))).toBeLessThan(3.6);
-  expect(townGlow(0)).toBeCloseTo(1 / (1 - Math.exp(-0.25)), 2);
+  // How a town's glow lies in the sky: one overhead, nearly twice that thirty degrees up, four and a half times ten
+  // degrees up and eight times along the horizon, where the line of sight is all in the haze that lies low.
+  expect(townGlow(1)).toBeCloseTo(1, 12);
+  expect(townGlow(sine(30))).toBeGreaterThan(1.85);
+  expect(townGlow(sine(30))).toBeLessThan(2.05);
+  expect(townGlow(sine(10))).toBeGreaterThan(4.3);
+  expect(townGlow(sine(10))).toBeLessThan(4.9);
+  expect(townGlow(0)).toBeGreaterThan(7.5);
+  expect(townGlow(0)).toBeLessThan(8.6);
+  expect(townGlow(0)).toBe(townGlow(0.03));
+  // And its two colours. Overhead the air sends back the lamps' blue and lets most of their red go on up: a dull
+  // blue, with over half as much blue again as green and near half as much red. Low down it is the lamps' own
+  // colour, come far through the haze: warm, more red than green and a third less blue.
+  const overhead = townSky(1), low = townSky(sine(1)), between = townSky(sine(10));
+  expect(overhead[2] / overhead[1]).toBeGreaterThan(1.6);
+  expect(overhead[2] / overhead[1]).toBeLessThan(1.9);
+  expect(overhead[0] / overhead[1]).toBeGreaterThan(0.5);
+  expect(overhead[0] / overhead[1]).toBeLessThan(0.65);
+  expect(low[0] / low[1]).toBeGreaterThan(1.1);
+  expect(low[2] / low[1]).toBeLessThan(0.75);
+  // It goes from the one to the other with no step: bluer than it is red until a few degrees up, and brighter the
+  // lower, in its red and its green all the way. (Its blue is all there by five degrees up, and the haze in front
+  // takes a little of it below that.)
+  expect(between[2]).toBeGreaterThan(between[0]);
+  const heights = [90, 60, 40, 25, 15, 10, 7, 5, 3, 2].map(degrees => townSky(sine(degrees)));
+  heights.slice(1).forEach((lower, i) => { for (const c of [0, 1]) expect(lower[c]).toBeGreaterThan(heights[i][c]); expect(luma(lower)).toBeGreaterThan(luma(heights[i])); });
+  heights.slice(1, 8).forEach((lower, i) => expect(lower[2]).toBeGreaterThan(heights[i][2]));
+  heights.slice(1).forEach((lower, i) => expect(lower[0] / lower[2]).toBeGreaterThan(heights[i][0] / heights[i][2]));
+  // Dustier air has more of the low haze in it: a warmer sky higher up, and no bluer overhead.
+  const dusty = { ...clearAir, dust: 4 };
+  expect(townSky(sine(10), dusty)[0] / townSky(sine(10), dusty)[2]).toBeGreaterThan(between[0] / between[2] * 1.2);
+  expect(townSky(1, dusty)[2] / townSky(1, dusty)[1]).toBeLessThan(overhead[2] / overhead[1]);
+  expect(TOWN_HAZE).toBe(0.04);
+  // The air's part in that, with the lights' own colour and how bright it is taken out, is what the glow over a
+  // scene's own far lights is coloured by: over twice as blue as it is green overhead and half as red, and within a
+  // fifth of no colour at all along the horizon. Always as bright as it was.
+  const up = townAir(1), along = townAir(sine(1));
+  expect(up[2] / up[1]).toBeGreaterThan(2);
+  expect(up[0] / up[1]).toBeLessThan(0.55);
+  for (const part of along) { expect(part).toBeGreaterThan(0.8); expect(part).toBeLessThan(1.2); }
+  for (const degrees of [90, 30, 10, 3, 1]) expect(luma(townAir(sine(degrees)))).toBeCloseTo(1, 9);
+  // A shader has the same reckoning, from the same numbers.
+  expect(townAirShader).toContain('vec3 townAir(float sine)');
+  expect(townAirShader).toContain(`haze = exp(-${TOWN_HAZE.toFixed(4)} / s)`);
+  expect(townAirShader).toContain('return air / dot(air, vec3(0.2126, 0.7152, 0.0722));');
   // The light it sheds on level ground, for a lux to the steradian overhead.
-  expect(TOWN_SKY_LUX).toBeGreaterThan(4.9);
-  expect(TOWN_SKY_LUX).toBeLessThan(5.1);
+  expect(TOWN_SKY_LUX).toBeGreaterThan(5.4);
+  expect(TOWN_SKY_LUX).toBeLessThan(5.7);
   // What an eye is used to under it: a quarter of its light is counted with the night's own.
   const city = { ...clearAir, town: 40 }, village = { ...clearAir, town: 1 };
   expect(nightLux(undefined, { ...clearAir, town: 0 })).toBe(nightLux());
@@ -256,8 +293,13 @@ test('a town lights the air over it: its sky is never dark, brighter low down, a
   expect(luma(lit.horizon)).toBeGreaterThan(luma(lit.zenith) * 2.5);
   expect(luma(edge.zenith) / luma(dark.zenith)).toBeGreaterThan(1.7);
   expect(luma(edge.zenith) / luma(dark.zenith)).toBeLessThan(2.1);
-  // It is the colour of lamps, not of the night air: more red in it than blue, where the dark sky has more blue.
-  expect(lit.zenith[0]).toBeGreaterThan(lit.zenith[2] * 1.5);
+  // Overhead it is the blue the air sends back of the lamps' light, and warmer the lower: in a picture this small
+  // the lowest row is eight degrees up, where it has twice the red to its blue that it has overhead; a finer
+  // picture's lowest row is the lamps' own colour.
+  expect(lit.zenith[2]).toBeGreaterThan(lit.zenith[0] * 2);
+  expect(lit.horizon[0] / lit.horizon[2]).toBeGreaterThan(lit.zenith[0] / lit.zenith[2] * 2);
+  const fine = skyPicture(sun, city, undefined, 256, 128);
+  expect(fine.horizon[0]).toBeGreaterThan(fine.horizon[2] * 1.2);
   expect(dark.zenith[2]).toBeGreaterThan(dark.zenith[0]);
   // A sky with no town is the sky there was.
   expect(Array.from(skyPicture(sun, { ...clearAir, town: 0 }, undefined, 64, 32).data)).toEqual(Array.from(dark.data));

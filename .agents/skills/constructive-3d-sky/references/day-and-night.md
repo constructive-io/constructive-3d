@@ -91,9 +91,12 @@ seen:
   worth of glow the towns around put in the air overhead. 0 is open
   country and the default; 1 a village's edge; 5 a small town; 40 a city;
   100 the middle of a great one. Nothing else is set: the faint stars, the
-  Milky Way and the galaxies go of themselves as the sky brightens, the
-  glow is brighter toward the horizon, and it comes on with the lamps at
-  sunset. It says how large the town is that the scene stands in, which is
+  Milky Way and the galaxies go of themselves as the sky brightens, and it
+  comes on with the lamps at sunset. Its colour is worked out and is not
+  one colour: a dull navy overhead, blue-grey half way down, and the pale
+  amber of the town's lights in the last few degrees over the horizon,
+  eight times as bright there as overhead. More `world environment dust`
+  brings the warm part higher up the sky. It says how large the town is that the scene stands in, which is
   mostly town the scene does not hold; the scene's own lamps and windows
   light the street and are set as `town-light.md` says. Counted in one
   1,600 by 1,000 view of the summer Milky Way: 790 stars standing clear of

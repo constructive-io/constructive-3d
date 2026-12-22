@@ -311,7 +311,10 @@ light at the eye, each lamp's strength over the square of how far off it
 is, none of it lost at 0.02 and two thirds at 0.25 and over (`lampLightAt`,
 `EYE_DARK`, `EYE_LIT`, `EYE_MESOPIC` in `@constructive-3d/threejs`), so a
 street at night keeps the colour of its trees, its cars and its house
-fronts and a field under the moon has none; and it is never
+fronts and a field under the moon has none; the same measure dims the
+night sky for that eye, to a fifth of itself among lamps (`EYE_SKY`), so
+a camera that walks out of a pool of light into the dark of the block
+has the street's shadows open and the sky stay a night sky; and it is never
 closed further than leaves the brightest part of the picture white, so a view
 filled with fog in the sun or with snow is white and not a middle grey),
 balances the picture for a high sun (what the noon sun lights squarely comes
@@ -361,6 +364,7 @@ Setup accepts:
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
 | `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands. The three.js renderer does, for every surface it draws finely: ground dries in patches (soaked at 1, about half of it wet at 0.5, a few dark places at 0.2); water stands in hollows and in the tracks tyres have worn in a road; what soaks water up (a road, concrete, bare wood) goes much darker than what sheds it (paint, metal); and the film of water is smoother in one place than the next, which draws a lamp's light out along a wet road in streaks. One that does not is right to draw it dry |
+| `world wet mirror <height>` | wet ground at that height mirrors what stands on it: walls, lit windows, headlamps, the lenses of signals, as well as the sky and the lamps. `world wet mirror off` (the default) leaves wet ground mirroring the sky and the lamps alone. It needs wet ground to show (`world wet` or `world rain`), and one height: a level street. A renderer may draw it; one that does not draws the ground as `world wet` alone says. In the three.js renderer it is the scene drawn once more for each picture: see [wet ground that mirrors the street](#wet-ground-that-mirrors-the-street) |
 | `world rain N` | how hard it is raining, from 0 (not at all, the default) to 1 (a downpour). A renderer may draw it. The three.js renderer does: the drops as short streaks, each as long as a drop falls while a shutter is open, no two alike (each drop has a width of its own, many small and few large and larger the harder it rains; a wide drop falls faster, so its streak is longer, and is brighter; a small one goes further with the wind, so they do not all lean one way) and seen as a camera sees them (the nearest wide and soft, out of focus; further off thin and bright; far off a dot wide and fainter with distance), lit by the scene's lamps near them (most where the lamp is beyond the drop, since clear water sends light on the way it was going) and a little by the sky; the air thicker for it; the ground wet (as `world wet` 0.7 in any rain, to 1 in a downpour); and rings on standing water where drops fall. It does not make cloud: give it a sky. The drops move with the scene's time |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
@@ -503,21 +507,42 @@ every moment, and nothing is switched on:
   a twentieth of a unit.
 - **A town's sky** (`world environment town N`) is never dark: its lamps
   light the air over it, from when they come on at sunset. Overhead the
-  glow is `N` dark skies' worth, in the lamps' colour; lower down the line
-  of sight is longer in the lit air and it is brighter, three and a half
-  times at ten degrees up and no more than four and a half, the air being
-  dim to see through at length. An eye under it is used to more light (a
+  glow is `N` dark skies' worth. It has two colours, from the two things
+  in the air that send the light back. The air itself sends back blue far
+  more than red, so overhead, where the line of sight is short in it, a
+  town's sky is a dull navy and not the amber of its lamps. The haze that
+  lies low over a town (`TOWN_HAZE`, times `dust`) sends on every colour
+  alike, and the line of sight is all in it along the horizon: there the
+  glow is the pale amber of a town's lights together. Between is a
+  blue-grey. It is twice as bright thirty degrees up as overhead, four and
+  a half times ten degrees up and eight times along the horizon, with no
+  step anywhere (`townSky` gives the three colours at a height, `townGlow`
+  how bright that is). More `dust` brings the warm part higher. An eye
+  under it is used to more light (a
   quarter of the town's sky light is counted with the night's own), so a
   lux is worth less there. Nothing is done to the stars: the faint ones,
   the Milky Way and the galaxies are still there in true measure and are
   lost in the brighter sky, a small town keeping some hundreds of stars
   and a trace of the Milky Way overhead and a city a few dozen. An eye in
   the dark sees the glow grey; a picture opened up as a camera's shows it
-  orange.
+  navy over amber.
   A cloud over such a town is lit from beneath: the base of every layer
   with depth has the town's glow overhead ten times over (`TOWN_UNDER`,
-  `townUnder`), in the lamps' colour, from when the lamps come on. Under
-  a city cloud is the pale part of a night sky and the gaps are dark.
+  `townUnder`), in the amber of street lamps, from when the lamps come
+  on. Under a city cloud is the pale, warm part of a night sky and the
+  gaps are dark and blue.
+  Among lamps the night's own light in the sky is dim: an eye in a lit
+  street is used to a thousand times the night sky's light. Once the sun
+  is thirteen degrees down, an eye wholly used to lamps is drawn a fifth
+  of the sky's own light, of its stars and of the glow of far towns
+  (`EYE_SKY`, `skySeen`; none of it is taken while the sun is less than
+  six degrees down, and none from an eye in the dark). The haze, which is
+  the sky's colour, goes with it, and so does a cloud, which has nothing
+  at night but the sky's light, the moon's and the towns' on its base:
+  drawn whole, it stood many times brighter than the sky between the
+  clouds. What the sky lights is lit as it was,
+  and the light a lamp makes in the haze round it is not dimmed. Nothing
+  is done to the stars' own measure: the same stars are there, fainter.
 
 A sky that is not worked out keeps its made-up stars. (A sun put somewhere
 by hand with `world environment elevation` is never below the horizon, so
@@ -928,6 +953,22 @@ lit, and in what colour, is worked out as the glass works it out, so the
 light on a sill is of the room seen over it. It casts no shadow, adds no
 light to the picture and draws nothing.
 
+A lamp that casts no shadow lights everything in its reach, a tree's
+crown all through. Leaves at `realism fine` do not take it so. Of such a
+lamp's light a leaf has all or none, by a chance that has a place in the
+crown (sprays a few hand-breadths across), and the share of leaves that
+have it falls with how far the lamp is: nearly all within a hand of the
+lantern, a third at two units (`LEAF_REACH`), never fewer than an eighth,
+which is what a lamp finds through the gaps of a crown (`LEAF_SEEN`). So
+a tree by a lantern has lit sprays and leaf edges against its own dark,
+and is not a green lamp. And no leaf is lit by any lamp more strongly
+than one two and a half units from it would be (`LEAF_NEAR`): a spray
+is a few cards standing for many leaves that shade each other, and hard
+by a lantern it would be forty times as bright as the pavement. A light that casts a shadow is left to its
+shadow, and one easing between the two (`SHADOW_EASE`) has the part of
+this it is short of a whole shadow. Only leaves: a wall, a trunk and the
+pavement are lit as they were.
+
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
 (`NEAR_SHADOWS`), chosen for each picture from those that are lit; the
@@ -1005,6 +1046,10 @@ minutes after it sets. The first lamps begin to come on with the sun
 A lamp does not come on at once: it warms up, over as long as the sun
 takes to go down two degrees and a half, a quarter of an hour
 (`LAMPS_WARM`).
+Its glass comes on as the square of its light (`LAMP_GLASS`): a lamp's
+glass is looked at and its pool is looked by, so while the pool is still
+nothing on the pavement the globe over it is dull, and the two are full
+together.
 And the lamps of a street do not begin together, since each is switched
 by its own eye: each begins at its own moment, the same every time, by
 where it stands (`lampChance`, `lampsOn`). Lights within a few units of
@@ -1188,7 +1233,12 @@ draws it for the far lights a scene has, with nothing to set:
 - So it follows the lights. A hazier air glows more and shows the lights
   themselves less; a district of sodium lamps glows orange and one of
   white lamps white; a town to the left of the view lights the left of
-  the sky. `world environment town` is still the light of all the towns
+  the sky. That colour is the glow's low down, where the haze sends the
+  light on as it is; higher up the air sends it back bluer, as it does
+  the light of the towns all round (`townAir`: half the red and twice
+  the blue overhead, as bright as it was). So from inside a lit hillside
+  the sky overhead is navy and its lamps' colour is along the horizon.
+  `world environment town` is still the light of all the towns
   that are not in the scene, the same all round: a scene that draws its
   city's lights wants a low one.
 - Everything in the scene is seen through it. A surface has the part of
@@ -2496,6 +2546,9 @@ descriptions, and only what a picture shows in full is made for it.
 In a film, an object that is the same as in the frame before is not sent
 to the page again: the page keeps the object it has, and what was built
 for it. A street that stands while the camera moves is built once.
+A render gives up when no picture has come for 300 seconds, which is
+longer than any scene should take to build; `--wait <seconds>` says
+another time, for a large scene on a machine busy with other work.
 `render --report` counts what each picture cost and writes it beside the
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
@@ -2504,6 +2557,37 @@ held of geometry made when wanted, and the memory here and in the page.
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
 `--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `changes` lists the two dozen nearest of those changes one by one: the object, the middle of its square on the ground (`at`, x and z), the level `from` and `to`, how far from the eye (`distance`) and how many `pixels` across it is in the picture. `--show-only /obj/trees,/obj/cars` keeps the colours of `--show-levels` and `--show-changes` to those objects, and draws every other as it is. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500). A picture is always given what it draws, however little room that is: what is let go is what the picture being made does not draw, the longest unwanted first, so a route seen again with too little room makes again only what was let go since.
+
+### Wet ground that mirrors the street
+
+A wet road in the three.js renderer mirrors the sky, and shows the
+highlight of each light within that light's reach. A signal's lens, a
+headlamp's face, a lit window and a wall are not lights, and a
+highlight ends where its light's reach does, so none of those lie in a
+wet road by that alone. With `world wet mirror <height>` the renderer
+draws the scene once more for each picture, turned over in level ground
+at that height, exactly as water with `mirror scene` does (the two share
+`drawMirror`): at half the picture's size, with no shadows drawn again,
+the sky left out (the ground already mirrors it), and nothing drawn that
+lies below the mirror.
+
+Every surface drawn at `realism fine` that is not paint or glass reads
+that image where it is wet. It is drawn out toward the eye by the film's
+roughness, as a lamp's streak is (`WET_DRAWN` times the roughness
+squared, of the picture's height, at most `WET_DRAWN_MOST`), and swung
+by the film's own ripples. A light in it is given back some of its
+brightness (`WET_LIGHTS`): a lens is thousands of times as bright as a
+wall, and a picture holds it as a few times white. Where the image is
+empty the ground mirrors the sky as before. Ground further above or
+below the mirror's height than `WET_MIRROR_NEAR` has less of the image,
+and none at two and a half times that: a kerb top and a pavement a
+hand higher keep it, a roof does not. How much of it is seen at each
+place is the surface's own gloss, so standing water is a mirror, a damp
+road shows only the brightest things, and dry ground nothing.
+
+It costs one more drawing of the scene for each picture, which is why
+it is off unless a scene asks. A scene on a slope cannot use it: one
+height is all it mirrors at.
 
 The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
 

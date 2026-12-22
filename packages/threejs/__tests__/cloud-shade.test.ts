@@ -1,8 +1,8 @@
 import { compileScene, type ContextValue, evaluateFrame, type Result } from '@constructive-3d/core';
-import { DirectionalLight, type Mesh, MeshStandardMaterial, PerspectiveCamera, ShaderLib, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
+import { DirectionalLight, type Mesh, MeshPhysicalMaterial, MeshStandardMaterial, PerspectiveCamera, ShaderLib, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
 
 import { cloudShadeFragment, Constructive3DCloudShade, drawCloudCut } from '../dist/cloud-shade.js';
-import { Constructive3DThreeScene } from '../dist/index.js';
+import { Constructive3DThreeScene, surfaceDetail } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -140,4 +140,21 @@ test('a cut through the clouds is drawn in place of the picture: how much cloud 
   expect([upright.from, upright.to, upright.grain]).toEqual([[-3000, -2000, -100, 1200], [3000, -2000, 0, 0], 10]);
   expect(upright.pass.fragmentShader).toContain('float amount = volume.x > 0.0 ? cloudAt(lay.xy + place.xz * perMetre, (place.y - lay.z) / volume.x, 1.0, 0.0) : 0.0;');
   expect(upright.pass.toneMapped).toBe(false);
+});
+
+test('the clouds shade a surface whose lights another patch has already written out, and once only', () => {
+  // A fine surface counts its lamps one by one (a leaf is lit by chance by a lamp that casts no shadow), and writes
+  // the lights out to do it. The shade from the clouds is put in all the same, whichever of the two comes first.
+  const material = new MeshPhysicalMaterial(), remove = surfaceDetail(material);
+  new Constructive3DCloudShade().use(material);
+  const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.physical.vertexShader, fragmentShader: ShaderLib.physical.fragmentShader };
+  material.onBeforeCompile(shader as never, null as never);
+  expect(shader.fragmentShader).not.toContain('#include <lights_fragment_begin>');
+  expect(shader.fragmentShader.split('directLight.color *= constructive3dCloudShade( directionalLight.direction );')).toHaveLength(2);
+  expect(shader.fragmentShader.split('c3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition );')).toHaveLength(2);
+  expect(shader.uniforms.constructive3dShadeMap).toBeDefined();
+  // Compiled a second time, as when a material is used by another program, it is not shaded twice.
+  material.onBeforeCompile(shader as never, null as never);
+  expect(shader.fragmentShader.split('directLight.color *= constructive3dCloudShade( directionalLight.direction );')).toHaveLength(2);
+  remove();
 });

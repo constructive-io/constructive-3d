@@ -195,7 +195,9 @@ export const SIGNAL_GLOW = 2, SIGNAL_CONE = 40, SIGNAL_REACH = 30;
 export const SIGNAL_PURE = 1.6;
 // (The housing's yellow is a dull one: a housing hangs beside a street lamp, and bright paint so near a lamp is
 // burnt out by a camera set for the night.)
-export const signalColors = { color: '#2b2f33', housingColor: '#94781e', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
+/** How far a lens stands out at its middle, how wide the black ring round it is, and how far the hood over it reaches. */
+export const SIGNAL_BULGE = 0.022, SIGNAL_BEZEL = 0.03, SIGNAL_HOOD = 0.22;
+export const signalColors = { color: '#2b2f33', housingColor: '#84691a', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
 
 /**
  * A traffic signal standing at the origin. Its lights face +x, toward traffic coming along the street from that
@@ -219,15 +221,41 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
     const lights: [string, Rgb][] = walk ? [['green', tone('walkColor')]] : [['green', tone('greenColor')], ['amber', tone('amberColor')], ['red', tone('redColor')]];
     const tall = walk ? 0.42 : 1.02, wide = walk ? 0.42 : 0.34;
     box.box([-wide / 2, 0, -0.1], [wide / 2, tall, 0.1], housing);
+    // The door's two hinges down one side and its latch on the other.
+    if (!walk) {
+      for (const up of [0.2, 0.74]) box.box([-wide / 2 - 0.014, tall * up, 0.03], [-wide / 2, tall * up + 0.07, 0.1], shade(housing, 0.55));
+      box.box([wide / 2, tall * 0.47, 0.05], [wide / 2 + 0.012, tall * 0.47 + 0.06, 0.1], shade(housing, 0.55));
+    }
     lights.forEach(([name, color], i) => {
       const y = walk ? tall / 2 : 0.19 + i * 0.32, shown = walk ? on !== 'none' : on === name, radius = walk ? 0.15 : 0.105;
-      const corners = Array.from({ length: walk ? 4 : 14 }, (_, k): Vec3 => {
-        const angle = (walk ? 45 : 0) * Math.PI / 180 + k / (walk ? 4 : 14) * 2 * Math.PI;
-        return [Math.cos(angle) * radius, y + Math.sin(angle) * radius, 0.104];
-      });
-      (shown ? lamp : box).face(corners, shown ? color : shade(color, 0.07), [0, 0, 1]);
-      // A hood over each light keeps the sun off it.
-      if (!walk) box.box([-radius - 0.02, y + radius, 0.1], [radius + 0.02, y + radius + 0.015, 0.24], shade(housing, 0.5));
+      const sides = walk ? 4 : 14, turn = (walk ? 45 : 0) * Math.PI / 180;
+      const round = (k: number, far: number, out: number): Vec3 => [Math.cos(turn + k / sides * 2 * Math.PI) * far, y + Math.sin(turn + k / sides * 2 * Math.PI) * far, out];
+      const into = shown ? lamp : box, tint = shown ? color : shade(color, 0.07);
+      if (walk) into.face(Array.from({ length: sides }, (_, k) => round(k, radius, 0.104)), tint, [0, 0, 1]);
+      else {
+        // The lens is a shallow dome, brightest at its middle and dull toward its rim, as a lamp behind moulded glass is.
+        const rings: [number, number][] = [[1, 0.62], [0.72, 0.86], [0.38, 1], [0, 1]];
+        for (let ring = 0; ring + 1 < rings.length; ring++) {
+          const [a, dull] = rings[ring], [b] = rings[ring + 1], za = 0.104 + SIGNAL_BULGE * (1 - a * a), zb = 0.104 + SIGNAL_BULGE * (1 - b * b);
+          for (let k = 0; k < sides; k++) {
+            const corners = b > 0 ? [round(k, radius * a, za), round(k + 1, radius * a, za), round(k + 1, radius * b, zb), round(k, radius * b, zb)] : [round(k, radius * a, za), round(k + 1, radius * a, za), [0, y, zb] as Vec3];
+            into.face(corners, shade(tint, dull), [0, 0, 1]);
+          }
+        }
+        // Round it a black ring, and over it a hood: a tunnel open underneath, long over the top and cut back down
+        // its sides, black inside. It keeps the sun off the lens, and the lamp beside the signal off its face.
+        const rim = radius + SIGNAL_BEZEL, black: Rgb = [0.012, 0.012, 0.014], outside = shade(housing, 0.42);
+        for (let k = 0; k < sides; k++) box.face([round(k, radius, 0.102), round(k + 1, radius, 0.102), round(k + 1, rim, 0.102), round(k, rim, 0.102)], black, [0, 0, 1]);
+        const steps = 10, from = -28 * Math.PI / 180, sweep = 236 * Math.PI / 180;
+        const reach = (angle: number): number => 0.1 + SIGNAL_HOOD * (0.3 + 0.7 * Math.min(1, Math.max(0, (Math.sin(angle) + 0.47) / 0.9)));
+        for (let k = 0; k < steps; k++) {
+          const a = from + sweep * k / steps, b = from + sweep * (k + 1) / steps, mid = (a + b) / 2;
+          for (const [far, tone2, way] of [[rim, outside, 1], [rim - 0.006, black, -1]] as const) {
+            const at2 = (angle: number, out: number): Vec3 => [Math.cos(angle) * far, y + Math.sin(angle) * far, out];
+            box.face([at2(a, 0.1), at2(b, 0.1), at2(b, reach(b)), at2(a, reach(a))], tone2, [Math.cos(mid) * way, Math.sin(mid) * way, 0]);
+          }
+        }
+      }
       // A signal's light is its own colour, and faint beside a street lamp's.
       if (shown) {
         // The light is at the middle of the lens that is lit, a hand's width out from it, and is thrown the way the lens faces.
@@ -243,7 +271,11 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
     tube(mesh, [[0, height - 0.5, 0], [0, height - 0.32, arm * 0.3], [0, height - 0.25, arm]], 0.06, pole);
     for (let i = 0; i < heads; i++) {
       const z = arm * (heads === 1 ? 0.85 : 0.45 + 0.5 * i / (heads - 1));
-      mesh.box([-0.02, height - 0.42, z - 0.02], [0.02, height - 0.26, z + 0.02], pole);
+      // Hung from the arm by a clamp round it, a drop pipe, and a plate on the head's top.
+      const along = Math.min(1, Math.max(0, (z - arm * 0.3) / Math.max(arm * 0.7, 1e-6))), level = height - 0.32 + 0.07 * along;
+      mesh.box([-0.02, height - 0.42, z - 0.02], [0.02, level, z + 0.02], pole);
+      mesh.box([-0.08, level - 0.08, z - 0.035], [0.08, level + 0.08, z + 0.035], shade(pole, 1.25));
+      mesh.box([0.04, height - 0.435, z - 0.07], [0.16, height - 0.42, z + 0.07], pole);
       head([0.1, height - 0.42 - 1.02, z]);
     }
     head([0.12, Math.min(3, height * 0.5), 0.26]);

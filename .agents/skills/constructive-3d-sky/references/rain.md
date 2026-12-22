@@ -61,6 +61,29 @@ The drops move with the scene's time, so a film of rain is rain falling.
   a lamp's light out along a wet road in streaks.
 - Standing water is a mirror of the sky and the lamps.
 
+## `world wet mirror <height>`: the street in the road
+
+By itself wet ground mirrors the sky and the lamps. A signal's lens, a
+car's headlamps, a lit window and a wall are not lights, so they do not
+lie in the road. `world wet mirror` puts them there:
+
+```
+world wet 0.95
+world wet mirror 0
+```
+
+- The number is the height of the road. One height only: use it for a
+  level street or square, and leave it off on a hill.
+- It draws the scene once more for each picture, so each picture takes
+  longer. It is off unless asked for (`world wet mirror off`
+  says so in a scene that includes one with it on).
+- What lies in the road is drawn out toward the camera, more where the
+  film of water is rougher. Standing water mirrors sharply; a damp road
+  shows only the brightest things: lenses, headlamps, lanterns.
+- A kerb top and a pavement a hand above the road keep the image. A
+  roof does not.
+- Look from low down. From a rooftop a wet road mirrors mostly sky.
+
 A storm passing is three pictures: `include skies/rainfall.c3d`; then
 `include skies/clearing.c3d` (cloud in ragged pieces at three heights,
 the ground at 0.9); then `include skies/broken.c3d` with
@@ -74,7 +97,8 @@ with one even deck of cloud.
 - The rain falls through roofs: under a porch or inside a room it is
   still drawn.
 - Wet ground mirrors lights and the sky, and not the lit windows or
-  signs beside it.
+  signs beside it, unless `world wet mirror` is on; and that is for
+  level ground at one height.
 - Water does not run along curbs or gather at drains, and cars, leaves
   and steep roofs are not wetted.
 
@@ -86,6 +110,9 @@ with one even deck of cloud.
 - By day under `overcast`: a faint grey veil, the far end of the street
   paler than without it.
 - The road at the camera's feet: rings in the pools, none on the damp.
+- With `world wet mirror`, from a low camera at night at a crossing: the
+  green, amber or red of each signal as a streak in the road under it,
+  and each headlamp as a streak toward the camera.
 
 What the settings are:
 [World](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#world).

@@ -1,7 +1,7 @@
 import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, dippedBeam, EYE_DARK, EYE_LIT, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
+import { Constructive3DThreeScene, dippedBeam, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -321,4 +321,49 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
   expect(lampLightAt([one(EYE_DARK)], new Vector3())).toBe(0);
   expect(lampLightAt([one(EYE_LIT)], new Vector3())).toBe(1);
   expect(lampLightAt([one(Math.sqrt(EYE_DARK * EYE_LIT))], new Vector3())).toBeCloseTo(0.5, 9);
+});
+
+test('an eye among lamps sees less of the night sky, once the night is deep', () => {
+  // By day, at sunset and through the blue hour the sky is as it is, lamps or none: the dusk is brighter than they are.
+  for (const degrees of [40, 0, -4, -6]) expect(skySeen(1, degrees)).toBe(1);
+  // In the dark it is as it is at any hour.
+  for (const degrees of [-6, -10, -13, -40]) expect(skySeen(0, degrees)).toBe(1);
+  // Among lamps in deep night: this share of it, and no less however many lamps.
+  expect(skySeen(1, -13)).toBeCloseTo(EYE_SKY, 12);
+  expect(skySeen(1, -40)).toBeCloseTo(EYE_SKY, 12);
+  expect(skySeen(5, -40)).toBeCloseTo(EYE_SKY, 12);
+  expect(EYE_SKY).toBeGreaterThan(0.05);
+  expect(EYE_SKY).toBeLessThan(0.5);
+  // It goes there by degrees, with the sun and with the lamps, and never back.
+  const dusk = Array.from({ length: 29 }, (_, i) => skySeen(1, -6 - i / 4)), near = Array.from({ length: 21 }, (_, i) => skySeen(i / 20, -30));
+  for (const run of [dusk, near]) {
+    run.slice(1).forEach((seen, i) => { expect(seen).toBeLessThanOrEqual(run[i]); expect(run[i] - seen).toBeLessThan(0.12); });
+    expect(run[0]).toBe(1);
+    expect(run[run.length - 1]).toBeCloseTo(EYE_SKY, 12);
+  }
+});
+
+test('no lamp comes on or goes out at once as the eye moves down a street of more lamps than are lights', () => {
+  // A street of eighty lamps ten units apart, each a pool of 22, and an eye walking its length half a unit at a time.
+  const lamps = Array.from({ length: 80 }, (_, index) => {
+    const lamp = new PointLight(0xffffff, 22);
+    lamp.matrixWorld.makeTranslation(10 * index, 4.7, 0);
+    lamp.userData.constructive3dAuthored = [true, 22];
+    return lamp;
+  });
+  const eye = new Object3D();
+  let before: number[] | undefined, most = 0, changed = 0;
+  for (let x = 0; x <= 790; x += 0.5) {
+    eye.matrixWorld.makeTranslation(x, 1.7, 0);
+    nearLights(lamps, eye);
+    const now = lamps.map(lamp => lamp.visible ? lamp.intensity : 0);
+    expect(now.filter(strength => strength > 0).length).toBeLessThanOrEqual(NEAR_LIGHTS);
+    if (before) now.forEach((strength, index) => { const step = Math.abs(strength - before![index]) / 22; most = Math.max(most, step); if (step > 0) changed++; });
+    // The lamps about the eye are whole: what is dimmed is a hundred units off and more.
+    lamps.forEach((lamp, index) => { if (Math.abs(10 * index - x) < 100) expect(lamp.intensity).toBe(22); });
+    before = now;
+  }
+  // Lamps do change as the eye goes (the far ones give way to those ahead), and none by more than a twentieth of itself in a step.
+  expect(changed).toBeGreaterThan(1000);
+  expect(most).toBeLessThan(0.05);
 });

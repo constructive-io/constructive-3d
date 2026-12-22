@@ -1,5 +1,7 @@
 import { type BufferGeometry, type Camera, Color, CubeCamera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, type Material, type Object3D, type Scene, Vector3, WebGLCubeRenderTarget, type WebGLRenderer } from 'three';
 
+import { mirrorDrawn } from './water-mirror.js';
+
 /**
  * Glass that mirrors the street, and not only its sky.
  *
@@ -15,7 +17,7 @@ import { type BufferGeometry, type Camera, Color, CubeCamera, HalfFloatType, Lin
  * sky as it did, from the light the scene is lit by, which has no sun's disc in it to be counted twice.
  *
  * The cube is drawn again when the eye has moved or a quarter of a second has gone by, and one cube serves every
- * window. While it is drawn, the windows in it mirror the sky alone.
+ * window. While it is drawn, the windows in it mirror the sky alone, and hold no picture of the street at all.
  */
 export const glassStreetUniforms = {
   /** The street round the eye, or nothing before it has been drawn. */
@@ -40,7 +42,8 @@ export function glassStreet(material: Material): () => void {
   const earlier = material.onBeforeRender;
   users++;
   material.onBeforeRender = (renderer: WebGLRenderer, scene: Scene, camera: Camera, _geometry: BufferGeometry, object: Object3D): void => {
-    if (busy || scene.overrideMaterial) return;
+    // (Nor for a mirror image, which is drawn for an eye under the mirror: the street round that eye is not wanted.)
+    if (busy || mirrorDrawn.busy || scene.overrideMaterial) return;
     camera.getWorldPosition(place);
     const now = typeof performance === 'undefined' ? Date.now() : performance.now();
     // One picture of the street serves an eye that has not moved: for the whole of the pass it was drawn in, however long
@@ -60,8 +63,10 @@ export function glassStreet(material: Material): () => void {
     renderer.getClearColor(cleared);
     busy = true;
     try {
-      // A texture cannot be read while it is being drawn into.
+      // A texture cannot be read while it is being drawn into, nor so much as held by a shader that draws into it:
+      // a pane drawn into the picture with the picture still in its hand is refused by the machine and left out.
       glassStreetUniforms.c3dStreetOn.value = 0;
+      glassStreetUniforms.c3dStreet.value = null;
       scene.background = null;
       renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.autoUpdate = false;

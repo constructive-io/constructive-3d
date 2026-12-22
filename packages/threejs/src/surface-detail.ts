@@ -16,9 +16,37 @@ import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
-import { patchMaterialShader } from './material-shader.js';
+import { lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
+import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 import { windowFrame } from './window-glass.js';
+
+/**
+ * A lamp that casts no shadow lights a crown of leaves by chance: of the leaves next the lamp nearly all, a share
+ * that falls by e in each `LEAF_REACH` units from it, and never less than `LEAF_SEEN`, which is what a lamp finds
+ * of a crown across the street through the gaps in it.
+ *
+ * And no leaf is lit by a lamp more strongly than one `LEAF_NEAR` units from it would be. A spray drawn as a few
+ * cards stands for many leaves that shade each other, the more so hard by a lantern, where the light comes from
+ * one place: without this the leaves a hand from a lantern are forty times as bright as the pavement under it,
+ * and burn green. With it the brightest spray by a lamp is about as bright as the pavement the lamp lights.
+ */
+export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 2.5;
+
+/**
+ * Wet ground that mirrors what stands on it (`wetMirror`) shows the image drawn out toward the eye. A film of water
+ * on a road is not flat: its slopes swing what each place mirrors up and down by twice their lean, and hardly at all
+ * to the side when the road is seen along. So a lamp's image is a streak, as long as the film is rough: its
+ * roughness squared is the slope, and the image is read over `WET_DRAWN` times that (and never over more than
+ * `WET_DRAWN_MOST` of the picture's height, where it is too faint to see). Ground further above or below the
+ * mirror's height than `WET_MIRROR_NEAR` has less of the image, and none at two and a half times that.
+ *
+ * A light in the image is `WET_LIGHTS` times and once more as bright as the picture has it: a lamp or a signal's
+ * lens is thousands of times as bright as the wall beside it, a picture holds it as a few times white, and drawn
+ * out along a road at that it would be lost, where on a real wet road it is the brightest thing there.
+ */
+export const WET_LIGHTS = 8;
+export const WET_DRAWN = 1.2, WET_DRAWN_MOST = 0.09, WET_MIRROR_NEAR = 0.3;
 
 export interface SurfaceDetail {
   /**
@@ -49,6 +77,16 @@ float c3dDetailTuft(vec2 g) {
 float c3dDetailTar = 0.0;
 // What a leaf lets through of the light that falls on its far side: nothing, for whatever is not a leaf.
 vec3 c3dDetailThin = vec3(0.0);
+// How much of a leaf this is, and where it falls among the lit and unlit patches of a crown (0 to 1, even).
+float c3dDetailLeafy = 0.0, c3dDetailPatch = 0.0;
+// Of the light now being counted: how far it is from casting a whole shadow (1 for a lamp that casts none), and how far off it stands.
+float c3dDetailBare = 0.0, c3dDetailFar = 0.0, c3dDetailLamp = 0.0;
+float c3dDetailNoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  vec2 a = i.xy + i.z * vec2(37.0, 17.0), b = a + vec2(37.0, 17.0);
+  return mix(mix(mix(c3dDetailHash(a), c3dDetailHash(a + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(a + vec2(0.0, 1.0)), c3dDetailHash(a + vec2(1.0, 1.0)), u.x), u.y),
+    mix(mix(c3dDetailHash(b), c3dDetailHash(b + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(b + vec2(0.0, 1.0)), c3dDetailHash(b + vec2(1.0, 1.0)), u.x), u.y), u.z);
+}
 /** How worn the road is here, 0 to 1: where tyres have polished it. */
 float c3dDetailWorn = 0.0;
 /** How wet this is, 0 to 1, and how much of it is standing water. Only what lies flat is wet. */
@@ -351,7 +389,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         {
           // A leaf lets light through: about as much as it throws back, and yellower, the blue having been taken
           // up on the way. What it lets through is kept for where the lights are counted.
-          c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeaf(diffuseColor.rgb);
+          c3dDetailLeafy = c3dDetailLeaf(diffuseColor.rgb);
+          c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
+          // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
+          if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
@@ -388,8 +429,19 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     if (!paint && !glass) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         void c3dDetailDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-          RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, directLight.direction)) * directLight.color * RECIPROCAL_PI * c3dDetailThin;
+          // A lamp that casts no shadow would light every leaf of a crown, the ones behind as bright as the ones in
+          // front, and through them all: a tree beside a lamp would be a green lantern. Which leaves see the lamp is
+          // not known without its shadow, but how many is: nearly all of those next the lamp, and fewer the deeper
+          // in, down to the few that any lamp finds through the gaps. So that share of the crown is lit, in
+          // patches, and the rest is not: lit sprays against dark ones.
+          IncidentLight lit = directLight;
+          if (c3dDetailBare > 0.0 && c3dDetailLeafy > 0.0) {
+            float share = max(exp(-c3dDetailFar / ${LEAF_REACH.toFixed(2)}), ${LEAF_SEEN.toFixed(3)});
+            lit.color *= mix(1.0, smoothstep(-0.12, 0.12, c3dDetailPatch - (1.0 - share)), c3dDetailBare * c3dDetailLeafy);
+          }
+          if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailLeafy);
+          RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin;
         }
         #undef RE_Direct
         #define RE_Direct c3dDetailDirect`)
@@ -397,6 +449,57 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
         #endif`);
+    // Wet ground at the height a scene says mirrors what stands on it, not only the sky (see \`wetMirror\`).
+    if (!paint && !glass) {
+      Object.assign(shader.uniforms, { c3dWetMirror: wetMirrorUniforms.map, c3dWetMirrorMatrix: wetMirrorUniforms.matrix, c3dWetMirrorHow: wetMirrorUniforms.how });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D c3dWetMirror;\nuniform mat4 c3dWetMirrorMatrix;\nuniform vec4 c3dWetMirrorHow;')
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #if defined( RE_IndirectSpecular )
+        if (c3dWetMirrorHow.x > 0.5 && c3dDetailDamp > 0.0) {
+          // Where this place is in the picture of the scene mirrored, were the ground at the mirror's height here.
+          vec4 c3dWetAt = c3dWetMirrorMatrix * vec4(c3dDetailAt.x, c3dWetMirrorHow.y, c3dDetailAt.z, 1.0);
+          float c3dWetHere = c3dDetailDamp * (1.0 - smoothstep(${WET_MIRROR_NEAR.toFixed(3)}, ${(WET_MIRROR_NEAR * 2.5).toFixed(3)}, abs(c3dDetailAt.y - c3dWetMirrorHow.y)));
+          if (c3dWetAt.w > 0.0 && c3dWetHere > 0.0) {
+            // The slope of the film here swings what it mirrors: up or down by twice its lean toward the eye, and
+            // across by twice its lean to the side times how steeply the ground is looked down on.
+            vec3 c3dWetFacing = inverseTransformDirection(normal, viewMatrix);
+            vec2 c3dWetLean = c3dWetFacing.xz / max(abs(c3dWetFacing.y), 0.3), c3dWetEye = cameraPosition.xz - c3dDetailAt.xz;
+            c3dWetEye /= max(length(c3dWetEye), 1e-4);
+            float c3dWetDown = clamp((cameraPosition.y - c3dDetailAt.y) / max(length(cameraPosition - c3dDetailAt), 1e-4), 0.0, 1.0);
+            vec2 c3dWetSwing = clamp(vec2(dot(c3dWetLean, vec2(-c3dWetEye.y, c3dWetEye.x)) * c3dWetDown * c3dWetMirrorHow.z, -dot(c3dWetLean, c3dWetEye) * c3dWetMirrorHow.w), vec2(-0.03, -0.2), vec2(0.03, 0.2));
+            vec2 c3dWetUv = c3dWetAt.xy / c3dWetAt.w;
+            // Slopes too small to see draw the image out toward the eye. It is read nine times along that, each at a
+            // place of its own from one pixel to the next, from a picture as blurred as the readings are far apart.
+            float c3dWetReach = min(material.roughness * material.roughness * ${WET_DRAWN.toFixed(2)}, ${WET_DRAWN_MOST.toFixed(3)}) * c3dWetMirrorHow.w;
+            float c3dWetLod = clamp(log2(1.0 + c3dWetReach * 0.18 * float(textureSize(c3dWetMirror, 0).y)), 0.0, 2.5);
+            float c3dWetShift = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+            vec4 c3dWetSeen = vec4(0.0);
+            float c3dWetAll = 0.0;
+            for (int i = -4; i <= 4; i++) {
+              float t = (float(i) + c3dWetShift) / 4.5, w = exp(-2.5 * t * t);
+              vec4 c3dWetOne = textureLod(c3dWetMirror, clamp(c3dWetUv + c3dWetSwing + vec2(0.0, c3dWetReach * t), 0.002, 0.998), c3dWetLod);
+              // What is brighter than white in the picture is a light, and a picture cannot hold how bright a light
+              // is: each reading of one is given back some of that, before it is drawn out and lost among the rest.
+              c3dWetOne.rgb *= 1.0 + ${WET_LIGHTS.toFixed(1)} * smoothstep(0.5, 2.0, max(c3dWetOne.r, max(c3dWetOne.g, c3dWetOne.b)));
+              c3dWetSeen += w * c3dWetOne;
+              c3dWetAll += w;
+            }
+            c3dWetSeen /= c3dWetAll;
+            // The picture holds light over what it covered: where it is empty the sky shows, as it did.
+            float c3dWetKept = c3dWetHere * (1.0 - smoothstep(0.985, 1.0, max(abs(c3dWetUv.x * 2.0 - 1.0), abs(c3dWetUv.y * 2.0 - 1.0))));
+            radiance = mix(radiance, c3dWetSeen.rgb + radiance * (1.0 - c3dWetSeen.a), c3dWetKept);
+          }
+        }
+        #endif`);
+    }
+    // (Each lamp says, as it is counted, whether it casts a shadow and how far off it is. The sun says it casts one.)
+    if (!paint && !glass) shader.fragmentShader = lightsWrittenOut(shader.fragmentShader)
+      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition );')
+      .replace('pointLightShadow = pointLightShadows[ i ];', 'pointLightShadow = pointLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - pointLightShadow.shadowIntensity;')
+      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition );')
+      .replace('spotLightShadow = spotLightShadows[ i ];', 'spotLightShadow = spotLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')
+      .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'c3dDetailBare = 0.0; c3dDetailLamp = 0.0;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does, or what says it is paint.
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
@@ -433,8 +536,11 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           clearcoatSpecularDirect = min(clearcoatSpecularDirect, vec3(mix(1000.0, 0.5, c3dDetailNight.x)));
         #endif`);
   });
+  // (Any of them drawn first draws the image: it is wanted before the first wet ground is.)
+  const mirrored = !paint && !glass ? wetMirrored(material) : undefined;
   return () => {
     remove();
+    mirrored?.();
     street?.();
     if (before && material instanceof MeshPhysicalMaterial) Object.assign(material, before);
     delete material.userData.constructive3dDetail;

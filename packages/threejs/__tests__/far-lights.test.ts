@@ -241,7 +241,18 @@ add geo\nname lamps\nemission 4 4 4 1\nconnect /geo/town/lights /obj/lamps/geome
   expect(light.x).toBeGreaterThan(light.z);
   expect(light.z).toBeGreaterThan(0);
   expect((uniforms.domeLight.value as Vector3[])[1].toArray()).toEqual([0, 0, 0]);
-  expect((sky.material as ShaderMaterial).fragmentShader).toContain('sky += domeGlow(');
+  // The glows are added to the sky, which an eye among lamps sees less of: and then less of the glows too, by the same share.
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('sky = sky * seen + domeGlow(');
+  // And they are a town's sky: their lamps' colour low down and bluer the higher, as the air sends light back.
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);');
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('vec3 townAir(float sine)');
+  expect(uniforms.seen.value).toBe(1);
+  const whole = light.x;
+  night.world.see(0.2);
+  sky.onBeforeRender(undefined as never, night.scene as Scene, undefined as never, undefined as never, undefined as never, undefined as never);
+  expect(uniforms.seen.value).toBe(0.2);
+  expect((uniforms.domeLight.value as Vector3[])[0].x).toBeCloseTo(whole * 0.2, 9);
+  night.world.see(1);
   // By day the lamps are off and there is no glow.
   const noon = town('12:00'), day = noon.scene.getObjectByName('@world/sky') as Points;
   day.onBeforeRender(undefined as never, noon.scene as Scene, undefined as never, undefined as never, undefined as never, undefined as never);

@@ -227,7 +227,7 @@ export function checkOrigin(origin: GeoOrigin, source?: SourceLocation): void {
 }
 
 export function worldSnapshot(world: WorldSettings, time: number): WorldSnapshot {
-  const { origin, datetime, timezone, timescale, sky, skyLighting = false, sun: sunLight, skyLightIntensity = 1, sunIntensity = 1, haze, wet, rain, environment } = world;
+  const { origin, datetime, timezone, timescale, sky, skyLighting = false, sun: sunLight, skyLightIntensity = 1, sunIntensity = 1, haze, wet, wetMirror, rain, environment } = world;
   const epochMs = datetime === undefined ? undefined : parseDatetime(datetime) + time * 1000 * timescale;
   const sun = origin && epochMs !== undefined ? solarPosition(epochMs, origin.lat, origin.lon)
     : environment?.kind === 'nishita' ? environmentSun(environment.elevation, environment.rotation) : undefined;
@@ -239,6 +239,7 @@ export function worldSnapshot(world: WorldSettings, time: number): WorldSnapshot
     daylight: sun ? daylight(sun.elevation) : 1, sky, skyLighting, sunLight, skyLightIntensity, sunIntensity,
     ...(haze && { haze }),
     ...(wet !== undefined && wet > 0 && { wet }),
+    ...(((wet ?? 0) > 0 || (rain ?? 0) > 0) && wetMirror !== undefined && { wetMirror }),
     ...(rain !== undefined && rain > 0 && { rain }),
     ...(environment && { environment }),
   };
@@ -287,6 +288,7 @@ export function checkWorld(world: WorldSettings, source?: SourceLocation): void 
     if (patches !== undefined && !(patches >= 0 && patches <= 1)) fail('invalid-operands', 'world haze patches must be from 0 to 1', source);
   }
   if (world.wet !== undefined && !(world.wet >= 0 && world.wet <= 1)) fail('invalid-operands', 'world wet must be from 0 to 1', source);
+  if (world.wetMirror !== undefined && !Number.isFinite(world.wetMirror)) fail('invalid-operands', 'world wet mirror needs a height, or off', source);
   if (world.rain !== undefined && !(world.rain >= 0 && world.rain <= 1)) fail('invalid-operands', 'world rain must be from 0 to 1', source);
   if (typeof world.sky !== 'boolean' || typeof world.sun !== 'boolean') fail('invalid-operands', 'world sky and sun must be on or off', source);
   if (world.skyLighting !== undefined && typeof world.skyLighting !== 'boolean') fail('invalid-operands', 'world sky lighting must be on or off', source);

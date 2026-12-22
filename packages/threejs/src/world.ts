@@ -4,7 +4,7 @@ import {
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
 } from 'three';
 
-import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townUnder } from './atmosphere.js';
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townAirShader, townUnder } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
@@ -34,8 +34,10 @@ uniform vec2 sunHaze;
 uniform vec3 mist;
 uniform vec3 mistLight;
 uniform float clearRange;
+uniform float seen;
 varying vec3 vDirection;
 ${domeGlow}
+${townAirShader}
 ${lampGlowShader('lamp', 'lampGlow')}
 ${mistDistance}
 ${thinAir}
@@ -71,7 +73,10 @@ void main() {
     // And the light of the scene's own towns in the air over them: brightest toward each, low down. (It is laid over
     // the haze, as it is over what stands in the haze, having lost in the haze what it loses: so the horizon behind a
     // street in fog is as bright as the street's far end.)
-    sky += domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
+    // (The night's own light, and the far towns' in it, as the eye of the picture sees them: less among lamps.)
+    // (Their light is their lamps' colour low down, where the haze sends it on as it is, and bluer the higher,
+    // where the air sends it back: one town's sky, whether the town is the scene's or is all round it.)
+    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);
     // And the light of the lamps near the eye in the haze about them, where the sky is what is behind a lamp.
     sky += lampGlow(cameraPosition, normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5);
     // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the
@@ -288,7 +293,7 @@ export class Constructive3DWorld {
       vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false, depthTest: false,
       uniforms: { sunDirection: { value: new Vector3(0, 1, 0) }, daylight: { value: 1 }, sunVisible: { value: 1 },
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
-        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 },
+        computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 }, seen: { value: 1 },
         lampAt: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) }, lampLight: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) },
         lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 },
         domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 } },
@@ -305,7 +310,7 @@ export class Constructive3DWorld {
       // And the glows of the scene's far lights, as bright beside the sky as the night's own light is: in the
       // units the eye that has followed the dusk down has, a lamp's unit being so many lux to the steradian.
       const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; lit: number } | undefined;
-      domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
+      domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * this.stars.seen * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
       uniforms.domeThins.value = domes?.density ?? 0;
     };
     this.sun.name = '@world/sun';
@@ -323,6 +328,17 @@ export class Constructive3DWorld {
   shareLamps(at: { value: Vector4[] }, light: { value: Vector4[] }, aim: { value: Vector4[] }, air: { value: number }, thins: { value: number }): void {
     Object.assign(this.sky.material.uniforms, { lampAt: at, lampLight: light, lampAim: aim, lampAir: air, lampThins: thins });
   }
+
+  /**
+   * How much of the night's own light in the sky the eye of the picture about to be drawn sees, 1 for all of it:
+   * the dome, the stars and the glows of far towns are drawn that bright. (What the sky lights is lit as it was.)
+   */
+  see(share: number): void {
+    this.sky.material.uniforms.seen.value = share;
+    this.stars.seen = share;
+  }
+  /** How high the sun is, in degrees: 90 where the sky is not worked out, which has no night to be deep in. */
+  get sunHeight(): number { return this.sky.material.uniforms.computed.value ? Math.asin(Math.min(1, Math.max(-1, this.trueSun.y))) * 180 / Math.PI : 90; }
 
   shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }): void {
     this.sky.material.uniforms.domeAt = at;

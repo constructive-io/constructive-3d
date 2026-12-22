@@ -43,6 +43,9 @@ function checkOutput(output: string): void {
   }
 }
 
+/** How many seconds a render waits for its next picture before it gives up, unless told otherwise (`--wait`). */
+export const RENDER_WAIT = 300;
+
 /**
  * What Chrome is told to draw with. As a rule it is its software rasteriser: the same picture on every machine,
  * and one that needs no graphics card, as a machine that only checks the work has none. With `gpu` it is the
@@ -58,6 +61,7 @@ export async function renderPngs(
   data: RenderData, frameAt: (index: number) => Result<FrameSnapshot>,
   sceneDirectory: string, output: string, browser = 'google-chrome', digits = 1,
   photo?: { path: string; onFit: (fit: PhotoFit) => void }, gpu = false,
+  wait = RENDER_WAIT,
 ): Promise<readonly Diagnostic[] | undefined> {
   const began = Date.now();
   let first: Result<FrameSnapshot> | undefined = frameAt(0);
@@ -243,7 +247,8 @@ export async function renderPngs(
       resolve(code);
     }));
     // Chrome builds the scene before its first picture, and a scene with a lawn's grass in it takes a minute of that.
-    timeout = setTimeout(() => fail(new Error('Timed out waiting for Chrome to capture PNGs')), 300_000);
+    // (How long is the caller's to say: on a machine busy with other work a large scene takes longer than that to build.)
+    timeout = setTimeout(() => fail(new Error('Timed out waiting for Chrome to capture PNGs (after ' + wait + ' s with none: --wait <seconds> waits longer)')), wait * 1000);
     const diagnostics = await done;
     if (diagnostics) return diagnostics;
     mkdirSync(output, { recursive: true });

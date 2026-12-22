@@ -1,6 +1,6 @@
 export const name = '@constructive-3d/threejs';
 export {
-  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, type MoonSettings, nightGain, nightLux, type SkyPicture, skyPicture, TOWN_SEEN, TOWN_SKY_LUX, TOWN_UNDER, townGlow, townUnder,
+  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, type MoonSettings, nightGain, nightLux, type SkyPicture, skyPicture, TOWN_SEEN, TOWN_SKY_LUX, TOWN_BACK, TOWN_FAR, TOWN_HAZE, TOWN_UNDER, townGlow, townAir, townAirShader, townSky, townUnder,
   sunAt, transmittance,
 } from './atmosphere.js';
 export type {
@@ -64,15 +64,16 @@ export {
   Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_LENS, RAIN_ONWARD, RAIN_RATE, RAIN_SEEN, RAIN_SHINE, RAIN_SHUTTER, RAIN_SIZES, RAIN_SLOPE, RAIN_SPEEDS, RAIN_STEADY, RAIN_VEIL, RAIN_WET,
   rainDrops, rainFragment, rainGlint, rainGlintMean, rainSize, rainSlope, rainSpeed, rainVertex, rainWet,
 } from './rain.js';
-export { Constructive3DThreeScene, EYE_DARK, EYE_LIT, EYE_MESOPIC, eyeLit, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from './scene.js';
+export { Constructive3DThreeScene, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeLit, eyeSky, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
-export { duskGlow, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
-export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
+export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
+export { LEAF_NEAR, LEAF_REACH, LEAF_SEEN, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
-export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
+export { drawMirror, mirrorDrawn, type MirrorPicture, waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
+export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, wetMirrorUniforms } from './wet-mirror.js';
 export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
 export { dippedBeam } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
@@ -90,4 +91,4 @@ export {
 } from './stars.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';
 export { beginLazyPicture, configureLazyGeometry, type LazyCell, type LazyGeometryOptions, type LazyLevelChange, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry } from './lazy-levels.js';
-export { glassStreetDrawn } from './glass-street.js';
+export { glassStreetDrawn, glassStreetUniforms } from './glass-street.js';

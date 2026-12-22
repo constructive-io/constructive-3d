@@ -12,6 +12,7 @@ import { farLightMaterial, type LightDome, lightDomes } from './far-lights.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
+import { eyeSky } from './eye.js';
 import { Constructive3DLampPools, type PoolLamp } from './lamp-pools.js';
 import { lampsSun, lensGlow } from './lens.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, isAuthoredLight } from './lights.js';
@@ -21,6 +22,7 @@ import { Constructive3DRain, rainWet } from './rain.js';
 import { Constructive3DSolidDepth } from './solid-depth.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { waterFrame } from './water-surface.js';
+import { wetMirror, wetMirrorOff } from './wet-mirror.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
 import { Constructive3DWindowSpill } from './window-spill.js';
 import { Constructive3DWorld,type EnvironmentLoader } from './world.js';
@@ -219,6 +221,25 @@ export const EYE_MESOPIC = 0.35;
 export const eyeLit = { value: 0 };
 
 /**
+ * And the night's own light in the sky is dim beside lamps. An eye in a lit street is used to light a thousand
+ * times the night sky's, and a camera set for the street is closed down to it: the sky over a town, its stars and
+ * the glow of the towns far off are then a small part of what they are from a dark field. Of all that light this
+ * share is drawn for an eye wholly used to lamps, once the night is deep. (Not the fiftieth that the measured
+ * lights would make it, which is a black sky: part of the way, as an eye goes. And what the sky lights is lit as
+ * it was: that light stands for all a street has from its walls and windows, which is not worked out.)
+ */
+export const EYE_SKY = 0.2;
+export { eyeSky };
+/**
+ * `eyeSky` for an eye used to lamps by `lit` (0 to 1), with the sun `degrees` high: all of it until the sun is six
+ * degrees down (the dusk is brighter than the lamps), `EYE_SKY` among lamps once it is thirteen down.
+ */
+export function skySeen(lit: number, degrees: number): number {
+  const t = Math.min(1, Math.max(0, (-6 - degrees) / 7));
+  return 1 - (1 - EYE_SKY) * Math.min(1, Math.max(0, lit)) * t * t * (3 - 2 * t);
+}
+
+/**
  * The lamp light at the eye: each light that is on by its strength over the square of how far off it is (no nearer
  * than a metre, and nothing past its range), whether or not it is one of the nearest that are lights of the
  * picture. Then how far that is from `EYE_DARK` to `EYE_LIT`, by its doublings, eased at both ends.
@@ -278,6 +299,8 @@ export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: 
 export class Constructive3DThreeScene {
   readonly scene: Scene = new Scene();
   readonly world: Constructive3DWorld;
+  /** The height at which this scene's wet ground mirrors what stands on it, if it does. */
+  private wetMirrorLevel?: number;
   readonly textures = new TextureCache();
   private transform?: ToneMapping;
   get toneMapping(): ToneMapping | undefined { return this.transform; }
@@ -330,33 +353,43 @@ export class Constructive3DThreeScene {
         if (target) this.farPicture.value.set(target.width, target.height);
         else (renderer as WebGLRenderer).getDrawingBufferSize(this.farPicture.value);
       }
-      let lampsEnd: number | undefined;
-      const beyond: PoolLamp[] = [];
-      for (const field of this.lampFields) {
-        if (!field.parent) { this.lampFields.delete(field); continue; }
-        const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
-        if (edge === undefined) continue;
-        lampsEnd = Math.min(lampsEnd ?? Infinity, edge);
-        // (Every lamp of such a field is in the map of what lamps give the ground: it is read only past the lamps that are lights.)
-        for (const light of field.children as (PointLight | SpotLight)[]) {
-          const [visible, intensity] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
-          if (!visible || !(intensity > 0)) continue;
-          const at = light.matrixWorld.elements;
-          beyond.push({
-            at: [at[12], at[13], at[14]], light: [light.color.r * intensity, light.color.g * intensity, light.color.b * intensity],
-            ...(light.distance > 0 && { range: light.distance }),
-            ...(light instanceof SpotLight && { cone: light.angle * 180 / Math.PI, penumbra: light.penumbra }),
-          });
+      // What follows is worked out for the eye of the picture itself, and is the same in a picture drawn inside it
+      // (a mirror image is drawn for an eye under the mirror, which is no place to choose a street's lamps from).
+      if (this.pictures === 0) {
+        let lampsEnd: number | undefined;
+        const beyond: PoolLamp[] = [];
+        for (const field of this.lampFields) {
+          if (!field.parent) { this.lampFields.delete(field); continue; }
+          const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
+          if (edge === undefined) continue;
+          lampsEnd = Math.min(lampsEnd ?? Infinity, edge);
+          // (Every lamp of such a field is in the map of what lamps give the ground: it is read only past the lamps that are lights.)
+          for (const light of field.children as (PointLight | SpotLight)[]) {
+            const [visible, intensity] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
+            if (!visible || !(intensity > 0)) continue;
+            const at = light.matrixWorld.elements;
+            beyond.push({
+              at: [at[12], at[13], at[14]], light: [light.color.r * intensity, light.color.g * intensity, light.color.b * intensity],
+              ...(light.distance > 0 && { range: light.distance }),
+              ...(light instanceof SpotLight && { cone: light.angle * 180 / Math.PI, penumbra: light.penumbra }),
+            });
+          }
         }
+        this.pools.set(beyond);
+        this.pools.near(lampsEnd, lampsEnd === undefined ? 0 : 0.25 * lampsEnd);
+        // And the lit windows about the eye light what is outside them.
+        this.spill.update(this.scene, eyeAt.setFromMatrixPosition(camera.matrixWorld));
+        // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
+        this.glowLamps(camera);
+        // And an eye among lamps is used to them.
+        eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
+        // And sees less of the night's own light in the sky, and in the haze that is the sky's colour.
+        this.world.see(eyeSky.value = skySeen(eyeLit.value, this.world.sunHeight));
+        this.haze.see(eyeSky.value);
+        // And wet ground that mirrors what stands on it has its image to draw for this eye, when the first of it is drawn.
+        if (this.wetMirrorLevel === undefined) wetMirrorOff();
+        else Object.assign(wetMirror, { level: this.wetMirrorLevel, camera, pending: true });
       }
-      this.pools.set(beyond);
-      this.pools.near(lampsEnd, lampsEnd === undefined ? 0 : 0.25 * lampsEnd);
-      // And the lit windows about the eye light what is outside them. (For the picture itself: one drawn inside it has the same.)
-      if (this.pictures === 0) this.spill.update(this.scene, eyeAt.setFromMatrixPosition(camera.matrixWorld));
-      // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
-      this.glowLamps(camera);
-      // And an eye among lamps is used to them.
-      eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
       // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
       if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }
@@ -507,6 +540,7 @@ export class Constructive3DThreeScene {
     else if (!(raining > 0) && this.rain.drops.parent) this.rain.drops.removeFromParent();
     this.rain.apply(raining, snapshot.time ?? 0, [0.11 * day + 0.004, 0.12 * day + 0.004, 0.13 * day + 0.005]);
     waterFrame.wet.value = rainWet(snapshot.world?.wet ?? 0, raining);
+    this.wetMirrorLevel = snapshot.world?.wetMirror;
     waterFrame.rain.value = raining;
     waterFrame.sun.value.copy(this.world.sun.position).sub(this.world.sun.target.position).normalize();
     const sunLit = snapshot.world && this.world.sun.visible ? this.world.sun.intensity : 0;

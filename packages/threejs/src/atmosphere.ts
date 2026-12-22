@@ -63,6 +63,8 @@ const GROUND = 6360, TOP = 6460;
 const RAYLEIGH = [5.802e-3, 13.558e-3, 33.1e-3], RAYLEIGH_HEIGHT = 8;
 const MIE = 3.996e-3, MIE_EXTINCTION = 4.4e-3, MIE_HEIGHT = 1.2, MIE_G = 0.8;
 const OZONE = [0.65e-3, 1.881e-3, 0.085e-3];
+/** The settings of the Earth on a clear day. */
+export const clearAir: AtmosphereSettings = { air: 1, dust: 1, ozone: 1, altitude: 0 };
 /** Sunlight above the air. With the gain below it makes the noon sun about 1.8 on the ground, as a scene's sun is. */
 const SUN = [5.6, 5.5, 5.35];
 /** From the model's units to a scene's: its noon sun is 4.9, a scene's is 1.8. */
@@ -128,15 +130,59 @@ const NIGHT_SKY = 2e-4;
 
 /**
  * A town's lamps light the air over it, and the air sends some of that light back down: the sky of a town is never
- * dark. It is the lamps' colour (as bright as white; an eye in the dark sees it grey, and a camera orange). Overhead it is as bright as the town is large (`town`, in dark
- * skies); lower down the line of sight is longer in the lit air and the sky is brighter, until the air's own
- * dimness stops it: (1 - exp(-depth / sine)) over (1 - exp(-depth)), for air that stops a quarter of a light
- * going straight up through it, which is three and a half times the zenith at ten degrees up.
+ * dark. Two things in the air send it back, and they give a town's sky its two colours.
+ *
+ * The air itself scatters blue light far more than red: the numbers that make noon blue. Overhead the line of
+ * sight is short in it, so what comes back is the lamps' light with its blue kept and most of its red gone on up:
+ * the sky over a town is a dull blue and not the amber of its lamps. Lower down the line is longer and each colour
+ * nears all it can be, (1 - exp(-depth / sine)) for a colour the air stops `depth` of on the way straight up.
+ *
+ * The haze that lies low over a town (`TOWN_HAZE` straight up, times the air's dust) sends on every colour alike,
+ * and mostly onward: overhead, where it would have to send the light back, it gives `TOWN_BACK` of what it gives
+ * along the horizon, where the line of sight is all in it. What it sends is the colour of all a town's lights
+ * together, its lamps, its windows and its cars (`TOWN_TINT`, as bright as white: a pale amber), a little redder
+ * for the level kilometres it has come (`TOWN_FAR`), and the blue air behind is seen through it. So the warm glow
+ * of a town is low: the last few degrees over the horizon are the colour of its lights, eight times as bright as
+ * overhead, and thirty degrees up the sky is blue-grey and twice as bright as overhead.
+ *
+ * Overhead it is as bright as the town is large (`town`, in dark skies). `townSky` is how many times that each
+ * colour is at a height, and `townGlow` how bright that is.
  */
-const TOWN_DEPTH = 0.25, TOWN_TINT = [1.29, 0.96, 0.52];
-export function townGlow(sine: number): number {
-  return (1 - Math.exp(-TOWN_DEPTH / Math.max(sine, 0.03))) / (1 - Math.exp(-TOWN_DEPTH));
+const TOWN_TINT = [1.15, 0.975, 0.8];
+/** The colour of the lamps of a street, as bright as white: what a cloud close over them sends back. */
+const TOWN_LAMPS = [1.29, 0.96, 0.52];
+export const TOWN_HAZE = 0.04, TOWN_BACK = 0.3, TOWN_FAR = 15;
+const townLit = (sine: number, air: AtmosphereSettings): Vec3 => {
+  const haze = Math.exp(-TOWN_HAZE * air.dust / sine), share = TOWN_BACK + (1 - TOWN_BACK) * (1 - sine) ** 2;
+  return [0, 1, 2].map(c => TOWN_TINT[c] * ((1 - Math.exp(-RAYLEIGH[c] * RAYLEIGH_HEIGHT * air.air / sine)) * haze
+    + (1 - haze) * share * Math.exp(-RAYLEIGH[c] * air.air * TOWN_FAR))) as unknown as Vec3;
+};
+const luminance = (colour: Vec3): number => 0.2126 * colour[0] + 0.7152 * colour[1] + 0.0722 * colour[2];
+export function townSky(sine: number, air: AtmosphereSettings = clearAir): Vec3 {
+  const lit = townLit(Math.min(1, Math.max(sine, 0.03)), air), overhead = luminance(townLit(1, air));
+  return [lit[0] / overhead, lit[1] / overhead, lit[2] / overhead];
 }
+export function townGlow(sine: number, air: AtmosphereSettings = clearAir): number {
+  return luminance(townSky(sine, air));
+}
+/**
+ * What the air does to the colour of a town's light at a height, with how bright it is taken out: by this a light
+ * of any colour sent up into the air comes back bluer overhead and as it was along the horizon. It is what the
+ * glow over a scene's own far lights is multiplied by, whose colour is theirs and not `TOWN_TINT`.
+ */
+export function townAir(sine: number, air: AtmosphereSettings = clearAir): Vec3 {
+  const lit = townLit(Math.min(1, Math.max(sine, 0.03)), air), bare: Vec3 = [lit[0] / TOWN_TINT[0], lit[1] / TOWN_TINT[1], lit[2] / TOWN_TINT[2]], bright = luminance(bare);
+  return [bare[0] / bright, bare[1] / bright, bare[2] / bright];
+}
+const triple = (values: readonly number[]): string => `vec3(${values.map(value => value.toExponential(6)).join(', ')})`;
+/** `townAir` in clear air, for a shader: `vec3 townAir(float sine)`. */
+export const townAirShader = /* glsl */ `
+vec3 townAir(float sine) {
+  float s = clamp(sine, 0.03, 1.0), haze = exp(-${TOWN_HAZE.toFixed(4)} / s), share = ${TOWN_BACK.toFixed(4)} + ${(1 - TOWN_BACK).toFixed(4)} * (1.0 - s) * (1.0 - s);
+  vec3 air = (1.0 - exp(-${triple(RAYLEIGH.map(part => part * RAYLEIGH_HEIGHT))} / s)) * haze + (1.0 - haze) * share * ${triple(RAYLEIGH.map(part => Math.exp(-part * TOWN_FAR)))};
+  return air / dot(air, vec3(0.2126, 0.7152, 0.0722));
+}
+`;
 /**
  * How much of a town's sky an eye looking up at it grows used to: a quarter. (All of it, and the stars a town
  * still has would be dull grey points under a dull sky; they are not, they are few and as sharp as ever.)
@@ -154,9 +200,6 @@ const smoothstep = (a: number, b: number, value: number): number => {
   const t = clamp01((value - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-
-/** The settings of the Earth on a clear day. */
-export const clearAir: AtmosphereSettings = { air: 1, dust: 1, ozone: 1, altitude: 0 };
 
 /**
  * How much of each colour of sunlight is left after coming through the air to a point `altitude` kilometres up,
@@ -227,7 +270,7 @@ export const TOWN_UNDER = 10;
  */
 export function townUnder(sine: number, air: AtmosphereSettings = clearAir, moon?: MoonSettings): Vec3 {
   const town = (air.town ?? 0) * NIGHT_SKY * nightGain(sine, nightLux(moon, air)) * (1 - smoothstep(-0.1, 0.03, sine)) * TOWN_UNDER;
-  return [TOWN_TINT[0] * town, TOWN_TINT[1] * town, TOWN_TINT[2] * town];
+  return [TOWN_LAMPS[0] * town, TOWN_LAMPS[1] * town, TOWN_LAMPS[2] * town];
 }
 
 export function nightLux(moon?: MoonSettings, air: AtmosphereSettings = clearAir): number {
@@ -349,7 +392,7 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
       let end = sphere(eye, sin, TOP, true);
       const floor = sphere(eye, sin, GROUND, false);
       if (floor > 0) end = floor;
-      const up = Math.max(sin, 0), band = (sin - 0.13) / 0.1;
+      const up = Math.max(sin, 0), band = (sin - 0.13) / 0.1, lamps = townSky(up, air);
       for (let k = 0; k < K; k++) {
         // \`along\` is how far the direction leans toward the light's side of the sky.
         const along = cos * Math.cos(Math.PI * k / (K - 1)), mu = along * sunFlat + sin * sy, g = MIE_G;
@@ -379,10 +422,10 @@ export function skyPicture(direction: Vec3, air: AtmosphereSettings = clearAir, 
         // Away from the sun, low in the sky: the band of rose that stands opposite a sun just set.
         const rose = blue * Math.max(0, -Math.cos(Math.PI * k / (K - 1))) * Math.exp(-band * band);
         // The blue hour, and what the sky keeps while the sun is near the horizon.
-        const dark = kept * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up), own = glow * (1 + 0.7 * (1 - up) ** 3), lamps = town * townGlow(up);
-        half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT + 0.9 * own + TOWN_TINT[0] * lamps;
-        half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT + own + TOWN_TINT[1] * lamps;
-        half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT + 1.15 * own + TOWN_TINT[2] * lamps;
+        const dark = kept * (1 - 0.5 * up), hour = blue * (0.5 + 0.5 * up), own = glow * (1 + 0.7 * (1 - up) ** 3);
+        half[k * 3] = (light[0] * SUN[0] * SKY_GAIN + 0.01 * dark + 0.03 * hour + 0.15 * rose) * UNIT + 0.9 * own + town * lamps[0];
+        half[k * 3 + 1] = (light[1] * SUN[1] * SKY_GAIN + 0.017 * dark + 0.055 * hour + 0.06 * rose) * UNIT + own + town * lamps[1];
+        half[k * 3 + 2] = (light[2] * SUN[2] * SKY_GAIN + 0.04 * dark + 0.13 * hour + 0.085 * rose) * UNIT + 1.15 * own + town * lamps[2];
       }
       for (let x = 0; x < width; x++) {
         let turn = Math.abs(((x + 0.5) / width - 0.5) * 2 * Math.PI - sunTurn);
