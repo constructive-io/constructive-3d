@@ -74,9 +74,12 @@ test('no two drops are alike: many small and few large, a large one faster, long
   expect(rainSpeed(2)).toBeCloseTo(6.55, 1);
   expect(Math.abs(rainSpeed(3) - RAIN_FALL)).toBeLessThan(0.1);
   expect(rainSpeed(RAIN_SIZES[1])).toBeLessThan(9.65);
-  // So the streaks are of many lengths, the longest over twice the shortest, and of many brightnesses, by five times and more.
-  expect(rainSpeed(RAIN_SIZES[1]) / rainSpeed(RAIN_SIZES[0])).toBeGreaterThan(2);
+  // So the streaks are of many lengths, the longest half as long again as the shortest, and of many brightnesses, by five times and more.
+  expect(rainSpeed(RAIN_SIZES[1]) / rainSpeed(RAIN_SIZES[0])).toBeGreaterThan(1.5);
+  expect(rainGlint(RAIN_SIZES[1]) / rainGlint(RAIN_SIZES[0])).toBeGreaterThan(5);
   expect(rainGlint(3) / rainGlint(1)).toBeGreaterThan(4);
+  // Most of the drops that are drawn are bright enough to be seen: the middle one is over two thirds as bright as they are taken together.
+  expect(rainGlint(rainSize(0.5, RAIN_STEADY)) / rainGlintMean(RAIN_STEADY)).toBeGreaterThan(0.67);
   expect(rainGlint(3)).toBeCloseTo(9 * RAIN_FALL / rainSpeed(3), 9);
   // In a steady rain they are together as bright as before: the mean of them is what each is measured against.
   const rain = new Constructive3DRain();
@@ -94,7 +97,7 @@ test('no two drops are alike: many small and few large, a large one faster, long
   rain.apply(1, 0);
   expect((rain.drops.material.uniforms.rainSizes.value as { z: number }).z).toBeCloseTo(rainGlintMean(RAIN_STEADY), 9);
   // The shader has the same sizes, speeds and brightness, and a slow drop goes further with the wind for its fall.
-  expect(rainVertex).toContain('float size = 1.0 - log(1.0 - fract(drop.x * 91.7 + drop.z * 37.3) * rainSizes.y) / rainSizes.x;');
+  expect(rainVertex).toContain(`float size = ${RAIN_SIZES[0].toFixed(1)} - log(1.0 - fract(drop.x * 91.7 + drop.z * 37.3) * rainSizes.y) / rainSizes.x;`);
   expect(rainVertex).toContain('float speed = 9.65 - 10.30 * exp(-0.60 * size);');
   expect(rainVertex).toContain('vec3 way = vec3(rainWind.x * 8.0, -speed, rainWind.z * 8.0);');
   expect(rainVertex).toContain('float glint = size * size * 8.0 / (speed * rainSizes.z);');

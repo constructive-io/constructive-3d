@@ -8,8 +8,11 @@ export const RAIN_BOX: readonly [number, number, number] = [30, 18, 30];
 export const RAIN_FALL = 8;
 /** A drop is drawn as the streak it makes while the shutter is open, this long: a quarter of a unit at `RAIN_FALL`. */
 export const RAIN_SHUTTER = 1 / 30;
-/** The drops that are drawn are from this wide to this wide, in millimetres. The many that are smaller are the veil. */
-export const RAIN_SIZES: readonly [number, number] = [1, 5];
+/**
+ * The drops that are drawn are from this wide to this wide, in millimetres. The many that are smaller are the veil:
+ * drawn, most of the streaks would be too faint to see and the rain would look thin for what light it has.
+ */
+export const RAIN_SIZES: readonly [number, number] = [1.5, 5];
 /** How much rain falls in a downpour (`world rain 1`), in millimetres an hour. */
 export const RAIN_RATE = 50;
 /**
@@ -35,7 +38,7 @@ export const RAIN_SEEN = 0.00243;
  */
 export const RAIN_LENS: readonly [number, number] = [0.006, 12];
 /** How much of the light that falls on a drop it sends to the eye, taken all round. */
-export const RAIN_SHINE = 0.07;
+export const RAIN_SHINE = 0.1;
 /**
  * A drop is clear water: it sends most of its light on the way the light was going. So rain is bright between the
  * eye and a lamp and nearly nothing with the lamp behind the eye: this much each way, and how tightly about the
