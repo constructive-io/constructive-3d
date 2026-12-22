@@ -32,6 +32,8 @@ const usage = `Usage:
       [--ao|--no-ao] [--ao-radius <units>] [--ao-strength <0..1>] [--ao-samples <1..64>]
       [--ao-resolution-scale <0..1>] [--shadow-map-size <256..8192>] [--shadow-reach <units>]
       [--size <width>x<height>]
+  Drawn by the machine's graphics card and not by Chrome's software: many times faster where there is one.
+      [--gpu]
   How long to wait for the next picture before giving up (300 seconds; more for a large scene on a busy machine):
       [--wait <seconds>]
   What each picture cost (time, memory, draw calls, triangles, geometry made when wanted), written as report.json:
@@ -167,6 +169,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         'cloud-cut': { type: 'string' },
         size: { type: 'string' },
         report: { type: 'boolean' },
+        gpu: { type: 'boolean' },
         'show-levels': { type: 'boolean' },
         'show-changes': { type: 'boolean' },
         'show-only': { type: 'string' },
@@ -293,7 +296,7 @@ async function run([command, ...args]: string[]): Promise<number> {
     }
     const diagnostics = await renderPngs(
       { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(typeof values['show-only'] === 'string' && values['show-only'] && { showOnly: values['show-only'].split(',').map(path => path.trim()).filter(Boolean) }), ...(geometryBudget !== undefined && { geometryBudget }) },
-      frameAt, base, values.out, values.browser, digits, undefined, wait,
+      frameAt, base, values.out, values.browser, digits, undefined, values.gpu === true, wait,
     );
     return diagnostics ? report(diagnostics) : 0;
   }

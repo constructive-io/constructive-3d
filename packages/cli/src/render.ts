@@ -46,10 +46,21 @@ function checkOutput(output: string): void {
 /** How many seconds a render waits for its next picture before it gives up, unless told otherwise (`--wait`). */
 export const RENDER_WAIT = 300;
 
+/**
+ * What Chrome is told to draw with. As a rule it is its software rasteriser: the same picture on every machine,
+ * and one that needs no graphics card, as a machine that only checks the work has none. With `gpu` it is the
+ * machine's graphics card, by the interface that machine has: a picture of a town that took minutes takes under a
+ * second, and may differ from the software's in the last place of a colour.
+ */
+export function chromeGraphics(gpu = false, platform: string = process.platform): string[] {
+  if (!gpu) return ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  return ['--use-angle=' + (platform === 'darwin' ? 'metal' : platform === 'win32' ? 'd3d11' : 'gl'), '--enable-gpu', '--ignore-gpu-blocklist'];
+}
+
 export async function renderPngs(
   data: RenderData, frameAt: (index: number) => Result<FrameSnapshot>,
   sceneDirectory: string, output: string, browser = 'google-chrome', digits = 1,
-  photo?: { path: string; onFit: (fit: PhotoFit) => void },
+  photo?: { path: string; onFit: (fit: PhotoFit) => void }, gpu = false,
   wait = RENDER_WAIT,
 ): Promise<readonly Diagnostic[] | undefined> {
   const began = Date.now();
@@ -227,7 +238,7 @@ export async function renderPngs(
     writeFileSync(launch, '<!doctype html><script>location.replace(' + JSON.stringify(origin + prefix + '/render') + ')</script>', { mode: 0o600 });
     const done = new Promise<readonly Diagnostic[] | undefined>((resolve, reject) => { finish = resolve; fail = reject; });
     child = spawn(browser, [
-      '--headless', '--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
+      '--headless', '--no-first-run', ...chromeGraphics(gpu),
       '--user-data-dir=' + profile, pathToFileURL(launch).href,
     ], { stdio: 'ignore' });
     child.once('error', error => fail(new Error('Could not launch Chrome (set --browser): ' + error.message)));

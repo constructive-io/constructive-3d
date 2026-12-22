@@ -253,3 +253,31 @@ test('from furthest off a house has the windows it has near, brought out onto it
   expect(far.proud).toBeLessThan(2.6);
   expect(far.positions.every((at, i) => Math.abs(at - (panels.positions[i] + panels.normals[i] * far.proud!)) < 1e-9)).toBe(true);
 });
+
+test('some houses leave a light on over the door, and a few over the garage: the same ones each time', () => {
+  const lit = (props: Record<string, unknown>) => row({ count: 40, seed: 3, ...props }) as unknown as { fittings: { points: { position: number[]; color: number[]; kind: string; aim: number[]; intensity: number; range: number; dusk: number }[] }; lantern: { geometries: { matrices: number[]; geometry: { dusk: boolean; indices: number[] } }[] } };
+  const some = lit({}), again = lit({}), none = lit({ porchLights: 0 }), all = lit({ porchLights: 1 });
+  expect(some.fittings).toEqual(again.fittings);
+  expect(none.fittings.points).toHaveLength(0);
+  expect(none.lantern.geometries).toHaveLength(0);
+  // About half the houses, as it comes; every house with a front door when all are asked for, and some garages besides.
+  expect(some.fittings.points.length).toBeGreaterThan(10);
+  expect(some.fittings.points.length).toBeLessThan(30);
+  expect(all.fittings.points.length).toBeGreaterThanOrEqual(40);
+  // Each is a lantern drawn where its light is, that glows from dusk, and a light thrown down that comes on then.
+  expect(some.lantern.geometries.reduce((sum, one) => sum + one.matrices.length / 16, 0)).toBe(some.fittings.points.length);
+  expect(some.lantern.geometries.every(one => one.geometry.dusk && one.geometry.indices.length > 0)).toBe(true);
+  for (const light of some.fittings.points) {
+    expect(light.kind).toBe('spot');
+    expect(light.aim[1]).toBe(-1);
+    expect(light.dusk).toBe(1);
+    expect(light.intensity).toBeGreaterThan(0.3);
+    expect(light.intensity).toBeLessThan(1.4);
+    // Over a door: above head height, and it says how high it hangs by how far it reaches.
+    expect(light.position[1]).toBeGreaterThan(2);
+    expect(light.range).toBeCloseTo(Math.max(2.4, light.position[1]) * 6.4, 0);
+  }
+  // No two quite as strong, and not all one colour.
+  expect(new Set(some.fittings.points.map(light => light.intensity)).size).toBeGreaterThan(8);
+  expect(new Set(some.fittings.points.map(light => light.color.join())).size).toBeGreaterThan(1);
+});

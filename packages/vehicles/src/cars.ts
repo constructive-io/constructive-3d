@@ -42,7 +42,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
   crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
-  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, rollFrontLeft: 0, rollFrontRight: 0, rollBackLeft: 0, rollBackRight: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, stopArm: 0, warning: 0, ...more,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, rollFrontLeft: 0, rollFrontRight: 0, rollBackLeft: 0, rollBackRight: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, stopArm: 0, warning: 0, door: 0, steerLimit: 38, travel: 0.08, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -83,7 +83,7 @@ export const carKinds: PartKinds = {
   },
   lowrider: {
     about: 'A long low saloon near the road on wire wheels with white walls, pinstriped, its roof covered.', choices: { wheels: 'wire', livery: 'pinstripe', top: 'vinyl' },
-    numbers: sized(5.45, 1.98, 1.3, 3.02, 0.3, 0.2, 0.11, 0.84, 0.88, 0.86, [0.27, 0.35, 0.56, 0.64], 0.96, 0.97, 0.8, { ride: -0.03 }),
+    numbers: sized(5.45, 1.98, 1.3, 3.02, 0.3, 0.2, 0.11, 0.84, 0.88, 0.86, [0.27, 0.35, 0.56, 0.64], 0.96, 0.97, 0.8, { ride: -0.03, steerLimit: 34, travel: 0.05 }),
     colors: {
       color: '#7a2a8c', bandColor: '#d9a441', trimColor: '#2a2530', chromeColor: '#b9bcc0', tyreColor: '#18181b', hubColor: '#c9c4b4', whitewallColor: '#e8e2d2', lightColor: '#f2e8b8',
       tailColor: '#b3261e', signalColor: '#e08a24', plateColor: '#e6e1d3', interiorColor: '#c9b89a',
@@ -92,39 +92,39 @@ export const carKinds: PartKinds = {
   muscle: {
     about: 'A two-door car with a long bonnet and a scoop on it, wide wheels behind, two stripes from nose to tail and a lip on its boot.',
     choices: { windows: 'coupe', wheels: 'mag', livery: 'stripes', spoiler: 'ducktail' },
-    numbers: sized(4.85, 1.94, 1.31, 2.8, 0.35, 0.28, 0.19, 0.88, 0.95, 0.99, [0.13, 0.3, 0.5, 0.61], 0.93, 0.95, 0.78, { rearWheel: 1.07, scoop: 1 }),
+    numbers: sized(4.85, 1.94, 1.31, 2.8, 0.35, 0.28, 0.19, 0.88, 0.95, 0.99, [0.13, 0.3, 0.5, 0.61], 0.93, 0.95, 0.78, { rearWheel: 1.07, scoop: 1, steerLimit: 36, travel: 0.06 }),
     colors: { color: '#c2481f', bandColor: '#1e1d1f', trimColor: '#222225', chromeColor: '#b4b7bb', tyreColor: '#161618', hubColor: '#8d9197', lightColor: '#f3ecc8', tailColor: '#b0241c', signalColor: '#dc8a2a', interiorColor: '#2a2a2d' },
   },
   pickup: {
     about: 'A pickup truck: a cab, and an open bed behind it.', choices: { windows: 'one' }, colors: { color: '#8a2727', interiorColor: '#3a3a3e' },
-    numbers: sized(5.4, 1.98, 1.8, 3.4, 0.38, 0.26, 0.26, 1.1, 1.16, 1.08, [0.4, 0.43, 0.6, 0.72], 0.94, 0.98, 0.86, { bed: 1 }),
+    numbers: sized(5.4, 1.98, 1.8, 3.4, 0.38, 0.26, 0.26, 1.1, 1.16, 1.08, [0.4, 0.43, 0.6, 0.72], 0.94, 0.98, 0.86, { bed: 1, steerLimit: 38, travel: 0.11 }),
   },
   van: {
     about: 'A van: a short nose, glass for the driver, a box behind with a band along it and a rack on its roof.', choices: { windows: 'panel', livery: 'band', top: 'rack' },
-    numbers: sized(4.95, 1.96, 2, 3, 0.35, 0.24, 0.26, 1.08, 1.18, 1.18, [0.012, 0.03, 0.74, 0.86], 0.93, 0.97, 0.9),
+    numbers: sized(4.95, 1.96, 2, 3, 0.35, 0.24, 0.26, 1.08, 1.18, 1.18, [0.012, 0.03, 0.74, 0.86], 0.93, 0.97, 0.9, { steerLimit: 40, travel: 0.09 }),
     colors: { color: '#d8d2c2', bandColor: '#2f6e6a', trimColor: '#33363b', chromeColor: '#9da1a6', hubColor: '#b9bbb8', interiorColor: '#55504a' },
   },
   'cargo-van': {
     about: 'A tall delivery van, one hull from its wrapped nose to its doors, its windows cut out of it.', choices: { body: 'cargo', livery: 'two-tone', top: 'rack' },
-    numbers: sized(6.95, 2.05, 2.65, 4.32, 0.36, 0.24, 0.25, 1.2, 1.25, 1.25, [0.01, 0.025, 0.77, 0.88], 0.89, 0.98, 0.94),
+    numbers: sized(6.95, 2.05, 2.65, 4.32, 0.36, 0.24, 0.25, 1.2, 1.25, 1.25, [0.01, 0.025, 0.77, 0.88], 0.89, 0.98, 0.94, { steerLimit: 42, travel: 0.1 }),
   },
   bus: {
     about: 'A city bus: a long box with a row of windows and a band under them, flat in front.', choices: { windows: 'row', livery: 'band' }, colors: { color: '#d9d6cc', bandColor: '#b3382c', interiorColor: '#3d4a5c' },
-    numbers: sized(12, 2.55, 3.05, 6.1, 0.48, 0.3, 0.3, 1.3, 1.38, 1.38, [0.004, 0.012, 0.965, 0.978], 0.97, 0.98, 0.95, { noseLength: 0.2 }),
+    numbers: sized(12, 2.55, 3.05, 6.1, 0.48, 0.3, 0.3, 1.3, 1.38, 1.38, [0.004, 0.012, 0.965, 0.978], 0.97, 0.98, 0.95, { noseLength: 0.2, steerLimit: 52, travel: 0.11 }),
   },
   // The kinds below are sculpted: bodies of curved surfaces, with lamps, grilles and bumpers by choice.
   coupe: {
     about: 'A low two-door car: a long bonnet, a short cabin whose roof runs down to a high tail, slim lamps.', choices: { shape: 'sculpted', windows: 'coupe', wheels: 'mag', lamps: 'slim', grille: 'mesh' },
-    numbers: sized(4.55, 1.86, 1.31, 2.66, 0.34, 0.25, 0.14, 0.8, 0.88, 0.92, [0.1, 0.3, 0.5, 0.65], 0.9, 0.9, 0.78, { crown: 0.5, corner: 0.38, fall: 0.07 }), colors: { color: '#8e1b22', interiorColor: '#2a2a2d' },
+    numbers: sized(4.55, 1.86, 1.31, 2.66, 0.34, 0.25, 0.14, 0.8, 0.88, 0.92, [0.1, 0.3, 0.5, 0.65], 0.9, 0.9, 0.78, { crown: 0.5, corner: 0.38, fall: 0.07, steerLimit: 36, travel: 0.06 }), colors: { color: '#8e1b22', interiorColor: '#2a2a2d' },
   },
   sports: {
     about: 'A sports car with its engine behind the seats: very low and wide, a wedge of a nose, a wing on its tail.', choices: { shape: 'sculpted', windows: 'one', wheels: 'turbine', lamps: 'slim', grille: 'none', spoiler: 'wing' },
-    numbers: sized(4.5, 1.98, 1.15, 2.65, 0.35, 0.3, 0.11, 0.68, 0.78, 0.88, [0.22, 0.38, 0.55, 0.74], 0.86, 0.94, 0.74, { crown: 0.55, corner: 0.42, fall: 0.1, rearWheel: 1.06, flare: 0.03 }),
+    numbers: sized(4.5, 1.98, 1.15, 2.65, 0.35, 0.3, 0.11, 0.68, 0.78, 0.88, [0.22, 0.38, 0.55, 0.74], 0.86, 0.94, 0.74, { crown: 0.55, corner: 0.42, fall: 0.1, rearWheel: 1.06, flare: 0.03, steerLimit: 34, travel: 0.04 }),
     colors: { color: '#e2b714', trimColor: '#1c1d20', hubColor: '#2c2d31', interiorColor: '#232326' },
   },
   roadster: {
     about: 'A small open two-seater of the old kind: round lamps in plated rims, plated bumpers, wire wheels.', choices: { shape: 'sculpted', body: 'open', wheels: 'wire', lamps: 'round', bumper: 'chrome' },
-    numbers: sized(4, 1.62, 1.22, 2.32, 0.31, 0.19, 0.14, 0.76, 0.82, 0.8, [0.3, 0.38, 0.6, 0.68], 0.86, 0.84, 0.86, { crown: 0.7, corner: 0.34, drop: 0.1, flare: 0.02 }),
+    numbers: sized(4, 1.62, 1.22, 2.32, 0.31, 0.19, 0.14, 0.76, 0.82, 0.8, [0.3, 0.38, 0.6, 0.68], 0.86, 0.84, 0.86, { crown: 0.7, corner: 0.34, drop: 0.1, flare: 0.02, steerLimit: 36, travel: 0.04 }),
     colors: { color: '#1f5a3a', bandColor: '#c9ccd0', interiorColor: '#8a5a3a', seatColor: '#8a5a3a' },
   },
   wagon: {
@@ -133,24 +133,24 @@ export const carKinds: PartKinds = {
   },
   compact: {
     about: 'A small town car: a short nose, an upright back, room for four.', choices: { shape: 'sculpted', wheels: 'steel' },
-    numbers: sized(3.95, 1.72, 1.49, 2.52, 0.3, 0.2, 0.15, 0.88, 0.98, 1, [0.04, 0.14, 0.62, 0.78], 0.9, 0.94, 0.82, { crown: 0.5, corner: 0.28 }), colors: { color: '#c9452c' },
+    numbers: sized(3.95, 1.72, 1.49, 2.52, 0.3, 0.2, 0.15, 0.88, 0.98, 1, [0.04, 0.14, 0.62, 0.78], 0.9, 0.94, 0.82, { crown: 0.5, corner: 0.28, steerLimit: 40, travel: 0.08 }), colors: { color: '#c9452c' },
   },
   microcar: {
     about: 'A car for two, hardly longer than it is tall: a wheel at each corner, in two colours.', choices: { shape: 'sculpted', windows: 'one', wheels: 'mag', livery: 'two-tone', lamps: 'slim', grille: 'none' },
-    numbers: sized(2.7, 1.6, 1.55, 1.8, 0.28, 0.18, 0.15, 0.94, 1, 1, [0.03, 0.1, 0.68, 0.9], 0.92, 0.95, 0.85, { crown: 0.6, corner: 0.22 }), colors: { color: '#e9e6dc', bandColor: '#2f7f86' },
+    numbers: sized(2.7, 1.6, 1.55, 1.8, 0.28, 0.18, 0.15, 0.94, 1, 1, [0.03, 0.1, 0.68, 0.9], 0.92, 0.95, 0.85, { crown: 0.6, corner: 0.22, steerLimit: 42, travel: 0.07 }), colors: { color: '#e9e6dc', bandColor: '#2f7f86' },
   },
   minivan: {
     about: 'A people carrier: one long volume from a short sloping nose to an upright tail, three windows a side.', choices: { shape: 'sculpted', windows: 'three', wheels: 'mag', lamps: 'slim' },
-    numbers: sized(5.1, 1.98, 1.78, 3.05, 0.34, 0.23, 0.17, 1, 1.08, 1.1, [0.02, 0.07, 0.7, 0.9], 0.92, 0.96, 0.86, { crown: 0.4 }), colors: { color: '#7a8b93' },
+    numbers: sized(5.1, 1.98, 1.78, 3.05, 0.34, 0.23, 0.17, 1, 1.08, 1.1, [0.02, 0.07, 0.7, 0.9], 0.92, 0.96, 0.86, { crown: 0.4, steerLimit: 38, travel: 0.09 }), colors: { color: '#7a8b93' },
   },
   offroader: {
     about: 'A square four-wheel-drive: upright glass, high off the road on big wheels, guards for bumpers, a spare wheel on its back.',
     choices: { shape: 'sculpted', windows: 'three', wheels: 'steel', lamps: 'round', bumper: 'guard', top: 'rack' },
-    numbers: sized(4.6, 1.88, 1.9, 2.75, 0.41, 0.27, 0.27, 1.16, 1.2, 1.2, [0.02, 0.04, 0.6, 0.66], 0.97, 0.98, 0.92, { crown: 0.06, corner: 0.12, flare: 0.05, spare: 1 }), colors: { color: '#6b6f4e', hubColor: '#d7d3c4' },
+    numbers: sized(4.6, 1.88, 1.9, 2.75, 0.41, 0.27, 0.27, 1.16, 1.2, 1.2, [0.02, 0.04, 0.6, 0.66], 0.97, 0.98, 0.92, { crown: 0.06, corner: 0.12, flare: 0.05, spare: 1, steerLimit: 38, travel: 0.14 }), colors: { color: '#6b6f4e', hubColor: '#d7d3c4' },
   },
   limousine: {
     about: 'A saloon stretched to twice its cabin: a row of windows a side, plated bumpers, white walls.', choices: { shape: 'sculpted', windows: 'row', wheels: 'whitewall', bumper: 'chrome' },
-    numbers: sized(7.2, 1.9, 1.47, 5.2, 0.34, 0.23, 0.17, 0.93, 1, 0.97, [0.14, 0.2, 0.74, 0.81], 0.9, 0.92, 0.82, { crown: 0.3 }), colors: { color: '#17181b', interiorColor: '#3a3632' },
+    numbers: sized(7.2, 1.9, 1.47, 5.2, 0.34, 0.23, 0.17, 0.93, 1, 0.97, [0.14, 0.2, 0.74, 0.81], 0.9, 0.92, 0.82, { crown: 0.3, steerLimit: 40, travel: 0.08 }), colors: { color: '#17181b', interiorColor: '#3a3632' },
   },
   classic: {
     about: 'A round car of the nineteen-fifties: fenders that swell, a roof like an upturned bowl, a tail that falls away, plated bumpers and white walls.',
@@ -168,37 +168,37 @@ export const carKinds: PartKinds = {
   },
   'box-truck': {
     about: 'A delivery truck: a cab over its front wheels and a tall box on the frame behind it.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'box', bumper: 'guard' },
-    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.38, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
+    numbers: sized(7.2, 2.3, 2.5, 4.2, 0.42, 0.25, 0.32, 1.3, 1.38, 1.05, [0.76, 0.77, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, loadHeight: 3.3, steerLimit: 45, travel: 0.1 }), colors: { color: '#eceae4', bandColor: '#eceae4' },
   },
   flatbed: {
     about: 'A truck with a flat deck behind its cab, a board at its head and stakes along its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'flatbed', bumper: 'guard' },
-    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.34, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
+    numbers: sized(6.6, 2.2, 2.35, 3.9, 0.4, 0.24, 0.3, 1.25, 1.34, 1, [0.74, 0.75, 0.92, 0.97], 0.97, 1, 0.92, { crown: 0.15, corner: 0.14, steerLimit: 45, travel: 0.1 }), colors: { color: '#2f5d8a', bandColor: '#8a6a45' },
   },
   tipper: {
     about: 'A dump truck: two axles behind, and a steel body that tips, with a hood over the cab.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tipper', bumper: 'guard' },
-    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
+    numbers: sized(7.4, 2.5, 2.95, 4.3, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.74, 0.75, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 2.75, steerLimit: 42, travel: 0.11 }), colors: { color: '#e08a1e', bandColor: '#e08a1e' },
   },
   tanker: {
     about: 'A tank truck: two axles behind, and a long round tank with hatches along its top.', choices: { shape: 'sculpted', windows: 'one', wheels: 'truck', load: 'tank', bumper: 'guard' },
-    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
+    numbers: sized(8.4, 2.5, 3, 5, 0.5, 0.3, 0.36, 1.55, 1.64, 1.25, [0.78, 0.79, 0.94, 0.98], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, axles: 2, loadHeight: 3.3, steerLimit: 42, travel: 0.11 }), colors: { color: '#b3261e', bandColor: '#c8cdd2' },
   },
   'fire-engine': {
     about: 'A fire engine: a long cab for its crew, lockers along each side, a ladder over the top and a bar of lights.', choices: { shape: 'sculpted', wheels: 'truck', load: 'ladder', bumper: 'chrome', top: 'lightbar' },
-    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.62, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
+    numbers: sized(8, 2.5, 3, 4.6, 0.5, 0.3, 0.34, 1.5, 1.62, 1.2, [0.64, 0.65, 0.93, 0.975], 0.97, 1, 0.92, { crown: 0.12, corner: 0.14, loadHeight: 2.9, steerLimit: 42, travel: 0.1 }), colors: { color: '#c21f1a', bandColor: '#c21f1a', hubColor: '#d9d9d6' },
   },
   ambulance: {
     about: 'An ambulance: a van\'s cab, a box behind it with a stripe along it, and a bar of lights.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'box', livery: 'band', top: 'lightbar' },
-    numbers: sized(6, 2.2, 2.3, 3.6, 0.36, 0.24, 0.24, 1.15, 1.35, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 2.75 }), colors: { color: '#f4f4f0', bandColor: '#f4f4f0' },
+    numbers: sized(6, 2.2, 2.3, 3.6, 0.36, 0.24, 0.24, 1.15, 1.35, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 2.75, steerLimit: 42, travel: 0.09 }), colors: { color: '#f4f4f0', bandColor: '#f4f4f0' },
   },
   'school-bus': {
     about: 'A school bus: a bonnet in front of a tall body with a round roof, a bay of windows for every row of seats, a door of two leaves, black rails along it, lamps that warn at each top corner and an arm with a sign.',
     choices: { shape: 'sculpted', body: 'coach', windows: 'row', wheels: 'truck', livery: 'rails', lamps: 'round', bumper: 'guard' },
-    numbers: sized(10.72, 2.44, 3.1, 6.65, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.837, 0.849], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02 }),
+    numbers: sized(10.72, 2.44, 3.1, 6.65, 0.5, 0.28, 0.44, 1.6, 1.8, 1.8, [0.004, 0.02, 0.837, 0.849], 0.8, 0.99, 0.97, { crown: 0.1, corner: 0.16, fall: 0.2, dome: 0.26, bays: 10, flare: 0.02, steerLimit: 52, travel: 0.11 }),
     colors: { color: '#f2b21a', bandColor: '#1b1c1f', hubColor: '#1b1c1f', interiorColor: '#5a6a4a', seatColor: '#3f5a3c' },
   },
   camper: {
     about: 'A motor home: a van\'s cab with a house on the frame behind it, a room over the cab, a door and windows in its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'camper' },
-    numbers: sized(6.6, 2.25, 2.4, 3.8, 0.36, 0.24, 0.25, 1.15, 1.4, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 3 }), colors: { color: '#3e7a8c', bandColor: '#efece2' },
+    numbers: sized(6.6, 2.25, 2.4, 3.8, 0.36, 0.24, 0.25, 1.15, 1.4, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 3, steerLimit: 42, travel: 0.09 }), colors: { color: '#3e7a8c', bandColor: '#efece2' },
   },
 };
 export const carColors = {
@@ -265,7 +265,7 @@ const HEAD_BEAM = 260;
  */
 export const HEAD_DIP: readonly [number, number, number] = [10, 11, 0.3], HEAD_SPILL = 0.04;
 
-export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places; contact: Made } {
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places; contact: Made; brakeLights: Made; limits: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
@@ -310,12 +310,18 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -50, 50), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], stopArm: read('stopArm', 0, 1), warning: read('warning', 0, 2), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: 0, rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], stopArm: read('stopArm', 0, 1), door: read('door', 0, 1), warning: read('warning', 0, 2), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     rearWheels: pick('rearWheels', carChoices.rearWheels),
     lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on' || read('braking', 0, 1) >= 0.5, signal: read('indicating', -1, 1) >= 0.5 ? 'left' : read('indicating', -1, 1) <= -0.5 ? 'right' : pick('signal', carChoices.signal) },
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };
+  // How far it can steer. `steerLimit` is the most its inner front wheel turns; the wheel on the outside of the turn
+  // turns less, and `steer`, the angle at the middle of the axle, lies between them. A `steer` past that is held to it.
+  const steerLimit = read('steerLimit', 10, 60), halfTrack = trackM > 0 ? trackM / 2 : body.widthM / 2 - body.wheelWidthM / 2;
+  const [axleFront, axleBack] = carAxles(body), base = Math.max(0.3, axleFront - axleBack);
+  const turnInner = base / Math.tan(steerLimit * Math.PI / 180), steerMost = Math.atan(base / (turnInner + halfTrack)) * 180 / Math.PI;
+  spec.steerDeg = Math.max(-steerMost, Math.min(steerMost, read('steer', -60, 60)));
   // Behind tinted glass nothing shows: a closed car is drawn without its seats.
   const unseen = !clear && form !== 'open' ? ['interior', 'seat', 'seatLight', 'cabinLight'] : [];
   const count = Math.floor(read('people', 0, 4)), seed = read('seed', 0, 1e9);
@@ -328,14 +334,14 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const apart = read('explode', 0, 1);
   // On its springs the body leans and tips about the axles; the wheels stay where they stand on the road.
   const lean = (spec.leanDeg ?? 0) * Math.PI / 180, tip = (spec.pitchDeg ?? 0) * Math.PI / 180;
+  const pivotY = body.wheelRadiusM, pivotZ = (axleFront + axleBack) / 2;
+  const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(tip), st = Math.sin(tip);
+  const turn = (v: number[], k: number, about: boolean): void => {
+    const x = v[k], y = v[k + 1] - (about ? pivotY : 0), z = v[k + 2] - (about ? pivotZ : 0);
+    const y1 = y * ct - z * st, z1 = y * st + z * ct;
+    v[k] = x * cl - y1 * sl; v[k + 1] = x * sl + y1 * cl + (about ? pivotY : 0); v[k + 2] = z1 + (about ? pivotZ : 0);
+  };
   if (sculpted && (lean !== 0 || tip !== 0)) {
-    const pivotY = body.wheelRadiusM, [frontZ, rearZ] = carAxles(body), pivotZ = (frontZ + rearZ) / 2;
-    const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(tip), st = Math.sin(tip);
-    const turn = (v: number[], k: number, about: boolean): void => {
-      const x = v[k], y = v[k + 1] - (about ? pivotY : 0), z = v[k + 2] - (about ? pivotZ : 0);
-      const y1 = y * ct - z * st, z1 = y * st + z * ct;
-      v[k] = x * cl - y1 * sl; v[k + 1] = x * sl + y1 * cl + (about ? pivotY : 0); v[k + 2] = z1 + (about ? pivotZ : 0);
-    };
     solids.forEach(([, solid], i) => {
       if (groups[i].startsWith('wheel')) return;
       for (let k = 0; k < solid.positions.length; k += 3) turn(solid.positions, k, true);
@@ -348,7 +354,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
   // The faces of the lamps that are on are meshes of their own, for a scene to make glow.
   const glowing = (slot: string, color: Vec3): Made => baked(solids.filter(one => one[0] === slot), { paint: color }, '', undefined, undefined, 0).geometry;
-  const headlights = glowing('litHead', light), tailLights = glowing('litTail', tone('tailColor')), indicators = glowing('litSignal', tone('signalColor'));
+  const headlights = glowing('litHead', light), tailLights = glowing('litTail', tone('tailColor')), indicators = glowing('litSignal', tone('signalColor')), brakeLights = glowing('litBrake', tone('tailColor'));
   const made = baked(solids.filter(one => !one[0].startsWith('lit')), {
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
@@ -374,6 +380,12 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       }
       // Feet rest on the floor of the car, not under it.
       for (let i = from + 1; i < mesh.positions.length; i += 3) mesh.positions[i] = Math.max(mesh.positions[i], pan);
+      // Whoever sits in it leans and tips with the body they sit in.
+      if (sculpted && (lean !== 0 || tip !== 0)) for (const [list, about] of [[mesh.positions, true], [mesh.normals, false]] as [number[], boolean][]) for (let i = from; i < list.length; i += 3) {
+        const v = [-list[i + 2], list[i + 1] + (about ? ground : 0), list[i]];
+        turn(v, 0, about);
+        list[i] = v[2]; list[i + 1] = v[1] - (about ? ground : 0); list[i + 2] = -v[0];
+      }
     });
   }, sculpted ? { ...sculptedFinishOf, paint: coat, paintShade: coat, accent: coat } : finishOf, sculpted ? 0 : undefined);
   // Where its wheels go, for a wheel of another node's making: `copy` stands one at each, and a wheel wired to `wheel` is stood there by the car itself.
@@ -437,7 +449,13 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     [1, 0.86, 0.72].forEach((share, k) => patch([0, 0.006 + k * 0.001, 0], [1, 0, 0], body.lengthM / 2 * 0.99 * share, body.widthM / 2 * share, 0.45));
     for (const place of wheelPlaces.points) [1, 0.74, 0.52, 0.34].forEach((share, k) => patch([place.position[0], 0.002 + k * 0.001, place.position[2]], place.tangent as Vec3, (place.radius as number) * 0.95 * share, (place.width as number) * (0.55 + 0.6 * share), 1));
   }
-  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams, contact };
+  // What it can do, for whoever plans its way: one place, at its middle on the road, that carries its sizes and limits.
+  const outerFront = Math.hypot(turnInner + 2 * halfTrack, base), noseReach = Math.hypot(turnInner + halfTrack + body.widthM / 2, body.lengthM / 2 - axleBack);
+  const limits: Places = { points: [{
+    position: [0, 0, 0] as Vec3, tangent: [1, 0, 0] as Vec3, side: [0, 0, 1] as Vec3, wheelbase: base, track: 2 * halfTrack, steerLimit, steerMost, turnRadius: outerFront, sweepRadius: noseReach,
+    frontOverhang: body.lengthM / 2 - axleFront, rearOverhang: body.lengthM / 2 + axleBack, travel: read('travel', 0, 0.4), clearance: body.clearanceM + spec.rideHeightM, length: body.lengthM, width: body.widthM,
+  }] as unknown as Places['points'] };
+  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams, contact, brakeLights, limits };
   if (!fitted.length) return all;
   return { ...all, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] } };
 }

@@ -1677,3 +1677,54 @@ test('lamps that are not lights of the picture still light the ground under them
   const wide = poolMap([lamp, { ...lamp, at: [5000, 5, 20] }])!;
   expect(wide.across).toBeLessThanOrEqual(1024);
 });
+
+test('a lit window lights what is outside it: the nearest of them, each a patch of light of its own size and colour', () => {
+  const { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Scene, Vector3 } = jest.requireActual('three') as typeof import('three');
+  const { litWindows, SPILL_REACH, spillAt, windowGlass, windowHash, windowLight, windowRooms, windowsOf } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // The glass's own hash, as the picture works it out: a number from 0 up to 1, the same each time.
+  const hashes = Array.from({ length: 200 }, (_, i) => windowHash(i * 3 + 733, 2 + 733, -i + 733));
+  expect(hashes.every(h => h >= 0 && h < 1)).toBe(true);
+  expect(new Set(hashes.map(h => h.toFixed(4))).size).toBeGreaterThan(190);
+  expect(windowHash(5, 7, 9)).toBe(windowHash(5, 7, 9));
+  // Rooms: some lit and some dark of an evening, none by day, fewer in the small hours; every window of a room the same.
+  const rooms = Array.from({ length: 300 }, (_, i) => [i * 3.4 + 1, 4.5, 0] as [number, number, number]);
+  const count = (night: [number, number, number]) => rooms.filter(mid => windowLight(mid, [0, 0, 1], 0.62, night)).length;
+  expect(count([1, 1, 0])).toBeGreaterThan(140);
+  expect(count([1, 1, 0])).toBeLessThan(230);
+  expect(count([0, 1, 0])).toBe(0);
+  expect(count([1, 0.1, 0])).toBeLessThan(count([1, 1, 0]) / 3);
+  const first = rooms.find(mid => windowLight(mid, [0, 0, 1]))!;
+  expect(windowLight([first[0] + 0.6, first[1] + 0.3, first[2]], [0, 0, 1])).toEqual(windowLight(first, [0, 0, 1]));
+  // What a window gives a place: most straight out in front of it on a surface that faces it, none behind it,
+  // none on a surface that faces away, and none past its reach.
+  const window = { at: [0, 2, 0] as const, way: [0, 0, 1] as const, area: 1.5, light: [1, 0.5, 0.25] as const };
+  const front = spillAt(window, [0, 2, 1], [0, 0, -1]);
+  expect(front[0]).toBeCloseTo(1.5 / 2.5 * (1 - 1 / SPILL_REACH ** 2) ** 2, 6);
+  expect(front[1] / front[0]).toBeCloseTo(0.5, 6);
+  expect(spillAt(window, [0, 0, 2], [0, 1, 0])[0]).toBeGreaterThan(0);
+  expect(spillAt(window, [0, 0, 2], [0, 1, 0])[0]).toBeLessThan(front[0]);
+  expect(spillAt(window, [0, 2, -1], [0, 0, 1])).toEqual([0, 0, 0]);
+  expect(spillAt(window, [0, 2, 1], [0, 0, 1])).toEqual([0, 0, 0]);
+  expect(spillAt(window, [0, 2, SPILL_REACH], [0, 0, -1])).toEqual([0, 0, 0]);
+  // The lit windows about an eye: found in the glass of a scene, nearest first, each once.
+  const pane = (x: number): number[] => [[x, 1, 0], [x + 1, 1, 0], [x + 1, 2.6, 0], [x, 1, 0], [x + 1, 2.6, 0], [x, 2.6, 0]].flat();
+  const geometry = new BufferGeometry(), places = Array.from({ length: 40 }, (_, i) => i * 3.4);
+  geometry.setAttribute('position', new Float32BufferAttribute(places.flatMap(pane), 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(places.flatMap(() => Array.from({ length: 6 }, () => [0, 0, 1]).flat()), 3));
+  windowRooms(geometry);
+  expect(windowsOf(geometry)).toHaveLength(40 * 8);
+  const material = new MeshStandardMaterial();
+  windowGlass(material, { fine: true });
+  const scene = new Scene(), glass = new Mesh(geometry, material), twice = new Mesh(geometry, material);
+  scene.add(glass, twice);
+  scene.updateMatrixWorld(true);
+  const found = litWindows(scene, new Vector3(20, 1.8, 10), [1, 1, 0]);
+  expect(found.length).toBeGreaterThan(5);
+  expect(found.length).toBeLessThan(40);
+  expect(found.every((one, i) => i === 0 || one.away >= found[i - 1].away)).toBe(true);
+  expect(found[0].area).toBeCloseTo(1.6, 5);
+  expect(found[0].way).toEqual([0, 0, 1]);
+  expect(found.map(one => +one.at[0].toFixed(3))).toEqual(places.map(x => +(x + 0.5).toFixed(3)).filter(x => windowLight([x, 1.8, 0], [0, 0, 1]) && Math.hypot(x - 20, 10) <= 60).sort((a, b) => Math.abs(a - 20) - Math.abs(b - 20)));
+  // And none by day.
+  expect(litWindows(scene, new Vector3(20, 1.8, 10), [0, 1, 0])).toHaveLength(0);
+});

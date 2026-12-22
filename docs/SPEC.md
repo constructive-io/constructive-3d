@@ -943,6 +943,16 @@ and this light casts no shadow. A lamp is taken to hang at its `range`
 over 6.4 (`POOL_REACH`), which is what `streetLamp` gives its lights, or
 at 5 units where it says no range.
 
+A lit window lights what is outside it too. After dark the built-in
+renderer takes the lit windows of buildings nearest the eye (32 of
+them, `SPILL_MOST`, within 60 units) and gives each to every surface as
+a patch of light of the window's size and colour: on a surface by how
+squarely the window faces it and it the window, over the square of the
+way between them, and gone by 9 units (`SPILL_REACH`). Which windows are
+lit, and in what colour, is worked out as the glass works it out, so the
+light on a sill is of the room seen over it. It casts no shadow, adds no
+light to the picture and draws nothing.
+
 A lamp that casts no shadow lights everything in its reach, a tree's
 crown all through. Leaves at `realism fine` do not take it so. Of such a
 lamp's light a leaf has all or none, by a chance that has a place in the

@@ -62,6 +62,14 @@ test.each(['shot-0042.png', 'shot-2.png'])('refuses to render over %s before lau
   }
 });
 
+test('Chrome draws with its software as a rule, and with the graphics card where it is asked to', () => {
+  const { chromeGraphics } = jest.requireActual('../dist/render.js') as typeof import('../src/render');
+  expect(chromeGraphics()).toEqual(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
+  expect(chromeGraphics(true, 'darwin')).toEqual(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
+  expect(chromeGraphics(true, 'win32')[0]).toBe('--use-angle=d3d11');
+  expect(chromeGraphics(true, 'linux')[0]).toBe('--use-angle=gl');
+});
+
 const browserTest = process.platform === 'win32' ? test.skip : test;
 browserTest('sends the selected camera poses to Chrome and writes PNGs in progress order', () => {
   const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-render-test-'));
@@ -83,6 +91,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const launch = new URL(process.argv.at(-1));
 assert.equal(launch.protocol, 'file:');
+assert.ok(process.argv.includes('--use-angle=swiftshader'));
 const url = new URL(JSON.parse(fs.readFileSync(launch, 'utf8').split('location.replace(')[1].split(')</script>')[0]));
 const origin = url.origin;
 const route = path => new URL(path, url);

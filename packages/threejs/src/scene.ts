@@ -24,6 +24,7 @@ import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirror, wetMirrorOff } from './wet-mirror.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
+import { Constructive3DWindowSpill } from './window-spill.js';
 import { Constructive3DWorld,type EnvironmentLoader } from './world.js';
 
 type Surface = Mesh<BufferGeometry, SurfaceMaterial> | Line<BufferGeometry, LineBasicMaterial>;
@@ -309,6 +310,8 @@ export class Constructive3DThreeScene {
   private readonly lampFields = new Set<Object3D>();
   /** What the lamps that are not lights give the ground under them. */
   private readonly pools = new Constructive3DLampPools();
+  /** What the lit windows nearest the eye give the walls and the ground outside them. */
+  private readonly spill = new Constructive3DWindowSpill();
   private readonly rain = new Constructive3DRain();
   /** For lights seen from far off: whether lamps are lit, by how dark it is out, and the size of the picture being drawn. */
   private readonly farLit = { value: 1 };
@@ -374,6 +377,8 @@ export class Constructive3DThreeScene {
         }
         this.pools.set(beyond);
         this.pools.near(lampsEnd, lampsEnd === undefined ? 0 : 0.25 * lampsEnd);
+        // And the lit windows about the eye light what is outside them.
+        this.spill.update(this.scene, eyeAt.setFromMatrixPosition(camera.matrixWorld));
         // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
         this.glowLamps(camera);
         // And an eye among lamps is used to them.
@@ -489,7 +494,7 @@ export class Constructive3DThreeScene {
   }
 
   private prepareMaterial<T extends Material>(material: T): T {
-    return this.pools.use(this.cloudShade.use(this.pluginOverrides.haze ? material : this.haze.use(material)));
+    return this.spill.use(this.pools.use(this.cloudShade.use(this.pluginOverrides.haze ? material : this.haze.use(material))));
   }
 
   private resolveMaterial(material: Material, object: Object3D, path: string, snapshot?: MaterialSnapshot): Material {

@@ -320,12 +320,15 @@ doors and what is on them stay together; the wheels and arches do not move.
 - A car's grille has depth: a plated frame standing out of the face, dark fins upright behind, bars in front.
 - A truck and a bus have wipers on their windscreens.
 - A truck's cab has a peak over its windscreen and a rail behind each door to climb in by.
-- `steer` reaches 50 degrees either way: a car uses 35 to 40, a bus or a truck up to 50 to get its length round
-  a corner. At 40 degrees of lock, pressed 5 cm down on its springs and leaning 4 degrees, the tyre of every
-  body style clears the painted skin (the least is 14 mm, on the box truck); a test holds the sedan to it.
-- A long vehicle turns a corner by swinging wide: out toward the middle of the road before the junction and into
-  the middle of the street it turns into, then back to its lane. A school bus following a car's line through
-  the neighbourhood corner would need 54 degrees of lock; swung 1.6 m and 3 m wide it needs 47.
+- Every kind has its own steering. `steerLimit` is the most its inner front wheel turns (38 degrees for a
+  car, 34 to 36 for a low sports car, 42 to 45 for a truck, 52 for a bus), and a `steer` that asks for more is
+  held to it. `limits` (below) says what `steer` that is and how tight a turn it makes.
+- With a wheel at the end of its `travel` (the body half its travel down and leaning the rest) and the steering
+  at its own full lock, the front tyre of every sculpted kind clears the painted skin: a test holds all of them
+  to it. The least is 7 mm (the roadster); a sedan has 31 mm, the school bus 41 mm.
+- A long vehicle turns a corner by swinging wide, but only once it is over the stop line: it comes to the
+  junction in its own lane, and goes wide into the street it turns into, then back to its lane (see "A way
+  round a corner").
 
 - A mirror stands on a foot on the door, just under the glass. A school bus's stand on pads on its bonnet.
 - A car's mirror is a squared housing with its glass in the back of it, on a short arm from that foot.
@@ -396,12 +399,12 @@ The assembly keeps its parts and where each turns, so a scene can move them:
 | Wheels, rolling | `roll` (degrees; an expression may drive it: `expr /geo/car/roll "$T * 5 / 0.33 * 180 / $PI"` for 5 m/s on a 0.33 m wheel) | each wheel's own axle, at its place in `wheelPlaces` |
 | Front wheels, steering | `steer` (degrees, driven the same way): the angle of a wheel at the middle of the front axle | a vertical line through each front wheel's place |
 | Suspension | `ride` (driven) raises and lowers the body on its wheels; `lean` and `pitch` (degrees, driven) lean it to its left and tip it nose down | the wheels stay on the road; the body turns about a line at axle height, along the car for `lean` and across it midway between the axles for `pitch` |
-| Brake lamps, indicators | `braking` (from 0.5, lit) and `indicating` (from 0.5 left, to -0.5 right), both driven | the lit faces in `tailLights` and `indicators` |
+| Brake lamps, indicators | `braking` (from 0.5, lit) and `indicating` (from 0.5 left, to -0.5 right), both driven | the lit faces in `tailLights`, `brakeLights` and `indicators` |
 | Each wheel's own rolling | `rollFrontLeft`, `rollFrontRight`, `rollBackLeft`, `rollBackRight` (degrees, driven), each added to `roll` for that wheel | the same axles: in a turn the outer wheels go further than the inner, and the front further than the back |
 | A school bus's stop arm and warning lamps | `stopArm` (0 folded to 1 out) and `warning` (0, 1 the left pair of red lamps, 2 the right), both driven | the arm about a pin at its front end on the left wall; the lit faces are in `tailLights` |
+| A school bus's way in | `door` (0 shut to 1 open, driven) | each of its two leaves about its own post, until it stands square to the wall; the way in shows dark between them |
 | Doors, bonnet, boot | not moved yet | groups `body` panels are cut by shut lines at `doors` (body.ts); a hinge is the front edge of each door |
 | Steering wheel, wipers | not moved yet | built in `cabin.ts`, about the top of the column and the foot of each wiper |
-| Bus entrance, stop arm | not moved yet | `coachFittings` in `trim.ts`: the door's two leaves about its jambs, the arm about its bracket on the wall |
 | Truck bed | not moved yet | the `load` group, about the back of the frame (`loadPlace`) |
 
 Steering is the geometry of a car turning about one point (the Ackermann condition): that point lies on the
@@ -414,6 +417,12 @@ long as the wheelbase (a tractrix): the back wheels then move only the way the c
 front ones. Each wheel's distance is added up along the way that wheel rolls, and given as `roll` plus its own
 number. Checked on the neighbourhood drive: every wheel's turning matched its distance to within 2 mm over 70 m,
 the back wheels moved 2 mm sideways in all, the front 5 cm.
+
+With the brakes on, `brakeLights` is the brighter part of each tail lamp and a third lamp high on the tail, as a
+mesh of its own: give it three or four times the `emission` of `tailLights` and braking is seen at night among
+lamps that are only on.
+
+Whoever sits in a car leans and tips with it: they are turned about the same lines as the body.
 
 Where it meets the road: `contact` is a mesh of dark layered patches under each tyre and under the body, for a
 scene to draw nearly clear (`diffuse 0 0 0 0.3`) with the car. It is a blob shadow, as games draw one: it holds
@@ -428,6 +437,41 @@ those (1.5 Hz, damping 0.4, about 0.85° and 0.75° for each m/s²) and drives t
 
 A car that drives is its `geometry` moved by the object (`tx`, `tz`, `ry`) with `roll` and `steer` driven
 to match: a car of wheelbase L going at v whose heading turns at w radians a second steers L w / v radians.
+
+### What a vehicle can do: `limits`
+
+`limits` is one place, at the car's middle on the road, that carries what whoever plans its way needs:
+
+| On it | Meaning |
+| --- | --- |
+| `wheelbase`, `track`, `length`, `width` | Its sizes, as built. |
+| `frontOverhang`, `rearOverhang` | From each axle to the end of the body. The back one swings out of a turn. |
+| `steerLimit` | The most its inner front wheel turns, in degrees. |
+| `steerMost` | The `steer` that is: the angle at the middle of the axle, less than the inner wheel's. |
+| `turnRadius` | The circle its outer front tyre goes round at full lock (curb to curb, as a radius). |
+| `sweepRadius` | The circle the outer corner of its nose goes round then (wall to wall). |
+| `travel` | How far its springs let a wheel move from where it rides. Keep `ride` plus what `lean` asks of a wheel within it. |
+| `clearance` | How far its floor is above the road. |
+
+A sedan turns in 5.8 m (curb to curb), a box truck in 7.5 m, a tanker in 9.2 m, a school bus in 9.9 m.
+
+### A way round a corner
+
+Lead the middle of the front axle and let the back follow (see above). On an arc of radius R the steering
+settles at `asin(wheelbase / R)`, so the tightest arc a vehicle can hold is `wheelbase / sin(steerMost)`; a short
+arc never brings the steering that far, so trace the way and read the steering off it. Then find the way that
+keeps the body off the curb and off what is parked and goes least over the middle line:
+
+- along its lane to the stop line, never wide before it;
+- over the line, straight on a little or out to the left, then the arc;
+- into the new street as far to the left of its lane as the arc needs, and back to the lane over the next 15 to 25 m.
+
+Measure the whole body, not the wheels: the front corner on the outside of the turn goes widest, the back
+wheel on the inside comes nearest the curb, and the back overhang swings the other way as the turn begins.
+Measured on the neighbourhood corner (a turn of 115 degrees to the right, from a street 10 m wide into one
+like it): a sedan stays in its lanes throughout; a school bus stays in its lane to the line, uses 44 of its
+46.7 degrees, passes 2.0 m from the curb and 0.5 m from a parked car, and is 3.2 m over the middle of the
+street it turns into before it comes back. That street must be clear of oncoming traffic for it to turn.
 
 ### A school bus
 
