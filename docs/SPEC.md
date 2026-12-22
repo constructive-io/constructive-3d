@@ -962,9 +962,10 @@ lantern, a third at two units (`LEAF_REACH`), never fewer than an eighth,
 which is what a lamp finds through the gaps of a crown (`LEAF_SEEN`). So
 a tree by a lantern has lit sprays and leaf edges against its own dark,
 and is not a green lamp. And no leaf is lit by any lamp more strongly
-than one two and a half units from it would be (`LEAF_NEAR`): a spray
-is a few cards standing for many leaves that shade each other, and hard
-by a lantern it would be forty times as bright as the pavement. A light that casts a shadow is left to its
+than one four units from it would be (`LEAF_NEAR`, about as far as a
+street lamp hangs over its pavement): a spray is a few cards standing
+for many leaves that shade each other, and hard by a lantern it would
+be forty times as bright as the pavement. A light that casts a shadow is left to its
 shadow, and one easing between the two (`SHADOW_EASE`) has the part of
 this it is short of a whole shadow. Only leaves: a wall, a trunk and the
 pavement are lit as they were.
