@@ -23,6 +23,16 @@ Three `view` commands decide how a sky's light becomes a picture.
   six degrees up, which leaves a sunset its warmth.
 - **By night**, shows dim parts as an eye in the dark sees them: without
   colour and a little blue.
+- **Among lamps, less so.** An eye standing in lamp light is used to the
+  lamps, and sees the colour of what is dim beside them. Where lamps are
+  lit about the camera only a third of that grey is left: a street at
+  night has green trees, coloured cars and painted house fronts, and its
+  sky is the dull warm colour of the town's glow. Nothing is set. It goes
+  by the lamp light at the camera (each lit lamp's `intensity` over the
+  square of its distance): none of it at 0.02, all of it from 0.25, which
+  is a street lamp about ten metres off. A camera out in the dark looking
+  at a lit town is still an eye in the dark. A scene with no lamps is as
+  it was.
 - Adds a little contrast, rolls bright light off toward white, warms the
   light and cools the shadows when the sun is low, darkens the corners.
 
@@ -48,6 +58,9 @@ moment are.
 
 - A lit thing that comes out pure white with no surface left is over what
   the picture can hold. Lower that light, do not close the whole picture.
+- A night street that is all grey, trees and cars and house fronts alike,
+  has no lit lamps near the camera, or lamps that are geometry and not
+  lights: connect the street's `fittings` to a `light`.
 - A night picture that is flat grey has been opened too far by a meter
   with nothing bright in view. Fix the exposure, or put the moon, a lamp
   or the horizon glow in view.

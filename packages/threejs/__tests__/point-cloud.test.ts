@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
+import { Constructive3DThreeScene, EYE_DARK, EYE_LIT, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -247,4 +247,36 @@ test('a lamp\'s light that shines every way casts shadows too: six small picture
     expect(lamp.shadow.normalBias).toBeCloseTo(4 * 30 / POINT_SHADOW_MAP, 9);
   }
   adapter.dispose();
+});
+
+test('an eye among lamps is used to them, and one out in the dark is not', () => {
+  // A street lamp: a pool of 22 and a spill of 4, both reaching 30, at the lantern's height.
+  const lampAt = (x: number, on = true) => [22, 4].map(strength => {
+    const lamp = strength === 22 ? new SpotLight(0xffffff, strength) : new PointLight(0xffffff, strength);
+    lamp.distance = 30;
+    lamp.matrixWorld.makeTranslation(x, 4.7, 0);
+    lamp.userData.constructive3dAuthored = [on, strength];
+    return lamp;
+  });
+  const eye = (x: number) => new Vector3(x, 1.7, 0);
+  // No lamps, or lamps that are off: the eye is in the dark.
+  expect(lampLightAt([], eye(0))).toBe(0);
+  expect(lampLightAt(lampAt(0, false), eye(3))).toBe(0);
+  // Under a lamp and a few metres from it the eye is wholly used to it; forty metres off, past its reach, not at all.
+  expect(lampLightAt(lampAt(0), eye(0))).toBe(1);
+  expect(lampLightAt(lampAt(0), eye(8))).toBe(1);
+  expect(lampLightAt(lampAt(0), eye(40))).toBe(0);
+  // Between, it comes on by degrees and never goes back as the eye nears.
+  const walk = Array.from({ length: 30 }, (_, i) => lampLightAt(lampAt(0), eye(29.5 - i)));
+  walk.slice(1).forEach((lit, i) => expect(lit).toBeGreaterThanOrEqual(walk[i]));
+  expect(walk.filter(lit => lit > 0 && lit < 1).length).toBeGreaterThan(8);
+  // A lamp that is one of the far ones and no light of the picture is still a lamp the eye sees: it counts as it was made.
+  const far = lampAt(0);
+  far.forEach(lamp => { lamp.visible = false; lamp.intensity = 0; });
+  expect(lampLightAt(far, eye(8))).toBe(1);
+  // The two ends: the lamp light of one candle a metre off times these.
+  const one = (strength: number) => { const lamp = new PointLight(0xffffff, strength); lamp.matrixWorld.makeTranslation(0, 1, 0); return lamp; };
+  expect(lampLightAt([one(EYE_DARK)], new Vector3())).toBe(0);
+  expect(lampLightAt([one(EYE_LIT)], new Vector3())).toBe(1);
+  expect(lampLightAt([one(Math.sqrt(EYE_DARK * EYE_LIT))], new Vector3())).toBeCloseTo(0.5, 9);
 });

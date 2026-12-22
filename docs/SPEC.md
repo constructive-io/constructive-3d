@@ -305,7 +305,13 @@ is dusk and night stays night; after sunset the exposure may open further
 and further as the light goes, six times by the end of dusk and twelve by
 night, which shows a moonlit night and leaves one with no moon nearly black;
 and by night part of the picture is what an eye in the dark sees of it,
-without colour and a little blue, so that moonlight is silver; and it is never
+without colour and a little blue, so that moonlight is silver, and less of
+it where the eye stands among lamps, which it is used to: by the lamp
+light at the eye, each lamp's strength over the square of how far off it
+is, none of it lost at 0.02 and two thirds at 0.25 and over (`lampLightAt`,
+`EYE_DARK`, `EYE_LIT`, `EYE_MESOPIC` in `@constructive-3d/threejs`), so a
+street at night keeps the colour of its trees, its cars and its house
+fronts and a field under the moon has none; and it is never
 closed further than leaves the brightest part of the picture white, so a view
 filled with fog in the sun or with snow is white and not a middle grey),
 balances the picture for a high sun (what the noon sun lights squarely comes

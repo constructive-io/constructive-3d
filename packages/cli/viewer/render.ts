@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, EYE_MESOPIC, eyeLit, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
@@ -45,7 +45,10 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
   // (And a low sun is exposed for more brightly than a high one: its light is the picture, and it is let fill it.)
   const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day() + (1 - day()) * (4.85 + 6 * deep());
   const key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day() + (1 - day()) * (0.035 - 0.07 * deep());
-  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night: () => 0.7 * deep(), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
+  // By night part of the picture is what an eye in the dark sees of it. An eye that stands among lamps is not in the
+  // dark: it is used to them, and what is dim beside them keeps most of its colour.
+  const night = (): number => 0.7 * deep() * (1 - (1 - EYE_MESOPIC) * eyeLit.value);
+  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night, ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
     : stops !== undefined ? [createExposurePlugin(2 ** stops)] : [])];
 }
 
