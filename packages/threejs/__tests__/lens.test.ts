@@ -1,6 +1,7 @@
+import { compileScene, evaluateFrame, lampsOn, type Result } from '@constructive-3d/core';
 import { Color, MeshPhysicalMaterial } from 'three';
 
-import { LENS_DEEP, lensGlow, lensGlowOf, lensPasses, patchMaterialShader, shareLensGlow, surfaceDetail, syncMaterialShaderPatches } from '../dist/index.js';
+import { Constructive3DThreeScene, duskGlow, lampsLit, LENS_DEEP, lensGlow, lensGlowOf, lensPasses, patchMaterialShader, shareLensGlow, surfaceDetail, syncMaterialShaderPatches } from '../dist/index.js';
 
 const shader = () => ({
   uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
@@ -38,7 +39,7 @@ test('a material keeps its glow apart from what else it gives off, and filters o
   expect(made.uniforms.c3dLensGlow).toBe(glow);
   expect(made.fragmentShader).toContain('#include <emissivemap_pars_fragment>\nuniform vec3 c3dLensGlow;');
   // Only where the mesh has colours, and only the glow: what is added is the glow, less the glow, through the lens.
-  expect(made.fragmentShader).toMatch(/#include <emissivemap_fragment>\s*#ifdef USE_COLOR[\s\S]*totalEmissiveRadiance \+= c3dLensGlow \* \(mix\(vec3\(1\.0\), vColor\.rgb \/ max\(c3dLensMost, 1\.0e-4\), c3dLensDeep\) - 1\.0\);[\s\S]*#endif/);
+  expect(made.fragmentShader).toMatch(/#include <emissivemap_fragment>\s*\{\s*float c3dLensOn = 1\.0;\s*vec3 c3dLensPass = vec3\(1\.0\);\s*#ifdef USE_COLOR[\s\S]*c3dLensPass = mix\(vec3\(1\.0\), vColor\.rgb \/ max\(c3dLensMost, 1\.0e-4\), c3dLensDeep\);[\s\S]*#endif\s*totalEmissiveRadiance \+= c3dLensGlow \* \(c3dLensPass \* c3dLensOn - 1\.0\);/);
   expect(made.fragmentShader).toContain(`smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)},`);
   expect(material.customProgramCacheKey()).toContain('constructive-3d-lens');
   // A copy of it has the same glow.
@@ -84,4 +85,54 @@ test('a copy of a material with a glow has its patches by name, so one given to 
   expect(made.fragmentShader.split('uniform vec3 c3dLensGlow;')).toHaveLength(2);
   expect(made.uniforms.c3dLensGlow).toBe(glow);
   expect(copy.customProgramCacheKey()).toBe(first.customProgramCacheKey());
+});
+
+test('the lit part of a lamp that comes on at dusk glows by how far such lamps are on', () => {
+  const copied = <T extends MeshPhysicalMaterial>(material: T): T => {
+    const own = material.clone() as T;
+    syncMaterialShaderPatches(material, own);
+    return own;
+  };
+  const first = new MeshPhysicalMaterial({ vertexColors: true }), glow = lensGlow(first), lamp = duskGlow(first, copied);
+  // A copy, kept, with the same glow; the first is as it was.
+  expect(lamp).not.toBe(first);
+  expect(duskGlow(first, copied)).toBe(lamp);
+  expect(lensGlowOf(lamp)).toBe(glow);
+  const plain = shader(), lit = shader();
+  first.onBeforeCompile(plain as never, undefined as never);
+  lamp.onBeforeCompile(lit as never, undefined as never);
+  expect(plain.fragmentShader).toContain('float c3dLensOn = 1.0;');
+  expect(plain.uniforms.c3dLampsLit).toBeUndefined();
+  expect(lit.fragmentShader).toContain('uniform float c3dLampsLit;');
+  expect(lit.fragmentShader).toContain('float c3dLensOn = c3dLampsLit;');
+  expect(lit.uniforms.c3dLampsLit).toBe(lampsLit);
+  expect(lamp.customProgramCacheKey()).not.toBe(first.customProgramCacheKey());
+  // A material with no glow has none to switch.
+  const bare = new MeshPhysicalMaterial();
+  expect(duskGlow(bare, copied)).toBe(bare);
+});
+
+test('the scene says how far on such lamps are, by its sun: off at golden hour, on at night, on with no clock', () => {
+  const value = <T>(result: Result<T>): T => {
+    if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
+    return result.value;
+  };
+  const adapter = new Constructive3DThreeScene();
+  const at = (when?: string) => {
+    const frame = value(evaluateFrame(value(compileScene({ path: 'memory', text: (when ? `world origin 37.7749 -122.4194 10\nworld timezone America/Los_Angeles\nworld datetime 2026-06-15T${when}-07:00\n` : '') + 'add null\n' })), 0));
+    adapter.applyFrameSnapshot(frame);
+    return frame.world?.sun?.elevation;
+  };
+  at('19:55:00');
+  expect(lampsLit.value).toBe(0);
+  const dusk = at('20:46:00')!;
+  expect(lampsLit.value).toBeCloseTo(lampsOn(dusk), 9);
+  expect(lampsLit.value).toBeGreaterThan(0);
+  expect(lampsLit.value).toBeLessThan(1);
+  at('23:30:00');
+  expect(lampsLit.value).toBe(1);
+  at('13:00:00');
+  expect(lampsLit.value).toBe(0);
+  at();
+  expect(lampsLit.value).toBe(1);
 });

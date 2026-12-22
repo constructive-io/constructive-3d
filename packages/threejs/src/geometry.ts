@@ -18,7 +18,7 @@ import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
-import { shareLensGlow } from './lens.js';
+import { duskGlow, shareLensGlow } from './lens.js';
 import { syncMaterialShaderPatches } from './material-shader.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
@@ -263,10 +263,15 @@ function cutOut(image: { pixels: ArrayLike<number> }): boolean {
   return known;
 }
 
+/** The lit part of a lamp that comes on at dusk (a part that says `dusk`) glows from dusk to dawn. */
+function dusked<T extends Material>(material: T, part: unknown): T {
+  return (part as { dusk?: unknown } | null)?.dusk === true ? duskGlow(material, copied) : material;
+}
+
 function withImage<T extends Material>(material: T, part: unknown): T {
   const { image, normalImage, roughnessImage, roughness, water, chop, foam, level, swell, toward, spread, square, slope, unbuilt, beach, bed, rain, blend } = (part ?? {}) as Record<string, unknown>;
   const numbers = (value: unknown, count: number): value is number[] => Array.isArray(value) && value.length === count && value.every(one => typeof one === 'number' && Number.isFinite(one));
-  if (!isImage(image)) return alike(detailed(material, part), part);
+  if (!isImage(image)) return alike(detailed(dusked(material, part), part), part);
   // Ground of several kinds (`blend`): the other kinds, each with how far its image reaches, and the image of
   // weights that says where each lies. Such a surface is one of a kind, and its material is kept by its weights.
   const mixed = isBlend(blend) ? blend : undefined;

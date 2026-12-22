@@ -947,6 +947,19 @@ is used, and the light's own setting for whatever it does not say.
 | `cone`, `penumbra` | A spot's half-angle in degrees (0 to 90) and how soft its edge is (0 to 1). |
 | `range` | How far it reaches. |
 | `shadow` | 1 for a light that casts shadows, 0 for one that casts none. |
+| `dusk` | 1 for a lamp that comes on at dusk and goes off at dawn, by the scene's clock (0 to 1: how much of its light is switched so). |
+
+**Lamps that come on at dusk.** A place that says `dusk` 1 is lit by
+where the sun stands: not at all while it is up, nor for the first
+minutes after it sets; it begins to come on with the sun 1° under the
+horizon and is fully on at 3° under (`LAMPS_ON`, `lampsOn`), which is
+between a quarter and half an hour after sunset. At dawn it is the same
+the other way round. A scene with no clock has such lamps on. The lit part
+of such a lamp is a mesh that says `dusk: true`: an object's `emission`
+glows on it by the same measure, so the lantern and the light it casts
+come on together. A street's lamps are such lamps: their `fittings`,
+their `lamps` places and their part of `lanterns` all say so. Signals,
+headlights and windows do not: a signal is lit all day.
 
 So a lamp that is copied along a street, turned to face the road or
 leaned over takes its pool of light with it: copy its places as the lamp

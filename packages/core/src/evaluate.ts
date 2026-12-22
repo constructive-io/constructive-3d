@@ -13,7 +13,7 @@ import { applyRange } from './ranges.js';
 import { type CompiledScene, type EvaluateFrameOptions, EvaluationError, fail, finite, type FrameSnapshot,
   freeze,   type LightKind, type LightSnapshot,   type LiveChannelInput, type LiveChannelSample, type Matrix4, type ObjectSnapshot, type Result,
   type SourceLocation, type Vec3 } from './types.js';
-import { worldSnapshot } from './world.js';
+import { lampsOn, worldSnapshot } from './world.js';
 
 const channelHistories = new WeakMap<CompiledScene, Map<string, ChannelHistory>>();
 
@@ -241,6 +241,8 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
   }
 
   if (override && !overrideUsed) fail('missing-camera-path', 'No active camera follow path for ' + override.camera);
+  // The world as it is now. Its sun says how far the lamps that come on at dusk are on; with no clock they are on.
+  const worldNow = scene.world && worldSnapshot(scene.world, time), lamps = worldNow?.sun ? lampsOn(worldNow.sun.elevation) : 1;
   const objects = plan.objects.map(object => {
     const authored = state.get(object);
     const p = authored.parameters;
@@ -285,7 +287,7 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
         // moved by where the light is and by what it stands in, and a lamp aimed down is still over its post.)
         contexts.read(object.lightPointsSource, frame), light, light.kind === 'spot'
           ? multiply(object.parent ? worldMatrices.get(object.parent) : identity, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...column(localMatrix, 3), 1])
-          : worldMatrix, path,
+          : worldMatrix, path, lamps,
       ) }),
       ...(object.kind === 'beam' && { beam: {
         origin: column(worldMatrix, 3), direction: normalize(scale(column(worldMatrix, 2), -1)),
@@ -300,7 +302,7 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
   const importedCamera = ({ path }: ObjectSnapshot) => Number(path.indexOf('/', '/obj/'.length) !== -1);
   cameras.sort((a, b) => importedCamera(a) - importedCamera(b));
   const snapshot = freeze({ frame, time, fps, objects, channels, cameras,
-    lights: objects.filter(o => o.kind === 'light'), ...(scene.world && { world: worldSnapshot(scene.world, time) }),
+    lights: objects.filter(o => o.kind === 'light'), ...(worldNow && { world: worldNow }),
     ...(scene.view?.transform && { displayTransform: scene.view.transform }),
     ...(scene.view?.look && { displayLook: scene.view.look }),
     ...(scene.view?.exposure !== undefined && { displayExposure: scene.view.exposure }),

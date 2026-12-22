@@ -150,6 +150,19 @@ export function lunarPosition(epochMs: number, lat: number, lon: number): MoonSn
   };
 }
 
+/**
+ * Where the sun stands, in degrees above the horizon, as the lamps that come on at dusk begin to come on, and as
+ * the last of them is fully lit. A street's lamps are switched by how dark it is: a few minutes after sunset, with
+ * the sky still bright, and they take some minutes more to come up. At dawn it is the same the other way round.
+ */
+export const LAMPS_ON: readonly [number, number] = [-1, -3];
+
+/** How far on the lamps that come on at dusk are, for a sun so many degrees above the horizon: 0 by day, 1 at night. */
+export function lampsOn(elevation: number): number {
+  const x = Math.min(1, Math.max(0, (LAMPS_ON[0] - elevation) / (LAMPS_ON[0] - LAMPS_ON[1])));
+  return x * x * (3 - 2 * x);
+}
+
 /** 0 at night (sun 6 degrees or more below the horizon), 1 in daylight (6 degrees or more above), smooth between. */
 export function daylight(elevation: number): number {
   const x = Math.min(1, Math.max(0, (elevation + 6) / 12));

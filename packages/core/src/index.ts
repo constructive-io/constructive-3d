@@ -44,5 +44,5 @@ export type {
   WorldSettings, WorldSnapshot,
 } from './types.js';
 export { fail, freeze, isNumberList } from './types.js';
-export { celestialToScene, daylight, geodeticToScene, lunarPosition, sceneToGeodetic, siderealTime, solarPosition } from './world.js';
+export { celestialToScene, daylight, geodeticToScene, LAMPS_ON, lampsOn, lunarPosition, sceneToGeodetic, siderealTime, solarPosition } from './world.js';
 export { formatTypeReference, parseTypeReference, parseUse, type TypeReference, type UseDirective } from '@constructive-3d/parser';

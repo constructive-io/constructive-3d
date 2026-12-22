@@ -132,8 +132,10 @@ things for this:
 
 - `lanterns`, the lit part of every lamp and signal. Draw it on an object of its own and give that object an
   `emission` of about `2 1.7 1.05 1`. The lamps glow in that colour; a signal glows green, amber or red, the
-  colour of its lens, whatever the emission's colour is.
-- `lamps`, the place of each light. One light object connected to `lamps` puts a light at every lamp.
+  colour of its lens, whatever the emission's colour is. The lamps glow from dusk to dawn by the scene's clock;
+  the signals all day.
+- `lamps`, the place of each light. One light object connected to `lamps` puts a light at every lamp. A lamp's
+  place says `dusk` 1, so its light comes on at dusk with its lantern.
 
 ```constructive-3d
 use @constructive-3d/streets
