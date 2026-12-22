@@ -343,6 +343,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 | `cycle` | 0 | With `control signals`: how many seconds the signals take to go round, by `time`. Each street has green, then amber, then red while the street across has its turn, and what drives goes by them: it waits at a red light, goes on green, and drives through to the next crossing. 0: the signals stay as they are, green along x and red along z. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
+| `signalSide` | `far` | With `control signals`, where the signal of each way in stands: `far`, at the corner across the crossing from who waits, on their right, with its arm over the lanes they leave by; or `near`, at their own corner. A way in with no way out across from it has its signal at its own corner. One of `far`, `near`. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
 
 | Kind | What it is | Its ways in |
@@ -420,6 +421,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `cycle` | 0 | With `control signals`: how many seconds the signals take to go round, by `time`. Each street has green, then amber, then red while the street across has its turn, and what drives goes by them: it waits at a red light, goes on green, and drives through to the next crossing. 0: the signals stay as they are, green along x and red along z. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
+| `signalSide` | `far` | With `control signals`, where the signal of each way in stands: `far`, at the corner across the crossing from who waits, on their right, with its arm over the lanes they leave by; or `near`, at their own corner. A way in with no way out across from it has its signal at its own corner. One of `far`, `near`. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
 | `edges` | `open` | Whether the streets run on past the outermost junctions, or stop at them. One of `open`, `closed`. |
 | `ground` | `paved` | Whether the ground of each block is drawn, level with the sidewalks. One of `paved`, `none`. |

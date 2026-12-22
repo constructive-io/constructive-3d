@@ -186,6 +186,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
   const said = {
     glass: 'The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside.',
     crossing: 'The crossings over each way in.', control: 'What stops traffic: a stop sign on each way in, or signals, green along x and red along z.',
+    signalSide: 'With `control signals`, where the signal of each way in stands: `far`, at the corner across the crossing from who waits, on their right, with its arm over the lanes they leave by; or `near`, at their own corner. A way in with no way out across from it has its signal at its own corner.',
     edges: 'Whether the streets run on past the outermost junctions, or stop at them.', fronts: 'Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x.', ground: 'Whether the ground of each block is drawn, level with the sidewalks.',
   };
   const kindly = Object.keys(junctionKinds);

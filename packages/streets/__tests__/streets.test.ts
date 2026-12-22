@@ -901,6 +901,7 @@ test('a junction is its ways in: a corner between two, a sidewalk across from on
   expect(refused('add /geo/j junction\nset length 1')).toBe('/geo/j: length must be 0, or 2 or more');
   expect(refused('add /geo/j junction\nset street lane')).toBe(`/geo/j: street must be a kind of street: ${Object.keys(streetKinds).join(', ')}`);
   expect(refused('add /geo/j junction\nset control lights')).toBe('/geo/j: control must be one of none, stop, signals');
+  expect(refused('add /geo/j junction\nset signalSide middle')).toBe('/geo/j: signalSide must be one of far, near');
 });
 
 test('a grid is blocks of streets: a few things made, drawn at every block, with lots that face their streets', () => {
@@ -1144,6 +1145,20 @@ test('a street gives the light of every lamp and signal where its housing stands
     expect(along).toBe(green);
     // Its light is thrown away from the middle of the crossing, toward the way in that it faces.
     expect(along ? Math.sign(fit.aim![0]) : Math.sign(fit.aim![2])).not.toBe(0);
+  }
+  // Each signal stands across the crossing from the way in it shines at, where one who waits at the line looks: its
+  // light is on the far side of the middle from where it is thrown. With `signalSide near` it is at their own corner.
+  const sides = (props: Record<string, unknown>): number[] => ((junctionOf({ length: 40, control: 'signals', cars: 0, traffic: 0, people: 0, ...props }, '/geo/j') as unknown as { signals: Places }).signals.points as unknown as Fit[])
+    .map(fit => Math.sign(fit.position[0] * fit.aim![0] + fit.position[2] * fit.aim![2]));
+  expect(new Set(sides({}))).toEqual(new Set([-1]));
+  expect(sides({ signalSide: 'far' })).toEqual(sides({}));
+  expect(new Set(sides({ signalSide: 'near' }))).toEqual(new Set([1]));
+  expect(sides({})).toHaveLength(sides({ signalSide: 'near' }).length);
+  // Where three streets meet, the two that carry on have theirs across from them, and the one that ends has its own corner.
+  {
+    const tee = (junctionOf({ arms: ['east', 'west', 'south'], length: 40, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/j') as unknown as { signals: Places }).signals.points as unknown as Fit[];
+    for (const fit of tee) expect(Math.sign(fit.position[0] * fit.aim![0] + fit.position[2] * fit.aim![2])).toBe(Math.abs(fit.aim![0]) > 0.9 ? -1 : 1);
+    expect(new Set(tee.map(fit => (Math.abs(fit.aim![0]) > 0.9 ? 'along' : 'stem')))).toEqual(new Set(['along', 'stem']));
   }
   // A street and a grid give them too.
   const main = streetOf({ kind: 'main', length: 80 }, '/geo/s') as unknown as { fittings: Places; signals: Places };

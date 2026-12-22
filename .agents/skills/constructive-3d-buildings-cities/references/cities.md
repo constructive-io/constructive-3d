@@ -100,7 +100,8 @@ line. Streets may curve and may meet at any angle from about thirty degrees; two
 width are refused with a message that says so. Do not write San Francisco into the node: a plan is a list of paths.
 
 Places it gives besides the old ones: `junctions` (`arms`), `signs` (stop signs, `control stops`), `signals`
-(`control signals`), `names` (`text`, `cross`: bind to a `streetSign` of kind `name`), `hydrants`, `drains`,
+(`control signals`; each stands across its junction from the way in it faces, or with `signalSide near` on that
+way's own corner; the city's own street trees keep 5 clear of them), `names` (`text`, `cross`: bind to a `streetSign` of kind `name`), `hydrants`, `drains`,
 `covers`, `curbs` (free curb, each with `length`), `gardenTrees` (`height`), and `pieces`, the curve of every piece
 of street. Every place says which piece it is on (`street`).
 

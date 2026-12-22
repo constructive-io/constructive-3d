@@ -62,7 +62,7 @@ export const cityParts: readonly Part[] = [
       junctions: 'The middle of each junction, with how many ways in it has (`arms`).',
       signs: 'With `control stops`: a place for a stop sign on the right of each way into a junction, facing who drives up. Each carries `kind`: `stop`.',
       names: 'A place for a post with the names of the two streets at a corner of each junction: each carries `text`, the name of the street it is turned along, and `cross`, the other\'s.',
-      signals: 'With `control signals`: a place for a traffic signal on the right of each way into a junction, its lights to who drives up and its arm over the road. Each carries `phase`: 0 for the widest street of its junction, 1 for the street across it.',
+      signals: 'With `control signals`: a place for a traffic signal for each way into a junction, on the right of who drives up, its lights to them and its arm over the road. It stands across the junction from them (`signalSide far`), where one who waits looks; at their own corner where no street carries on across, or with `signalSide near`. The city plants no street tree of its own within 5 of one. Each carries `phase`: 0 for the widest street of its junction, 1 for the street across it.',
       hydrants: 'A place for a fire hydrant by one corner of each junction, its outlet to the road. No car stands by it.',
       drains: 'Places for a storm drain in each gutter where a street runs down to a junction, lying as the road lies.', covers: 'A place for a manhole cover in the middle of each junction.',
     },
