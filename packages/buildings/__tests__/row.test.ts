@@ -22,17 +22,25 @@ const refused = (text: string): string => {
 
 test('a row of houses each to its own plan: a few made and each drawn where it is given, no two neighbours alike', () => {
   const built = row({ count: 40, run: 1, histories: 1 });
-  // Every different building is one thing drawn at its lots, with its three levels of detail.
+  // Every different building is one thing drawn at its lots, with its five levels of detail: in full, the same
+  // building twice in fewer triangles, its flat panels and its box.
   expect(built.geometry.geometries).toHaveLength(rowDefaults.variety);
   expect(built.geometry.geometries.reduce((sum, one) => sum + one.matrices.length / 16, 0)).toBe(40);
   for (const one of built.geometry.geometries) {
-    expect([one.kind, one.cell, one.levels!.map(level => level.distance)]).toEqual(['instances', rowDefaults.cell, [0, rowDefaults.near, rowDefaults.far]]);
-    const [full, panels, mass] = one.levels!.map(level => level.geometry!.indices.length / 3);
+    expect([one.kind, one.cell, one.levels!.map(level => level.distance)]).toEqual(['instances', rowDefaults.cell, [0, rowDefaults.near * 0.4, rowDefaults.near * 0.65, rowDefaults.near, rowDefaults.far]]);
+    const [full, plainer, plainest, panels, mass] = one.levels!.map(level => level.geometry!.indices.length / 3);
+    expect(full).toBeGreaterThan(plainer * 1.8);
+    expect(plainer).toBeGreaterThan(plainest * 1.4);
+    expect(plainest).toBeGreaterThan(panels);
     expect(full).toBeGreaterThan(panels * 5);
     expect(mass).toBe(12);
+    // The plainer two are the building itself: as wide, as deep and as tall, to within the size left out of them.
+    const reach = (level: number): number[] => { const { positions } = one.levels![level].geometry as unknown as { positions: number[] }; return [0, 1, 2].flatMap(k => { const all = positions.filter((_, i) => i % 3 === k); return [Math.min(...all), Math.max(...all)]; }); };
+    reach(1).forEach((most, k) => expect(Math.abs(most - reach(0)[k])).toBeLessThan(0.15));
+    reach(2).forEach((most, k) => expect(Math.abs(most - reach(0)[k])).toBeLessThan(0.35));
   }
   // Beyond `far` its glass is a sheet over each wall that says how far apart the windows are, for them to be drawn on.
-  expect(built.glass.geometries.every(one => (one.levels![2].geometry as unknown as { grid: number[] }).grid.length === 2 && (one.levels![0].geometry as unknown as { grid?: number[] }).grid === undefined
+  expect(built.glass.geometries.every(one => (one.levels![4].geometry as unknown as { grid: number[] }).grid.length === 2 && (one.levels![0].geometry as unknown as { grid?: number[] }).grid === undefined
     && one.levels![0].geometry!.indices.length > 0)).toBe(true);
   // Lots 8 wide, side by side along x about the origin, and no building is the same one as the one beside it.
   const stands = built.geometry.geometries.flatMap((one, which) => places(one).map(place => ({ x: place[12], z: place[14], which }))).sort((a, b) => a.x - b.x);
@@ -178,8 +186,17 @@ test('where the host makes geometry when it is wanted, a row gives each building
     lazy[which].geometries.forEach((one, i) => {
       const full = one.levels[0].geometry as unknown as { kind: string; key: string } | null, same = whole[which].geometries[i];
       expect(one.matrices).toEqual(same.matrices);
-      // The plainer levels are there as they were; the building in full is made when its key is asked for, the same building.
-      expect(one.levels.slice(1)).toEqual(same.levels.slice(1));
+      // The panels and the box are there as they were; the building in full is made when its key is asked for, the
+      // same building, and so are the two plainer forms of it, each under a key of its own.
+      expect(one.levels.slice(3)).toEqual(same.levels.slice(3));
+      for (const k of [1, 2]) {
+        const plainer = one.levels[k].geometry as unknown as { kind: string; key: string } | null;
+        if (same.levels[k].geometry === null) { expect(plainer).toBeNull(); continue; }
+        expect(isDeferredGeometry(plainer)).toBe(true);
+        if (which === 'geometry') expect(plainer!.key).toBe(`${full!.key} plainer ${[0.15, 0.35][k - 1]}`);
+        else expect(plainer!.key).toBe(full!.key);
+        expect((resolveDeferredGeometry(plainer!.key) as { positions: number[] }).positions).toEqual(same.levels[k].geometry!.positions);
+      }
       if (same.levels[0].geometry === null) return void expect(full).toBeNull();
       expect(isDeferredGeometry(full)).toBe(true);
       expect((resolveDeferredGeometry(full!.key) as { positions: number[] }).positions).toEqual(same.levels[0].geometry.positions);
