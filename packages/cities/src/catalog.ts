@@ -357,8 +357,9 @@ corner of sidewalk is a corner lot.
 | \`curbs\` | Every stretch of curb free for parking, with its \`length\`. |
 | \`gardenTrees\` | A place for a tree in some back yards (\`gardens\`), with a \`height\` for it. |
 
-\`around\` carries the land on past its edge, falling away and rising into far hills, so a city seen from the air
-lies in country and not on a table. \`outskirts\` carries the town on too, at less detail: every street that runs
+\`around\` carries the land on past its edge, falling away and rolling on, so a city seen from the air
+lies in country and not on a table: it ends at one distance all round, and far enough (30000) that is the haze
+of the horizon. \`hills\` stands ranges of far hills on it, some kilometres long, with level valleys between. \`outskirts\` carries the town on too, at less detail: every street that runs
 off the land runs on, with plain houses along it that thin out the further they are, and trees behind them. Open ground comes up to the side of a lot or the back of a sidewalk in a bank
 of grass where the step is a low one, and stands as a wall where it is a tall one.
 

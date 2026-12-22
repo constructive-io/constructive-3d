@@ -207,6 +207,39 @@ test('the kinds that are plans of streets: blocks on a hill, and a quarter that 
   expect([plain.gardenTrees.points.length, plain.junctions.points.length, plain.signs.points.length, plain.outskirts.indices.length]).toEqual([0, 0, 0, 0]);
 });
 
+test('the country round a city ends at one distance all round, with far hills where they are asked for', () => {
+  const furthest = (land: Made): number[] => {
+    let most = 0;
+    for (let i = 0; i < land.positions.length; i += 3) most = Math.max(most, Math.hypot(land.positions[i], land.positions[i + 2]));
+    const rim: number[] = [];
+    for (let i = 0; i < land.positions.length; i += 3) if (Math.hypot(land.positions[i], land.positions[i + 2]) > most * 0.999) rim.push(i / 3);
+    return rim;
+  };
+  const flat = cityBuilt({ kind: 'climb', around: 30000 }, '/geo/city').land, hilly = cityBuilt({ kind: 'climb', around: 30000, hills: 300 }, '/geo/city').land;
+  sound(flat);
+  sound(hilly);
+  // No corner: the last ring is a circle, as many places as the land has round its edge.
+  const rim = furthest(flat);
+  expect(rim.length).toBeGreaterThan(100);
+  expect(Math.hypot(flat.positions[rim[0] * 3], flat.positions[rim[0] * 3 + 2])).toBeGreaterThan(30000);
+  // The hills stand past the town and not in it, and no ring is so wide as to step over one.
+  const top = (land: Made, from: number, to: number): number => {
+    let most = -Infinity;
+    for (let i = 0; i < land.positions.length; i += 3) { const r = Math.hypot(land.positions[i], land.positions[i + 2]); if (r >= from && r < to) most = Math.max(most, land.positions[i + 1]); }
+    return most;
+  };
+  expect(top(hilly, 3000, 30000) - top(flat, 3000, 30000)).toBeGreaterThan(120);
+  expect(Math.abs(top(hilly, 0, 300) - top(flat, 0, 300))).toBeLessThan(0.01);
+  expect(hilly.positions.length).toBe(flat.positions.length);
+  // Two places next to one another on a far ring are nearly as high as one another: no roll of the ground is
+  // drawn where the rings are too wide for it.
+  const ring = furthest(hilly).slice(0, 40);
+  for (let k = 0; k + 2 < ring.length; k++) {
+    const [a, b, c] = [ring[k], ring[k + 1], ring[k + 2]].map(at => hilly.positions[at * 3 + 1]);
+    expect(Math.abs(a - 2 * b + c)).toBeLessThan(8);
+  }
+});
+
 test('cars stand in the curb that is free: each space in a stretch of free curb, no two over one another', () => {
   for (const props of [{ kind: 'climb', cars: 1, build: 'lots' }, { kind: 'grid', cars: 1, build: 'lots' }]) {
     const city = cityBuilt(props, '/geo/city'), spaces = city.parking.points, curbs = city.curbs.points;
