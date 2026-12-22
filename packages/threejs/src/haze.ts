@@ -214,6 +214,9 @@ export class Constructive3DHaze {
     }
   }
 
+  /** The haze is the sky's colour, and is as much of it as the eye of the picture sees of the sky (`skySeen`). */
+  see(share: number): void { if (this.toward.value > 0) this.toward.value = share; }
+
   /** How much haze there is and the height it thins over, for a thing that works its own fading out. */
   get air(): { readonly density: { value: number }; readonly height: { value: number } } { return { density: this.density, height: this.height }; }
 
@@ -282,7 +285,7 @@ export class Constructive3DHaze {
               vec3 constructive3dInto = fogColor;
               if (constructive3dHazeToward > 0.0) {
                 vec3 way = normalize(constructive3dWorldPosition - cameraPosition);
-                constructive3dInto = texture2D(constructive3dHazePicture, vec2(atan(way.z, way.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb * constructive3dHazeTint;
+                constructive3dInto = texture2D(constructive3dHazePicture, vec2(atan(way.z, way.x) / 6.2831853 + 0.5, asin(0.02) / 3.14159265 + 0.5)).rgb * constructive3dHazeTint * constructive3dHazeToward;
               }
               // And through the mist over a layer of cloud, for as much of the way as is over that layer's top. (Mist
               // is not dust: it is thin cloud, and half the colour of cloud in this light.)

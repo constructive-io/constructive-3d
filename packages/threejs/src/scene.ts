@@ -217,6 +217,26 @@ export const EYE_MESOPIC = 0.35;
 export const eyeLit = { value: 0 };
 
 /**
+ * And the night's own light in the sky is dim beside lamps. An eye in a lit street is used to light a thousand
+ * times the night sky's, and a camera set for the street is closed down to it: the sky over a town, its stars and
+ * the glow of the towns far off are then a small part of what they are from a dark field. Of all that light this
+ * share is drawn for an eye wholly used to lamps, once the night is deep. (Not the fiftieth that the measured
+ * lights would make it, which is a black sky: part of the way, as an eye goes. And what the sky lights is lit as
+ * it was: that light stands for all a street has from its walls and windows, which is not worked out.)
+ */
+export const EYE_SKY = 0.2;
+/** How much of the night's own light in the sky the eye of the picture now drawn sees, `EYE_SKY` to 1. */
+export const eyeSky = { value: 1 };
+/**
+ * `eyeSky` for an eye used to lamps by `lit` (0 to 1), with the sun `degrees` high: all of it until the sun is six
+ * degrees down (the dusk is brighter than the lamps), `EYE_SKY` among lamps once it is thirteen down.
+ */
+export function skySeen(lit: number, degrees: number): number {
+  const t = Math.min(1, Math.max(0, (-6 - degrees) / 7));
+  return 1 - (1 - EYE_SKY) * Math.min(1, Math.max(0, lit)) * t * t * (3 - 2 * t);
+}
+
+/**
  * The lamp light at the eye: each light that is on by its strength over the square of how far off it is (no nearer
  * than a metre, and nothing past its range), whether or not it is one of the nearest that are lights of the
  * picture. Then how far that is from `EYE_DARK` to `EYE_LIT`, by its doublings, eased at both ends.
@@ -330,6 +350,9 @@ export class Constructive3DThreeScene {
       this.glowLamps(camera);
       // And an eye among lamps is used to them.
       eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
+      // And sees less of the night's own light in the sky, and in the haze that is the sky's colour.
+      this.world.see(eyeSky.value = skySeen(eyeLit.value, this.world.sunHeight));
+      this.haze.see(eyeSky.value);
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
       // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
       if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }

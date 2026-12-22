@@ -311,7 +311,10 @@ light at the eye, each lamp's strength over the square of how far off it
 is, none of it lost at 0.02 and two thirds at 0.25 and over (`lampLightAt`,
 `EYE_DARK`, `EYE_LIT`, `EYE_MESOPIC` in `@constructive-3d/threejs`), so a
 street at night keeps the colour of its trees, its cars and its house
-fronts and a field under the moon has none; and it is never
+fronts and a field under the moon has none; the same measure dims the
+night sky for that eye, to a fifth of itself among lamps (`EYE_SKY`), so
+a camera that walks out of a pool of light into the dark of the block
+has the street's shadows open and the sky stay a night sky; and it is never
 closed further than leaves the brightest part of the picture white, so a view
 filled with fog in the sun or with snow is white and not a middle grey),
 balances the picture for a high sun (what the noon sun lights squarely comes
@@ -503,21 +506,39 @@ every moment, and nothing is switched on:
   a twentieth of a unit.
 - **A town's sky** (`world environment town N`) is never dark: its lamps
   light the air over it, from when they come on at sunset. Overhead the
-  glow is `N` dark skies' worth, in the lamps' colour; lower down the line
-  of sight is longer in the lit air and it is brighter, three and a half
-  times at ten degrees up and no more than four and a half, the air being
-  dim to see through at length. An eye under it is used to more light (a
+  glow is `N` dark skies' worth. It has two colours, from the two things
+  in the air that send the light back. The air itself sends back blue far
+  more than red, so overhead, where the line of sight is short in it, a
+  town's sky is a dull navy and not the amber of its lamps. The haze that
+  lies low over a town (`TOWN_HAZE`, times `dust`) sends on every colour
+  alike, and the line of sight is all in it along the horizon: there the
+  glow is the pale amber of a town's lights together. Between is a
+  blue-grey. It is twice as bright thirty degrees up as overhead, four and
+  a half times ten degrees up and eight times along the horizon, with no
+  step anywhere (`townSky` gives the three colours at a height, `townGlow`
+  how bright that is). More `dust` brings the warm part higher. An eye
+  under it is used to more light (a
   quarter of the town's sky light is counted with the night's own), so a
   lux is worth less there. Nothing is done to the stars: the faint ones,
   the Milky Way and the galaxies are still there in true measure and are
   lost in the brighter sky, a small town keeping some hundreds of stars
   and a trace of the Milky Way overhead and a city a few dozen. An eye in
   the dark sees the glow grey; a picture opened up as a camera's shows it
-  orange.
+  navy over amber.
   A cloud over such a town is lit from beneath: the base of every layer
   with depth has the town's glow overhead ten times over (`TOWN_UNDER`,
-  `townUnder`), in the lamps' colour, from when the lamps come on. Under
-  a city cloud is the pale part of a night sky and the gaps are dark.
+  `townUnder`), in the amber of street lamps, from when the lamps come
+  on. Under a city cloud is the pale, warm part of a night sky and the
+  gaps are dark and blue.
+  Among lamps the night's own light in the sky is dim: an eye in a lit
+  street is used to a thousand times the night sky's light. Once the sun
+  is thirteen degrees down, an eye wholly used to lamps is drawn a fifth
+  of the sky's own light, of its stars and of the glow of far towns
+  (`EYE_SKY`, `skySeen`; none of it is taken while the sun is less than
+  six degrees down, and none from an eye in the dark). The haze, which is
+  the sky's colour, goes with it. What the sky lights is lit as it was,
+  and the light a lamp makes in the haze round it is not dimmed. Nothing
+  is done to the stars' own measure: the same stars are there, fainter.
 
 A sky that is not worked out keeps its made-up stars. (A sun put somewhere
 by hand with `world environment elevation` is never below the horizon, so
@@ -907,6 +928,22 @@ out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
 further off is seen by its lantern, and further off still as a point of
 light: see [lights seen from far off](#lights-seen-from-far-off).
 
+A lamp that casts no shadow lights everything in its reach, a tree's
+crown all through. Leaves at `realism fine` do not take it so. Of such a
+lamp's light a leaf has all or none, by a chance that has a place in the
+crown (sprays a few hand-breadths across), and the share of leaves that
+have it falls with how far the lamp is: nearly all within a hand of the
+lantern, a third at two units (`LEAF_REACH`), never fewer than an eighth,
+which is what a lamp finds through the gaps of a crown (`LEAF_SEEN`). So
+a tree by a lantern has lit sprays and leaf edges against its own dark,
+and is not a green lamp. And no leaf is lit by any lamp more strongly
+than one two and a half units from it would be (`LEAF_NEAR`): a spray
+is a few cards standing for many leaves that shade each other, and hard
+by a lantern it would be forty times as bright as the pavement. A light that casts a shadow is left to its
+shadow, and one easing between the two (`SHADOW_EASE`) has the part of
+this it is short of a whole shadow. Only leaves: a wall, a trunk and the
+pavement are lit as they were.
+
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
 (`NEAR_SHADOWS`), chosen for each picture from those that are lit; the
@@ -964,6 +1001,10 @@ minutes after it sets. The first lamps begin to come on with the sun
 A lamp does not come on at once: it warms up, over as long as the sun
 takes to go down two degrees and a half, a quarter of an hour
 (`LAMPS_WARM`).
+Its glass comes on as the square of its light (`LAMP_GLASS`): a lamp's
+glass is looked at and its pool is looked by, so while the pool is still
+nothing on the pavement the globe over it is dull, and the two are full
+together.
 And the lamps of a street do not begin together, since each is switched
 by its own eye: each begins at its own moment, the same every time, by
 where it stands (`lampChance`, `lampsOn`). Lights within a few units of

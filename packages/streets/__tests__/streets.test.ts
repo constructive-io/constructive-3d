@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficGone, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficGone, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -146,6 +146,20 @@ test('a lamp gives its post, its lantern and where its lights are', () => {
   expect(red.lantern.colors[0]).toBeGreaterThan(red.lantern.colors[1]);
   expect(red.points.points[0].position[1]).toBeGreaterThan(green.points.points[0].position[1]);
   expect(off.lantern.indices).toHaveLength(0);
+  // Its head. The lit lens is a shallow dome, brighter at its middle than at its rim, and stands out of the face by its bulge.
+  const post = make<Signal>('c3d::trafficSignal', { kind: 'post' }), lens = post.lantern, greens = Array.from({ length: lens.colors.length / 3 }, (_, i) => lens.colors[i * 3 + 1]);
+  expect(span(lens, 0)[1] - span(lens, 0)[0]).toBeCloseTo(SIGNAL_BULGE, 6);
+  expect(Math.max(...greens)).toBeGreaterThan(Math.min(...greens) * 1.5);
+  // Over each of its three lights a hood reaches out past the lens, black inside, and round each is a black ring:
+  // so the housing has black in it, and stands further out than its lens by most of the hood.
+  const body = post.geometry as unknown as Made, black = Array.from({ length: body.colors.length / 3 }, (_, i) => Math.max(body.colors[i * 3], body.colors[i * 3 + 1], body.colors[i * 3 + 2])).filter(most => most < 0.02);
+  expect(black.length).toBeGreaterThan(3 * 14 * 4);
+  expect(span(body, 0)[1] - span(lens, 0)[1]).toBeGreaterThan(SIGNAL_HOOD * 0.8);
+  expect(span(body, 0)[1] - span(lens, 0)[1]).toBeLessThan(SIGNAL_HOOD + 0.01);
+  expect([SIGNAL_BULGE, SIGNAL_BEZEL, SIGNAL_HOOD]).toEqual([0.022, 0.03, 0.22]);
+  // A head for people on foot has none of that: a flat face.
+  const walk = make<Signal>('c3d::trafficSignal', { kind: 'walk' });
+  expect(span(walk.lantern, 0)[1] - span(walk.lantern, 0)[0]).toBeLessThan(1e-6);
   expect(refused('add /geo/s trafficSignal\nset lit "blue"')).toContain('lit must be one of red, amber, green, none');
 });
 

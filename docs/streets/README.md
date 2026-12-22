@@ -82,7 +82,7 @@ Road: `width` 14, `lanes` 2, `parking` 2.4, `centre` double, `crosswalks` both, 
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 147 things. It is made as 50,952 triangles, which draw as 99,748.
+At 90 long it stands 147 things. It is made as 52,134 triangles, which draw as 102,112.
 
 ### `avenue`
 
@@ -120,7 +120,7 @@ Road: `kind` protected, `crosswalks` both, `stops` both, `covers` 40, `drains` 3
 | `c3d::streetSign` | panel | 45 | 5 | both | 0.45 | traffic |
 | `c3d::trafficSignal` | post | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 106 things. It is made as 44,494 triangles, which draw as 75,336.
+At 90 long it stands 106 things. It is made as 44,872 triangles, which draw as 76,092.
 
 ### `transit`
 
@@ -140,7 +140,7 @@ Road: `kind` transit, `crosswalks` both, `crossing` ladder, `stops` both, `cover
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 100 things. It is made as 46,084 triangles, which draw as 74,596.
+At 90 long it stands 100 things. It is made as 47,266 triangles, which draw as 76,960.
 
 ### `cable`
 
@@ -175,7 +175,7 @@ Road: `kind` streetcar, `crosswalks` both, `crossing` ladder, `stops` both, `cov
 | `c3d::newsbox` | box | 70 | 34.5 | both | 0.75 | walk |
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 100 things. It is made as 53,538 triangles, which draw as 87,100.
+At 90 long it stands 100 things. It is made as 54,720 triangles, which draw as 89,464.
 
 ### `alley`
 
@@ -353,7 +353,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 
 Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit of its streets. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp is, where it stands, on from dusk: join one `light` to it. `signals`: What light every signal is, where it stands, on all day: join another `light` to it.
 
-The one pictured first stands 135 things. It is made as 54,792 triangles, which draw as 99,734.
+The one pictured first stands 135 things. It is made as 57,156 triangles, which draw as 104,462.
 
 ### `c3d::streetGrid`
 
@@ -735,7 +735,7 @@ A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over 
 
 `lit` is one of `green`, `amber`, `red`, `none`.
 
-Colours: `color` #2b2f33, `housingColor` #94781e, `redColor` #e03a2a, `amberColor` #f0b428, `greenColor` #2fc46a, `walkColor` #f2f0e6.
+Colours: `color` #2b2f33, `housingColor` #84691a, `redColor` #e03a2a, `amberColor` #f0b428, `greenColor` #2fc46a, `walkColor` #f2f0e6.
 
 Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its own, for a scene to make glow. `points`: Where the lit lights are. `fittings`: Its light, whole: at each lit lens a light of the lens's colour, thrown the way it faces. A signal is lit all day.
 

@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps,
+  Constructive3DThreeScene, EYE_SKY, eyeSky, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -150,4 +150,40 @@ connect /geo/h/points /obj/lamps/points
   expect(foggy.world.sky.material.uniforms.lampLight.value).toBe(foggy.haze.lampLight.value);
   const clear = scene('');
   expect(clear.haze.lampLight.value.every(light => light.x === 0)).toBe(true);
+});
+
+test('a scene dims the night sky, its stars and its haze for an eye among lit lamps, and for no other', () => {
+  const scene = (hour: string, eyeX: number) => {
+    const adapter = new Constructive3DThreeScene();
+    adapter.applyFrameSnapshot(value(evaluateFrame(value(compileScene({ path: 'memory', text: `world origin 37.77 -122.42 10
+world timezone America/Los_Angeles
+world datetime 2026-06-15T${hour}:00-07:00
+world sky on
+world environment nishita
+world environment town 12
+world haze density 0.01
+world haze height 30
+add /geo/h attributeSet
+set points [{"position": [0, 4.7, 0], "kind": "spot", "aim": [0, -1, 0], "cone": 88, "penumbra": 1, "intensity": 22, "range": 30}, {"position": [0, 4.7, 0], "intensity": 4, "range": 30}]
+set attributes []
+add light
+name lamps
+light point
+connect /geo/h/points /obj/lamps/points
+` })), 0)));
+    const camera = new PerspectiveCamera();
+    camera.position.set(eyeX, 1.8, 0);
+    camera.updateMatrixWorld();
+    adapter.scene.updateMatrixWorld();
+    adapter.scene.onBeforeRender(undefined as never, adapter.scene, camera, undefined as never, undefined as never, undefined as never);
+    const made = adapter as unknown as { haze: { toward: { value: number } }; world: { stars: { seen: number }; sky: { material: { uniforms: Record<string, { value: unknown }> } } } };
+    return { eye: eyeSky.value, sky: made.world.sky.material.uniforms.seen.value, stars: made.world.stars.seen, haze: made.haze.toward.value };
+  };
+  // Midnight, three paces from a lamp: the sky, the stars and the haze, which is the sky's colour, are all a fifth.
+  for (const seen of Object.values(scene('01:44', 3))) expect(seen).toBeCloseTo(EYE_SKY, 12);
+  // The same midnight from out in the dark, past the lamp's reach: as they are.
+  expect(scene('01:44', 200)).toEqual({ eye: 1, sky: 1, stars: 1, haze: 1 });
+  // And under the same lamp at sunset, and at noon: as they are, the lamp or no.
+  expect(scene('20:40', 3)).toEqual({ eye: 1, sky: 1, stars: 1, haze: 1 });
+  expect(scene('12:00', 3)).toEqual({ eye: 1, sky: 1, stars: 1, haze: 1 });
 });

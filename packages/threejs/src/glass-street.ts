@@ -15,7 +15,7 @@ import { type BufferGeometry, type Camera, Color, CubeCamera, HalfFloatType, Lin
  * sky as it did, from the light the scene is lit by, which has no sun's disc in it to be counted twice.
  *
  * The cube is drawn again when the eye has moved or a quarter of a second has gone by, and one cube serves every
- * window. While it is drawn, the windows in it mirror the sky alone.
+ * window. While it is drawn, the windows in it mirror the sky alone, and hold no picture of the street at all.
  */
 export const glassStreetUniforms = {
   /** The street round the eye, or nothing before it has been drawn. */
@@ -60,8 +60,10 @@ export function glassStreet(material: Material): () => void {
     renderer.getClearColor(cleared);
     busy = true;
     try {
-      // A texture cannot be read while it is being drawn into.
+      // A texture cannot be read while it is being drawn into, nor so much as held by a shader that draws into it:
+      // a pane drawn into the picture with the picture still in its hand is refused by the machine and left out.
       glassStreetUniforms.c3dStreetOn.value = 0;
+      glassStreetUniforms.c3dStreet.value = null;
       scene.background = null;
       renderer.setClearColor(0x000000, 0);
       renderer.shadowMap.autoUpdate = false;

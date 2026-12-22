@@ -101,6 +101,14 @@ float c3dLampOn(vec2 place, float sun) {
 }
 `;
 
+/**
+ * A lamp's glass is looked at and its pool is looked by. A tenth of a lamp's light is already a bright globe
+ * against the dusk, while a tenth of its pool is nothing on the pavement yet: drawn in step, the globes of a
+ * street would look lit minutes before they light anything. So the glass comes on as its lamp's light raised to
+ * this power: dull at first, and bright as the pool under it fills.
+ */
+export const LAMP_GLASS = 2;
+
 const dusking = new WeakMap<Material, Material>();
 
 /**
@@ -132,7 +140,7 @@ export function duskGlow<T extends Material>(material: T, copied: (material: T) 
           }`);
       shader.fragmentShader = shader.fragmentShader
         .replace('uniform vec3 c3dLensGlow;', `uniform vec3 c3dLensGlow;\nuniform float c3dLampsSun;\nvarying vec2 c3dLampAt;\n${lampOnShader}`)
-        .replace('float c3dLensOn = 1.0;', 'float c3dLensOn = c3dLampOn(c3dLampAt, c3dLampsSun);');
+        .replace('float c3dLensOn = 1.0;', `float c3dLensOn = pow(c3dLampOn(c3dLampAt, c3dLampsSun), ${LAMP_GLASS.toFixed(2)});`);
     });
     dusking.set(material, own);
   }

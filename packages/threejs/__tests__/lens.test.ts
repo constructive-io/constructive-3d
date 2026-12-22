@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, lampChance, lampsOn, LAMP_APART, LAMPS_ON, LAMPS_WARM, type Result } from '@constructive-3d/core';
 import { Color, MeshPhysicalMaterial } from 'three';
 
-import { Constructive3DThreeScene, duskGlow, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, patchMaterialShader, shareLensGlow, surfaceDetail, syncMaterialShaderPatches } from '../dist/index.js';
+import { Constructive3DThreeScene, duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, patchMaterialShader, shareLensGlow, surfaceDetail, syncMaterialShaderPatches } from '../dist/index.js';
 
 const shader = () => ({
   uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
@@ -116,7 +116,9 @@ test('the lit part of a lamp that comes on at dusk glows by how far such lamps a
   expect(plain.fragmentShader).toContain('float c3dLensOn = 1.0;');
   expect(plain.uniforms.c3dLampsSun).toBeUndefined();
   expect(lit.fragmentShader).toContain('uniform float c3dLampsSun;');
-  expect(lit.fragmentShader).toContain('float c3dLensOn = c3dLampOn(c3dLampAt, c3dLampsSun);');
+  // (The glass is looked at and the pool looked by: it comes on as its lamp's light squared, dull while the pool is nothing yet.)
+  expect(lit.fragmentShader).toContain('float c3dLensOn = pow(c3dLampOn(c3dLampAt, c3dLampsSun), 2.00);');
+  expect(LAMP_GLASS).toBe(2);
   expect(lit.fragmentShader).toContain(lampOnShader);
   expect(lit.uniforms.c3dLampsSun).toBe(lampsSun);
   // Where on the ground a lantern is, is where its own matrix puts it: each of many copies comes on at its own moment.

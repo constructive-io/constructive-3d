@@ -36,7 +36,9 @@ on six minutes after sunset, all on by half an hour after, and off
 again before sunrise. Each lamp warms up over a quarter of an hour, and
 each begins at its own moment, the same every time, by where it stands:
 a street does not light up in one frame. The lantern's glow and the light
-it casts come on together.
+it casts come on together, the glass a little behind its pool: while the
+pavement under a lamp is hardly lit yet, its globe is dull, not a bright
+ball over a dark street.
 Signals are lit all day. To make a lamp of your own that does this, give
 its light places `dusk` 1 and mark its lit mesh `dusk: true`; a headlight
 or a porch light on a switch says nothing and is always on.
@@ -187,6 +189,16 @@ in the spec, "A place may say what its own light is".
   down with a weak spill (not one strong point light), and both casting
   shadows (`light range 30`, `light shadow on`), so leaves that cannot
   see the lantern are not lit through the leaves that can.
+- A light that casts no shadow (the spill of a street's own `fittings`,
+  and every lamp past the nearest two) does not light a crown all
+  through. Leaves at `realism fine` take such a light by chance: nearly
+  every leaf next the lantern, a third of them two units in, an eighth
+  further off, in sprays. So a tree by a lamp shows lit sprays and leaf
+  edges against a dark crown. And the leaves hard by a lantern are no
+  brighter than the pavement it lights: a leaf has no more of any lamp
+  than it would have two and a half units from it. Nothing is set, and trunks, walls and
+  pavement are lit as before. Plain trees (`realism plain`) are lit all
+  through by such a lamp: use `fine` for a tree near a lamp at night.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
     cast changes as the camera moves, and a shadow fades in as the camera
@@ -357,7 +369,12 @@ round, and is whatever its lights are.
 - Lower `world environment town` for a scene that draws its city's
   lights: `town` is the towns that are not in the scene, the same all
   round the horizon. With a town or a city in view: `town 0.5` or less.
-  Standing in the city's streets: `town 40`, as before.
+  Standing in the city's lit streets: `town 12`. Among lamps the camera
+  sees a fifth of the sky's own light, so that is a navy sky with a warm
+  edge and a few stars, and a cool light from it on what the lamps do
+  not reach. `town 40` is a paler sky and a brighter street; from a
+  roof or a hill with no lamp near the camera, `town 40` is a city's
+  sky as it was.
 - More of a city than is built is its lights alone, and `cityLights`
   lays them out: houses, a middle with tall buildings, shops, works, the
   roads out and the houses beyond. See [city-lights.md](city-lights.md).

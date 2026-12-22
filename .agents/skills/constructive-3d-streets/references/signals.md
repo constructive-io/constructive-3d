@@ -38,6 +38,13 @@ It gives `geometry` (post, housing and the lenses that are dark), `lantern` (the
 own), `points` (where each lit lens is) and `fittings` (what light each lit lens is).
 
 - Its lights face +x. A mast's arm reaches toward +z, over the road.
+- **The head.** Each lens is a shallow dome, brighter at its middle than at its rim, in a black ring. Over each
+  is a hood: a tunnel open underneath, long over the top and cut back down its sides, black inside, so a lens is
+  in shade by day and the lamp beside a signal does not light its face. The door has two hinges and a latch. A
+  head over the road hangs from the arm by a clamp and a drop pipe. Seen from under the hoods the lit lens is
+  whole; from high above a hood hides part of it, as it does on a street.
+- **Its paint** is dull on purpose: a signal stands a pace from a street lamp, and a brighter yellow is a lit
+  box there at night. Set `housingColor` for another.
 - **The lens.** Draw `lantern` on an object of its own with an `emission`: the same `emission` as a street's
   lamps have will do, since a lens passes its lamp in its own colour, made purer, and stops most of it. A green
   lens is green, not mint, by day and by night, and a street lamp beside it does not wash it pale.

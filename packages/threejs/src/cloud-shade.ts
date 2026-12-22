@@ -4,9 +4,12 @@ import {
 } from 'three';
 
 import { skyCloudFunctions } from './geometry.js';
+import { lightsWrittenOut } from './material-shader.js';
 
 /** How many pixels the map of shade is across, and how many places along a ray through a layer are looked at. */
 const SIZE = 1024, STEPS = 20;
+/** Where a lit material's shader counts the sun: its shade from the clouds is put in after this. */
+const SUN_COUNTED = 'getDirectionalLightInfo( directionalLight, directLight );';
 
 const shadeVertex = /* glsl */`
 varying vec2 vShade;
@@ -250,7 +253,7 @@ export class Constructive3DCloudShade {
     const compile = material.onBeforeCompile;
     material.onBeforeCompile = (shader, renderer) => {
       compile.call(material, shader, renderer);
-      if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;
+      if (!lightsWrittenOut(shader.fragmentShader).includes(SUN_COUNTED) || shader.fragmentShader.includes('constructive3dCloudShade( directionalLight.direction )')) return;
       shader.uniforms.constructive3dShadeMap = this.map;
       shader.uniforms.constructive3dShadeRegion = this.region;
       shader.uniforms.constructive3dShadeToward = this.toward;
@@ -289,9 +292,9 @@ export class Constructive3DCloudShade {
             reached = mix(reached, onTheWhole, smoothstep(0.42, 0.5, max(abs(across.x), abs(across.y))));
             return mix(reached, 1.0, smoothstep(-80.0, 120.0, place.y - constructive3dShadeToward.w));
           }`)
-        .replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
-          `getDirectionalLightInfo( directionalLight, directLight );
-		directLight.color *= constructive3dCloudShade( directionalLight.direction );`));
+        .replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin).replace(SUN_COUNTED,
+          `${SUN_COUNTED}
+		directLight.color *= constructive3dCloudShade( directionalLight.direction );`);
     };
     return material;
   }

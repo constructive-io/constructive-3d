@@ -287,6 +287,8 @@ export class Constructive3DStars {
     this.faint.visible = value > FAINT_SKY_FROM;
     if (this.faint.visible && !this.faint.material.uniforms.faint.value) this.faint.material.uniforms.faint.value = faintTexture();
   }
+  /** How much of their light the eye of the picture sees, 1 for all: an eye among lamps sees less of the night's own. */
+  seen = 1;
   private readonly size = new Vector2();
   private widest = 0;
   private readonly viewport = new Vector4();
@@ -338,7 +340,7 @@ export class Constructive3DStars {
       const height = target ? target.height : renderer.getDrawingBufferSize(this.size).y;
       // Pixels to the radian at the middle of the picture, and a blur that is the same share of any picture.
       const slope = (camera as PerspectiveCamera).projectionMatrix.elements[5] || 1;
-      uniforms.view.value.set(this.gain, height * slope / 2, starBlur(height));
+      uniforms.view.value.set(this.gain * this.seen, height * slope / 2, starBlur(height));
       // (A point is drawn no wider than the machine draws points, nor than a tenth of the picture.)
       if (!this.widest) this.widest = (renderer.getContext?.().getParameter(0x846d) as number[] | null)?.[1] ?? 64;
       uniforms.most.value = Math.min(this.widest, height / 10);

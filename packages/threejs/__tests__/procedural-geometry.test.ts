@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveD
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, windowFrame } from '../dist/index.js';
+import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, lazyLevelChanges, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -1306,9 +1306,32 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // A leaf is lit through: by each light that falls on its far side, after that light's shadow has been counted,
   // and by the sky on its far side. It does not glow of itself, so a leaf in shadow is in shadow.
   expect(with_.fragmentShader).toMatch(/#define RE_Direct c3dDetailDirect/);
-  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(directLight[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, directLight\.direction\)\) \* directLight\.color \* RECIPROCAL_PI \* c3dDetailThin;/);
+  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(lit[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, lit\.direction\)\) \* lit\.color \* RECIPROCAL_PI \* c3dDetailThin;/);
+  // A lamp that casts no shadow lights a crown by chance and not all through: nearly all of the leaves next it, fewer
+  // the deeper in, never less than what a lamp finds through the gaps; and only leaves, and only by as much as the
+  // lamp is short of casting a whole shadow.
+  expect(with_.fragmentShader).toContain(`float share = max(exp(-c3dDetailFar / ${LEAF_REACH.toFixed(2)}), ${LEAF_SEEN.toFixed(3)});`);
+  expect(with_.fragmentShader).toContain('lit.color *= mix(1.0, smoothstep(-0.12, 0.12, c3dDetailPatch - (1.0 - share)), c3dDetailBare * c3dDetailLeafy);');
+  expect(with_.fragmentShader).toMatch(/if \(c3dDetailBare > 0\.0 && c3dDetailLeafy > 0\.0\) \{/);
+  expect(LEAF_REACH).toBe(2);
+  expect(LEAF_SEEN).toBe(0.12);
+  // And no leaf has more of a lamp than a leaf two and a half units from it has: a spray hard by a lantern does not burn.
+  expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 6.2500), c3dDetailLeafy);');
+  expect(LEAF_NEAR).toBe(2.5);
+  // Each lamp says as it is counted whether it casts a shadow and how far off it is; the sun says it casts one.
+  const lamps = shader();
+  lamps.fragmentShader += '\n#include <lights_fragment_begin>';
+  plain.onBeforeCompile(lamps as never, undefined as never);
+  expect(lamps.fragmentShader).not.toContain('#include <lights_fragment_begin>');
+  expect(lamps.fragmentShader).toMatch(/getPointLightInfo\( pointLight, geometryPosition, directLight \);\s*c3dDetailBare = 1\.0; c3dDetailLamp = 1\.0; c3dDetailFar = distance\( pointLight\.position, geometryPosition \);/);
+  expect(lamps.fragmentShader).toMatch(/pointLightShadow = pointLightShadows\[ i \];\s*c3dDetailBare = 1\.0 - pointLightShadow\.shadowIntensity;/);
+  expect(lamps.fragmentShader).toMatch(/getSpotLightInfo\( spotLight, geometryPosition, directLight \);\s*c3dDetailBare = 1\.0; c3dDetailLamp = 1\.0; c3dDetailFar = distance\( spotLight\.position, geometryPosition \);/);
+  expect(lamps.fragmentShader).toMatch(/spotLightShadow = spotLightShadows\[ i \];\s*c3dDetailBare = 1\.0 - spotLightShadow\.shadowIntensity;/);
+  expect(lamps.fragmentShader).toMatch(/c3dDetailBare = 0\.0; c3dDetailLamp = 0\.0;\s*#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)/);
+  // (The light is counted where it was: after its own shadow, before the next light.)
+  expect(lamps.fragmentShader.indexOf('c3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')).toBeLessThan(lamps.fragmentShader.lastIndexOf('RE_Direct( directLight'));
   expect(with_.fragmentShader).toMatch(/reflectedLight\.indirectDiffuse \+= getIBLIrradiance\(-geometryNormal\) \* RECIPROCAL_PI \* c3dDetailThin;/);
-  expect(with_.fragmentShader).toMatch(/c3dDetailThin = diffuseColor\.rgb \* vec3\([^)]*\) \* c3dDetailLeaf\(diffuseColor\.rgb\);/);
+  expect(with_.fragmentShader).toMatch(/c3dDetailLeafy = c3dDetailLeaf\(diffuseColor\.rgb\);\s*c3dDetailThin = diffuseColor\.rgb \* vec3\([^)]*\) \* c3dDetailLeafy;/);
   expect(with_.fragmentShader).not.toMatch(/totalEmissiveRadiance \+= diffuseColor\.rgb \* vec3/);
   expect(with_.vertexShader).toMatch(/c3dDetailSway/);
   // Grass is known by its green. A surface that says it is grass is a sward whatever its colour: a parched lawn is straw.

@@ -15,8 +15,20 @@
 import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
 import { lensGlowOf } from './lens.js';
-import { patchMaterialShader } from './material-shader.js';
+import { lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
+
+/**
+ * A lamp that casts no shadow lights a crown of leaves by chance: of the leaves next the lamp nearly all, a share
+ * that falls by e in each `LEAF_REACH` units from it, and never less than `LEAF_SEEN`, which is what a lamp finds
+ * of a crown across the street through the gaps in it.
+ *
+ * And no leaf is lit by a lamp more strongly than one `LEAF_NEAR` units from it would be. A spray drawn as a few
+ * cards stands for many leaves that shade each other, the more so hard by a lantern, where the light comes from
+ * one place: without this the leaves a hand from a lantern are forty times as bright as the pavement under it,
+ * and burn green. With it the brightest spray by a lamp is about as bright as the pavement the lamp lights.
+ */
+export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 2.5;
 
 export interface SurfaceDetail {
   /**
@@ -47,6 +59,16 @@ float c3dDetailTuft(vec2 g) {
 float c3dDetailTar = 0.0;
 // What a leaf lets through of the light that falls on its far side: nothing, for whatever is not a leaf.
 vec3 c3dDetailThin = vec3(0.0);
+// How much of a leaf this is, and where it falls among the lit and unlit patches of a crown (0 to 1, even).
+float c3dDetailLeafy = 0.0, c3dDetailPatch = 0.0;
+// Of the light now being counted: how far it is from casting a whole shadow (1 for a lamp that casts none), and how far off it stands.
+float c3dDetailBare = 0.0, c3dDetailFar = 0.0, c3dDetailLamp = 0.0;
+float c3dDetailNoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  vec2 a = i.xy + i.z * vec2(37.0, 17.0), b = a + vec2(37.0, 17.0);
+  return mix(mix(mix(c3dDetailHash(a), c3dDetailHash(a + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(a + vec2(0.0, 1.0)), c3dDetailHash(a + vec2(1.0, 1.0)), u.x), u.y),
+    mix(mix(c3dDetailHash(b), c3dDetailHash(b + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(b + vec2(0.0, 1.0)), c3dDetailHash(b + vec2(1.0, 1.0)), u.x), u.y), u.z);
+}
 /** How worn the road is here, 0 to 1: where tyres have polished it. */
 float c3dDetailWorn = 0.0;
 /** How wet this is, 0 to 1, and how much of it is standing water. Only what lies flat is wet. */
@@ -347,7 +369,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         {
           // A leaf lets light through: about as much as it throws back, and yellower, the blue having been taken
           // up on the way. What it lets through is kept for where the lights are counted.
-          c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeaf(diffuseColor.rgb);
+          c3dDetailLeafy = c3dDetailLeaf(diffuseColor.rgb);
+          c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
+          // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
+          if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
         }`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
@@ -384,8 +409,19 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     if (!paint && !glass) shader.fragmentShader = shader.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
         void c3dDetailDirect(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-          RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, directLight.direction)) * directLight.color * RECIPROCAL_PI * c3dDetailThin;
+          // A lamp that casts no shadow would light every leaf of a crown, the ones behind as bright as the ones in
+          // front, and through them all: a tree beside a lamp would be a green lantern. Which leaves see the lamp is
+          // not known without its shadow, but how many is: nearly all of those next the lamp, and fewer the deeper
+          // in, down to the few that any lamp finds through the gaps. So that share of the crown is lit, in
+          // patches, and the rest is not: lit sprays against dark ones.
+          IncidentLight lit = directLight;
+          if (c3dDetailBare > 0.0 && c3dDetailLeafy > 0.0) {
+            float share = max(exp(-c3dDetailFar / ${LEAF_REACH.toFixed(2)}), ${LEAF_SEEN.toFixed(3)});
+            lit.color *= mix(1.0, smoothstep(-0.12, 0.12, c3dDetailPatch - (1.0 - share)), c3dDetailBare * c3dDetailLeafy);
+          }
+          if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailLeafy);
+          RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin;
         }
         #undef RE_Direct
         #define RE_Direct c3dDetailDirect`)
@@ -393,6 +429,13 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
         #endif`);
+    // (Each lamp says, as it is counted, whether it casts a shadow and how far off it is. The sun says it casts one.)
+    if (!paint && !glass) shader.fragmentShader = lightsWrittenOut(shader.fragmentShader)
+      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition );')
+      .replace('pointLightShadow = pointLightShadows[ i ];', 'pointLightShadow = pointLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - pointLightShadow.shadowIntensity;')
+      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition );')
+      .replace('spotLightShadow = spotLightShadows[ i ];', 'spotLightShadow = spotLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')
+      .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'c3dDetailBare = 0.0; c3dDetailLamp = 0.0;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does, or what says it is paint.
     if (paint) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
