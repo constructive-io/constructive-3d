@@ -182,6 +182,10 @@ are [`wheel`](wheels.md)s, its lamps [`carLamp`](car-lamps.md)s, and a truck's l
   Geometry wired to the inputs `wheel`, `lamp` or `load` takes the place of the car's own there.
 - A school bus is `body coach`: upright walls behind a narrower bonnet, a roof turned over by `dome`, and a bay of
   windows for every row of seats. `set bays 14` makes it as long as fourteen bays. `livery rails` is its rub rails.
+- `paint` says what the paintwork is: `solid` (a colour under a soft clear coat), `metallic` (flakes of metal
+  under the coat: rougher, and brighter where the light comes off it), `gloss` (a deep polished coat that mirrors
+  the sky sharply), `matte` (no coat and no shine). The renderer draws these as finishes 6, 9, 10 and 11
+  (`packages/threejs/src/surface-detail.ts`). A street of cars reads as real when they are not all one.
 - At `realism fine` paint keeps its coat whatever its colour, so a black car still shows its shape; plastic, rubber,
   alloy, chrome and cast iron are each drawn as what they are.
 
@@ -303,6 +307,18 @@ The wedge is a shear of the body between the tops of its wheels and its roof (`s
 doors and what is on them stay together; the wheels and arches do not move.
 
 ### What meets what
+- A lamp let into the corner of the body lies between two named rails of the wall (`LAMP_RAILS` in `shape.ts`):
+  the skin opens between them and the lamp is built to the same heights, so its edges are level lines.
+- The rails of the wall keep their heights along the car. Over a wheel only the rails the arch reaches are
+  pushed up, close together along its edge: a line along the wall never climbs over a wheel.
+- The underside of an arch lip is dark and the liner comes out to it: a lit strip that thin shows the steps of
+  the sun's shadow map as teeth.
+- A block headlamp is a reflector all through: a bright bowl round each lens, a strip of light along the foot,
+  and an amber lens that follows the corner round. A block tail lamp is three lenses on dark glass (white, amber,
+  red) between two bright strips, and the red goes on round the corner.
+- A lens is pressed in even rows of cushions (the renderer draws them), not speckled.
+- A car's grille has depth: a plated frame standing out of the face, dark fins upright behind, bars in front.
+- A truck and a bus have wipers on their windscreens.
 
 - A mirror stands on a foot on the door, just under the glass. A school bus's stand on pads on its bonnet.
 - A car's mirror is a squared housing with its glass in the back of it, on a short arm from that foot.
@@ -374,6 +390,8 @@ The assembly keeps its parts and where each turns, so a scene can move them:
 | Front wheels, steering | `steer` (degrees, driven the same way): the angle of a wheel at the middle of the front axle | a vertical line through each front wheel's place |
 | Suspension | `ride` (driven) raises and lowers the body on its wheels; `lean` and `pitch` (degrees, driven) lean it to its left and tip it nose down | the wheels stay on the road; the body turns about a line at axle height, along the car for `lean` and across it midway between the axles for `pitch` |
 | Brake lamps, indicators | `braking` (from 0.5, lit) and `indicating` (from 0.5 left, to -0.5 right), both driven | the lit faces in `tailLights` and `indicators` |
+| Each wheel's own rolling | `rollFrontLeft`, `rollFrontRight`, `rollBackLeft`, `rollBackRight` (degrees, driven), each added to `roll` for that wheel | the same axles: in a turn the outer wheels go further than the inner, and the front further than the back |
+| A school bus's stop arm and warning lamps | `stopArm` (0 folded to 1 out) and `warning` (0, 1 the left pair of red lamps, 2 the right), both driven | the arm about a pin at its front end on the left wall; the lit faces are in `tailLights` |
 | Doors, bonnet, boot | not moved yet | groups `body` panels are cut by shut lines at `doors` (body.ts); a hinge is the front edge of each door |
 | Steering wheel, wipers | not moved yet | built in `cabin.ts`, about the top of the column and the foot of each wiper |
 | Bus entrance, stop arm | not moved yet | `coachFittings` in `trim.ts`: the door's two leaves about its jambs, the arm about its bracket on the wall |
@@ -383,6 +401,16 @@ Steering is the geometry of a car turning about one point (the Ackermann conditi
 line of the back axle, `wheelbase / tan(steer)` from the middle of the car, and each front wheel is turned to
 roll about it, `atan(wheelbase / (wheelbase / tan(steer) - x))` for a wheel `x` to the left of the middle. So the
 inner wheel is turned further than the outer, and neither scrubs.
+
+A film that turns leads the middle of the front axle along the lane and draws the back axle after it on a bar as
+long as the wheelbase (a tractrix): the back wheels then move only the way the car points, and cut inside the
+front ones. Each wheel's distance is added up along the way that wheel rolls, and given as `roll` plus its own
+number. Checked on the neighbourhood drive: every wheel's turning matched its distance to within 2 mm over 70 m,
+the back wheels moved 2 mm sideways in all, the front 5 cm.
+
+Where it meets the road: `contact` is a mesh of dark layered patches under each tyre and under the body, for a
+scene to draw nearly clear (`diffuse 0 0 0 0.3`) with the car. It is a blob shadow, as games draw one: it holds
+the car to the road where the sun's own shadow falls elsewhere.
 
 Rolling without slipping is `roll = distance / radius` (in radians): `set mark 1` chalks every tyre, and in a
 film the mark must come down to the road once for every `2 π radius` the car goes.

@@ -39,6 +39,8 @@ export interface Spec {
   rollDeg?: number;
   /** How far the body leans to its left and tips nose down on its springs, in degrees; and whether the tyres are marked. */
   leanDeg?: number; pitchDeg?: number; wheelMark?: boolean;
+  /** Of a school bus: how far its stop arm is swung out (0 folded, 1 out), and which red lamps that warn are lit (1 the left pair, 2 the right). */
+  stopArm?: number; warning?: number;
   /** How much further than `rollDeg` each wheel has rolled, in degrees: front left, front right, back left, back right. */
   rollMore?: [number, number, number, number];
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;

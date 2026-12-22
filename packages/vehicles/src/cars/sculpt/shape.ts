@@ -61,6 +61,8 @@ export interface Shape {
  */
 const WALL = [0, 0.075, 0.2, 0.35, 0.354, 0.362, 0.366, 0.48, 0.6, 0.72, 0.8, 0.835, 0.92, 1], TURN = [0.2, 0.4, 0.6, 0.8], TOP = [0, 0.09, 0.093, 0.099, 0.102, 0.3, 0.5, 0.72, 0.88, 1];
 /** Which points of a section those are: the two in the floor of the groove where a bumper ends, the same for the edge of a bonnet, and the one a line along the shoulder stands out at. */
+/** Between which rails of the wall a lamp is let into the corner of the body: a block of a lamp, or a slim one. */
+export const LAMP_RAILS = { block: [8, 12], slim: [9, 11] };
 export const RAILS = { bumper: [4, 5], lid: [WALL.length + TURN.length + 2, WALL.length + TURN.length + 3], line: 10 };
 
 export function shapeOf(spec: Spec): Shape {

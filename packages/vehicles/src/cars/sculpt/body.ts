@@ -8,7 +8,7 @@
 // points close together in every section, pushed in where the line runs.
 import { type P } from '@constructive-3d/kit';
 
-import { RAILS, type Section, type Shape } from './shape.js';
+import { LAMP_RAILS, RAILS, type Section, type Shape } from './shape.js';
 import { clamp, mix, type Paint, sheet } from './surface.js';
 
 export interface BodyMade {
@@ -102,7 +102,8 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
   const middle = (y0 + belt) / 2, outward = (p: P): P => [p[0], p[1] - middle, 0];
 
   // What a patch of the skin is painted as, by where it is: how high up the wall (0 at the sill, 1 at the shoulder) and how far along.
-  const lampF = lamps === 'slim' ? [0.66, 0.84] : [0.55, 0.92], lampR = lamps === 'slim' ? [0.7, 0.84] : [0.64, 0.9];
+  // A lamp is let in between two rails of the wall, so its edges run level with the lines of the body.
+  const lampRails = LAMP_RAILS[lamps === 'slim' ? 'slim' : 'block'], lamped = (j: number): boolean => j >= lampRails[0] && j < lampRails[1];
   const heightOf = (station: Section, j: number): number => ((station.points[j][1] + station.points[j + 1][1]) / 2 - station.bottom) / Math.max(1e-6, station.shoulder - station.bottom);
   // Where a headlamp is, the skin is open, and the lamp is built in the opening behind a clear cover; a tail lamp is
   // dark red glass with its lights standing in it. A car built to be seen from far off has plain lenses in their place.
@@ -118,8 +119,8 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
     // The sill under the doors, and the skirt under each bumper, are of black plastic.
     if (fine && j === 0 && !Number.isFinite(s.arch(z))) return 'trim';
     if (wall && lamps !== 'round') {
-      if (z > zF - cF * 0.72 && within(v, lampF)) return headlamp;
-      if (!truck && z < zR + cR * 0.72 && within(v, lampR)) return tailLamp;
+      if (z > zF - cF * 0.72 && lamped(j)) return headlamp;
+      if (!truck && z < zR + cR * 0.72 && lamped(j)) return tailLamp;
     }
     if (wall && bumper === 'guard' && (v < 0.14 || (v < 0.33 && (z > zF - cF - 0.14 || z < zR + cR + 0.14)))) return 'trim';
     if (wall && livery === 'two-tone' && v < 0.43) return 'accent';
@@ -162,15 +163,15 @@ export function buildBody(add: Paint, s: Shape): BodyMade {
         if (lined && i === RAILS.bumper[0]) return 'shadow';
         if (fine && i === 0) return 'trim';
         if (end > 0) {
-          if (lamps === 'block' && a > 0.56 && within(v, lampF)) return headlamp;
+          if (lamps === 'block' && a > 0.56 && lamped(i)) return headlamp;
           if (!fine && lamps === 'block' && a > 0.76 && within(v, [0.5, 0.62])) return 'signal';
-          if (lamps === 'slim' && a > 0.3 && within(v, lampF)) return headlamp;
+          if (lamps === 'slim' && a > 0.3 && lamped(i)) return headlamp;
           if (grille !== 'none' && a < 0.5 && within(v, lamps === 'slim' ? [0.36, 0.62] : [0.5, 0.86])) return 'trim';
           if (a < (grille === 'none' ? 0.5 : 0.56) && within(v, [0.08, grille === 'none' ? 0.3 : 0.33])) return 'trim';
         } else {
-          if (lamps === 'block' && a > 0.5 && within(v, lampR)) return tailLamp;
+          if (lamps === 'block' && a > 0.5 && lamped(i)) return tailLamp;
           if (!fine && lamps === 'block' && within(a, [0.3, 0.5]) && within(v, [0.72, 0.9])) return 'signal';
-          if (lamps === 'slim' && within(v, lampR)) return tailLamp;
+          if (lamps === 'slim' && lamped(i)) return tailLamp;
           if (a < 0.56 && within(v, [0.06, 0.2])) return 'trim';
         }
         if (bumper === 'guard' && v < 0.33) return 'trim';
