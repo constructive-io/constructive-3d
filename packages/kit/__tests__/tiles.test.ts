@@ -54,4 +54,22 @@ describe('a big mesh by squares of ground', () => {
     const once = withDeferredGeometry(true, () => tiled(mesh, 'sheet')), again = withDeferredGeometry(true, () => tiled(mesh, 'sheet'));
     expect(JSON.stringify(again)).toBe(JSON.stringify(once));
   });
+
+  test('has plainer levels of each square where they are asked for: the same square in fewer triangles, made when wanted', () => {
+    type Level = { distance: number; geometry: { kind: string; key: string } };
+    const made = withDeferredGeometry(true, () => tiled(mesh, 'sheet', 128, [{ distance: 200, size: 12 }, { distance: 600, size: 40 }])) as { geometries: { levels: Level[] }[] };
+    const plain = withDeferredGeometry(true, () => tiled(mesh, 'sheet')) as { geometries: { levels: Level[] }[] };
+    expect(plain.geometries.every(one => one.levels.length === 1)).toBe(true);
+    for (const [k, one] of made.geometries.entries()) {
+      expect(one.levels.map(level => level.distance)).toEqual([0, 200, 600]);
+      expect(one.levels[0].geometry.key).toBe(plain.geometries[k].levels[0].geometry.key);
+      expect(new Set(one.levels.map(level => level.geometry.key)).size).toBe(3);
+    }
+    const count = (value: unknown): number => { const m = value as { positions: number[]; indices?: number[] }; return m.indices ? m.indices.length / 3 : m.positions.length / 9; };
+    const [whole, nearer, further] = made.geometries[0].levels.map(level => count(resolveDeferredGeometry(level.geometry.key)));
+    expect(nearer).toBeLessThan(whole / 2);
+    expect(further).toBeLessThan(nearer);
+    expect(further).toBeGreaterThan(0);
+    expect(resolveDeferredGeometry(made.geometries[0].levels[1].geometry.key)).toEqual(resolveDeferredGeometry(made.geometries[0].levels[1].geometry.key));
+  });
 });
