@@ -218,8 +218,9 @@ export class LazyCell extends LOD {
     const now = performance.now();
     slots[level].wanted = now;
     if (slots[level].state === 'none' && (settling || now - hurry > 12)) ask(this.of, slots[level]);
-    // The level nearer than this one is asked for before it is wanted. (Not when every picture is waited for: then only what is drawn is made.)
-    if (level > 0 && !settling && distance < slots[level].distance * ahead) {
+    // The level nearer than this one is asked for before it is wanted. (Not when every picture is waited for: then only
+    // what is drawn is made. Nor when there is no room left: it would be let go before it was drawn.)
+    if (level > 0 && !settling && lazyGeometryStats.bytes < settings.budget && distance < slots[level].distance * ahead) {
       slots[level - 1].wanted = now;
       if (slots[level - 1].state === 'none' && now - hurry > 12) ask(this.of, slots[level - 1]);
     }
