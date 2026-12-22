@@ -104,6 +104,12 @@ itself. A lot may say its own `kind`, `floors` and `params`, and the row builds 
 for corner shops (`shops`), corner flats (`flats`) and one kind for most of a side of a block (`families`);
 `vacant` leaves lots empty. A program may write them too. A city not told `build lots` still stands its own houses.
 
+`districts` (0 to 24) makes the town several neighbourhoods, each round a middle of its own with a wandering
+boundary: a kind of house most of it is built in, more or fewer corner shops and flats (some are districts of
+flats), and a tone its paint is of. Each lot then says its `district` (an attribute) and a `tint`, which
+`buildingRow` multiplies that house's colours by; each side of a block has a little tone of its own within it.
+The houses themselves are the same ones: a tint draws no new geometry.
+
 Cars: `parking` is spaces packed into the free curb, each with a `length`. Choose a car that fits with
 `attributeRandom`: a choice with `sizes` (one per choice) and `"within": "length"` draws only from kinds no longer
 than the space. Never put a car on a place of your own beside a driveway: take the city's.

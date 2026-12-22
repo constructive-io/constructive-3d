@@ -24,6 +24,7 @@ export const cityNotes: Readonly<Record<string, Readonly<Record<string, string>>
     gardens: 'The share of back yards with a place for a tree in them (`gardenTrees`).',
     outskirts: 'With `around`: how far the town goes on past the land\'s edge at less detail. Every street that runs off the land runs on over the country, with plain houses along it that thin out, and trees behind them. 0: open country.',
     around: 'How far the land goes on past its edge, as open country: the same slope, easing level, in long hills, ending at one distance all round. Far enough (30000) it ends in the haze of the horizon. 0: the land ends at its edge in a wall of earth, as a piece cut from a country.',
+    districts: 'How many districts the town is of. Each has a kind of house most of it was built in, more or fewer shops and flats at its corners (some are districts of flats), and a tone its paint is of, warmer or paler than the next; each side of a block has a little tone of its own within it. A lot says its `district`, and its `tint` for the row. 0: one neighbourhood throughout.',
     hills: 'With `around`: how high the far hills stand, in ranges some kilometres long with level valleys between, beginning past the town and wooded where they are high. 0: none.',
     near: 'With `detail lod`: from here, houses are drawn as flat panels.', far: 'With `detail lod`: from here, as plain boxes.', seed: 'Another city: other hills, other houses in another order, other cars.',
   },

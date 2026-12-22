@@ -428,3 +428,36 @@ test('the catalogue lists every kind, and its page shows a picture that exists f
   expect(shown.length).toBe(catalog.parts[0].pictures.length);
   expect(missingPictures(shown)).toEqual([]);
 });
+
+const lotsOf = (more: Record<string, unknown> = {}): Record<string, unknown>[] =>
+  cityBuilt({ kind: 'grid', build: 'lots', seed: 5, width: 420, depth: 320, ...more }, '/geo/city').lots.points as unknown as Record<string, unknown>[];
+
+describe('the districts of a city', () => {
+  it('says nothing of districts where none are asked for', () => {
+    for (const lot of lotsOf()) {
+      expect(lot.tint).toBeUndefined();
+      expect((lot.attributes as Record<string, unknown>).district).toBeUndefined();
+    }
+  });
+
+  it('gives each lot a district, a tone near white, and the same ones every time', () => {
+    const first = lotsOf({ districts: 4 }), again = lotsOf({ districts: 4 });
+    expect(first).toEqual(again);
+    const found = new Set(first.map(lot => (lot.attributes as Record<string, number>).district));
+    expect(found.size).toBeGreaterThan(1);
+    for (const each of found) expect(each >= 0 && each < 4 && Number.isInteger(each)).toBe(true);
+    for (const lot of first) for (const part of lot.tint as number[]) expect(part > 0.7 && part < 1.3).toBe(true);
+    // Lots of one district are of one tone but for their block's; lots of two are further apart.
+    const tones = new Map<number, number[][]>();
+    for (const lot of first) { const d = (lot.attributes as Record<string, number>).district; tones.set(d, [...(tones.get(d) ?? []), lot.tint as number[]]); }
+    for (const list of tones.values()) {
+      const warmth = list.map(tone => tone[0] / tone[2]);
+      expect(Math.max(...warmth) / Math.min(...warmth)).toBeLessThan(1.01);
+    }
+  });
+
+  it('leaves where the lots are as it was', () => {
+    const plain = lotsOf(), parted = lotsOf({ districts: 4 });
+    expect(parted.map(lot => lot.position)).toEqual(plain.map(lot => lot.position));
+  });
+});
