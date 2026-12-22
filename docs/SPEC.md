@@ -2553,6 +2553,9 @@ another time, for a large scene on a machine busy with other work.
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
 held of geometry made when wanted, and the memory here and in the page.
+The page's heap is measured after it has collected what it no longer
+holds, so it is what a picture leaves behind: a walk made again and again
+that ends each time with the same heap keeps nothing from one time to the next.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 

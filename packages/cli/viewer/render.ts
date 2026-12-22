@@ -132,6 +132,9 @@ export async function capturePngs(): Promise<void> {
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
+        // (For a report the page is started so that it can be told to collect what it no longer holds: the heap
+        // that is measured is then what is kept, and not what happens not to have been swept yet.)
+        if (report) (globalThis as unknown as { gc?: () => void }).gc?.();
         const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
         // Where the triangles are: what each object of the scene shows in one pass, the heaviest first.
         const heavy = new Map<string, number>(), drawn = new Map<string, number>();
