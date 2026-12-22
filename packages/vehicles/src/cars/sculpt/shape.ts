@@ -160,8 +160,11 @@ export function shapeOf(spec: Spec): Shape {
     const p = ((C[1] - A[1]) - slopeC * (C[0] - A[0])) / (1 - slopeC * slopeA), B: P = [A[0] + p * slopeA, A[1] + p];
     const from = clamp(Math.max(yb, low), yb, yA - 0.02), points: P[] = [];
     // A line along the shoulder: the wall stands out a little under it, and the light breaks there. It dies away toward each end.
-    const line = box || coach ? 0 : 0.0055 * (1 - Math.max(turn(uF(z)), turn(uR(z)))) * clamp((yA - from) / 0.3);
-    WALL.forEach((f, i) => { const y = mix(from, yA, f); points.push([wallAt(n, y) + (i === RAILS.line ? line : i === RAILS.line - 1 ? line * 0.6 : 0), y]); });
+    // The rails of the wall keep their own heights along the body. Over a wheel the arch pushes up the ones it
+    // reaches, close under one another along its edge, and the rest run on level: so a line along the wall stays level.
+    const floor = clamp(yb, yb, yA - 0.02), step = Math.min(0.003, (yA - from) / (2 * WALL.length));
+    const line = box || coach ? 0 : 0.0055 * (1 - Math.max(turn(uF(z)), turn(uR(z)))) * clamp((mix(floor, yA, WALL[RAILS.line - 1]) - from) / 0.06);
+    WALL.forEach((f, i) => { const y = Math.max(mix(floor, yA, f), from + i * step); points.push([wallAt(n, y) + (i === RAILS.line ? line : i === RAILS.line - 1 ? line * 0.6 : 0), y]); });
     for (const t of TURN) points.push([(1 - t) ** 2 * A[0] + 2 * t * (1 - t) * B[0] + t * t * C[0], (1 - t) ** 2 * A[1] + 2 * t * (1 - t) * B[1] + t * t * C[1]]);
     const edge = clamp(opening, 0, xC - 0.01);
     for (const g of TOP) { const x = mix(xC, edge, g); points.push([x, topAt(n, x)]); }

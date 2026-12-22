@@ -41,7 +41,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
   crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
-  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, ...more,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, rollFrontLeft: 0, rollFrontRight: 0, rollBackLeft: 0, rollBackRight: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -264,7 +264,7 @@ const HEAD_BEAM = 260;
  */
 export const HEAD_DIP: readonly [number, number, number] = [10, 11, 0.3], HEAD_SPILL = 0.04;
 
-export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places } {
+export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places; contact: Made } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
   const form = pick('body', carChoices.body), clear = pick('glass', carChoices.glass) === 'clear';
   // A bus is as long as its bays of seats and windows make it, where it is told how many: a bonnet, a door, the bays, and its back.
@@ -307,7 +307,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     rearWheels: pick('rearWheels', carChoices.rearWheels),
     lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on' || read('braking', 0, 1) >= 0.5, signal: read('indicating', -1, 1) >= 0.5 ? 'left' : read('indicating', -1, 1) <= -0.5 ? 'right' : pick('signal', carChoices.signal) },
@@ -418,7 +418,23 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };
     }) as unknown as Places['points'],
   };
-  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams };
+  // Where it meets the road: a dark patch under each tyre and a wider one under the body, each of a few layers one
+  // inside the next, so that drawn nearly clear they grow darker toward the middle. They lie just over the road.
+  const contact: Made = { primitive: 'mesh', positions: [], indices: [], normals: [], colors: [] };
+  const patch = (middle: Vec3, along: Vec3, long: number, wide: number, power: number): void => {
+    const first = contact.positions.length / 3, around = 24;
+    contact.positions.push(...middle); contact.normals.push(0, 1, 0); contact.colors.push(0, 0, 0);
+    for (let k = 0; k < around; k++) {
+      const a = k * 2 * Math.PI / around, c = Math.cos(a), d = Math.sin(a), u = Math.sign(c) * Math.abs(c) ** power * long, v = Math.sign(d) * Math.abs(d) ** power * wide;
+      contact.positions.push(middle[0] + along[0] * u + along[2] * v, middle[1], middle[2] + along[2] * u - along[0] * v); contact.normals.push(0, 1, 0); contact.colors.push(0, 0, 0);
+      contact.indices.push(first, first + 1 + k, first + 1 + (k + 1) % around);
+    }
+  };
+  if (sculpted) {
+    [1, 0.86, 0.72].forEach((share, k) => patch([0, 0.006 + k * 0.001, 0], [1, 0, 0], body.lengthM / 2 * 0.99 * share, body.widthM / 2 * share, 0.45));
+    for (const place of wheelPlaces.points) [1, 0.74, 0.52, 0.34].forEach((share, k) => patch([place.position[0], 0.002 + k * 0.001, place.position[2]], place.tangent as Vec3, (place.radius as number) * 0.95 * share, (place.width as number) * (0.55 + 0.6 * share), 1));
+  }
+  const all = { ...made, wheelPlaces, lampPlaces, loadPlace, headlights, tailLights, indicators, beams, contact };
   if (!fitted.length) return all;
   return { ...all, geometry: { kind: 'merge', geometries: [made.geometry, ...fitted] } };
 }

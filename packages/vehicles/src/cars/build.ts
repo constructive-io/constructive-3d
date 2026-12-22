@@ -39,6 +39,8 @@ export interface Spec {
   rollDeg?: number;
   /** How far the body leans to its left and tips nose down on its springs, in degrees; and whether the tyres are marked. */
   leanDeg?: number; pitchDeg?: number; wheelMark?: boolean;
+  /** How much further than `rollDeg` each wheel has rolled, in degrees: front left, front right, back left, back right. */
+  rollMore?: [number, number, number, number];
   round?: number; body: Body; wheels: string; livery: string; roof: string; spoiler: string; sensors: string; hoodScoop: boolean; rideHeightM: number; steerDeg: number; surfboard: boolean;
   /** Of a sculpted body: its lamps, grille and bumpers, what a truck carries and how high, whether its glass is seen through, and a spare wheel on its back. */
   lamps?: string; grille?: string; bumper?: string; load?: string; loadHeightM?: number; clear?: boolean; spare?: boolean;

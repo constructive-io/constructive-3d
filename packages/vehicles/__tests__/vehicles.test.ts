@@ -222,6 +222,19 @@ test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come 
   // A chalk mark on its tyres is more of the car, and goes round with them.
   expect(car({ mark: 1 }).geometry.indices.length).toBeGreaterThan(plain.geometry.indices.length);
   expect(car({ mark: 1, roll: 90 }).geometry.positions).not.toEqual(car({ mark: 1 }).geometry.positions);
+  // Each wheel may have rolled further than the rest: one wheel's own number turns that wheel and no other.
+  const oneRolled = car({ mark: 1, rollFrontLeft: 90 }).geometry.positions, still = car({ mark: 1 }).geometry.positions;
+  let moved = 0, elsewhere = 0;
+  for (let i = 0; i < still.length; i += 3) if (Math.abs(oneRolled[i] - still[i]) + Math.abs(oneRolled[i + 1] - still[i + 1]) > 1e-6) { moved++; if (still[i] < 0 || still[i + 2] > 0) elsewhere++; }
+  expect(moved).toBeGreaterThan(100);
+  expect(elsewhere).toBe(0);
+  // Where it meets the road: dark patches lying flat just over the ground, under the body and each tyre.
+  const contact = (car() as unknown as { contact: Made }).contact;
+  sound(contact);
+  expect(span(contact, 1)[0]).toBeGreaterThan(0);
+  expect(span(contact, 1)[1]).toBeLessThan(0.012);
+  expect(span(contact, 0)[1] - span(contact, 0)[0]).toBeLessThan(span(plain.geometry, 0)[1] - span(plain.geometry, 0)[0]);
+  for (const place of plain.wheelPlaces.points) expect(contact.positions.some((x, i) => i % 3 === 0 && Math.hypot(x - place.position[0], contact.positions[i + 2] - place.position[2]) < 1e-9)).toBe(true);
   // A wheel taken apart is longer along its axle, and no taller.
   const wheel = (props: Record<string, unknown> = {}) => make<{ geometry: Made }>('c3d::wheel', props).geometry;
   expect(span(wheel({ explode: 1 }), 2)[1] - span(wheel({ explode: 1 }), 2)[0]).toBeGreaterThan((span(wheel(), 2)[1] - span(wheel(), 2)[0]) * 4);

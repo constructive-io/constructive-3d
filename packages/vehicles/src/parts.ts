@@ -23,6 +23,8 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     track: 'How far apart the two wheels of an axle are, middle to middle. 0 fits them to the body\'s width.',
     frontOverhang: 'How far the front axle is behind the nose. 0 leaves it where the kind puts it; what is left of `length` behind the `wheelbase` is the overhang at the back.',
     roll: 'How far the wheels have rolled round, in degrees: animate it with the way the car has gone, divided by the wheel\'s radius.',
+    rollFrontLeft: 'How much further than `roll` the front left wheel has rolled, in degrees. In a turn each wheel goes its own way round the point the car turns about, the outer ones further than the inner and the front further than the back: a film works out each wheel\'s own distance and gives the difference here.',
+    rollFrontRight: 'The same for the front right wheel.', rollBackLeft: 'The same for the back left wheel, or wheels.', rollBackRight: 'The same for the back right wheel, or wheels.',
     steer: 'How far the car is steered, in degrees, to the left with more than 0: the angle of a wheel at the middle of the front axle. Each front wheel is turned to roll about the one point the car turns round, on the line of the back axle, so the inner wheel is turned further than the outer.',
     lean: 'How far the body leans on its springs, in degrees, to its left with more than 0, about a line along the car at the height of its axles: the wheels stay on the road. A car leans away from the way it turns.',
     pitch: 'How far the body tips on its springs, in degrees, nose down with more than 0, about a line across the car midway between its axles: down in front under braking, down behind pulling away.',
@@ -77,6 +79,7 @@ export const vehicleParts: readonly Part[] = [
       tailLights: 'The same for its tail lamps, which are on with its lights and with `brake on`, when a third lamp is lit high on its tail.',
       indicators: 'The same for the lamps that `signal` a turn.',
       beams: 'Its lights, whole, as places for one `light`: two dipped beams ahead, thrown down onto the road and stopping at the horizon, with the little each lamp spills every other way; the red behind (stronger with the brakes on); and amber at the corners that signal. Each place says its own kind, aim, cone, strength and reach, and a car that is copied takes them with it.',
+      contact: 'Of a sculpted car: where it meets the road, as a mesh of its own for a scene to draw nearly clear (`diffuse 0 0 0 0.22`): a dark patch under each tyre and a wider one under the body, each of layers that darken toward the middle. They lie flat, a few millimetres over the ground the car stands on, and turn with a steered wheel.',
       lampPlaces: 'Of a sculpted car: the middle of the opening of each headlamp, with its `width` and half its height (`radius`).',
     },
     takes: {
@@ -85,7 +88,7 @@ export const vehicleParts: readonly Part[] = [
       wheel: 'Of a sculpted car: a wheel made by another node (a `wheel`, or anything that stands on the ground with its face toward +z). The car leaves out its own, stands this one at each of its `wheelPlaces`, and makes it the size of the place.',
     },
     // What moves as it is driven: an expression may drive each of these in place of its setting.
-    driven: ['roll', 'steer', 'ride', 'lean', 'pitch', 'braking', 'indicating'],
+    driven: ['roll', 'rollFrontLeft', 'rollFrontRight', 'rollBackLeft', 'rollBackRight', 'steer', 'ride', 'lean', 'pitch', 'braking', 'indicating'],
     make: carParts,
   },
   {
