@@ -16,6 +16,7 @@ import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthored
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
+import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
 import { Constructive3DRain, rainWet } from './rain.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
@@ -254,6 +255,7 @@ export class Constructive3DThreeScene {
   private beamShadows = true;
   private beamShadowMapSize?: number;
   private lights: [AuthoredLight, LightSnapshot, boolean][] = [];
+  private readonly lamps: (LampGlow & { light: Vector3; at: Vector3 })[] = [];
   private shadows = true;
   private shadowMapSize?: number;
   private sunShadowBounds?: Box3;
@@ -266,6 +268,7 @@ export class Constructive3DThreeScene {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
     this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins);
+    this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height);
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -282,6 +285,8 @@ export class Constructive3DThreeScene {
         if (field.parent) nearLights(field.children as (PointLight | SpotLight)[], camera);
         else this.lampFields.delete(field);
       }
+      // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
+      this.glowLamps(camera);
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
       // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
       if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }
@@ -330,6 +335,24 @@ export class Constructive3DThreeScene {
   configureAuthoredShadows(enabled: boolean, mapSize?: number): void {
     this.shadows = enabled;
     this.shadowMapSize = mapSize;
+  }
+
+  /**
+   * The scene's lamps as they light the haze for a picture from `camera`: every point and spot light that is lit
+   * (of lights stood at many places, those the eye is near enough to have as lights), the brightest at the eye first.
+   */
+  private glowLamps(camera: Object3D): void {
+    this.lamps.length = 0;
+    if (this.haze.air.density.value > 0) {
+      for (const [light, sample] of this.lights) {
+        if (!(light instanceof PointLight || light instanceof SpotLight) || !light.visible || !(light.intensity > 0)) continue;
+        const at = new Vector3().setFromMatrixPosition(light.matrixWorld), shine = new Vector3(light.color.r, light.color.g, light.color.b).multiplyScalar(light.intensity);
+        this.lamps.push(sample.kind === 'spot'
+          ? { at, light: shine, range: sample.range, aim: new Vector3(...sample.direction).normalize(), cone: sample.coneAngle ?? 30, penumbra: sample.penumbra ?? 0 }
+          : { at, light: shine, range: sample.range });
+      }
+    }
+    lampGlowUniforms(nearestLamps(this.lamps, eyeAt.setFromMatrixPosition(camera.matrixWorld)), this.haze.lampAt.value, this.haze.lampLight.value, this.haze.lampAim.value);
   }
 
   /** Applies render-plugin override flags so overridden world/haze defaults are skipped cleanly. */
