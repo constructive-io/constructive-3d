@@ -2444,7 +2444,7 @@ held of geometry made when wanted, and the memory here and in the page.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
-`--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500).
+`--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500). A picture is always given what it draws, however little room that is: what is let go is what the picture being made does not draw, the longest unwanted first, so a route seen again with too little room makes again only what was let go since.
 
 The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
 
