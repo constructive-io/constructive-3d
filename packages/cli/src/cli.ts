@@ -34,6 +34,8 @@ const usage = `Usage:
       [--size <width>x<height>]
   What each picture cost (time, memory, draw calls, triangles, geometry made when wanted), written as report.json:
       [--report]
+  Each level of detail in a colour of its own (nearest green, then yellow, orange, red, violet):
+      [--show-levels]
   A cut through the scene's clouds, in place of its picture (white is thick cloud, black none):
       [--cloud-cut "<level> <x> <z> <half>" | "<x1> <z1> <x2> <z2> <low> <high>"]
   constructive-3d view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
@@ -156,6 +158,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         'cloud-cut': { type: 'string' },
         size: { type: 'string' },
         report: { type: 'boolean' },
+        'show-levels': { type: 'boolean' },
       } as const : {}),
       ...(command === 'view' ? {
         blocks: { type: 'boolean' },
@@ -275,7 +278,7 @@ async function run([command, ...args]: string[]): Promise<number> {
       size = [Number(wide), Number(high)];
     }
     const diagnostics = await renderPngs(
-      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }) },
+      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }) },
       frameAt, base, values.out, values.browser, digits,
     );
     return diagnostics ? report(diagnostics) : 0;

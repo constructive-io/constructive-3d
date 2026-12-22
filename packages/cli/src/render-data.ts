@@ -63,6 +63,8 @@ export interface RenderData extends PresentationOptions {
   count: number;
   /** Each picture's cost is counted and written beside the pictures (`RenderReport`). */
   report?: boolean;
+  /** Each level of detail is drawn in a colour of its own, to see where each is in use. */
+  showLevels?: boolean;
   background?: Vec3;
   size?: readonly [width: number, height: number];
   /** A cut through the scene's clouds, drawn in place of its picture. */
