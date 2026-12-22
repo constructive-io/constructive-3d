@@ -61,8 +61,27 @@ interface Slot {
   parts?: readonly Part[];
   state: 'none' | 'pending' | 'ready';
   bytes: number;
+  /** What was made with its meshes and is let go with them (`madeWith`). */
+  own?: { dispose(): void }[];
   /** When a square last showed it or was within the range it is asked for at. */
   wanted: number;
+}
+
+/**
+ * What is made for a geometry as it is made into meshes and belongs to it alone: the textures of the images it
+ * brought, and the materials that hold them. While `now` is a list, whatever makes one adds it; a level that is let
+ * go lets go of its own with its geometry, or a town walked through again and again keeps the pictures of every
+ * tree it ever drew. A copy of such a material is its owner's too (`madeFrom`): the copies are what is drawn, and
+ * what draws shadows keeps a material's picture until the material is let go. (One still in use elsewhere is only
+ * sent to the graphics card again.)
+ */
+export const madeWith: { now?: { dispose(): void }[]; readonly of: WeakMap<object, { dispose(): void }[]> } = { of: new WeakMap() };
+/** Says that `copy` was made from `from`: it belongs to what `from` belongs to, and goes with it. */
+export function madeFrom(from: object, copy: { dispose(): void }): void {
+  const own = madeWith.of.get(from);
+  if (!own) return;
+  own.push(copy);
+  madeWith.of.set(copy, own);
 }
 
 export interface LazyLevels {
@@ -89,7 +108,9 @@ const size = (geometry: BufferGeometry): number => {
 function arrived(levels: LazyLevels, slot: Slot, geometry: unknown): void {
   lazyGeometryStats.pending--;
   if (levels.gone) { slot.state = 'none'; return; }
-  slot.parts = geometry === undefined || geometry === null ? [] : levels.make(geometry);
+  const before = madeWith.now;
+  madeWith.now = slot.own = [];
+  try { slot.parts = geometry === undefined || geometry === null ? [] : levels.make(geometry); } finally { madeWith.now = before; }
   slot.state = 'ready';
   slot.bytes = slot.parts.reduce((sum, part) => sum + size(part.mesh.geometry), 0);
   lazyGeometryStats.bytes += slot.bytes;
@@ -137,6 +158,8 @@ function release(): void {
 function drop(levels: LazyLevels, slot: Slot, level: number): void {
   for (const cell of levels.cells) cell.forget(level);
   for (const part of slot.parts ?? []) part.mesh.geometry.dispose();
+  for (const one of slot.own ?? []) one.dispose();
+  slot.own = undefined;
   lazyGeometryStats.bytes -= slot.bytes;
   lazyGeometryStats.held--;
   lazyGeometryStats.released++;
