@@ -263,7 +263,7 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     wallOf([inner, back], outline[outline.length - 1], [1, 0, 0]);
     const wide = (corner - inner) * 0.94, tall = (high - low - 0.008) * 0.9, cx = (inner + corner) / 2;
     // Where the cover turns the corner an amber lens stands inside it, following the corner round, to be seen from the side.
-    sheet(add, outline.slice(0, 7).map(([x, z]): P[] => [mid - tall * 0.46, mid - tall * 0.2, mid + tall * 0.2, mid + tall * 0.46].map((y, k): P => { const draw = k === 0 || k === 3 ? 0.13 : 0.07; return [mix(x, inner, draw), y, mix(z, back, draw)]; })), { slot: 'signal', toward: () => [1, 0, 0.5], mirror: true });
+    sheet(add, outline.slice(0, 3).map(([x, z]): P[] => [mid - tall * 0.4, mid - tall * 0.18, mid + tall * 0.18, mid + tall * 0.4].map((y, k): P => { const draw = k === 0 || k === 3 ? 0.13 : 0.07; return [mix(x, inner, draw), y, mix(z, back, draw)]; })), { slot: 'signal', toward: () => [1, 0, 0.5], mirror: true });
     for (const side of [1, -1]) {
       // The bowl of the lamp is bright metal all through, as a reflector is, and the barrels of the lamp stand in it.
       add('chrome', placed(bucket, [0, 0, 0], 0, side < 0));
@@ -441,6 +441,17 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     }
     // The third lamp of the brakes: a strip high on the tail, in the middle.
     if (lit.brake && !truck) leaf('litTail', -1, -0.2, 0.2, tailY(0.93), tailY(0.975));
+  }
+  // A truck's cab has a peak over its windscreen to keep the sun off, and a rail to climb in by behind each door.
+  if (truck) {
+    const brow = s.ring(0.96), reach = 0.15, rows: P[][] = [];
+    for (let k = 0; k <= 8; k++) { const x = brow.a * 0.94 * (k / 4 - 1), back = brow.zf - 0.03, drop = 0.012 * (x / brow.a) ** 2; rows.push([[x, brow.y + 0.035 - drop, back], [x, brow.y + 0.02 - drop, back + reach * 0.5], [x, brow.y - 0.03 - drop, back + reach], [x, brow.y - 0.055 - drop, back + reach], [x, brow.y - 0.02 - drop, back + reach * 0.5], [x, brow.y - 0.01 - drop, back]]); }
+    sheet(add, rows, { slot: 'trim', toward: p => [0, p[1] - brow.y, 0.2] });
+    for (const side of [1, -1]) {
+      const z = s.ring(0.3).zr + 0.07, y0 = belt - 0.5, y1 = belt - 0.06, out = (y: number): number => side * (s.wallX(z, y) + 0.04);
+      add('chrome', strut([out(y0), y0, z], [out(y1), y1, z], 0.011, 6));
+      for (const y of [y0 + 0.02, y1 - 0.02]) add('chrome', strut([side * (s.wallX(z, y) - 0.005), y, z], [out(y), y, z], 0.009, 5));
+    }
   }
   // A truck and a bus have wipers standing on their upright windscreens: an arm from a pin at the foot of the glass, and a blade across it.
   if (truck || coach) for (const side of [1, -1]) {

@@ -354,6 +354,26 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
   expect(new Set(hubs).size).toBeGreaterThan(2);
   expect(red({ wheels: 'whitewall' }, 'whitewallColor')).toBeGreaterThan(red({}, 'whitewallColor'));
   expect(red({ wheels: 'steel' }, 'tyreColor')).toBeGreaterThan(100);
+  // At full lock, pressed down on its springs and leaning, a front tyre still clears the painted skin of the body.
+  for (const [steer, lean] of [[40, 4], [-40, 4]]) {
+    const mesh = car({ shape: 'sculpted', tyreColor: RED.hex, color: '#00ff00', steer, ride: -0.05, lean }).geometry, P = mesh.positions, C = mesh.colors;
+    const tint = (i: number, r: number, g: number): boolean => C[i * 3] === r && C[i * 3 + 1] === g && C[i * 3 + 2] === 0, at = (i: number) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+    const tyre: number[][] = []; for (let i = 0; i < P.length / 3; i += 5) if (tint(i, 1, 0) && P[i * 3] > 0) tyre.push(at(i));
+    expect(tyre.length).toBeGreaterThan(500);
+    const low = [0, 1, 2].map(c => Math.min(...tyre.map(p => p[c])) - 0.1), high = [0, 1, 2].map(c => Math.max(...tyre.map(p => p[c])) + 0.1);
+    let least = Infinity;
+    for (let k = 0; k < mesh.indices.length; k += 3) {
+      const corners = [0, 1, 2].map(n => mesh.indices[k + n]);
+      if (!corners.every(i => tint(i, 0, 1)) || !corners.some(i => at(i).every((v, c) => v > low[c] && v < high[c]))) continue;
+      const [a, b, c] = corners.map(at);
+      for (let u = 0; u <= 5; u++) for (let v = 0; u + v <= 5; v++) {
+        const q = [0, 1, 2].map(n => a[n] + (b[n] - a[n]) * u / 5 + (c[n] - a[n]) * v / 5);
+        for (const p of tyre) least = Math.min(least, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
+      }
+    }
+    expect(least).toBeGreaterThan(0.01);
+    expect(least).toBeLessThan(0.2);
+  }
   // Wheels stand where the wheelbase puts them, and turn with `steer`.
   const tyres = (props: Record<string, unknown>) => {
     const mesh = car({ tyreColor: RED.hex, ...props }).geometry;
