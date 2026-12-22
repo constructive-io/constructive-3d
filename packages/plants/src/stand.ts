@@ -34,7 +34,7 @@ function chance(a: number, b: number, seed: number): number {
 function placesOf(value: unknown, invalid: (message: string) => never): { places: Vec3[]; keys: (number | undefined)[]; headings: (number | undefined)[] } {
   const list = isRecord(value) ? value.points ?? value.samples : value;
   if (!Array.isArray(list)) return invalid('points must be a list of places, or what a node gives as `points`');
-  if (list.length > 2000) return invalid('points: at most 2000 places');
+  if (list.length > 100000) return invalid('points: at most 100000 places');
   // A place that carries a seed of its own keeps its tree when the places round it change.
   const keys = list.map(one => (isRecord(one) && isRecord(one.attributes) && typeof one.attributes.seed === 'number' && Number.isSafeInteger(one.attributes.seed) ? one.attributes.seed : undefined));
   const places = list.map((one, index) => {

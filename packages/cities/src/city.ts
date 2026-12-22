@@ -237,7 +237,7 @@ function overlap(a: Lot, b: Lot): boolean {
 export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKinds): BuiltCity {
   const { read, tone, pick, invalid } = setUp(props, node, kinds, cityColors, 'invalid-city');
   const width = read('width', 40, 2000), depth = read('depth', 40, 2000), fall = read('fall', -400, 400), rise = read('rise', 0, 200), long = read('long', 10, 5000);
-  const runs = Math.round(read('runs', 1, 12)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
+  const runs = Math.round(read('runs', 1, 48)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 20000), outskirts = read('outskirts', 0, 5000), banks = true;
@@ -360,7 +360,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     const line = !arms[0] && !arms[1] && piece.from === 0 && piece.to === route.lengths[route.lengths.length - 1] ? route.path : between(route.path, route.lengths, from, to);
     arms.forEach((arm, end) => { if (arm) { const at = junctions[piece.ends[end]].at; line[end ? line.length - 1 : 0] = [at[0] + arm.out[0] * arm.cut, at[1] + arm.out[1] * arm.cut]; } });
     const points = stepped(line, 1), count = points.length;
-    if (roads.reduce((sum, one) => sum + one.stations.length, count) > 20000) return invalid(roads.length ? 'the streets are too long: at most 20 kilometres in all' : 'the route is too long: at most 20 kilometres');
+    if (roads.reduce((sum, one) => sum + one.stations.length, count) > 200000) return invalid(roads.length ? 'the streets are too long: at most 200 kilometres in all' : 'the route is too long: at most 200 kilometres');
     let high = points.map(([x, z]) => natural(x, z));
     for (let pass = 0; pass < 3; pass++) {
       high = high.map((_, k) => { let sum = 0, n = 0; for (let j = Math.max(0, k - 28); j <= Math.min(count - 1, k + 28); j++) { sum += high[j]; n++; } return sum / n; });
