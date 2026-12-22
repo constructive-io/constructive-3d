@@ -14,10 +14,12 @@
  */
 import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
+import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
 import { lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
+import { windowFrame } from './window-glass.js';
 
 /**
  * A lamp that casts no shadow lights a crown of leaves by chance: of the leaves next the lamp nearly all, a share
@@ -195,9 +197,11 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     material.clearcoat = 1;
     material.clearcoatRoughness = 0.05;
   }
+  // A car's coat and its plated parts mirror the street it stands in, not only the sky (see `glassStreet`).
+  const street = paint ? glassStreet(material) : undefined;
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain });
+    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain }, paint ? { ...glassStreetUniforms, c3dDetailNight: windowFrame.night } : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -503,6 +507,33 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // A car's coat is not a mirror: it is thinner and a little soft, so a lamp shows in it as a glow and not a spark.
           material.clearcoat *= 1.0 - 0.45 * (c3dDetailCoat + c3dDetailFlake);
           material.clearcoatRoughness = max(material.clearcoatRoughness, 0.2 * (c3dDetailCoat + c3dDetailFlake));
+        #endif`)
+      .replace('#include <common>', '#include <common>\nuniform samplerCube c3dStreet;\nuniform float c3dStreetOn;\nuniform vec4 c3dDetailNight;')
+      // What a car mirrors of the street. Its coat shows the houses and trees it passes, softly, as a coat that is not
+      // a mirror does (the picture of the street is read where it is as blurred as the coat is rough), and as strongly
+      // as a coat mirrors at the angle it is seen at; its plated parts show them sharp. Where the picture of the
+      // street is empty it mirrors the sky, as before.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (c3dStreetOn > 0.5) {
+          #ifdef USE_CLEARCOAT
+          {
+            vec3 c3dStreetWay = inverseTransformDirection(reflect(-geometryViewDir, geometryClearcoatNormal), viewMatrix);
+            vec4 c3dStreetSeen = textureLod(c3dStreet, c3dStreetWay, 1.0 + 9.0 * material.clearcoatRoughness);
+            float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryClearcoatNormal, geometryViewDir)), 5.0);
+            clearcoatSpecularIndirect = mix(clearcoatSpecularIndirect, c3dStreetSeen.rgb * c3dStreetShare, saturate(c3dStreetSeen.a));
+          }
+          #endif
+          {
+            vec3 c3dStreetWay = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+            vec4 c3dStreetSeen = textureLod(c3dStreet, c3dStreetWay, 1.5);
+            reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * 0.8, saturate(c3dStreetSeen.a) * c3dDetailChrome);
+          }
+        }
+        // A lamp is a point to the renderer, with all its light in it: after dark its glint in a coat or in plate would
+        // be a white spark many times the size of the lantern. By night nothing mirrors a light brighter than a lantern's own image.
+        reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(1000.0, 0.5, c3dDetailNight.x)));
+        #ifdef USE_CLEARCOAT
+          clearcoatSpecularDirect = min(clearcoatSpecularDirect, vec3(mix(1000.0, 0.5, c3dDetailNight.x)));
         #endif`);
   });
   // (Any of them drawn first draws the image: it is wanted before the first wet ground is.)
@@ -510,6 +541,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   return () => {
     remove();
     mirrored?.();
+    street?.();
     if (before && material instanceof MeshPhysicalMaterial) Object.assign(material, before);
     delete material.userData.constructive3dDetail;
   };

@@ -382,13 +382,28 @@ light point
 connect /geo/car/beams /obj/beams/points
 ```
 
-`beams` holds, for each headlamp, a dipped beam (a spot 11 degrees to its edge, aimed 10 degrees down, reaching
-70 m: nothing of it goes higher than a degree over the level, so it lights the road and not the eyes of whoever
-is coming) and a faint wide spill (a twenty-fifth of the beam, to 25 m); a red one behind each tail lamp
-(stronger with the brakes on); and an amber one at each corner that signals. Seen from ahead, in fog as in clear
-air, a dipped lamp is a bright lens with a small glow, and its beam is seen from the side going down to the road. Copy them with the car
-(`copy` turns each aim) to light every car of a street. To flash an indicator, drive the object's emission
-or switch `signal` by frame.
+`beams` holds a dipped beam for each headlamp, a red light behind each tail lamp (stronger with the brakes
+on), and an amber one at each corner that signals. Copy them with the car (`copy` turns each aim) to light
+every car of a street. To flash an indicator, drive the object's emission or switch `signal` by frame.
+
+**The dipped beam.** Each headlamp is a spot 48 degrees to its edge that shines through the pattern `dipped`
+(the spec, "A dipped beam"). The model is the one a real headlamp is designed to: the road a distance `d`
+ahead of a lamp `h` up receives `I sin³(a) / h²`, so the beam is strongest just under a level line and falls
+off toward the car as `sin³`, which lights the first ten metres of road evenly; above the line there is next
+to nothing. What you see:
+
+- Two pools that lie over each other in the road ahead, soft at every edge, wide near the car and narrower far
+  off, fading by degrees to about 40 m. No hard-edged cone.
+- A level top: on a parked car or a wall ahead the light climbs no higher than the lamps are, with a soft edge.
+  The line is 0.6 degrees below level (`HEAD_DROP`), so on a level road it meets the road far ahead.
+- Light on what stands beside the road: curbs, parked cars, the foot of a house.
+- Shadows. The beams cast them (`light shadow on` on the light object), so a car ahead keeps the light off
+  the road beyond it.
+- The beams are on the body. Under braking the nose dips and the pools shorten; pulling away they lengthen.
+  Nothing need be driven for this: it comes with `pitch`.
+
+Brake lamps are a mesh of their own (`brakeLights`), to be drawn about four times as bright as the running
+lamps (`emission 16 0.7 0.4 1` against `4 0.2 0.12 1`): they must read at once, in daylight too.
 
 ### What moves
 
@@ -472,6 +487,37 @@ Measured on the neighbourhood corner (a turn of 115 degrees to the right, from a
 like it): a sedan stays in its lanes throughout; a school bus stays in its lane to the line, uses 44 of its
 46.7 degrees, passes 2.0 m from the curb and 0.5 m from a parked car, and is 3.2 m over the middle of the
 street it turns into before it comes back. That street must be clear of oncoming traffic for it to turn.
+
+### What its paint and glass show
+
+Paint and glass are judged by what is seen in them. In the three.js renderer a sculpted car's clearcoat, its
+chrome and its clear glass mirror the street round it: the same cube of the street, drawn from the eye, that
+house windows mirror. So as a car passes a row of houses their colours slide along its flank, the sky lies on
+its bonnet and roof, and a tree goes by in its windscreen. Nothing is set for this, and nothing is brighter
+overall: the mirrored share follows Fresnel (Schlick, 4% at the normal for clearcoat and glass), so it is faint
+face on and strong at a grazing angle, which is what makes a curved panel read as curved.
+
+- `paint solid` (the default) is base colour under a clearcoat. `metallic` has flake under the same coat,
+  `gloss` a smoother, deeper coat that mirrors sharply, and `matte` no coat: it mirrors nothing.
+- The clearcoat's mirror is blurred by its roughness, so worn paint shows soft colour and new paint shows shapes.
+- Glass: the windscreen and back light are the lightest; the side glass is a shade darker (the slot
+  `glassSide`, 0.62 of `clearColor`), as on a real car. Both go to the `glass` output. Through them the pillars,
+  dashboard, wheel and seats are seen, and the mirrored street lies over them.
+- At night the mirror is of the night street, and a lamp's glint on paint or glass is held to what a camera
+  would keep, so a wet-looking white speck does not burn out on every panel.
+
+### The small things
+
+At `detail medium` and up a sculpted car has two wipers parked on the foot of its windscreen, a filler flap on its
+left flank over the back wheel, shut lines round its doors, bonnet and boot lid (6 mm wide), and door handles.
+Trucks and buses have their own wipers. None of these are in a car made for the distance (`detail low`).
+
+Tyres are dark grey rubber, not black (no darker than 0.17 unless the scene says `tyreColor`), so their round
+is still seen in shade, and each is pressed flat where it stands by about a centimetre, its walls bowed out
+over the flat. Under the car the `contact` mesh shades the road at three scales: darkest and tightest where
+each tyre is pressed to the road, a wider soft shade round each tyre, and a broad soft one under the body that
+is deeper the lower the car rides. Draw it black at about 0.3 (`diffuse 0 0 0 0.3`). It rides with the car, so
+it holds under braking and on a hill. The sun's own cast shadow is the renderer's.
 
 ### A school bus
 

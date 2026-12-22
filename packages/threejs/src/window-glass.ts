@@ -544,8 +544,23 @@ export function clearGlass(material: Material): () => void {
     material.metalness = 0;
   }
   material.userData.constructive3dDetail = 'clear';
+  // It mirrors the street it stands in, as a window does: trees and house fronts slide over a windscreen.
+  const street = glassStreet(material);
   const remove = patchMaterialShader(material, 'constructive-3d-clear-glass', shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    Object.assign(shader.uniforms, glassStreetUniforms, { c3dWindowNight: windowFrame.night });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform samplerCube c3dStreet;\nuniform float c3dStreetOn;\nuniform vec4 c3dWindowNight;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      if (c3dStreetOn > 0.5) {
+        vec3 c3dStreetWay = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+        vec4 c3dStreetSeen = textureCube(c3dStreet, c3dStreetWay);
+        float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
+        // (What is drawn is this light times how solid the glass is there: the mirror image is given whole.)
+        reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * c3dStreetShare / max(diffuseColor.a, 0.2), saturate(c3dStreetSeen.a));
+      }
+      // By night a lamp's glint in the glass is no brighter than the lantern's own image.
+      reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(1000.0, 0.3, c3dWindowNight.x)));`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec3 c3dClearEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
         float c3dClearAslant = pow(1.0 - abs(dot(normal, c3dClearEye)), 5.0);
@@ -556,6 +571,7 @@ export function clearGlass(material: Material): () => void {
   });
   return () => {
     remove();
+    street();
     Object.assign(material, before);
     delete material.userData.constructive3dDetail;
   };

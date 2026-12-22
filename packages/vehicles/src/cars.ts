@@ -1,4 +1,4 @@
-import { measureGeometry } from '@constructive-3d/core';
+import { DIPPED_CUT, measureGeometry } from '@constructive-3d/core';
 import { chance, type Made, type PartKinds, type Places, type Props, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
 import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
@@ -200,6 +200,18 @@ export const carKinds: PartKinds = {
     about: 'A motor home: a van\'s cab with a house on the frame behind it, a room over the cab, a door and windows in its sides.', choices: { shape: 'sculpted', windows: 'one', wheels: 'steel', load: 'camper' },
     numbers: sized(6.6, 2.25, 2.4, 3.8, 0.36, 0.24, 0.25, 1.15, 1.4, 0.9, [0.64, 0.65, 0.8, 0.91], 0.94, 1, 0.9, { crown: 0.3, corner: 0.22, fall: 0.12, loadHeight: 3, steerLimit: 42, travel: 0.09 }), colors: { color: '#3e7a8c', bandColor: '#efece2' },
   },
+  saloon: {
+    about: 'A saloon of today: a steep windscreen, a long sloping back window over a short high tail, slim lamps and no chrome.',
+    choices: { shape: 'sculpted', wheels: 'split-spoke', lamps: 'slim', grille: 'mesh' },
+    numbers: sized(4.82, 1.86, 1.45, 2.86, 0.35, 0.22, 0.16, 0.93, 1.02, 1.07, [0.1, 0.33, 0.6, 0.8], 0.9, 0.93, 0.8, { crown: 0.5, corner: 0.36, fall: 0.07, drop: 0.01, wedge: 0.015, shoulder: 0.02, bow: 0.02, steerLimit: 38, travel: 0.08 }),
+    colors: { color: '#3b4654', hubColor: '#7d8187' },
+  },
+  electric: {
+    about: 'A small electric car: no grille, a short falling nose, a long cabin over a long wheelbase and a wheel at each corner.',
+    choices: { shape: 'sculpted', windows: 'three', wheels: 'turbine', lamps: 'slim', grille: 'none' },
+    numbers: sized(4.12, 1.79, 1.57, 2.72, 0.33, 0.21, 0.16, 0.9, 1.01, 1.05, [0.03, 0.13, 0.6, 0.85], 0.9, 0.95, 0.82, { crown: 0.6, corner: 0.38, fall: 0.09, shoulder: 0.02, steerLimit: 40, travel: 0.08 }),
+    colors: { color: '#dfe3e6', hubColor: '#c9ccd0' },
+  },
 };
 export const carColors = {
   color: '#6f8291', bandColor: '#3d4852', trimColor: '#2b2e33', chromeColor: '#a9adb2', glassColor: '#1a232d', clearColor: '#73869b', tyreColor: '#19191c', hubColor: '#9a9ea3', whitewallColor: '#d9d4c7',
@@ -253,17 +265,17 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  * `car`: a vehicle of a kind, standing on the ground about the origin, its front toward +x. `glass` is its
  * windows when they are asked to be `clear`, for a scene to draw so that the seats show through.
  */
-/** How strong a headlamp's beam is: it lights the road thirty metres on as a street lamp lights the pavement under it. */
-const HEAD_BEAM = 260;
+/** How strong a headlamp's beam is where it is strongest: the road eight metres on is lit by it about as a street lamp lights the pavement under it. */
+const HEAD_BEAM = 520;
 /**
- * A headlamp is dipped: its beam is thrown down onto the road and stops at the horizon, so that it lights the road
- * and not the eyes of whoever is coming. So the beam is a narrow spot aimed `HEAD_DIP[0]` degrees down, `HEAD_DIP[1]`
- * degrees wide to its edge and firm at it (`HEAD_DIP[2]`): nothing of it goes higher than a degree over the level,
- * and it is at its strongest from two to ten metres ahead. What a lamp sends every other way, to the sides and up
- * at a face, is little: `HEAD_SPILL` of the beam, in a wide soft cone. Seen from ahead a dipped lamp is a bright
- * lens with a small glow, in fog as in clear air, and the beam is seen from the side, going down to the road.
+ * A headlamp is dipped: a spot that shines through the pattern `dipped`, which a renderer that knows it draws as a
+ * dipped beam is: nothing above a level line, strongest just under it, wide and soft to the sides, and less toward
+ * the car, so that the road is lit evenly for the first ten metres and then by degrees less. `HEAD_CONE` is how wide
+ * the spot is to its edge, in degrees. It is aimed down so that the pattern's level line is `HEAD_DROP` degrees below
+ * level: the beam meets a level road, and climbs no wall higher than the lamp is. The two lamps' beams lie over each
+ * other in the road ahead. A renderer that does not know the pattern draws a wide soft cone aimed at the road.
  */
-export const HEAD_DIP: readonly [number, number, number] = [10, 11, 0.3], HEAD_SPILL = 0.04;
+export const HEAD_CONE = 48, HEAD_DROP = 0.6, HEAD_DIP = Math.atan(DIPPED_CUT * Math.tan(HEAD_CONE * Math.PI / 180)) * 180 / Math.PI + HEAD_DROP;
 
 export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places; contact: Made; brakeLights: Made; limits: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
@@ -352,11 +364,14 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   if (apart > 0 && sculpted) solids.forEach(([slot, solid], i) => { solids[i] = [slot, movedApart(solid, slot, groups[i], apart, body, spec.rideHeightM)]; });
 
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
+  // Rubber is dark grey, not black: a tyre throws back three hundredths of the light on it. A sculpted car's tyres
+  // are no darker than that unless the scene says their colour, so their round is still seen in shade.
+  const said = tone('tyreColor'), rubber = sculpted && props.tyreColor === undefined ? said.map(c => Math.max(c, 0.03)) as typeof said : said;
   // The faces of the lamps that are on are meshes of their own, for a scene to make glow.
   const glowing = (slot: string, color: Vec3): Made => baked(solids.filter(one => one[0] === slot), { paint: color }, '', undefined, undefined, 0).geometry;
   const headlights = glowing('litHead', light), tailLights = glowing('litTail', tone('tailColor')), indicators = glowing('litSignal', tone('signalColor')), brakeLights = glowing('litBrake', tone('tailColor'));
   const made = baked(solids.filter(one => !one[0].startsWith('lit')), {
-    paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
+    paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), glassSide: shade(tone(clear ? 'clearColor' : 'glassColor'), clear ? 0.62 : 1), tire: rubber, hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
     beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), mark: [0.95, 0.82, 0.12], seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], cover: [0.42, 0.47, 0.52], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
@@ -419,15 +434,14 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     }
   }
   // Its lights, whole: each lamp that is on says what light it is, so one `light` joined to them lights them all, and a car that is copied or turned takes its beams with it.
-  const dip = HEAD_DIP[0] * Math.PI / 180;
+  const dip = HEAD_DIP * Math.PI / 180;
+  // The lamps are on the body, and lean and tip with it: under braking the beams dip, and pulling away they rise.
+  const borne = (at: readonly number[], about: boolean): Vec3 => { const v = [...at]; if (sculpted && (lean !== 0 || tip !== 0)) turn(v, 0, about); return [v[2], v[1], -v[0]]; };
   const beams: Places = {
     points: (mounts.beams ?? []).flatMap(({ at, kind, end }) => {
-      const position: Vec3 = [at[2], at[1], -at[0]];
-      // A headlamp: its dipped beam, and the little it spills every other way.
-      if (kind === 'head') return [
-        { position, color: light, kind: 'spot', aim: [Math.cos(dip), -Math.sin(dip), 0], cone: HEAD_DIP[1], penumbra: HEAD_DIP[2], intensity: HEAD_BEAM, range: 70, shadow: 1 },
-        { position, color: light, kind: 'spot', aim: [Math.cos(2 * dip), -Math.sin(2 * dip), 0], cone: 50, penumbra: 1, intensity: HEAD_BEAM * HEAD_SPILL, range: 25, shadow: 0 },
-      ];
+      const position = borne(at, true);
+      // A headlamp: its dipped beam.
+      if (kind === 'head') return { position, color: light, kind: 'spot', aim: borne([0, -Math.sin(dip), Math.cos(dip)], false), cone: HEAD_CONE, penumbra: 0.25, pattern: 'dipped', intensity: HEAD_BEAM, range: 90, shadow: 1 };
       // An amber lamp is seen more than it lights: a little light, thrown out and away from the corner it is on.
       if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
       return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };
@@ -446,8 +460,11 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     }
   };
   if (sculpted) {
-    [1, 0.86, 0.72].forEach((share, k) => patch([0, 0.006 + k * 0.001, 0], [1, 0, 0], body.lengthM / 2 * 0.99 * share, body.widthM / 2 * share, 0.45));
-    for (const place of wheelPlaces.points) [1, 0.74, 0.52, 0.34].forEach((share, k) => patch([place.position[0], 0.002 + k * 0.001, place.position[2]], place.tangent as Vec3, (place.radius as number) * 0.95 * share, (place.width as number) * (0.55 + 0.6 * share), 1));
+    // Three scales of it. Under the body the road is shaded softly, more toward the middle and more the nearer the
+    // floor is to the road; round each tyre closer and darker; and right where the rubber is pressed flat, darkest.
+    const lowness = Math.max(0.35, Math.min(1, 0.2 / Math.max(0.08, body.clearanceM + spec.rideHeightM)));
+    [0.97, 0.88, 0.78, 0.66, 0.52].slice(0, Math.round(2 + 3 * lowness)).forEach((share, k) => patch([0, 0.006 + k * 0.0008, 0], [1, 0, 0], body.lengthM / 2 * share, body.widthM / 2 * 0.94 * share, 0.5));
+    for (const place of wheelPlaces.points) [1.35, 1, 0.74, 0.52, 0.36, 0.26].forEach((share, k) => patch([place.position[0], 0.002 + k * 0.0006, place.position[2]], place.tangent as Vec3, (place.radius as number) * (share > 1 ? 1.15 : 0.95 * share), (place.width as number) * (0.55 + 0.6 * share), 1));
   }
   // What it can do, for whoever plans its way: one place, at its middle on the road, that carries its sizes and limits.
   const outerFront = Math.hypot(turnInner + 2 * halfTrack, base), noseReach = Math.hypot(turnInner + halfTrack + body.widthM / 2, body.lengthM / 2 - axleBack);
@@ -472,7 +489,7 @@ function movedApart(solid: Solid, slot: string, group: string, by: number, body:
   let move: Vec3 = [0, 0, 0];
   const [, piece, side] = group.split(' ');
   if (group.startsWith('wheel')) move = [Number(side) * by * ({ tire: 1.2, rim: 1.75, face: 2.3, hub: 2.8, brake: 0.7, caliper: 0.45, twin: 0.2 } as Record<string, number>)[piece], 0, 0];
-  else if (group === 'cabin') move = [0, by * (slot === 'glass' ? 1.7 : 1.05), 0];
+  else if (group === 'cabin') move = [0, by * (slot === 'glass' || slot === 'glassSide' ? 1.7 : 1.05), 0];
   else if (group === 'interior') move = [0, by * 0.5, 0];
   else if (group === 'load') move = [0, by * 1.3, -by * 0.5];
   else if (group === 'chassis') move = [0, 0, 0];
