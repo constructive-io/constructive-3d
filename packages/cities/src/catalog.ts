@@ -31,6 +31,7 @@ set realism fine
 set kind oak
 set seed 3
 set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
+set levels [{"distance": 70, "props": {"coarse": 6}}, {"distance": 220, "props": {"coarse": 24}}]
 connect /geo/${node}/trees /geo/trees/points
 add geo
 name trees
@@ -145,6 +146,7 @@ set kind oak
 set sorts 4
 set seed 3
 set props {"height": 7.5, "spread": 5.5, "thickness": 0.14, "bend": 0.02, "rootReach": 3}
+set levels [{"distance": 70, "props": {"coarse": 6}}, {"distance": 220, "props": {"coarse": 24}}]
 connect /geo/${node}/trees /geo/trees/points
 add geo
 name trees
@@ -172,6 +174,7 @@ set instances on
 set type car
 set props {"realism": "fine"}
 set bind {"kind": "kind", "color": "color"}
+set levels [{"distance": 60, "props": {"detail": "low"}}, {"distance": 420, "props": null}]
 connect /geo/spaces/points /geo/cars/points
 add geo
 name cars
@@ -236,6 +239,7 @@ set type plant
 set orient none
 set props {"spread": 3.4, "realism": "fine"}
 set bind {"kind": "kind", "seed": "sort", "height": "tall"}
+set levels [{"distance": 60, "props": {"coarse": 6}}, {"distance": 200, "props": {"coarse": 24}}, {"distance": 520, "props": null}]
 connect /geo/yards/points /geo/gardenTrees/points
 add geo
 name gardenTrees

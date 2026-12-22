@@ -18,7 +18,7 @@ import { type PlantKinds } from './plant.js';
  * stored is the few trees grown. What each tree does to the ground it stands on (its shade, its fallen leaves, the
  * bare earth at its roots) goes with it to every place.
  */
-export const standDefaults = { sorts: 5, vary: 0.25, seed: 1 };
+export const standDefaults = { sorts: 5, vary: 0.25, cell: 64, seed: 1 };
 
 type Vec3 = [number, number, number];
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -60,6 +60,19 @@ export function standOf(
   if (!Number.isInteger(sorts) || sorts < 1 || sorts > 12) return invalid('sorts must be a whole number from 1 to 12');
   if (!(vary >= 0 && vary <= 0.6)) return invalid('vary must be a number from 0 to 0.6');
   if (!Number.isSafeInteger(seed)) return invalid('seed must be a whole number');
+  const cell = read.cell as number;
+  if (!(cell > 0)) return invalid('cell must be a number more than 0');
+  // From each distance outward the trees are grown with other settings over their own (`{ "coarse": 8 }`: the
+  // same tree of less), or with `"props": null` are not drawn.
+  const levels: { distance: number; props: Record<string, ContextValue> | null }[] = [];
+  if (props.levels !== undefined) {
+    if (!Array.isArray(props.levels)) return invalid('levels must be a list of { distance, props }');
+    for (const [index, level] of props.levels.entries()) {
+      if (!isRecord(level) || typeof level.distance !== 'number' || !(level.distance > (levels[index - 1]?.distance ?? 0))) return invalid(`levels[${index}].distance must be a number, more than the one before it`);
+      if (level.props !== null && !isRecord(level.props)) return invalid(`levels[${index}].props must be settings, or null for nothing`);
+      levels.push({ distance: level.distance, props: level.props as Record<string, ContextValue> | null });
+    }
+  }
   const { places, keys, headings } = placesOf(given ?? props.points, invalid);
 
   // The trees grown: each from its own seed, and of its own height and spread, kept inside what the kind allows.
@@ -77,10 +90,11 @@ export function standOf(
     else plain[name] = value;
   }
   if (Object.keys(named).length) plain.params = { ...(isRecord(plain.params) ? plain.params as Record<string, ContextValue> : {}), ...named };
-  const trees = Array.from({ length: Math.min(sorts, Math.max(1, places.length)) }, (_, sort) => grow({
+  const settings = Array.from({ length: Math.min(sorts, Math.max(1, places.length)) }, (_, sort): Record<string, ContextValue> => ({
     ...plain, kind, seed: seed * 101 + sort * 7 + 1, ...sized('height', sort, 1), ...sized('spread', sort, -1), ...sized('thickness', sort, 0),
     ...(detail !== undefined && { detail: detail as ContextValue }), ...(realism !== undefined && { realism: realism as ContextValue }),
   }));
+  const trees = settings.map(one => grow(one));
 
   // Where each stands: which tree, by the seed, and never the one before it in the list (or, for a place with a
   // seed of its own, the tree that seed picks, whatever its neighbours are); turned; a little larger or smaller.
@@ -117,6 +131,13 @@ export function standOf(
   const standing: ContextValue[] = [];
   trees.forEach((tree, which) => {
     if (!stands[which].length) return;
+    if (levels.length) {
+      // With levels the whole tree is one thing at each: the places are grouped by squares of ground (`cell`), and
+      // each group shows the tree for its distance.
+      standing.push({ kind: 'instances', matrices: stands[which], cell, levels: [{ distance: 0, geometry: tree },
+        ...levels.map(level => ({ distance: level.distance, geometry: level.props === null ? null : grow({ ...settings[which], ...level.props }) }))] } as unknown as ContextValue);
+      return;
+    }
     // A tree is a mesh or several: each is drawn at every place the tree stands.
     const gather = (value: unknown): void => {
       const one = value as { kind?: unknown; geometries?: unknown[]; indices?: unknown[] } | null;

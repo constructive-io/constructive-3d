@@ -95,7 +95,7 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
       type: 'c3d::plant', inputs: [], outputs: ports('object', 'geometry', 'stems', 'leaves', 'points', 'polylines'),
       props: [{ name: 'kind', type: 'string' }, { name: 'definition', type: 'object' }, { name: 'params', type: 'object' },
         { name: 'height', type: 'number' }, { name: 'spread', type: 'number' }, { name: 'age', type: 'number' },
-        { name: 'thickness', type: 'number' }, { name: 'seed', type: 'number', default: 1 }, { name: 'detail', type: 'string' }],
+        { name: 'thickness', type: 'number' }, { name: 'seed', type: 'number', default: 1 }, { name: 'detail', type: 'string' }, { name: 'coarse', type: 'number' }],
       evaluate: context => evaluatePlant(context, lookup, kinds),
     },
     {
@@ -126,7 +126,7 @@ export function plantNodeTypes(options: PlantsOptions = {}, others: readonly Ext
     },
     {
       type: 'c3d::stand', inputs: ports('object', 'points'), outputs: ports('object', 'geometry', 'points'),
-      props: [{ name: 'kind', type: 'string', default: 'oak' }, ...numeric(standDefaults), { name: 'points', type: 'object' }, { name: 'props', type: 'object' }, { name: 'detail', type: 'string' }],
+      props: [{ name: 'kind', type: 'string', default: 'oak' }, ...numeric(standDefaults), { name: 'points', type: 'object' }, { name: 'props', type: 'object' }, { name: 'levels', type: 'object' }, { name: 'detail', type: 'string' }],
       evaluate: context => freeze(standOf(context.props, context.inputs.points, context.path, kinds, own => evaluatePlant({ ...context, props: own, inputs: {} }, lookup, kinds).geometry)),
     },
   ];

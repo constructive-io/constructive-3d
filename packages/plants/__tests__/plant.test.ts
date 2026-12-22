@@ -938,3 +938,33 @@ test('a tree says what it does to the ground under it, and a low plant says noth
     expect(left[3].radius).toBeCloseTo(oak[0].radius, 9);
   }
 });
+
+test('a plant made coarse is the same plant of less: fewer, larger leaves in the same crown, and plainer wood', () => {
+  const grown = (...more: string[]) => node('/geo/t', ['add /geo/t plant', 'set kind oak', 'set seed 3', 'set height 7.5', 'set spread 5.5', ...more].join('\n')) as unknown as { stems: Mesh; leaves: Mesh; points: unknown[] };
+  const whole = grown(), less = grown('set coarse 6'), least = grown('set coarse 24');
+  const triangles = (mesh: Mesh) => mesh.indices.length / 3;
+  // The same skeleton, whatever is made of it.
+  expect(less.points).toEqual(whole.points);
+  expect(triangles(less.leaves)).toBeLessThan(triangles(whole.leaves) / 4);
+  expect(triangles(least.leaves)).toBeLessThan(triangles(less.leaves) / 2);
+  expect(triangles(less.stems)).toBeLessThan(triangles(whole.stems) / 2);
+  expect(triangles(least.stems)).toBeLessThan(triangles(less.stems));
+  // The crown keeps its place and near enough its size: no leaf reaches far past where the plant's own reached.
+  const box = (mesh: Mesh): [number[], number[]] => {
+    const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < mesh.positions.length; i++) { low[i % 3] = Math.min(low[i % 3], mesh.positions[i]); high[i % 3] = Math.max(high[i % 3], mesh.positions[i]); }
+    return [low, high];
+  };
+  const [low, high] = box(whole.leaves), [lower, higher] = box(least.leaves);
+  for (let c = 0; c < 3; c++) {
+    expect(lower[c]).toBeGreaterThan(low[c] - 0.9);
+    expect(higher[c]).toBeLessThan(high[c] + 0.9);
+    expect(higher[c] - lower[c]).toBeGreaterThan((high[c] - low[c]) * 0.7);
+  }
+  // The same every time, and 1 is the plant as it is.
+  expect(grown('set coarse 6')).toEqual(less);
+  expect(grown('set coarse 1')).toEqual(whole);
+  expect(codes('add /geo/t plant\nset kind oak\nset coarse 0.5')).toEqual(['invalid-plant']);
+  expect(codes('add /geo/t plant\nset kind oak\nset coarse 100')).toEqual(['invalid-plant']);
+});
+
