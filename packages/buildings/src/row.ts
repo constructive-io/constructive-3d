@@ -1,4 +1,4 @@
-import { type ContextValue, type ContextValues, deferGeometry, deferringGeometry, fail, freeze } from '@constructive-3d/core';
+import { type ContextValue, type ContextValues, deferGeometry, deferringGeometry, fail, freeze, isDeferredGeometry, plainerGeometry } from '@constructive-3d/core';
 import { tiled } from '@constructive-3d/kit';
 
 import { evaluateBuilding } from './grammar.js';
@@ -28,7 +28,7 @@ export const rowNotes: Readonly<Record<string, string>> = {
   variety: 'How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.',
   run: 'The most lots in a row that one builder built: houses to one plan, some as mirrored pairs. 1: every house to a plan of its own.',
   histories: 'How many lives a house of one plan can have had since: each its own paint and its own back. 1: houses of a plan are all alike.',
-  near: 'With `detail lod`: from here, a group of buildings is drawn as flat panels.',
+  near: 'With `detail lod`: from here, a group of buildings is drawn as flat panels. Nearer, each is itself: in full to two fifths of the way here, and from there in fewer triangles, with what is too small to see from so far left out.',
   far: 'With `detail lod`: from here, as plain boxes.',
   cell: 'With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance.',
   seed: 'Another row: other buildings, in another order.',
@@ -515,7 +515,14 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         // can draw geometry that is made when it is wanted, that level is a description of the mesh and not the mesh.
         const key = `${one.variant} ${one.width} ${one.deep} full ${one.life} ${one.flip} ${one.corner} ${said(one.own)}`;
         const full = passing ? (has.get(key) ?? (build(one.variant, one.width, one.deep, 'full', one.life, one.flip, one.corner, one.own), has.get(key)!))[which] : mesh(one, 'full');
-        return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: full === true ? later(path, wanted.get(key)!, kinds, which) : full === false ? null : full }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
+        const whole = full === true ? later(path, wanted.get(key)!, kinds, which) : full === false ? null : full;
+        // Between the building in full and its flat panels, the building itself in fewer triangles, twice: what of
+        // it is smaller than a hand's breadth is left out from two fifths of the way to the panels, and what is
+        // smaller than a step from two thirds. So it is the same house all the way, and most of a street is light.
+        // (Its glass is a few panes, and stays as it is.)
+        const plainer = (size: number): unknown => (which !== 'geometry' || !whole ? whole
+          : isDeferredGeometry(whole) ? deferGeometry(`${whole.key} plainer ${size}`, () => plainerGeometry(whole, size)) : plainerGeometry(whole, size));
+        return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
       })],
     } as unknown as ContextValue;
   };

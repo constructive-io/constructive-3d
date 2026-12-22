@@ -550,7 +550,7 @@ The lots laid out: paving, driveways, gardens, yards and fences: `count 6`, `see
 | `variety` | 8 | How many different buildings are made. Each is drawn on every lot it is given to, and no two neighbours are the same one. |
 | `run` | 3 | The most lots in a row that one builder built: houses to one plan, some as mirrored pairs. 1: every house to a plan of its own. |
 | `histories` | 3 | How many lives a house of one plan can have had since: each its own paint and its own back. 1: houses of a plan are all alike. |
-| `near` | 120 | With `detail lod`: from here, a group of buildings is drawn as flat panels. |
+| `near` | 120 | With `detail lod`: from here, a group of buildings is drawn as flat panels. Nearer, each is itself: in full to two fifths of the way here, and from there in fewer triangles, with what is too small to see from so far left out. |
 | `far` | 420 | With `detail lod`: from here, as plain boxes. |
 | `cell` | 64 | With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance. |
 | `seed` | 1 | Another row: other buildings, in another order. |
