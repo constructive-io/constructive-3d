@@ -23,7 +23,7 @@ export interface BodyMade {
 }
 
 /** Half the width of a gap between two panels, and how deep it is. */
-const GAP = 0.0042, SUNK = 0.007;
+const GAP = 0.006, SUNK = 0.008;
 
 /** Where across an end face its columns stand, as shares of its half-width. */
 const ACROSS = [-1, -0.92, -0.76, -0.56, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.56, 0.76, 0.92, 1];

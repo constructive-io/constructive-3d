@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, fromStorageGraph, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
+import { compileScene, DIPPED_CUT, evaluateFrame, fromStorageGraph, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -106,6 +106,19 @@ test('a place says what its own light is, and a copy turns its aim with it', () 
   const bad = evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [{"position":[0,4,1],"kind":"area"}]', 'set attributes []',
     'add light', 'name lamps', 'light point', 'connect /geo/lamp/points /obj/lamps/points'), 0);
   expect(JSON.stringify(bad)).toContain('kind must be point or spot');
+});
+
+test('a spot may say the pattern of its light: a dipped beam, and no other', () => {
+  const lamps = (place: string) => evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [' + place + ']', 'set attributes []',
+    'add light', 'name lamps', 'light point', 'connect /geo/lamp/points /obj/lamps/points'), 0);
+  const [beam, plain, bulb] = value(lamps('{"position":[0,0.7,0],"kind":"spot","aim":[1,-0.3,0],"cone":48,"pattern":"dipped"},{"position":[0,0.7,0],"kind":"spot","aim":[1,-0.3,0],"cone":48},{"position":[0,0.7,0],"kind":"point","pattern":"dipped"}')).lights[0].lightInstances;
+  expect(beam.pattern).toBe('dipped');
+  // One that says none has none, and a light that shines every way has no cone to lay one across.
+  expect(plain.pattern).toBeUndefined();
+  expect(bulb.pattern).toBeUndefined();
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"kind":"spot","pattern":"high"}'))).toContain('pattern must be dipped');
+  // The level line of the pattern is three tenths of the way up the cone.
+  expect(DIPPED_CUT).toBe(0.3);
 });
 
 test('a place that says dusk is a lamp that comes on at dusk and goes off at dawn, by the scene\'s clock', () => {

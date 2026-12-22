@@ -74,6 +74,7 @@ export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
+export { dippedBeam } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap } from './lamp-pools.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';

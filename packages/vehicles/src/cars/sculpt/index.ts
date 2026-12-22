@@ -25,6 +25,8 @@ export interface Mounts { wheels: WheelMount[]; lamps: LampMount[]; load?: LoadM
 /** The body a truck's `load` asks for. */
 const cargoOf: Readonly<Record<string, CargoKind>> = { ladder: 'fire', tank: 'tank', box: 'box', flatbed: 'flatbed', tipper: 'tipper', camper: 'camper', utility: 'utility' };
 
+/** How far a tyre is pressed flat under the weight of a car, as a wheel's `squash`: about a centimetre on a car's wheel, with its walls bowed out over the flat. */
+const LOADED = 0.7;
 /** The kind of wheel a car's `wheels` asks for. */
 const wheelKindOf: Readonly<Record<string, string>> = { mag: 'five-spoke' };
 const hash = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7 + 0.5) * 43758.5453; return v - Math.floor(v); };
@@ -73,7 +75,7 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
     wheels.forEach((mount, i) => {
       // The back wheels may be of another kind than the front.
       const kind = !mount.front && spec.rearWheels && spec.rearWheels !== 'same' ? spec.rearWheels : spec.wheels;
-      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[kind] ?? kind, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) + ((spec.rollDeg ?? 0) + (spec.rollMore?.[(mount.front ? 0 : 2) + (mount.side < 0 ? 1 : 0)] ?? 0)) * (mount.side < 0 ? -1 : 1), mark: !!spec.wheelMark };
+      const fitted: WheelSpec = { ...fittedWheel(wheelKindOf[kind] ?? kind, mount.radius, mount.width, b.rimRadiusM ?? 0, detail), roll: Math.floor(hash(spec.wheelSeed ?? 0, i) * 360) + ((spec.rollDeg ?? 0) + (spec.rollMore?.[(mount.front ? 0 : 2) + (mount.side < 0 ? 1 : 0)] ?? 0)) * (mount.side < 0 ? -1 : 1), mark: !!spec.wheelMark, squash: LOADED };
       // The outer of two is dished in to its hub, where a single wheel's hub stands out.
       const made: WheelSpec = mount.twin ? { ...fitted, twin: true, offset: -0.22 * mount.radius, dish: 0.03 * mount.radius, cap: Math.max(fitted.cap, 0.3) } : fitted;
       buildWheel((slot, solid, part) => add(slot, placed(solid as Smooth, mount.center, mount.steer, mount.side < 0), `wheel ${part} ${mount.side}`), made);

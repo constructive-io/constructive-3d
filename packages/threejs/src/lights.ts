@@ -1,6 +1,6 @@
-import type { LightSnapshot } from '@constructive-3d/core';
+import { DIPPED_CUT, type LightSnapshot } from '@constructive-3d/core';
 import {
-  AmbientLight, DirectionalLight, Group, HemisphereLight, MathUtils, Matrix4, PointLight, Sphere, SpotLight,
+  AmbientLight, DataTexture, DataUtils, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, MathUtils, Matrix4, PointLight, RGBAFormat, ShaderChunk, Sphere, SpotLight,
   Vector3,
 } from 'three';
 
@@ -22,6 +22,63 @@ export class AreaLight extends Group {
   dispose(): void {
     for (const sample of this.samples) sample.dispose();
   }
+}
+
+/**
+ * How strong a dipped beam is toward a place in its cone: `x` and `y` from -1 to 1 across it (as tangents, `y` up),
+ * `cone` its half-angle in degrees. 1 is its strongest.
+ *
+ * A headlamp lights a road that lies nearly edge-on to it. The road `d` ahead of a lamp `h` up is lit by
+ * `I sin³(a) / h²`, `a` being how far below level the lamp looks there (`tan(a) = h / d`): to light the road evenly
+ * a beam must be stronger toward the level as `1 / sin³(a)`. So a dipped beam is that, up to its strongest a few
+ * degrees under the level line, and there it stops: above the line there is next to nothing, so that it does not
+ * shine in the eyes of whoever is coming. Beyond where its strongest part lands the road grows darker by degrees.
+ * It is narrow where it is strong (14 degrees to either side) and wide near the car (28), and it fades to nothing
+ * before the edge of its cone on every side, so the cone's own edge is never seen.
+ */
+export function dippedBeam(x: number, y: number, cone: number): number {
+  const reach = Math.tan(cone * Math.PI / 180), degrees = 180 / Math.PI;
+  const below = (Math.atan(DIPPED_CUT * reach) - Math.atan(y * reach)) * degrees, across = Math.atan(x * reach) * degrees;
+  const step = (a: number, b: number, v: number): number => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const full = 4.5, down = Math.max(below, full), fall = (Math.sin(full / degrees) / Math.sin(Math.min(89, down) / degrees)) ** 3;
+  const wide = 14 + 14 * step(2, 12, below), sides = 0.88 * Math.exp(-((across / wide) ** 2)) + 0.12 * Math.exp(-((across / 36) ** 2));
+  const lit = step(0, 0.9, below) * fall * sides, glare = 0.006 * Math.exp(-((across / 30) ** 2)) * step(-12, 0, below);
+  return Math.max(lit, below < 0.9 ? glare : 0) * (1 - step(0.8, 1, Math.hypot(x, y))) * (1 - step(0.7, 1, Math.abs(x)));
+}
+/**
+ * A patterned spot's picture is drawn a little wider than its cone. three lights what is in a spot's cone but
+ * outside its picture at full strength, and a cone that only just touches the picture's edge leaves slivers there.
+ */
+const PATTERN_SPREAD = 1.05;
+/**
+ * What of a dipped beam lights the air before it: its strong part, as a plain soft spot. Its middle is 4.5 degrees
+ * under the beam's level line and it is 14 degrees to its edge, the rest of the cone being too faint to see in haze.
+ */
+export function dippedGlow(aim: Vector3, cone: number): { aim: Vector3; cone: number; penumbra: number } {
+  const up = new Vector3(0, 1, 0).addScaledVector(aim, -aim.y);
+  if (up.lengthSq() < 1e-9) return { aim, cone, penumbra: 1 };
+  const lift = Math.atan(DIPPED_CUT * Math.tan(cone * Math.PI / 180)) - 4.5 * Math.PI / 180;
+  return { aim: aim.clone().multiplyScalar(Math.cos(lift)).addScaledVector(up.normalize(), Math.sin(lift)).normalize(), cone: 14, penumbra: 1 };
+}
+// three lights whatever is in a spot's cone but outside its picture (nearer than the picture begins, or past its
+// edge) at the light's full strength. A patterned beam gives no light there: its picture is all the light it has.
+const OUTSIDE = 'directLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color;';
+if (ShaderChunk.lights_fragment_begin.includes(OUTSIDE)) ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(OUTSIDE, 'directLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : vec3( 0.0 );');
+const beams = new Map<number, DataTexture>();
+/** The picture of a dipped beam that a spot light of that cone is given to shine through. */
+function dippedMap(cone: number): DataTexture {
+  const key = Math.round(cone * 10), made = beams.get(key);
+  if (made) return made;
+  const size = 384, data = new Uint16Array(size * size * 4), one = DataUtils.toHalfFloat(1), wider = Math.tan(cone * PATTERN_SPREAD * Math.PI / 180) / Math.tan(cone * Math.PI / 180);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const v = DataUtils.toHalfFloat(dippedBeam(((i + 0.5) / size * 2 - 1) * wider, ((j + 0.5) / size * 2 - 1) * wider, cone)), at = (j * size + i) * 4;
+    data[at] = data[at + 1] = data[at + 2] = v; data[at + 3] = one;
+  }
+  const map = new DataTexture(data, size, size, RGBAFormat, HalfFloatType);
+  map.magFilter = map.minFilter = LinearFilter;
+  map.needsUpdate = true;
+  beams.set(key, map);
+  return map;
 }
 
 export function isAuthoredLight(object: unknown): object is AuthoredLight {
@@ -51,6 +108,14 @@ export function applyLight(light: AuthoredLight, sample: LightSnapshot, worldMat
   if (light instanceof SpotLight) {
     light.angle = MathUtils.degToRad(Math.max(0.001, sample.coneAngle ?? 60));
     light.penumbra = sample.penumbra ?? 0;
+    // A beam with a pattern shines through a picture of it (which three draws only for a light that casts shadows).
+    light.map = sample.pattern === 'dipped' ? dippedMap(sample.coneAngle ?? 60) : null;
+    light.shadow.focus = light.map ? PATTERN_SPREAD : 1;
+    // (And from close to the lamp: what is nearer than the picture begins would be lit at full strength too.)
+    if (light.map && light.shadow.camera.near > 0.02) {
+      light.shadow.camera.near = 0.02;
+      light.shadow.camera.updateProjectionMatrix();
+    }
   }
   if (light instanceof SpotLight || light instanceof DirectionalLight) {
     light.target.position.fromArray(sample.direction).add(light.position);
@@ -114,11 +179,11 @@ function fitShadow(light: ShadowLight, casts: boolean, softness: number, bounds:
     const position = new Vector3().setFromMatrixPosition(light.matrixWorld);
     const distance = Math.max(position.distanceTo(bounds.center), 0.05);
     shadow.camera.far = light.distance || distance + radius;
-    shadow.camera.near = Math.min(0.05, shadow.camera.far / 10);
+    shadow.camera.near = Math.min(light instanceof SpotLight && light.map ? 0.02 : 0.05, shadow.camera.far / 10);
     if (light instanceof SpotLight) {
       // (A shadow is a picture taken from the light, and a picture cannot take in a half-space: a spot wider than
       // 75 degrees from its axis has its shadows inside that, and lights what is outside it unshadowed.)
-      light.shadow.focus = Math.min(1, 75 / MathUtils.radToDeg(light.angle));
+      light.shadow.focus = Math.min(light.map ? PATTERN_SPREAD : 1, 75 / MathUtils.radToDeg(light.angle));
       const frustumWidthPerMetre = 2 * Math.tan(light.angle * light.shadow.focus);
       const texel = distance * frustumWidthPerMetre / shadow.mapSize.x;
       const referenceMapSize = 512;

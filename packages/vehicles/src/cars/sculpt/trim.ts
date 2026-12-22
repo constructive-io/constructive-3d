@@ -484,6 +484,26 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     add('trim', strut(on(px, 0.035), on(px + lean, 0.36), 0.007, 5));
     add('trim', strut(on(px + lean * 0.4, 0.12), on(px + lean * 1.5, 0.58), 0.009, 5));
   }
+  // A car's wipers lie parked along the foot of its windscreen, on the glass: an arm from a pin on each, and a blade.
+  if (!truck && !coach && !open && fine) {
+    const onGlass = (x: number, t: number): P => { const r = s.ring(t), cz = (r.zf + r.zr) / 2, bz = (r.zf - r.zr) / 2; return [x, r.y, cz + bz * Math.max(0, 1 - Math.abs(x / r.a) ** s.plan) ** (1 / s.plan) + 0.012]; };
+    const wide = s.ring(0.05).a;
+    for (const [pin, reach] of [[-0.12, 0.5], [0.42, 0.44]]) {
+      const px = pin * wide, tip = px + reach * wide * 0.92;
+      for (const half of [[0, 0.5], [0.5, 1]]) add('trim', blob(onGlass(px, 0.012), [0.016, 0.012, 0.016], 8, 4, half[0], half[1]));
+      add('trim', strut(onGlass(px, 0.012), onGlass(mix(px, tip, 0.55), 0.075), 0.006, 5));
+      add('trim', strut(onGlass(mix(px, tip, 0.12), 0.045), onGlass(tip, 0.1), 0.008, 5));
+    }
+  }
+  // The flap over where it is filled: a seam round a rounded square on its left flank, over the back wheel.
+  if (!truck && !coach && fine && !b.bed) {
+    const axle = s.axles.find(one => !one.steer);
+    if (axle) {
+      const z = axle.z + 0.16, y = Math.min(belt - 0.1, axle.r * 2 + 0.2), w = 0.075, h = 0.065, at = (dz: number, dy: number): P => [s.wallX(z + dz, y + dy) + 0.0006, y + dy, z + dz];
+      const ringOf: P[] = []; for (let k = 0; k <= 24; k++) { const a = k * Math.PI / 12, c = Math.cos(a), d = Math.sin(a); ringOf.push(at(Math.sign(c) * Math.abs(c) ** 0.45 * w, Math.sign(d) * Math.abs(d) ** 0.45 * h)); }
+      for (let k = 0; k < 24; k++) add('shadow', strut(ringOf[k], ringOf[k + 1], 0.0028, 4));
+    }
+  }
   if (open) return { lamps: headlamps, beams };
   if (coach) coachFittings();
 

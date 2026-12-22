@@ -963,9 +963,29 @@ is used, and the light's own setting for whatever it does not say.
 | `kind` | `point` or `spot`. One object's places may be of both kinds. |
 | `aim` | The way a spot points. `copy` turns it with each copy, as it turns the place, and whatever the light object stands in turns it too. |
 | `cone`, `penumbra` | A spot's half-angle in degrees (0 to 90) and how soft its edge is (0 to 1). |
+| `pattern` | How a spot's light is shared out across its cone, where that is not evenly. `dipped` is the dipped beam of a headlamp: see below. |
 | `range` | How far it reaches. |
 | `shadow` | 1 for a light that casts shadows, 0 for one that casts none. |
 | `dusk` | 1 for a lamp that comes on at dusk and goes off at dawn, by the scene's clock (0 to 1: how much of its light is switched so). |
+
+**A dipped beam.** A spot whose place says `pattern` `dipped` shines
+through the pattern of a headlamp's dipped beam, laid across its cone.
+The road a distance `d` ahead of a lamp at height `h` is lit by
+`I sin³(a) / h²`, where `a` is how far below level the lamp looks there
+(`tan(a) = h / d`). So to light a road evenly a beam must grow stronger
+toward the level as `1 / sin³(a)`. The pattern does, up to its
+strongest 4.5 degrees under a level line; above that line there is next
+to nothing (six thousandths, the little that lights a sign), so the
+lamp does not shine in the eyes of whoever is coming. It is 14 degrees
+wide to either side where it is strongest and 28 near the car, and it
+fades to nothing before the edge of the cone, so give it a cone of 45
+degrees or more. The level line is three tenths of the way
+from the axis of the cone to its top, as tangents (`DIPPED_CUT`, from
+`@constructive-3d/core`): aim the spot down by
+`atan(0.3 tan(cone))` and the line is level. A sculpted car's `beams`
+are aimed so. A renderer that does not know the pattern draws the spot
+plain. `dippedBeam(x, y, cone)` in `@constructive-3d/threejs` is the
+pattern itself, for a test or a diagram.
 
 **Lamps that come on at dusk.** A place that says `dusk` 1 is lit by
 where the sun stands: not at all while it is up, nor for the first

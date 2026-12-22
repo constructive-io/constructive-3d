@@ -9,6 +9,13 @@ function isColor(value: unknown): value is Vec3 {
 }
 
 /**
+ * Where the level line of a dipped beam (a spot with `pattern` `dipped`) is: this share of the way from the axis of
+ * its cone to the top of it, as tangents. Whoever aims a dipped lamp tips its axis down by
+ * `atan(DIPPED_CUT * tan(cone))` and a little more, and nothing of the beam goes higher than level.
+ */
+export const DIPPED_CUT = 0.3;
+
+/**
  * Lights stood at places. A place has what the light has, and may say what its own light is, which is how a
  * thing that is lit (a street lamp, a headlight, a porch light) carries its light with it: `color` and
  * `intensity`; `kind`, `point` or `spot`; `aim`, the way a spot points, which is turned with the place when it is
@@ -39,12 +46,14 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');
     if (aim !== undefined && !(matches(aim, 'vector3') && length(aim as Vec3) > 0)) return bad('aim must be a direction');
     const kind = pointKind === 'point' || pointKind === 'spot' ? pointKind : light.kind, cone = number('cone', 0, 90), penumbra = number('penumbra', 0, 1), range = number('range', 0, Infinity);
-    const shadow = number('shadow', 0, 1);
+    const shadow = number('shadow', 0, 1), pattern = said('pattern');
+    if (pattern !== undefined && pattern !== 'dipped') return bad('pattern must be dipped');
     return {
       ...light, kind, position, color, intensity,
       ...(aim !== undefined && { direction: normalize(direction(world, aim as Vec3)) }),
       ...(cone !== undefined && { coneAngle: cone }), ...(penumbra !== undefined && { penumbra }), ...(range !== undefined && { range }),
       ...(shadow !== undefined && light.shadow && { shadow: { ...light.shadow, enabled: shadow >= 0.5 } }),
+      ...(pattern === 'dipped' && kind === 'spot' && { pattern }),
     };
   });
 }

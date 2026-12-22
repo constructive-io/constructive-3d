@@ -1,7 +1,7 @@
-import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, EYE_DARK, EYE_LIT, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
+import { Constructive3DThreeScene, dippedBeam, EYE_DARK, EYE_LIT, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -94,6 +94,48 @@ test('places that say their own light: a pool and a spill at one lantern are a s
   expect(lights()).toHaveLength(2);
   expect(lights()[0]).not.toBeInstanceOf(SpotLight);
   expect(lights()[1]).toBeInstanceOf(SpotLight);
+});
+
+test('a dipped beam: nothing above its level line, strongest just under it, even on the road, soft at the sides, and gone before the edge of its cone', () => {
+  const cone = 48, reach = Math.tan(cone * Math.PI / 180), level = Math.atan(DIPPED_CUT * reach) * 180 / Math.PI;
+  // Toward a way `down` degrees below the level line and `across` degrees to the side.
+  const toward = (down: number, across = 0): number => dippedBeam(Math.tan(across * Math.PI / 180) / reach, Math.tan((level - down) * Math.PI / 180) / reach, cone);
+  // Its strongest is 4.5 degrees under the line, straight ahead: 1.
+  expect(toward(4.5)).toBeCloseTo(1, 6);
+  for (let down = 0; down <= 60; down += 0.5) for (const across of [0, 10, 25]) expect(toward(down, across)).toBeLessThanOrEqual(1 + 1e-9);
+  // Above the line there is next to nothing: under a hundredth, all the way up the cone.
+  for (let up = 0.5; up < 30; up += 0.5) expect(toward(-up)).toBeLessThan(0.01);
+  // Under the strongest it falls as the cube of the sine, so a level road is lit evenly: lit by I sin^3(a) / h^2.
+  const onRoad = (down: number): number => toward(down) * Math.sin(down * Math.PI / 180) ** 3;
+  for (const down of [6, 9, 14, 22, 35]) expect(onRoad(down) / onRoad(4.5)).toBeCloseTo(1, 2);
+  // Beyond where its strongest lands the road is darker by degrees.
+  expect(onRoad(3)).toBeLessThan(onRoad(4.5));
+  expect(onRoad(1.5)).toBeLessThan(onRoad(3));
+  // It is the same to left and right, less to the sides, and wider near the car than far off.
+  for (const down of [4.5, 15]) for (const across of [5, 15, 30]) { expect(toward(down, across)).toBeCloseTo(toward(down, -across), 12); expect(toward(down, across)).toBeLessThan(toward(down, across - 5)); }
+  expect(toward(20, 20) / toward(20)).toBeGreaterThan(toward(4.5, 20) / toward(4.5));
+  // And it is nothing at the edge of its cone, every way: the cone's own edge is never seen.
+  for (let turn = 0; turn < 360; turn += 15) expect(dippedBeam(Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180), cone)).toBe(0);
+});
+
+test('a place that says a dipped pattern is a spot that shines through it, and one that says none shines plain', () => {
+  const frame = (pattern: string) => value(evaluateFrame(value(compileScene({ path: 'beam.c3d', text: ['add light', 'name beams', 'light point',
+    'add /geo/lamp attributeSet', `set points [{"position":[0,0.7,0],"kind":"spot","aim":[1,-0.3,0],"cone":48,"intensity":500,"range":90${pattern}}]`, 'set attributes []', 'connect /geo/lamp/points /obj/beams/points'].join('\n') })), 0));
+  const adapter = new Constructive3DThreeScene();
+  adapter.applyFrameSnapshot(frame(',"pattern":"dipped"'));
+  const beam = () => (adapter.getObject('/obj/beams').children as SpotLight[])[0];
+  expect(beam()).toBeInstanceOf(SpotLight);
+  expect(beam().map).not.toBeNull();
+  // Its picture is a little wider than its cone and begins at the lamp, so nothing in the cone is outside it.
+  expect(beam().shadow.focus).toBeGreaterThan(1);
+  expect(beam().shadow.camera.near).toBeLessThanOrEqual(0.02);
+  // The same picture for every beam of one cone.
+  const picture = beam().map;
+  adapter.applyFrameSnapshot(frame(',"pattern":"dipped"'));
+  expect(beam().map).toBe(picture);
+  adapter.applyFrameSnapshot(frame(''));
+  expect(beam().map).toBeNull();
+  expect(beam().shadow.focus).toBe(1);
 });
 
 test('of lights set out at many places, only the nearest the eye are lights, the furthest of them dimmed', () => {
