@@ -9,16 +9,17 @@ import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
 import { farLightMaterial, type LightDome, lightDomes } from './far-lights.js';
-import { Constructive3DSolidDepth } from './solid-depth.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
+import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
+import { Constructive3DLampPools, type PoolLamp } from './lamp-pools.js';
+import { lampsSun, lensGlow } from './lens.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
-import { TextureCache, type TextureLoaderFunction } from './textures.js';
-import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
-import { lampsSun, lensGlow } from './lens.js';
 import { Constructive3DRain, rainWet } from './rain.js';
+import { Constructive3DSolidDepth } from './solid-depth.js';
+import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
 import { Constructive3DWorld,type EnvironmentLoader } from './world.js';
@@ -245,7 +246,7 @@ export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
  * nearest two do: what a lamp across the street lights goes unshadowed, and what the lamp beside the eye lights
  * does not.
  */
-export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D): void {
+export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D): number | undefined {
   eyeAt.setFromMatrixPosition(camera.matrixWorld);
   const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
   const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
@@ -269,6 +270,8 @@ export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: 
       light.shadow.intensity = next === Infinity ? 1 : Math.min(1, Math.max(0, (next - far[index]) / Math.max(SHADOW_EASE * next, 1e-6)));
     }
   });
+  // (How far off the last of them goes out, where some are not lights: what lights the ground past there is `lamp-pools`.)
+  return far.length > NEAR_LIGHTS ? edge : undefined;
 }
 
 export class Constructive3DThreeScene {
@@ -281,6 +284,8 @@ export class Constructive3DThreeScene {
   private readonly cloudShade = new Constructive3DCloudShade();
   /** Lights set out at more places than can all be lights at once: of each, only the nearest the eye are. */
   private readonly lampFields = new Set<Object3D>();
+  /** What the lamps that are not lights give the ground under them. */
+  private readonly pools = new Constructive3DLampPools();
   private readonly rain = new Constructive3DRain();
   /** For lights seen from far off: whether lamps are lit, by how dark it is out, and the size of the picture being drawn. */
   private readonly farLit = { value: 1 };
@@ -322,10 +327,27 @@ export class Constructive3DThreeScene {
         if (target) this.farPicture.value.set(target.width, target.height);
         else (renderer as WebGLRenderer).getDrawingBufferSize(this.farPicture.value);
       }
+      let lampsEnd: number | undefined;
+      const beyond: PoolLamp[] = [];
       for (const field of this.lampFields) {
-        if (field.parent) nearLights(field.children as (PointLight | SpotLight)[], camera);
-        else this.lampFields.delete(field);
+        if (!field.parent) { this.lampFields.delete(field); continue; }
+        const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
+        if (edge === undefined) continue;
+        lampsEnd = Math.min(lampsEnd ?? Infinity, edge);
+        // (Every lamp of such a field is in the map of what lamps give the ground: it is read only past the lamps that are lights.)
+        for (const light of field.children as (PointLight | SpotLight)[]) {
+          const [visible, intensity] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
+          if (!visible || !(intensity > 0)) continue;
+          const at = light.matrixWorld.elements;
+          beyond.push({
+            at: [at[12], at[13], at[14]], light: [light.color.r * intensity, light.color.g * intensity, light.color.b * intensity],
+            ...(light.distance > 0 && { range: light.distance }),
+            ...(light instanceof SpotLight && { cone: light.angle * 180 / Math.PI, penumbra: light.penumbra }),
+          });
+        }
       }
+      this.pools.set(beyond);
+      this.pools.near(lampsEnd, lampsEnd === undefined ? 0 : 0.25 * lampsEnd);
       // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
       this.glowLamps(camera);
       // And an eye among lamps is used to them.
@@ -434,7 +456,7 @@ export class Constructive3DThreeScene {
   }
 
   private prepareMaterial<T extends Material>(material: T): T {
-    return this.cloudShade.use(this.pluginOverrides.haze ? material : this.haze.use(material));
+    return this.pools.use(this.cloudShade.use(this.pluginOverrides.haze ? material : this.haze.use(material)));
   }
 
   private resolveMaterial(material: Material, object: Object3D, path: string, snapshot?: MaterialSnapshot): Material {
@@ -766,6 +788,7 @@ export class Constructive3DThreeScene {
     this.haze.apply(this.scene);
     this.cloudShade.dispose();
     this.solidDepth.dispose();
+    this.pools.dispose();
     this.boundsObjects.clear();
     this.lights = [];
     this.world.clearEnvironment(this.scene);
