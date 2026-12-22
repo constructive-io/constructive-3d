@@ -23,6 +23,8 @@ include skies/broken.c3d
 | `mist` | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | `stratus` 0.9 |
 | `storm` | 0.05 | 0.5 | 0.0008 a unit, thinning over 150 | `nimbus`, `stratocumulus` 0.6 |
 | `rain` | 0.6 | 0.95 | none, ground wet | `stratocumulus` 0.62 |
+| `rainfall` | 0.08 | 0.7 | 0.0006 a unit, thinning over 300; rain falling (0.7) | `nimbus` |
+| `clearing` | 0.7 | 0.95 | none, ground wet (0.9) | thin ragged `cumulus` 0.26 low down, soft `stratocumulus` 0.46, `altocumulus` 0.38 high up |
 
 The number after a cloud is its coverage. Sun and light multiply the
 scene's own (`world sun intensity`, `world sky intensity`).

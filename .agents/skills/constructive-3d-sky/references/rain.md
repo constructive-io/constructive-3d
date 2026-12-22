@@ -10,8 +10,8 @@ world rain 0.8
 ```
 
 ```text
-include skies/rain.c3d
-# (after rain: broken cloud, and `world wet 1`)
+include skies/clearing.c3d
+# (just after rain: cloud in pieces, and `world wet 0.9`)
 ```
 
 ## `world rain N`: rain falling
@@ -29,7 +29,8 @@ picture with nothing in it, which is how it is. Stand the camera so that
 a lamp or a car's headlights are ahead of it.
 
 Rain does not make cloud. Give it a sky to fall from: `overcast` or
-`storm` while it falls, `rain` for the broken cloud after.
+`storm`. The sky `rainfall` is both in one line (a low grey ceiling and
+`world rain 0.7`).
 
 The drops move with the scene's time, so a film of rain is rain falling.
 
@@ -47,8 +48,11 @@ The drops move with the scene's time, so a film of rain is rain falling.
   a lamp's light out along a wet road in streaks.
 - Standing water is a mirror of the sky and the lamps.
 
-A storm passing is three pictures: `world rain 0.8` under `overcast`;
-`world wet 1` under `rain`; `world wet 0.4` under `broken`.
+A storm passing is three pictures: `include skies/rainfall.c3d`; then
+`include skies/clearing.c3d` (cloud in ragged pieces at three heights,
+the ground at 0.9); then `include skies/broken.c3d` with
+`world wet 0.4`. The older sky `rain` is the same moment as `clearing`
+with one even deck of cloud.
 
 ## Known limits
 

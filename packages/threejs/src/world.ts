@@ -4,7 +4,7 @@ import {
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
 } from 'three';
 
-import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt } from './atmosphere.js';
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townUnder } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
@@ -259,6 +259,8 @@ export class Constructive3DWorld {
   }
   /** The part of that light that comes from overhead, without the part from round the horizon: what the floor of a hollow in the top of a cloud layer is lit by. */
   readonly skyOverhead = new Color();
+  /** The light of the towns around on the base of a cloud over them: nothing by day. */
+  readonly townUnder = new Color();
   readonly sunDirection = new Vector3(0, 1, 0);
   /** The computed sky, while the scene has one (`world environment nishita`). */
   atmosphere?: WorldAtmosphere;
@@ -411,6 +413,7 @@ export class Constructive3DWorld {
       this.cloudSun.setRGB(high[0], high[1], high[2]);
       this.skyAbove.setRGB(zenith[0] * 0.85 + horizon[0] * 0.42, zenith[1] * 0.85 + horizon[1] * 0.42, zenith[2] * 0.85 + horizon[2] * 0.42);
       this.skyOverhead.setRGB(zenith[0] * 0.85, zenith[1] * 0.85, zenith[2] * 0.85);
+      this.townUnder.setRGB(...townUnder(direction.y, computed.air, lunar));
       this.sunDirection.copy(high[3] ? this.moonDirection : direction);
       this.cloud(high[3] ? [this.moonDirection.x, this.moonDirection.y, this.moonDirection.z] : sun.direction);
       this.cloudLight.setRGB(high[0] * 0.33 + (zenith[0] * 0.85 + horizon[0] * 0.42) * 1.6, high[1] * 0.33 + (zenith[1] * 0.85 + horizon[1] * 0.42) * 1.6,

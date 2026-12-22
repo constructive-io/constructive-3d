@@ -787,6 +787,10 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['if (glowRegion.w > 0.0) {', 'vec2 across = (cameraPosition.xz + dir.xz * (far + s) - glowRegion.xy) / (2.0 * glowRegion.z) + 0.5',
     'shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));'])
     expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain(part);
+  // And the towns that are not in the scene light the base of every cloud over them alike: nothing where the sky
+  // says of none.
+  expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain('shine += townUnder * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));');
+  expect(town.townUnder.value.toArray()).toEqual([0, 0, 0]);
   // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
   // head and how far the trail turns. The renderer follows each line of sight down through the fall.
   expect((volume.uniforms.trail.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);

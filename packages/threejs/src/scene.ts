@@ -447,7 +447,7 @@ export class Constructive3DThreeScene {
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,
-      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, sunDirectionAt: this.world.cloudSunDirectionAt, above: this.world.skyAbove, overhead: this.world.skyOverhead,
+      ...(atmosphere && { computed: { picture: atmosphere.texture, sunDirection: this.world.sunDirection, cloudSun: this.world.cloudSun, cloudSunAt: this.world.cloudSunAt, sunDirectionAt: this.world.cloudSunDirectionAt, above: this.world.skyAbove, overhead: this.world.skyOverhead, town: this.world.townUnder,
         // The dustier the air, the nearer a cloud is lost in it.
         clear: 60000 / (1.5 + atmosphere.air.dust),
         // The glare round the sun is in the air in front of a far cloud as it is in front of the sky.

@@ -214,6 +214,22 @@ function moonThrough(moon: MoonSettings, altitude: number, air: AtmosphereSettin
  * moon and it is up, and the glow of the towns around. It is what `nightGain` goes by: an eye under a town's sky
  * is used to more light than one in open country, and sees fewer stars for that as well as for the brighter sky.
  */
+/**
+ * A cloud over a town is lit from beneath, and is far brighter than the town's clear sky: the lamps' light that
+ * goes up and is scattered back by a little air is what the clear sky's glow is, and a cloud sends back most of
+ * it. Ten times the glow overhead, which is what is measured of a city under cloud.
+ */
+export const TOWN_UNDER = 10;
+/**
+ * The light of the towns around (`town`) on the base of a cloud over them, as bright as the base is seen from
+ * beneath where the cloud is thick, in the sky picture's units: nothing by day, and from when the lamps come on
+ * the town's glow overhead `TOWN_UNDER` times over, in the lamps' colour. `sine` is the sine of the sun's height.
+ */
+export function townUnder(sine: number, air: AtmosphereSettings = clearAir, moon?: MoonSettings): Vec3 {
+  const town = (air.town ?? 0) * NIGHT_SKY * nightGain(sine, nightLux(moon, air)) * (1 - smoothstep(-0.1, 0.03, sine)) * TOWN_UNDER;
+  return [TOWN_TINT[0] * town, TOWN_TINT[1] * town, TOWN_TINT[2] * town];
+}
+
 export function nightLux(moon?: MoonSettings, air: AtmosphereSettings = clearAir): number {
   const dark = STARLIGHT + TOWN_SEEN * (air.town ?? 0) * NIGHT_SKY * TOWN_SKY_LUX;
   if (!moon) return dark;
