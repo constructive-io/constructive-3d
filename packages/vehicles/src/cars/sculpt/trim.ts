@@ -263,7 +263,7 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     wallOf([inner, back], outline[outline.length - 1], [1, 0, 0]);
     const wide = (corner - inner) * 0.94, tall = (high - low - 0.008) * 0.9, cx = (inner + corner) / 2;
     // Where the cover turns the corner an amber lens stands inside it, following the corner round, to be seen from the side.
-    sheet(add, outline.slice(0, 7).map(([x, z]): P[] => [mid - tall * 0.46, mid - tall * 0.2, mid + tall * 0.2, mid + tall * 0.46].map((y, k): P => { const draw = k === 0 || k === 3 ? 0.13 : 0.07; return [mix(x, inner, draw), y, mix(z, back, draw)]; })), { slot: 'signal', toward: () => [1, 0, 0.5], mirror: true });
+    sheet(add, outline.slice(0, 3).map(([x, z]): P[] => [mid - tall * 0.4, mid - tall * 0.18, mid + tall * 0.18, mid + tall * 0.4].map((y, k): P => { const draw = k === 0 || k === 3 ? 0.13 : 0.07; return [mix(x, inner, draw), y, mix(z, back, draw)]; })), { slot: 'signal', toward: () => [1, 0, 0.5], mirror: true });
     for (const side of [1, -1]) {
       // The bowl of the lamp is bright metal all through, as a reflector is, and the barrels of the lamp stand in it.
       add('chrome', placed(bucket, [0, 0, 0], 0, side < 0));
