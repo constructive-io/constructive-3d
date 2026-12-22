@@ -68,11 +68,12 @@ export { Constructive3DThreeScene, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeL
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
-export { LEAF_NEAR, LEAF_REACH, LEAF_SEEN, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
+export { LEAF_NEAR, LEAF_REACH, LEAF_SEEN, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
-export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
+export { drawMirror, mirrorDrawn, type MirrorPicture, waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
+export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, wetMirrorUniforms } from './wet-mirror.js';
 export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';

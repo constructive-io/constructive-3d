@@ -54,6 +54,17 @@ test('world wet says how wet the ground is: it reaches every frame, survives sto
   const scene = value(compile('world wet 0.4'));
   expect(value(fromStorageGraph(toStorageGraph(scene))).world?.wet).toBe(0.4);
   expect(code('world wet 1.5')).toBe('invalid-operands');
+  // Wet ground can be told to mirror what stands on it, at a height: it reaches a frame only while the ground is wet.
+  expect(frame(0, 'world wet 0.9', 'world wet mirror 0').world?.wetMirror).toBe(0);
+  expect(frame(0, 'world wet 0.9', 'world wet mirror 12.5').world?.wetMirror).toBe(12.5);
+  expect(frame(0, 'world wet 0.9', 'world wet mirror 0').world?.wet).toBe(0.9);
+  expect(frame(0, 'world wet 0.9').world?.wetMirror).toBeUndefined();
+  expect(frame(0, 'world wet 0.9', 'world wet mirror 0', 'world wet mirror off').world?.wetMirror).toBeUndefined();
+  expect(frame(0, 'world wet mirror 0').world?.wetMirror).toBeUndefined();
+  expect(frame(0, 'world rain 0.5', 'world wet mirror 0').world?.wetMirror).toBe(0);
+  expect(value(fromStorageGraph(toStorageGraph(value(compile('world wet 0.4', 'world wet mirror 2'))))).world?.wetMirror).toBe(2);
+  expect(code('world wet mirror')).not.toBe('ok');
+  expect(code('world wet mirror low')).not.toBe('ok');
   expect(code('world wet -0.1')).toBe('invalid-operands');
   expect(code('world wet')).not.toBeUndefined();
 });

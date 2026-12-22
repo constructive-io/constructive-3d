@@ -311,7 +311,7 @@ function compile(
   let exposure: number | undefined;
   let worldUsed = false, latlonUsed = false, sky = true, sun = true, timescale = 1;
   let skyLighting: boolean | undefined;
-  let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined, rain: number | undefined;
+  let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined, rain: number | undefined, wetMirror: number | undefined;
   let environmentMode: { kind: 'hdr'; asset: string } | { kind: 'nishita' } | undefined;
   let environmentIntensity = 1, environmentRotation = 0;
   const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1, town: 0 };
@@ -490,6 +490,15 @@ function compile(
       } else if (key === 'timescale') {
         checkArity(command, args, [2], source);
         [timescale] = numbers(values);
+      } else if (key === 'wet' && values[0] === 'mirror') {
+        // Wet ground at this height mirrors what stands on it: `world wet mirror 0`, and `off` for none (the default).
+        checkArity(command, args, [3], source);
+        if (values[1] === 'off') wetMirror = undefined;
+        else {
+          const [level] = numbers(values.slice(1));
+          if (!Number.isFinite(level)) fail('invalid-operands', 'world wet mirror needs a height, or off', source);
+          wetMirror = level;
+        }
       } else if (key === 'wet') {
         checkArity(command, args, [2], source);
         const [value] = numbers(values);
@@ -915,7 +924,7 @@ function compile(
       ...(skyLighting !== undefined && { skyLighting }),
       ...(environment && { environment: freeze(environment) }),
       ...(skyLightIntensity !== undefined && { skyLightIntensity }), ...(sunIntensity !== undefined && { sunIntensity }),
-      ...(haze && { haze: freeze({ ...haze, color: freeze(haze.color) }) }), ...(wet !== undefined && wet > 0 && { wet }), ...(rain !== undefined && rain > 0 && { rain }) });
+      ...(haze && { haze: freeze({ ...haze, color: freeze(haze.color) }) }), ...(wet !== undefined && wet > 0 && { wet }), ...(wetMirror !== undefined && { wetMirror }), ...(rain !== undefined && rain > 0 && { rain }) });
   }
   return finishScene({
     fps, frameCount: options.frameCount, ranges,

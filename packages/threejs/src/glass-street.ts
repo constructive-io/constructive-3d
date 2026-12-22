@@ -1,5 +1,7 @@
 import { type BufferGeometry, type Camera, Color, CubeCamera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, type Material, type Object3D, type Scene, Vector3, WebGLCubeRenderTarget, type WebGLRenderer } from 'three';
 
+import { mirrorDrawn } from './water-mirror.js';
+
 /**
  * Glass that mirrors the street, and not only its sky.
  *
@@ -40,7 +42,8 @@ export function glassStreet(material: Material): () => void {
   const earlier = material.onBeforeRender;
   users++;
   material.onBeforeRender = (renderer: WebGLRenderer, scene: Scene, camera: Camera, _geometry: BufferGeometry, object: Object3D): void => {
-    if (busy || scene.overrideMaterial) return;
+    // (Nor for a mirror image, which is drawn for an eye under the mirror: the street round that eye is not wanted.)
+    if (busy || mirrorDrawn.busy || scene.overrideMaterial) return;
     camera.getWorldPosition(place);
     const now = typeof performance === 'undefined' ? Date.now() : performance.now();
     // One picture of the street serves an eye that has not moved: for the whole of the pass it was drawn in, however long

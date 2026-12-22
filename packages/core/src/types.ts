@@ -167,6 +167,8 @@ export interface WorldSettings {
   readonly haze?: HazeSettings;
   /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing). */
   readonly wet?: number;
+  /** The height at which wet ground mirrors what stands on it (`world wet mirror`); left out, it mirrors the sky and its lights' own highlights only. */
+  readonly wetMirror?: number;
   /** How hard it is raining, 0 (not at all, the default) to 1 (a downpour). */
   readonly rain?: number;
   readonly environment?: EnvironmentSettings;
@@ -225,6 +227,8 @@ export interface WorldSnapshot {
   readonly haze?: HazeSettings;
   /** How wet the ground is, 0 to 1; left out when it is dry. */
   readonly wet?: number;
+  /** The height at which wet ground mirrors what stands on it; left out when it does not, and when the ground is dry and it is not raining. */
+  readonly wetMirror?: number;
   /** How hard it is raining, 0 to 1; left out when it is not. */
   readonly rain?: number;
   readonly environment?: EnvironmentSettings;

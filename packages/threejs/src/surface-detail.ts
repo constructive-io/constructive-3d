@@ -17,6 +17,7 @@ import { Color, type Material, MeshPhysicalMaterial } from 'three';
 import { lensGlowOf } from './lens.js';
 import { lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
+import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 
 /**
  * A lamp that casts no shadow lights a crown of leaves by chance: of the leaves next the lamp nearly all, a share
@@ -29,6 +30,21 @@ import { waterFrame } from './water-surface.js';
  * and burn green. With it the brightest spray by a lamp is about as bright as the pavement the lamp lights.
  */
 export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 2.5;
+
+/**
+ * Wet ground that mirrors what stands on it (`wetMirror`) shows the image drawn out toward the eye. A film of water
+ * on a road is not flat: its slopes swing what each place mirrors up and down by twice their lean, and hardly at all
+ * to the side when the road is seen along. So a lamp's image is a streak, as long as the film is rough: its
+ * roughness squared is the slope, and the image is read over `WET_DRAWN` times that (and never over more than
+ * `WET_DRAWN_MOST` of the picture's height, where it is too faint to see). Ground further above or below the
+ * mirror's height than `WET_MIRROR_NEAR` has less of the image, and none at two and a half times that.
+ *
+ * A light in the image is `WET_LIGHTS` times and once more as bright as the picture has it: a lamp or a signal's
+ * lens is thousands of times as bright as the wall beside it, a picture holds it as a few times white, and drawn
+ * out along a road at that it would be lost, where on a real wet road it is the brightest thing there.
+ */
+export const WET_LIGHTS = 8;
+export const WET_DRAWN = 1.2, WET_DRAWN_MOST = 0.09, WET_MIRROR_NEAR = 0.3;
 
 export interface SurfaceDetail {
   /**
@@ -429,6 +445,50 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
           reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
         #endif`);
+    // Wet ground at the height a scene says mirrors what stands on it, not only the sky (see \`wetMirror\`).
+    if (!paint && !glass) {
+      Object.assign(shader.uniforms, { c3dWetMirror: wetMirrorUniforms.map, c3dWetMirrorMatrix: wetMirrorUniforms.matrix, c3dWetMirrorHow: wetMirrorUniforms.how });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D c3dWetMirror;\nuniform mat4 c3dWetMirrorMatrix;\nuniform vec4 c3dWetMirrorHow;')
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+        #if defined( RE_IndirectSpecular )
+        if (c3dWetMirrorHow.x > 0.5 && c3dDetailDamp > 0.0) {
+          // Where this place is in the picture of the scene mirrored, were the ground at the mirror's height here.
+          vec4 c3dWetAt = c3dWetMirrorMatrix * vec4(c3dDetailAt.x, c3dWetMirrorHow.y, c3dDetailAt.z, 1.0);
+          float c3dWetHere = c3dDetailDamp * (1.0 - smoothstep(${WET_MIRROR_NEAR.toFixed(3)}, ${(WET_MIRROR_NEAR * 2.5).toFixed(3)}, abs(c3dDetailAt.y - c3dWetMirrorHow.y)));
+          if (c3dWetAt.w > 0.0 && c3dWetHere > 0.0) {
+            // The slope of the film here swings what it mirrors: up or down by twice its lean toward the eye, and
+            // across by twice its lean to the side times how steeply the ground is looked down on.
+            vec3 c3dWetFacing = inverseTransformDirection(normal, viewMatrix);
+            vec2 c3dWetLean = c3dWetFacing.xz / max(abs(c3dWetFacing.y), 0.3), c3dWetEye = cameraPosition.xz - c3dDetailAt.xz;
+            c3dWetEye /= max(length(c3dWetEye), 1e-4);
+            float c3dWetDown = clamp((cameraPosition.y - c3dDetailAt.y) / max(length(cameraPosition - c3dDetailAt), 1e-4), 0.0, 1.0);
+            vec2 c3dWetSwing = clamp(vec2(dot(c3dWetLean, vec2(-c3dWetEye.y, c3dWetEye.x)) * c3dWetDown * c3dWetMirrorHow.z, -dot(c3dWetLean, c3dWetEye) * c3dWetMirrorHow.w), vec2(-0.03, -0.2), vec2(0.03, 0.2));
+            vec2 c3dWetUv = c3dWetAt.xy / c3dWetAt.w;
+            // Slopes too small to see draw the image out toward the eye. It is read nine times along that, each at a
+            // place of its own from one pixel to the next, from a picture as blurred as the readings are far apart.
+            float c3dWetReach = min(material.roughness * material.roughness * ${WET_DRAWN.toFixed(2)}, ${WET_DRAWN_MOST.toFixed(3)}) * c3dWetMirrorHow.w;
+            float c3dWetLod = clamp(log2(1.0 + c3dWetReach * 0.18 * float(textureSize(c3dWetMirror, 0).y)), 0.0, 2.5);
+            float c3dWetShift = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+            vec4 c3dWetSeen = vec4(0.0);
+            float c3dWetAll = 0.0;
+            for (int i = -4; i <= 4; i++) {
+              float t = (float(i) + c3dWetShift) / 4.5, w = exp(-2.5 * t * t);
+              vec4 c3dWetOne = textureLod(c3dWetMirror, clamp(c3dWetUv + c3dWetSwing + vec2(0.0, c3dWetReach * t), 0.002, 0.998), c3dWetLod);
+              // What is brighter than white in the picture is a light, and a picture cannot hold how bright a light
+              // is: each reading of one is given back some of that, before it is drawn out and lost among the rest.
+              c3dWetOne.rgb *= 1.0 + ${WET_LIGHTS.toFixed(1)} * smoothstep(0.5, 2.0, max(c3dWetOne.r, max(c3dWetOne.g, c3dWetOne.b)));
+              c3dWetSeen += w * c3dWetOne;
+              c3dWetAll += w;
+            }
+            c3dWetSeen /= c3dWetAll;
+            // The picture holds light over what it covered: where it is empty the sky shows, as it did.
+            float c3dWetKept = c3dWetHere * (1.0 - smoothstep(0.985, 1.0, max(abs(c3dWetUv.x * 2.0 - 1.0), abs(c3dWetUv.y * 2.0 - 1.0))));
+            radiance = mix(radiance, c3dWetSeen.rgb + radiance * (1.0 - c3dWetSeen.a), c3dWetKept);
+          }
+        }
+        #endif`);
+    }
     // (Each lamp says, as it is counted, whether it casts a shadow and how far off it is. The sun says it casts one.)
     if (!paint && !glass) shader.fragmentShader = lightsWrittenOut(shader.fragmentShader)
       .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition );')
@@ -445,8 +505,11 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           material.clearcoatRoughness = max(material.clearcoatRoughness, 0.2 * (c3dDetailCoat + c3dDetailFlake));
         #endif`);
   });
+  // (Any of them drawn first draws the image: it is wanted before the first wet ground is.)
+  const mirrored = !paint && !glass ? wetMirrored(material) : undefined;
   return () => {
     remove();
+    mirrored?.();
     if (before && material instanceof MeshPhysicalMaterial) Object.assign(material, before);
     delete material.userData.constructive3dDetail;
   };
