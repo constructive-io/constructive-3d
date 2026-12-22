@@ -1,3 +1,4 @@
+import { LAMP_APART, LAMPS_ON, LAMPS_WARM } from '@constructive-3d/core';
 import { Color, type Material } from 'three';
 
 import { patchMaterialShader } from './material-shader.js';
@@ -8,6 +9,19 @@ import { patchMaterialShader } from './material-shader.js';
  * greatest, 0 for a grey and 1 for a pure colour.
  */
 export const LENS_DEEP: readonly [number, number] = [0.45, 0.72];
+/**
+ * A lens is a filter, and a filter's light is purer than its paint: light goes through all its thickness, so what
+ * it stops in part it stops nearly all of. Each part of a lens's colour is raised to this power for the light it
+ * passes. So a green lens is green and not mint, however bright its lamp.
+ */
+export const LENS_PURE = 1.6;
+/** And a filter stops most of its lamp: of the part it passes best, this much. A lit lens is not as bright as a bare lamp. */
+export const LENS_THROUGH = 0.35;
+/**
+ * A lens is dark glass to the light that falls on it from outside: it gives back this much of its colour. So a lit
+ * lens beside a street lamp is still its own colour, and is not washed pale by the lamp.
+ */
+export const LENS_DARK = 0.1;
 
 /**
  * What glass of a colour passes of the lamp behind it, as a share of each of red, green and blue.
@@ -15,13 +29,13 @@ export const LENS_DEEP: readonly [number, number] = [0.45, 0.72];
  * The pale glass of a street lamp scatters its lamp's light and keeps none of it: the lamp is seen as it is, whatever
  * tint the glass has unlit. The lens of a signal is a filter: it passes its own colour and stops the rest, which is
  * why a green light is green whatever lamp is in it. So a face of deep colour on a thing that glows passes the glow
- * in its own colour, at the glow's strength in the part the colour is strongest in.
+ * in its own colour made purer (`LENS_PURE`), and `LENS_THROUGH` of it in the part the colour is strongest in.
  */
 export function lensPasses(color: readonly number[]): [number, number, number] {
   const most = Math.max(color[0], color[1], color[2]), least = Math.min(color[0], color[1], color[2]);
   const depth = most > 0 ? 1 - least / most : 0, edge = Math.min(1, Math.max(0, (depth - LENS_DEEP[0]) / (LENS_DEEP[1] - LENS_DEEP[0])));
   const deep = edge * edge * (3 - 2 * edge);
-  return [0, 1, 2].map(part => 1 + ((most > 0 ? color[part] / most : 1) - 1) * deep) as [number, number, number];
+  return [0, 1, 2].map(part => 1 + ((most > 0 ? Math.pow(color[part] / most, LENS_PURE) * LENS_THROUGH : 1) - 1) * deep) as [number, number, number];
 }
 
 const glows = new WeakMap<Material, { value: Color }>();
@@ -57,7 +71,9 @@ export function lensGlow(material: Material): { value: Color } {
           {
             float c3dLensMost = max(vColor.r, max(vColor.g, vColor.b)), c3dLensLeast = min(vColor.r, min(vColor.g, vColor.b));
             float c3dLensDeep = smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)}, c3dLensMost > 0.0 ? 1.0 - c3dLensLeast / c3dLensMost : 0.0);
-            c3dLensPass = mix(vec3(1.0), vColor.rgb / max(c3dLensMost, 1.0e-4), c3dLensDeep);
+            c3dLensPass = mix(vec3(1.0), pow(max(vColor.rgb, vec3(0.0)) / max(c3dLensMost, 1.0e-4), vec3(${LENS_PURE.toFixed(2)})) * ${LENS_THROUGH.toFixed(2)}, c3dLensDeep);
+            // A lit lens is dark glass to light from outside.
+            diffuseColor.rgb *= mix(1.0, ${LENS_DARK.toFixed(2)}, c3dLensDeep * step(1.0e-5, max(c3dLensGlow.r, max(c3dLensGlow.g, c3dLensGlow.b))));
           }
           #endif
           totalEmissiveRadiance += c3dLensGlow * (c3dLensPass * c3dLensOn - 1.0);
@@ -66,14 +82,30 @@ export function lensGlow(material: Material): { value: Color } {
   return glow;
 }
 
-/** How far on the lamps that come on at dusk are, 0 to 1 (`lampsOn`). The scene sets it at each frame. */
-export const lampsLit = { value: 1 };
+/** Where the sun stands, in degrees above the horizon: the lamps that come on at dusk go by it (`lampsOn`). The scene sets it at each frame; with no sun it is night. */
+export const lampsSun = { value: -90 };
+
+/**
+ * The shader's part of `lampsOn` and `lampChance`: `c3dLampOn(place, sun)` is how far on a lamp at a place on the
+ * ground is, for a sun so many degrees up. It is the same working as a lamp's own light is dimmed by, so a lantern
+ * and its pool come on together, each lamp at its own moment.
+ */
+export const lampOnShader = /* glsl */ `
+float c3dLampLattice(vec2 at) { return mod(at.x * 5.0 + at.y * 11.0 + mod(at.x * at.y, 7.0) * 3.0, 17.0) / 16.0; }
+float c3dLampOn(vec2 place, float sun) {
+  vec2 p = place / ${LAMP_APART.toFixed(1)}, i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float chance = mix(mix(c3dLampLattice(i), c3dLampLattice(i + vec2(1.0, 0.0)), f.x), mix(c3dLampLattice(i + vec2(0.0, 1.0)), c3dLampLattice(i + vec2(1.0, 1.0)), f.x), f.y);
+  float begins = ${LAMPS_ON[0].toFixed(2)} - clamp(chance, 0.0, 1.0) * ${(LAMPS_ON[0] - LAMPS_ON[1] - LAMPS_WARM).toFixed(2)};
+  return smoothstep(0.0, 1.0, (begins - sun) / ${LAMPS_WARM.toFixed(2)});
+}
+`;
 
 const dusking = new WeakMap<Material, Material>();
 
 /**
  * A material for the lit part of a lamp that comes on at dusk (a mesh that says `dusk`): a copy of `material`
- * whose glow is multiplied by how far such lamps are on (`lampsLit`), kept. The material must have a glow
+ * whose glow is multiplied by how far on a lamp is where it stands (`lampOnShader`, `lampsSun`), kept. The material must have a glow
  * (`lensGlow`); one that has none is given back as it is.
  */
 export function duskGlow<T extends Material>(material: T, copied: (material: T) => T): T {
@@ -83,10 +115,24 @@ export function duskGlow<T extends Material>(material: T, copied: (material: T) 
     own = copied(material);
     shareLensGlow(material, own);
     patchMaterialShader(own, 'constructive-3d-dusk', shader => {
-      shader.uniforms.c3dLampsLit = lampsLit;
+      shader.uniforms.c3dLampsSun = lampsSun;
+      // Where on the ground this is: a copy of many stands where its own matrix puts it.
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 c3dLampAt;')
+        .replace('#include <project_vertex>', `#include <project_vertex>
+          {
+            vec4 c3dLampPlace = vec4(transformed, 1.0);
+            #ifdef USE_BATCHING
+              c3dLampPlace = batchingMatrix * c3dLampPlace;
+            #endif
+            #ifdef USE_INSTANCING
+              c3dLampPlace = instanceMatrix * c3dLampPlace;
+            #endif
+            c3dLampAt = (modelMatrix * c3dLampPlace).xz;
+          }`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('uniform vec3 c3dLensGlow;', 'uniform vec3 c3dLensGlow;\nuniform float c3dLampsLit;')
-        .replace('float c3dLensOn = 1.0;', 'float c3dLensOn = c3dLampsLit;');
+        .replace('uniform vec3 c3dLensGlow;', `uniform vec3 c3dLensGlow;\nuniform float c3dLampsSun;\nvarying vec2 c3dLampAt;\n${lampOnShader}`)
+        .replace('float c3dLensOn = 1.0;', 'float c3dLensOn = c3dLampOn(c3dLampAt, c3dLampsSun);');
     });
     dusking.set(material, own);
   }
