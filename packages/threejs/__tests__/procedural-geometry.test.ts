@@ -1643,3 +1643,32 @@ test('a mesh that says it casts no shadow casts none, and still takes shadow', (
   expect(shown(0).castShadow).toBe(true);
   adapter.dispose();
 });
+
+test('lamps that are not lights of the picture still light the ground under them, from a map of the town', () => {
+  const { poolLight, poolMap, POOL_REACH } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  // Under a lamp: its strength over the square of its height. Further out less, and nothing past its reach.
+  const lamp = { at: [10, 5, 20] as const, light: [2, 1, 0.5] as const, range: 5 * POOL_REACH };
+  expect(poolLight(lamp, 5, 0)).toBeCloseTo(1 / 25, 3);
+  expect(poolLight(lamp, 5, 5)).toBeLessThan(poolLight(lamp, 5, 0));
+  expect(poolLight(lamp, 5, 5 * POOL_REACH)).toBe(0);
+  // A spot gives nothing outside its cone.
+  expect(poolLight({ ...lamp, cone: 30, penumbra: 0.5 }, 5, 1)).toBeGreaterThan(0);
+  expect(poolLight({ ...lamp, cone: 30, penumbra: 0.5 }, 5, 10)).toBe(0);
+  expect(poolMap([])).toBeUndefined();
+  // The map covers the lamps and their reach; it is brightest under a lamp, in the lamp's colour, and says how high the lantern is.
+  const map = poolMap([lamp, { ...lamp, at: [50, 6, 20] }])!;
+  expect(map.low[0]).toBeCloseTo(10 - 32, 6);
+  expect(map.size[0]).toBeGreaterThanOrEqual(40 + 64);
+  const square = map.size[0] / map.across, at = (x: number, z: number) => { const i = (Math.floor((z - map.low[1]) / square) * map.across + Math.floor((x - map.low[0]) / square)) * 4; return [...map.data.slice(i, i + 4)]; };
+  const under = at(10.2, 20.2), aside = at(22, 20), between = at(30, 20);
+  expect(under[0]).toBeGreaterThan(aside[0]);
+  expect(under[0] / under[1]).toBeCloseTo(2, 5);
+  expect(under[3]).toBeCloseTo(5, 1);
+  // Both lamps reach the ground between them, and its lanterns are between their heights.
+  expect(between[0]).toBeGreaterThan(0);
+  expect(between[3]).toBeGreaterThan(5);
+  expect(between[3]).toBeLessThan(6);
+  // A town too wide for the finest map has fewer, larger squares.
+  const wide = poolMap([lamp, { ...lamp, at: [5000, 5, 20] }])!;
+  expect(wide.across).toBeLessThanOrEqual(1024);
+});
