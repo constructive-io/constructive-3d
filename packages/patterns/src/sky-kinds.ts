@@ -6,6 +6,8 @@ export interface SkyClouds {
   readonly height?: number;
   readonly depth?: number;
   readonly density?: number;
+  readonly heap?: number;
+  readonly fuzz?: number;
   readonly roll?: number;
   readonly mist?: number;
   readonly scale?: number;
@@ -31,6 +33,8 @@ export interface SkyDefinition {
   readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number] };
   /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing): \`world wet\`. */
   readonly wet?: number;
+  /** How hard it is raining, 0 (not at all, the default) to 1 (a downpour): \`world rain\`. */
+  readonly rain?: number;
   /** Its layers of cloud, lowest first. */
   readonly clouds?: readonly SkyClouds[];
 }
@@ -91,5 +95,19 @@ export const skyKinds: SkyKinds = {
     about: 'After the rain: the cloud breaking up, the air washed clear, and the ground still wet. What is drawn at `realism fine` shows it: roads and pavements darker, with a sheen, and water standing in them.',
     sun: 0.6, light: 0.95, dust: 0.6, wet: 1,
     clouds: [{ kind: 'stratocumulus', coverage: 0.62, colors: { lit: '#e6e8ec', base: '#6f7580' } }],
+  },
+  rainfall: {
+    about: 'Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and the ground wet and ringed with it. At night it is seen where a lamp or a headlight shines through it.',
+    sun: 0.08, light: 0.7, dust: 3, haze: { density: 0.0006, height: 300, color: [0.3, 0.32, 0.35] }, rain: 0.7,
+    clouds: [{ kind: 'nimbus', height: 900 }],
+  },
+  clearing: {
+    about: 'Just after the rain: the ceiling gone and what is left of it in pieces of every size, at three heights. Ragged shreds hang low, thin enough to see through; a broken deck over them is thick in one place and thin in the next; and high over both is a field of small cloud. The ground is still wet. Over a town at night every piece is lit from beneath.',
+    sun: 0.7, light: 0.95, dust: 0.6, wet: 0.9,
+    clouds: [
+      { kind: 'cumulus', coverage: 0.26, height: 650, depth: 320, heap: 0.3, density: 0.55, fuzz: 0.9, softness: 0.5, scale: 0.6, seed: 11, colors: { lit: '#dfe2e7', base: '#7a808a' } },
+      { kind: 'stratocumulus', coverage: 0.46, softness: 0.5, fuzz: 0.65, density: 1.1, scale: 1.5, seed: 3, colors: { lit: '#e6e8ec', base: '#6f7580' } },
+      { kind: 'altocumulus', coverage: 0.38, softness: 0.45, opacity: 0.45, seed: 5 },
+    ],
   },
 };

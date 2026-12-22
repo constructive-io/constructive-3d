@@ -24,14 +24,15 @@ const layer = (props: Record<string, unknown>) => (clouds.evaluate({
 } as never) as { geometry: Sheet }).geometry;
 
 test('a sky is included by name: it sets the sun, the light of the sky and the air, and brings its cloud', () => {
-  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'marine', 'mist', 'storm', 'rain']);
+  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'marine', 'mist', 'storm', 'rain', 'rainfall', 'clearing']);
   for (const name of names) {
     const sky = skyKinds[name], made = built(`${header}include skies/${name}.c3d\n`);
     expect([name, made.world.sunIntensity, made.world.skyLightIntensity]).toEqual([name, sky.sun ?? 1, sky.light ?? 1]);
     expect([made.world.sky, made.world.skyLighting, made.world.sunLight]).toEqual([true, true, true]);
     expect(made.world.haze?.density ?? 0).toBe(sky.haze?.density ?? 0);
-    // After rain the ground is wet; under any other sky it is dry.
+    // After rain the ground is wet, and under any other sky it is dry; and it rains under the sky that says so.
     expect(made.world.wet ?? 0).toBe(sky.wet ?? 0);
+    expect(made.world.rain ?? 0).toBe(sky.rain ?? 0);
     if (sky.haze) expect([made.world.haze!.height, made.world.haze!.color]).toEqual([sky.haze.height ?? 0, sky.haze.color ?? [1, 1, 1]]);
     // A layer of cloud for each it names, of that kind, each on an object of its own.
     expect(made.clouds.map(entry => (entry.props as { kind: string }).kind)).toEqual((sky.clouds ?? []).map(one => one.kind));
@@ -44,6 +45,12 @@ test('a sky is included by name: it sets the sun, the light of the sky and the a
   // What a sky says of its cloud is what the cloud is given.
   const storm = built(`${header}include skies/storm.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
   expect(storm[1]).toMatchObject({ kind: 'stratocumulus', coverage: 0.6, height: 700, horizon: 1, colors: { lit: '#5f646d', base: '#2c3037' } });
+  // Just after rain the cloud is in pieces at three heights, the lowest thin shreds with no firm edge.
+  const clearing = built(`${header}include skies/clearing.c3d\n`);
+  expect(clearing.world.wet).toBe(0.9);
+  expect(clearing.world.rain).toBeUndefined();
+  expect(clearing.clouds.map(entry => entry.props as Record<string, unknown>)[0]).toMatchObject({ kind: 'cumulus', height: 650, depth: 320, heap: 0.3, density: 0.55, fuzz: 0.9 });
+  expect(built(`${header}include skies/rainfall.c3d\n`).world.rain).toBe(0.7);
   // A marine layer is three: a fog with a rolling top, a sheet with no depth over it, and ice over that.
   const marine = built(`${header}include skies/marine.c3d\n`).clouds.map(entry => entry.props as Record<string, unknown>);
   expect(marine[0]).toMatchObject({ kind: 'stratus', height: 170, depth: 300, density: 1.5, roll: 0.6, mist: 40 });

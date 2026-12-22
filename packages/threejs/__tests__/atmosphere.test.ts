@@ -1,6 +1,6 @@
 import {
   atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, TOWN_SEEN, TOWN_SKY_LUX,
-  townGlow, transmittance,
+  TOWN_UNDER, townGlow, townUnder, transmittance,
 } from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
@@ -264,4 +264,25 @@ test('a town lights the air over it: its sky is never dark, brighter low down, a
   // The lamps are not on by day: a town's noon sky is the sky's own.
   const noon = [0.3, 0.9, 0.2] as const;
   expect(Array.from(skyPicture(noon, city, undefined, 32, 16).data)).toEqual(Array.from(skyPicture(noon, clearAir, undefined, 32, 16).data));
+});
+
+test('the towns around light the base of a cloud over them: by night only, ten times their clear sky, in their lamps\' colour', () => {
+  const city = { ...clearAir, town: 40 }, night = townUnder(-0.5, city), dusk = townUnder(-0.03, city);
+  // Nothing by day, and nothing with no town.
+  expect(townUnder(0.5, city)).toEqual([0, 0, 0]);
+  expect(townUnder(-0.5, clearAir)).toEqual([0, 0, 0]);
+  // The lamps' colour: more red than green, more green than blue.
+  expect(night[0]).toBeGreaterThan(night[1]);
+  expect(night[1]).toBeGreaterThan(night[2]);
+  expect(night[2]).toBeGreaterThan(0);
+  // As the lamps come on, part of it; and twice the town, twice the light.
+  expect(dusk[1]).toBeGreaterThan(0);
+  expect(dusk[1]).toBeLessThan(night[1] * nightGain(-0.03, nightLux(undefined, city)) / nightGain(-0.5, nightLux(undefined, city)));
+  // It is the town's glow straight overhead, `TOWN_UNDER` times over: a picture of the sky with the town less the
+  // same sky without it, at the zenith.
+  const sun: [number, number, number] = [0.5, -0.5, 0.7], lit = skyPicture(sun, city, undefined, 32, 16), dark = skyPicture(sun, { ...clearAir, town: 0 }, undefined, 32, 16);
+  const unit = lit.zenith[1] - dark.zenith[1] * nightGain(-0.5 / Math.hypot(...sun), nightLux(undefined, city)) / nightGain(-0.5 / Math.hypot(...sun), nightLux(undefined, clearAir));
+  const under = townUnder(-0.5 / Math.hypot(...sun), city);
+  expect(under[1] / unit).toBeGreaterThan(TOWN_UNDER * 0.7);
+  expect(under[1] / unit).toBeLessThan(TOWN_UNDER * 1.4);
 });

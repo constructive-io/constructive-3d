@@ -13,7 +13,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`towering`](#towering), [`puffs`](#puffs), [`nimbus`](#nimbus)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
-- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`marine`](#sky-marine), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain)
+- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`marine`](#sky-marine), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain), [`rainfall`](#sky-rainfall), [`clearing`](#sky-clearing)
 
 ## Using one
 
@@ -2810,6 +2810,8 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | 0 | `stratus` 0.9 |
 | [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 150 | 0 | `nimbus`, `stratocumulus` 0.6 |
 | [`rain`](#sky-rain) | 0.6 | 0.95 | none | 1 | `stratocumulus` 0.62 |
+| [`rainfall`](#sky-rainfall) | 0.08 | 0.7 | 0.0006 a unit, thinning over 300 | 0 | `nimbus` |
+| [`clearing`](#sky-clearing) | 0.7 | 0.95 | none | 0.9 | `cumulus` 0.26, `stratocumulus` 0.46, `altocumulus` 0.38 |
 
 Sun and light multiply the scene's own (`world sun intensity`, `world sky intensity`); wet is `world wet`, how wet
 the ground is, which shows on what is drawn at `realism fine`; the number after a cloud is its coverage.
@@ -3147,6 +3149,93 @@ After the rain: the cloud breaking up, the air washed clear, and the ground stil
     add geo
     name sky-rain
     connect /geo/sky-rain/geometry /obj/sky-rain/geometry
+
+### Sky: `rainfall`
+
+![rainfall](../gallery/catalog/patterns/sky-rainfall.jpg)
+
+Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and the ground wet and ringed with it. At night it is seen where a lamp or a headlight shines through it. [`skies/rainfall.c3d`](skies/rainfall.c3d):
+
+    # rainfall: Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and the ground wet and ringed with it. At night it is seen where a lamp or a headlight shines through it.
+    world sky on
+    world sky lighting on
+    world sun on
+    world sun intensity 0.08
+    world sky intensity 0.7
+    world environment nishita
+    world environment intensity 0.7
+    world environment dust 3
+    world haze density 0.0006
+    world haze height 300
+    world haze color 0.3 0.32 0.35
+    world wet 0
+    world rain 0.7
+    
+    add /geo/sky-rainfall clouds
+    set kind nimbus
+    set height 900
+    add geo
+    name sky-rainfall
+    connect /geo/sky-rainfall/geometry /obj/sky-rainfall/geometry
+
+### Sky: `clearing`
+
+![clearing](../gallery/catalog/patterns/sky-clearing.jpg)
+
+Just after the rain: the ceiling gone and what is left of it in pieces of every size, at three heights. Ragged shreds hang low, thin enough to see through; a broken deck over them is thick in one place and thin in the next; and high over both is a field of small cloud. The ground is still wet. Over a town at night every piece is lit from beneath. [`skies/clearing.c3d`](skies/clearing.c3d):
+
+    # clearing: Just after the rain: the ceiling gone and what is left of it in pieces of every size, at three heights. Ragged shreds hang low, thin enough to see through; a broken deck over them is thick in one place and thin in the next; and high over both is a field of small cloud. The ground is still wet. Over a town at night every piece is lit from beneath.
+    world sky on
+    world sky lighting on
+    world sun on
+    world sun intensity 0.7
+    world sky intensity 0.95
+    world environment nishita
+    world environment intensity 0.95
+    world environment dust 0.6
+    world haze density 0
+    world haze height 0
+    world haze color 1 1 1
+    world wet 0.9
+    
+    add /geo/sky-clearing-1 clouds
+    set kind cumulus
+    set coverage 0.26
+    set height 650
+    set depth 320
+    set heap 0.3
+    set density 0.55
+    set fuzz 0.9
+    set softness 0.5
+    set scale 0.6
+    set seed 11
+    set colors {"lit":"#dfe2e7","base":"#7a808a"}
+    add geo
+    name sky-clearing-1
+    connect /geo/sky-clearing-1/geometry /obj/sky-clearing-1/geometry
+    
+    add /geo/sky-clearing-2 clouds
+    set kind stratocumulus
+    set coverage 0.46
+    set softness 0.5
+    set fuzz 0.65
+    set density 1.1
+    set scale 1.5
+    set seed 3
+    set colors {"lit":"#e6e8ec","base":"#6f7580"}
+    add geo
+    name sky-clearing-2
+    connect /geo/sky-clearing-2/geometry /obj/sky-clearing-2/geometry
+    
+    add /geo/sky-clearing-3 clouds
+    set kind altocumulus
+    set coverage 0.38
+    set softness 0.45
+    set opacity 0.45
+    set seed 5
+    add geo
+    name sky-clearing-3
+    connect /geo/sky-clearing-3/geometry /obj/sky-clearing-3/geometry
 
 ### At other times of day, and from above
 

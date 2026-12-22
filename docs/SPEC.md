@@ -507,6 +507,10 @@ every moment, and nothing is switched on:
   and a trace of the Milky Way overhead and a city a few dozen. An eye in
   the dark sees the glow grey; a picture opened up as a camera's shows it
   orange.
+  A cloud over such a town is lit from beneath: the base of every layer
+  with depth has the town's glow overhead ten times over (`TOWN_UNDER`,
+  `townUnder`), in the lamps' colour, from when the lamps come on. Under
+  a city cloud is the pale part of a night sky and the gaps are dark.
 
 A sky that is not worked out keeps its made-up stars. (A sun put somewhere
 by hand with `world environment elevation` is never below the horizon, so

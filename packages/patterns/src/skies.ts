@@ -7,7 +7,7 @@ const number = (value: number): string => String(+value.toFixed(6));
  * air, then a `clouds` node and an object for each layer of cloud. It is a whole file, to be included.
  */
 export function skyScene(name: string, sky: SkyDefinition): string {
-  const { sun = 1, light = 1, dust = 1, haze, wet = 0, clouds = [] } = sky;
+  const { sun = 1, light = 1, dust = 1, haze, wet = 0, rain = 0, clouds = [] } = sky;
   let text = `# ${name}: ${sky.about ?? 'a sky.'}
 world sky on
 world sky lighting on
@@ -21,7 +21,7 @@ world haze density ${number(haze?.density ?? 0)}
 world haze height ${number(haze?.height ?? 0)}
 world haze color ${(haze?.color ?? [1, 1, 1]).map(number).join(' ')}
 world wet ${number(wet)}
-`;
+${rain > 0 ? `world rain ${number(rain)}\n` : ''}`;
   clouds.forEach((layer, index) => {
     const { kind, colors, ...settings } = layer, node = clouds.length > 1 ? `sky-${name}-${index + 1}` : `sky-${name}`;
     text += `

@@ -310,6 +310,14 @@ connect /geo/town/lamps /geo/sky-marine-1/lights
   Where there are no lamps, over the sea, it stays dark. Streets are not
   seen through thick fog.
 - It comes on as windows do, by how dark it is out.
+
+The towns that are not in the scene (`world environment town`) light
+cloud too, with nothing to connect: the base of every layer with depth
+is lit from beneath, ten times as bright as that town's clear sky
+overhead, in its lamps' colour. So over a city at night cloud is pale
+and the gaps in it are dark, with stars in them: the other way round
+from open country, where cloud is the dark part of a night sky.
+`town 20` to `40` standing in a city's streets.
 - `glow` on the layer is how strong, 1 as it comes and 0 for none. At 1
   the patch shows on a night with a thin moon or none. Under a full moon
   the fog top is far brighter, and it takes about 10 to show beside it.

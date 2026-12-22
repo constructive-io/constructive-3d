@@ -1,0 +1,21 @@
+# rainfall: Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and the ground wet and ringed with it. At night it is seen where a lamp or a headlight shines through it.
+world sky on
+world sky lighting on
+world sun on
+world sun intensity 0.08
+world sky intensity 0.7
+world environment nishita
+world environment intensity 0.7
+world environment dust 3
+world haze density 0.0006
+world haze height 300
+world haze color 0.3 0.32 0.35
+world wet 0
+world rain 0.7
+
+add /geo/sky-rainfall clouds
+set kind nimbus
+set height 900
+add geo
+name sky-rainfall
+connect /geo/sky-rainfall/geometry /obj/sky-rainfall/geometry

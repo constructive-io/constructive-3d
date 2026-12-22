@@ -386,6 +386,8 @@ uniform float roll;
 // how far it reaches each way) with what its brightest pixel stands for now, which is nothing by day.
 uniform sampler2D glowMap;
 uniform vec4 glowRegion;
+// And the light of the towns around, that are not in the scene, on the base of any cloud over them.
+uniform vec3 townUnder;
 uniform sampler2D solid;
 uniform vec4 solidView;
 uniform mat4 solidInverse;
@@ -968,6 +970,8 @@ void main() {
             float under = sigma * depth * t;
             shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));
           }
+          // And the towns around light the base of all of it alike, in their lamps' colour.
+          shine += townUnder * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           reached += clear * taken * (far + s);
@@ -1146,7 +1150,7 @@ export interface SkyLight {
   transform: boolean;
   /** A sky that is worked out: its picture, where its sun is, and the sun and the sky as they light a cloud. */
   readonly computed?: {
-    readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color; readonly overhead?: Color; readonly haze?: readonly [number, number, number, number, number];
+    readonly picture: Texture; readonly sunDirection: Vector3; readonly cloudSun: Color; readonly above: Color; readonly overhead?: Color; /** The light of the towns around on a cloud's base. */ readonly town?: Color; readonly haze?: readonly [number, number, number, number, number];
     /** The sun as it lights a cloud at a height (scene units), written into the colour given: a layer is lit by the sun at its own height. */
     readonly cloudSunAt?: (height: number, target: Color) => Color;
     /** Where the light on a cloud at a height comes from: the sun's place, or the moon's once the moon is its light. */
@@ -1309,7 +1313,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });
@@ -1407,6 +1411,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       else uniforms.cloudSun.value.copy(computed.cloudSun);
       uniforms.above.value.copy(computed.above);
       uniforms.overheadSky.value.copy(computed.overhead ?? computed.above);
+      if (computed.town) uniforms.townUnder.value.copy(computed.town); else uniforms.townUnder.value.setRGB(0, 0, 0);
       uniforms.hazeAir.value.set(computed.haze?.[0] ?? 0, computed.haze?.[1] ?? 0);
       uniforms.hazeTint.value.set(computed.haze?.[2] ?? 1, computed.haze?.[3] ?? 1, computed.haze?.[4] ?? 1);
       uniforms.clearRange.value = computed.clear ?? 24000;
