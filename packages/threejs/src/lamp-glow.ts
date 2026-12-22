@@ -6,11 +6,21 @@ export const LAMP_GLOWS = 16;
 export const LAMP_GLOW_FIXTURE = 0.15;
 /**
  * How much of the light the haze takes from a lamp's beam, in each unit of the way, it sends toward the eye:
- * evenly all round, one part in 4 pi, and five times that, since haze takes no light, and what it has sent on once
- * it sends on again and again until it is out of the haze: most of a fog's glow has been sent on more than once.
+ * evenly all round, one part in 4 pi, and up to five times that, since haze takes no light, and what it has sent on
+ * once it sends on again and again until it is out of the haze: most of a fog's glow has been sent on more than once.
+ * `LAMP_GLOW_SHARE` is the most it is.
  */
 export const LAMP_GLOW_MANY = 5;
 export const LAMP_GLOW_SHARE = LAMP_GLOW_MANY / (4 * Math.PI);
+/**
+ * And how much of it, for light that has come this far through the haze from its lamp to the eye (`depth`: the
+ * way times the haze's density). Light sent on once has not gone far; what has been sent on many times has. So
+ * close about a lamp near the eye the glow is of light sent on once, one part in 4 pi, and the lamp is seen in
+ * the middle of a small halo; and the glow of a lamp far off in fog is nearly all of light sent on again and again.
+ */
+export function lampGlowShare(depth: number): number {
+  return (1 + (LAMP_GLOW_MANY - 1) * (1 - Math.exp(-Math.max(depth, 0)))) / (4 * Math.PI);
+}
 /**
  * Haze is small drops, and sends more of a beam on the way it was going than back. A lamp shining toward the eye
  * has a wide bright glow and one shining away a faint one: this much every way, and this much more by the square
@@ -71,7 +81,7 @@ export function lampLit(to: Vector3, way: Vector3, far: number, lamp: LampGlow):
  * from the part of the line the lamp lights, as far as the first solid thing (`far`). At a place `r` from the
  * lamp its light is 1 over `r` squared, and along a straight line that adds up to the angle the lit part takes
  * up, seen from the lamp, over how near the line passes it. The haze sends on `density` of it in each unit,
- * `LAMP_GLOW_SHARE` of that to the eye and more where it goes on nearly the way it was going
+ * `lampGlowShare` of that to the eye and more where it goes on nearly the way it was going
  * (`LAMP_GLOW_ONWARD`), and takes as much again on the way from the lamp to the line and from there to the eye.
  * It is the glow round a street lamp in fog and the cone before a headlight, and in clear air it is nothing.
  * `height` is the height over which the haze thins: a lamp high over a ground fog has less about it.
@@ -95,7 +105,8 @@ export function lampGlowSeen(to: Vector3, way: Vector3, far: number, lamp: LampG
     const within = Math.min(Math.max((from.normalize().dot(lamp.aim) - edge) / Math.max(full - edge, 1e-6), 0), 1);
     soft = within * within * (3 - 2 * within);
   }
-  return soft * air * LAMP_GLOW_SHARE * (LAMP_GLOW_ONWARD[0] + LAMP_GLOW_ONWARD[1] * onward * onward) * (last - first) / off * Math.exp(-air * (near + beside));
+  const depth = air * (near + beside);
+  return soft * air * lampGlowShare(depth) * (LAMP_GLOW_ONWARD[0] + LAMP_GLOW_ONWARD[1] * onward * onward) * (last - first) / off * Math.exp(-depth);
 }
 
 /**
@@ -164,7 +175,9 @@ vec3 ${name}(vec3 eye, vec3 way, float far) {
     float first = atan((from - along) / off), last = atan((end - along) / off);
     float middle = 0.5 * (first + last), onward = max(-sin(middle), 0.0), soft = 1.0;
     if (aim.w > -1.5 && ${prefix}Light[i].a > aim.w + 1e-5) soft = smoothstep(aim.w, ${prefix}Light[i].a, dot(normalize(way * (along + off * tan(middle)) - to), aim.xyz));
-    glow += light * (soft * air * ${f(LAMP_GLOW_SHARE)} * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-air * (clamp(along, from, end) + beside)));
+    // (Light that has come far through the haze has been sent on many times, and there is more of it: lampGlowShare.)
+    float depth = air * (clamp(along, from, end) + beside), share = (1.0 + ${f(LAMP_GLOW_MANY - 1)} * (1.0 - exp(-depth))) * ${f(1 / (4 * Math.PI))};
+    glow += light * (soft * air * share * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-depth));
   }
   return glow;
 }

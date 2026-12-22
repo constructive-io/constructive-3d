@@ -165,11 +165,12 @@ export function lampsAndSignals(all: Places): { fittings: Places; signals: Place
 
 export const signalLit = ['red', 'amber', 'green', 'none'] as const;
 /**
- * A signal's light: how strong, how wide a cone it is thrown in, and how far it reaches. A lit lens is about as
- * strong, to one who faces it, as the little a car's dipped headlamp sends that way, and a quarter of a street
- * lamp's pool: it colours a wet road under it and is not what a street is seen by.
+ * A signal's light: how strong, how wide a cone it is thrown in, and how far it reaches. A lit lens is a tenth as
+ * strong as a street lamp's pool and is thrown ahead of it, not all round: it lies in a wet road before it and
+ * touches what stands close in front of it, and is not what a street is seen by. (Stronger or wider, a red lens
+ * paints the tree and the wall beside it red.)
  */
-export const SIGNAL_GLOW = 5, SIGNAL_CONE = 70, SIGNAL_REACH = 30;
+export const SIGNAL_GLOW = 2, SIGNAL_CONE = 40, SIGNAL_REACH = 30;
 export const signalColors = { color: '#2b2f33', housingColor: '#c9a21c', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
 
 /**

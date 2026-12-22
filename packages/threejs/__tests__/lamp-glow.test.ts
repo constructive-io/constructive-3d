@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowUniforms, lampLit, nearestLamps,
+  Constructive3DThreeScene, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -35,9 +35,23 @@ test('it is the sum of the lamp\'s light along the line, sent to the eye and los
   for (let at = 0.005; at < 400; at += 0.01) stepped += 0.01 / (way.clone().multiplyScalar(at).sub(to).lengthSq() + LAMP_GLOW_FIXTURE ** 2);
   const seen = lampGlowSeen(to, way, 1e5, lamp, fog), onward = Math.sin(0.5 * (Math.atan(to.dot(way) / Math.hypot(beside, LAMP_GLOW_FIXTURE)) - Math.PI / 2 + Math.PI / 2 - Math.atan(to.dot(way) / Math.hypot(beside, LAMP_GLOW_FIXTURE)))) ** 2;
   expect(onward).toBeCloseTo(0, 6);
-  const even = fog * LAMP_GLOW_SHARE * LAMP_GLOW_ONWARD[0] * stepped * Math.exp(-fog * (to.dot(way) + beside));
+  const even = fog * lampGlowShare(fog * (to.dot(way) + beside)) * LAMP_GLOW_ONWARD[0] * stepped * Math.exp(-fog * (to.dot(way) + beside));
   expect(seen / even).toBeGreaterThan(0.9);
   expect(seen / even).toBeLessThan(1.5);
+});
+
+test('light that has come far through the haze has been sent on many times: a near lamp has a small halo, a far one a wide glow', () => {
+  // Sent on once, one part in 4 pi; again and again, five.
+  expect(lampGlowShare(0)).toBeCloseTo(1 / (4 * Math.PI), 9);
+  expect(lampGlowShare(50)).toBeCloseTo(LAMP_GLOW_SHARE, 9);
+  expect(lampGlowShare(1)).toBeCloseTo((1 + 4 * (1 - Math.exp(-1))) / (4 * Math.PI), 9);
+  for (let depth = 0; depth < 4; depth += 0.25) expect(lampGlowShare(depth + 0.25)).toBeGreaterThan(lampGlowShare(depth));
+  // A lamp five steps off in thick fog: its glow is under half what it would be were it all of light sent on many times.
+  const close = new Vector3(0, 0, 5), by = new Vector3(0.5, 0, 5).normalize();
+  const seen = lampGlowSeen(close, by, 1e5, { at: close }, 0.05), depth = 0.05 * (close.dot(by) + Math.sqrt(close.lengthSq() - close.dot(by) ** 2));
+  expect(seen * LAMP_GLOW_SHARE / lampGlowShare(depth)).toBeGreaterThan(2 * seen);
+  // The shader does the same.
+  expect(lampGlowShader('lamp', 'glow')).toContain('share = (1.0 + 4.0 * (1.0 - exp(-depth))) * 0.07957');
 });
 
 test('a thing in the way cuts the glow off: there is none behind a wall that stands before the lamp', () => {

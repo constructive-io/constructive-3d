@@ -59,8 +59,11 @@ export {
   createFrameRenderer, type FrameRendererOptions,
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
 export { roundNormals } from './rounded-normals.js';
-export { LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_MANY, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, type LampGlow, lampGlowSeen, lampGlowShader, lampGlowUniforms, lampLit, nearestLamps } from './lamp-glow.js';
-export { Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_ONWARD, RAIN_SHINE, RAIN_SHUTTER, RAIN_VEIL, RAIN_WET, rainDrops, rainFragment, rainVertex, rainWet } from './rain.js';
+export { LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_MANY, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, type LampGlow, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps } from './lamp-glow.js';
+export {
+  Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_LENS, RAIN_ONWARD, RAIN_RATE, RAIN_SEEN, RAIN_SHINE, RAIN_SHUTTER, RAIN_SIZES, RAIN_SLOPE, RAIN_SPEEDS, RAIN_STEADY, RAIN_VEIL, RAIN_WET,
+  rainDrops, rainFragment, rainGlint, rainGlintMean, rainSize, rainSlope, rainSpeed, rainVertex, rainWet,
+} from './rain.js';
 export { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
@@ -70,6 +73,7 @@ export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptio
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
 export { waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
+export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {

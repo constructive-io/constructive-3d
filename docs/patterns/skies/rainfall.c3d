@@ -10,6 +10,7 @@ world environment dust 3
 world haze density 0.0006
 world haze height 300
 world haze color 0.3 0.32 0.35
+world haze patches 0
 world wet 0
 world rain 0.7
 

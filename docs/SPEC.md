@@ -355,7 +355,7 @@ Setup accepts:
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
 | `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands. The three.js renderer does, for every surface it draws finely: ground dries in patches (soaked at 1, about half of it wet at 0.5, a few dark places at 0.2); water stands in hollows and in the tracks tyres have worn in a road; what soaks water up (a road, concrete, bare wood) goes much darker than what sheds it (paint, metal); and the film of water is smoother in one place than the next, which draws a lamp's light out along a wet road in streaks. One that does not is right to draw it dry |
-| `world rain N` | how hard it is raining, from 0 (not at all, the default) to 1 (a downpour). A renderer may draw it. The three.js renderer does: the drops as short streaks, each as long as a drop falls while a shutter is open, lit by the scene's lamps near them (most where the lamp is beyond the drop, since clear water sends light on the way it was going) and a little by the sky; the air thicker for it; the ground wet (as `world wet` 0.7 in any rain, to 1 in a downpour); and rings on standing water where drops fall. It does not make cloud: give it a sky. The drops move with the scene's time |
+| `world rain N` | how hard it is raining, from 0 (not at all, the default) to 1 (a downpour). A renderer may draw it. The three.js renderer does: the drops as short streaks, each as long as a drop falls while a shutter is open, no two alike (each drop has a width of its own, many small and few large and larger the harder it rains; a wide drop falls faster, so its streak is longer, and is brighter; a small one goes further with the wind, so they do not all lean one way) and seen as a camera sees them (the nearest wide and soft, out of focus; further off thin and bright; far off a dot wide and fainter with distance), lit by the scene's lamps near them (most where the lamp is beyond the drop, since clear water sends light on the way it was going) and a little by the sky; the air thicker for it; the ground wet (as `world wet` 0.7 in any rain, to 1 in a downpour); and rings on standing water where drops fall. It does not make cloud: give it a sky. The drops move with the scene's time |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
 | `world environment intensity N` | scale environment illumination and reflections, `N >= 0` (default 1); 0 leaves the visible background unchanged |
@@ -369,6 +369,7 @@ Setup accepts:
 | `world haze color R G B` | scattering albedo, linear RGB, each `>= 0` (default 1 1 1) |
 | `world haze anisotropy G` | Henyey-Greenstein phase `g`, `-1 < G < 1` (default 0.7, forward: shafts glow brightest looking toward their source) |
 | `world haze height N` | exponential falloff height in metres, `N >= 0`; density at height `y` is `density × exp(−y / N)`, and 0 keeps it uniform (default 0) |
+| `world haze patches N` | how uneven the haze is over the ground, from 0 (the same everywhere, the default) to 1 (thick in one place and nearly clear in the next). A renderer may draw it. The three.js renderer does: along each line of sight there is more of the haze or less, by where the line goes, in patches about 45 units across that go slowly with the scene's time; over all there is as much haze as there was. It is seen in what the haze hides: one house lost and the next seen, and of the lamps far down a street one dimmer than the next |
 
 The last setting of each kind wins. Like `view`, these are setup only and
 are not allowed in timed events. Core preserves them as
@@ -1159,9 +1160,12 @@ lamp's light is its strength over the square of how far off it is, and
 that adds up, along a straight line, to the angle the lit part of the
 line takes up as seen from the lamp, over how near the line passes it.
 The haze sends the eye `density` of it in each unit: one part in 4 pi,
-five times over for the light it sends on more than once
-(`LAMP_GLOW_MANY`), and more where the light is going on toward the eye
-than where it is coming back (`LAMP_GLOW_ONWARD`). So a street lamp in
+and up to five times that for the light it sends on more than once
+(`LAMP_GLOW_MANY`), the more the further the light has come through the
+haze (`lampGlowShare`), and more where the light is going on toward the
+eye than where it is coming back (`LAMP_GLOW_ONWARD`). So a lamp a few
+steps from the eye is seen in the middle of a small halo, and one far
+down a foggy street is a wide glow. So a street lamp in
 fog has a soft glow that falls off as one over the distance from it, a
 headlight shining toward the eye glares and one shining away hardly
 shows, and in clear air there is nothing.
@@ -4443,7 +4447,7 @@ The outputs:
 | `trees` | Points: one for each tree pit, on the soil. |
 | `lamps` | Points: where each light of each lamp and signal is, each with the `color` of its lantern; a signal's also has an `intensity`, since it is fainter than a lamp. Connected to the `points` of a point light, they are a light at every lamp. |
 | `fittings` | Points: what light each lamp is, where it stands. Each place says its whole light (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`, and `dusk`), so one `light` object joined to it lights the street: a pool and a spill at every lantern, which come on at dusk. Each is carried by the matrix its lamp is drawn with, so a light cannot come apart from its lamp. |
-| `signals` | Points: what light each signal is, where it stands, in the same way: at every lit lens a light of the lens's colour, thrown the way it faces, lit all day. It is a second thing to join a `light` to, because only so many of one light's places are lights at once, and a crossing's signals would take them from its lamps. A lit lens is about as strong, to one who faces it, as the little a car's dipped headlamp sends that way: it is seen in a wet road, and is not what a street is seen by. |
+| `signals` | Points: what light each signal is, where it stands, in the same way: at every lit lens a light of the lens's colour, thrown the way it faces, lit all day. It is a second thing to join a `light` to, because only so many of one light's places are lights at once, and a crossing's signals would take them from its lamps. A lit lens is a tenth as strong as a lamp's pool, thrown ahead in a cone of 40 degrees: it lies in a wet road before it and touches what stands close in front, and is not what a street is seen by. |
 
 The parts are the nodes in the table above. Each stands at the origin
 with y = 0 as the ground it stands on. One with kinds takes `kind` and

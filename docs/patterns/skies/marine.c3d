@@ -10,6 +10,7 @@ world environment dust 1
 world haze density 0.00006
 world haze height 1500
 world haze color 1 1 1
+world haze patches 0
 world wet 0
 
 add /geo/sky-marine-1 clouds

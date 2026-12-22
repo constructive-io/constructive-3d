@@ -433,8 +433,8 @@ export class Constructive3DThreeScene {
     waterFrame.time.value = snapshot.time ?? 0;
     // Rain (`world rain`): it falls through the lights, wets the ground, and rings the water that stands on it.
     const raining = snapshot.world?.rain ?? 0, day = snapshot.world?.daylight ?? 0;
-    if (raining > 0 && !this.rain.lines.parent) this.scene.add(this.rain.lines);
-    else if (!(raining > 0) && this.rain.lines.parent) this.rain.lines.removeFromParent();
+    if (raining > 0 && !this.rain.drops.parent) this.scene.add(this.rain.drops);
+    else if (!(raining > 0) && this.rain.drops.parent) this.rain.drops.removeFromParent();
     this.rain.apply(raining, snapshot.time ?? 0, [0.11 * day + 0.004, 0.12 * day + 0.004, 0.13 * day + 0.005]);
     waterFrame.wet.value = rainWet(snapshot.world?.wet ?? 0, raining);
     waterFrame.rain.value = raining;
@@ -460,6 +460,7 @@ export class Constructive3DThreeScene {
         ...(!overrideHaze && snapshot.world?.haze && snapshot.world.haze.density > 0 && { haze: (({ density, height, color }) => { const peak = Math.max(...color, 1e-6); return [density, height, color[0] / peak, color[1] / peak, color[2] / peak] as const; })(snapshot.world.haze) }) } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
       atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust, picture: atmosphere.texture });
+    this.haze.patches.value.y = snapshot.time ?? 0;
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];
     for (const sample of snapshot.objects) {
@@ -533,7 +534,7 @@ export class Constructive3DThreeScene {
           lights: () => {
             // Lights seen from far off: as strong and of the colour the object's emission gives (white, 1, without one).
             const [er, eg, eb] = sample.material?.emission ?? [0, 0, 0], unset = !(er > 0 || eg > 0 || eb > 0);
-            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
+            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, patches: this.haze.patches, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
             lights.uniforms.emission.value.set(unset ? 1 : er, unset ? 1 : eg, unset ? 1 : eb);
             return lights;
           },

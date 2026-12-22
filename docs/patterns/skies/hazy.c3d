@@ -10,6 +10,7 @@ world environment dust 5
 world haze density 0.0012
 world haze height 400
 world haze color 0.86 0.87 0.88
+world haze patches 0
 world wet 0
 
 add /geo/sky-hazy clouds

@@ -85,30 +85,35 @@ light point
 connect /geo/town/signals /obj/signals/points
 ```
 
-A lit lens is about as strong, to one who faces it, as the little a car's
-dipped headlamp sends that way. On a dry street it is hardly seen. On a
-wet one it lies in the road as a streak of its colour, as the headlamps'
-do.
+A lit lens is a tenth as strong as a lamp's pool and is thrown ahead of
+it in a cone of 40 degrees. On a dry street it is hardly seen but on
+what stands close in front of it. On a wet one it lies in the road
+before it in its colour.
 
 Each is carried by the matrix its housing is drawn with, so a lens, its
 glow and its light cannot come apart.
 
 A lamp stood by hand has the same: `streetLamp` (and `trafficSignal`)
-give `fittings` for one of them. Copy them as the lamp is copied and join
-them to one light, and every lamp is lit, whichever way it is turned:
+give `fittings` for one of them. Copy them to the places the lamps
+themselves are copied to, where they stand, and join them to one light,
+and every lamp is lit, whichever way it is turned:
 
 ```text
 add /geo/lamp streetLamp
 set kind crook
 add /geo/lit copy
 set orient horizontal
-connect /geo/town/lamps /geo/lit/points
+connect /geo/feet/points /geo/lit/points
 connect /geo/lamp/fittings /geo/lit/geometry
 add light
 name lamps
 light point
 connect /geo/lit/points /obj/lamps/points
 ```
+
+(Not a street's `lamps`: those are where its lanterns are, already at
+their height, and a lamp's fittings stood there are twice as high as the
+lamp. A street's own `fittings` are the lights of its lamps, in place.)
 
 A taller lamp is stronger and reaches further, so the ground under it
 is lit the same. Use the two lights by hand, as above, only to light a
@@ -219,29 +224,71 @@ density 0.05`) and its lamps glow.
 - The sixteen lamps brightest at the camera glow. A strong lamp across
   the street is kept before a weak one beside the camera.
 
-A car's headlights are two things each: a small bright sphere for the
-bulb, and a place that says its light, joined to a `light point` object
-standing where the car stands so that it turns with the car.
+A car has its own lights. Ask for them (`set lights on`), make their
+faces glow, and join one `light point` object to its `beams`: each
+headlamp is a dipped beam, thrown down onto the road and stopping at the
+horizon, and the little it spills every other way. Stand the object
+where the car stands and it turns with the car.
 
 ```text
-add /geo/heads attributeSet
-set points [{"position": [2.4, 0.66, -0.62], "kind": "spot", "aim": [1, -0.06, 0], "cone": 36, "penumbra": 0.8, "intensity": 70, "range": 60, "shadow": 0}, {"position": [2.4, 0.66, 0.62], "kind": "spot", "aim": [1, -0.06, 0], "cone": 36, "penumbra": 0.8, "intensity": 70, "range": 60, "shadow": 0}]
-set attributes []
+add /geo/car car
+set shape sculpted
+set lights on
+add geo
+name car
+position 56 0 28.2
+rotate 180 0 1 0
+connect /geo/car/geometry /obj/car/geometry
+add geo
+name heads
+position 56 0 28.2
+rotate 180 0 1 0
+emission 40 38 35 1
+connect /geo/car/headlights /obj/heads/geometry
 add light
 name beams
 position 56 0 28.2
 rotate 180 0 1 0
 light point
-connect /geo/heads/points /obj/beams/points
-add sphere 0.075
-name bulb
-position 53.62 0.66 27.58
-diffuse 0 0 0 1
-emission 40 38 35 1
+connect /geo/car/beams /obj/beams/points
 ```
 
-(A car's front is toward +x. `light point`, not `light spot`: a spot
-object's own turn is its aim, and it does not turn its places.)
+(`light point`, not `light spot`: a spot object's own turn is its aim,
+and it does not turn its places.)
+
+- From ahead, in fog as in clear air, a dipped lamp is a bright lens
+  with a small glow, and the two of a car are seen apart. The beam is
+  seen from the side, going down to the road.
+- A wide spot aimed level at the camera is a ball of light metres
+  across in fog, with the car lost in it. Do not make headlights so.
+
+How wide a glow is goes by how far its light has come through the fog.
+Light sent on once by the fog has not gone far; what has been sent on
+many times has. So a lamp a few steps from the camera sits in a small
+halo and is itself seen, and a lamp far down the street is a wide soft
+glow (`lampGlowShare`).
+
+## Fog in patches
+
+Ground fog is not the same everywhere. `world haze patches N` (0 to 1)
+makes it lie thick in one place and thin in the next:
+
+```text
+include skies/fog.c3d
+world haze patches 0.8
+```
+
+- 0 is even fog, and the default. The `fog` sky says 0.5.
+- At 1 the thinnest places are nearly clear and the thickest nearly
+  twice the fog: one side of a crossing is lost and the other is seen.
+- A patch is about 45 units across, and they go with the air, most of
+  a patch's width in a minute: in a film the fog drifts.
+- There is as much fog over all as there was. Patches move it about.
+- It is seen in what the fog hides: houses, trees, and the lamps far
+  down a street, one dimmer than the next. Seen from above through a
+  fog a few metres deep there is little to see, as with even fog.
+- It follows the land already: fog thins with height (`world haze
+  height`), so low ground has more of it than high.
 
 Checked by: the fog about a lantern should be brightest at the lantern
 with no ring or edge; a headlight's glare should lean toward the side
