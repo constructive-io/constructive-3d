@@ -20,6 +20,8 @@ test.each([
   [['--frames', '0-0', '--ao-samples', '2.5'], 'Invalid --ao-samples'],
   [['--frames', '0-0', '--ao-resolution-scale', '0'], 'Invalid --ao-resolution-scale'],
   [['--frames', '0-0', '--shadow-map-size', '1000'], 'Invalid --shadow-map-size'],
+  [['--frames', '0-0', '--wait', '0'], 'Invalid --wait'],
+  [['--frames', '0-0', '--wait', 'long'], 'Invalid --wait'],
   [['--frames', '0-0', '--size', '1200'], 'Invalid --size'],
   [['--frames', '0-0', '--size', '8x9000'], 'Invalid --size'],
   [['--frames', '0-0', '--cloud-cut=1800 0 0'], 'Invalid --cloud-cut'],

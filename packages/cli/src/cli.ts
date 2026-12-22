@@ -32,6 +32,8 @@ const usage = `Usage:
       [--ao|--no-ao] [--ao-radius <units>] [--ao-strength <0..1>] [--ao-samples <1..64>]
       [--ao-resolution-scale <0..1>] [--shadow-map-size <256..8192>] [--shadow-reach <units>]
       [--size <width>x<height>]
+  How long to wait for the next picture before giving up (300 seconds; more for a large scene on a busy machine):
+      [--wait <seconds>]
   What each picture cost (time, memory, draw calls, triangles, geometry made when wanted), written as report.json:
       [--report]
   Each level of detail in a colour of its own (nearest green, then yellow, orange, red, violet):
@@ -161,6 +163,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         'ao-resolution-scale': { type: 'string' },
         'shadow-map-size': { type: 'string' },
         'shadow-reach': { type: 'string' },
+        wait: { type: 'string' },
         'cloud-cut': { type: 'string' },
         size: { type: 'string' },
         report: { type: 'boolean' },
@@ -267,6 +270,7 @@ async function run([command, ...args]: string[]): Promise<number> {
     const resolutionScale = quality('ao-resolution-scale', x => x > 0 && x <= 1);
     const shadowMapSize = quality('shadow-map-size', x => Number.isInteger(x) && x >= 256 && x <= 8192 && (x & (x - 1)) === 0);
     const shadowReach = quality('shadow-reach', x => x >= 0);
+    const wait = quality('wait', x => x >= 1 && x <= 86400);
     const megabytes = quality('geometry-budget', x => x >= 0), geometryBudget = megabytes === undefined ? undefined : megabytes * 1e6;
     // A cut through the clouds: level (a height, a middle and how far each way) or upright (from a place to a place,
     // and from a level up to a level).
@@ -289,7 +293,7 @@ async function run([command, ...args]: string[]): Promise<number> {
     }
     const diagnostics = await renderPngs(
       { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(typeof values['show-only'] === 'string' && values['show-only'] && { showOnly: values['show-only'].split(',').map(path => path.trim()).filter(Boolean) }), ...(geometryBudget !== undefined && { geometryBudget }) },
-      frameAt, base, values.out, values.browser, digits,
+      frameAt, base, values.out, values.browser, digits, undefined, wait,
     );
     return diagnostics ? report(diagnostics) : 0;
   }

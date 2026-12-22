@@ -2501,6 +2501,9 @@ descriptions, and only what a picture shows in full is made for it.
 In a film, an object that is the same as in the frame before is not sent
 to the page again: the page keeps the object it has, and what was built
 for it. A street that stands while the camera moves is built once.
+A render gives up when no picture has come for 300 seconds, which is
+longer than any scene should take to build; `--wait <seconds>` says
+another time, for a large scene on a machine busy with other work.
 `render --report` counts what each picture cost and writes it beside the
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
