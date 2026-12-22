@@ -2444,6 +2444,8 @@ held of geometry made when wanted, and the memory here and in the page.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
+`--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500).
+
 The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
 
 An object whose text would be longer than a string can be (about half a gigabyte) cannot be sent to the page in one piece: `render` stops and names it. A big city's land and streets, and a big row's paving and grass, are sent as squares of ground made when they are drawn (kit `tiled`), so they are never one such piece. A picture that is being made whole keeps everything it has asked for until it is whole, even past the room allowed for geometry made on demand. `CONSTRUCTIVE3D_TRACE=1` prints where an error came from.

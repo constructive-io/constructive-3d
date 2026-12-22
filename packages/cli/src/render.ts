@@ -187,7 +187,13 @@ export async function renderPngs(
         // (What each object shows comes as `shown <path>`: kept apart, as a table of its own.)
         const shown = Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('shown ')).map(([name, triangles]) => [name.slice(6), triangles]));
         for (const name of Object.keys(shown)) delete page['shown ' + name];
-        frames.push({ ...rest, took: Date.now() - since, ...page, ...(Object.keys(shown).length && { shown }) });
+        const apart = (prefix: string): Record<string, number> => {
+          const found = Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith(prefix)).map(([name, value]) => [name.slice(prefix.length), value]));
+          for (const name of Object.keys(found)) delete page[prefix + name];
+          return found;
+        };
+        const meshes = apart('meshes '), changed = apart('changed ');
+        frames.push({ ...rest, took: Date.now() - since, ...page, ...(Object.keys(shown).length && { shown }), ...(Object.keys(meshes).length && { meshes }), ...(Object.keys(changed).length && { changed }) });
         console.error(`picture ${frames.length} of ${data.count}: ${((rest.evaluated + Date.now() - since) / 1000).toFixed(1)} s, ${rest.asked} geometries asked for`);
         now = undefined;
       }

@@ -36,6 +36,10 @@ const usage = `Usage:
       [--report]
   Each level of detail in a colour of its own (nearest green, then yellow, orange, red, violet):
       [--show-levels]
+  Only what changed its level since the picture before, in its new level's colour:
+      [--show-changes]
+  How much geometry made on demand may be held, in megabytes (1500):
+      [--geometry-budget <megabytes>]
   A cut through the scene's clouds, in place of its picture (white is thick cloud, black none):
       [--cloud-cut "<level> <x> <z> <half>" | "<x1> <z1> <x2> <z2> <low> <high>"]
   constructive-3d view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
@@ -159,6 +163,8 @@ async function run([command, ...args]: string[]): Promise<number> {
         size: { type: 'string' },
         report: { type: 'boolean' },
         'show-levels': { type: 'boolean' },
+        'show-changes': { type: 'boolean' },
+        'geometry-budget': { type: 'string' },
       } as const : {}),
       ...(command === 'view' ? {
         blocks: { type: 'boolean' },
@@ -258,6 +264,7 @@ async function run([command, ...args]: string[]): Promise<number> {
     const resolutionScale = quality('ao-resolution-scale', x => x > 0 && x <= 1);
     const shadowMapSize = quality('shadow-map-size', x => Number.isInteger(x) && x >= 256 && x <= 8192 && (x & (x - 1)) === 0);
     const shadowReach = quality('shadow-reach', x => x >= 0);
+    const megabytes = quality('geometry-budget', x => x >= 0), geometryBudget = megabytes === undefined ? undefined : megabytes * 1e6;
     // A cut through the clouds: level (a height, a middle and how far each way) or upright (from a place to a place,
     // and from a level up to a level).
     let cloudCut: readonly number[] | undefined;
@@ -278,7 +285,7 @@ async function run([command, ...args]: string[]): Promise<number> {
       size = [Number(wide), Number(high)];
     }
     const diagnostics = await renderPngs(
-      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }) },
+      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(geometryBudget !== undefined && { geometryBudget }) },
       frameAt, base, values.out, values.browser, digits,
     );
     return diagnostics ? report(diagnostics) : 0;

@@ -32,6 +32,10 @@ export interface RenderReportFrame {
   /** How many times the street was drawn again for window glass to mirror: each is the scene six times over. */
   mirrors?: number;
   pageHeap?: number;
+  /** The meshes each object shows in one pass (a draw call each, where it is in view), for the dozen with most. */
+  meshes?: Record<string, number>;
+  /** What changed its level since the picture before: squares of ground, by `<object> <from>><to>` (-1 is nothing drawn). */
+  changed?: Record<string, number>;
   /** The triangles each object shows in one pass of the picture, for the dozen that show most. */
   shown?: Record<string, number>;
 }
@@ -67,6 +71,10 @@ export interface RenderData extends PresentationOptions {
   report?: boolean;
   /** Each level of detail is drawn in a colour of its own, to see where each is in use. */
   showLevels?: boolean;
+  /** Only what changed its level since the picture before is drawn in its level's colour. */
+  showChanges?: boolean;
+  /** How many bytes of geometry made on demand may be held before what is out of range is let go. */
+  geometryBudget?: number;
   background?: Vec3;
   size?: readonly [width: number, height: number];
   /** A cut through the scene's clouds, drawn in place of its picture. */
