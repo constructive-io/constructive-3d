@@ -21,7 +21,7 @@ export const cityKinds: PartKinds = {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
       width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, mains: 0, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, mains: 0, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,7 +37,7 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, mains: 0, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
   },
@@ -45,7 +45,7 @@ export const cityKinds: PartKinds = {
     about: 'Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet.',
     numbers: {
       width: 240, depth: 298, fall: 36, rise: 3, long: 160, runs: 3, run: 112.2, apart: 72.2, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, mains: 0, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'grid' },
   },
@@ -53,7 +53,7 @@ export const cityKinds: PartKinds = {
     about: 'A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two.',
     numbers: {
       width: 300, depth: 280, fall: 22, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.16, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, mains: 0, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'quarter' },
   },
@@ -72,7 +72,7 @@ interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
 /** A street as it was asked for: its path, how wide its road and its sidewalks are, and its name. */
 interface Asked { path: Flat[]; road: number; walk: number; name: string }
 /** A piece of street between two ends, each the edge of the land (-1) or a junction: its widths, its stations, and its place among the pieces. */
-interface Road { index: number; name: string; half: number; walk: number; edge: number; stations: Station[]; total: number; ends: [number, number] }
+interface Road { index: number; route: number; name: string; half: number; walk: number; edge: number; stations: Station[]; total: number; ends: [number, number] }
 /** A way into a junction: the piece of street, which end of it, the way it leaves, how far out it is cut square, and its widths. */
 interface Arm { road: number; end: 0 | 1; out: Flat; turn: number; cut: number; half: number; walk: number; edge: number; name: string }
 /** A junction: where streets meet, level, with its ways in in order round it. */
@@ -112,6 +112,8 @@ const signalStand = (arms: readonly Arm[], arm: Arm, far: boolean): { on: Arm; s
 };
 /** How far along the way it stands beside a signal is, from the middle of its junction, and how far to the side. */
 const signalSet = (on: Arm): [number, number] => [on.cut + 0.7, on.half + (on.walk > 0 ? 0.55 : 0.8)];
+/** A main street has a lamp this much as far apart as an ordinary one. (A quiet street has its lamps on one side only.) */
+export const MAIN_LAMPS = 0.5;
 /** Where a street comes to a crossing its corner has a lamp, and the street's own lamps on that side begin this far from the corner. */
 export const CORNER_LAMP_KEEPS = 12;
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
@@ -262,7 +264,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const runs = Math.round(read('runs', 1, 48)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
-  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), untidy = 1 - read('neat', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 100000), hills = read('hills', 0, 3000), districts = Math.round(read('districts', 0, 24)), outskirts = read('outskirts', 0, 5000), banks = true;
+  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsEvery = read('lamps', 0, 500), mains = read('mains', 0, 0.5), cars = read('cars', 0, 1), untidy = 1 - read('neat', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 100000), hills = read('hills', 0, 3000), districts = Math.round(read('districts', 0, 24)), outskirts = read('outskirts', 0, 5000), banks = true;
   const vacant = read('vacant', 0, 0.9), shops = read('shops', 0, 1), flats = read('flats', 0, 1), families = read('families', 0, 1), gardens = read('gardens', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
   const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control), signalSide = pick('signalSide', cityChoices.signalSide);
@@ -405,7 +407,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       station.left = [station.along[1], -station.along[0]];
     });
     for (let k = 1; k < count; k++) stations[k].s = stations[k - 1].s + Math.hypot(points[k][0] - points[k - 1][0], points[k][1] - points[k - 1][1]);
-    roads.push({ index, name: route.name, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, stations, total: stations[count - 1].s, ends: [piece.ends[0], piece.ends[1]] });
+    roads.push({ index, route: piece.street, name: route.name, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, stations, total: stations[count - 1].s, ends: [piece.ends[0], piece.ends[1]] });
     highs.push(high);
   }
   // A junction is level, at the height its streets come to it at; and no two are further apart in height than the
@@ -1196,6 +1198,12 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // at the curb where there is room for one.
     // A crossing is lit: at the end of each street that comes to one there is a lamp at the corner, on one side,
     // so each corner of a crossing has its own and the crossing is the brightest place in the street.
+    // Streets are not all lit alike. Of every street, `mains` are main streets, with a lamp twice as often, and as
+    // many again are quiet ones with lamps down one side only: from the air a town is a few bright lines and the
+    // dim streets between them. Which a street is goes by the whole street and not by its blocks: it is one or the
+    // other from end to end.
+    const sort = chance(street.route, 61, seed), main = sort < mains, quiet = !main && sort >= 1 - mains;
+    const lampsApart = lampsEvery * (main ? MAIN_LAMPS : 1), ranked = main ? { main: 1 } : quiet ? { quiet: 1 } : {};
     const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
     const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
@@ -1209,7 +1217,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           const stood = place(one.s), aims = one.wear > 0 ? { heading: round(Math.atan2(stood.along[1] * one.toward * wellLong / 2 + stood.left[1] * way * (wellFar - wellNear) * 0.42, stood.along[0] * one.toward * wellLong / 2 + stood.left[0] * way * (wellFar - wellNear) * 0.42)) } : {};
           trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims, ...named } });
         }
-        if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
+        if (lampsApart > 0 && !(quiet && way < 0)) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
           // (Where the street meets a crossing, the crossing's own lamp stands on this side: see below.)
           if (cornerLit(way > 0 ? 0 : 1) && Math.abs(s - (way > 0 ? 0 : total)) < CORNER_LAMP_KEEPS) continue;
           // A lamp does not stand under a tree, whose crown would take its light and blaze with it: where one is
@@ -1224,7 +1232,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
             if (off(clear) < wellLong / 2 + 0.5) clear = s + wellLong / 2 + 0.8;
           }
           const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
-          if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way, ...named } });
+          if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way, ...ranked, ...named } });
         }
       }
     }
@@ -1250,7 +1258,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         let back = 1.6;
         for (let to = 1.6; to <= 8.01 && clearOf(far - out * back) < LAMP_CLEAR; to += 0.8) if (clearOf(far - out * to) > clearOf(far - out * back)) back = to;
         const s = far - out * back, station = place(s), position = across(station, near * (half + 0.45), curb);
-        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * near, 0, station.along[1] * near], side: [-station.left[0] * near, 0, -station.left[1] * near], attributes: { seed: own(node * 4 + end, 6 + near), station: round(s), way: near, corner: 1, ...named } });
+        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * near, 0, station.along[1] * near], side: [-station.left[0] * near, 0, -station.left[1] * near], attributes: { seed: own(node * 4 + end, 6 + near), station: round(s), way: near, corner: 1, ...ranked, ...named } });
       }
       const chosen = junction.arms[Math.floor(chance(node, 3, city + 41) * junction.arms.length)];
       if (walk >= 1.2 && chosen.road === street.index && chosen.end === end) {
