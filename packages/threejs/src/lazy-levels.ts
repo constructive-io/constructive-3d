@@ -29,9 +29,11 @@ export interface LazyGeometryOptions {
   showLevels?: boolean;
   /** For looking at the changes of level: a square that shows another level than in the picture before is drawn in its new level's colour, and all else as it is. */
   showChanges?: boolean;
+  /** The objects (by path, as `/obj/trees`) those two colour: every other is drawn as it is. None: all of them. */
+  showOnly?: readonly string[];
 }
 
-const settings = { budget: 1.5e9, ahead: 1.3, slack: 0.06, resolve: resolveDeferredGeometry as (key: string) => unknown, showLevels: false, showChanges: false };
+const settings = { budget: 1.5e9, ahead: 1.3, slack: 0.06, resolve: resolveDeferredGeometry as (key: string) => unknown, showLevels: false, showChanges: false, showOnly: [] as readonly string[] };
 const levelColors = [0x3fae4a, 0xe6d23a, 0xe8892b, 0xd23c3c, 0x8b55c9], levelMaterials: MeshLambertMaterial[] = [];
 const levelMaterial = (level: number): MeshLambertMaterial => levelMaterials[level] ??= new MeshLambertMaterial({ color: levelColors[Math.min(level, levelColors.length - 1)] });
 
@@ -42,6 +44,7 @@ export function configureLazyGeometry(options: LazyGeometryOptions): void {
   if (options.resolve) settings.resolve = options.resolve;
   if (options.showLevels !== undefined) settings.showLevels = options.showLevels;
   if (options.showChanges !== undefined) settings.showChanges = options.showChanges;
+  if (options.showOnly !== undefined) settings.showOnly = options.showOnly;
 }
 
 /** What is held now, for a host to show or to measure. */
@@ -145,7 +148,8 @@ function drop(levels: LazyLevels, slot: Slot, level: number): void {
 /** One square of ground's places, showing the level for its distance of those that are made. */
 export class LazyCell extends LOD {
   readonly isLazyCell = true;
-  private readonly drawn: (InstancedMesh[] | undefined)[] = [];
+  readonly drawn: (InstancedMesh[] | undefined)[] = [];
+  private named = '';
   private level = -1;
   /** The level drawn now (-1 nothing), and the one drawn in the picture before (-2 before there was one). */
   shownNow = -1;
@@ -175,7 +179,7 @@ export class LazyCell extends LOD {
     if (had) this.forget(level);
     const { places, tints } = this.of, [mx, my, mz] = this.middle;
     return this.drawn[level] = parts.map(({ mesh: from, local }) => {
-      const mesh = new InstancedMesh(from.geometry, settings.showLevels ? levelMaterial(level) : this.of.material(from.material), this.members.length);
+      const mesh = new InstancedMesh(from.geometry, this.of.material(from.material), this.members.length);
       const array = mesh.instanceMatrix.array as Float32Array;
       this.members.forEach((i, n) => {
         if (local) {
@@ -185,12 +189,13 @@ export class LazyCell extends LOD {
         array[n * 16 + 12] -= mx;
         array[n * 16 + 13] -= my;
         array[n * 16 + 14] -= mz;
-        if (tints && !settings.showLevels) mesh.setColorAt(n, this.tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
+        if (tints) mesh.setColorAt(n, this.tint.setRGB(tints[i / 16 * 3], tints[i / 16 * 3 + 1], tints[i / 16 * 3 + 2]));
       });
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
       mesh.userData = { primitive: 'instances' };
       mesh.userData.own = mesh.material;
+      mesh.userData.tints = mesh.instanceColor;
       this.finish(mesh, from);
       this.add(mesh);
       mesh.updateMatrixWorld(true);
@@ -200,6 +205,14 @@ export class LazyCell extends LOD {
 
   override update(camera: Camera): void {
     this.showAt(eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(there.setFromMatrixPosition(this.matrixWorld)) / ((camera as { zoom?: number }).zoom ?? 1));
+  }
+
+  /** The path of the object this is part of: the nearest above it that is named as one (`/obj/trees`). */
+  owner(): string {
+    if (this.named) return this.named;
+    let above = this.parent;
+    while (above && !above.name.startsWith('/')) above = above.parent;
+    return above ? this.named = above.name : '';
   }
 
   /** Shows the level for a distance: what `update` does for a camera, for a reader that has only the distance. */
@@ -232,7 +245,15 @@ export class LazyCell extends LOD {
     const meshes = shown >= 0 ? this.show(shown) : undefined;
     this.shownNow = meshes ? shown : -1;
     this.away = distance;
-    if (settings.showChanges && meshes) for (const mesh of meshes) mesh.material = this.shownBefore !== -2 && this.shownBefore !== shown ? levelMaterial(shown) : mesh.userData.own as Material;
+    const colours = settings.showLevels || settings.showChanges;
+    if (meshes?.length && (colours || meshes[0].material !== meshes[0].userData.own)) {
+      // In its level's colour and no other: what tints it at each place is left off while it is.
+      const marked = colours && (settings.showLevels || (this.shownBefore !== -2 && this.shownBefore !== shown)) && (!settings.showOnly.length || settings.showOnly.includes(this.owner()));
+      for (const mesh of meshes) {
+        mesh.material = marked ? levelMaterial(shown) : mesh.userData.own as Material;
+        mesh.instanceColor = marked ? null : mesh.userData.tints as InstancedMesh['instanceColor'];
+      }
+    }
     for (const others of this.drawn) if (others) for (const other of others) other.visible = others === meshes;
   }
 }
@@ -263,7 +284,7 @@ export function disposeLazyLevels(levels: LazyLevels): void {
 }
 
 /** A change of level between one picture and the next: what changed, from which level to which (-1 is nothing drawn), how far off, and where. */
-export interface LazyLevelChange { readonly object: string; readonly from: number; readonly to: number; readonly distance: number; readonly at: readonly number[] }
+export interface LazyLevelChange { readonly object: string; readonly from: number; readonly to: number; readonly distance: number; readonly at: readonly number[]; readonly radius: number }
 
 /** Marks the start of a picture: the changes of level are counted from what each square shows now. */
 export function beginLazyPicture(): void {
@@ -275,9 +296,10 @@ export function lazyLevelChanges(): LazyLevelChange[] {
   const changes: LazyLevelChange[] = [];
   for (const levels of groups) for (const cell of levels.cells) {
     if (cell.shownBefore === -2 || cell.shownBefore === cell.shownNow) continue;
-    let named: Object3D | null = cell;
-    while (named && !named.name.startsWith('/')) named = named.parent;
-    changes.push({ object: named?.name ?? '', from: cell.shownBefore, to: cell.shownNow, distance: cell.away, at: cell.position.toArray() });
+    // (How big it is: the ball round what it draws now, or drew before if it draws nothing.)
+    const drawn = cell.drawn[cell.shownNow >= 0 ? cell.shownNow : cell.shownBefore] ?? [];
+    const radius = drawn.reduce((most, mesh) => Math.max(most, mesh.boundingSphere?.radius ?? 0), 0);
+    changes.push({ object: cell.owner(), from: cell.shownBefore, to: cell.shownNow, distance: cell.away, at: there.setFromMatrixPosition(cell.matrixWorld).toArray(), radius });
   }
   return changes;
 }

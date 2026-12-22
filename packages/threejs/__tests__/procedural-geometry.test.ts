@@ -1014,7 +1014,25 @@ test('draws one mesh at many places, and changes level of detail with distance',
   look(62);
   const changes = lazyLevelChanges();
   expect(changes.map(change => [change.object, change.from, change.to]).sort()).toEqual([[path, 0, 1], [path, 1, 0]]);
-  expect(changes.every(change => change.distance > 0 && change.at.length === 3)).toBe(true);
+  expect(changes.every(change => change.distance > 0 && change.at.length === 3 && change.radius > 0)).toBe(true);
+  // In colours: every square in the colour of its level, or only those of the objects named, the rest as they are;
+  // and what tints a thing at each place is left off while it is in its level's colour.
+  const shownBy = (group: InstanceType<typeof LOD>): InstanceType<typeof InstancedMesh> => group.children.find(child => child.visible) as InstanceType<typeof InstancedMesh>;
+  const own = shownBy(first).material;
+  configureLazyGeometry({ showLevels: true });
+  look(62);
+  expect(shownBy(first).material).not.toBe(own);
+  expect([0x3fae4a, 0xe6d23a]).toContain((shownBy(first).material as unknown as { color: { getHex(): number } }).color.getHex());
+  expect(shownBy(first).instanceColor).toBeNull();
+  configureLazyGeometry({ showOnly: ['/obj/another'] });
+  look(62);
+  expect(shownBy(first).material).toBe(own);
+  configureLazyGeometry({ showOnly: [path] });
+  look(62);
+  expect(shownBy(first).material).not.toBe(own);
+  configureLazyGeometry({ showLevels: false, showOnly: [] });
+  look(62);
+  expect(shownBy(first).material).toBe(own);
   beginLazyPicture();
   look(62);
   expect(lazyLevelChanges()).toEqual([]);
