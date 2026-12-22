@@ -4,7 +4,7 @@ import { LENS_DEEP, lensGlow, lensGlowOf, lensPasses, shareLensGlow, surfaceDeta
 
 const shader = () => ({
   uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
-  fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>\n#include <lights_physical_pars_fragment>\n#include <lights_fragment_end>',
+  fragmentShader: '#include <common>\n#include <emissivemap_pars_fragment>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>\n#include <lights_physical_pars_fragment>\n#include <lights_fragment_end>',
 });
 
 test('glass of a deep colour passes a lamp in its own colour, and pale glass passes all of it', () => {
@@ -36,7 +36,7 @@ test('a material keeps its glow apart from what else it gives off, and filters o
   expect(lensGlowOf(new MeshPhysicalMaterial())).toBeUndefined();
   material.onBeforeCompile(made as never, undefined as never);
   expect(made.uniforms.c3dLensGlow).toBe(glow);
-  expect(made.fragmentShader).toContain('uniform vec3 c3dLensGlow;');
+  expect(made.fragmentShader).toContain('#include <emissivemap_pars_fragment>\nuniform vec3 c3dLensGlow;');
   // Only where the mesh has colours, and only the glow: what is added is the glow, less the glow, through the lens.
   expect(made.fragmentShader).toMatch(/#include <emissivemap_fragment>\s*#ifdef USE_COLOR[\s\S]*totalEmissiveRadiance \+= c3dLensGlow \* \(mix\(vec3\(1\.0\), vColor\.rgb \/ max\(c3dLensMost, 1\.0e-4\), c3dLensDeep\) - 1\.0\);[\s\S]*#endif/);
   expect(made.fragmentShader).toContain(`smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)},`);

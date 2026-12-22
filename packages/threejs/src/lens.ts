@@ -48,7 +48,7 @@ export function lensGlow(material: Material): { value: Color } {
   patchMaterialShader(material, 'constructive-3d-lens', shader => {
     shader.uniforms.c3dLensGlow = kept;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 c3dLensGlow;')
+      .replace('#include <emissivemap_pars_fragment>', '#include <emissivemap_pars_fragment>\nuniform vec3 c3dLensGlow;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         #ifdef USE_COLOR
         {
