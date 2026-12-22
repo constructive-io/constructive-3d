@@ -45,20 +45,23 @@ set orient horizontal
 set instances on
 connect /geo/hill/lamps /geo/lamps/points
 connect /geo/lamp/geometry /geo/lamps/geometry
+add /geo/lampFittings copy
+set orient horizontal
+connect /geo/hill/lamps /geo/lampFittings/points
+connect /geo/lamp/fittings /geo/lampFittings/geometry
 add light
 name lights
-light spot
-light cone 72
-light penumbra 0.9
-light intensity 30
-position 0 4.2 0
-rotate -90 1 0 0
-connect /geo/hill/lamps /obj/lights/points
+connect /geo/lampFittings/points /obj/lights/points
 ```
 
-The lamps' lights are spots turned to shine down (`rotate -90 1 0 0`), as a lantern under its hood does: each
-makes a pool on the pavement. A `light point` at the lantern lights the leaves of the tree over it from a metre
-away, and the tree glows bright green.
+The light of a lamp is the lamp's own (`fittings`): a pool cast down from under its hood and a little all round,
+of the strength its lantern has. Do not put a hand-made spot at each lamp in its place: a narrow one leaves the
+road between lamps black, and a `light point` at the lantern lights the leaves of the tree over it and the tree
+glows bright green. The nearest lamps are real lights; beyond them the ground is lit from a map of the whole
+town's lamps, worked out once, so a far lamp has its pool under it too.
+
+The city keeps each lamp clear of the crowns of the street trees on its side, and gives each corner of a crossing
+a lamp of its own (its point says `corner`), so a crossing is the brightest place in a street.
 
 With `set build lots` the city stands no houses and a `buildingRow` on its `lots` stands the same ones (see the
 cities catalogue); give the row `set realism fine` of its own, or its windows have no rooms behind them.
