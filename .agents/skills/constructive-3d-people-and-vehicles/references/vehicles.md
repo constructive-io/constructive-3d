@@ -368,12 +368,25 @@ The assembly keeps its parts and where each turns, so a scene can move them:
 | Part | How it is moved now | Where it turns |
 | --- | --- | --- |
 | Wheels, rolling | `roll` (degrees; an expression may drive it: `expr /geo/car/roll "$T * 5 / 0.33 * 180 / $PI"` for 5 m/s on a 0.33 m wheel) | each wheel's own axle, at its place in `wheelPlaces` |
-| Front wheels, steering | `steer` (degrees, driven the same way) | a vertical line through each front wheel's place |
-| Suspension | `ride` (driven) raises and lowers the body on its wheels | the wheels stay on the road |
+| Front wheels, steering | `steer` (degrees, driven the same way): the angle of a wheel at the middle of the front axle | a vertical line through each front wheel's place |
+| Suspension | `ride` (driven) raises and lowers the body on its wheels; `lean` and `pitch` (degrees, driven) lean it to its left and tip it nose down | the wheels stay on the road; the body turns about a line at axle height, along the car for `lean` and across it midway between the axles for `pitch` |
+| Brake lamps, indicators | `braking` (from 0.5, lit) and `indicating` (from 0.5 left, to -0.5 right), both driven | the lit faces in `tailLights` and `indicators` |
 | Doors, bonnet, boot | not moved yet | groups `body` panels are cut by shut lines at `doors` (body.ts); a hinge is the front edge of each door |
 | Steering wheel, wipers | not moved yet | built in `cabin.ts`, about the top of the column and the foot of each wiper |
 | Bus entrance, stop arm | not moved yet | `coachFittings` in `trim.ts`: the door's two leaves about its jambs, the arm about its bracket on the wall |
 | Truck bed | not moved yet | the `load` group, about the back of the frame (`loadPlace`) |
+
+Steering is the geometry of a car turning about one point (the Ackermann condition): that point lies on the
+line of the back axle, `wheelbase / tan(steer)` from the middle of the car, and each front wheel is turned to
+roll about it, `atan(wheelbase / (wheelbase / tan(steer) - x))` for a wheel `x` to the left of the middle. So the
+inner wheel is turned further than the outer, and neither scrubs.
+
+Rolling without slipping is `roll = distance / radius` (in radians): `set mark 1` chalks every tyre, and in a
+film the mark must come down to the road once for every `2 π radius` the car goes.
+
+A body leans out of a turn and tips under braking in proportion to the pull on it (v² κ sideways, the braking
+itself forward), and swings before it settles: a film works `lean` and `pitch` out as a damped spring chasing
+those (1.5 Hz, damping 0.4, about 0.85° and 0.75° for each m/s²) and drives them.
 
 A car that drives is its `geometry` moved by the object (`tx`, `tz`, `ry`) with `roll` and `steer` driven
 to match: a car of wheelbase L going at v whose heading turns at w radians a second steers L w / v radians.

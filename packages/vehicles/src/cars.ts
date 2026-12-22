@@ -3,7 +3,7 @@ import { chance, type Made, type PartKinds, type Places, type Props, shade, type
 import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
 import { baked, finishOf, sculptedFinishOf } from './bake.js';
-import { type Body, buildBike, buildCar, type Spec } from './cars/build.js';
+import { type Body, buildBike, buildCar, carAxles, type Spec } from './cars/build.js';
 import { buildSculpted, type Mounts } from './cars/sculpt/index.js';
 import { setUp } from './set-up.js';
 
@@ -41,7 +41,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
   crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
-  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, ...more,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -298,10 +298,10 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     rearWheels: pick('rearWheels', carChoices.rearWheels),
-    lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on', signal: pick('signal', carChoices.signal) },
+    lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on' || read('braking', 0, 1) >= 0.5, signal: read('indicating', -1, 1) >= 0.5 ? 'left' : read('indicating', -1, 1) <= -0.5 ? 'right' : pick('signal', carChoices.signal) },
     clear, spare: read('spare', 0, 1) >= 0.5, detail: details[pick('detail', carChoices.detail)], wheelSeed: read('wheelSeed', 0, 1e9),
   };
   // Behind tinted glass nothing shows: a closed car is drawn without its seats.
@@ -314,6 +314,23 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   if (sculpted) mounts = buildSculpted(collect, spec, Object.keys(taken));
   else buildCar(collect, spec);
   const apart = read('explode', 0, 1);
+  // On its springs the body leans and tips about the axles; the wheels stay where they stand on the road.
+  const lean = (spec.leanDeg ?? 0) * Math.PI / 180, tip = (spec.pitchDeg ?? 0) * Math.PI / 180;
+  if (sculpted && (lean !== 0 || tip !== 0)) {
+    const pivotY = body.wheelRadiusM, [frontZ, rearZ] = carAxles(body), pivotZ = (frontZ + rearZ) / 2;
+    const cl = Math.cos(lean), sl = Math.sin(lean), ct = Math.cos(tip), st = Math.sin(tip);
+    const turn = (v: number[], k: number, about: boolean): void => {
+      const x = v[k], y = v[k + 1] - (about ? pivotY : 0), z = v[k + 2] - (about ? pivotZ : 0);
+      const y1 = y * ct - z * st, z1 = y * st + z * ct;
+      v[k] = x * cl - y1 * sl; v[k + 1] = x * sl + y1 * cl + (about ? pivotY : 0); v[k + 2] = z1 + (about ? pivotZ : 0);
+    };
+    solids.forEach(([, solid], i) => {
+      if (groups[i].startsWith('wheel')) return;
+      for (let k = 0; k < solid.positions.length; k += 3) turn(solid.positions, k, true);
+      const normals = (solid as { normals?: number[] }).normals;
+      if (normals) for (let k = 0; k < normals.length; k += 3) turn(normals, k, false);
+    });
+  }
   if (apart > 0 && sculpted) solids.forEach(([slot, solid], i) => { solids[i] = [slot, movedApart(solid, slot, groups[i], apart, body, spec.rideHeightM)]; });
 
   const paint = tone('color'), seat = tone('seatColor'), band = tone('bandColor'), light = tone('lightColor');
@@ -324,7 +341,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     paint, paintShade: shade(paint, 0.68), accent: band, trim: tone('trimColor'), chrome: tone('chromeColor'), glass: tone(clear ? 'clearColor' : 'glassColor'), tire: tone('tyreColor'), hub: tone('hubColor'),
     whitewall: tone('whitewallColor'), light, tail: tone('tailColor'), signal: tone('signalColor'), plate: tone('plateColor'), interior: tone('interiorColor'), seat, seatLight: shade(seat, 1.25),
     cabinLight: light, sign: tone('signColor'), shadow: tone('shadowColor'), vinyl: tone('vinylColor'), sensorShell: tone('sensorColor'), sensorLens: tone('lensColor'), board: tone('boardColor'), stringer: band,
-    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], cover: [0.42, 0.47, 0.52], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
+    beaconLeft: tone('tailColor'), beaconRight: tone('beaconColor'), alloy: tone('hubColor'), rim: tone('hubColor'), rotor: [0.2, 0.21, 0.22], caliper: tone('caliperColor'), mark: [0.95, 0.82, 0.12], seal: shade(tone('trimColor'), 0.55), gloss: [0.012, 0.012, 0.014], cover: [0.42, 0.47, 0.52], tailDark: shade(tone('tailColor'), 0.3), frame: [0.03, 0.031, 0.034],
   }, clear ? 'glass' : '', (mesh, ground) => {
     // People sit where they can be seen: in an open car, or behind clear glass. The driver is the first aboard.
     if (!count || (!clear && form !== 'open')) return;

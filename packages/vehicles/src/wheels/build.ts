@@ -50,6 +50,8 @@ export interface WheelSpec {
   roll: number;
   /** How much the car's weight flattens the tyre where it meets the road: 0 not at all, 1 a soft tyre. */
   squash?: number;
+  /** A stripe of chalk across the tread and down the outer wall at one place, to see how far the wheel has turned. */
+  mark?: boolean;
   /** How much of it is built: 0 a shape for far off, 1 for the street, 2 close, 3 everything. */
   detail: number;
 }
@@ -308,6 +310,14 @@ export function buildWheel(add: Paint, w: WheelSpec): void {
     lathe('shadow', moved([[edge, rim + flange], [edge + 0.008, rim], [edge - 0.02, rim * 0.9], [edge - 0.02, 0]]));
   }
   said();
+
+  // A chalk mark, at the top of an unrolled wheel: it goes round with the wheel's `roll`.
+  if (w.mark) {
+    group = 'tire';
+    parts.push(['mark', strut(polar(out + 0.012, rim + flange, spin), polar(out + 0.012, R - 0.012, spin), 0.016, 6) as Smooth]);
+    parts.push(['mark', strut(polar(out + 0.012, R + 0.003, spin), polar(-out, R + 0.003, spin), 0.016, 6) as Smooth]);
+    said();
+  }
 
   // Where it meets the road a tyre is pressed flat, and its walls bow out a little above the flat; the axle
   // rides that much lower, so the wheel still stands on the ground at its radius below its middle.

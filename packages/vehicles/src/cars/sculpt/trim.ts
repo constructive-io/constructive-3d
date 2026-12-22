@@ -318,7 +318,7 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     plate(plateR, body.faceZ(-1, 0, plateR) - 0.008, -1);
     // The exhaust: a silencer hung under the floor, and its pipe out under the bumper, tucked up against it.
     // Under a low car they are tucked up into the floor: nothing hangs nearer the road than a hand's breadth.
-    const pipeX = W * 0.4, hung = (z: number): number => Math.max(s.bottom(z) - 0.03, 0.14);
+    const pipeX = W * 0.4, hung = (z: number): number => Math.max(s.bottom(z) - 0.03, 0.19);
     const tipY = hung(zR + 0.05), tipZ = body.faceZ(-1, pipeX, tipY + 0.06) - 0.015, from = zR + cR + 0.4;
     add('frame', placed(turned([[-0.22, 0.03], [-0.19, 0.075], [0.19, 0.075], [0.22, 0.03]], 10, 40), [pipeX, hung(zR + cR + 0.62) - 0.01, zR + cR + 0.62], 0));
     // The pipe keeps to the floor as the tail rises, and its plated end stands just proud of the body.
