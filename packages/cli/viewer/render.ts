@@ -1,16 +1,16 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, lazyGeometryStats, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
 import { capturePhoto } from './photo.js';
 
-async function capture(canvas: HTMLCanvasElement, index: number): Promise<void> {
+async function capture(canvas: HTMLCanvasElement, index: number, report?: Record<string, number>): Promise<void> {
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     value => value ? resolve(value) : reject(new Error('Could not encode PNG')), 'image/png',
   ));
-  const response = await fetch('./capture/' + index, { method: 'POST', body: blob });
+  const response = await fetch('./capture/' + index, { method: 'POST', body: blob, ...(report && { headers: { 'x-constructive3d-report': JSON.stringify(report) } }) });
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
 
@@ -51,7 +51,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, ...quality }: RenderData =
+    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
@@ -74,16 +74,19 @@ export async function capturePngs(): Promise<void> {
         }
       },
     });
+    // An object that has not changed since the frame before is not sent again: the page keeps the one it has.
+    let last: readonly unknown[] = [];
     const load = async (index: number): Promise<FrameSnapshot> => {
       const source = await fetch('./frames/' + index + '.json');
       if (!source.ok) throw new Error('Could not load frame ' + (index + 1));
       // A large frame comes as a head and its objects one at a time.
-      const whole = await joinPieces(await source.json() as FrameSnapshot, async piece => {
+      const whole = await joinPieces(unpackImages(await source.json() as FrameSnapshot), async piece => {
         const part = await fetch('./frames/' + index + '/pieces/' + piece + '.json');
         if (!part.ok) throw new Error('Could not load frame ' + (index + 1));
-        return part.json();
-      });
-      return unpackImages(whole as FrameSnapshot);
+        return unpackImages(await part.json());
+      }, piece => last[piece]);
+      last = whole.objects;
+      return whole;
     };
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
@@ -115,10 +118,17 @@ export async function capturePngs(): Promise<void> {
           await capturePhoto(renderer, adapter.scene, camera, photo, capture, beam);
           break;
         }
+        // For a report, every pass of the picture is counted, not the last.
+        if (report) { renderer.info.autoReset = false; renderer.info.reset(); }
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
-        await capture(renderer.domElement, index);
+        const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+        await capture(renderer.domElement, index, report ? {
+          calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
+          lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released,
+          ...(heap !== undefined && { pageHeap: heap }),
+        } : undefined);
       }
     } finally {
       presentation.dispose();

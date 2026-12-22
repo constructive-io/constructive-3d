@@ -77,9 +77,12 @@ export const cityParts: readonly Part[] = [
       },
     }],
     make: (props: Props, node: string) => {
-      const built = cityBuilt(props, node);
-      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, ...(built.outskirts.indices.length ? [built.outskirts] : []), built.yards, built.houses];
-      return { ...built, geometry: { kind: 'merge', geometries: drawn } };
+      const { outskirtsWindows, ...built } = cityBuilt(props, node);
+      // The town beyond the edge is its houses and, over their walls, the sheets a renderer draws their windows on:
+      // one every 3.2 m along a wall and every 3 m up it, and some of them lit after dark.
+      const beyond = outskirtsWindows.indices.length ? { kind: 'merge', geometries: [built.outskirts, { ...outskirtsWindows, surface: 'glass', grid: [3.2, 3] }] } : built.outskirts;
+      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, ...(built.outskirts.indices.length ? [beyond] : []), built.yards, built.houses];
+      return { ...built, outskirts: beyond, geometry: { kind: 'merge', geometries: drawn } };
     },
   },
 ];

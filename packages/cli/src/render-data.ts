@@ -4,9 +4,62 @@ import type { PresentationOptions } from '@constructive-3d/threejs';
 import type { PhotoSearch } from './photo-fit.js';
 import type { BeamPlan } from './photo-terrain.js';
 
+/**
+ * What one picture cost, for `render --report`. Here: the milliseconds its frame took to evaluate, the bytes of it
+ * sent to the page, the geometries the page then asked for (those made when they are wanted) and their bytes, this
+ * process's heap and memory when the frame was sent, and the milliseconds from then until the picture came back.
+ * From the page, where it says: draw calls and triangles of the picture, the geometries and textures the renderer
+ * holds, the bytes and the count of the geometry made when wanted that it holds, how many it has made and let go
+ * since it began, and its own heap.
+ */
+export interface RenderReportFrame {
+  frame: number;
+  evaluated: number;
+  sent: number;
+  asked: number;
+  askedBytes: number;
+  heap: number;
+  memory: number;
+  took: number;
+  calls?: number;
+  triangles?: number;
+  geometries?: number;
+  textures?: number;
+  lazyBytes?: number;
+  lazyHeld?: number;
+  lazyMade?: number;
+  lazyReleased?: number;
+  pageHeap?: number;
+}
+
+/** A render's report: each picture, the milliseconds until the first was back, and the most memory this process held. */
+export interface RenderReport {
+  frames: RenderReportFrame[];
+  firstFrame: number;
+  peakMemory: number;
+}
+
+/** A report in a few lines: the first picture, the last, and the most of each thing over them all. */
+export function reportSummary(report: RenderReport): string {
+  const mb = (bytes: number | undefined) => bytes === undefined ? '?' : (bytes / 1e6).toFixed(0) + ' MB';
+  const most = (pick: (frame: RenderReportFrame) => number | undefined) => report.frames.reduce((best, frame) => Math.max(best, pick(frame) ?? 0), 0);
+  const line = (frame: RenderReportFrame) => `frame ${frame.frame + 1}: ${frame.calls ?? '?'} draw calls, ${frame.triangles ?? '?'} triangles, ${frame.geometries ?? '?'} geometries; `
+    + `made when wanted ${frame.lazyHeld ?? '?'} held (${mb(frame.lazyBytes)}), ${frame.asked} asked for; sent ${mb(frame.sent)}; heap ${mb(frame.heap)}, page heap ${mb(frame.pageHeap)}; ${(frame.evaluated + frame.took) / 1000} s`;
+  const first = report.frames[0], last = report.frames[report.frames.length - 1];
+  return [
+    `first picture after ${(report.firstFrame / 1000).toFixed(1)} s; most memory ${mb(report.peakMemory)}`,
+    line(first), ...(last !== first ? [line(last)] : []),
+    ...(report.frames.length > 1 ? [`over ${report.frames.length} pictures: most ${most(frame => frame.calls)} draw calls, ${most(frame => frame.triangles)} triangles, `
+      + `${mb(most(frame => frame.lazyBytes))} made when wanted, heap ${mb(most(frame => frame.heap))}, page heap ${mb(most(frame => frame.pageHeap))}; `
+      + `slowest ${(most(frame => frame.evaluated + frame.took) / 1000).toFixed(1)} s`] : []),
+  ].join('\n');
+}
+
 export interface RenderData extends PresentationOptions {
   camera: string;
   count: number;
+  /** Each picture's cost is counted and written beside the pictures (`RenderReport`). */
+  report?: boolean;
   background?: Vec3;
   size?: readonly [width: number, height: number];
   /** A cut through the scene's clouds, drawn in place of its picture. */

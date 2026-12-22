@@ -84,7 +84,9 @@ interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: numbe
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
 export interface BuiltCity {
-  land: Made; streets: Made; outskirts: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
+  land: Made; streets: Made; outskirts: Made;
+  /** A sheet over each wall of the outskirts' houses, where a renderer draws their windows, lit after dark. */
+  outskirtsWindows: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
   curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
@@ -568,7 +570,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // Beyond its edge the land goes on (`around`): the same slope, easing level into a height behind and a valley
   // in front, in rings that are wider the further out they are. What was cut and filled for the streets fades out
   // over the first of them, and far off the country rolls in long hills of its own.
-  const town = new Mesh();
+  const town = new Mesh(), panes = new Mesh();
   if (around > 0) {
     const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240, reach = Math.min(outskirts, around - 40);
     const country = (x: number, z: number, away: number): number => fall * (0.5 - level * Math.tanh(z / level) / depth) + rise * 1.25 * (lie(x * 2 / long, z * 2 / long) + 0.4 * swell(x * 4.6 / long + 9.1, z * 4.6 / long + 3.7)) + 16 * smooth(away / 500) * far(x / 1300, z / 1300);
@@ -613,7 +615,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       const box = (cx: number, cz: number, ux: number, uz: number, wide: number, deep: number, foot: number, top: number, wall: Rgb, cap: Rgb, pitch = 0): void => {
         const vx = -uz, vz = ux, corner = (a: number, b: number, y: number): Vec3 => [cx + ux * a * wide / 2 + vx * b * deep / 2, y, cz + uz * a * wide / 2 + vz * b * deep / 2];
         for (const [a, b, c, d, nx, nz] of [[-1, -1, 1, -1, -vx, -vz], [1, -1, 1, 1, ux, uz], [1, 1, -1, 1, vx, vz], [-1, 1, -1, -1, -ux, -uz]]) {
-          town.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)], shade(wall, 0.86 + 0.14 * Math.abs(nx * 0.6 + nz * 0.8)), [nx, 0, nz]);
+          const lit = shade(wall, 0.86 + 0.14 * Math.abs(nx * 0.6 + nz * 0.8));
+          town.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)], lit, [nx, 0, nz]);
+          // A sheet over the wall, in its colour, for the windows a renderer draws on a far wall (see `outskirtsWindows`).
+          const off = (p: Vec3): Vec3 => [p[0] + nx * 0.05, p[1], p[2] + nz * 0.05];
+          panes.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)].map(off), lit, [nx, 0, nz]);
         }
         if (!(pitch > 0)) { town.face([corner(-1, -1, top), corner(1, -1, top), corner(1, 1, top), corner(-1, 1, top)], cap, [0, 1, 0]); return; }
         for (const a of [-1, 1]) {
@@ -1335,7 +1341,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   }) };
 
   return {
-    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), outskirts: made(town), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
+    land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), outskirts: made(town), outskirtsWindows: made(panes), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
     curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers, gardenTrees,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },

@@ -2372,6 +2372,14 @@ every description in it made, for a reader that wants the whole scene.
 draws this way: a scene of some hundreds of houses is then megabytes of
 descriptions, and only what a picture shows in full is made for it.
 
+In a film, an object that is the same as in the frame before is not sent
+to the page again: the page keeps the object it has, and what was built
+for it. A street that stands while the camera moves is built once.
+`render --report` counts what each picture cost and writes it beside the
+pictures as `report.json`: the time to evaluate and to draw, the bytes
+sent, the geometries asked for, the draw calls and triangles, what is
+held of geometry made when wanted, and the memory here and in the page.
+
 A long list of plain numbers (sixty-four or more: a mesh's corners, its
 colours, the places of its copies) is not frozen in a node's result and
 is not copied when the result is taken, though what holds it is frozen:

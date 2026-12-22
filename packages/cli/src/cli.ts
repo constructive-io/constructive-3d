@@ -32,6 +32,8 @@ const usage = `Usage:
       [--ao|--no-ao] [--ao-radius <units>] [--ao-strength <0..1>] [--ao-samples <1..64>]
       [--ao-resolution-scale <0..1>] [--shadow-map-size <256..8192>] [--shadow-reach <units>]
       [--size <width>x<height>]
+  What each picture cost (time, memory, draw calls, triangles, geometry made when wanted), written as report.json:
+      [--report]
   A cut through the scene's clouds, in place of its picture (white is thick cloud, black none):
       [--cloud-cut "<level> <x> <z> <half>" | "<x1> <z1> <x2> <z2> <low> <high>"]
   constructive-3d view <scene> [--blocks [--tex <file>]] [--port <port>] [--host <host>]
@@ -153,6 +155,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         'shadow-reach': { type: 'string' },
         'cloud-cut': { type: 'string' },
         size: { type: 'string' },
+        report: { type: 'boolean' },
       } as const : {}),
       ...(command === 'view' ? {
         blocks: { type: 'boolean' },
@@ -272,7 +275,7 @@ async function run([command, ...args]: string[]): Promise<number> {
       size = [Number(wide), Number(high)];
     }
     const diagnostics = await renderPngs(
-      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }) },
+      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }) },
       frameAt, base, values.out, values.browser, digits,
     );
     return diagnostics ? report(diagnostics) : 0;
