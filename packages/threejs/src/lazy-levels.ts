@@ -10,7 +10,8 @@ import { type BufferGeometry, type Camera, type Color, InstancedMesh, LOD, type 
  * level below is still what is drawn, so it is there when it is wanted; until it is there the nearest level that
  * is there is drawn in its place, so nothing is ever missing. All the squares that show a level draw the one
  * geometry. When what is held is more than the room allowed for it (`budget`), what has been longest out of
- * anyone's range is let go, and is made again, the same, if the camera comes back.
+ * anyone's range is let go, and is made again, the same, if the camera comes back. A picture made whole
+ * (`settleLazyGeometry`) keeps all it draws until the next one is made, whatever the room.
  *
  * A square changes level a little further out than it changes back (`slack`), so one that sits on a threshold does
  * not flicker between two, and nothing is let go while any square is within the range it is asked for at.
@@ -73,7 +74,7 @@ export interface LazyLevels {
 }
 
 const groups = new Set<LazyLevels>(), waiting = new Set<Promise<void>>();
-let settling = false, began = 0, hurry = 0;
+let settling = false, marked = false, began = 0, hurry = 0;
 const eye = new Vector3(), there = new Vector3(), place = new Matrix4();
 
 const size = (geometry: BufferGeometry): number => {
@@ -114,11 +115,14 @@ function ask(levels: LazyLevels, slot: Slot): void {
 /** Lets go of what is made on demand and out of everyone's range, the longest unwanted first, until what is held fits. */
 function release(): void {
   if (lazyGeometryStats.bytes <= settings.budget) return;
+  // (A picture being made whole has first to say all it wants: until it has gone over everything once, what the
+  // picture before it drew may be what it draws too, and letting that go would be making it again a moment later.)
+  if (settling && !marked) return;
   const now = performance.now(), idle: [LazyLevels, Slot, number][] = [];
   for (const levels of groups) levels.slots.forEach((slot, level) => {
-    // (While a picture is being made whole, what it has asked for is wanted however long the rest of it takes to come:
+    // (What a picture made whole has asked for is wanted however long the picture takes to come and to be drawn:
     // a picture that needs more than there is room for is given the room.)
-    if (slot.key !== undefined && slot.state === 'ready' && slot.bytes > 0 && now - slot.wanted > 1500 && !(settling && slot.wanted >= began)) idle.push([levels, slot, level]);
+    if (slot.key !== undefined && slot.state === 'ready' && slot.bytes > 0 && now - slot.wanted > 1500 && !(began > 0 && slot.wanted >= began)) idle.push([levels, slot, level]);
   });
   idle.sort((a, b) => a[1].wanted - b[1].wanted);
   for (const [levels, slot, level] of idle) {
@@ -283,6 +287,7 @@ export function lazyLevelChanges(): LazyLevelChange[] {
  */
 export async function settleLazyGeometry(scene: Object3D, camera: Camera): Promise<void> {
   settling = true;
+  marked = false;
   began = performance.now();
   try {
     for (let pass = 0; pass < 64; pass++) {
@@ -290,6 +295,8 @@ export async function settleLazyGeometry(scene: Object3D, camera: Camera): Promi
       camera.updateMatrixWorld(true);
       const before = lazyGeometryStats.made;
       scene.traverseVisible(object => { if ((object as { isLazyCell?: boolean }).isLazyCell) (object as LazyCell).update(camera); });
+      marked = true;
+      release();
       if (!waiting.size && lazyGeometryStats.made === before) return;
       await Promise.all(waiting);
     }

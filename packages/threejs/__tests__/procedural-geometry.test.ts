@@ -1037,6 +1037,39 @@ test('draws one mesh at many places, and changes level of detail with distance',
     await whole;
     expect(lazyGeometryStats.held - held0).toBe(3);
     expect(lazyGeometryStats.released).toBe(let0);
+    // The next picture from the same place, long after, makes nothing again: what it draws is what is held, and with
+    // no room at all it is still not let go to be made a moment later. Nor is it while the picture is being drawn.
+    time += 60000;
+    const made0 = lazyGeometryStats.made;
+    await settleLazyGeometry(adapter.getObject(path), lens);
+    expect(lazyGeometryStats.made).toBe(made0);
+    expect(lazyGeometryStats.released).toBe(let0);
+    time += 60000;
+    adapter.getObject(path).traverse(object => { if ((object as { isLazyCell?: boolean }).isLazyCell) (object as unknown as { update(camera: unknown): void }).update(lens); });
+    expect(lazyGeometryStats.released).toBe(let0);
+    // A picture that draws less lets go of what it does not draw, when there is no room for it: here two of the
+    // three are out of sight (their object is hidden), and go; shown again, they are made again, the same.
+    const [, far1, far2] = adapter.getObject(path).children[0].children;
+    far1.visible = far2.visible = false;
+    time += 60000;
+    await settleLazyGeometry(adapter.getObject(path), lens);
+    expect(lazyGeometryStats.released - let0).toBe(2);
+    expect(lazyGeometryStats.held - held0).toBe(1);
+    // While that picture is drawn, something asked for ahead comes: what the picture draws stays, though it was
+    // last looked at a minute ago.
+    time += 60000;
+    far1.traverse(object => { if ((object as { isLazyCell?: boolean }).isLazyCell) (object as unknown as { update(camera: unknown): void }).update(lens); });
+    late.shift()?.();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(lazyGeometryStats.released - let0).toBe(2);
+    expect(lazyGeometryStats.held - held0).toBe(2);
+    far1.visible = far2.visible = true;
+    time += 60000;
+    const again = settleLazyGeometry(adapter.getObject(path), lens);
+    for (let n = 0; n < 12 && (late.length || n < 3); n++) { late.shift()?.(); await new Promise(resolve => setTimeout(resolve, 0)); }
+    await again;
+    expect(lazyGeometryStats.held - held0).toBe(3);
+    expect(lazyGeometryStats.made - made0).toBe(2);
   } finally {
     clock.mockRestore();
     configureLazyGeometry({ budget: 1.5e9, resolve: resolveDeferredGeometry });
