@@ -608,6 +608,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // in front, in rings that are wider the further out they are. What was cut and filled for the streets fades out
   // over the first of them, and far off the country rolls in long hills of its own.
   const town = new Mesh(), panes = new Mesh();
+  // The lots of the town beyond the land (`outskirts`), and the trees behind them: places as the land's own are.
+  const outlying: { middle: Flat; out: Flat; y: number; road: number; way: number; station: number }[] = [], beyondTrees: { at: Vec3; tall: number; way: number; station: number }[] = [];
   if (around > 0) {
     const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240, reach = Math.min(outskirts, around - 40);
     // Far hills (`hills`): ranges some kilometres long with level valleys between, that begin past the town.
@@ -653,41 +655,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (out >= around) break;
     }
 
-    // The town goes on past the land's edge (`outskirts`), at less detail: every street that runs off the land runs
-    // on over the country, with plain houses along it that thin out the further they are, and trees behind them.
+    // The town goes on past the land's edge (`outskirts`): every street that runs off the land runs on over the
+    // country, with lots along it that thin out the further they are, and trees behind them. They are lots as the
+    // land's are, so the houses on them are the same houses: any one of them can be walked up to.
     if (reach > 20) {
       const ground = (x: number, z: number): number => {
         const out = Math.max(Math.abs(x) - width / 2, Math.abs(z) - depth / 2, 0), x0 = x * (width / 2) / (width / 2 + out), z0 = z * (depth / 2) / (depth / 2 + out), away = Math.hypot(x - x0, z - z0);
         return country(x, z, away) + (heightAt(x0, z0) - country(x0, z0, 0)) * (1 - smooth(away / 60));
       };
-      const tar = tone('asphalt'), walked = tone('paving'), roofs: Rgb[] = [[0.2, 0.19, 0.18], [0.3, 0.28, 0.26], [0.24, 0.17, 0.14], [0.36, 0.35, 0.33]], leaf: Rgb = [0.06, 0.15, 0.045];
-      const paints: Rgb[] = [[0.72, 0.64, 0.42], [0.36, 0.5, 0.62], [0.5, 0.6, 0.4], [0.74, 0.68, 0.58], [0.62, 0.34, 0.28], [0.4, 0.42, 0.5], [0.78, 0.62, 0.3], [0.62, 0.62, 0.56], [0.7, 0.5, 0.5], [0.3, 0.44, 0.42]];
-      // A plain house: four walls and a roof, flat or with a ridge from front to back (`pitch`, its rise).
-      const box = (cx: number, cz: number, ux: number, uz: number, wide: number, deep: number, foot: number, top: number, wall: Rgb, cap: Rgb, pitch = 0): void => {
-        const vx = -uz, vz = ux, corner = (a: number, b: number, y: number): Vec3 => [cx + ux * a * wide / 2 + vx * b * deep / 2, y, cz + uz * a * wide / 2 + vz * b * deep / 2];
-        for (const [a, b, c, d, nx, nz] of [[-1, -1, 1, -1, -vx, -vz], [1, -1, 1, 1, ux, uz], [1, 1, -1, 1, vx, vz], [-1, 1, -1, -1, -ux, -uz]]) {
-          const lit = shade(wall, 0.86 + 0.14 * Math.abs(nx * 0.6 + nz * 0.8));
-          town.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)], lit, [nx, 0, nz]);
-          // A sheet over the wall, in its colour, for the windows a renderer draws on a far wall (see `outskirtsWindows`).
-          const off = (p: Vec3): Vec3 => [p[0] + nx * 0.05, p[1], p[2] + nz * 0.05];
-          panes.face([corner(a, b, foot), corner(c, d, foot), corner(c, d, top), corner(a, b, top)].map(off), lit, [nx, 0, nz]);
-        }
-        if (!(pitch > 0)) { town.face([corner(-1, -1, top), corner(1, -1, top), corner(1, 1, top), corner(-1, 1, top)], cap, [0, 1, 0]); return; }
-        for (const a of [-1, 1]) {
-          town.face([corner(a, -1, top), corner(a, 1, top), corner(0, 1, top + pitch), corner(0, -1, top + pitch)], shade(cap, a > 0 ? 1.1 : 0.9), [ux * a * pitch, wide / 2, uz * a * pitch]);
-        }
-        for (const b of [-1, 1]) town.face([corner(-1, b, top), corner(1, b, top), corner(0, b, top + pitch)], wall, [vx * b, 0, vz * b]);
-      };
-      // A tree from far off: a dark crown of six sides, widest a third of the way up.
-      const crown = (x: number, z: number, y: number, wide: number, tall: number, color: Rgb): void => {
-        const at = (k: number, r: number, h: number): Vec3 => [x + Math.cos(k * Math.PI / 3) * r, y + h, z + Math.sin(k * Math.PI / 3) * r];
-        for (let k = 0; k < 6; k++) {
-          const out: Vec3 = [Math.cos((k + 0.5) * Math.PI / 3), 0.3, Math.sin((k + 0.5) * Math.PI / 3)], lit = shade(color, 0.85 + 0.35 * Math.max(0, out[0] * 0.5 + out[2] * 0.3 + 0.4));
-          town.face([at(k, wide * 0.3, 0), at(k + 1, wide * 0.3, 0), at(k + 1, wide / 2, tall * 0.4), at(k, wide / 2, tall * 0.4)], shade(lit, 0.8), [out[0], -0.2, out[2]]);
-          town.face([at(k, wide / 2, tall * 0.4), at(k + 1, wide / 2, tall * 0.4), at(k + 1, wide * 0.3, tall * 0.85), at(k, wide * 0.3, tall * 0.85)], lit, out);
-          town.face([at(k, wide * 0.3, tall * 0.85), at(k + 1, wide * 0.3, tall * 0.85), [x, y + tall, z]], shade(lit, 1.15), [out[0] * 0.4, 1, out[2] * 0.4]);
-        }
-      };
+      const tar = tone('asphalt'), walked = tone('paving');
       const stood: [number, number][] = [];
       for (const street of roads) for (const end of [0, 1]) {
         if (street.ends[end] !== -1) continue;
@@ -703,23 +679,22 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         for (let k = 0; k < steps; k++) for (let i = 0; i < 5; i++) {
           town.face([rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k + 1][i]], i === 2 ? tar : walked, i === 0 ? [-lx, 0, -lz] : i === 4 ? [lx, 0, lz] : [0, 1, 0]);
         }
-        // Its houses: a plain box on each lot, most of them near the land and few of them far from it.
+        // Its lots: most of them near the land and few of them far from it, each level at the height of its road.
         const mine: [number, number][] = [];
         for (const way of [1, -1]) for (let k = 0; ; k++) {
           const along = 5 + lot / 2 + k * lot;
           if (along > reach - lot) break;
           const luck = chance(k, way + 3 * street.index + 40 * end, seed + 91);
           if (luck > 1 - 0.85 * smooth(along / reach)) continue;
-          const deep = 11 + 4 * chance(k, way + 7 * street.index, seed + 92), across = (street.edge + 2.2 + deep / 2) * way, x = px + ux * along + lx * across, z = pz + uz * along + lz * across;
-          if (stood.some(([ox, oz]) => Math.hypot(ox - x, oz - z) < lot + 6)) continue;
+          const across = (street.edge + plot / 2) * way, x = px + ux * along + lx * across, z = pz + uz * along + lz * across;
+          if (stood.some(([ox, oz]) => Math.hypot(ox - x, oz - z) < Math.max(lot, plot) + 6)) continue;
           mine.push([x, z]);
-          const base = ground(x, z), tall = 6.4 + 3.2 * Math.floor(chance(k, way + 11 * street.index, seed + 93) * 2.4);
-          const cap = roofs[Math.floor(chance(k, way + 31 * street.index, seed + 99) * roofs.length)];
-          box(x, z, ux, uz, lot - 0.4, deep, base - 3, base + 0.6 + tall, shade(paints[Math.floor(chance(k, way + 13 * street.index + end, seed + 94) * paints.length)], 0.9 + 0.2 * luck), cap, chance(k, way + 37 * street.index, seed + 100) < 0.4 ? 2.2 : 0);
-          // And behind some, a tree: a dark crown, as a tree is from far off.
+          const y = from.y + (ground(px + ux * along, pz + uz * along) + 0.3 - from.y) * smooth(along / 10) + 0.12;
+          outlying.push({ middle: [x, z], out: [-lx * way, -lz * way], y, road: street.index + 1000 * (end + 1), way, station: along });
+          // And behind some, a tree.
           if (chance(k, way + 17 * street.index, seed + 95) < 0.55) {
-            const back = (street.edge + 2.2 + deep + 5 + 6 * chance(k, way + 19 * street.index, seed + 96)) * way, tx = px + ux * along + lx * back, tz = pz + uz * along + lz * back, ty = ground(tx, tz), size = 2.2 + 1.6 * chance(k, way + 23 * street.index, seed + 97);
-            crown(tx, tz, ty + 1.2, size * 2.2, size * 2.4, shade(leaf, 0.8 + 0.5 * chance(k, way + 29 * street.index, seed + 98)));
+            const back = (street.edge + plot - 2.6 - 2.4 * chance(k, way + 19 * street.index, seed + 96)) * way, aside = (chance(k, way + 23 * street.index, seed + 97) - 0.5) * (lot - 4.4);
+            beyondTrees.push({ at: [px + ux * (along + aside) + lx * back, y, pz + uz * (along + aside) + lz * back], tall: 3.5 + 3.5 * chance(k, way + 29 * street.index, seed + 98), way, station: along });
           }
         }
         stood.push(...mine);
@@ -816,6 +791,15 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
     attributes: { ...(districts > 0 && { district: quarterOf(one) }), seed: own(index, 1), lot: one.road * 1000000 + Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, ...(roads.length > 1 && { street: one.road }), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };
+  // The lots beyond the land come after the land's, numbered on from them, and say that they are (`outskirt`).
+  outlying.forEach((one, k) => {
+    const index = lots.length + k, as = one as unknown as Lot;
+    places.points.push({
+      position: [round(one.middle[0]), round(one.y), round(one.middle[1])], side: [one.out[0], 0, one.out[1]], lot: [lot, plot], slope: 0,
+      ...said(as, index), ...(districts > 0 && { tint: toneOf(as) }),
+      attributes: { ...(districts > 0 && { district: quarterOf(as) }), seed: own(index, 1), lot: one.road * 1000000 + Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, outskirt: 1, station: round(one.station), way: one.way, height: round(one.y), slope: 0 },
+    } as Sites['points'][number]);
+  });
   // How the lots are to be built on. With `build lots` the lots the city gives carry it, so a row of the scene's own
   // builds the same houses; as it comes they do not, and a row on them is built as the row itself is set.
   const row = {
@@ -825,7 +809,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     ...(props.paint !== undefined && props.paint !== '' && { paint: props.paint }), ...(floors > 0 && { floors }),
   };
   (places as Sites & { row?: unknown }).row = row;
-  const built = lots.length ? evaluateRow({ path: node, inputs: {}, props: { points: places as unknown as ContextValues[string] } as ContextValues }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] }, ground: { kind: 'merge', geometries: [] as unknown[] }, drives: { points: [] as unknown[] } };
+  const built = places.points.length ? evaluateRow({ path: node, inputs: {}, props: { points: places as unknown as ContextValues[string] } as ContextValues }, buildingKinds) : { geometry: { kind: 'merge', geometries: [] as unknown[] }, glass: { kind: 'merge', geometries: [] as unknown[] }, ground: { kind: 'merge', geometries: [] as unknown[] }, drives: { points: [] as unknown[] } };
 
   // Where each house stands, for a scene that makes its own: the middle of the house the row stood on the lot, with
   // its width and depth. The row sets every house of a size the same way back, so one of its houses says how far.
@@ -839,6 +823,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // Where a garage opens on the street the curb drops for it. Each is found along the road, and on its side.
   const driveways: { road: number; s: number; way: number; half: number }[] = [];
   for (const drive of (built.drives as unknown as { points: { position: Vec3; width: number }[] }).points) {
+    // (A house beyond the land has no curb of the land's to drop.)
+    if (Math.max(Math.abs(drive.position[0]) - width / 2, Math.abs(drive.position[2]) - depth / 2) > 0) continue;
     const [on, k] = nearest(drive.position[0], drive.position[2]), station = roads[on].stations[k], dx = drive.position[0] - station.at[0], dz = drive.position[2] - station.at[1];
     driveways.push({ road: on, s: station.s + dx * station.along[0] + dz * station.along[1], way: dx * station.left[0] + dz * station.left[1] > 0 ? 1 : -1, half: drive.width / 2 + 0.25 });
   }
@@ -1419,6 +1405,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     const back = one.deep / 2 - 2.6 - 2.4 * chance(index, 12, seed + 85), aside = (chance(index, 13, seed + 85) - 0.5) * Math.max(0, one.width - 4.4);
     gardenTrees.points.push({ position: [one.middle[0] - one.out[0] * back + one.along[0] * aside, one.y, one.middle[1] - one.out[1] * back + one.along[1] * aside], attributes: { seed: own(index, 14), station: round(one.station), way: one.way, height: round(3.5 + 3.5 * chance(index, 15, seed + 85)), ...(roads.length > 1 && { street: one.road }) } });
   });
+  beyondTrees.forEach((one, k) => gardenTrees.points.push({ position: [round(one.at[0]), round(one.at[1]), round(one.at[2])], attributes: { seed: own(lots.length + k, 14), station: round(one.station), way: one.way, height: round(one.tall), outskirt: 1 } }));
 
   // With `build lots` the city stands no houses: a row of the scene's own does, from the lots.
   const none = { kind: 'merge', geometries: [] as unknown[] };
