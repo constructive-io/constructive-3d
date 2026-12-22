@@ -92,6 +92,10 @@ export interface BuiltCity {
   route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
 }
 
+/** A lamp stands this far along the curb from a street tree where it can: past the reach of the tree's crown. */
+export const LAMP_CLEAR = 5;
+/** Where a street comes to a crossing its corner has a lamp, and the street's own lamps on that side begin this far from the corner. */
+export const CORNER_LAMP_KEEPS = 12;
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -1165,6 +1169,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
     // at the curb where there is room for one.
+    // A crossing is lit: at the end of each street that comes to one there is a lamp at the corner, on one side,
+    // so each corner of a crossing has its own and the crossing is the brightest place in the street.
+    const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
     const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
     const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
@@ -1178,8 +1185,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims, ...named } });
         }
         if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
-          // A lamp does not stand in a tree's well: it is a step past it.
-          const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
+          // (Where the street meets a crossing, the crossing's own lamp stands on this side: see below.)
+          if (cornerLit(way > 0 ? 0 : 1) && Math.abs(s - (way > 0 ? 0 : total)) < CORNER_LAMP_KEEPS) continue;
+          // A lamp does not stand under a tree, whose crown would take its light and blaze with it: where one is
+          // nearer than a crown's reach, the lamp is moved along the curb, no further than a quarter of the way to
+          // the next lamp, to where the trees on its side are furthest off (and at the least it is past the well).
+          const off = (at: number): number => planted.reduce((least, one) => (one.way === way ? Math.min(least, Math.abs(one.s - at)) : least), Infinity);
+          let clear = s;
+          if (off(s) < LAMP_CLEAR) {
+            for (let step = 0.5; step <= lampsApart / 4 && off(clear) < LAMP_CLEAR; step += 0.5) {
+              for (const to of [s + step, s - step]) if (to > 1 && to < total - 1 && off(to) > off(clear) + 1e-9) clear = to;
+            }
+            if (off(clear) < wellLong / 2 + 0.5) clear = s + wellLong / 2 + 0.8;
+          }
           const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
           if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way, ...named } });
         }
@@ -1200,6 +1218,14 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (drainsWanted && falls > -0.15) for (const way of [1, -1]) {
         const s = far - out * 1.9, station = place(s), slope = tilt(s), length = Math.hypot(1, slope);
         drains.points.push({ position: across(station, way * (half - 0.3), 0.004), tangent: [station.along[0] / length, slope / length, station.along[1] / length], side: [-station.along[1], 0, station.along[0]], attributes: { seed: own(node * 4 + end * 2 + (way > 0 ? 1 : 0), 31), station: round(s), way, ...named } });
+      }
+      if (cornerLit(end)) {
+        // (As near the corner as the trees on its side leave it clear of their crowns, and no further back than a few strides.)
+        const clearOf = (at: number): number => planted.reduce((least, one) => (one.way === near ? Math.min(least, Math.abs(one.s - at)) : least), Infinity);
+        let back = 1.6;
+        for (let to = 1.6; to <= 8.01 && clearOf(far - out * back) < LAMP_CLEAR; to += 0.8) if (clearOf(far - out * to) > clearOf(far - out * back)) back = to;
+        const s = far - out * back, station = place(s), position = across(station, near * (half + 0.45), curb);
+        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * near, 0, station.along[1] * near], side: [-station.left[0] * near, 0, -station.left[1] * near], attributes: { seed: own(node * 4 + end, 6 + near), station: round(s), way: near, corner: 1, ...named } });
       }
       const chosen = junction.arms[Math.floor(chance(node, 3, city + 41) * junction.arms.length)];
       if (walk >= 1.2 && chosen.road === street.index && chosen.end === end) {

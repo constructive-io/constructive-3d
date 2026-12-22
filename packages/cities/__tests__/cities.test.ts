@@ -54,6 +54,9 @@ test('a city: every kind is land, a street and lots, each a sound mesh', () => {
     expect(city.trees.points.length).toBeGreaterThan(4);
     expect(city.lamps.points.length).toBeGreaterThan(2);
     expect(city.parking.points.length).toBeGreaterThan(4);
+    // No lamp stands under a street tree: its crown would take the light.
+    const apart = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+    for (const lamp of city.lamps.points) expect(Math.min(...city.trees.points.map(tree => apart(lamp.position, tree.position)))).toBeGreaterThan(3.5);
   }
 });
 

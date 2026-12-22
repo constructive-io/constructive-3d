@@ -53,7 +53,7 @@ export const cityParts: readonly Part[] = [
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
       route: 'The middle of the road as a curve, at the road\'s height: of the first piece of street, where there are several.',
       pieces: 'Every piece of street, from one junction or the edge of the land to the next, each the middle of its road as a curve. A place\'s `street` is its piece\'s number in this list.',
-      trees: 'Places for street trees: each in the soil of its own well in the sidewalk, by the curb.', lamps: 'Places for lamps, each turned to the road.',
+      trees: 'Places for street trees: each in the soil of its own well in the sidewalk, by the curb.', lamps: 'Places for lamps, each turned to the road, and clear of the crowns of the street trees on its side where the trees leave room. Each corner of a crossing has one, which says `corner`.',
       parking: 'Places for cars at the curb, each along the road and tilted as it is, in a space of its own `length`: a car no longer than that fits.',
       curbs: 'Each stretch of curb that is free to stand at, as a place at its middle with its `length`: what driveways, hydrants and the approach to a junction leave. `parking` is these, filled.',
       gardenTrees: 'Places for a tree in some back yards, each with a `height` for it.',
