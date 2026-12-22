@@ -1,6 +1,6 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
 import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, lazyGeometryStats, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
-import { Color, DefaultLoadingManager, WebGLRenderer } from 'three';
+import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
@@ -124,7 +124,17 @@ export async function capturePngs(): Promise<void> {
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
         const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+        // Where the triangles are: what each object of the scene shows in one pass, the heaviest first.
+        const heavy = new Map<string, number>();
+        const count = (object: Object3D, owner: string): void => {
+          if (!object.visible) return;
+          const name = object.name.startsWith('/') ? object.name : owner, mesh = object as unknown as { isMesh?: boolean; count?: number; geometry?: { index: { count: number } | null; attributes: { position?: { count: number } } } };
+          if (mesh.isMesh && mesh.geometry) heavy.set(name, (heavy.get(name) ?? 0) + (mesh.geometry.index?.count ?? mesh.geometry.attributes.position?.count ?? 0) / 3 * (mesh.count ?? 1));
+          for (const child of object.children) count(child, name);
+        };
+        if (report) count(adapter.scene, '');
         await capture(renderer.domElement, index, report ? {
+          ...Object.fromEntries([...heavy].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, triangles]) => ['shown ' + name, Math.round(triangles)])),
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
           lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released,
           ...(heap !== undefined && { pageHeap: heap }),

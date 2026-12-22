@@ -184,7 +184,10 @@ export async function renderPngs(
         const { began: since, ...rest } = now;
         const memory = process.memoryUsage();
         peak = Math.max(peak, memory.rss);
-        frames.push({ ...rest, took: Date.now() - since, ...page });
+        // (What each object shows comes as `shown <path>`: kept apart, as a table of its own.)
+        const shown = Object.fromEntries(Object.entries(page).filter(([name]) => name.startsWith('shown ')).map(([name, triangles]) => [name.slice(6), triangles]));
+        for (const name of Object.keys(shown)) delete page['shown ' + name];
+        frames.push({ ...rest, took: Date.now() - since, ...page, ...(Object.keys(shown).length && { shown }) });
         console.error(`picture ${frames.length} of ${data.count}: ${((rest.evaluated + Date.now() - since) / 1000).toFixed(1)} s, ${rest.asked} geometries asked for`);
         now = undefined;
       }

@@ -10,7 +10,7 @@ import type { BeamPlan } from './photo-terrain.js';
  * process's heap and memory when the frame was sent, and the milliseconds from then until the picture came back.
  * From the page, where it says: draw calls and triangles of the picture, the geometries and textures the renderer
  * holds, the bytes and the count of the geometry made when wanted that it holds, how many it has made and let go
- * since it began, and its own heap.
+ * since it began, its own heap, and where the triangles are (`shown`).
  */
 export interface RenderReportFrame {
   frame: number;
@@ -30,6 +30,8 @@ export interface RenderReportFrame {
   lazyMade?: number;
   lazyReleased?: number;
   pageHeap?: number;
+  /** The triangles each object shows in one pass of the picture, for the dozen that show most. */
+  shown?: Record<string, number>;
 }
 
 /** A render's report: each picture, the milliseconds until the first was back, and the most memory this process held. */
@@ -49,6 +51,7 @@ export function reportSummary(report: RenderReport): string {
   return [
     `first picture after ${(report.firstFrame / 1000).toFixed(1)} s; most memory ${mb(report.peakMemory)}`,
     line(first), ...(last !== first ? [line(last)] : []),
+    ...(last.shown ? ['shown in one pass of the last picture: ' + Object.entries(last.shown).map(([name, triangles]) => `${name} ${(triangles / 1e6).toFixed(2)}M`).join(', ')] : []),
     ...(report.frames.length > 1 ? [`over ${report.frames.length} pictures: most ${most(frame => frame.calls)} draw calls, ${most(frame => frame.triangles)} triangles, `
       + `${mb(most(frame => frame.lazyBytes))} made when wanted, heap ${mb(most(frame => frame.heap))}, page heap ${mb(most(frame => frame.pageHeap))}; `
       + `slowest ${(most(frame => frame.evaluated + frame.took) / 1000).toFixed(1)} s`] : []),
