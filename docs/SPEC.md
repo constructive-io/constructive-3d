@@ -2557,6 +2557,11 @@ held of geometry made when wanted, and the memory here and in the page.
 The page's heap is measured after it has collected what it no longer
 holds, so it is what a picture leaves behind: a walk made again and again
 that ends each time with the same heap keeps nothing from one time to the next.
+It also counts what the page holds on the graphics card, which a browser
+does not say: the buffers, textures, framebuffers, renderbuffers and
+programs made and not yet deleted (`gpuBuffers` and the rest), and the
+bytes of the buffers and, from their size and format, of the textures and
+renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`).
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
