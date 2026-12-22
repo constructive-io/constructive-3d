@@ -369,6 +369,7 @@ Setup accepts:
 | `world haze color R G B` | scattering albedo, linear RGB, each `>= 0` (default 1 1 1) |
 | `world haze anisotropy G` | Henyey-Greenstein phase `g`, `-1 < G < 1` (default 0.7, forward: shafts glow brightest looking toward their source) |
 | `world haze height N` | exponential falloff height in metres, `N >= 0`; density at height `y` is `density × exp(−y / N)`, and 0 keeps it uniform (default 0) |
+| `world haze patches N` | how uneven the haze is over the ground, from 0 (the same everywhere, the default) to 1 (thick in one place and nearly clear in the next). A renderer may draw it. The three.js renderer does: along each line of sight there is more of the haze or less, by where the line goes, in patches about 45 units across that go slowly with the scene's time; over all there is as much haze as there was. It is seen in what the haze hides: one house lost and the next seen, and of the lamps far down a street one dimmer than the next |
 
 The last setting of each kind wins. Like `view`, these are setup only and
 are not allowed in timed events. Core preserves them as
@@ -1159,9 +1160,12 @@ lamp's light is its strength over the square of how far off it is, and
 that adds up, along a straight line, to the angle the lit part of the
 line takes up as seen from the lamp, over how near the line passes it.
 The haze sends the eye `density` of it in each unit: one part in 4 pi,
-five times over for the light it sends on more than once
-(`LAMP_GLOW_MANY`), and more where the light is going on toward the eye
-than where it is coming back (`LAMP_GLOW_ONWARD`). So a street lamp in
+and up to five times that for the light it sends on more than once
+(`LAMP_GLOW_MANY`), the more the further the light has come through the
+haze (`lampGlowShare`), and more where the light is going on toward the
+eye than where it is coming back (`LAMP_GLOW_ONWARD`). So a lamp a few
+steps from the eye is seen in the middle of a small halo, and one far
+down a foggy street is a wide glow. So a street lamp in
 fog has a soft glow that falls off as one over the distance from it, a
 headlight shining toward the eye glares and one shining away hardly
 shows, and in clear air there is nothing.

@@ -29,8 +29,8 @@ export interface SkyDefinition {
   readonly light?: number;
   /** How much dust and haze is in the air the sky's colour is worked out from, as a multiple of a clear day's. More whitens the sky and widens the glow round the sun. */
   readonly dust?: number;
-  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, and its colour. None: clear air. */
-  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number] };
+  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, its colour, and how uneven it is over the ground (0, the same everywhere, to 1: \`world haze patches\`). None: clear air. */
+  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number]; readonly patches?: number };
   /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing): \`world wet\`. */
   readonly wet?: number;
   /** How hard it is raining, 0 (not at all, the default) to 1 (a downpour): \`world rain\`. */
@@ -72,8 +72,8 @@ export const skyKinds: SkyKinds = {
     clouds: [{ kind: 'overcast' }],
   },
   fog: {
-    about: 'A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.',
-    sun: 1, light: 1, haze: { density: 0.05, height: 9, color: [1, 1, 1] },
+    about: 'A low fog lying on the ground under a clear sky, thick in one place and thin in the next: the street is in it, and roofs and towers stand out of it into the sun.',
+    sun: 1, light: 1, haze: { density: 0.05, height: 9, color: [1, 1, 1], patches: 0.5 },
     clouds: [{ kind: 'cirrus', coverage: 0.3, opacity: 0.6 }],
   },
   marine: {

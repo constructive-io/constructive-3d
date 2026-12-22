@@ -2834,6 +2834,7 @@ Not a cloud: a strong sun, hard shadows and clear air to the horizon. [`skies/cl
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 0
 
 ### Sky: `fair`
@@ -2854,6 +2855,7 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 0
     
     add /geo/sky-fair-1 clouds
@@ -2889,6 +2891,7 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world haze density 0.0012
     world haze height 400
     world haze color 0.86 0.87 0.88
+    world haze patches 0
     world wet 0
     
     add /geo/sky-hazy clouds
@@ -2917,6 +2920,7 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 0
     
     add /geo/sky-mackerel clouds
@@ -2944,6 +2948,7 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 0
     
     add /geo/sky-broken clouds
@@ -2971,6 +2976,7 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world haze density 0.0004
     world haze height 600
     world haze color 0.38 0.4 0.42
+    world haze patches 0
     world wet 0
     
     add /geo/sky-overcast clouds
@@ -2983,9 +2989,9 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
 
 ![fog](../gallery/catalog/patterns/sky-fog.jpg)
 
-A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun. [`skies/fog.c3d`](skies/fog.c3d):
+A low fog lying on the ground under a clear sky, thick in one place and thin in the next: the street is in it, and roofs and towers stand out of it into the sun. [`skies/fog.c3d`](skies/fog.c3d):
 
-    # fog: A low fog lying on the ground under a clear sky: the street is in it, and roofs and towers stand out of it into the sun.
+    # fog: A low fog lying on the ground under a clear sky, thick in one place and thin in the next: the street is in it, and roofs and towers stand out of it into the sun.
     world sky on
     world sky lighting on
     world sun on
@@ -2997,6 +3003,7 @@ A low fog lying on the ground under a clear sky: the street is in it, and roofs 
     world haze density 0.05
     world haze height 9
     world haze color 1 1 1
+    world haze patches 0.5
     world wet 0
     
     add /geo/sky-fog clouds
@@ -3025,6 +3032,7 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     world haze density 0.00006
     world haze height 1500
     world haze color 1 1 1
+    world haze patches 0
     world wet 0
     
     add /geo/sky-marine-1 clouds
@@ -3076,6 +3084,7 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world haze density 0.012
     world haze height 60
     world haze color 0.36 0.38 0.4
+    world haze patches 0
     world wet 0
     
     add /geo/sky-mist clouds
@@ -3103,6 +3112,7 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world haze density 0.0008
     world haze height 150
     world haze color 0.1 0.11 0.13
+    world haze patches 0
     world wet 0
     
     add /geo/sky-storm-1 clouds
@@ -3140,6 +3150,7 @@ After the rain: the cloud breaking up, the air washed clear, and the ground stil
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 1
     
     add /geo/sky-rain clouds
@@ -3168,6 +3179,7 @@ Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and
     world haze density 0.0006
     world haze height 300
     world haze color 0.3 0.32 0.35
+    world haze patches 0
     world wet 0
     world rain 0.7
     
@@ -3196,6 +3208,7 @@ Just after the rain: the ceiling gone and what is left of it in pieces of every 
     world haze density 0
     world haze height 0
     world haze color 1 1 1
+    world haze patches 0
     world wet 0.9
     
     add /geo/sky-clearing-1 clouds

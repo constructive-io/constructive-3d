@@ -460,6 +460,7 @@ export class Constructive3DThreeScene {
         ...(!overrideHaze && snapshot.world?.haze && snapshot.world.haze.density > 0 && { haze: (({ density, height, color }) => { const peak = Math.max(...color, 1e-6); return [density, height, color[0] / peak, color[1] / peak, color[2] / peak] as const; })(snapshot.world.haze) }) } }) };
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
       atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust, picture: atmosphere.texture });
+    this.haze.patches.value.y = snapshot.time ?? 0;
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];
     for (const sample of snapshot.objects) {
@@ -533,7 +534,7 @@ export class Constructive3DThreeScene {
           lights: () => {
             // Lights seen from far off: as strong and of the colour the object's emission gives (white, 1, without one).
             const [er, eg, eb] = sample.material?.emission ?? [0, 0, 0], unset = !(er > 0 || eg > 0 || eb > 0);
-            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
+            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, patches: this.haze.patches, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
             lights.uniforms.emission.value.set(unset ? 1 : er, unset ? 1 : eg, unset ? 1 : eb);
             return lights;
           },

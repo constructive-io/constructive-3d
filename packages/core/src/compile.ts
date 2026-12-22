@@ -317,7 +317,7 @@ function compile(
   const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1, town: 0 };
   let environmentGround: Vec3 | undefined;
   let pathTracing: PathTracingSettings | undefined;
-  let haze: { density: number; color: Vec3; anisotropy: number; height: number } | undefined;
+  let haze: { density: number; color: Vec3; anisotropy: number; height: number; patches?: number } | undefined;
   let ambientOcclusion: { enabled: boolean; radius: number; strength: number } | undefined;
   let origin: GeoOrigin | undefined, datetime: string | undefined, timezone: string | undefined;
   const lowerLatLon = (command: string, args: string[], source: SourceLocation): [string, string[]] => {
@@ -514,7 +514,14 @@ function compile(
           const ok = field === 'anisotropy' ? value > -1 && value < 1 : value >= 0;
           if (!ok) fail('invalid-operands', field === 'anisotropy' ? 'world haze anisotropy must be in (-1, 1)' : 'world haze ' + field + ' must be >= 0', source);
           haze = { ...next, [field]: value };
-        } else fail('invalid-operands', 'Expected world haze density|anisotropy|height N or world haze color R G B', source);
+        } else if (field === 'patches') {
+          checkArity(command, args, [3], source);
+          const [value] = numbers(values.slice(1));
+          if (!(value >= 0 && value <= 1)) fail('invalid-operands', 'world haze patches must be from 0 to 1', source);
+          // (Even haze says nothing of patches, so a scene that never asked for them is as it was.)
+          const { patches: _before, ...even } = next;
+          haze = value > 0 ? { ...even, patches: value } : even;
+        } else fail('invalid-operands', 'Expected world haze density|anisotropy|height|patches N or world haze color R G B', source);
       } else if (key === 'environment') {
         const [field, raw] = values;
         if (field === 'hdr') {

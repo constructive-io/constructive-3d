@@ -10,6 +10,7 @@ world environment dust 3
 world haze density 0.0008
 world haze height 150
 world haze color 0.1 0.11 0.13
+world haze patches 0
 world wet 0
 
 add /geo/sky-storm-1 clouds

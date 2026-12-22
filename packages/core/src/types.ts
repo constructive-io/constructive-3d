@@ -181,6 +181,8 @@ export interface HazeSettings {
   readonly anisotropy: number;
   /** Exponential falloff height in metres; 0 is uniform. */
   readonly height: number;
+  /** How uneven it is over the ground, 0 (the same everywhere; the default, and then left out) to 1 (thick in one place and nearly clear in the next). */
+  readonly patches?: number;
 }
 export interface SunSnapshot {
   /** Degrees clockwise from north. */

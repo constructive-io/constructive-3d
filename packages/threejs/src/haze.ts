@@ -1,7 +1,7 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { RAIN_VEIL } from './rain.js';
-import { Color, FogExp2, type Material, type Scene, type Texture, Vector3, Vector4 } from 'three';
+import { Color, FogExp2, type Material, type Scene, type Texture, Vector2, Vector3, Vector4 } from 'three';
 
 /** How many glows the sky draws at once. Lights further apart than can be told from the eye's place are still one glow each until there are more than this; then the two nearest each other are made one, and so on. */
 export const LIGHT_DOMES = 8;
@@ -38,6 +38,47 @@ float hazeOpticalDepth(vec3 start, vec3 end, float density, float height) {
     column *= exp(clamp(-min(start.y, end.y) / height, -40.0, 40.0)) * falloff;
   }
   return density * column;
+}
+`;
+
+/** A patch of thick or thin haze is about this far across, in units; and it goes with the air this far a second. */
+export const HAZE_PATCH = 45, HAZE_DRIFT: readonly [number, number] = [0.8, 0.3];
+/** A way through the haze is looked at this far, at this many places; past that so many patches have been crossed that it is as the haze is taken all together. */
+export const HAZE_PATCH_FAR = 240, HAZE_PATCH_PLACES = 6;
+/** Where the haze is thinnest it is this much of what it is taken all together, when it is as uneven as can be. */
+export const HAZE_PATCH_LEAST = 0.08;
+
+/** How thick the haze is at a place on the ground beside what it is taken all together: from nearly none to nearly twice, and 1 over all. `noise` is 0 to 1. */
+export function hazePatchOf(noise: number): number {
+  const t = Math.min(Math.max((noise - 0.3) / 0.4, 0), 1);
+  return HAZE_PATCH_LEAST + (2 - 2 * HAZE_PATCH_LEAST) * t * t * (3 - 2 * t);
+}
+
+/**
+ * Ground fog is not the same everywhere (\`world haze patches\`): it lies thick in one place and thin in the next,
+ * and goes slowly with the air. \`hazePatches(start, end, patches)\` is how much of the haze taken all together
+ * there is along a way: what the haze is at a few places along it, each beside what it is over all. \`patches\` is how
+ * uneven it is (0: the same everywhere) and the scene's time. A long way crosses many patches, thick and thin,
+ * and is as the haze is over all: only the first part of it is looked at.
+ */
+export const hazePatches = /* glsl */ `
+float hazePatchHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hazePatchNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hazePatchHash(i), hazePatchHash(i + vec2(1.0, 0.0)), f.x), mix(hazePatchHash(i + vec2(0.0, 1.0)), hazePatchHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float hazePatchAt(vec2 at, float time) {
+  vec2 p = at / ${HAZE_PATCH.toFixed(1)} + vec2(${(HAZE_DRIFT[0] / HAZE_PATCH).toFixed(5)}, ${(HAZE_DRIFT[1] / HAZE_PATCH).toFixed(5)}) * time;
+  float n = 0.62 * hazePatchNoise(p) + 0.38 * hazePatchNoise(p * 2.3 + 17.0);
+  return ${HAZE_PATCH_LEAST.toFixed(2)} + ${(2 - 2 * HAZE_PATCH_LEAST).toFixed(2)} * smoothstep(0.3, 0.7, n);
+}
+float hazePatches(vec3 start, vec3 end, vec2 patches) {
+  if (patches.x <= 0.0) return 1.0;
+  float far = distance(start.xz, end.xz), near = min(far, ${HAZE_PATCH_FAR.toFixed(1)}), sum = 0.0;
+  vec2 way = far > 1e-4 ? (end.xz - start.xz) / far : vec2(0.0);
+  for (int i = 0; i < ${HAZE_PATCH_PLACES}; i++) sum += hazePatchAt(start.xz + way * near * (float(i) + 0.5) / ${HAZE_PATCH_PLACES}.0, patches.y);
+  return mix(1.0, sum / ${HAZE_PATCH_PLACES}.0, patches.x * (far > 1e-4 ? near / far : 1.0));
 }
 `;
 
@@ -126,6 +167,8 @@ export class Constructive3DHaze {
   private readonly picture: { value: Texture | null } = { value: null };
   private readonly tint = { value: new Vector3(1, 1, 1) };
   private readonly toward = { value: 0 };
+  /** How uneven the haze is over the ground (`world haze patches`), and the scene's time: its patches go with the air. */
+  readonly patches = { value: new Vector2() };
   /** The mist over the scene's lowest layer of cloud that has any: its top, how much it scatters in a metre there, the height over which it thins. */
   readonly mist = { value: new Vector3() };
   /** And that mist's own colour in the light there is. */
@@ -155,6 +198,7 @@ export class Constructive3DHaze {
     const haze = dry && veil > 0 ? { ...dry, density: dry.density + veil } : dry;
     this.density.value = haze?.density ?? 0;
     this.height.value = haze?.height ?? 0;
+    this.patches.value.x = set?.patches ?? 0;
     this.picture.value = haze && air?.picture ? air.picture : null;
     this.toward.value = this.picture.value ? 1 : 0;
     if (haze) { const peak = Math.max(...haze.color, 1e-6); this.tint.value.set(haze.color[0] / peak, haze.color[1] / peak, haze.color[2] / peak); }
@@ -182,6 +226,7 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dHazePicture = this.picture;
       shader.uniforms.constructive3dHazeTint = this.tint;
       shader.uniforms.constructive3dHazeToward = this.toward;
+      shader.uniforms.constructive3dHazePatches = this.patches;
       shader.uniforms.constructive3dMist = this.mist;
       shader.uniforms.constructive3dMistLight = this.mistLight;
       shader.uniforms.constructive3dDomeAt = this.domeAt;
@@ -219,9 +264,11 @@ export class Constructive3DHaze {
             uniform sampler2D constructive3dHazePicture;
             uniform vec3 constructive3dHazeTint;
             uniform float constructive3dHazeToward;
+            uniform vec2 constructive3dHazePatches;
             uniform vec3 constructive3dMist;
             uniform vec3 constructive3dMistLight;
             ${hazeOpticalDepth}
+            ${hazePatches}
             ${mistOpticalDepth}
             ${domeBeforeGlow}
             ${lampGlowShader('constructive3dLamp', 'constructive3dLampGlow')}
@@ -230,6 +277,8 @@ export class Constructive3DHaze {
           #ifdef USE_FOG
             if (constructive3dHazeDensity > 0.0) {
               float tau = hazeOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dHazeDensity, constructive3dHazeHeight);
+              // Ground fog lies in patches: thick along this way, thin along the next.
+              tau *= hazePatches(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches);
               vec3 constructive3dInto = fogColor;
               if (constructive3dHazeToward > 0.0) {
                 vec3 way = normalize(constructive3dWorldPosition - cameraPosition);

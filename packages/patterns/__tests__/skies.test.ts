@@ -102,6 +102,10 @@ test('a sky written out is a whole scene file: the weather as world lines, then 
   ]));
   // Clear air is said too, so that a sky is the whole weather whatever came before it.
   expect(skyScene('clear', skyKinds.clear)).toContain('world haze density 0\n');
+  // How uneven the air is, too: a ground fog lies in patches, and the sky after it is even again.
+  expect(skyScene('fog', skyKinds.fog)).toContain('world haze patches 0.5\n');
+  expect(skyScene('clear', skyKinds.clear)).toContain('world haze patches 0\n');
+  expect(skyScene('mist', skyKinds.mist)).toContain('world haze patches 0\n');
   expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-1 clouds\nset kind cumulus\n');
   expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-2 clouds\nset kind cirrus\n');
   // The files in the documentation are these.

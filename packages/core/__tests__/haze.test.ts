@@ -22,6 +22,20 @@ test('world haze fields with defaults reach every frame', () => {
     .toEqual({ density: 0.01, color: [0.9, 0.95, 1], anisotropy: -0.2, height: 30 });
 });
 
+test('world haze patches says how uneven the haze is: left out when it is even, kept with the rest, and from 0 to 1', () => {
+  const lines = ['world haze density 0.02', 'world haze height 6'];
+  expect(frame(0, ...lines, 'world haze patches 0.6').world?.haze).toEqual({ density: 0.02, color: [1, 1, 1], anisotropy: 0.7, height: 6, patches: 0.6 });
+  // Before or after the rest, it is the same haze.
+  expect(frame(0, 'world haze patches 0.6', ...lines).world?.haze).toEqual({ density: 0.02, color: [1, 1, 1], anisotropy: 0.7, height: 6, patches: 0.6 });
+  // Even haze says nothing of patches: a scene that asks for none is as one that never said.
+  expect(frame(0, ...lines, 'world haze patches 0').world?.haze).toEqual(frame(0, ...lines).world?.haze);
+  expect(frame(0, ...lines, 'world haze patches 0.6', 'world haze patches 0').world?.haze).toEqual(frame(0, ...lines).world?.haze);
+  expect(value(fromStorageGraph(toStorageGraph(value(compile(...lines, 'world haze patches 0.4'))))).world?.haze?.patches).toBe(0.4);
+  expect(code('world haze patches 1.5')).toBe('invalid-operands');
+  expect(code('world haze patches -0.1')).toBe('invalid-operands');
+  expect(code('world haze patches')).not.toBeUndefined();
+});
+
 test('world rain says how hard it is raining: it reaches every frame, survives storage, and is left out when it is not', () => {
   expect(frame(0, 'world rain 0.6').world?.rain).toBe(0.6);
   expect(frame(0, 'world rain 0').world?.rain).toBeUndefined();

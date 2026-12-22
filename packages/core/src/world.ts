@@ -249,11 +249,12 @@ export function checkWorld(world: WorldSettings, source?: SourceLocation): void 
     if (value !== undefined && !(Number.isFinite(value) && value >= 0)) fail('invalid-operands', 'world ' + key + ' must be >= 0', source);
   }
   if (world.haze !== undefined) {
-    const { density, color, anisotropy, height } = world.haze;
+    const { density, color, anisotropy, height, patches } = world.haze;
     if (!(density >= 0 && height >= 0 && anisotropy > -1 && anisotropy < 1 && Array.isArray(color) && color.length === 3
       && color.every(v => Number.isFinite(v) && v >= 0) && Number.isFinite(density) && Number.isFinite(height))) {
       fail('invalid-operands', 'world haze needs density >= 0, height >= 0, anisotropy in (-1, 1) and color >= 0', source);
     }
+    if (patches !== undefined && !(patches >= 0 && patches <= 1)) fail('invalid-operands', 'world haze patches must be from 0 to 1', source);
   }
   if (world.wet !== undefined && !(world.wet >= 0 && world.wet <= 1)) fail('invalid-operands', 'world wet must be from 0 to 1', source);
   if (world.rain !== undefined && !(world.rain >= 0 && world.rain <= 1)) fail('invalid-operands', 'world rain must be from 0 to 1', source);

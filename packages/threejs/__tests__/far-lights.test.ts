@@ -89,7 +89,7 @@ test('places drawn from `lights` are points of light, each its own colour and st
   // And the glow the air puts round it: the forward share of what it took, wider in thicker air.
   expect(vertexShader).toContain(`vWide = min(${FAR_LIGHT_AUREOLE} * perRadian * (1.0 + tau), ${FAR_LIGHT_WIDEST}.0)`);
   expect(vertexShader).toContain(`sent * ${FAR_LIGHT_FORWARD} * (1.0 - exp(-tau)) * exp(-tau * ${1 - FAR_LIGHT_FORWARD}) / (6.2831853 * vWide * vWide)`);
-  expect(vertexShader).toContain('hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist)');
+  expect(vertexShader).toContain('hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatches(cameraPosition, at.xyz, constructive3dHazePatches) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist)');
   expect(vertexShader).toContain('max(dot(normalize(mat3(modelMatrix) * facing), normalize(cameraPosition - at.xyz)), 0.0)');
   expect(vertexShader).toContain(`1.0 - smoothstep(${FAR_LIGHT_NEAR[0]}.0, ${FAR_LIGHT_NEAR[1]}.0, ${FAR_LIGHT_FIXTURE} * perRadian / away)`);
   expect(vertexShader).toContain(`max(far - ${2 * FAR_LIGHT_FIXTURE}, 0.5 * far) / far`);

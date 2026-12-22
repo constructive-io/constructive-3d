@@ -18,7 +18,7 @@ include skies/broken.c3d
 | `mackerel` | 0.85 | 1 | none | `altocumulus` 0.6 |
 | `broken` | 0.55 | 0.95 | none | `stratocumulus` 0.7 |
 | `overcast` | 0.12 | 0.85 | 0.0004 a unit, thinning over 600 | `overcast` |
-| `fog` | 1 | 1 | 0.05 a unit, thinning over 9 | `cirrus` 0.3 |
+| `fog` | 1 | 1 | 0.05 a unit, thinning over 9, in patches (0.5) | `cirrus` 0.3 |
 | `marine` | 1 | 1 | 0.00006 a unit, thinning over 1500 | `stratus` fog, `stratus` 0.22 high up, `cirrus` 0.55 |
 | `mist` | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | `stratus` 0.9 |
 | `storm` | 0.05 | 0.5 | 0.0008 a unit, thinning over 150 | `nimbus`, `stratocumulus` 0.6 |

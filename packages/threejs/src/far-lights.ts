@@ -1,6 +1,6 @@
-import { AdditiveBlending, type BufferGeometry, type IUniform, type Matrix4, ShaderMaterial, type Vector2, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, type BufferGeometry, type IUniform, type Matrix4, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 
-import { DOME_AIR, hazeOpticalDepth, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
+import { DOME_AIR, hazeOpticalDepth, hazePatches, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
 
 export { DOME_AIR, LIGHT_DOMES };
 
@@ -91,6 +91,7 @@ uniform vec2 picture;
 uniform float lit;
 uniform float constructive3dHazeDensity;
 uniform float constructive3dHazeHeight;
+uniform vec2 constructive3dHazePatches;
 uniform vec3 constructive3dMist;
 varying vec3 vLight;
 varying vec3 vGlow;
@@ -98,6 +99,7 @@ varying float vWide;
 varying float vBlur;
 varying float vRadius;
 ${hazeOpticalDepth}
+${hazePatches}
 ${mistOpticalDepth}
 void main() {
   vec4 at = modelMatrix * vec4(position, 1.0);
@@ -108,7 +110,8 @@ void main() {
   bool flat_ = projectionMatrix[3][3] > 0.5;
   float perRadian = flat_ ? projectionMatrix[1][1] * picture.y * 50.0 : projectionMatrix[1][1] * picture.y * 0.5;
   float away = flat_ ? 100.0 : far;
-  float tau = hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist);
+  // (Through ground fog that lies in patches one lamp down the street is dimmer than the next.)
+  float tau = hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatches(cameraPosition, at.xyz, constructive3dHazePatches) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist);
   // Lamps are lit by how dark it is out, as windows are.
   vec3 sent = emission * light * lit * perRadian * perRadian / (away * away);
   // A light that faces one way (a window in its wall) sends most straight out, less to the side, none behind.
@@ -158,6 +161,8 @@ export interface FarLightAir {
   readonly density: IUniform<number>;
   readonly height: IUniform<number>;
   readonly mist: IUniform<Vector3>;
+  /** How uneven the haze is over the ground, and the scene's time (`world haze patches`). None: it is even. */
+  readonly patches?: IUniform<Vector2>;
   readonly lit: IUniform<number>;
   /** The picture's width and height in pixels. */
   readonly picture: IUniform<Vector2>;
@@ -168,7 +173,7 @@ export function farLightMaterial(air: FarLightAir): ShaderMaterial {
   const material = new ShaderMaterial({
     uniforms: {
       emission: { value: new Vector3(1, 1, 1) }, picture: air.picture, lit: air.lit,
-      constructive3dHazeDensity: air.density, constructive3dHazeHeight: air.height, constructive3dMist: air.mist,
+      constructive3dHazeDensity: air.density, constructive3dHazeHeight: air.height, constructive3dHazePatches: air.patches ?? { value: new Vector2() }, constructive3dMist: air.mist,
     },
     vertexShader: vertex, fragmentShader: fragment, blending: AdditiveBlending, transparent: true, depthWrite: false,
   });

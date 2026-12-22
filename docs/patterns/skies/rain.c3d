@@ -10,6 +10,7 @@ world environment dust 0.6
 world haze density 0
 world haze height 0
 world haze color 1 1 1
+world haze patches 0
 world wet 1
 
 add /geo/sky-rain clouds
