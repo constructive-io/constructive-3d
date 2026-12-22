@@ -273,6 +273,49 @@ test('cars stand in the curb that is free: each space in a stretch of free curb,
   }
 });
 
+test('cars parked as people park: off the line a little, askew a little, unevenly apart, wheels turned to the curb on a hill, and none out of its space', () => {
+  const props = { kind: 'climb', cars: 1, build: 'lots' };
+  const neat = cityBuilt(props, '/geo/city').parking.points, loose = cityBuilt({ ...props, neat: 0 }, '/geo/city').parking.points;
+  // Neat is what a city is unless it is told otherwise, and less neat it has as many cars, of the same lengths.
+  expect(cityBuilt({ ...props, neat: 1 }, '/geo/city').parking.points).toEqual(neat);
+  expect(loose.map(car => car.attributes.length)).toEqual(neat.map(car => car.attributes.length));
+  const flat = (v: readonly number[]): number => Math.hypot(v[0], v[2]);
+  // On the inside of a bend two cars are nearer each other than their spaces are long, however they are parked: by this share at most.
+  const row = (a: { attributes: Record<string, unknown> }, b: { attributes: Record<string, unknown> }): boolean => a.attributes.way === b.attributes.way && a.attributes.street === b.attributes.street;
+  const between = (a: typeof neat[number], b: typeof neat[number]): number => Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2]);
+  let bend = 1;
+  for (const [i, car] of neat.entries()) for (const other of neat.slice(i + 1)) if (row(car, other)) bend = Math.min(bend, between(car, other) / (((other.attributes.length as number) + (car.attributes.length as number)) / 2));
+  expect(bend).toBeGreaterThan(0.8);
+  const gaps = new Set<number>();
+  let askew = 0, turned = 0;
+  for (const [i, car] of loose.entries()) {
+    const was = neat[i], side = car.side as number[], along = car.tangent as number[], wasAlong = was.tangent as number[];
+    // Off the line by no more than 0.15 m, and along its space by little.
+    const moved = [car.position[0] - was.position[0], 0, car.position[2] - was.position[2]], across = moved[0] * (was.side as number[])[0] + moved[2] * (was.side as number[])[2];
+    expect(Math.abs(across)).toBeLessThanOrEqual(0.151);
+    // Askew by no more than 2.5 degrees, its side still square to it.
+    const turn = Math.acos(Math.min(1, (along[0] * wasAlong[0] + along[2] * wasAlong[2]) / (flat(along) * flat(wasAlong)))) * 180 / Math.PI;
+    expect(turn).toBeLessThanOrEqual(2.51);
+    expect(along[0] * side[0] + along[2] * side[2]).toBeCloseTo(0, 9);
+    askew = Math.max(askew, turn);
+    // Its wheels: straight on the level; on a hill toward the curb (to its right) facing down, and away from it facing up.
+    const steer = car.attributes.steer as number, faces = along[1];
+    if (Math.abs(car.attributes.slope as number) <= 0.03) expect(steer).toBe(0);
+    else if (steer !== 0) { expect(Math.sign(steer)).toBe(faces < 0 ? -1 : 1); expect(Math.abs(steer)).toBeGreaterThanOrEqual(22); expect(Math.abs(steer)).toBeLessThanOrEqual(30); turned++; }
+    // No two in one row nearer than their spaces let them be, less the little each may have moved.
+    for (const other of loose.slice(i + 1)) if (row(car, other)) {
+      const apart = between(car, other);
+      expect(apart).toBeGreaterThanOrEqual(((other.attributes.length as number) + (car.attributes.length as number)) / 2 * bend - 0.25);
+      gaps.add(Math.round(apart * 20));
+    }
+  }
+  expect(askew).toBeGreaterThan(1.5);
+  expect(turned).toBeGreaterThan(loose.length / 4);
+  expect(gaps.size).toBeGreaterThan(10);
+  // Parked neatly their wheels are turned as well: that is how a car is left on a hill.
+  expect(neat.filter(car => car.attributes.steer !== 0).length).toBeGreaterThan(neat.length / 4);
+});
+
 test('settings: sides, a route of its own, the houses and the places', () => {
   const both = cityBuilt({ kind: 'crescent' }, '/geo/city'), left = cityBuilt({ kind: 'crescent', sides: 'left' }, '/geo/city');
   expect(left.lots.points.length).toBeLessThan(both.lots.points.length);

@@ -14,7 +14,7 @@ import { Constructive3DHaze } from './haze.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
 import { Constructive3DLampPools, type PoolLamp } from './lamp-pools.js';
 import { lampsSun, lensGlow } from './lens.js';
-import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, isAuthoredLight } from './lights.js';
+import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, isAuthoredLight } from './lights.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { Constructive3DRain, rainWet } from './rain.js';
@@ -417,8 +417,10 @@ export class Constructive3DThreeScene {
       for (const [light, sample] of this.lights) {
         if (!(light instanceof PointLight || light instanceof SpotLight) || !light.visible || !(light.intensity > 0)) continue;
         const at = new Vector3().setFromMatrixPosition(light.matrixWorld), shine = new Vector3(light.color.r, light.color.g, light.color.b).multiplyScalar(light.intensity);
+        const aim = new Vector3(...sample.direction).normalize();
         this.lamps.push(sample.kind === 'spot'
-          ? { at, light: shine, range: sample.range, aim: new Vector3(...sample.direction).normalize(), cone: sample.coneAngle ?? 30, penumbra: sample.penumbra ?? 0 }
+          // (A beam with a pattern lights the air with its strong part, not with the whole of its cone.)
+          ? { at, light: shine, range: sample.range, ...(sample.pattern === 'dipped' ? dippedGlow(aim, sample.coneAngle ?? 30) : { aim, cone: sample.coneAngle ?? 30, penumbra: sample.penumbra ?? 0 }) }
           : { at, light: shine, range: sample.range });
       }
     }

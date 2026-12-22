@@ -112,7 +112,8 @@ export function buildCabin(add: Paint, s: Shape, floorY: number): (x: number, z:
   const centre = (base.zf + base.zr) / 2, toward = (p: P): P => [p[0], Math.max(0, p[1] - belt) * 0.9, (p[2] - centre) * 0.35];
   // The panes are set in from their frames; everything else of the cabin is one surface.
   sheet(add, rows, { slotOf: (i, j) => { const slot = slotOf(i, j); return slot === 'glass' ? '' : slot; }, toward, mirror: true });
-  sheet(add, rows, { slotOf: (i, j) => (slotOf(i, j) === 'glass' ? 'glass' : ''), toward, mirror: true, offset: open ? 0 : -SET_IN });
+  // The glass at the sides is a shade darker than the windscreen and the back light: it is tinted more.
+  sheet(add, rows, { slotOf: (i, j) => (slotOf(i, j) === 'glass' ? (columns[j].arc === 'side' ? 'glassSide' : 'glass') : ''), toward, mirror: true, offset: open ? 0 : -SET_IN });
   // Seen through its glass, a cabin has an inside to its pillars and its roof.
   if (clear || open) sheet(add, rows, { slotOf: (i, j) => { const slot = slotOf(i, j); return slot === 'glass' || slot === '' || i === 0 ? '' : open ? 'chrome' : 'interior'; }, toward, mirror: true, offset: -0.016, inside: true, part: 'interior' });
   if (!(clear || open)) return roofY;

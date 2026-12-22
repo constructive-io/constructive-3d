@@ -272,6 +272,12 @@ export interface LightSnapshot {
   readonly coneAngle?: number;
   /** Spot only: 0 is a hard cone edge, 1 fades from the axis to the edge. */
   readonly penumbra?: number;
+  /**
+   * Spot only: how its light is shared out across its cone, where that is not evenly. `dipped` is the dipped beam of
+   * a headlamp: nothing above a level line three tenths of the way from the axis to the top of the cone, its
+   * strongest just under that line, wide and soft to the sides, and less and less toward the foot of the cone.
+   */
+  readonly pattern?: 'dipped';
   /** Area only: width and height in metres. */
   readonly size?: readonly [number, number];
   /** Point, spot, directional and area lights. */

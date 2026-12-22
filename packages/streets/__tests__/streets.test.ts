@@ -1160,6 +1160,8 @@ test('signals go round by the clock: each street its green, its amber and its re
   for (const [time, phase, lit] of [[0, 0, 'green'], [25, 0, 'amber'], [29, 0, 'red'], [29, 1, 'red'], [31, 1, 'green'], [55, 1, 'amber'], [0, 1, 'red']] as const) {
     for (const kind of ['post', 'mast']) expect(make<Signal>('c3d::trafficSignal', { kind, cycle: 60, time, phase })).toEqual(make<Signal>('c3d::trafficSignal', { kind, lit }));
   }
+  // An expression may drive its `time`, as the clock of a scene does.
+  expect(value(compileScene({ path: '/s/s.c3d', text: 'add /geo/g trafficSignal\nset cycle 60\nexpr /geo/g/time "$T"\n' }, { contexts }))).toBeDefined();
   // With no `cycle` it stays as it is told, whatever the time.
   expect(make<Signal>('c3d::trafficSignal', { lit: 'amber', time: 500, phase: 1 })).toEqual(make<Signal>('c3d::trafficSignal', { lit: 'amber' }));
   expect(() => make('c3d::trafficSignal', { cycle: 10 })).toThrow('cycle must be 0, or 24 or more');

@@ -21,7 +21,7 @@ export const cityKinds: PartKinds = {
     about: 'A road that climbs a hill in long runs joined by hairpin bends, with houses along both sides of every run and round the outside of every bend.',
     numbers: {
       width: 250, depth: 230, fall: 26, rise: 7, long: 150, runs: 3, run: 92, apart: 66, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 25, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'switchback' },
   },
@@ -29,7 +29,7 @@ export const cityKinds: PartKinds = {
     about: 'A street that crosses a slope in one long curve, houses on both sides.',
     numbers: {
       width: 240, depth: 150, fall: 14, rise: 5, long: 130, runs: 1, run: 0, apart: 0, bow: 34, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.13, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0.3, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'crescent' },
   },
@@ -37,7 +37,7 @@ export const cityKinds: PartKinds = {
     about: 'A street straight up a steep hill, each house a step above the one below it.',
     numbers: {
       width: 150, depth: 220, fall: 34, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 0, hills: 0, districts: 0, outskirts: 0, vacant: 0, shops: 0, flats: 0, families: 0, gardens: 0, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'climb' },
   },
@@ -45,7 +45,7 @@ export const cityKinds: PartKinds = {
     about: 'Blocks of houses on a hill: streets straight up it, `apart` from one to the next, and cross streets every `run`, with a junction wherever two meet.',
     numbers: {
       width: 240, depth: 298, fall: 36, rise: 3, long: 160, runs: 3, run: 112.2, apart: 72.2, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.18, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'grid' },
   },
@@ -53,7 +53,7 @@ export const cityKinds: PartKinds = {
     about: 'A quarter of a town that grew: a curving avenue across the slope, a street that crosses it, one that ends at it, and a curved street that joins those two.',
     numbers: {
       width: 300, depth: 280, fall: 22, rise: 4, long: 150, runs: 1, run: 0, apart: 0, bow: 0, road: 6.4, park: 2.3, walk: 2.6, curb: 0.15, grade: 0.16, bank: 9, cross: 0,
-      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
+      lot: 8, plot: 28, house: 13, gap: 0, variety: 8, floors: 0, cell: 2, trees: 16, lamps: 32, cars: 0.5, neat: 1, worn: 0.35, around: 4000, hills: 0, districts: 0, outskirts: 340, vacant: 0.02, shops: 0.3, flats: 0.3, families: 0.7, gardens: 0.45, near: 120, far: 420, seed: 1,
     },
     choices: { plan: 'quarter' },
   },
@@ -240,7 +240,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const runs = Math.round(read('runs', 1, 48)), run = read('run', 0, 2000), apart = read('apart', 0, 1000), bow = read('bow', -1000, 1000);
   const road = read('road', 3, 40), park = read('park', 0, 6), walk = read('walk', 0, 12), curb = read('curb', 0, 0.4), grade = read('grade', 0.01, 0.5), bank = read('bank', 0.5, 100), cross = read('cross', 0, 40);
   const lot = read('lot', 4, 60), plot = read('plot', 6, 120), house = read('house', 3, 100), gap = read('gap', 0, 20), variety = Math.round(read('variety', 1, 32));
-  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 100000), hills = read('hills', 0, 3000), districts = Math.round(read('districts', 0, 24)), outskirts = read('outskirts', 0, 5000), banks = true;
+  const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), untidy = 1 - read('neat', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 100000), hills = read('hills', 0, 3000), districts = Math.round(read('districts', 0, 24)), outskirts = read('outskirts', 0, 5000), banks = true;
   const vacant = read('vacant', 0, 0.9), shops = read('shops', 0, 1), flats = read('flats', 0, 1), families = read('families', 0, 1), gardens = read('gardens', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
   const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control);
@@ -1223,9 +1223,18 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         if (room < 3.2) continue;
         const middle = start + room / 2, station = at(middle), slope = tilt(middle), length = Math.hypot(1, slope), key = Math.round(middle * 10);
         const lie = (s: number, space: number): Sites['points'][number] => {
-          const here = at(s), lean = tilt(s), long = Math.hypot(1, lean);
+          // People do not park to a line. Less `neat`, each car stands a little nearer the curb or further from it
+          // (never over it), a little askew, and a little forward or back in its space (never out of it).
+          const id = Math.round(s * 10), off = (n: number): number => untidy * (chance(id, n + way, seed + 9) * 2 - 1);
+          // All of it within the row that is parked in (`park` wide): a car 1.9 m wide and 2.5° askew, 0.08 m nearer the
+          // curb than the middle of the row, is still clear of the curb, and one 0.15 m further out is still in the row.
+          const here = at(s + 0.12 * off(71)), lean = tilt(s), long = Math.hypot(1, lean), slack = Math.max(0, Math.min(1, (park - 2.1) / 0.2)), out = slack * (0.035 * untidy + 0.115 * off(72)), askew = slack * 2.5 * off(73) * Math.PI / 180;
+          const c = Math.cos(askew), d = Math.sin(askew), along: [number, number] = [here.along[0] * c - here.along[1] * d, here.along[0] * d + here.along[1] * c];
+          // On a hill a driver turns the wheels so that a car that rolls is stopped by the curb: toward it facing down
+          // the hill, away from it facing up. A car keeps to the right, so the curb is on its right. Most do; some forget.
+          const down = way * lean > 0, steer = Math.abs(lean) > 0.03 && chance(id, 74 + way, seed + 9) < 0.8 ? (down ? -1 : 1) * (chance(id, 75, seed + 9) < 0.5 ? 24 : 30) : 0;
           // A car keeps to the right: on the left of the route it faces back down it.
-          return { position: across(here, way * (half - Math.max(1.08, park / 2)), 0), tangent: [-way * here.along[0] / long, -way * lean / long, -way * here.along[1] / long], side: [way * here.along[1], 0, -way * here.along[0]], attributes: { seed: own(Math.round(s * 10), 8 + way), station: round(s), way, slope: round(lean), length: round(space), ...named } };
+          return { position: across(here, way * (half - Math.max(1.08, park / 2) - out), 0), tangent: [-way * along[0] / long, -way * lean / long, -way * along[1] / long], side: [way * along[1], 0, -way * along[0]], attributes: { seed: own(id, 8 + way), station: round(s), way, slope: round(lean), length: round(space), steer, ...named } };
         };
         const whole = { position: across(station, way * (half - Math.max(1.08, park / 2)), 0), tangent: [-way * station.along[0] / length, -way * slope / length, -way * station.along[1] / length] as Vec3, side: [way * station.along[1], 0, -way * station.along[0]] as Vec3, attributes: { seed: own(key, 12 + way), station: round(middle), way, slope: round(slope), length: round(room), ...named } };
         if (inside(whole.position)) curbs.points.push(whole);
@@ -1240,10 +1249,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           spaces.push(space);
           left -= space;
         }
-        const spare = (room - spaces.reduce((sum, space) => sum + space, 0)) / (spaces.length + 1);
+        // What is left over lies between them: shared out evenly where people park neatly, unevenly where they do not.
+        const over = room - spaces.reduce((sum, space) => sum + space, 0), shares = Array.from({ length: spaces.length + 1 }, (_, n) => 1 + untidy * 0.9 * (chance(key + n, way, seed + 7) * 2 - 1)), shared = shares.reduce((sum, share) => sum + share, 0);
         let s = start;
         spaces.forEach((space, n) => {
-          s += spare;
+          s += over * shares[n] / shared;
           const one = lie(s + space / 2, space);
           if (chance(key + n, way, seed + 5) < cars && inside(one.position)) parking.points.push(one);
           s += space;

@@ -261,6 +261,26 @@ roughness 0.2
 connect /geo/cars/glass /obj/cars-glass/geometry
 ```
 
+**As people park.** A city's `neat` (1 by default) says how neatly: at 0 each car stands up to 0.15 m off the
+line, up to 2.5 degrees askew and a little along its space, and the gaps between cars are uneven. Every car
+stays in the row and clear of the curb. Each `parking` place also says `steer`: on a hill, how its front
+wheels were left, toward the curb facing down and away from it facing up (24 or 30 degrees; 0 on the level,
+and for the one driver in five who forgot). Bind it to the car:
+
+```constructive-3d
+add /geo/city city
+set kind climb
+set neat 0
+add /geo/cars copy
+set type car
+set props {"shape": "sculpted", "glass": "clear", "realism": "fine"}
+set bind {"steer": "steer"}
+connect /geo/city/parking /geo/cars/points
+add geo
+name cars
+connect /geo/cars/geometry /obj/cars/geometry
+```
+
 Draw the glass. A car whose `glass` output is not drawn has holes for windows, and one made without
 `glass clear` has black ones. On a house-lined street most cars are ordinary: weight a `kind` table toward
 `sedan`, `compact`, `wagon` and `minivan`, and leave gaps (`cars` below 1).

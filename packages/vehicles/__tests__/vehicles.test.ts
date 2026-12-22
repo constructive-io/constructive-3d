@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
+import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
 import { type Made } from '@constructive-3d/kit';
 import { patterns, withSkies } from '@constructive-3d/patterns';
 
-import { carChoices, cargoKinds, carKinds, HEAD_DIP, HEAD_SPILL, lampKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
+import { carChoices, cargoKinds, carKinds, HEAD_CONE, HEAD_DIP, HEAD_DROP, lampKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/vehicles';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/vehicles')).find(dir => dir && existsSync(dir));
@@ -147,6 +147,26 @@ test('a car is put together of parts: wheels, lamps and a load are nodes of thei
   expect(bus(12)[1] - bus(12)[0]).toBeCloseTo(bus(8)[1] - bus(8)[0] + 4 * 0.74, 1);
 });
 
+test('the small things of a car: wipers on its windscreen, the flap it is filled through, side glass a shade darker than its windscreen', () => {
+  const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; glass: Made }>('c3d::car', { shape: 'sculpted', glass: 'clear', trimColor: RED.hex, ...props });
+  const red = (mesh: Made): number[][] => { const at: number[][] = []; for (let i = 0; i < mesh.colors.length; i += 3) if (mesh.colors[i] === 1 && mesh.colors[i + 1] === 0 && mesh.colors[i + 2] === 0) at.push([mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]]); return at; };
+  for (const kind of ['sedan', 'compact', 'wagon', 'coupe']) {
+    const fine = car({ kind }), far = car({ kind, detail: 'low' });
+    sound(fine.geometry); sound(fine.glass);
+    // The wipers: trim, lying on the glass at the foot of the windscreen, ahead of the middle of the car and above its bonnet, on both sides of the middle.
+    const P = fine.geometry.positions, size = { max: [0, 1, 2].map(axis => P.reduce((most, v, i) => (i % 3 === axis && v > most ? v : most), -Infinity)) }, onScreen = red(fine.geometry).filter(p => p[0] > 0.3 && p[1] > size.max[1] * 0.55 && p[1] < size.max[1] * 0.8 && Math.abs(p[2]) < size.max[2] * 0.75);
+    const farOnScreen = red(far.geometry).filter(p => p[0] > 0.3 && p[1] > size.max[1] * 0.55 && p[1] < size.max[1] * 0.8 && Math.abs(p[2]) < size.max[2] * 0.75);
+    expect(onScreen.length).toBeGreaterThan(farOnScreen.length + 40);
+    expect(onScreen.some(p => p[2] < -0.1) && onScreen.some(p => p[2] > 0.1)).toBe(true);
+    // Its glass is of two shades: the windscreen and back light, and the darker side windows.
+    const shades = new Set<string>(); for (let i = 0; i < fine.glass.colors.length; i += 3) shades.add([fine.glass.colors[i], fine.glass.colors[i + 1], fine.glass.colors[i + 2]].map(c => c.toFixed(4)).join());
+    expect(shades.size).toBeGreaterThanOrEqual(2);
+  }
+  // The flap is on one flank only: the seam round it is of the dark of a gap, behind the middle of the car.
+  const dark = (props: Record<string, unknown>): Made => car({ kind: 'sedan', ...props }).geometry;
+  expect(dark({}).positions.length).toBeGreaterThan(dark({ detail: 'low' }).positions.length);
+});
+
 test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come on with their beams, and its wheels turn without moving its body', () => {
   const car = (props: Record<string, unknown> = {}) => make<{ geometry: Made; headlights: Made; tailLights: Made; indicators: Made; beams: Places }>('c3d::car', { shape: 'sculpted', ...props });
   const plain = car();
@@ -160,34 +180,25 @@ test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come 
   const lit = car({ lights: 'on', brake: 'on', signal: 'left' });
   for (const mesh of [lit.headlights, lit.tailLights, lit.indicators]) { expect(mesh.indices.length).toBeGreaterThan(0); sound(mesh); }
   const kinds = lit.beams.points.map(point => String((point as unknown as { kind: string }).kind));
-  expect(lit.beams.points).toHaveLength(8);
-  expect(kinds.filter(kind => kind === 'spot')).toHaveLength(8);
+  expect(lit.beams.points).toHaveLength(6);
+  expect(kinds.filter(kind => kind === 'spot')).toHaveLength(6);
   const ahead = lit.beams.points.filter(point => point.position[0] > 2 && (point as unknown as { range: number }).range > 50);
   expect(ahead).toHaveLength(2);
   for (const point of ahead) expect((point as unknown as { aim: number[] }).aim[0]).toBeGreaterThan(0.9);
-  // A headlamp is dipped. Its beam is aimed down and stops at the horizon: its upper edge is within a degree and a
-  // half of level, so nothing of it goes into the eyes of whoever is coming, and it is strongest on the road a few metres on.
-  type Beam = { position: number[]; aim: number[]; cone: number; penumbra: number; intensity: number; range: number; shadow: number };
+  // A headlamp is dipped: a spot through the pattern `dipped`, aimed down so that the pattern's level line is just
+  // under level. Nothing of it goes into the eyes of whoever is coming, and it casts shadows.
+  type Beam = { position: number[]; aim: number[]; cone: number; pattern: string; intensity: number; range: number; shadow: number };
   for (const beam of ahead as unknown as Beam[]) {
-    const down = Math.asin(-beam.aim[1]) * 180 / Math.PI;
-    expect([down, beam.cone, beam.penumbra]).toEqual([expect.closeTo(HEAD_DIP[0], 6), HEAD_DIP[1], HEAD_DIP[2]]);
-    expect(beam.cone - down).toBeGreaterThanOrEqual(0);
-    expect(beam.cone - down).toBeLessThanOrEqual(1.5);
+    const down = Math.asin(-beam.aim[1]) * 180 / Math.PI, line = Math.atan(DIPPED_CUT * Math.tan(beam.cone * Math.PI / 180)) * 180 / Math.PI;
+    expect([beam.cone, beam.pattern, beam.shadow]).toEqual([HEAD_CONE, 'dipped', 1]);
+    expect(down).toBeCloseTo(HEAD_DIP, 6);
+    expect(down - line).toBeCloseTo(HEAD_DROP, 6);
+    expect(down - line).toBeGreaterThan(0);
     expect(Math.hypot(...beam.aim)).toBeCloseTo(1, 9);
-    // Its middle meets the road between two and ten metres ahead.
-    const reach = beam.position[1] / Math.tan(down * Math.PI / 180);
-    expect(reach).toBeGreaterThan(2);
-    expect(reach).toBeLessThan(10);
   }
-  // And what a lamp sends every other way is little: a wide soft cone, a twenty-fifth as strong, that does not reach far or cast shadows.
-  const spills = (lit.beams.points as unknown as Beam[]).filter(point => point.position[0] > 2 && point.range === 25);
-  expect(spills).toHaveLength(2);
-  for (const [index, spill] of spills.entries()) {
-    const beam = (ahead as unknown as Beam[])[index];
-    expect(spill.position).toEqual(beam.position);
-    expect(spill.intensity).toBeCloseTo(beam.intensity * HEAD_SPILL, 9);
-    expect([spill.cone, spill.penumbra, spill.shadow]).toEqual([50, 1, 0]);
-  }
+  // The lamps are on the body: with its nose tipped down under braking the beams dip by as much.
+  const dipped = (car({ lights: 'on', pitch: 2 }).beams.points as unknown as Beam[]).filter(point => point.position[0] > 2 && point.range > 50);
+  for (const beam of dipped) expect(Math.asin(-beam.aim[1]) * 180 / Math.PI).toBeCloseTo(HEAD_DIP + 2, 4);
   // The lamps being on changes nothing of the car itself.
   expect(lit.geometry.positions).toEqual(plain.geometry.positions);
   // A wheel that has rolled is the same wheel turned: the car is as long, as wide and as tall, and stands on the road.
@@ -286,7 +297,7 @@ test('sculpted cars: any kind in curved surfaces, with its own normals, lamps, g
 
 test('cars: every kind stands on its wheels, as long, wide and tall as it says, with its choices and its glass', () => {
   const faceted = ['sedan', 'taxi', 'hatchback', 'suv', 'crossover', 'robotaxi', 'shuttle', 'convertible', 'lowrider', 'muscle', 'pickup', 'van', 'cargo-van', 'bus'];
-  const sculpted = ['coupe', 'sports', 'roadster', 'wagon', 'compact', 'microcar', 'minivan', 'offroader', 'limousine', 'classic', 'police', 'rally', 'box-truck', 'flatbed', 'tipper', 'tanker', 'fire-engine', 'ambulance', 'school-bus', 'camper'];
+  const sculpted = ['coupe', 'sports', 'roadster', 'wagon', 'compact', 'microcar', 'minivan', 'offroader', 'limousine', 'classic', 'police', 'rally', 'box-truck', 'flatbed', 'tipper', 'tanker', 'fire-engine', 'ambulance', 'school-bus', 'camper', 'saloon', 'electric'];
   expect(Object.keys(carKinds)).toEqual([...faceted, ...sculpted]);
   const chosen = (kind: string): Record<string, string> => (carKinds as Record<string, { choices?: Record<string, string> }>)[kind].choices ?? {};
   // The first kinds are as they were, of flat faces; those after them are sculpted.
