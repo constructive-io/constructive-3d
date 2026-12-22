@@ -35,6 +35,8 @@ export const rowNotes: Readonly<Record<string, string>> = {
 };
 /** The rows already built from lots that say how they are built on, by those lots. */
 const rows = new WeakMap<object, { kinds: unknown; row: ContextValues }>();
+/** The glass of a house brought out to stand on its plain shape, made once for each. */
+const stoodOut = new WeakMap<object, object>();
 /** A row makes at most this many different meshes at each level. */
 export const rowMost = 96;
 
@@ -512,6 +514,38 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
       const found = build(one.variant, one.width, one.deep, level, one.life, one.flip, one.corner, one.own)[which] as unknown as Mesh | undefined;
       return found?.indices?.length ? found : null;
     };
+    // From furthest off a house is its plain shape, and its windows are still its own: the panes it has, brought out
+    // far enough to stand on that shape's walls, and saying by how much, so each is lit as the same window is near.
+    // How far is found by looking out from each corner of each pane to the shape's walls: a window beside a bay
+    // is a bay's depth behind them.
+    const proud = (glass: Mesh | null, shape: Mesh | null): unknown => {
+      if (!glass) return null;
+      let out = stoodOut.get(glass);
+      if (out) return out;
+      const { positions, normals } = glass as Mesh & { normals: readonly number[] };
+      let reach = 0;
+      if (shape?.positions && shape.indices) {
+        const at = shape.positions, corners = shape.indices;
+        for (let i = 0; i < positions.length; i += 3) {
+          const [ox, oy, oz, dx, dy, dz] = [positions[i], positions[i + 1], positions[i + 2], normals[i], normals[i + 1], normals[i + 2]];
+          for (let t = 0; t < corners.length; t += 3) {
+            const a = corners[t] * 3, b = corners[t + 1] * 3, c = corners[t + 2] * 3;
+            const e1x = at[b] - at[a], e1y = at[b + 1] - at[a + 1], e1z = at[b + 2] - at[a + 2], e2x = at[c] - at[a], e2y = at[c + 1] - at[a + 1], e2z = at[c + 2] - at[a + 2];
+            const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+            if (Math.abs(det) < 1e-9) continue;
+            const sx = ox - at[a], sy = oy - at[a + 1], sz = oz - at[a + 2], u = (sx * px + sy * py + sz * pz) / det;
+            if (u < 0 || u > 1) continue;
+            const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
+            if (v < 0 || u + v > 1) continue;
+            const far = (e2x * qx + e2y * qy + e2z * qz) / det;
+            if (far > reach && far < 2.5) reach = far;
+          }
+        }
+      }
+      const by = +(reach + 0.06).toFixed(3);
+      stoodOut.set(glass, out = { ...glass, positions: positions.map((one, i) => one + normals[i] * by), proud: by });
+      return out;
+    };
     // (A house's tone is of its walls and not of its glass; and where no lot gave one, nothing is said.)
     const toned = (one: { tints: number[] }): { tints?: number[] } => (which === 'geometry' && one.tints.some(part => part !== 1) ? { tints: one.tints } : {});
     return {
@@ -532,7 +566,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         // (Its glass is a few panes, and stays as it is.)
         const plainer = (size: number): unknown => (which !== 'geometry' || !whole ? whole
           : isDeferredGeometry(whole) ? deferGeometry(`${whole.key} plainer ${size}`, () => plainerGeometry(whole, size)) : plainerGeometry(whole, size));
-        return [{ kind: 'instances', matrices: one.matrices, ...toned(one), cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
+        return [{ kind: 'instances', matrices: one.matrices, ...toned(one), cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: which === 'glass' ? proud(mesh(one, 'panels'), build(one.variant, one.width, one.deep, 'mass', one.life, one.flip, one.corner, one.own).geometry as unknown as Mesh | null) : mesh(one, 'mass') }] }];
       })],
     } as unknown as ContextValue;
   };

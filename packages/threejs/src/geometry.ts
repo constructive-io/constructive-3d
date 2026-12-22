@@ -1892,7 +1892,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
         const { water, mirror, level } = value as Record<string, unknown>;
         if (water === true && mirror === 'scene') waterMirror(mesh, typeof level === 'number' ? level : 0);
         if (rounded(value)) roundNormals(mesh.geometry);
-        if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry);
+        if ((value as Record<string, unknown>).surface === 'glass') windowRooms(mesh.geometry, typeof (value as Record<string, unknown>).proud === 'number' ? (value as Record<string, unknown>).proud as number : 0);
         // Glass that is seen through lets the sun in: it casts no shadow on the seats behind it.
         if ((value as Record<string, unknown>).surface === 'clear') mesh.castShadow = false;
         // And a mesh can say that it casts none: grass, whose blades are finer than a shadow drawn over a scene can hold.

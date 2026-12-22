@@ -1492,6 +1492,13 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect(of(6)).toEqual(of(0));
   expect(of(12)).toEqual([3.5, 1.85, 0, 0.5, 0.85]);
   expect(of(18)).toEqual([3, 1.85, 0.5, 0.5, 0.85]);
+  // Glass brought out from its window says by how much, and its window is where it was.
+  const out = new BufferGeometry();
+  out.setAttribute('position', new Float32BufferAttribute(positions.map((at, i) => at + normals[i] * 0.4), 3));
+  out.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  windowRooms(out, 0.4);
+  const stood = out.getAttribute('c3dRoom');
+  expect([0, 12, 18].map(i => [stood.getX(i), stood.getY(i), stood.getZ(i)].map(n => +n.toFixed(3)))).toEqual([[0.5, 1.85, 0], [3.5, 1.85, 0], [3, 1.85, 0.5]]);
 
   // Lights: all of an evening's until ten, few in the small hours, some before dawn; none of it while the sun is well up.
   expect([18, 21.9, 23.25, 0, 3, 6, 12].map(hour => +lightsAt(hour).toFixed(2))).toEqual([1, 1, 0.65, 0.44, 0.1, 0.25, 0.4]);
