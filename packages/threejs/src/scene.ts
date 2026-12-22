@@ -433,8 +433,8 @@ export class Constructive3DThreeScene {
     waterFrame.time.value = snapshot.time ?? 0;
     // Rain (`world rain`): it falls through the lights, wets the ground, and rings the water that stands on it.
     const raining = snapshot.world?.rain ?? 0, day = snapshot.world?.daylight ?? 0;
-    if (raining > 0 && !this.rain.lines.parent) this.scene.add(this.rain.lines);
-    else if (!(raining > 0) && this.rain.lines.parent) this.rain.lines.removeFromParent();
+    if (raining > 0 && !this.rain.drops.parent) this.scene.add(this.rain.drops);
+    else if (!(raining > 0) && this.rain.drops.parent) this.rain.drops.removeFromParent();
     this.rain.apply(raining, snapshot.time ?? 0, [0.11 * day + 0.004, 0.12 * day + 0.004, 0.13 * day + 0.005]);
     waterFrame.wet.value = rainWet(snapshot.world?.wet ?? 0, raining);
     waterFrame.rain.value = raining;

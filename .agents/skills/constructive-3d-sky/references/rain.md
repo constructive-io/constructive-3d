@@ -18,7 +18,9 @@ include skies/clearing.c3d
 
 | What | How it is drawn |
 | --- | --- |
-| The drops | Short bright streaks, each as long as a drop falls while a shutter is open (a quarter of a unit). About 26,000 at 1, fewer in lighter rain by the square root. They fill a box about the camera and keep their places as it moves. |
+| The drops | Short bright streaks, each as long as a drop falls while a shutter is open. About 26,000 at 1, fewer in lighter rain by the square root. They fill a box about the camera and keep their places as it moves. |
+| Each drop | Has its own width, 1 to 5 mm: many small and few large, as in rain, and more large ones the harder it rains (`rainSize`). A wide drop falls faster (4 units a second at 1 mm, 8 at 3 mm: `rainSpeed`), so its streak is longer; it is brighter by its face (`rainGlint`); and a small slow drop goes further with the wind for its fall, so the streaks do not all lean one way. |
+| With distance | A streak is as wide as its drop and the blur of a lens focused on the street (`RAIN_LENS`), and never narrower than a dot of the picture. So the nearest drops are wide, soft and faint; a few steps off they are thin and bright; and further off they are a dot wide and fainter the further they are. The light in each is the same however wide it is drawn, and its edge is soft. |
 | Their light | Rain is clear water and is seen only where light comes through it. Each drop is lit by the lamps of the scene near it, by the square of how far, and most where the lamp is beyond the drop: rain is bright in front of a street lamp or a headlight and nearly nothing with the lamp behind the camera. By day the sky lights them a little, as a grey veil. |
 | The air | Thicker by `0.0012 × N` a unit: the end of a street is pale in a downpour. |
 | The ground | Wet at once: 0.7 in any rain to 1 in a downpour, or what `world wet` says if that is more. |
@@ -27,6 +29,17 @@ include skies/clearing.c3d
 Rain wants lamps. A night street with rain and no light on it is a dark
 picture with nothing in it, which is how it is. Stand the camera so that
 a lamp or a car's headlights are ahead of it.
+
+A car's headlamps are dipped: their beams are below the height of the
+lamps, so they light the rain low over the road ahead of the car and not
+the rain between the car and the camera. A street lamp lights the rain
+under it. A picture with rain all through it has light all through it.
+
+Do not make rain of one kind of streak. The sizes, speeds and widths
+come from the drop, the lens and the size of the picture; change
+`RAIN_SIZES`, `RAIN_LENS` or `RAIN_SHINE` in `packages/threejs/src/rain.ts`
+if the look is to change, and look at a picture at full size: a streak a
+dot wide is lost in a small one.
 
 Rain does not make cloud. Give it a sky to fall from: `overcast` or
 `storm`. The sky `rainfall` is both in one line (a low grey ceiling and
