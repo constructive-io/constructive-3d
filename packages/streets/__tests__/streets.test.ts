@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_REACH, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -1035,4 +1035,76 @@ describe('the catalogue', () => {
     expect(scenes.length).toBeGreaterThanOrEqual(8);
     for (const text of scenes) expect([text, build(text).contexts.geo.length > 0]).toEqual([text, true]);
   });
+});
+
+test('a street gives the light of every lamp and signal where its housing stands, turned as the housing is turned', () => {
+  type Fit = { position: number[]; color: number[]; kind: string; aim?: number[]; cone?: number; penumbra?: number; intensity: number; range: number; shadow: number; dusk?: number };
+  type Part = { geometry: Made; lantern: Made; points: Places; fittings: Places };
+  const part = (type: string, props: Record<string, unknown>) => streetParts.find(one => one.type === type)!.make(props, '/geo/p') as unknown as Part;
+  // A signal's own light: at the middle of the lens that is lit, in its colour, thrown the way the lens faces. It is not a lamp that comes on at dusk.
+  for (const lit of ['red', 'amber', 'green']) {
+    const signal = part('c3d::trafficSignal', { kind: 'mast', lit }), fits = signal.fittings.points as unknown as Fit[];
+    expect(fits).toHaveLength(signal.points.points.length);
+    expect(fits).toHaveLength(3);
+    fits.forEach((fit, index) => {
+      const place = signal.points.points[index];
+      expect([fit.position, fit.color]).toEqual([place.position, place.color]);
+      expect(fit).toMatchObject({ kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 });
+      expect(fit.dusk).toBeUndefined();
+      // Its colour is the lens's: the strongest part of it red for red, green for green.
+      expect(fit.color.indexOf(Math.max(...fit.color))).toBe(lit === 'green' ? 1 : 0);
+    });
+    // The light is on the face of the lens that is lit: within the lantern's own bounds across and up, and just in front of it.
+    const [x0, x1] = span(signal.lantern, 0), [y0, y1] = span(signal.lantern, 1), [z0, z1] = span(signal.lantern, 2);
+    for (const fit of fits) {
+      expect(fit.position[0]).toBeGreaterThan(x1 - 0.05);
+      expect(fit.position[0]).toBeLessThan(x1 + 0.1);
+      expect(fit.position[1]).toBeGreaterThanOrEqual(y0);
+      expect(fit.position[1]).toBeLessThanOrEqual(y1);
+      expect(fit.position[2]).toBeGreaterThanOrEqual(z0 - 0.2);
+      expect(fit.position[2]).toBeLessThanOrEqual(z1 + 0.2);
+    }
+  }
+  expect(part('c3d::trafficSignal', { lit: 'none' }).fittings.points).toHaveLength(0);
+  // At a crossing with signals: each housing is an instance of the signal at a matrix, and its light is the signal's
+  // own light moved and turned by that same matrix. So a lens, its glow and its light cannot come apart.
+  const crossing = junctionOf({ length: 40, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/j') as unknown as { lanterns: { geometries: { matrices: number[]; geometry: Made }[] }; lamps: Places; fittings: Places };
+  const gathered = crossing.fittings.points as unknown as Fit[], signals = gathered.filter(fit => fit.dusk === undefined), lamps = gathered.filter(fit => fit.dusk === 1);
+  expect(signals).toHaveLength(4 * 3);
+  const near = (a: readonly number[], b: readonly number[]) => a.every((part, axis) => Math.abs(part - b[axis]) < 1e-6);
+  let matched = 0;
+  for (const lit of ['red', 'green']) {
+    const signal = part('c3d::trafficSignal', { kind: 'mast', lit, arm: 0 }), own = signal.fittings.points as unknown as Fit[];
+    for (const drawn of crossing.lanterns.geometries) {
+      // The lanterns of signals lit this colour: the instances whose mesh has that many lit lenses of that colour.
+      const colors = drawn.geometry.colors, strong = colors[0] > colors[1] ? 'red' : 'green';
+      if (drawn.geometry.positions.length !== signal.lantern.positions.length || strong !== lit) continue;
+      for (let at = 0; at < drawn.matrices.length; at += 16) {
+        const m = drawn.matrices.slice(at, at + 16);
+        for (const fit of own) {
+          const way = [m[0] * fit.aim![0] + m[8] * fit.aim![2], fit.aim![1], m[2] * fit.aim![0] + m[10] * fit.aim![2]];
+          // (The arm of a signal at a crossing is as long as the road is wide, so its lights are along the arm from where the part alone has them: the same height, the same way.)
+          const found = signals.filter(one => near(one.aim!, way) && Math.abs(one.position[1] - (fit.position[1] + m[13])) < 1e-6 && near(one.color, fit.color));
+          expect(found.length).toBeGreaterThan(0);
+          matched++;
+        }
+      }
+    }
+  }
+  expect(matched).toBe(12);
+  // Every signal's light is where one of the crossing's `lamps` places is, and every lamp's two lights likewise.
+  for (const fit of gathered) expect(crossing.lamps.points.some(place => near(place.position, fit.position))).toBe(true);
+  expect(lamps.length).toBe(crossing.lamps.points.filter(place => (place as { dusk?: number }).dusk === 1).length * 2);
+  // Along the street the signals show green and aim back along it at those who arrive; across it, red.
+  for (const fit of signals) {
+    const along = Math.abs(fit.aim![0]) > 0.9, green = fit.color[1] > fit.color[0];
+    expect(Math.hypot(fit.aim![0], fit.aim![2])).toBeCloseTo(1, 6);
+    expect(along).toBe(green);
+    // Its light is thrown away from the middle of the crossing, toward the way in that it faces.
+    expect(along ? Math.sign(fit.aim![0]) : Math.sign(fit.aim![2])).not.toBe(0);
+  }
+  // A street and a grid give them too.
+  expect((streetOf({ kind: 'main', length: 80 }, '/geo/s') as unknown as { fittings: Places }).fittings.points.length).toBeGreaterThan(0);
+  const grid = gridOf({ columns: 2, rows: 2, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/g') as unknown as { fittings: Places; lamps: Places };
+  expect((grid.fittings.points as unknown as Fit[]).filter(fit => fit.dusk === undefined).length).toBeGreaterThan(0);
 });

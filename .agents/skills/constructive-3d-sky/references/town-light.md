@@ -63,9 +63,26 @@ A lamp is two lights at the same places, because a lantern has a cap: most
 of its light goes down and out over the pavement, and a little goes every
 way.
 
-The lamp itself knows this. `streetLamp` gives `fittings`: at each
-lantern a pool and a spill, each place saying its own kind, aim, cone,
-strength, reach and shadow. Copy them as the lamp is copied and join
+The street itself knows this, and it is the way to light one. A `street`,
+a `junction` and a `streetGrid` give `fittings`: what light each lamp and
+signal is, where it stands, each place saying its own kind, aim, cone,
+strength, reach and shadow. One light joined to it is all of them: a pool
+and a spill at every lantern, on from dusk to dawn, and at every signal a
+faint light of its lens's colour, thrown the way it faces, on all day.
+
+```text
+add light
+name lamps
+light point
+light shadow on
+connect /geo/town/fittings /obj/lamps/points
+```
+
+Each is carried by the matrix its housing is drawn with, so a lens, its
+glow and its light cannot come apart.
+
+A lamp stood by hand has the same: `streetLamp` (and `trafficSignal`)
+give `fittings` for one of them. Copy them as the lamp is copied and join
 them to one light, and every lamp is lit, whichever way it is turned:
 
 ```text
