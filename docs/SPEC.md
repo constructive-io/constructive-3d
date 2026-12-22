@@ -907,6 +907,17 @@ out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
 further off is seen by its lantern, and further off still as a point of
 light: see [lights seen from far off](#lights-seen-from-far-off).
 
+What such a lamp lights is still lit. The built-in renderer works out
+once what every lamp of the field gives level ground under it, as a map
+of the town from above (`poolMap`: a square a unit or more across, at
+most 1,024 squares a side), and every surface reads it where the lamps
+that are lights end. The map's light comes in over the same stretch the
+furthest lights go out, so nothing is lit twice. A wall takes three
+tenths of what the ground does, what stands above the lanterns none,
+and this light casts no shadow. A lamp is taken to hang at its `range`
+over 6.4 (`POOL_REACH`), which is what `streetLamp` gives its lights, or
+at 5 units where it says no range.
+
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
 (`NEAR_SHADOWS`), chosen for each picture from those that are lit; the
