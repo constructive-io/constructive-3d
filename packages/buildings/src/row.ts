@@ -489,7 +489,10 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     const all: unknown[] = [];
     // (The paving and the grass of a great many lots are given by squares of ground where geometry is made when wanted.)
     const from = `row ground ${path} ${JSON.stringify([props, inputs])}`;
-    if (paved.mesh.indices.length) all.push(tiled(paved.mesh, from + ' paved'));
+    // From far off the steps, beds and paths of a yard are themselves in fewer triangles: a town seen from the air
+    // is mostly yards, and each has a thousand triangles that are then smaller than a dot.
+    const plainer = detail === 'lod' ? [{ distance: near, size: 0.5 }, { distance: far, size: 2 }] : [];
+    if (paved.mesh.indices.length) all.push(tiled(paved.mesh, from + ' paved', undefined, plainer));
     if (grown.mesh.indices.length) all.push(tiled({ ...grown.mesh, surface: 'grass' }, from + ' grown'));
     for (const run of fences.values()) {
       const fine = (): unknown => fenceMesh({ kind: run.kind, width: run.length, height: run.height, color: run.color, posts: 0.09, picket: 0.14, bay: 2.4 }, path);

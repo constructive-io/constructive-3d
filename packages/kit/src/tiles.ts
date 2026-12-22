@@ -1,4 +1,4 @@
-import { deferGeometry, deferringGeometry } from '@constructive-3d/core';
+import { deferGeometry, deferringGeometry, plainerGeometry } from '@constructive-3d/core';
 
 /** A short name for a long text: the same for the same text, and as good as never the same for another. */
 function short(text: string): string {
@@ -22,8 +22,10 @@ const much = 8000;
  * square is a thing at one place with one level, described and not made, so it is made when it is drawn and none
  * of it is one great list. A triangle belongs to the square its middle is in, and keeps its corners as they were,
  * so the squares meet exactly. `from` is everything the mesh is made from: it names the squares. Where the host wants geometry whole, or the mesh is small, it is given as it is.
+ * From far off a square may be itself in fewer triangles (`plainer`: from each distance, its corners gathered into
+ * cubes that many metres across), made from the square only when it is first seen from there.
  */
-export function tiled<T extends { positions: number[]; indices: number[]; normals: number[]; colors: number[] }>(mesh: T, from: string, size = 128): unknown {
+export function tiled<T extends { positions: number[]; indices: number[]; normals: number[]; colors: number[] }>(mesh: T, from: string, size = 128, plainer: readonly { distance: number; size: number }[] = []): unknown {
   const { positions, indices, normals, colors, ...marks } = mesh;
   // (Glass is marked by which triangles it is: a mesh with any is given whole.)
   if (!deferringGeometry() || indices.length < worth || Object.values(marks).some(mark => Array.isArray(mark) && mark.length > 0)) return mesh;
@@ -66,7 +68,8 @@ export function tiled<T extends { positions: number[]; indices: number[]; normal
       }
       return cut;
     });
-    return { kind: 'instances', matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, middle[0], middle[1], middle[2], 1], levels: [{ distance: 0, geometry }], cell: wide };
+    const further = plainer.map(step => ({ distance: step.distance, geometry: deferGeometry(`${key} ${name} plainer ${step.size}`, () => plainerGeometry(geometry, step.size)) }));
+    return { kind: 'instances', matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, middle[0], middle[1], middle[2], 1], levels: [{ distance: 0, geometry }, ...further], cell: wide };
   });
   return { kind: 'merge', geometries };
 }
