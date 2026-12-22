@@ -1083,6 +1083,56 @@ class Gathered {
   }
 }
 
+/**
+ * The lumps a crown's leaves fill: the space the leaves take is cut into cubes, `across` of them along its longest
+ * side, and each cube with leaves in it is one lump of eight faces about the middle of what it holds, as big as
+ * the cube where it is full and smaller where it holds little, and the colour of its leaves.
+ */
+function lumps(leaves: readonly PlantMesh[], across: number): PlantMesh {
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (const mesh of leaves) for (let i = 0; i < mesh.positions.length; i++) { const axis = i % 3, value = mesh.positions[i]; if (value < low[axis]) low[axis] = value; if (value > high[axis]) high[axis] = value; }
+  const made: PlantMesh = { primitive: 'mesh', positions: [], indices: [], colors: [] };
+  if (!(high[0] >= low[0])) return made;
+  // (As many cubes as `across` each way in a crown as wide as it is tall: a tall narrow one has more up it than across it.)
+  const side = math.max(math.cbrt(math.max(high[0] - low[0], 1e-3) * math.max(high[1] - low[1], 1e-3) * math.max(high[2] - low[2], 1e-3)), 1e-6) / across;
+  const cubes = new Map<number, number[]>();
+  for (const mesh of leaves) {
+    // A leaf drawn with an image is the colour of the image where it is not see-through, over its own.
+    const paint = [1, 1, 1];
+    if (mesh.image) {
+      const { pixels } = mesh.image, sum = [0, 0, 0];
+      let solid = 0;
+      for (let i = 0; i < pixels.length; i += 4) { const share = pixels[i + 3] / 255; solid += share; for (let c = 0; c < 3; c++) sum[c] += ((pixels[i + c] / 255) ** 2.2) * share; }
+      if (solid > 0) for (let c = 0; c < 3; c++) paint[c] = sum[c] / solid;
+    }
+    for (let i = 0; i < mesh.positions.length; i += 3) {
+      const at = [0, 1, 2].map(axis => math.min(4095, math.floor((mesh.positions[i + axis] - low[axis]) / side)));
+      const key = (at[0] * 4096 + at[1]) * 4096 + at[2];
+      let sum = cubes.get(key);
+      if (!sum) cubes.set(key, sum = [0, 0, 0, 0, 0, 0, 0]);
+      for (let axis = 0; axis < 3; axis++) { sum[axis] += mesh.positions[i + axis]; sum[3 + axis] += (mesh.colors?.[i + axis] ?? 1) * paint[axis]; }
+      sum[6]++;
+    }
+  }
+  let most = 0;
+  for (const sum of cubes.values()) most = math.max(most, sum[6]);
+  for (const key of [...cubes.keys()].sort((a, b) => a - b)) {
+    const sum = cubes.get(key)!, count = sum[6], middle = [sum[0] / count, sum[1] / count, sum[2] / count];
+    // A lump is as wide as its cube where the cube is as full as any, and no less than half of it: leaves lie over one another.
+    const reach = side * (0.42 + 0.22 * math.cbrt(count / most)), turn = (key * 2.39996) % (2 * math.PI), cos = math.cos(turn), sin = math.sin(turn), first = made.positions.length / 3;
+    for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      // (Each turned its own way about the upright, so a crown is not rows of one shape.)
+      made.positions.push(middle[0] + (x * cos - z * sin) * reach, middle[1] + y * reach * 0.85, middle[2] + (x * sin + z * cos) * reach);
+      // The underside of a crown is in its own shade.
+      // (And its top is lit as leaves are, which let light through: brighter than one flat face would be.)
+      const shade = y < 0 ? 0.75 : y > 0 ? 1.3 : 1.1;
+      made.colors.push(sum[3] / count * shade, sum[4] / count * shade, sum[5] / count * shade);
+    }
+    for (const [a, b, c] of [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]]) made.indices.push(first + a, first + b, first + c);
+  }
+  return made;
+}
+
 /** Every mesh in a geometry made of meshes and merges of them. */
 function meshesIn(geometry: unknown, invalid: Invalid): PlantMesh[] {
   if (isMesh(geometry)) return [geometry];
@@ -1225,9 +1275,12 @@ export function evaluatePlant(
   // same space: leaves are kept by chance and each kept is larger, by as much area as those left out had (the
   // way a crowd of small things is thinned without losing what it covers); its wood is rounder with fewer
   // sides and fewer turns, and the twigs too thin to be seen from there, and the roots, are left out.
-  const coarse = props.coarse ?? 1;
-  if (typeof coarse !== 'number' || !(coarse >= 1 && coarse <= 64)) return invalid('coarse must be a number from 1 to 64');
-  const rough = math.sqrt(coarse);
+  // From further off still (`coarse` past 64) its leaves are not leaves: the crown is the lumps the leaves fill, each
+  // the colour of the leaves in it, so it keeps its outline, its colours and where it is dense and where open.
+  const farness = props.coarse ?? 1;
+  if (typeof farness !== 'number' || !(farness >= 1 && farness <= 1024)) return invalid('coarse must be a number from 1 to 1024');
+  const lumped = farness > 64, coarse: number = lumped ? 6 : farness;
+  const rough = math.sqrt(farness);
   if (detail !== undefined && detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
 
   // Roots: where its trunk meets the ground a tree stands on buttresses, and from the larger of them a root runs
@@ -1426,7 +1479,7 @@ export function evaluatePlant(
       }
     }
   }
-  const leafMeshes = gathered.meshes;
+  const leafMeshes = lumped ? [lumps(gathered.meshes, math.max(3, math.round(80 / rough)))] : gathered.meshes;
   const left = groundMarksOf(points);
   const result = freeze({
     geometry: { kind: 'merge', geometries: [stemMesh, ...leafMeshes] as unknown as ContextValue[], ...(left.length && { marks: left as unknown as ContextValue }) },

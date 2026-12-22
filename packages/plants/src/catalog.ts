@@ -538,7 +538,7 @@ little larger or smaller again. What each tree does to the ground (shade, fallen
 goes with it, so a \`ground\` of \`@constructive-3d/patterns\` answers to every tree of the stand.
 
 A street of trees seen from the air is most of what a picture draws: an oak is a hundred thousand triangles. So a
-\`plant\` can be made \`coarse\` (a number from 1, the plant as it is, to 64): the same plant from the same seed,
+\`plant\` can be made \`coarse\` (a number from 1, the plant as it is, to 64; past 64 and up to 1024 its crown is the lumps its leaves fill, a few hundred faces, for a tree seen from the air): the same plant from the same seed,
 with that many times fewer leaves, each larger so the crown is as full and set back so it is no wider, and wood
 of fewer sides and turns without the twigs too thin to see. \`levels\` on a stand say from what distance each
 tree is drawn so: at 6 an oak is a third of itself and at 24 a tenth, and from a street away neither is told
