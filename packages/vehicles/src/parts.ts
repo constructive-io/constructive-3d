@@ -71,7 +71,7 @@ export const vehicleParts: readonly Part[] = [
       headlights: 'Of a sculpted car with `lights on`: the lit faces of its headlamps, as a mesh of their own, for a scene to make glow with `emission`.',
       tailLights: 'The same for its tail lamps, which are on with its lights and with `brake on`, when a third lamp is lit high on its tail.',
       indicators: 'The same for the lamps that `signal` a turn.',
-      beams: 'Its lights, whole, as places for one `light`: two beams ahead, the red behind (stronger with the brakes on), and amber at the corners that signal. Each place says its own kind, aim, cone, strength and reach, and a car that is copied takes them with it.',
+      beams: 'Its lights, whole, as places for one `light`: two dipped beams ahead, thrown down onto the road and stopping at the horizon, with the little each lamp spills every other way; the red behind (stronger with the brakes on); and amber at the corners that signal. Each place says its own kind, aim, cone, strength and reach, and a car that is copied takes them with it.',
       lampPlaces: 'Of a sculpted car: the middle of the opening of each headlamp, with its `width` and half its height (`radius`).',
     },
     takes: {

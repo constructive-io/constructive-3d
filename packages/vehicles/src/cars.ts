@@ -254,6 +254,15 @@ function seats(body: Body, form: string, lift: number): Vec3[] {
  */
 /** How strong a headlamp's beam is: it lights the road thirty metres on as a street lamp lights the pavement under it. */
 const HEAD_BEAM = 260;
+/**
+ * A headlamp is dipped: its beam is thrown down onto the road and stops at the horizon, so that it lights the road
+ * and not the eyes of whoever is coming. So the beam is a narrow spot aimed `HEAD_DIP[0]` degrees down, `HEAD_DIP[1]`
+ * degrees wide to its edge and firm at it (`HEAD_DIP[2]`): nothing of it goes higher than a degree over the level,
+ * and it is at its strongest from two to ten metres ahead. What a lamp sends every other way, to the sides and up
+ * at a face, is little: `HEAD_SPILL` of the beam, in a wide soft cone. Seen from ahead a dipped lamp is a bright
+ * lens with a small glow, in fog as in clear air, and the beam is seen from the side, going down to the road.
+ */
+export const HEAD_DIP: readonly [number, number, number] = [10, 11, 0.3], HEAD_SPILL = 0.04;
 
 export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places } {
   const { read, tone, pick, invalid } = setUp(props, node, carKinds, carColors);
@@ -378,10 +387,15 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
     }
   }
   // Its lights, whole: each lamp that is on says what light it is, so one `light` joined to them lights them all, and a car that is copied or turned takes its beams with it.
+  const dip = HEAD_DIP[0] * Math.PI / 180;
   const beams: Places = {
-    points: (mounts.beams ?? []).map(({ at, kind, end }) => {
+    points: (mounts.beams ?? []).flatMap(({ at, kind, end }) => {
       const position: Vec3 = [at[2], at[1], -at[0]];
-      if (kind === 'head') return { position, color: light, kind: 'spot', aim: [0.994, -0.105, 0], cone: 34, penumbra: 0.75, intensity: HEAD_BEAM, range: 70, shadow: 1 };
+      // A headlamp: its dipped beam, and the little it spills every other way.
+      if (kind === 'head') return [
+        { position, color: light, kind: 'spot', aim: [Math.cos(dip), -Math.sin(dip), 0], cone: HEAD_DIP[1], penumbra: HEAD_DIP[2], intensity: HEAD_BEAM, range: 70, shadow: 1 },
+        { position, color: light, kind: 'spot', aim: [Math.cos(2 * dip), -Math.sin(2 * dip), 0], cone: 50, penumbra: 1, intensity: HEAD_BEAM * HEAD_SPILL, range: 25, shadow: 0 },
+      ];
       // An amber lamp is seen more than it lights: a little light, thrown out and away from the corner it is on.
       if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
       return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };

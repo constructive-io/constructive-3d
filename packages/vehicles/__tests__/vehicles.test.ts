@@ -5,7 +5,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { type Made } from '@constructive-3d/kit';
 import { patterns, withSkies } from '@constructive-3d/patterns';
 
-import { carChoices, cargoKinds, carKinds, lampKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
+import { carChoices, cargoKinds, carKinds, HEAD_DIP, HEAD_SPILL, lampKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/vehicles';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/vehicles')).find(dir => dir && existsSync(dir));
@@ -156,15 +156,38 @@ test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come 
   expect(plain.headlights.indices).toHaveLength(0);
   expect(plain.tailLights.indices).toHaveLength(0);
   expect(plain.beams.points).toHaveLength(0);
-  // Lit, it gives the faces of its lamps and a light for each: two beams ahead, the red behind, amber at the corners of one side.
+  // Lit, it gives the faces of its lamps and a light for each: two beams ahead with what each lamp spills, the red behind, amber at the corners of one side.
   const lit = car({ lights: 'on', brake: 'on', signal: 'left' });
   for (const mesh of [lit.headlights, lit.tailLights, lit.indicators]) { expect(mesh.indices.length).toBeGreaterThan(0); sound(mesh); }
   const kinds = lit.beams.points.map(point => String((point as unknown as { kind: string }).kind));
-  expect(lit.beams.points).toHaveLength(6);
-  expect(kinds.filter(kind => kind === 'spot')).toHaveLength(6);
+  expect(lit.beams.points).toHaveLength(8);
+  expect(kinds.filter(kind => kind === 'spot')).toHaveLength(8);
   const ahead = lit.beams.points.filter(point => point.position[0] > 2 && (point as unknown as { range: number }).range > 50);
   expect(ahead).toHaveLength(2);
   for (const point of ahead) expect((point as unknown as { aim: number[] }).aim[0]).toBeGreaterThan(0.9);
+  // A headlamp is dipped. Its beam is aimed down and stops at the horizon: its upper edge is within a degree and a
+  // half of level, so nothing of it goes into the eyes of whoever is coming, and it is strongest on the road a few metres on.
+  type Beam = { position: number[]; aim: number[]; cone: number; penumbra: number; intensity: number; range: number; shadow: number };
+  for (const beam of ahead as unknown as Beam[]) {
+    const down = Math.asin(-beam.aim[1]) * 180 / Math.PI;
+    expect([down, beam.cone, beam.penumbra]).toEqual([expect.closeTo(HEAD_DIP[0], 6), HEAD_DIP[1], HEAD_DIP[2]]);
+    expect(beam.cone - down).toBeGreaterThanOrEqual(0);
+    expect(beam.cone - down).toBeLessThanOrEqual(1.5);
+    expect(Math.hypot(...beam.aim)).toBeCloseTo(1, 9);
+    // Its middle meets the road between two and ten metres ahead.
+    const reach = beam.position[1] / Math.tan(down * Math.PI / 180);
+    expect(reach).toBeGreaterThan(2);
+    expect(reach).toBeLessThan(10);
+  }
+  // And what a lamp sends every other way is little: a wide soft cone, a twenty-fifth as strong, that does not reach far or cast shadows.
+  const spills = (lit.beams.points as unknown as Beam[]).filter(point => point.position[0] > 2 && point.range === 25);
+  expect(spills).toHaveLength(2);
+  for (const [index, spill] of spills.entries()) {
+    const beam = (ahead as unknown as Beam[])[index];
+    expect(spill.position).toEqual(beam.position);
+    expect(spill.intensity).toBeCloseTo(beam.intensity * HEAD_SPILL, 9);
+    expect([spill.cone, spill.penumbra, spill.shadow]).toEqual([50, 1, 0]);
+  }
   // The lamps being on changes nothing of the car itself.
   expect(lit.geometry.positions).toEqual(plain.geometry.positions);
   // A wheel that has rolled is the same wheel turned: the car is as long, as wide and as tall, and stands on the road.
