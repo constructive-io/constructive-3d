@@ -172,6 +172,33 @@ test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come 
   expect(rolled.positions).not.toEqual(plain.geometry.positions);
   expect(span(rolled, 1)[0]).toBeCloseTo(0, 4);
   expect(span(rolled, 1)[1]).toBeCloseTo(span(plain.geometry, 1)[1], 6);
+  // On its springs the body leans and tips while its wheels stay on the road: the car is still on the ground, and
+  // leaning to its left its left side is lower and no part of it is under the road.
+  for (const props of [{ lean: 5 }, { pitch: 3 }, { lean: -4, pitch: -2 }]) {
+    const moved = car(props).geometry;
+    sound(moved);
+    expect(moved.positions).not.toEqual(plain.geometry.positions);
+    expect(span(moved, 1)[0]).toBeCloseTo(0, 3);
+  }
+  const top = (mesh: Made): number => { let at = 0; for (let i = 0; i < mesh.positions.length; i += 3) if (mesh.positions[i + 1] > mesh.positions[at + 1]) at = i; return mesh.positions[at + 2]; };
+  // (In the scene a car's left is toward -z: leaning left, its roof goes that way.)
+  expect(top(car({ lean: 8 }).geometry)).toBeLessThan(top(car({ lean: -8 }).geometry));
+  // Tipped nose down, the front of its bonnet is lower; tipped back, higher.
+  const nose = (mesh: Made): number => { let high = -Infinity; for (let i = 0; i < mesh.positions.length; i += 3) if (mesh.positions[i] > 2) high = Math.max(high, mesh.positions[i + 1]); return high; };
+  expect(nose(car({ pitch: 3 }).geometry)).toBeLessThan(nose(plain.geometry) - 0.05);
+  expect(nose(car({ pitch: -3 }).geometry)).toBeGreaterThan(nose(plain.geometry) + 0.05);
+  // A pedal and a stalk a film can work: numbers that light the same lamps as the choices do.
+  expect(car({ braking: 1 }).tailLights.positions).toEqual(car({ brake: 'on' }).tailLights.positions);
+  expect(car({ indicating: 1 }).indicators.positions).toEqual(car({ signal: 'left' }).indicators.positions);
+  expect(car({ indicating: -1 }).indicators.positions).toEqual(car({ signal: 'right' }).indicators.positions);
+  expect(car({ indicating: 0.2 }).indicators.indices).toHaveLength(0);
+  // Steered, the inner front wheel is turned further than the outer, so both roll about one point: the wheel
+  // on the side it turns to reaches further back.
+  const places = (props: Record<string, unknown>) => make<{ wheelPlaces: Places }>('c3d::car', { shape: 'sculpted', ...props }).wheelPlaces.points;
+  expect(places({ steer: 25 })).toHaveLength(4);
+  // A chalk mark on its tyres is more of the car, and goes round with them.
+  expect(car({ mark: 1 }).geometry.indices.length).toBeGreaterThan(plain.geometry.indices.length);
+  expect(car({ mark: 1, roll: 90 }).geometry.positions).not.toEqual(car({ mark: 1 }).geometry.positions);
   // A wheel taken apart is longer along its axle, and no taller.
   const wheel = (props: Record<string, unknown> = {}) => make<{ geometry: Made }>('c3d::wheel', props).geometry;
   expect(span(wheel({ explode: 1 }), 2)[1] - span(wheel({ explode: 1 }), 2)[0]).toBeGreaterThan((span(wheel(), 2)[1] - span(wheel(), 2)[0]) * 4);

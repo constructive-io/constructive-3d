@@ -17,7 +17,7 @@ export const wheelChoices = {
 /** The sizes of a wheel: to its tread, across its tyre, the radius of its rim, and what else differs. */
 const sized = (radius: number, width: number, rim: number, more: Record<string, number> = {}): Record<string, number> => ({
   radius, width, rim, dish: 0.02, offset: 0.012, sidewall: 0.4, spokes: 5, twist: 0, fork: 14, spokeWidth: 0.3, branching: 0, holes: 0, cap: 0.16, bolts: 5, boltCircle: 0.057,
-  treadDepth: 0.008, whitewall: 0, rotor: 0.8, twin: 0, wear: 0, roll: 0, explode: 0, squash: 0.4, ...more,
+  treadDepth: 0.008, whitewall: 0, rotor: 0.8, twin: 0, wear: 0, roll: 0, explode: 0, squash: 0.4, mark: 0, ...more,
 });
 
 /** The wheels `wheel` knows by name. Each is its numbers, its choices and its colours: change any of them and it is another wheel. */
@@ -102,7 +102,7 @@ export function wheelParts(props: Props, node: string): { geometry: Made } {
     radius, rim, width: read('width', 0.05, 1), dish: read('dish', 0, 0.3), offset: read('offset', -0.3, 0.3), sidewall: read('sidewall', 0, 1), face: pick('face', wheelChoices.face), metal: metals[pick('metal', wheelChoices.metal)],
     spokes: read('spokes', 1, 96), twist: read('twist', -60, 60), fork: read('fork', 0, 80), spokeWidth: read('spokeWidth', 0.02, 0.6), spoke, rule, branching: Math.round(read('branching', 0, 3)), holes: read('holes', 0, 24),
     cap: read('cap', 0, 0.9), bolts: Math.round(read('bolts', 0, 12)), boltCircle: read('boltCircle', 0.02, 0.6), tread: pick('tread', wheelChoices.tread), treadDepth: read('treadDepth', 0, 0.04), whitewall: read('whitewall', 0, 1),
-    brake: pick('brake', wheelChoices.brake), rotor: read('rotor', 0.3, 0.92), twin: read('twin', 0, 1) >= 0.5, wear: read('wear', 0, 1), roll: read('roll', -1e6, 1e6), squash: read('squash', 0, 1), detail: details[pick('detail', wheelChoices.detail)],
+    brake: pick('brake', wheelChoices.brake), rotor: read('rotor', 0.3, 0.92), twin: read('twin', 0, 1) >= 0.5, wear: read('wear', 0, 1), roll: read('roll', -1e6, 1e6), squash: read('squash', 0, 1), mark: read('mark', 0, 1) >= 0.5, detail: details[pick('detail', wheelChoices.detail)],
   };
   const solids: [string, Solid][] = [];
   // Built with its face toward the car's left: turned here to look at +z.
@@ -113,7 +113,7 @@ export function wheelParts(props: Props, node: string): { geometry: Made } {
   return {
     geometry: baked(solids, {
       paint: rimColor, tire: [tyre[0] + worn * 0.1, tyre[1] + worn * 0.1, tyre[2] + worn * 0.1], whitewall: tone('whitewallColor'), alloy: rimColor, rim: rimColor, chrome: tone('chromeColor'), hub: tone('hubColor'), trim: tone('trimColor'),
-      shadow: tone('shadowColor'), rotor: tone('rotorColor'), caliper: tone('caliperColor'),
+      shadow: tone('shadowColor'), rotor: tone('rotorColor'), caliper: tone('caliperColor'), mark: [0.95, 0.82, 0.12],
     }, '', undefined, wheelFinishOf).geometry,
   };
 }
