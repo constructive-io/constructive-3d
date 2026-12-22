@@ -225,21 +225,21 @@ const details = new WeakMap<Material, Map<string, Material>>();
  * road it stands on. Water has its own treatment.
  */
 function detailed<T extends Material>(material: T, part: unknown): T {
-  const { detail, surface, water, lights, grid } = (part ?? {}) as Record<string, unknown>;
+  const { detail, surface, water, lights, grid, shows } = (part ?? {}) as Record<string, unknown>;
   // A far wall says how far apart its windows are, and they are drawn on it.
   const lattice = Array.isArray(grid) && grid.length === 2 && grid.every(one => typeof one === 'number' && one > 0) ? grid as [number, number] : undefined;
   // The glass of a building is a window at either level: a room behind it at `fine`, a pane that is lit after dark without.
-  const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined;
+  const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined, glazed = typeof shows === 'number' && shows >= 0 && shows < 1 ? shows : undefined;
   // The glass of a car is seen through at either level too.
   const clear = surface === 'clear' && water !== true;
   if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
+  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
   if (!own) {
     own = copied(material);
-    if (window) windowGlass(own, { fine: detail === 'fine' && !lattice, ...(share !== undefined && { lights: share }), ...(lattice && { grid: lattice }) });
+    if (window) windowGlass(own, { fine: detail === 'fine' && !lattice, ...(share !== undefined && { lights: share }), ...(glazed !== undefined && { shows: glazed }), ...(lattice && { grid: lattice }) });
     else if (clear) clearGlass(own);
     else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'paint' });
     made.set(kind, own);

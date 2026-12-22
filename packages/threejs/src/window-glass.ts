@@ -183,6 +183,7 @@ const declarations = /* glsl */`
   uniform vec4 c3dWindowNight;
   uniform vec3 c3dWindowSky;
   uniform float c3dWindowLights;
+  uniform float c3dWindowShows;
   varying vec3 c3dWinAt;
   varying vec3 c3dWinMid;
   varying vec3 c3dWinFace;
@@ -463,13 +464,18 @@ const room = /* glsl */`
   }`;
 
 const emissive = /* glsl */`
-  totalEmissiveRadiance += c3dWinGlow;`;
+  totalEmissiveRadiance += c3dWinGlow * c3dWindowShows;`;
 
 export interface WindowGlass {
   /** Whether the room is drawn. Without it the pane is flat: dark by day, lit at night. */
   readonly fine?: boolean;
   /** How many of the windows are lit in the evening, from 0 to 1. */
   readonly lights?: number;
+  /**
+   * How much of the pane is glass that shows its room: 1 as a rule. A plain pane that stands for a whole window,
+   * frame and sashes and all, says less, and gives the light its window gives when it is drawn in full.
+   */
+  readonly shows?: number;
   /**
    * For a far wall: how far apart its windows are, across and from floor to floor. The mesh is then a sheet over the
    * wall, in the wall's colour, and rows of windows are drawn on it.
@@ -482,7 +488,7 @@ export const windowLights = 0.62;
 
 /** Makes `material` window glass, in place. Returns what takes it off again; doing it twice is harmless. */
 export function windowGlass(material: Material, options: WindowGlass = {}): () => void {
-  const far = options.grid !== undefined, fine = options.fine === true && !far, lights = { value: options.lights ?? windowLights };
+  const far = options.grid !== undefined, fine = options.fine === true && !far, lights = { value: options.lights ?? windowLights }, shows = { value: options.shows ?? 1 };
   const grid = { value: new Vector2(options.grid?.[0] ?? 3, options.grid?.[1] ?? 3) };
   const before = material instanceof MeshStandardMaterial ? { roughness: material.roughness, metalness: material.metalness } : undefined;
   if (fine && material instanceof MeshStandardMaterial) {
@@ -495,7 +501,7 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
   material.userData.constructive3dDetail = far ? 'windows' : fine ? 'window' : 'pane';
   material.userData.constructive3dWindowLights = lights.value;
   const remove = patchMaterialShader(material, 'constructive-3d-window-' + (far ? 'far' : fine ? 'fine' : 'plain'), shader => {
-    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowGrid: grid }, fine ? glassStreetUniforms : {});
+    Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowShows: shows, c3dWindowGrid: grid }, fine ? glassStreetUniforms : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex)
       .replace('#include <project_vertex>', '#include <project_vertex>' + project);

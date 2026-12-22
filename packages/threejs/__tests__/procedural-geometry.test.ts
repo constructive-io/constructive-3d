@@ -1556,7 +1556,7 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect(programs.map(program => program.uniforms.c3dWindowLights.value)).toEqual([windowLights, windowLights, 0.9]);
   // Only the fine one follows the line of sight into a room; both give light after dark.
   expect(programs.map(program => program.fragmentShader.includes('float tz = deep / d.z'))).toEqual([false, true, true]);
-  for (const program of programs) expect(program.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow;');
+  for (const program of programs) expect(program.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow * c3dWindowShows;');
   // The scene keeps the hour: nine at night in June is past sunset and before ten.
   expect(windowFrame.night.value.x).toBeGreaterThan(0.5);
   expect(windowFrame.night.value.y).toBe(1);
@@ -1574,6 +1574,13 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect(drawn.fragmentShader).toContain('floor(2.0 * c3dWinHalf / c3dWindowGrid + 0.5)');
   expect(drawn.fragmentShader).not.toContain('float tz = deep / d.z');
   far();
+  // A pane that stands for a whole window says how much of it is glass, and glows by that much: 1 where it says nothing.
+  const plain = new MeshPhysicalMaterial(), shown = { ...drawn, uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+  windowGlass(plain, { fine: true, shows: 0.78 });
+  plain.onBeforeCompile(shown as never, undefined as never);
+  expect(shown.uniforms.c3dWindowShows.value).toBe(0.78);
+  expect(shown.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow * c3dWindowShows;');
+  expect(drawn.uniforms.c3dWindowShows.value).toBe(1);
 });
 
 test('the glass of a car is seen through: a tint that mirrors more the more it is seen aslant, and casts no shadow', () => {
