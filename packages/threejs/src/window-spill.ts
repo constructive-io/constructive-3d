@@ -84,14 +84,16 @@ export interface SpillWindow {
 /**
  * What a window gives a place that faces `facing`: its light by its area, by how squarely it faces the place and
  * the place it, over the square of the way between them (and no more than a surface against the glass would have),
- * falling to nothing at `SPILL_REACH`. For each of red, green and blue.
+ * falling to nothing at `SPILL_REACH`. A window sends its light forward, out of the depth of its wall and past
+ * its own frame and whatever hangs in it, so how squarely it faces the place counts twice: the post beside a
+ * window and the wall next door get little of it. For each of red, green and blue.
  */
 export function spillAt(window: SpillWindow, place: readonly [number, number, number], facing: readonly [number, number, number]): [number, number, number] {
   const to = [place[0] - window.at[0], place[1] - window.at[1], place[2] - window.at[2]], far2 = to[0] * to[0] + to[1] * to[1] + to[2] * to[2];
   if (far2 >= SPILL_REACH * SPILL_REACH || far2 < 1e-8) return [0, 0, 0];
   const far = Math.sqrt(far2), out = Math.max(0, (to[0] * window.way[0] + to[1] * window.way[1] + to[2] * window.way[2]) / far);
   const takes = Math.max(0, -(to[0] * facing[0] + to[1] * facing[1] + to[2] * facing[2]) / far);
-  const share = window.area * out * takes / (far2 + window.area) * (1 - far2 / (SPILL_REACH * SPILL_REACH)) ** 2;
+  const share = window.area * out * out * takes / (far2 + window.area) * (1 - far2 / (SPILL_REACH * SPILL_REACH)) ** 2;
   return [window.light[0] * share, window.light[1] * share, window.light[2] * share];
 }
 
@@ -224,7 +226,7 @@ export class Constructive3DWindowSpill {
               vec3 constructive3dSpillAlong = constructive3dSpillTo * inversesqrt(constructive3dSpillFar);
               float constructive3dSpillOut = max(dot(constructive3dSpillAlong, constructive3dSpillWay[i]), 0.0), constructive3dSpillTakes = max(-dot(constructive3dSpillAlong, constructive3dSpillFacing), 0.0);
               float constructive3dSpillFade = 1.0 - constructive3dSpillFar / ${(SPILL_REACH * SPILL_REACH).toFixed(1)};
-              constructive3dSpillSum += constructive3dSpillLight[i] * (constructive3dSpillAt[i].w * constructive3dSpillOut * constructive3dSpillTakes / (constructive3dSpillFar + constructive3dSpillAt[i].w) * constructive3dSpillFade * constructive3dSpillFade);
+              constructive3dSpillSum += constructive3dSpillLight[i] * (constructive3dSpillAt[i].w * constructive3dSpillOut * constructive3dSpillOut * constructive3dSpillTakes / (constructive3dSpillFar + constructive3dSpillAt[i].w) * constructive3dSpillFade * constructive3dSpillFade);
             }
             reflectedLight.directDiffuse += constructive3dSpillSum * BRDF_Lambert(material.diffuseColor);
           }`);
