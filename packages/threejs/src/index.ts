@@ -38,7 +38,7 @@ export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-b
 export { imageShare } from './image-share.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
 export { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
-export { type MaterialShaderPatch, patchMaterialShader } from './material-shader.js';
+export { type MaterialShaderPatch, patchMaterialShader, syncMaterialShaderPatches } from './material-shader.js';
 export { type Constructive3DOverlay, type Constructive3DOverlayOptions,mountConstructive3DOverlay } from './overlay.js';
 export {
   Constructive3DCommandPalette,   type Constructive3DCommandPaletteOptions, type Constructive3DCommandRow, type Constructive3DPaletteEdit, type Constructive3DPaletteEntry,

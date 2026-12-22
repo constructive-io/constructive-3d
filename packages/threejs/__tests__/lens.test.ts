@@ -1,6 +1,6 @@
 import { Color, MeshPhysicalMaterial } from 'three';
 
-import { LENS_DEEP, lensGlow, lensGlowOf, lensPasses, shareLensGlow, surfaceDetail } from '../dist/index.js';
+import { LENS_DEEP, lensGlow, lensGlowOf, lensPasses, patchMaterialShader, shareLensGlow, surfaceDetail, syncMaterialShaderPatches } from '../dist/index.js';
 
 const shader = () => ({
   uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
@@ -68,4 +68,20 @@ test('nothing sways that glows, says what it is made of, or is paint or glass: o
     hard.onBeforeCompile(built as never, undefined as never);
     expect(built.vertexShader).toContain('float c3dDetailStill = 0.0;');
   }
+});
+
+test('a copy of a material with a glow has its patches by name, so one given to both is written once', () => {
+  // A part drawn in fine detail is drawn with a copy of its object's material. What draws the picture (ambient
+  // occlusion, say) then patches every material it finds, the first and the copy alike. A copy that was handed the
+  // first one's patched hook had such a patch written into its shader twice, would not compile, and was not drawn.
+  const first = new MeshPhysicalMaterial({ vertexColors: true }), glow = lensGlow(first), copy = first.clone();
+  syncMaterialShaderPatches(first, copy);
+  shareLensGlow(first, copy);
+  for (const material of [first, copy]) patchMaterialShader(material, 'later', made => { made.fragmentShader += '\nLATER'; });
+  const made = shader();
+  copy.onBeforeCompile(made as never, undefined as never);
+  expect(made.fragmentShader.split('LATER')).toHaveLength(2);
+  expect(made.fragmentShader.split('uniform vec3 c3dLensGlow;')).toHaveLength(2);
+  expect(made.uniforms.c3dLensGlow).toBe(glow);
+  expect(copy.customProgramCacheKey()).toBe(first.customProgramCacheKey());
 });
