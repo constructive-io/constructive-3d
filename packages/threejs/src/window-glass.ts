@@ -274,12 +274,19 @@ const room = /* glsl */`
     // strong it is and the colour of its walls are the room's, and every window of it shows the same.
     vec3 roomKey = floor((c3dWinMid - c3dN * 1.25) / vec3(3.4, 3.0, 3.4));
     float r1 = c3dWinHash(roomKey + 733.0), r2 = c3dWinHash(roomKey + 23.0), r3 = c3dWinHash(roomKey + 41.0), r4 = c3dWinHash(roomKey + 73.0), r5 = c3dWinHash(roomKey + 101.0);
-    float lit = step(r1, c3dWindowLights * c3dWindowNight.y) * step(r2 * 0.8 + 0.1, c3dWindowNight.x);
+    // Whose household it is: the rooms of a couple of strides of street, at every height, go together. One in six
+    // is out or asleep and wholly dark, a quarter have a room or two lit, and a few have every light on: a street
+    // after dark is dark houses and bright ones, and not every house lit the same.
+    float home = c3dWinHash(vec3(floor(roomKey.x * 0.5), 911.0, floor(roomKey.z * 0.5)));
+    float keeps = home < 0.16 ? 0.0 : home < 0.4 ? 0.6 : home < 0.85 ? 1.2 : 1.8;
+    float lit = step(r1, c3dWindowLights * c3dWindowNight.y * keeps) * step(r2 * 0.8 + 0.1, c3dWindowNight.x) * step(0.16, home);
     vec3 lamp = c3dWinLamp(r3);
     // A screen is dimmer than a lamp, and never still.
     float screen = step(0.9, r3);
     // A lit room is brighter than a street under its lamps, but not so bright that its colour is lost.
-    float power = mix(0.65 + 0.45 * r4, 0.4 + 0.14 * sin(c3dWindowNight.z * 7.0 + r1 * 40.0) * sin(c3dWindowNight.z * 2.3 + r2 * 9.0), screen);
+    // (One lit room in five has only a small lamp on: a bedroom, a hall.)
+    float dim = mix(1.0, 0.4, step(c3dWinHash(roomKey + 173.0), 0.2));
+    float power = mix((0.65 + 0.45 * r4) * dim, 0.4 + 0.14 * sin(c3dWindowNight.z * 7.0 + r1 * 40.0) * sin(c3dWindowNight.z * 2.3 + r2 * 9.0), screen);
     vec3 wall = c3dWinWall(r5);
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.

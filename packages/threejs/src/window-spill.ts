@@ -61,11 +61,14 @@ export function windowLight(mid: readonly [number, number, number], way: readonl
   }
   const kx = Math.floor(f(f(f(mid[0]) - f(f(way[0]) * 1.25)) / f(3.4))), ky = Math.floor(f(f(f(mid[1]) - f(f(way[1]) * 1.25)) / 3)), kz = Math.floor(f(f(f(mid[2]) - f(f(way[2]) * 1.25)) / f(3.4)));
   const r1 = windowHash(kx + 733, ky + 733, kz + 733), r2 = windowHash(kx + 23, ky + 23, kz + 23);
-  if (!(lights * night[1] >= r1) || !(night[0] >= f(r2 * 0.8 + 0.1))) return;
+  // (Its household: see the glass. Some are wholly dark, some have a room or two lit, a few every light on.)
+  const home = windowHash(Math.floor(kx * 0.5), 911, Math.floor(kz * 0.5)), keeps = home < 0.16 ? 0 : home < 0.4 ? 0.6 : home < 0.85 ? 1.2 : 1.8;
+  if (keeps === 0 || !(f(f(lights * night[1]) * keeps) >= r1) || !(night[0] >= f(r2 * 0.8 + 0.1))) return;
+  const dim = windowHash(kx + 173, ky + 173, kz + 173) <= 0.2 ? 0.4 : 1;
   const r3 = windowHash(kx + 41, ky + 41, kz + 41), r4 = windowHash(kx + 73, ky + 73, kz + 73), r5 = windowHash(kx + 101, ky + 101, kz + 101);
   const lamp = lampOf(r3), wall = wallOf(r5);
   // A screen is dimmer than a lamp, and never still.
-  const power = r3 >= 0.9 ? 0.4 + 0.14 * Math.sin(night[2] * 7 + r1 * 40) * Math.sin(night[2] * 2.3 + r2 * 9) : 0.65 + 0.45 * r4;
+  const power = r3 >= 0.9 ? 0.4 + 0.14 * Math.sin(night[2] * 7 + r1 * 40) * Math.sin(night[2] * 2.3 + r2 * 9) : (0.65 + 0.45 * r4) * dim;
   // (What comes out is the room's light off its walls and through its cloth: between the wall's colour and the lamp's.)
   return [0, 1, 2].map(k => lamp[k] * power * SPILL_SHARE * (0.7 * wall[k] + 0.3)) as [number, number, number];
 }

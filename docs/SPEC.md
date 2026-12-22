@@ -4247,7 +4247,11 @@ one plane with less than 0.22 between them are one window and have one
 room. A window is lit when it is dark enough out for that window (rooms
 differ, from a sun 6 degrees up to one 6 degrees down) and the hour is not
 too late for it: all of an evening's lights until ten by the scene's clock,
-three in ten by half past midnight, one in ten from two to five. A
+three in ten by half past midnight, one in ten from two to five. The
+built-in renderer lights rooms by household too: the rooms of a couple of
+strides of street go together on every floor, and one such in six is
+wholly dark, a quarter have a room or two lit and a few have every light
+on; one lit room in five has only a small lamp. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its

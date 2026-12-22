@@ -1721,6 +1721,16 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   expect(count([1, 0.1, 0])).toBeLessThan(count([1, 1, 0]) / 3);
   const first = rooms.find(mid => windowLight(mid, [0, 0, 1]))!;
   expect(windowLight([first[0] + 0.6, first[1] + 0.3, first[2]], [0, 0, 1])).toEqual(windowLight(first, [0, 0, 1]));
+  // Households: a couple of strides of street at every height. Some are wholly dark on every floor, some have
+  // every room lit, and the rest are between.
+  const homes = Array.from({ length: 150 }, (_, h) => [0, 1, 2, 3].flatMap(floor => [0, 1].map(room => !!windowLight([(h * 2 + room) * 3.4 + 1, floor * 3 + 1.5, 0], [0, 0, 1], 0.62, [1, 1, 0]))));
+  const dark = homes.filter(lit => !lit.some(Boolean)).length, bright = homes.filter(lit => lit.every(Boolean)).length;
+  expect(dark).toBeGreaterThan(150 * 0.1);
+  expect(dark).toBeLessThan(150 * 0.3);
+  expect(bright).toBeGreaterThan(150 * 0.08);
+  // And some lit rooms have only a small lamp on.
+  const strengths = rooms.map(mid => windowLight(mid, [0, 0, 1], 0.62, [1, 1, 0])).filter(Boolean).map(light => Math.max(...light!));
+  expect(strengths.filter(most => most < 0.45 * Math.max(...strengths)).length).toBeGreaterThan(strengths.length * 0.08);
   // What a window gives a place: most straight out in front of it on a surface that faces it, none behind it,
   // none on a surface that faces away, and none past its reach.
   const window = { at: [0, 2, 0] as const, way: [0, 0, 1] as const, area: 1.5, light: [1, 0.5, 0.25] as const };

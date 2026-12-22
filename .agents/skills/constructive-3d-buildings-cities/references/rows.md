@@ -34,6 +34,9 @@ A row is the same houses at night from every distance, and its light is its own.
 - **Windows.** Which rooms are lit is each room's, by where it stands, so a house shows the same lit windows near
   and far. From furthest off its panes are brought out onto its plain shape and glow a little less each
   (`PANE_SHOWS`), since a flat pane is the whole window and near a fifth of that is frame and sash.
+- **Households.** The rooms of a couple of strides of street go together, on every floor: one such in six is wholly
+  dark, a quarter have a room or two lit, a few have every light on, and one lit room in five has only a small lamp.
+  Nothing to set; it is the same at every distance and every time the street is drawn.
 - **Window light on the street.** Nothing to set: after dark the renderer gives the lit windows nearest the eye to
   the walls, steps and ground outside them, each a patch of light of the window's size and colour. A dark window
   gives none. It reaches a few strides and casts no shadow.
