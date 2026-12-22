@@ -947,7 +947,8 @@ A lit window lights what is outside it too. After dark the built-in
 renderer takes the lit windows of buildings nearest the eye (32 of
 them, `SPILL_MOST`, within 60 units) and gives each to every surface as
 a patch of light of the window's size and colour: on a surface by how
-squarely the window faces it and it the window, over the square of the
+squarely the window faces it (twice over: a window sends its light
+forward) and it the window, over the square of the
 way between them, and gone by 9 units (`SPILL_REACH`). Which windows are
 lit, and in what colour, is worked out as the glass works it out, so the
 light on a sill is of the room seen over it. It casts no shadow, adds no
