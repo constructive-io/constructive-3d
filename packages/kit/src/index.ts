@@ -6,3 +6,4 @@ export { type HostKinds, type Part, partColors, type PartDefinition, type PartKi
 export { type Realism, realismLevels, realistic, type Surface, withDetail, withRealism } from './realism.js';
 export { arc, chance, type Made, made, type Places, plate, tube } from './shapes.js';
 export * from './solid.js';
+export { tiled } from './tiles.js';

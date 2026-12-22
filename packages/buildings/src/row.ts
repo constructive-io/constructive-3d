@@ -1,4 +1,5 @@
 import { type ContextValue, type ContextValues, deferGeometry, deferringGeometry, fail, freeze } from '@constructive-3d/core';
+import { tiled } from '@constructive-3d/kit';
 
 import { evaluateBuilding } from './grammar.js';
 import { type BuildingKind, buildingKinds } from './kinds.js';
@@ -481,8 +482,10 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   // lots by squares of ground and shows each group at the level for its own distance.
   const laid = (): unknown[] => {
     const all: unknown[] = [];
-    if (paved.mesh.indices.length) all.push(paved.mesh);
-    if (grown.mesh.indices.length) all.push({ ...grown.mesh, surface: 'grass' });
+    // (The paving and the grass of a great many lots are given by squares of ground where geometry is made when wanted.)
+    const from = `row ground ${path} ${JSON.stringify([props, inputs])}`;
+    if (paved.mesh.indices.length) all.push(tiled(paved.mesh, from + ' paved'));
+    if (grown.mesh.indices.length) all.push(tiled({ ...grown.mesh, surface: 'grass' }, from + ' grown'));
     for (const run of fences.values()) {
       const fine = (): unknown => fenceMesh({ kind: run.kind, width: run.length, height: run.height, color: run.color, posts: 0.09, picket: 0.14, bay: 2.4 }, path);
       const plain = (): unknown => {
