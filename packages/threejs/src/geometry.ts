@@ -14,7 +14,7 @@ import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
-import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy-levels.js';
+import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels, madeFrom, madeWith } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
@@ -149,6 +149,7 @@ function imageTexture(image: { width: number; height: number; pixels: ArrayLike<
     texture.userData.constructive3dImage = true;
     texture.needsUpdate = true;
     imageTextures.set(image, texture);
+    madeWith.now?.push(texture);
   }
   return texture;
 }
@@ -173,6 +174,7 @@ function copied<T extends Material>(material: T): T {
   // other's patched hook, a patch given to both afterwards would be written into the copy's shader twice.)
   syncMaterialShaderPatches(material, own);
   shareLensGlow(material, own);
+  madeFrom(material, own);
   return own;
 }
 
@@ -281,6 +283,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
   let own = made.get(material);
   if (!own) {
     own = copied(material);
+    if (madeWith.now) { madeWith.now.push(own); madeWith.of.set(own, madeWith.now); }
     (own as Material & { map: DataTexture | null }).map = imageTexture(image);
     if (isImage(normalImage) && 'normalMap' in own) (own as Material & { normalMap: DataTexture | null }).normalMap = imageTexture(normalImage, true);
     if (isImage(roughnessImage) && 'roughnessMap' in own) {

@@ -1096,6 +1096,25 @@ test('draws one mesh at many places, and changes level of detail with distance',
     await again;
     expect(lazyGeometryStats.held - held0).toBe(3);
     expect(lazyGeometryStats.made - made0).toBe(2);
+    // What a geometry brought with it goes when it does: the texture of its image, and the material that holds it.
+    // (Or a town gone through again and again keeps the pictures of every tree it ever drew.)
+    const pictured = { ...(triangle as unknown as Record<string, unknown>), image: { width: 2, height: 2, pixels: Array.from({ length: 16 }, () => 255) } };
+    apply(withDeferredGeometry(true, () => ({ kind: 'merge', geometries: [
+      { kind: 'instances', cell: 10, matrices: at(1), levels: [{ distance: 0, geometry: deferGeometry('test pictured', () => pictured) }] }, square('two', 30)] })) as unknown as ContextValue);
+    adapter.getObject(path).updateMatrixWorld(true);
+    time += 60000;
+    const once = settleLazyGeometry(adapter.getObject(path), lens);
+    for (let n = 0; n < 12 && (late.length || n < 3); n++) { late.shift()?.(); await new Promise(resolve => setTimeout(resolve, 0)); }
+    await once;
+    const holds: { map: { addEventListener(type: string, heard: () => void): void } }[] = [];
+    adapter.getObject(path).traverse(object => { const material = (object as unknown as { material?: { map?: unknown } }).material; if (material?.map) holds.push(material as never); });
+    expect(holds.length).toBeGreaterThan(0);
+    let gone = 0;
+    holds[0].map.addEventListener('dispose', () => { gone++; });
+    adapter.getObject(path).children[0].children[0].visible = false;
+    time += 60000;
+    await settleLazyGeometry(adapter.getObject(path), lens);
+    expect(gone).toBe(1);
   } finally {
     clock.mockRestore();
     configureLazyGeometry({ budget: 1.5e9, resolve: resolveDeferredGeometry });
