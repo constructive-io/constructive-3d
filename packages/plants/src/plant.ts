@@ -1354,7 +1354,7 @@ export function evaluatePlant(
   const kept = (index: number, thinned: number): boolean => coarse === 1 || seededRandom(seed * 104729 + index * 31 + 7)() < share(thinned);
   // (Not by the whole of what was left out: leaves lie over one another, and a crown of fewer, larger ones that
   // covered as much as the sum of them would be a bigger crown.)
-  const grown = (thinned: number): number => (thinned / share(thinned)) ** 0.35;
+  const grown = (thinned: number): number => (thinned / share(thinned)) ** 0.44;
   for (const [symbol, raw] of Object.entries(leaves)) {
     if (!isRecord(raw)) return invalid(`leaves.${symbol} must be an object`);
     // What a plant is at `realism fine` is written with the leaf, as the values that change: more of them, smaller.
