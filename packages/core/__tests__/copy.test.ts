@@ -295,6 +295,9 @@ test('with levels, a thing copied is made with other settings from each distance
     [[set('levels', [{ distance: 40, props: null }, { distance: 30, props: null }])], 'levels[1].distance must be a number, more than the one before it'],
     [[set('levels', [{ distance: 40, props: { tall: 1 } }])], 'has no setting tall'],
     [[set('levels', [{ distance: 40, props: 3 }])], 'levels[0].props must be settings'],
+    [[set('levels', [{ distance: 40, plainer: 0.3 }, { distance: 90, props: { height: 9 }, plainer: 0.6 }])], undefined],
+    [[set('levels', [{ distance: 40, plainer: 0 }])], 'levels[0].plainer must be a size in metres'],
+    [[set('levels', [{ distance: 40 }])], 'levels[0].props must be settings'],
     [['set cell 0'], 'cell must be a number more than 0'],
   ] as const) {
     const result = typed(...lines);
@@ -321,6 +324,12 @@ test('where the host makes geometry when it is wanted, a copy gives descriptions
   }));
   expect(settledGeometry(lazy)).toEqual(whole);
   expect(resolveDeferredGeometry('no such key')).toBeUndefined();
+  // A plainer level is a thing of its own: its key says its size, and with its own settings it says them too.
+  const far = geometry(evaluateFrame(value(compile(node, 'set type box', set('points', sites.slice(0, 1)), 'set instances on', set('levels', [{ distance: 40, plainer: 0.3 }, { distance: 90, props: { height: 9 }, plainer: 0.6 }]))), 0, { deferGeometry: true })) as unknown as typeof lazy;
+  const [near, mid, last] = far.geometries[0].levels.map(level => (level.geometry as { key: string }).key);
+  expect(mid).toBe(near + ' plainer 0.3');
+  expect(last).toMatch(/"height":9.* plainer 0\.6$/);
+  expect(resolveDeferredGeometry(mid)).toEqual(resolveDeferredGeometry(near));
   // A copy with no levels is one level, made when wanted.
   const plain = geometry(evaluateFrame(value(compile(node, 'set type box', set('points', sites), 'set instances on')), 0, { deferGeometry: true })) as unknown as typeof lazy;
   expect(plain.geometries.map(one => one.levels.map(level => [level.distance, isDeferredGeometry(level.geometry)]))).toEqual([[[0, true]]]);

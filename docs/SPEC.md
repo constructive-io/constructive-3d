@@ -2680,6 +2680,19 @@ when it is wanted, every level is a description, and a `copy` with no
 near. Distances that do not rise, settings the node does not have and
 `levels` without `instances on` are `invalid-copy` errors.
 
+A level may say `plainer`, a size in metres, with `props` or without:
+the thing as that level makes it, in fewer triangles. Its corners are
+gathered by cubes of space that size across and each cube's become one,
+so it keeps its place, its bulk, its colours and its finishes and loses
+whatever of it is smaller than the cube. It is a far level for a thing
+that has no plainer making of its own (a car of 3,300 triangles is 1,350
+at 0.1 and 650 at 0.2), and the same thing every time: nothing in it is
+chosen at random.
+
+    set type car
+    set instances on
+    set levels [{"distance": 140, "plainer": 0.12}, {"distance": 300, "plainer": 0.25}, {"distance": 700, "plainer": 0.5}]
+
     set type plant
     set instances on
     set levels [{"distance": 120, "props": {"detail": "image"}}, {"distance": 600, "props": null}]

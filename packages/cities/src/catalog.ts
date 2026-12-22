@@ -174,7 +174,7 @@ set instances on
 set type car
 set props {"realism": "fine"}
 set bind {"kind": "kind", "color": "color"}
-set levels [{"distance": 60, "props": {"detail": "low"}}, {"distance": 420, "props": null}]
+set levels [{"distance": 60, "props": {"detail": "low"}}, {"distance": 140, "props": {"detail": "low"}, "plainer": 0.12}, {"distance": 300, "props": {"detail": "low"}, "plainer": 0.25}, {"distance": 700, "props": {"detail": "low"}, "plainer": 0.5}]
 connect /geo/spaces/points /geo/cars/points
 add geo
 name cars

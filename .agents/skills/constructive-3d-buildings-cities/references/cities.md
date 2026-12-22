@@ -128,6 +128,9 @@ them (`build: 'lots'`, or `set detail mass`).
   after dark. They are in the city's `outskirts` output and need no wiring.
 - A big city's land and streets go to `render` as squares of ground, each made when it is drawn (128 m squares
   where the mesh is dense, 1 km squares for the country far out). The `land` and `streets` outputs are still whole.
+- A thing with no plainer making of its own gets far levels from `plainer` on a `copy` level, a size in metres
+  (`{"distance": 300, "plainer": 0.25}`): the same thing in fewer triangles, never a stand-in and never `null`. The
+  templates' cars use it at 140, 300 and 700 m. Cars were the most triangles in a picture from the air.
 - `render --show-levels` colours each level of detail (green full, then yellow, orange, red); `mirrors` in the
   report is how often a picture redrew the street for window glass (it should be 1).
 - Generating a city takes about 13 ms a lot at any size (10,000 lots: about two and a half minutes).
