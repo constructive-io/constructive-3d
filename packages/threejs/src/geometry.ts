@@ -20,6 +20,7 @@ import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
 import { duskGlow, shareLensGlow } from './lens.js';
 import { syncMaterialShaderPatches } from './material-shader.js';
+import { eyeSky } from './eye.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
@@ -397,6 +398,7 @@ uniform sampler2D glowMap;
 uniform vec4 glowRegion;
 // And the light of the towns around, that are not in the scene, on the base of any cloud over them.
 uniform vec3 townUnder;
+uniform float skySeen;
 uniform sampler2D solid;
 uniform vec4 solidView;
 uniform mat4 solidInverse;
@@ -979,8 +981,9 @@ void main() {
             float under = sigma * depth * t;
             shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));
           }
-          // And the towns around light the base of all of it alike, in their lamps' colour.
-          shine += townUnder * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));
+          // And the towns around light the base of all of it alike, in their lamps' colour: light of the night sky's
+          // own, which an eye among lamps sees less of, as it does the sky between the clouds.
+          shine += townUnder * skySeen * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           reached += clear * taken * (far + s);
@@ -1322,7 +1325,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     material = new ShaderMaterial({
       vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
-        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
+        computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, skySeen: eyeSky, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
     });

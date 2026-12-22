@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveD
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, lazyLevelChanges, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
+import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, eyeSky, lazyGeometryStats, lazyLevelChanges, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -789,8 +789,11 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
     expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain(part);
   // And the towns that are not in the scene light the base of every cloud over them alike: nothing where the sky
   // says of none.
-  expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain('shine += townUnder * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));');
+  // (It is light of the night sky's own, so an eye among lamps sees as much less of it as it does of the sky: the
+  // cloud reads the one number the sky, its stars and the haze are drawn by.)
+  expect((lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader).toContain('shine += townUnder * skySeen * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));');
   expect(town.townUnder.value.toArray()).toEqual([0, 0, 0]);
+  expect(town.skySeen).toBe(eyeSky);
   // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
   // head and how far the trail turns. The renderer follows each line of sight down through the fall.
   expect((volume.uniforms.trail.value as { toArray(): number[] }).toArray()).toEqual([0, 0, 0, 0]);
