@@ -144,6 +144,14 @@ export function windowRooms(geometry: BufferGeometry, proud = 0): void {
     half[i * 2] = (room.high[0] - room.low[0]) / 2;
     half[i * 2 + 1] = (room.high[1] - room.low[1]) / 2;
   }
+  // And the windows themselves, for what they light outside (`window-spill`): each its middle, the way it faces, and half its size.
+  const windows: number[] = [];
+  for (const room of rooms.values()) {
+    const { across, up, way } = room.frame, mid = [0, 1, 2].map(k => (room.low[k] + room.high[k]) / 2);
+    mid[2] -= proud;
+    windows.push(...[0, 1, 2].map(k => across[k] * mid[0] + up[k] * mid[1] + way[k] * mid[2]), ...way, (room.high[0] - room.low[0]) / 2, (room.high[1] - room.low[1]) / 2);
+  }
+  geometry.userData.constructive3dWindows = new Float32Array(windows);
   geometry.setAttribute('c3dRoom', new Float32BufferAttribute(middle, 3));
   geometry.setAttribute('c3dPane', new Float32BufferAttribute(half, 2));
 }
@@ -485,6 +493,7 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
   // A window with a room behind it mirrors the street it looks on, not only the sky (see `glassStreet`).
   const street = fine ? glassStreet(material) : undefined;
   material.userData.constructive3dDetail = far ? 'windows' : fine ? 'window' : 'pane';
+  material.userData.constructive3dWindowLights = lights.value;
   const remove = patchMaterialShader(material, 'constructive-3d-window-' + (far ? 'far' : fine ? 'fine' : 'plain'), shader => {
     Object.assign(shader.uniforms, { c3dWindowNight: windowFrame.night, c3dWindowSky: windowFrame.sky, c3dWindowLights: lights, c3dWindowGrid: grid }, fine ? glassStreetUniforms : {});
     shader.vertexShader = shader.vertexShader
@@ -517,6 +526,7 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
     street?.();
     if (fine && before && material instanceof MeshStandardMaterial) Object.assign(material, before);
     delete material.userData.constructive3dDetail;
+    delete material.userData.constructive3dWindowLights;
   };
 }
 

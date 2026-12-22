@@ -553,6 +553,7 @@ The lots laid out: paving, driveways, gardens, yards and fences: `count 6`, `see
 | `near` | 120 | With `detail lod`: from here, a group of buildings is drawn as flat panels. Nearer, each is itself: in full to two fifths of the way here, and from there in fewer triangles, with what is too small to see from so far left out. |
 | `far` | 420 | With `detail lod`: from here, as plain boxes. |
 | `cell` | 64 | With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance. |
+| `porchLights` | 0.45 | How many of the houses leave a light on over the front door of an evening, from 0, none, to 1, all. About a fifth as many have one over the garage. They are in `lantern`, for a scene to make glow, and `fittings` says what light each is. |
 | `seed` | 1 | Another row: other buildings, in another order. |
 | `detail` | `lod` | `lod`, `full`, `panels`, `mass`. With `lod` every building has its three levels and each group of them shows the one for its distance. |
 | `surfaces` | `mesh` | `mesh`, `image`, as a building takes it. |
@@ -577,6 +578,20 @@ back, from where both neighbours have left off building; each fence has its own 
 fence belongs to its line and not to a house. Where a point has a `slope` the paving in front is level at the wall
 and leans to meet the sidewalk at the lot's line, and steps have a footing down to it. `drives` gives a place at
 the front of the lot for each garage, with its `width`: a street drops its curb there.
+
+People leave lights on outside. `porchLights` of the houses have one over the front door, lit from dusk: a small
+lantern on the wall, warm as a rule, no two quite as strong; and about a fifth as many have a whiter one over the
+garage. Which house has what is its own, by its place in the row. The lanterns are `lantern`, for a scene to
+make glow, and `fittings` says what light each is, thrown down from under a shade, for a `light` to take as its
+`points`:
+
+    add geo
+    name porchLanterns
+    emission 1.5 1.2 0.8 1
+    connect /geo/row/lantern /obj/porchLanterns/geometry
+    add light
+    name porchLights
+    connect /geo/row/fittings /obj/porchLights/points
 
 ## Blocks
 

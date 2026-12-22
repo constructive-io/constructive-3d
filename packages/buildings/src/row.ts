@@ -14,7 +14,9 @@ const later = (path: string, props: ContextValues, kinds: Readonly<Record<string
   deferGeometry(`building ${kinds === buildingKinds ? '' : path + ' '}${which} ${JSON.stringify(props)}`, () => evaluateBuilding({ path, props }, kinds)[which]);
 
 /** The numbers of a row, as they come. */
-export const rowDefaults = { count: 6, lot: 8, depth: 14, yard: 0, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, seed: 1 };
+export const rowDefaults = { count: 6, lot: 8, depth: 14, yard: 0, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, porchLights: 0.45, seed: 1 };
+/** How strong a light over a door is, as a rule: a street lamp's pool is some thirty times as strong. */
+export const PORCH_LIGHT = 0.7;
 export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'], ground: ['none', 'lots'] } as const;
 /** The kinds a row is made of when none are named: San Francisco's painted houses. */
 export const rowKinds = ['italianate', 'victorian', 'queenanne', 'edwardian'] as const;
@@ -31,6 +33,7 @@ export const rowNotes: Readonly<Record<string, string>> = {
   near: 'With `detail lod`: from here, a group of buildings is drawn as flat panels. Nearer, each is itself: in full to two fifths of the way here, and from there in fewer triangles, with what is too small to see from so far left out.',
   far: 'With `detail lod`: from here, as plain boxes.',
   cell: 'With `detail lod`: buildings are grouped by squares of ground this wide, and each group changes its level by its own distance.',
+  porchLights: 'How many of the houses leave a light on over the front door of an evening, from 0, none, to 1, all. About a fifth as many have one over the garage. They are in `lantern`, for a scene to make glow, and `fittings` says what light each is.',
   seed: 'Another row: other buildings, in another order.',
 };
 /** The rows already built from lots that say how they are built on, by those lots. */
@@ -86,7 +89,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   const variety = number('variety', 1, 32, true), near = number('near', 1, 100000), far = number('far', 2, 1000000), cell = number('cell', 10, 100000);
   const seed = number('seed', -1000000, 1000000, true), given = number('setback', -1, 50);
   const run = number('run', 1, 12, true), histories = number('histories', 1, 8, true);
-  const detail = choice('detail', rowChoices.detail), surfaces = choice('surfaces', rowChoices.surfaces), ground = choice('ground', rowChoices.ground), yard = number('yard', 0, 200);
+  const detail = choice('detail', rowChoices.detail), surfaces = choice('surfaces', rowChoices.surfaces), ground = choice('ground', rowChoices.ground), yard = number('yard', 0, 200), porchLights = number('porchLights', 0, 1);
   if (detail === 'lod' && !(far > near)) return invalid('far must be more than near');
   const named = props.kinds ?? rowKinds;
   if (!Array.isArray(named) || !named.length || !named.every(kind => typeof kind === 'string' && Object.hasOwn(kinds, kind))) {
@@ -571,7 +574,49 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     } as unknown as ContextValue;
   };
   const geometry = output('geometry'), glass = output('glass');
-  const whole = freeze({ geometry, glass, ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue }) as ContextValues;
+  // The lights people leave on outside. Most houses have one over the front door and about half of those are on of
+  // an evening: a small lantern on the wall over the door, its light warm, as a rule, and no two quite as strong.
+  // And here and there one over a garage door, whiter and stronger, that an owner put up against the dark. Which
+  // house has what is its own, by its place in the row, and the same from wherever it is seen.
+  const lanterns = new Map<string, { color: Rgb; matrices: number[] }>(), fittings: Record<string, unknown>[] = [];
+  stood.forEach((one, i) => {
+    const m = one.matrix, pieces = (build(one.variant, one.width, one.deep, 'mass', one.life, one.flip, one.corner, one.own).points as unknown as { symbol: string; position: Vec3; tangent: Vec3; up: Vec3; normal: Vec3; size: Vec3 }[] | undefined) ?? [];
+    const hang = (piece: typeof pieces[number], color: Rgb, strength: number): void => {
+      // Over the middle of the door, a hand's width above it and out from the wall.
+      const [w, h] = piece.size, at = [0, 1, 2].map(k => piece.position[k] + piece.tangent[k] * w / 2 + piece.up[k] * (h + 0.16) + piece.normal[k] * 0.13) as Vec3;
+      const name = color.join(' ');
+      if (!lanterns.has(name)) lanterns.set(name, { color, matrices: [] });
+      // (The lantern is made facing +z, and is turned as its door is and then as its house is.)
+      const tx = m[0] * piece.tangent[0] + m[8] * piece.tangent[2], tz = m[2] * piece.tangent[0] + m[10] * piece.tangent[2];
+      const nx = m[0] * piece.normal[0] + m[8] * piece.normal[2], nz = m[2] * piece.normal[0] + m[10] * piece.normal[2];
+      const place: Vec3 = [m[12] + m[0] * at[0] + m[8] * at[2], m[13] + at[1], m[14] + m[2] * at[0] + m[10] * at[2]];
+      lanterns.get(name)!.matrices.push(tx, 0, tz, 0, 0, 1, 0, 0, nx, 0, nz, 0, ...place, 1);
+      // A light that says how far it reaches says how high it hangs (six and two fifths of its height).
+      // (It is thrown down and a little out from the wall, as from under a shade: the porch over it and the wall above stay dark.)
+      fittings.push({ position: place.map(part => +part.toFixed(3)), color, kind: 'spot', aim: [+(nx * 0.35).toFixed(3), -1, +(nz * 0.35).toFixed(3)], cone: 80, penumbra: 1, intensity: +strength.toFixed(3), range: +(Math.max(2.4, at[1]) * 6.4).toFixed(2), shadow: 0, dusk: 1 });
+    };
+    const front = (piece: typeof pieces[number]): boolean => piece.normal[2] > 0.7 && piece.size[0] > 0.5 && piece.size[1] > 1.6;
+    const door = pieces.filter(piece => /door/i.test(piece.symbol) && !/garage|back|yard/i.test(piece.symbol) && front(piece)).sort((a, b) => b.position[2] - a.position[2])[0];
+    if (door && chance(i, seed + 211) < porchLights) {
+      const warm = chance(i, seed + 213);
+      hang(door, warm < 0.6 ? [1, 0.74, 0.44] : warm < 0.88 ? [1, 0.64, 0.32] : [0.86, 0.92, 1], PORCH_LIGHT * (0.55 + 0.75 * chance(i, seed + 215)));
+    }
+    const garage = pieces.filter(piece => /garage/i.test(piece.symbol) && piece.normal[2] > 0.7 && piece.size[0] > 1.5)[0];
+    if (garage && chance(i, seed + 217) < porchLights * 0.22) hang(garage, [0.9, 0.95, 1], PORCH_LIGHT * 1.8);
+  });
+  // A lantern: a small box of glass, a little taller than wide, standing off the wall.
+  const lantern = (color: Rgb): unknown => {
+    const box = new Builder(), w = 0.07, h = 0.2, d = 0.09;
+    box.face([[-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d]], color, [0, 0, 1]);
+    box.face([[w, 0, d], [w, 0, -0.02], [w, h, -0.02], [w, h, d]], color, [1, 0, 0]);
+    box.face([[-w, 0, -0.02], [-w, 0, d], [-w, h, d], [-w, h, -0.02]], color, [-1, 0, 0]);
+    box.face([[-w, 0, -0.02], [w, 0, -0.02], [w, 0, d], [-w, 0, d]], color, [0, -1, 0]);
+    box.face([[-w, h, d], [w, h, d], [w, h, -0.02], [-w, h, -0.02]], color, [0, 1, 0]);
+    return { ...box.mesh, dusk: true };
+  };
+  const lit = { kind: 'merge', geometries: [...lanterns.values()].map(one => ({ kind: 'instances', matrices: one.matrices, geometry: lantern(one.color) })) };
+  const whole = freeze({ geometry, glass, ground: { kind: 'merge', geometries: laid() } as unknown as ContextValue, drives: { points: drives } as unknown as ContextValue,
+    lantern: lit as unknown as ContextValue, fittings: { points: fittings } as unknown as ContextValue }) as ContextValues;
   if (isRecord(places) && places.row !== undefined) rows.set(places, { kinds, row: whole });
   return whole;
 }

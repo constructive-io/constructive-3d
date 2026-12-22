@@ -501,6 +501,20 @@ fence belongs to its line and not to a house. Where a point has a \`slope\` the 
 and leans to meet the sidewalk at the lot's line, and steps have a footing down to it. \`drives\` gives a place at
 the front of the lot for each garage, with its \`width\`: a street drops its curb there.
 
+People leave lights on outside. \`porchLights\` of the houses have one over the front door, lit from dusk: a small
+lantern on the wall, warm as a rule, no two quite as strong; and about a fifth as many have a whiter one over the
+garage. Which house has what is its own, by its place in the row. The lanterns are \`lantern\`, for a scene to
+make glow, and \`fittings\` says what light each is, thrown down from under a shade, for a \`light\` to take as its
+\`points\`:
+
+    add geo
+    name porchLanterns
+    emission 1.5 1.2 0.8 1
+    connect /geo/row/lantern /obj/porchLanterns/geometry
+    add light
+    name porchLights
+    connect /geo/row/fittings /obj/porchLights/points
+
 ## Blocks
 
 \`cityBlocks\` stands a building on every outline in \`lots\`, as map data has them: each a footprint, or an object
