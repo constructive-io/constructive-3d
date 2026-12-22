@@ -40,6 +40,10 @@ export const rowNotes: Readonly<Record<string, string>> = {
 const rows = new WeakMap<object, { kinds: unknown; row: ContextValues }>();
 /** The glass of a house brought out to stand on its plain shape, made once for each. */
 const stoodOut = new WeakMap<object, object>();
+/** And the flat panes of a house that say how much of each window is glass. */
+const plainPanes = new WeakMap<object, object>();
+/** How much of a window's opening is glass that shows its room: its frame and its sashes hide about a fifth. */
+export const PANE_SHOWS = 0.78;
 /** A row makes at most this many different meshes at each level. */
 export const rowMost = 96;
 
@@ -546,7 +550,15 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         }
       }
       const by = +(reach + 0.06).toFixed(3);
-      stoodOut.set(glass, out = { ...glass, positions: positions.map((one, i) => one + normals[i] * by), proud: by });
+      stoodOut.set(glass, out = { ...glass, positions: positions.map((one, i) => one + normals[i] * by), proud: by, shows: PANE_SHOWS });
+      return out;
+    };
+    // A flat pane stands for its whole window, and says how much of that is glass: so a house far off gives the
+    // light its windows give near, where their frames and sashes are in front of the rooms.
+    const wholePane = (glass: Mesh | null): unknown => {
+      if (!glass) return glass;
+      let out = plainPanes.get(glass);
+      if (!out) plainPanes.set(glass, out = { ...glass, shows: PANE_SHOWS });
       return out;
     };
     // (A house's tone is of its walls and not of its glass; and where no lot gave one, nothing is said.)
@@ -569,7 +581,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         // (Its glass is a few panes, and stays as it is.)
         const plainer = (size: number): unknown => (which !== 'geometry' || !whole ? whole
           : isDeferredGeometry(whole) ? deferGeometry(`${whole.key} plainer ${size}`, () => plainerGeometry(whole, size)) : plainerGeometry(whole, size));
-        return [{ kind: 'instances', matrices: one.matrices, ...toned(one), cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: which === 'glass' ? proud(mesh(one, 'panels'), build(one.variant, one.width, one.deep, 'mass', one.life, one.flip, one.corner, one.own).geometry as unknown as Mesh | null) : mesh(one, 'mass') }] }];
+        return [{ kind: 'instances', matrices: one.matrices, ...toned(one), cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: which === 'glass' ? wholePane(mesh(one, 'panels')) : mesh(one, 'panels') }, { distance: far, geometry: which === 'glass' ? proud(mesh(one, 'panels'), build(one.variant, one.width, one.deep, 'mass', one.life, one.flip, one.corner, one.own).geometry as unknown as Mesh | null) : mesh(one, 'mass') }] }];
       })],
     } as unknown as ContextValue;
   };
