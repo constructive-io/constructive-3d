@@ -201,6 +201,42 @@ export const POINT_SHADOW_MAP = 1024;
 const eyeAt = new Vector3();
 
 /**
+ * An eye in the dark sees by its rods, without colour, and an eye that stands in lamp light does not: it is
+ * used to the lamps, and sees the colour of what is dim beside them. How much lamp light falls on the eye where it
+ * sees as in the dark (`EYE_DARK`), and where it sees wholly by the lamps (`EYE_LIT`): a street lamp six metres off
+ * is 0.7, one forty metres off 0.016.
+ */
+export const EYE_DARK = 0.02, EYE_LIT = 0.25;
+/**
+ * And how much of what its rods see an eye wholly used to lamps still has: a street under lamps is seen by rods
+ * and cones together, about a third by the rods. (At 1 lamps change nothing, and a street at night is as grey as
+ * a field under the moon.)
+ */
+export const EYE_MESOPIC = 0.35;
+/** How far the eye of the picture now drawn is used to lamp light, 0 to 1: a finishing look asks it each frame. */
+export const eyeLit = { value: 0 };
+
+/**
+ * The lamp light at the eye: each light that is on by its strength over the square of how far off it is (no nearer
+ * than a metre, and nothing past its range), whether or not it is one of the nearest that are lights of the
+ * picture. Then how far that is from `EYE_DARK` to `EYE_LIT`, by its doublings, eased at both ends.
+ */
+export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
+  let sum = 0;
+  for (const light of lights) {
+    if (!(light instanceof PointLight || light instanceof SpotLight)) continue;
+    const stood = light.userData.constructive3dAuthored as [boolean, number, boolean?] | undefined;
+    const on = stood ? stood[0] : light.visible, strength = stood ? stood[1] : light.intensity;
+    if (!on || !(strength > 0)) continue;
+    const at = light.matrixWorld.elements, far = Math.hypot(at[12] - eye.x, at[13] - eye.y, at[14] - eye.z);
+    if (light.distance > 0 && far >= light.distance) continue;
+    sum += strength * (0.2126 * light.color.r + 0.7152 * light.color.g + 0.0722 * light.color.b) / Math.max(far, 1) ** 2;
+  }
+  const t = Math.min(1, Math.max(0, Math.log(Math.max(sum, 1e-9) / EYE_DARK) / Math.log(EYE_LIT / EYE_DARK)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
  * A town has hundreds of lamps, and a picture can be lit by a few lights at once. Of lights set out at more places
  * than that, the nearest the eye are lights and the rest are not: a lamp far down the street is seen by its
  * lantern, and what it lights is too far off to be missed. The furthest of those that are lights are dimmed, the
@@ -292,6 +328,8 @@ export class Constructive3DThreeScene {
       }
       // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
       this.glowLamps(camera);
+      // And an eye among lamps is used to them.
+      eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
       // And the mist over its cloud is found: every surface is seen through it as through the haze. (For the picture
       // itself: in one drawn inside it the cloud may be hidden, and the mist is the same.)
       if (this.pictures === 0) { this.haze.mist.value.copy(skyMist(this.scene)); this.haze.mistLight.value.copy(this.scene.userData.constructive3dMistLight as Color); }

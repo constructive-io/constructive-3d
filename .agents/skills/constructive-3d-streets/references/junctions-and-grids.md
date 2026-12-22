@@ -209,5 +209,10 @@ name oaks
 connect /geo/oaks/geometry /obj/oaks/geometry
 ```
 
+Land of your own under a grid (a wide `box` or `ground` for what lies beyond the streets) goes well below the
+road: its top 0.4 under or more. A sheet kilometres wide a few centimetres under the road is drawn over it from
+some views, and the road loses its markings. Measured: a box 4000 wide with its top 0.06 under the road hid the
+road in a 1280 by 720 picture from 10 up and showed it at 960 by 540; with its top 0.4 under it never did.
+
 A grid is level. For streets on a hill, use the `city` node of the
 [buildings and cities skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-buildings-cities/SKILL.md).
