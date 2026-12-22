@@ -200,7 +200,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
     kinds: Object.entries(junctionKinds).map(([name, kind]) => ({ name, about: kind.about, arms: kind.arms })),
     gives: [
       { name: 'lanterns', note: 'The lit part of every lamp and signal.' }, { name: 'trees', note: 'A place for a tree in every pit of its streets.' },
-      { name: 'lamps', note: 'Where every light is, with its colour.' },
+      { name: 'lamps', note: 'Where every light is, with its colour.' }, { name: 'fittings', note: 'What light every lamp is, where it stands, on from dusk: join one `light` to it.' }, { name: 'signals', note: 'What light every signal is, where it stands, on all day: join another `light` to it.' },
     ],
     weight: weigh(junctionOf({ street: 'main', cross: 'residential', length: 30, control: 'signals' }, 'catalog', kinds, standing(parts))),
     pictures: [
@@ -224,7 +224,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
     gives: [
       { name: 'lots', note: 'Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each.' },
       { name: 'blocks', note: 'The middle of each block.' }, { name: 'lanterns', note: 'The lit part of every lamp and signal.' },
-      { name: 'trees', note: 'A place for a tree in every pit.' }, { name: 'lamps', note: 'Where every light is, with its colour.' },
+      { name: 'trees', note: 'A place for a tree in every pit.' }, { name: 'lamps', note: 'Where every light is, with its colour.' }, { name: 'fittings', note: 'What light every lamp is, where it stands, on from dusk: join one `light` to it.' }, { name: 'signals', note: 'What light every signal is, where it stands, on all day: join another `light` to it.' },
     ],
     weight: weigh(gridOf({ columns: 3, rows: 2, width: 96, depth: 60, control: 'stop' }, 'catalog', kinds, standing(parts))),
     pictures: [{ name: 'grid', labels: ['three blocks by two, with a row of houses on its lots'], size: [1200, 620], scene: `${header('15:30', [-170, 120, 215], [-6, 0, 18], 36, 'concrete', 'c3d::streetGrid.')}\n${town}${shown('town')}${houses}` },

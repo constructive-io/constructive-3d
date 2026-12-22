@@ -2,6 +2,7 @@ import { fail, operatorNamed } from '@constructive-3d/core';
 
 import { pavingKinds, sidewalkColors } from './ground.js';
 import { colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
+import { lampsAndSignals } from './lights.js';
 import { aside, type Flat, layer, markingKinds, markInto, stroke } from './paint.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { railsInto, roadColors, roadTraffic } from './road.js';
@@ -141,6 +142,12 @@ const everywhere = (places: readonly number[][], matrices: readonly number[]): n
 };
 const moved = (place: readonly number[], [x, y, z]: Vec3): Vec3 => [place[0] * x + place[8] * z + place[12], y + place[13], place[2] * x + place[10] * z + place[14]];
 
+/** A light that a part carries goes where the part goes and is turned as it is turned: its place, and the way it is aimed. */
+const carried = (place: readonly number[], light: Places['points'][number]): Places['points'][number] => {
+  const aim = (light as { aim?: Vec3 }).aim;
+  return { ...light, position: moved(place, light.position), ...(aim && { aim: [place[0] * aim[0] + place[8] * aim[2], aim[1], place[2] * aim[0] + place[10] * aim[2]] }) } as Places['points'][number];
+};
+
 export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0 };
 export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], glass: ['clear', 'tinted'] } as const;
 export const junctionNotes: Readonly<Record<string, string>> = {
@@ -158,7 +165,7 @@ export const junctionNotes: Readonly<Record<string, string>> = {
 };
 
 /** What a junction or a grid of them comes to: everything made once and drawn where it stands. */
-export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places }
+export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places }
 
 /**
  * Lays out junctions, each with the ways in it is given, and a street on each way in. Every junction of one shape
@@ -204,7 +211,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
 
   /** Everything, for junctions at these places with these ways in, and streets this long on them. */
   const network = (nodes: readonly { at: Flat; arms: readonly Arm[] }[], length: number, crossLength: number, more: readonly Drawn[] = []): Network => {
-    const grounds: Drawn[] = [...more], standing: (Drawn & { tall: boolean })[] = [], lanterns: Drawn[] = [], trees2: Places = { points: [] }, lamps: Places = { points: [] };
+    const grounds: Drawn[] = [...more], standing: (Drawn & { tall: boolean })[] = [], lanterns: Drawn[] = [], trees2: Places = { points: [] }, lamps: Places = { points: [] }, fittings: Places = { points: [] };
     // The middles, one mesh for each set of ways in.
     const middles = new Map<string, Drawn>();
     for (const { at, arms } of nodes) {
@@ -235,6 +242,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           if (!strings.has(key)) strings.set(key, { geometry: each.geometry, lantern: each.lantern, matrices: [] });
           for (let i = 0; i < each.matrices.length; i += 16) strings.get(key)!.matrices.push(...after(place, each.matrices, i));
           for (const light of each.lights) lamps.points.push({ ...light, position: moved(place, light.position) });
+          for (const light of each.fits) fittings.points.push(carried(place, light));
         }
       });
       // Each stretch of street has cars of its own: the same few cars, standing at other places.
@@ -255,6 +263,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
       for (const place of places) {
         for (const tree of one.trees.points) trees2.points.push({ position: moved(place, tree.position) });
         for (const light of one.lamps.points) lamps.points.push({ ...light, position: moved(place, light.position) });
+        for (const light of one.fittings.points) fittings.points.push(carried(place, light));
       }
     }
     for (const each of strings.values()) {
@@ -265,7 +274,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     standing.push(...[...fleet].filter(([key]) => key.startsWith('person:')).map(([, one]) => one), ...[...fleet].filter(([key]) => !key.startsWith('person:')).map(([, one]) => one));
     // What tells traffic to stop: at the corner on the right of each way in, facing those who arrive by it.
     if (control !== 'none') {
-      const posts = new Map<string, { made: { geometry: Made; lantern?: Made; points?: Places }; places: number[][] }>();
+      const posts = new Map<string, { made: { geometry: Made; lantern?: Made; points?: Places; fittings?: Places }; places: number[][] }>();
       for (const { at, arms } of nodes) {
         for (const arm of arms) {
           const [dx, dz] = ways[arm], lies = dz === 0, right: Flat = [dz, -dx], own = lies ? wz : wx;
@@ -277,7 +286,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
             posts.set(key, {
               places: [],
               made: (control === 'stop' ? part('c3d::streetSign').make({ kind: 'stop' }, node)
-                : part('c3d::trafficSignal').make({ kind: 'mast', lit: key, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places },
+                : part('c3d::trafficSignal').make({ kind: 'mast', lit: key, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places },
             });
           }
           // A sign faces those who arrive; a signal's arm reaches over their lanes and its lights face them.
@@ -288,13 +297,14 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
         standing.push({ geometry: post.geometry, tall: true, matrices: places.flat() });
         if (post.lantern?.indices.length) lanterns.push({ geometry: post.lantern, matrices: places.flat() });
         for (const place of places) for (const light of post.points?.points ?? []) lamps.points.push({ ...light, position: moved(place, light.position) });
+        for (const place of places) for (const light of post.fittings?.points ?? []) fittings.points.push(carried(place, light));
       }
     }
     const drawn = (which: readonly Drawn[]): unknown[] => which.filter(one => one.matrices.length).map(({ geometry, matrices }) => ({ kind: 'instances', matrices, geometry }));
     const full = { kind: 'merge', geometries: [...drawn(grounds), ...drawn(standing)] };
     return {
       geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [...drawn(grounds), ...drawn(standing.filter(one => one.tall))] } }] } : full,
-      lanterns: { kind: 'merge', geometries: drawn(lanterns) }, trees: trees2, lamps,
+      lanterns: { kind: 'merge', geometries: drawn(lanterns) }, trees: trees2, lamps, ...lampsAndSignals(fittings),
     };
   };
   return { network, number, invalid, shape, X, Z };

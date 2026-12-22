@@ -153,19 +153,37 @@ export const signalKinds: PartKinds = {
   mast: { about: 'A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole.', numbers: { height: 6, arm: 6, heads: 2 } },
   walk: { about: 'A signal for people on foot: one box on a short post.', numbers: { height: 2.6, arm: 0, heads: 1 } },
 };
+/**
+ * The lights of a street, in two: those that come on at dusk (its lamps), and those lit all day (its signals).
+ * They are two things for a scene to join a light to, because only so many of one light's places are lights at
+ * once, and a crossing's signals would take them from its lamps.
+ */
+export function lampsAndSignals(all: Places): { fittings: Places; signals: Places } {
+  const dusk = (light: Places['points'][number]) => ((light as { dusk?: number }).dusk ?? 0) > 0;
+  return { fittings: { points: all.points.filter(dusk) }, signals: { points: all.points.filter(light => !dusk(light)) } };
+}
+
 export const signalLit = ['red', 'amber', 'green', 'none'] as const;
+/**
+ * A signal's light: how strong, how wide a cone it is thrown in, and how far it reaches. A lit lens is about as
+ * strong, to one who faces it, as the little a car's dipped headlamp sends that way, and a quarter of a street
+ * lamp's pool: it colours a wet road under it and is not what a street is seen by.
+ */
+export const SIGNAL_GLOW = 5, SIGNAL_CONE = 70, SIGNAL_REACH = 30;
 export const signalColors = { color: '#2b2f33', housingColor: '#c9a21c', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
 
 /**
  * A traffic signal standing at the origin. Its lights face +x, toward traffic coming along the street from that
  * side, and the arm of a `mast` reaches toward +z, over the road. `lit` names the light that is on: it is in
- * `lantern`, for a scene to make glow, and the others are dark.
+ * `lantern`, for a scene to make glow, and the others are dark. `points` are where the lit lights are, and
+ * `fittings` what light each is: its own colour, thrown the way it faces, at the middle of its lens. A signal
+ * is lit all day.
  */
-export function signalParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places } {
+export function signalParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places; fittings: Places } {
   const { kind, read, tone, invalid, mesh } = setUp(props, node, signalKinds, signalColors);
   const height = read('height', 1, 20), arm = read('arm', 0, 30), heads = Math.round(read('heads', 1, 6));
   const on = oneOf(props, 'lit', signalLit, 'green', invalid), pole = tone('color'), housing = tone('housingColor');
-  const glow = new Mesh(), points: Places = { points: [] };
+  const glow = new Mesh(), points: Places = { points: [] }, fittings: Places = { points: [] };
   // A head, made facing +z with the foot of its box at the origin, then turned to face +x and set where it hangs.
   const head = (at: Vec3): void => {
     const box = new Mesh(), lamp = new Mesh(), walk = kind === 'walk';
@@ -182,7 +200,12 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
       // A hood over each light keeps the sun off it.
       if (!walk) box.box([-radius - 0.02, y + radius, 0.1], [radius + 0.02, y + radius + 0.015, 0.24], shade(housing, 0.5));
       // A signal's light is its own colour, and faint beside a street lamp's.
-      if (shown) points.points.push({ position: [at[0] + 0.12, at[1] + y, at[2]], color: color.map(part => part / Math.max(1, ...color)) as Vec3, intensity: 1.5 });
+      if (shown) {
+        // The light is at the middle of the lens that is lit, a hand's width out from it, and is thrown the way the lens faces.
+        const position: Vec3 = [at[0] + 0.12, at[1] + y, at[2]], own = color.map(part => part / Math.max(1, ...color)) as Vec3;
+        points.points.push({ position, color: own, intensity: 1.5 });
+        fittings.points.push({ position, color: own, kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 } as unknown as Places['points'][number]);
+      }
     });
     for (const [part, into] of [[box, mesh], [lamp, glow]] as const) into.place({ ...made(part), glass: [] }, at, [0, 0, -1], [0, 1, 0], [1, 0, 0]);
   };
@@ -201,5 +224,5 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
     mesh.lathe(0, 0, [[0, 0.1], [0.04, 0.1], [0.08, 0.05], [height, 0.05], [height, 0]], 10, pole);
     for (let i = 0; i < heads; i++) head([0.11, height - tall - 0.05 - i * (tall + 0.08), 0]);
   }
-  return { geometry: made(mesh), lantern: made(glow), points };
+  return { geometry: made(mesh), lantern: made(glow), points, fittings };
 }

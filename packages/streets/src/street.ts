@@ -3,6 +3,7 @@ import { personKinds } from '@constructive-3d/people';
 import { carPaints } from '@constructive-3d/vehicles';
 
 import { chance, type Invalid, type Made, made, Mesh, type Places, type Props, type Vec3 } from './kit.js';
+import { lampsAndSignals } from './lights.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { roadTraffic, roadWidth } from './road.js';
 
@@ -217,6 +218,8 @@ export interface BuiltStreet {
   lanterns: Drawn[];
   trees: Places;
   lamps: Places;
+  /** What light each lamp and signal is, where it stands: places that each say their light, for one `light`. */
+  fittings: Places;
   /** The settings of its road and its sidewalks as they came to be, and the width of its road. */
   road: Props;
   walk?: Props;
@@ -235,7 +238,7 @@ export interface BuiltStreet {
   strings: (flip: boolean, lead: number) => Strung[];
 }
 /** A thing strung along a street: one mesh and every place it stands, with its lantern and lights where it has them. */
-export interface Strung { key: string; geometry: Made; lantern?: Made; matrices: number[]; lights: Places['points']; points: Places['points'] }
+export interface Strung { key: string; geometry: Made; lantern?: Made; matrices: number[]; lights: Places['points']; points: Places['points']; fits: Places['points']; fittings: Places['points'] }
 
 /** How fast those who walk go, by pose, and what drives or runs in a lane, in scene units a second. */
 const paces: Readonly<Record<string, number>> = { walk: 1.4, stroll: 1.1, swagger: 1.2, jog: 3, 'carry-board': 1.3 };
@@ -283,8 +286,13 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   const walked = chosen.walk !== undefined || props.walk !== undefined;
   const walk: Record<string, unknown> = { ...(chosen.walk ?? {}) as Props, ...(props.walk ?? {}) as Props, length, ...(trees >= 0 && { pits: trees }) };
   const width = roadWidth(road, node), half = width / 2, x0 = -length / 2;
-  const all = new Mesh(), places: Places = { points: [] }, lamps: Places = { points: [] };
+  const all = new Mesh(), places: Places = { points: [] }, lamps: Places = { points: [] }, fittings: Places = { points: [] };
   const set = (mesh: unknown, origin: Vec3, x: Vec3, z: Vec3): void => all.place({ ...mesh as Made, glass: [] }, origin, x, [0, 1, 0], z);
+  // A light that a part carries goes where the part goes and is turned as it is turned: its place, and the way it is aimed.
+  const carried = (light: Places['points'][number], origin: Vec3, x: Vec3, z: Vec3): Places['points'][number] => {
+    const aim = (light as { aim?: Vec3 }).aim;
+    return { ...light, position: moved(light.position, origin, x, z), ...(aim && { aim: [x[0] * aim[0] + z[0] * aim[2], aim[1], x[2] * aim[0] + z[2] * aim[2]] }) } as Places['points'][number];
+  };
   const moved = (point: Vec3, origin: Vec3, x: Vec3, z: Vec3): Vec3 => [origin[0] + x[0] * point[0] + z[0] * point[2], origin[1] + point[1], origin[2] + x[2] * point[0] + z[2] * point[2]];
   set(part('c3d::road').make(road, node).geometry, [0, 0, 0], [1, 0, 0], [0, 0, 1]);
   // A sidewalk each side: the one on the left is the same turned about.
@@ -353,12 +361,13 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
             // The junction is toward -x: ahead of a part whose +x is turned that way, behind one whose +x is not.
             const corner = k === 0 && lead > 0 && along[0] !== 0, which = !corner ? '' : along[0] < 0 ? 'ahead' : 'back', key = `${index} ${which}`;
             if (!out.has(key)) {
-              const made2 = part(type).make({ ...given, span, ...(corner && { [which]: 2 * (lead + first) }) }, node) as { geometry: Made; lantern?: Made; points?: Places };
-              out.set(key, { key, geometry: made2.geometry, ...(made2.lantern?.indices.length && { lantern: made2.lantern }), matrices: [], lights: [], points: made2.points?.points ?? [] });
+              const made2 = part(type).make({ ...given, span, ...(corner && { [which]: 2 * (lead + first) }) }, node) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places };
+              out.set(key, { key, geometry: made2.geometry, ...(made2.lantern?.indices.length && { lantern: made2.lantern }), matrices: [], lights: [], points: made2.points?.points ?? [], fits: [], fittings: made2.fittings?.points ?? [] });
             }
             const one = out.get(key)!, origin: Vec3 = sides === 'middle' ? [x, 0, 0] : [x, curb, side * (half + back)];
             one.matrices.push(...along, 0, 0, 1, 0, 0, ...z, 0, ...origin, 1);
             for (const light of one.points) one.lights.push({ ...light, position: moved(light.position, origin, along, z) });
+            for (const light of one.fittings) one.fits.push(carried(light, origin, along, z));
           }
         }
         memo.set(`${flip} ${lead}`, [...out.values()]);
@@ -366,7 +375,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       });
       continue;
     }
-    const built = part(item.type).make(item.props ?? {}, node) as { geometry: Made; lantern?: Made; points?: Places };
+    const built = part(item.type).make(item.props ?? {}, node) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places };
     const matrices: number[] = [];
     for (let count = 0, at = x0 + start; at < -x0 - 0.3 && count < 4000; count++, at += every) {
       for (const side of sides === 'both' ? [1, -1] : sides === 'right' || sides === 'middle' ? [1] : sides === 'left' ? [-1] : [count % 2 ? -1 : 1]) {
@@ -384,6 +393,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
         const along: Vec3 = [z[2], 0, -z[0]];
         matrices.push(...along, 0, 0, 1, 0, 0, ...z, 0, ...origin, 1);
         if (built.lantern) for (const light of built.points?.points ?? []) lamps.points.push({ ...light, position: moved(light.position, origin, along, z) });
+        if (built.lantern) for (const light of built.fittings?.points ?? []) fittings.points.push(carried(light, origin, along, z));
       }
     }
     if (!matrices.length) continue;
@@ -474,16 +484,19 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       standing.push({ geometry: one.geometry, matrices: one.matrices, tall: true });
       if (one.lantern) lanterns.push({ geometry: one.lantern, matrices: one.matrices });
       lamps.points.push(...one.lights);
+      fittings.points.push(...one.fits);
     }
   }
-  return { ground: made(all), standing, lanterns, trees: places, lamps, road, ...(walked && { walk }), width, far, fleet, car, glass, strings };
+  return { ground: made(all), standing, lanterns, trees: places, lamps, fittings, road, ...(walked && { walk }), width, far, fleet, car, glass, strings };
 }
 
 /**
  * A whole street of a kind, along x and `length` long, with the middle of its road at z = 0: the road, a sidewalk
- * each side, and what stands along it. `trees` are places for trees and `lamps` where its lights are.
+ * each side, and what stands along it. `trees` are places for trees, `lamps` where its lights are, and `fittings`
+ * and `signals` what light each of them is: join one `light` to `fittings` and every lamp of the street is lit as
+ * itself from dusk, and another to `signals` and so is every signal, all day.
  */
-export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places } {
+export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places } {
   const built = streetBuilt(props, node, kinds, parts), { ground, lanterns, trees, lamps, far } = built;
   const time = props.time ?? 0;
   if (typeof time !== 'number' || !Number.isFinite(time)) return fail('invalid-street', `${node}: time must be a number of seconds`);
@@ -497,6 +510,6 @@ export function streetOf(props: Props, node: string, kinds: StreetKinds = street
     // From beyond `far` only the ground and what stands tall is drawn.
     geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [ground, ...drawn(standing.filter(one => one.tall))] } }] } : full,
     lanterns: { kind: 'merge', geometries: drawn(lanterns) },
-    trees, lamps,
+    trees, lamps, ...lampsAndSignals(built.fittings),
   };
 }

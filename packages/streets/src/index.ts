@@ -15,7 +15,7 @@ export { type PartKind, type PartKinds, signKinds } from './furniture.js';
 export { curbPaints, type PavingKind, pavingKinds, pavingMost } from './ground.js';
 export { type Arm, armNames, gridChoices, gridDefaults, gridMost, gridNotes, gridOf, junctionChoices, junctionDefaults, junctionKinds, junctionNotes, junctionOf, type Network } from './junction.js';
 export { arc, type Made, type Places, tube } from './kit.js';
-export { LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampFittings, lampKinds, signalKinds } from './lights.js';
+export { LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampFittings, lampKinds, lampsAndSignals, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_REACH, signalKinds } from './lights.js';
 export { aside, type Flat, lettering, type LineKind, lineKinds, type MarkingKind, markingKinds, paints, stroke, written } from './paint.js';
 export { partColors, partNotes, partNumbers, standingParts, type StreetPart, streetParts } from './parts.js';
 export { laneTypes, type RoadKind, roadKinds, type RoadLane, roadTraffic, roadWidth } from './road.js';
@@ -42,7 +42,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
   const own = withKinds(streetParts, options.parts), parts = [...own, ...vehicleParts, ...personParts];
   const nodes = partNodeTypes(own);
   return [...nodes, {
-    type: 'c3d::street', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
+    type: 'c3d::street', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'fittings', 'signals']),
     props: [
       { name: 'kind', type: 'string', default: 'residential' }, { name: 'definition', type: 'object' }, { name: 'length', type: 'number', default: 60 },
       { name: 'trees', type: 'number', default: -1 }, { name: 'seed', type: 'number', default: 0 }, { name: 'far', type: 'number', default: 0 },
@@ -51,7 +51,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
     ],
     evaluate: ({ path, props, inputs }) => freeze(streetOf(timed(props, inputs), path, kinds, parts)) as unknown as ContextValues,
   }, {
-    type: 'c3d::junction', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps']),
+    type: 'c3d::junction', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'fittings', 'signals']),
     props: [
       { name: 'kind', type: 'string', default: 'cross' }, { name: 'arms', type: 'object' }, { name: 'street', type: 'string', default: 'residential' }, { name: 'cross', type: 'string' },
       ...Object.entries(junctionDefaults).map(([number, value]) => ({ name: number, type: 'number' as const, default: value })),
@@ -59,7 +59,7 @@ export function streetNodeTypes(options: StreetsOptions = {}): ExtensionNodeType
     ],
     evaluate: ({ path, props, inputs }) => freeze(junctionOf(timed(props, inputs), path, kinds, parts)) as unknown as ContextValues,
   }, {
-    type: 'c3d::streetGrid', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'lots', 'blocks']),
+    type: 'c3d::streetGrid', inputs: clock, outputs: object(['geometry', 'lanterns', 'trees', 'lamps', 'fittings', 'signals', 'lots', 'blocks']),
     props: [
       { name: 'street', type: 'string', default: 'residential' }, { name: 'cross', type: 'string' },
       ...Object.entries(gridDefaults).map(([number, value]) => ({ name: number, type: 'number' as const, default: value })),

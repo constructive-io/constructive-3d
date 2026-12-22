@@ -134,8 +134,12 @@ things for this:
   `emission` of about `2 1.7 1.05 1`. The lamps glow in that colour; a signal glows green, amber or red, the
   colour of its lens, whatever the emission's colour is. The lamps glow from dusk to dawn by the scene's clock;
   the signals all day.
-- `lamps`, the place of each light. One light object connected to `lamps` puts a light at every lamp. A lamp's
-  place says `dusk` 1, so its light comes on at dusk with its lantern.
+- `fittings`, what light each lamp is, where it stands. One light object connected to `fittings` is every lamp
+  of the street: a pool and a spill at each lantern, which come on at dusk with it. Use this.
+- `signals`, the same for its signals: at each lit lens a light of the lens's colour, thrown the way it faces,
+  lit all day. A second light object, so that a crossing's signals do not take the lamps' share of the lights
+  that shine at once. It is what puts a signal's colour in a wet road.
+- `lamps`, the bare place of each light, with its colour: for standing something else at every lamp.
 
 ```constructive-3d
 use @constructive-3d/streets
@@ -154,7 +158,13 @@ connect /geo/street/lanterns /obj/lanterns/geometry
 add light
 name lamps
 light point
-connect /geo/street/lamps /obj/lamps/points
+light shadow on
+connect /geo/street/fittings /obj/lamps/points
+
+add light
+name signals
+light point
+connect /geo/street/signals /obj/signals/points
 ```
 
 The lighting recipe lives in the sky skill's

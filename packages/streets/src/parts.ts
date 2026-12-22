@@ -110,7 +110,7 @@ export const streetParts: readonly StreetPart[] = [
   },
   {
     type: 'c3d::trafficSignal', group: 'stands', about: 'A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over the road.', kinds: signalKinds, choices: { lit: ['green', 'amber', 'red', 'none'] },
-    colors: signalColors, gives: { lantern: 'The light that is on, as a mesh of its own, for a scene to make glow.', points: 'Where the lit lights are.' }, make: signalParts,
+    colors: signalColors, gives: { lantern: 'The light that is on, as a mesh of its own, for a scene to make glow.', points: 'Where the lit lights are.', fittings: 'Its light, whole: at each lit lens a light of the lens\'s colour, thrown the way it faces. A signal is lit all day.' }, make: signalParts,
   },
   { type: 'c3d::bollard', group: 'stands', about: 'A bollard: a post that keeps wheels off a pavement.', kinds: bollardKinds, colors: bollardColors, make: solid(bollardMesh) },
   { type: 'c3d::litterBin', group: 'stands', about: 'A litter bin for a sidewalk or a park.', kinds: binKinds, colors: binColors, make: solid(binMesh) },
