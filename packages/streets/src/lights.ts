@@ -153,9 +153,23 @@ export const signalKinds: PartKinds = {
   mast: { about: 'A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole.', numbers: { height: 6, arm: 6, heads: 2 } },
   walk: { about: 'A signal for people on foot: one box on a short post.', numbers: { height: 2.6, arm: 0, heads: 1 } },
 };
+/**
+ * The lights of a street, in two: those that come on at dusk (its lamps), and those lit all day (its signals).
+ * They are two things for a scene to join a light to, because only so many of one light's places are lights at
+ * once, and a crossing's signals would take them from its lamps.
+ */
+export function lampsAndSignals(all: Places): { fittings: Places; signals: Places } {
+  const dusk = (light: Places['points'][number]) => ((light as { dusk?: number }).dusk ?? 0) > 0;
+  return { fittings: { points: all.points.filter(dusk) }, signals: { points: all.points.filter(light => !dusk(light)) } };
+}
+
 export const signalLit = ['red', 'amber', 'green', 'none'] as const;
-/** A signal's light: how strong (faint beside a street lamp's), how wide a cone it is thrown in, and how far it reaches. */
-export const SIGNAL_GLOW = 1.5, SIGNAL_CONE = 70, SIGNAL_REACH = 14;
+/**
+ * A signal's light: how strong, how wide a cone it is thrown in, and how far it reaches. A lit lens is about as
+ * strong, to one who faces it, as the little a car's dipped headlamp sends that way, and a quarter of a street
+ * lamp's pool: it colours a wet road under it and is not what a street is seen by.
+ */
+export const SIGNAL_GLOW = 5, SIGNAL_CONE = 70, SIGNAL_REACH = 30;
 export const signalColors = { color: '#2b2f33', housingColor: '#c9a21c', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
 
 /**
@@ -189,7 +203,7 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
       if (shown) {
         // The light is at the middle of the lens that is lit, a hand's width out from it, and is thrown the way the lens faces.
         const position: Vec3 = [at[0] + 0.12, at[1] + y, at[2]], own = color.map(part => part / Math.max(1, ...color)) as Vec3;
-        points.points.push({ position, color: own, intensity: SIGNAL_GLOW });
+        points.points.push({ position, color: own, intensity: 1.5 });
         fittings.points.push({ position, color: own, kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 } as unknown as Places['points'][number]);
       }
     });

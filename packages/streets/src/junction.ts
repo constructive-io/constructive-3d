@@ -2,6 +2,7 @@ import { fail, operatorNamed } from '@constructive-3d/core';
 
 import { pavingKinds, sidewalkColors } from './ground.js';
 import { colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
+import { lampsAndSignals } from './lights.js';
 import { aside, type Flat, layer, markingKinds, markInto, stroke } from './paint.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { railsInto, roadColors, roadTraffic } from './road.js';
@@ -164,7 +165,7 @@ export const junctionNotes: Readonly<Record<string, string>> = {
 };
 
 /** What a junction or a grid of them comes to: everything made once and drawn where it stands. */
-export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places }
+export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places }
 
 /**
  * Lays out junctions, each with the ways in it is given, and a street on each way in. Every junction of one shape
@@ -303,7 +304,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     const full = { kind: 'merge', geometries: [...drawn(grounds), ...drawn(standing)] };
     return {
       geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [...drawn(grounds), ...drawn(standing.filter(one => one.tall))] } }] } : full,
-      lanterns: { kind: 'merge', geometries: drawn(lanterns) }, trees: trees2, lamps, fittings,
+      lanterns: { kind: 'merge', geometries: drawn(lanterns) }, trees: trees2, lamps, ...lampsAndSignals(fittings),
     };
   };
   return { network, number, invalid, shape, X, Z };

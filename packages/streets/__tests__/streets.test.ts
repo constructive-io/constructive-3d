@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_REACH, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_REACH, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -1050,6 +1050,9 @@ test('a street gives the light of every lamp and signal where its housing stands
       const place = signal.points.points[index];
       expect([fit.position, fit.color]).toEqual([place.position, place.color]);
       expect(fit).toMatchObject({ kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 });
+      // About what a dipped headlamp sends at one who faces it, and a quarter of a lamp's pool.
+      expect(SIGNAL_GLOW).toBeGreaterThan(LAMP_POOL / 8);
+      expect(SIGNAL_GLOW).toBeLessThan(LAMP_POOL / 3);
       expect(fit.dusk).toBeUndefined();
       // Its colour is the lens's: the strongest part of it red for red, green for green.
       expect(fit.color.indexOf(Math.max(...fit.color))).toBe(lit === 'green' ? 1 : 0);
@@ -1068,8 +1071,13 @@ test('a street gives the light of every lamp and signal where its housing stands
   expect(part('c3d::trafficSignal', { lit: 'none' }).fittings.points).toHaveLength(0);
   // At a crossing with signals: each housing is an instance of the signal at a matrix, and its light is the signal's
   // own light moved and turned by that same matrix. So a lens, its glow and its light cannot come apart.
-  const crossing = junctionOf({ length: 40, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/j') as unknown as { lanterns: { geometries: { matrices: number[]; geometry: Made }[] }; lamps: Places; fittings: Places };
-  const gathered = crossing.fittings.points as unknown as Fit[], signals = gathered.filter(fit => fit.dusk === undefined), lamps = gathered.filter(fit => fit.dusk === 1);
+  const crossing = junctionOf({ length: 40, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/j') as unknown as { lanterns: { geometries: { matrices: number[]; geometry: Made }[] }; lamps: Places; fittings: Places; signals: Places };
+  // Its lamps' lights and its signals' are two things to join a light to: those that come on at dusk, and those lit all day.
+  const lamps = crossing.fittings.points as unknown as Fit[], signals = crossing.signals.points as unknown as Fit[], gathered = [...lamps, ...signals];
+  expect(lamps.length).toBeGreaterThan(0);
+  for (const fit of lamps) expect(fit.dusk).toBe(1);
+  for (const fit of signals) expect(fit.dusk).toBeUndefined();
+  expect(lampsAndSignals({ points: gathered as unknown as Places['points'] })).toEqual({ fittings: crossing.fittings, signals: crossing.signals });
   expect(signals).toHaveLength(4 * 3);
   const near = (a: readonly number[], b: readonly number[]) => a.every((part, axis) => Math.abs(part - b[axis]) < 1e-6);
   let matched = 0;
@@ -1104,7 +1112,12 @@ test('a street gives the light of every lamp and signal where its housing stands
     expect(along ? Math.sign(fit.aim![0]) : Math.sign(fit.aim![2])).not.toBe(0);
   }
   // A street and a grid give them too.
-  expect((streetOf({ kind: 'main', length: 80 }, '/geo/s') as unknown as { fittings: Places }).fittings.points.length).toBeGreaterThan(0);
-  const grid = gridOf({ columns: 2, rows: 2, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/g') as unknown as { fittings: Places; lamps: Places };
-  expect((grid.fittings.points as unknown as Fit[]).filter(fit => fit.dusk === undefined).length).toBeGreaterThan(0);
+  const main = streetOf({ kind: 'main', length: 80 }, '/geo/s') as unknown as { fittings: Places; signals: Places };
+  expect(main.fittings.points.length).toBeGreaterThan(0);
+  // (A main street has signals at the crossings at its ends, and they are not among its lamps.)
+  for (const fit of main.signals.points as unknown as Fit[]) expect(fit.dusk).toBeUndefined();
+  for (const fit of main.fittings.points as unknown as Fit[]) expect(fit.dusk).toBe(1);
+  const grid = gridOf({ columns: 2, rows: 2, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/g') as unknown as { fittings: Places; signals: Places };
+  expect(grid.fittings.points.length).toBeGreaterThan(0);
+  expect(grid.signals.points.length).toBeGreaterThan(0);
 });

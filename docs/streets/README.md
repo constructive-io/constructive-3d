@@ -350,7 +350,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 | `tee` | A street ends at another: three ways in, and an unbroken sidewalk across from the one that ends. | `east`, `west`, `south` |
 | `bend` | A street turns a corner: two ways in, with the sidewalk carried round the outside. | `east`, `south` |
 
-Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit of its streets. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp and signal is, where it stands: join one `light` to it.
+Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit of its streets. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp is, where it stands, on from dusk: join one `light` to it. `signals`: What light every signal is, where it stands, on all day: join another `light` to it.
 
 The one pictured first stands 135 things. It is made as 54,792 triangles, which draw as 99,734.
 
@@ -423,7 +423,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `ground` | `paved` | Whether the ground of each block is drawn, level with the sidewalks. One of `paved`, `none`. |
 | `fronts` | `all` | Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x. One of `all`, `along`. |
 
-Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp and signal is, where it stands: join one `light` to it.
+Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp is, where it stands, on from dusk: join one `light` to it. `signals`: What light every signal is, where it stands, on all day: join another `light` to it.
 
 The one pictured first stands 793 things. It is made as 57,272 triangles, which draw as 599,264.
 
@@ -735,7 +735,7 @@ A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over 
 
 Colours: `color` #2b2f33, `housingColor` #c9a21c, `redColor` #e03a2a, `amberColor` #f0b428, `greenColor` #2fc46a, `walkColor` #f2f0e6.
 
-Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its own, for a scene to make glow. `points`: Where the lit lights are. `fittings`: Its light, whole: at each lit lens a faint light of the lens's colour, thrown the way it faces. A signal is lit all day.
+Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its own, for a scene to make glow. `points`: Where the lit lights are. `fittings`: Its light, whole: at each lit lens a light of the lens's colour, thrown the way it faces. A signal is lit all day.
 
 ### `c3d::bollard`
 

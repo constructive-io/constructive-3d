@@ -3,6 +3,7 @@ import { personKinds } from '@constructive-3d/people';
 import { carPaints } from '@constructive-3d/vehicles';
 
 import { chance, type Invalid, type Made, made, Mesh, type Places, type Props, type Vec3 } from './kit.js';
+import { lampsAndSignals } from './lights.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { roadTraffic, roadWidth } from './road.js';
 
@@ -492,10 +493,11 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
 /**
  * A whole street of a kind, along x and `length` long, with the middle of its road at z = 0: the road, a sidewalk
  * each side, and what stands along it. `trees` are places for trees, `lamps` where its lights are, and `fittings`
- * what light each of them is: join one `light` to `fittings` and every lamp and signal of the street is lit as itself.
+ * and `signals` what light each of them is: join one `light` to `fittings` and every lamp of the street is lit as
+ * itself from dusk, and another to `signals` and so is every signal, all day.
  */
-export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places } {
-  const built = streetBuilt(props, node, kinds, parts), { ground, lanterns, trees, lamps, fittings, far } = built;
+export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places } {
+  const built = streetBuilt(props, node, kinds, parts), { ground, lanterns, trees, lamps, far } = built;
   const time = props.time ?? 0;
   if (typeof time !== 'number' || !Number.isFinite(time)) return fail('invalid-street', `${node}: time must be a number of seconds`);
   // Its cars and its people, where they are at `time`.
@@ -508,6 +510,6 @@ export function streetOf(props: Props, node: string, kinds: StreetKinds = street
     // From beyond `far` only the ground and what stands tall is drawn.
     geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [ground, ...drawn(standing.filter(one => one.tall))] } }] } : full,
     lanterns: { kind: 'merge', geometries: drawn(lanterns) },
-    trees, lamps, fittings,
+    trees, lamps, ...lampsAndSignals(built.fittings),
   };
 }
