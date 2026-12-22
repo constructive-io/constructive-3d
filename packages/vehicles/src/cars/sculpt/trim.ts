@@ -82,6 +82,27 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
       add('plate', box(0.02, 0.032, doorB - doorA - 0.08, [-(W - 0.06 - 0.26 * k), y, doorZ]));
     }
     for (const z of [doorA + 0.16, doorB - 0.16]) add('chrome', strut([-(W - 0.1), sill + 0.5, z], [-(W - 0.55), body.floorY + 0.75, z], 0.014, 6));
+    // Open (`door` over 0), each leaf swings out about its own post until it stands square to the wall, and the way in shows dark between them, with the edge of the first step.
+    const ajar = clamp(spec.door ?? 0);
+    if (ajar > 0) {
+      const turn = ajar * 88 * Math.PI / 180, wide = (doorB - doorA) / 2 - 0.012, y0 = sill + 0.06, y1 = head - 0.03, wallX = -onWall((y0 + belt) / 2, doorZ, 0.012);
+      for (const [post, way] of [[doorA + 0.012, 1], [doorB - 0.012, -1]]) {
+        const c = Math.cos(turn), d = way * Math.sin(turn);
+        // A panel of a leaf, made flat on the wall and then turned about the leaf's post.
+        const pane = (slot: string, low: number, high: number, a0: number, a1: number, thick: number): void => {
+          const made = box(thick, high - low, a1 - a0, [-(wallX + thick / 2), (low + high) / 2, post + way * (a0 + a1) / 2]) as Smooth;
+          const about = (list: number[], from: boolean): void => { for (let k = 0; k < list.length; k += 3) { const x = list[k] - (from ? -wallX : 0), z = list[k + 2] - (from ? post : 0); list[k] = c * x - d * z + (from ? -wallX : 0); list[k + 2] = d * x + c * z + (from ? post : 0); } };
+          about(made.positions, true); if (made.normals) about(made.normals, false);
+          add(slot, made);
+        };
+        pane('paint', y0, belt - 0.02, 0, wide, 0.03); pane('accent', belt - 0.02, y1, 0, wide, 0.03); pane('glass', belt + 0.05, y1 - 0.07, 0.06, wide - 0.06, 0.034);
+      }
+      const gap = wide * (1 - Math.cos(turn)) + 0.012;
+      if (gap > 0.02) {
+        add('shadow', box(0.012, y1 - y0, 2 * gap, [-(wallX + 0.002), (y0 + y1) / 2, doorZ]));
+        add('plate', box(0.014, 0.03, 2 * gap, [-(wallX + 0.004), y0 + 0.015, doorZ]));
+      }
+    }
     // The seams of its panels, one under each post of its windows; lamps that mark its length, and reflectors low down.
     const sideFrom = zR + 0.5, sideTo2 = zf0 - 1.3, bays = Math.max(2, Math.round((sideTo2 - sideFrom) / 0.74)), markY = belt + (s.railY - belt) * 0.97;
     for (const side of [1, -1]) {
@@ -430,6 +451,9 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
         const y = tailY(truck ? 0.5 : 0.76);
         if (!truck && lamps === 'round') disc('litTail', -1, [side * tailW * 0.78, y, body.faceZ(-1, side * tailW * 0.78, y) - 0.05], Math.min(0.07, tailW * 0.09) * 0.8);
         else if (!truck) leaf('litTail', -1, side * tailW * 0.73, side * tailW * 0.94, mix(railY(zR, lampRails[0]), railY(zR, lampRails[1]), 0.14), mix(railY(zR, lampRails[0]), railY(zR, lampRails[1]), 0.86), 0.03);
+        // With the brakes on, the inner part of each lamp burns brighter: a face of its own over the running lamp's, for a scene to make glow more.
+        if (lit.brake && !truck && lamps === 'round') disc('litBrake', -1, [side * tailW * 0.78, y, body.faceZ(-1, side * tailW * 0.78, y) - 0.056], Math.min(0.07, tailW * 0.09) * 0.55);
+        else if (lit.brake && !truck) leaf('litBrake', -1, side * tailW * 0.75, side * tailW * 0.92, mix(railY(zR, lampRails[0]), railY(zR, lampRails[1]), 0.3), mix(railY(zR, lampRails[0]), railY(zR, lampRails[1]), 0.7), 0.036);
         beams.push({ at: [side * tailW * 0.72, y, zR - 0.3], kind: lit.brake ? 'brake' : 'tail', end: -1 });
       }
       if (flashing(side)) {
@@ -440,7 +464,7 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
       }
     }
     // The third lamp of the brakes: a strip high on the tail, in the middle.
-    if (lit.brake && !truck) leaf('litTail', -1, -0.2, 0.2, tailY(0.93), tailY(0.975));
+    if (lit.brake && !truck) leaf('litBrake', -1, -0.2, 0.2, tailY(0.93), tailY(0.975));
   }
   // A truck's cab has a peak over its windscreen to keep the sun off, and a rail to climb in by behind each door.
   if (truck) {

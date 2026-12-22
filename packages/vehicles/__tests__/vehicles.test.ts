@@ -354,9 +354,24 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
   expect(new Set(hubs).size).toBeGreaterThan(2);
   expect(red({ wheels: 'whitewall' }, 'whitewallColor')).toBeGreaterThan(red({}, 'whitewallColor'));
   expect(red({ wheels: 'steel' }, 'tyreColor')).toBeGreaterThan(100);
-  // At full lock, pressed down on its springs and leaning, a front tyre still clears the painted skin of the body.
-  for (const [steer, lean] of [[40, 4], [-40, 4]]) {
-    const mesh = car({ shape: 'sculpted', tyreColor: RED.hex, color: '#00ff00', steer, ride: -0.05, lean }).geometry, P = mesh.positions, C = mesh.colors;
+  // Every kind says what it can do, and is held to it: a `steer` past its limit turns its wheels no further.
+  type Limits = { wheelbase: number; track: number; steerLimit: number; steerMost: number; turnRadius: number; sweepRadius: number; travel: number; clearance: number; frontOverhang: number; rearOverhang: number; length: number };
+  const limitsOf = (kind: string): Limits => (car({ kind, shape: 'sculpted' }) as unknown as { limits: { points: Limits[] } }).limits.points[0];
+  const sculptedKinds = Object.keys(carKinds).filter(kind => kind === 'sedan' || carKinds[kind].choices?.shape === 'sculpted');
+  expect(sculptedKinds.length).toBeGreaterThan(18);
+  expect(limitsOf('school-bus').steerLimit).toBeGreaterThan(limitsOf('sedan').steerLimit);
+  expect(limitsOf('school-bus').turnRadius).toBeGreaterThan(limitsOf('sedan').turnRadius + 3);
+  expect(limitsOf('sedan').turnRadius).toBeGreaterThan(5); expect(limitsOf('sedan').turnRadius).toBeLessThan(6.5);
+  const tangents = (props: Record<string, unknown>) => (car({ shape: 'sculpted', ...props }) as unknown as { wheelPlaces: Places }).wheelPlaces.points.map(point => point.tangent);
+  expect(tangents({ steer: 60 })).toEqual(tangents({ steer: limitsOf('sedan').steerMost }));
+  expect(tangents({ steer: 20 })).not.toEqual(tangents({ steer: 60 }));
+  // At its own full lock, with a wheel at the end of its travel (the body half its travel down and leaning the rest), a front tyre of every kind still clears the painted skin of the body.
+  for (const kind of sculptedKinds) for (const way of [1, -1]) {
+    const limits = limitsOf(kind);
+    expect(limits.frontOverhang + limits.wheelbase + limits.rearOverhang).toBeCloseTo(limits.length, 1);
+    expect(limits.sweepRadius).toBeGreaterThan(limits.turnRadius);
+    const steer = limits.steerMost, lean = way * Math.atan(limits.travel / limits.track) * 180 / Math.PI;
+    const mesh = car({ kind, shape: 'sculpted', tyreColor: RED.hex, color: '#00ff00', bandColor: '#00ff00', steer, ride: -limits.travel / 2, lean }).geometry, P = mesh.positions, C = mesh.colors;
     const tint = (i: number, r: number, g: number): boolean => C[i * 3] === r && C[i * 3 + 1] === g && C[i * 3 + 2] === 0, at = (i: number) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
     const tyre: number[][] = []; for (let i = 0; i < P.length / 3; i += 5) if (tint(i, 1, 0) && P[i * 3] > 0) tyre.push(at(i));
     expect(tyre.length).toBeGreaterThan(500);
@@ -371,9 +386,20 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
         for (const p of tyre) least = Math.min(least, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]));
       }
     }
-    expect(least).toBeGreaterThan(0.01);
-    expect(least).toBeLessThan(0.2);
+    if (!(least > 0.005)) throw new Error(`${kind}: a front tyre comes within ${(least * 1000).toFixed(1)} mm of the body`);
+    expect(least).toBeLessThan(0.3);
   }
+  // With the brakes on a brighter face is lit over each tail lamp, and a bus's door opens.
+  const brakes = (props: Record<string, unknown>) => (car({ shape: 'sculpted', ...props }) as unknown as { brakeLights: Made }).brakeLights;
+  expect(brakes({ lights: 'on' }).indices).toHaveLength(0);
+  expect(brakes({ braking: 1 }).indices.length).toBeGreaterThan(0);
+  expect(car({ kind: 'school-bus', door: 1 }).geometry.positions.length).toBeGreaterThan(car({ kind: 'school-bus' }).geometry.positions.length);
+  // Whoever sits in a car leans with it.
+  const seated = (lean: number) => car({ shape: 'sculpted', glass: 'clear', people: 1, lean }).geometry;
+  const topOf = (mesh: Made): number[] => { let best = 0; for (let i = 0; i < mesh.positions.length; i += 3) if (mesh.positions[i + 1] > mesh.positions[best + 1]) best = i; return [...mesh.positions.slice(best, best + 3)]; };
+  expect(seated(6).positions).toHaveLength(seated(0).positions.length);
+  expect(car({ shape: 'sculpted', glass: 'clear', people: 1, lean: 6 }).geometry.positions).not.toEqual(car({ shape: 'sculpted', glass: 'clear', people: 1 }).geometry.positions);
+  expect(topOf(seated(6))).not.toEqual(topOf(seated(0)));
   // Wheels stand where the wheelbase puts them, and turn with `steer`.
   const tyres = (props: Record<string, unknown>) => {
     const mesh = car({ tyreColor: RED.hex, ...props }).geometry;
