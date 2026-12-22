@@ -30,6 +30,7 @@ uniform float c3dDetailTime;
 uniform vec3 c3dDetailSun;
 uniform vec3 c3dDetailSunColor;
 uniform float c3dDetailWet;
+uniform float c3dDetailRain;
 varying vec3 c3dDetailAt;
 varying vec3 c3dDetailFacing;
 float c3dDetailHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -67,6 +68,13 @@ float c3dDetailCells(vec2 p) {
     if (d < first) { second = first; first = d; } else if (d < second) second = d;
   }
   return sqrt(second) - sqrt(first);
+}
+/** Rings where drops fall on standing water: in each cell of ground one drop at a time, its ring widening and dying away. */
+float c3dDetailRings(vec2 p, float t) {
+  vec2 cell = floor(p), within = fract(p) - 0.5;
+  float own = c3dDetailHash(cell), age = fract(t * 1.4 + own);
+  float off = length(within - (vec2(c3dDetailHash(cell + 7.0), c3dDetailHash(cell + 13.0)) * 0.5 - 0.25)) - age * 0.42;
+  return sin(20.0 * off) * (1.0 - smoothstep(0.0, 0.16, abs(off))) * (1.0 - age);
 }
 /** How green a colour is: 1 for a leaf or a blade of grass, 0 for bark, a wall or a road. */
 float c3dDetailLeaf(vec3 c) { return smoothstep(0.02, 0.12, c.g - max(c.r * 1.06, c.b * 1.15)); }
@@ -149,7 +157,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   }
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet });
+    Object.assign(shader.uniforms, { c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -314,6 +322,8 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // Standing water is flat, whatever is under it. A wet road is not: it rises and falls a little over a step
           // or two, which is what draws a lamp's light out along it.
           float lie = c3dDetailNoise(flat2 * 2.3 + 6.0) * (1.0 - smoothstep(0.08, 0.3, pixel)) * c3dDetailDamp * (1.0 - c3dDetailPool);
+          // While it rains, the water that stands is ringed where the drops fall.
+          if (c3dDetailRain > 0.0) lie += c3dDetailRain * c3dDetailPool * (c3dDetailRings(flat2 * 7.0, c3dDetailTime) + c3dDetailRings(flat2 * 4.6 + 0.37, c3dDetailTime + 0.5)) * 0.12 * (1.0 - smoothstep(0.012, 0.05, pixel));
           vec3 swell = sign(det) * (dFdx(lie) * r1 + dFdy(lie) * r2);
           // On a sliver of a triangle seen from far off the pixels beside this one are off its edge, and what they
           // say of the surface can come to nothing at all: a normal of no length is no number, and shows as a

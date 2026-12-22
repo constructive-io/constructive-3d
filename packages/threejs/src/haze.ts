@@ -1,4 +1,5 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
+import { RAIN_VEIL } from './rain.js';
 import { Color, FogExp2, type Material, type Scene, type Texture, Vector3, Vector4 } from 'three';
 
 /** How many glows the sky draws at once. Lights further apart than can be told from the eye's place are still one glow each until there are more than this; then the two nearest each other are made one, and so on. */
@@ -143,7 +144,10 @@ export class Constructive3DHaze {
    */
   apply(scene: Scene, world?: WorldSnapshot, air?: { readonly horizon: Vec3; readonly dust: number; readonly picture?: Texture }): void {
     const set = world?.haze && world.haze.density > 0 ? world.haze : undefined;
-    const haze = set ?? (air && world ? { density: AIR_DENSITY * Math.max(air.dust, 0.05), height: AIR_HEIGHT, color: [1, 1, 1] as Vec3 } : undefined);
+    const dry = set ?? (air && world ? { density: AIR_DENSITY * Math.max(air.dust, 0.05), height: AIR_HEIGHT, color: [1, 1, 1] as Vec3 } : undefined);
+    // Falling rain thickens the air: a street's length off is pale in a downpour.
+    const veil = (world?.rain ?? 0) * RAIN_VEIL;
+    const haze = dry && veil > 0 ? { ...dry, density: dry.density + veil } : dry;
     this.density.value = haze?.density ?? 0;
     this.height.value = haze?.height ?? 0;
     this.picture.value = haze && air?.picture ? air.picture : null;

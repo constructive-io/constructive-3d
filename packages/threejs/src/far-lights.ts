@@ -195,6 +195,13 @@ export const DOME_UP = 2;
 export const DOME_FACING = 0.25;
 /** How many candela to the square metre one unit of a lamp-lit surface is: the pavement under a street lamp, 2, is 0.15. */
 export const LAMP_LUX = 12.5;
+/**
+ * No glow is taken as narrower than this. The glow is a town's, seen from outside it: the light of many lamps in
+ * a great deal of air. A lamp or two close by light the air about them too, but that is the glow round each
+ * (`farLightAureole`), and taken as a town a pace across they would light the whole street's air as a town lights
+ * its sky.
+ */
+export const DOME_NARROWEST = 100;
 
 export interface LightDome {
   /** Where its middle is, and how far its lights spread from that (the root of the mean square). */
@@ -260,7 +267,7 @@ const bright = (light: Vector3): number => 0.2126 * light.x + 0.7152 * light.y +
 /**
  * The glows of a scene's far lights: each object's lights as one or a few, where it stands (`matrix`) and as strong as its
  * `emission` makes them, and then the nearest two made one until there are no more than `most`. Two made one
- * stand at the middle of their light, as wide as both together.
+ * stand at the middle of their light, as wide as both together. None is narrower than `DOME_NARROWEST`.
  */
 export function lightDomes(objects: readonly { geometry: BufferGeometry; matrix: Matrix4; emission: Vector3 }[], most = LIGHT_DOMES): LightDome[] {
   const domes: LightDome[] = [];
@@ -281,6 +288,7 @@ export function lightDomes(objects: readonly { geometry: BufferGeometry; matrix:
     domes[a] = { at, spread, light: one.light.clone().add(other.light) };
     domes.splice(b, 1);
   }
+  for (const dome of domes) dome.spread = Math.max(dome.spread, DOME_NARROWEST);
   return domes;
 }
 

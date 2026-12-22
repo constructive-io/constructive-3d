@@ -22,6 +22,16 @@ test('world haze fields with defaults reach every frame', () => {
     .toEqual({ density: 0.01, color: [0.9, 0.95, 1], anisotropy: -0.2, height: 30 });
 });
 
+test('world rain says how hard it is raining: it reaches every frame, survives storage, and is left out when it is not', () => {
+  expect(frame(0, 'world rain 0.6').world?.rain).toBe(0.6);
+  expect(frame(0, 'world rain 0').world?.rain).toBeUndefined();
+  expect(frame(0, 'world sky on').world?.rain).toBeUndefined();
+  expect(value(fromStorageGraph(toStorageGraph(value(compile('world rain 0.4'))))).world?.rain).toBe(0.4);
+  expect(code('world rain 1.5')).toBe('invalid-operands');
+  expect(code('world rain -0.1')).toBe('invalid-operands');
+  expect(code('world rain')).not.toBeUndefined();
+});
+
 test('world wet says how wet the ground is: it reaches every frame, survives storage, and is left out when dry', () => {
   expect(frame(0, 'world wet 0.6').world?.wet).toBe(0.6);
   expect(frame(5, 'world wet 0.6', 'world wet 1').world?.wet).toBe(1);
