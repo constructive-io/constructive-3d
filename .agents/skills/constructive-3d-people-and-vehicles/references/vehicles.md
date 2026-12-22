@@ -356,8 +356,11 @@ light point
 connect /geo/car/beams /obj/beams/points
 ```
 
-`beams` holds two spots ahead (34 degrees, aimed 6 degrees down, reaching 70 m), a red one behind each tail
-lamp (stronger with the brakes on) and an amber one at each corner that signals. Copy them with the car
+`beams` holds, for each headlamp, a dipped beam (a spot 11 degrees to its edge, aimed 10 degrees down, reaching
+70 m: nothing of it goes higher than a degree over the level, so it lights the road and not the eyes of whoever
+is coming) and a faint wide spill (a twenty-fifth of the beam, to 25 m); a red one behind each tail lamp
+(stronger with the brakes on); and an amber one at each corner that signals. Seen from ahead, in fog as in clear
+air, a dipped lamp is a bright lens with a small glow, and its beam is seen from the side going down to the road. Copy them with the car
 (`copy` turns each aim) to light every car of a street. To flash an indicator, drive the object's emission
 or switch `signal` by frame.
 
