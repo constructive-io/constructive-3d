@@ -64,6 +64,9 @@ test('Chrome draws with its software as a rule, and with the graphics card where
   const { chromeGraphics } = jest.requireActual('../dist/render.js') as typeof import('../src/render');
   expect(chromeGraphics()).toEqual(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
   expect(chromeGraphics(true, 'darwin')).toEqual(['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']);
+  // For a report the page can collect before it measures, and measures exactly.
+  const { chromeMeasured } = jest.requireActual('../dist/render.js') as typeof import('../src/render');
+  expect(chromeMeasured).toEqual(['--js-flags=--expose-gc', '--enable-precise-memory-info']);
   expect(chromeGraphics(true, 'win32')[0]).toBe('--use-angle=d3d11');
   expect(chromeGraphics(true, 'linux')[0]).toBe('--use-angle=gl');
 });
