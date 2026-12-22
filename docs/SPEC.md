@@ -537,9 +537,10 @@ every moment, and nothing is switched on:
   of the sky's own light, of its stars and of the glow of far towns
   (`EYE_SKY`, `skySeen`; none of it is taken while the sun is less than
   six degrees down, and none from an eye in the dark). The haze, which is
-  the sky's colour, goes with it, and so does the towns' light on the
-  base of a cloud, or a cloud over a street would stand five times as
-  bright as the sky between the clouds. What the sky lights is lit as it was,
+  the sky's colour, goes with it, and so does a cloud, which has nothing
+  at night but the sky's light, the moon's and the towns' on its base:
+  drawn whole, it stood many times brighter than the sky between the
+  clouds. What the sky lights is lit as it was,
   and the light a lamp makes in the haze round it is not dimmed. Nothing
   is done to the stars' own measure: the same stars are there, fainter.
 

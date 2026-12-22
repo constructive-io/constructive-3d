@@ -981,9 +981,8 @@ void main() {
             float under = sigma * depth * t;
             shine += lamps * lamps * glowRegion.w * inside.x * inside.y * 0.3183 * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + under)));
           }
-          // And the towns around light the base of all of it alike, in their lamps' colour: light of the night sky's
-          // own, which an eye among lamps sees less of, as it does the sky between the clouds.
-          shine += townUnder * skySeen * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));
+          // And the towns around light the base of all of it alike, in their lamps' colour.
+          shine += townUnder * (1.0 + 2.0 * k * overhead) / (2.0 * (1.0 + k * (overhead + sigma * depth * t)));
           float taken = 1.0 - exp(-d * sigma * stepped);
           sum += clear * taken * shine;
           reached += clear * taken * (far + s);
@@ -1037,7 +1036,9 @@ void main() {
       // without it the sun's glow ended on a ruled line where the far fog began, as on a sea.)
       if (glareSun.a > 0.0 && !within && dir.y < 0.0) shown += glareSun.a * sunGlare(max(dot(dir, normalize(glareDirection)), 0.0), skyPast(dir.y, cameraPosition.y, glareHaze, mistAir), glareSun.rgb)
         * smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
-      gl_FragColor = vec4(shown, min(1.0, solid + veil) * opacity);
+      // (All a cloud has at night is the night's own light: the sky's, the moon's and the towns' on its base. An eye
+      // among lamps sees less of that, as it does of the sky between the clouds: it is all seen by day and in the dark.)
+      gl_FragColor = vec4(shown * skySeen, min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1131,7 +1132,7 @@ void main() {
     float damp = mistOpticalDepth(cameraPosition, cameraPosition + vDirection, mistAir);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)), min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen, min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
