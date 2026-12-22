@@ -961,10 +961,34 @@ test('a plant made coarse is the same plant of less: fewer, larger leaves in the
     expect(higher[c]).toBeLessThan(high[c] + 0.9);
     expect(higher[c] - lower[c]).toBeGreaterThan((high[c] - low[c]) * 0.7);
   }
+  // From the air (past 64) the crown is the lumps its leaves fill: a few hundred faces in the same place, the same
+  // size near enough, coloured as the leaves are, and fewer the further off.
+  const lumped = grown('set coarse 256'), fewest = grown('set coarse 1024');
+  expect(lumped.points).toEqual(whole.points);
+  expect(triangles(lumped.leaves)).toBeLessThan(triangles(less.leaves) / 2);
+  expect(triangles(fewest.leaves)).toBeLessThan(triangles(lumped.leaves) / 2);
+  expect(triangles(fewest.leaves)).toBeGreaterThan(40);
+  expect(triangles(lumped.stems)).toBeLessThan(triangles(least.stems));
+  for (const far of [lumped, fewest]) {
+    const [lowest, highest] = box(far.leaves);
+    for (let c = 0; c < 3; c++) {
+      expect(lowest[c]).toBeGreaterThan(low[c] - 1.2);
+      expect(highest[c]).toBeLessThan(high[c] + 1.2);
+      expect(highest[c] - lowest[c]).toBeGreaterThan((high[c] - low[c]) * 0.7);
+    }
+    const colors = (far.leaves as unknown as { colors: number[] }).colors;
+    expect(colors).toHaveLength(far.leaves.positions.length);
+    // Green: more green in it than red or blue.
+    let red = 0, green = 0, blue = 0;
+    for (let i = 0; i < colors.length; i += 3) { red += colors[i]; green += colors[i + 1]; blue += colors[i + 2]; }
+    expect(green).toBeGreaterThan(red);
+    expect(green).toBeGreaterThan(blue);
+  }
+  expect(grown('set coarse 256')).toEqual(lumped);
   // The same every time, and 1 is the plant as it is.
   expect(grown('set coarse 6')).toEqual(less);
   expect(grown('set coarse 1')).toEqual(whole);
   expect(codes('add /geo/t plant\nset kind oak\nset coarse 0.5')).toEqual(['invalid-plant']);
-  expect(codes('add /geo/t plant\nset kind oak\nset coarse 100')).toEqual(['invalid-plant']);
+  expect(codes('add /geo/t plant\nset kind oak\nset coarse 2000')).toEqual(['invalid-plant']);
 });
 
