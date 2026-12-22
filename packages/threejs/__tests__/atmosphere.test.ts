@@ -1,6 +1,6 @@
 import {
   atmosphereLight, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, nightGain, nightLux, skyPicture, sunAt, TOWN_SEEN, TOWN_SKY_LUX,
-  TOWN_HAZE, TOWN_UNDER, townGlow, townSky, townUnder, transmittance,
+  TOWN_HAZE, TOWN_UNDER, townAir, townAirShader, townGlow, townSky, townUnder, transmittance,
 } from '../src/atmosphere';
 
 const at = (picture: ReturnType<typeof skyPicture>, x: number, y: number) =>
@@ -255,6 +255,18 @@ test('a town lights the air over it: its sky is never dark, brighter low down, a
   expect(townSky(sine(10), dusty)[0] / townSky(sine(10), dusty)[2]).toBeGreaterThan(between[0] / between[2] * 1.2);
   expect(townSky(1, dusty)[2] / townSky(1, dusty)[1]).toBeLessThan(overhead[2] / overhead[1]);
   expect(TOWN_HAZE).toBe(0.04);
+  // The air's part in that, with the lights' own colour and how bright it is taken out, is what the glow over a
+  // scene's own far lights is coloured by: over twice as blue as it is green overhead and half as red, and within a
+  // fifth of no colour at all along the horizon. Always as bright as it was.
+  const up = townAir(1), along = townAir(sine(1));
+  expect(up[2] / up[1]).toBeGreaterThan(2);
+  expect(up[0] / up[1]).toBeLessThan(0.55);
+  for (const part of along) { expect(part).toBeGreaterThan(0.8); expect(part).toBeLessThan(1.2); }
+  for (const degrees of [90, 30, 10, 3, 1]) expect(luma(townAir(sine(degrees)))).toBeCloseTo(1, 9);
+  // A shader has the same reckoning, from the same numbers.
+  expect(townAirShader).toContain('vec3 townAir(float sine)');
+  expect(townAirShader).toContain(`haze = exp(-${TOWN_HAZE.toFixed(4)} / s)`);
+  expect(townAirShader).toContain('return air / dot(air, vec3(0.2126, 0.7152, 0.0722));');
   // The light it sheds on level ground, for a lux to the steradian overhead.
   expect(TOWN_SKY_LUX).toBeGreaterThan(5.4);
   expect(TOWN_SKY_LUX).toBeLessThan(5.7);

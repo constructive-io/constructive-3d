@@ -229,6 +229,24 @@ in the spec, "A place may say what its own light is".
     pool's light. A person, a car or a fence is below it and casts whole.
   - Draw with `--shadow-map-size 4096` for clean edges.
 
+## Depth down a street at night
+
+Clear night air shows the far end of a street as sharp as the near, and
+a long street ends in a hard dark edge under the sky. A little haze
+gives the blocks their distance:
+
+```text
+world haze density 0.004
+world haze height 40
+```
+
+- Each block is paler than the one before it, and the far end goes into
+  the glow low in the sky, whose colour the haze has.
+- It is too thin to glow round a lamp or to dim the near street. From
+  0.012 (mist) lamps begin to glow; see below.
+- Leave it out for a view from above or across a short distance: there
+  is nothing far off to separate.
+
 ## Lamps in fog and mist
 
 Any `light` that is a point or a spot lights the haze about it. Nothing
@@ -385,6 +403,9 @@ round, and is whatever its lights are.
 - The glow is low. It is brightest toward the town and a few degrees
   up, and gone overhead: five kilometres from a city the stars high up
   are as they are with no city.
+- It is the lights' own colour low down and bluer the higher, as a
+  town's sky is: amber over a far district of sodium lamps, navy
+  overhead when the camera stands among the lights.
 - Hazier air (`world haze density`, `world environment dust`) is more
   glow and dimmer lights. Clear air is sharp lights under a faint dome.
 - The glow is in front of the land too: a hill beyond a town is paler

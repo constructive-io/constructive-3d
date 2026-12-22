@@ -166,6 +166,24 @@ export function townGlow(sine: number, air: AtmosphereSettings = clearAir): numb
   return luminance(townSky(sine, air));
 }
 /**
+ * What the air does to the colour of a town's light at a height, with how bright it is taken out: by this a light
+ * of any colour sent up into the air comes back bluer overhead and as it was along the horizon. It is what the
+ * glow over a scene's own far lights is multiplied by, whose colour is theirs and not `TOWN_TINT`.
+ */
+export function townAir(sine: number, air: AtmosphereSettings = clearAir): Vec3 {
+  const lit = townLit(Math.min(1, Math.max(sine, 0.03)), air), bare: Vec3 = [lit[0] / TOWN_TINT[0], lit[1] / TOWN_TINT[1], lit[2] / TOWN_TINT[2]], bright = luminance(bare);
+  return [bare[0] / bright, bare[1] / bright, bare[2] / bright];
+}
+const triple = (values: readonly number[]): string => `vec3(${values.map(value => value.toExponential(6)).join(', ')})`;
+/** `townAir` in clear air, for a shader: `vec3 townAir(float sine)`. */
+export const townAirShader = /* glsl */ `
+vec3 townAir(float sine) {
+  float s = clamp(sine, 0.03, 1.0), haze = exp(-${TOWN_HAZE.toFixed(4)} / s), share = ${TOWN_BACK.toFixed(4)} + ${(1 - TOWN_BACK).toFixed(4)} * (1.0 - s) * (1.0 - s);
+  vec3 air = (1.0 - exp(-${triple(RAYLEIGH.map(part => part * RAYLEIGH_HEIGHT))} / s)) * haze + (1.0 - haze) * share * ${triple(RAYLEIGH.map(part => Math.exp(-part * TOWN_FAR)))};
+  return air / dot(air, vec3(0.2126, 0.7152, 0.0722));
+}
+`;
+/**
  * How much of a town's sky an eye looking up at it grows used to: a quarter. (All of it, and the stars a town
  * still has would be dull grey points under a dull sky; they are not, they are few and as sharp as ever.)
  */

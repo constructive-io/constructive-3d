@@ -4,7 +4,7 @@ import {
   HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
 } from 'three';
 
-import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townUnder } from './atmosphere.js';
+import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townAirShader, townUnder } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
@@ -37,6 +37,7 @@ uniform float clearRange;
 uniform float seen;
 varying vec3 vDirection;
 ${domeGlow}
+${townAirShader}
 ${lampGlowShader('lamp', 'lampGlow')}
 ${mistDistance}
 ${thinAir}
@@ -73,7 +74,9 @@ void main() {
     // the haze, as it is over what stands in the haze, having lost in the haze what it loses: so the horizon behind a
     // street in fog is as bright as the street's far end.)
     // (The night's own light, and the far towns' in it, as the eye of the picture sees them: less among lamps.)
-    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z)));
+    // (Their light is their lamps' colour low down, where the haze sends it on as it is, and bluer the higher,
+    // where the air sends it back: one town's sky, whether the town is the scene's or is all round it.)
+    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);
     // And the light of the lamps near the eye in the haze about them, where the sky is what is behind a lamp.
     sky += lampGlow(cameraPosition, normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5);
     // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the

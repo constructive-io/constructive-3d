@@ -243,6 +243,9 @@ add geo\nname lamps\nemission 4 4 4 1\nconnect /geo/town/lights /obj/lamps/geome
   expect((uniforms.domeLight.value as Vector3[])[1].toArray()).toEqual([0, 0, 0]);
   // The glows are added to the sky, which an eye among lamps sees less of: and then less of the glows too, by the same share.
   expect((sky.material as ShaderMaterial).fragmentShader).toContain('sky = sky * seen + domeGlow(');
+  // And they are a town's sky: their lamps' colour low down and bluer the higher, as the air sends light back.
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);');
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('vec3 townAir(float sine)');
   expect(uniforms.seen.value).toBe(1);
   const whole = light.x;
   night.world.see(0.2);

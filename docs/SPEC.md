@@ -1188,7 +1188,12 @@ draws it for the far lights a scene has, with nothing to set:
 - So it follows the lights. A hazier air glows more and shows the lights
   themselves less; a district of sodium lamps glows orange and one of
   white lamps white; a town to the left of the view lights the left of
-  the sky. `world environment town` is still the light of all the towns
+  the sky. That colour is the glow's low down, where the haze sends the
+  light on as it is; higher up the air sends it back bluer, as it does
+  the light of the towns all round (`townAir`: half the red and twice
+  the blue overhead, as bright as it was). So from inside a lit hillside
+  the sky overhead is navy and its lamps' colour is along the horizon.
+  `world environment town` is still the light of all the towns
   that are not in the scene, the same all round: a scene that draws its
   city's lights wants a low one.
 - Everything in the scene is seen through it. A surface has the part of

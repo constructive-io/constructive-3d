@@ -1,6 +1,6 @@
 export const name = '@constructive-3d/threejs';
 export {
-  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, type MoonSettings, nightGain, nightLux, type SkyPicture, skyPicture, TOWN_SEEN, TOWN_SKY_LUX, TOWN_BACK, TOWN_FAR, TOWN_HAZE, TOWN_UNDER, townGlow, townSky, townUnder,
+  type AtmosphereLight, atmosphereLight, type AtmosphereSettings, clearAir, cloudedPicture, type CloudSheet, moonAt, moonlight, type MoonSettings, nightGain, nightLux, type SkyPicture, skyPicture, TOWN_SEEN, TOWN_SKY_LUX, TOWN_BACK, TOWN_FAR, TOWN_HAZE, TOWN_UNDER, townGlow, townAir, townAirShader, townSky, townUnder,
   sunAt, transmittance,
 } from './atmosphere.js';
 export type {
