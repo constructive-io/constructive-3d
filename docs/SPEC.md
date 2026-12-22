@@ -2442,6 +2442,8 @@ held of geometry made when wanted, and the memory here and in the page.
 
 The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
 
+An object whose text would be longer than a string can be (about half a gigabyte) cannot be sent to the page in one piece: `render` stops and names it. A big city's land and streets, and a big row's paving and grass, are sent as squares of ground made when they are drawn (kit `tiled`), so they are never one such piece. A picture that is being made whole keeps everything it has asked for until it is whole, even past the room allowed for geometry made on demand. `CONSTRUCTIVE3D_TRACE=1` prints where an error came from.
+
 A long list of plain numbers (sixty-four or more: a mesh's corners, its
 colours, the places of its copies) is not frozen in a node's result and
 is not copied when the result is taken, though what holds it is frozen:

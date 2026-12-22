@@ -70,7 +70,7 @@ export interface LazyLevels {
 }
 
 const groups = new Set<LazyLevels>(), waiting = new Set<Promise<void>>();
-let settling = false, hurry = 0;
+let settling = false, began = 0, hurry = 0;
 const eye = new Vector3(), there = new Vector3(), place = new Matrix4();
 
 const size = (geometry: BufferGeometry): number => {
@@ -113,7 +113,9 @@ function release(): void {
   if (lazyGeometryStats.bytes <= settings.budget) return;
   const now = performance.now(), idle: [LazyLevels, Slot, number][] = [];
   for (const levels of groups) levels.slots.forEach((slot, level) => {
-    if (slot.key !== undefined && slot.state === 'ready' && slot.bytes > 0 && now - slot.wanted > 1500) idle.push([levels, slot, level]);
+    // (While a picture is being made whole, what it has asked for is wanted however long the rest of it takes to come:
+    // a picture that needs more than there is room for is given the room.)
+    if (slot.key !== undefined && slot.state === 'ready' && slot.bytes > 0 && now - slot.wanted > 1500 && !(settling && slot.wanted >= began)) idle.push([levels, slot, level]);
   });
   idle.sort((a, b) => a[1].wanted - b[1].wanted);
   for (const [levels, slot, level] of idle) {
@@ -249,6 +251,7 @@ export function disposeLazyLevels(levels: LazyLevels): void {
  */
 export async function settleLazyGeometry(scene: Object3D, camera: Camera): Promise<void> {
   settling = true;
+  began = performance.now();
   try {
     for (let pass = 0; pass < 64; pass++) {
       scene.updateMatrixWorld(true);

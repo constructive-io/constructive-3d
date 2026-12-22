@@ -309,6 +309,8 @@ if (!roomy && process.argv[1]) {
     process.exitCode = code;
   }, error => {
     console.error(error instanceof Error ? error.message : String(error));
+    // Where it came from, for one who asks (CONSTRUCTIVE3D_TRACE=1).
+    if (process.env.CONSTRUCTIVE3D_TRACE && error instanceof Error && error.stack) console.error(error.stack);
     process.exitCode = 1;
   });
 }

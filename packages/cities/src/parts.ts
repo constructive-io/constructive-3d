@@ -1,4 +1,4 @@
-import { type Part, type Props } from '@constructive-3d/kit';
+import { type Part, type Props, tiled } from '@constructive-3d/kit';
 
 import { cityBuilt, cityChoices, cityColors, cityKinds } from './city.js';
 
@@ -81,7 +81,9 @@ export const cityParts: readonly Part[] = [
       // The town beyond the edge is its houses and, over their walls, the sheets a renderer draws their windows on:
       // one every 3.2 m along a wall and every 3 m up it, and some of them lit after dark.
       const beyond = outskirtsWindows.indices.length ? { kind: 'merge', geometries: [built.outskirts, { ...outskirtsWindows, surface: 'glass', grid: [3.2, 3] }] } : built.outskirts;
-      const drawn = props.land === 'none' ? [built.streets, built.yards, built.houses] : [built.land, built.streets, ...(built.outskirts.indices.length ? [beyond] : []), built.yards, built.houses];
+      // What is drawn of a big city's land and streets is given by squares of ground (see `tiled`): the outputs are whole.
+      const key = `city ${node} ${JSON.stringify(props)}`, land = tiled(built.land, key + ' land'), streets = tiled(built.streets, key + ' streets');
+      const drawn = props.land === 'none' ? [streets, built.yards, built.houses] : [land, streets, ...(built.outskirts.indices.length ? [beyond] : []), built.yards, built.houses];
       return { ...built, outskirts: beyond, geometry: { kind: 'merge', geometries: drawn } };
     },
   },

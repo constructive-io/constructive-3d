@@ -164,7 +164,16 @@ export function unpackImages<T>(value: T): T {
  * renderer knows for the same one and does not build again.
  */
 export function framePieces(frame: { readonly objects: readonly unknown[] }, limit = 64e6, same?: (index: number, text: string) => boolean): { head: string; pieces: (string | undefined)[] } {
-  const pieces: (string | undefined)[] = frame.objects.map(object => JSON.stringify(object));
+  const pieces: (string | undefined)[] = frame.objects.map(object => {
+    try {
+      return JSON.stringify(object);
+    } catch (error) {
+      // One object's text can be no longer than the longest string there can be (about half a gigabyte).
+      const named = object as { path?: unknown; name?: unknown } | null, name = typeof named?.path === 'string' ? named.path : typeof named?.name === 'string' ? named.name : 'an object';
+      if (error instanceof RangeError) throw new Error(`${name} is too big to send to the renderer in one piece: give it levels (\`levels\` on a copy or a stand), or split it`, { cause: error });
+      throw error;
+    }
+  });
   const kept = same ? pieces.map((piece, index) => same(index, piece!)) : [];
   if (!kept.some(Boolean) && pieces.reduce((sum, piece) => sum + piece!.length, 0) < limit) return { head: JSON.stringify(frame), pieces: [] };
   kept.forEach((held, index) => { if (held) pieces[index] = undefined; });

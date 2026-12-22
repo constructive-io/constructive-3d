@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compileScene, type ContextValue, deferGeometry, evaluateFrame, type Result, sampleNoise2D, withDeferredGeometry } from '@constructive-3d/core';
+import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveDeferredGeometry, type Result, sampleNoise2D, withDeferredGeometry } from '@constructive-3d/core';
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, windowFrame } from '../dist/index.js';
+import { configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -894,7 +894,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   adapter.dispose();
 });
 
-test('draws one mesh at many places, and changes level of detail with distance', () => {
+test('draws one mesh at many places, and changes level of detail with distance', async () => {
   const { InstancedMesh, LOD, Matrix4, PerspectiveCamera } = jest.requireActual('three') as typeof import('three');
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
@@ -1000,6 +1000,30 @@ test('draws one mesh at many places, and changes level of detail with distance',
   const regrouped = adapter.getObject(path).children[0];
   apply(leveled);
   expect(adapter.getObject(path).children[0]).toBe(regrouped);
+
+  // A picture made whole keeps all it asked for until it is whole, however long the rest takes to come and however
+  // little room there is: nothing it draws is let go to make way for something else it draws.
+  const clock = jest.spyOn(performance, 'now');
+  let time = 1e6;
+  clock.mockImplementation(() => time);
+  const late: (() => void)[] = [];
+  configureLazyGeometry({ budget: 1, resolve: key => new Promise(resolve => late.push(() => { time += 5000; resolve(resolveDeferredGeometry(key)); })) });
+  try {
+    const square = (name: string, x: number): unknown => ({ kind: 'instances', cell: 10, matrices: at(x), levels: [{ distance: 0, geometry: deferGeometry('test square ' + name, () => triangle) }] });
+    apply(withDeferredGeometry(true, () => ({ kind: 'merge', geometries: [square('one', 1), square('two', 30), square('three', 60)] })) as unknown as ContextValue);
+    adapter.getObject(path).updateMatrixWorld(true);
+    const let0 = lazyGeometryStats.released, held0 = lazyGeometryStats.held;
+    const whole = settleLazyGeometry(adapter.getObject(path), lens);
+    // They come one at a time, five seconds apart.
+    for (let n = 0; n < 12 && (late.length || n < 3); n++) { late.shift()?.(); await new Promise(resolve => setTimeout(resolve, 0)); }
+    await whole;
+    expect(lazyGeometryStats.held - held0).toBe(3);
+    expect(lazyGeometryStats.released).toBe(let0);
+  } finally {
+    clock.mockRestore();
+    configureLazyGeometry({ budget: 1.5e9, resolve: resolveDeferredGeometry });
+    apply(leveled);
+  }
 
   // Tinted at each place: `tints` is three numbers for each, which the mesh's own colour is multiplied by there.
   const tinted = { kind: 'instances', geometry: triangle, matrices: [...at(0), ...at(5)], tints: [1, 1, 1, 0.5, 1.2, 0.25] } as unknown as ContextValue;
