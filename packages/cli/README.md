@@ -176,7 +176,8 @@ Software WebGL draws the same picture on every machine and needs no graphics
 card, and it is slow: a picture of a town can take minutes. `--gpu` has Chrome
 draw with the machine's graphics card (Metal on a Mac, Direct3D on Windows,
 OpenGL elsewhere). On a machine that has one, a picture of 65 million
-triangles that took nearly three minutes takes under half a second. Use it for
+triangles that took from 44 seconds to nearly three minutes, with three or
+four renders running at once, takes under half a second. Use it for
 films and for anything large; the pictures may differ from software's in the
 last place of a colour, so keep to software where pictures are compared.
 Relative texture images load from the scene file's directory or its subdirectories.
