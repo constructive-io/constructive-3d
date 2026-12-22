@@ -71,6 +71,14 @@ connect /geo/rim/geometry /geo/mine/wheel
 `wheelPlaces` is also an output: each place has a `radius` and a `width`, for `copy` or for a part of your own.
 Changing the wheels, or `wheelSeed` (which turns each on its axle), moves nothing of the body or the seats.
 
+`set rearWheels <kind>` on the car gives every axle but the front one another kind of wheel; unset, they are
+the same as the front.
+
+`squash` (0 to 1, 0.4 unless set) is how far the tyre gives where it meets the road. The model is a flat
+contact patch: the tyre is cut level `0.045 × radius × squash` above its lowest point, its walls bow out
+beside the patch, and the whole wheel sits lower by that much, so the patch is on the ground and the axle is
+that much nearer the road. 0 is a round tyre touching at a line.
+
 ## Taken apart, and turning
 
 `explode` (0 to 1) stands a wheel's pieces apart along its axle in the order they go together: the inner wheel

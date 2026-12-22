@@ -309,6 +309,10 @@ doors and what is on them stay together; the wheels and arches do not move.
 - The exhaust is a silencer under the floor and a pipe that keeps to the floor to a plated end under the bumper.
 - A headlamp is a satin bowl with its lamp in it behind a clear cover (slot `cover`, drawn with the windows
   where the glass is a mesh of its own).
+- A truck's cab carries each mirror on two arms, one from the door and one from the pillar: a tall head with
+  a round mirror under it, held out past what the truck carries (up to 0.4 m beyond its width).
+- A truck's front bumper is a steel beam across the frame with its indicators, two hooks and the plate on it,
+  inside the truck's stated length. Five amber lamps stand along the front of its roof.
 
 ### Lamps that come on
 
