@@ -319,6 +319,13 @@ doors and what is on them stay together; the wheels and arches do not move.
 - A lens is pressed in even rows of cushions (the renderer draws them), not speckled.
 - A car's grille has depth: a plated frame standing out of the face, dark fins upright behind, bars in front.
 - A truck and a bus have wipers on their windscreens.
+- A truck's cab has a peak over its windscreen and a rail behind each door to climb in by.
+- `steer` reaches 50 degrees either way: a car uses 35 to 40, a bus or a truck up to 50 to get its length round
+  a corner. At 40 degrees of lock, pressed 5 cm down on its springs and leaning 4 degrees, the tyre of every
+  body style clears the painted skin (the least is 14 mm, on the box truck); a test holds the sedan to it.
+- A long vehicle turns a corner by swinging wide: out toward the middle of the road before the junction and into
+  the middle of the street it turns into, then back to its lane. A school bus following a car's line through
+  the neighbourhood corner would need 54 degrees of lock; swung 1.6 m and 3 m wide it needs 47.
 
 - A mirror stands on a foot on the door, just under the glass. A school bus's stand on pads on its bonnet.
 - A car's mirror is a squared housing with its glass in the back of it, on a short arm from that foot.

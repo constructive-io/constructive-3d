@@ -442,6 +442,17 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
     // The third lamp of the brakes: a strip high on the tail, in the middle.
     if (lit.brake && !truck) leaf('litTail', -1, -0.2, 0.2, tailY(0.93), tailY(0.975));
   }
+  // A truck's cab has a peak over its windscreen to keep the sun off, and a rail to climb in by behind each door.
+  if (truck) {
+    const brow = s.ring(0.96), reach = 0.15, rows: P[][] = [];
+    for (let k = 0; k <= 8; k++) { const x = brow.a * 0.94 * (k / 4 - 1), back = brow.zf - 0.03, drop = 0.012 * (x / brow.a) ** 2; rows.push([[x, brow.y + 0.035 - drop, back], [x, brow.y + 0.02 - drop, back + reach * 0.5], [x, brow.y - 0.03 - drop, back + reach], [x, brow.y - 0.055 - drop, back + reach], [x, brow.y - 0.02 - drop, back + reach * 0.5], [x, brow.y - 0.01 - drop, back]]); }
+    sheet(add, rows, { slot: 'trim', toward: p => [0, p[1] - brow.y, 0.2] });
+    for (const side of [1, -1]) {
+      const z = s.ring(0.3).zr + 0.07, y0 = belt - 0.5, y1 = belt - 0.06, out = (y: number): number => side * (s.wallX(z, y) + 0.04);
+      add('chrome', strut([out(y0), y0, z], [out(y1), y1, z], 0.011, 6));
+      for (const y of [y0 + 0.02, y1 - 0.02]) add('chrome', strut([side * (s.wallX(z, y) - 0.005), y, z], [out(y), y, z], 0.009, 5));
+    }
+  }
   // A truck and a bus have wipers standing on their upright windscreens: an arm from a pin at the foot of the glass, and a blade across it.
   if (truck || coach) for (const side of [1, -1]) {
     const on = (x: number, t: number): P => { const r = s.ring(t); return [x, r.y, r.zf + 0.016]; }, wide = s.ring(0.1).a, px = side * wide * 0.46, lean = -wide * 0.2;

@@ -310,7 +310,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], stopArm: read('stopArm', 0, 1), warning: read('warning', 0, 2), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -50, 50), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], stopArm: read('stopArm', 0, 1), warning: read('warning', 0, 2), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     rearWheels: pick('rearWheels', carChoices.rearWheels),
     lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on' || read('braking', 0, 1) >= 0.5, signal: read('indicating', -1, 1) >= 0.5 ? 'left' : read('indicating', -1, 1) <= -0.5 ? 'right' : pick('signal', carChoices.signal) },
@@ -476,7 +476,7 @@ export function motorcycleMesh(props: Props, node: string): Made {
   if (seat < wheel + 0.2) return invalid('seat must be at least 0.2 above wheel');
   const body: Body = { kind: 'bike', lengthM: wheelbase + 2 * wheel, widthM: 0.82, heightM: 1.2, wheelbaseM: wheelbase, wheelRadiusM: wheel, wheelWidthM: read('tyre', 0.05, 0.4), clearanceM: 0.16,
     rakeDeg: read('rake', 15, 50), seatM: seat, barRiseM: read('bars', 0, 0.6) };
-  const spec: Spec = { ...(props.realism === 'fine' && { round: 2 }), body, wheels: pick('wheels', motorcycleChoices.wheels), livery: pick('livery', motorcycleChoices.livery), roof: 'none', spoiler: 'none', sensors: 'none', hoodScoop: false, rideHeightM: 0, steerDeg: read('steer', -40, 40), surfboard: false };
+  const spec: Spec = { ...(props.realism === 'fine' && { round: 2 }), body, wheels: pick('wheels', motorcycleChoices.wheels), livery: pick('livery', motorcycleChoices.livery), roof: 'none', spoiler: 'none', sensors: 'none', hoodScoop: false, rideHeightM: 0, steerDeg: read('steer', -50, 50), surfboard: false };
   const solids: [string, Solid][] = [];
   buildBike((slot, solid) => { if (solid.indices.length) solids.push([slot, solid]); }, spec);
   return baked(solids, {
