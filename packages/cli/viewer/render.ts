@@ -51,7 +51,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, geometryBudget, ...quality }: RenderData =
+    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
@@ -63,6 +63,7 @@ export async function capturePngs(): Promise<void> {
     configureLazyGeometry({
       ...(showLevels && { showLevels: true }),
       ...(showChanges && { showChanges: true }),
+      ...(showOnly && { showOnly }),
       ...(geometryBudget !== undefined && { budget: geometryBudget }),
       resolve: async key => {
         if (asking >= 3) await new Promise<void>(next => queue.push(next));
@@ -141,11 +142,17 @@ export async function capturePngs(): Promise<void> {
         if (report) count(adapter.scene, '');
         // And what changed its level since the picture before: how many squares of each object, from which level to which.
         const changed = new Map<string, number>();
-        if (report) for (const change of lazyLevelChanges()) { const name = `changed ${change.object} ${change.from}>${change.to}`; changed.set(name, (changed.get(name) ?? 0) + 1); }
+        const changes = report ? lazyLevelChanges() : [];
+        for (const change of changes) { const name = `changed ${change.object} ${change.from}>${change.to}`; changed.set(name, (changed.get(name) ?? 0) + 1); }
+        // And each of the nearest of them by itself: which square of which object (its middle on the ground), how far
+        // off, and how many pixels across it is in the picture.
+        const across = (change: { radius: number; distance: number }): number => Math.round(change.radius * 2 / Math.max(change.distance, 1e-3) * height / 2 / Math.tan(((camera as { fov?: number }).fov ?? 50) * Math.PI / 360));
+        const nearest = [...changes].sort((a, b) => a.distance - b.distance).slice(0, 24).map(change => [`change ${change.object} ${Math.round(change.at[0])},${Math.round(change.at[2])} ${change.from}>${change.to} ${across(change)}px`, Math.round(change.distance * 10) / 10] as const);
         await capture(renderer.domElement, index, report ? {
           ...Object.fromEntries([...heavy].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, triangles]) => ['shown ' + name, Math.round(triangles)])),
           ...Object.fromEntries([...drawn].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, meshes]) => ['meshes ' + name, meshes])),
           ...Object.fromEntries([...changed].slice(0, 40)),
+          ...Object.fromEntries(nearest),
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
           lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released, mirrors: glassStreetDrawn.count - mirrorsBefore,
           ...(heap !== undefined && { pageHeap: heap }),

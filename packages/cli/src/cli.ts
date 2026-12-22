@@ -38,6 +38,8 @@ const usage = `Usage:
       [--show-levels]
   Only what changed its level since the picture before, in its new level's colour:
       [--show-changes]
+  Those colours on some objects only, by path (every other is drawn as it is):
+      [--show-only /obj/trees,/obj/cars]
   How much geometry made on demand may be held, in megabytes (1500):
       [--geometry-budget <megabytes>]
   A cut through the scene's clouds, in place of its picture (white is thick cloud, black none):
@@ -164,6 +166,7 @@ async function run([command, ...args]: string[]): Promise<number> {
         report: { type: 'boolean' },
         'show-levels': { type: 'boolean' },
         'show-changes': { type: 'boolean' },
+        'show-only': { type: 'string' },
         'geometry-budget': { type: 'string' },
       } as const : {}),
       ...(command === 'view' ? {
@@ -285,7 +288,7 @@ async function run([command, ...args]: string[]): Promise<number> {
       size = [Number(wide), Number(high)];
     }
     const diagnostics = await renderPngs(
-      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(geometryBudget !== undefined && { geometryBudget }) },
+      { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(typeof values['show-only'] === 'string' && values['show-only'] && { showOnly: values['show-only'].split(',').map(path => path.trim()).filter(Boolean) }), ...(geometryBudget !== undefined && { geometryBudget }) },
       frameAt, base, values.out, values.browser, digits,
     );
     return diagnostics ? report(diagnostics) : 0;

@@ -36,6 +36,8 @@ export interface RenderReportFrame {
   meshes?: Record<string, number>;
   /** What changed its level since the picture before: squares of ground, by `<object> <from>><to>` (-1 is nothing drawn). */
   changed?: Record<string, number>;
+  /** The two dozen nearest of those changes, each by itself: the object, the middle of its square on the ground (x, z), the level before and now, how far from the eye, and how many pixels across it is. */
+  changes?: { object: string; at: number[]; from: number; to: number; distance: number; pixels: number }[];
   /** The triangles each object shows in one pass of the picture, for the dozen that show most. */
   shown?: Record<string, number>;
 }
@@ -73,6 +75,8 @@ export interface RenderData extends PresentationOptions {
   showLevels?: boolean;
   /** Only what changed its level since the picture before is drawn in its level's colour. */
   showChanges?: boolean;
+  /** The objects those two colour, by path: every other is drawn as it is. */
+  showOnly?: string[];
   /** How many bytes of geometry made on demand may be held before what is out of range is let go. */
   geometryBudget?: number;
   background?: Vec3;
