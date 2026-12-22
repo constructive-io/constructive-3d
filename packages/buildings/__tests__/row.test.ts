@@ -225,3 +225,18 @@ test('a building made when it is wanted is marked as the row is: its glass is gl
   }
   expect(whole.glass.geometries[0].levels[0].geometry).toMatchObject({ detail: 'fine', surface: 'glass', lights: 0.5 });
 });
+
+it('draws a house in the tone its lot gives, and makes no other house for it', () => {
+  type Toned = { matrices: number[]; tints?: number[] };
+  const at = (x: number, more: object = {}) => ({ position: [x, 0, 0], side: [0, 0, 1], lot: [8, 30], ...more });
+  const plain = row({ kinds: ['victorian'], run: 4, histories: 1, detail: 'mass' }, { points: [at(0), at(8), at(16)] });
+  const toned = row({ kinds: ['victorian'], run: 4, histories: 1, detail: 'mass' }, { points: [at(0), at(8, { tint: [1.1, 1, 0.9] }), at(16)] });
+  const plainOnes = plain.geometry.geometries as unknown as Toned[], tonedOnes = toned.geometry.geometries as unknown as Toned[];
+  expect(plainOnes.every(one => one.tints === undefined)).toBe(true);
+  expect(tonedOnes.map(one => one.matrices)).toEqual(plainOnes.map(one => one.matrices));
+  const all = tonedOnes.flatMap(one => one.tints ?? []);
+  for (const one of tonedOnes) if (one.tints) expect(one.tints).toHaveLength(one.matrices.length / 16 * 3);
+  expect(all.filter(part => part !== 1).sort()).toEqual([0.9, 1.1]);
+  expect((toned.glass.geometries as unknown as Toned[]).every(one => one.tints === undefined)).toBe(true);
+  expect(() => row({}, { points: [at(0, { tint: [3, 1, 1] })] })).toThrow();
+});

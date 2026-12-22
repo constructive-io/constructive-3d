@@ -845,9 +845,10 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
     sheet.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
   };
   if (detail === 'mass') {
-    // The whole building as one box: the space its pieces take up, in the colour most of its walls have.
+    // The whole building as one box: the space its pieces take up, in the colour most of its walls have, and on top
+    // the colour most of its roof has (from the air a town is its roofs, and they are not the colour of its walls).
     const low: Vec3 = [Infinity, Infinity, Infinity], high: Vec3 = [-Infinity, -Infinity, -Infinity];
-    const areas = new Map<string, number>();
+    const areas = new Map<string, number>(), tops = new Map<string, number>();
     for (const { name, scope: at } of pieces) {
       const [sx, sy, sz] = at.size;
       for (let corner = 0; corner < 8; corner++) {
@@ -855,22 +856,25 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
         for (let c = 0; c < 3; c++) { low[c] = Math.min(low[c], point[c]); high[c] = Math.max(high[c], point[c]); }
       }
       if (Math.abs(at.z[1]) < 0.5) areas.set(name, (areas.get(name) ?? 0) + sx * sy);
+      else if (at.z[1] > 0.5 && at.origin[1] > 2) tops.set(name, (tops.get(name) ?? 0) + sx * sy);
     }
     positions.length = normals.length = colours.length = indices.length = panes.length = marks.length = 0;
     imaged.clear();
     placed.clear();
     if (pieces.length) {
       const most = [...areas].sort((a, b) => b[1] - a[1])[0]?.[0] ?? pieces[0].name;
-      const part = parts[most] as Record<string, ContextValue> | undefined;
-      const given = colors[most] ?? part?.color;
-      const tone = given === undefined ? shadeOf(most) : linear(given, 'colors.' + most, invalid);
+      const toneOf = (name: string): Rgb => {
+        const part = parts[name] as Record<string, ContextValue> | undefined, given = colors[name] ?? part?.color;
+        return given === undefined ? shadeOf(name) : linear(given, 'colors.' + name, invalid);
+      };
+      const tone = toneOf(most), covered = [...tops].sort((a, b) => b[1] - a[1])[0]?.[0], cap = covered === undefined ? tone : toneOf(covered);
       if (lot) {
         // On a footprint, the one shape is the footprint standing as high as the pieces reach.
         const loops = [lot.outline, ...lot.holes], points = loops.flat(), cut = triangulate(lot.outline, lot.holes), tall = high[1] - low[1];
         const corner = ([u, v]: Pt, up: number): Vec3 => [lot.left + u, low[1] + up, lot.front - v];
         for (const [up, toward, turned] of [[tall, [0, 1, 0], false], [0, [0, -1, 0], true]] as const) {
           const first = positions.length / 3;
-          for (const point of points) { positions.push(...corner(point, up)); normals.push(...toward); colours.push(...tone); }
+          for (const point of points) { positions.push(...corner(point, up)); normals.push(...toward); colours.push(...(turned ? tone : cap)); }
           for (let i = 0; i < cut.length; i += 3) indices.push(first + cut[i], first + cut[i + (turned ? 2 : 1)], first + cut[i + (turned ? 1 : 2)]);
         }
         for (const loop of loops) {
@@ -886,7 +890,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       } else {
         const box: Scope = { origin: low, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], size: [high[0] - low[0], high[1] - low[1], high[2] - low[2]] };
         for (const face of Object.values(facesOf(box))) {
-          quad(face.origin, scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, tone);
+          quad(face.origin, scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, face.z[1] > 0.5 ? cap : tone);
           if (Math.abs(face.z[1]) < 0.5 && face.size[0] > 2 && face.size[1] > 2) over(add(face.origin, scaled(face.z, 0.05)), scaled(face.x, face.size[0]), scaled(face.y, face.size[1]), face.z, tone);
         }
         storey = box.size[1] / Math.max(1, Math.round(box.size[1] / 3.2));

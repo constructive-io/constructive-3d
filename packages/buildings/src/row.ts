@@ -42,7 +42,7 @@ type Vec3 = [number, number, number];
 type Mesh = { positions: readonly number[]; indices: readonly number[] };
 /** What a lot says of its own building, where it says anything: its kind, its floors and its options. */
 interface Own { kind?: string; floors?: number; params?: Record<string, unknown> }
-interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number; slope: number; corner: number; own?: Own }
+interface Lot { at: Vec3; side: readonly [number, number]; width: number; deep: number; slope: number; corner: number; own?: Own; tint?: Vec3 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const triple = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
@@ -117,7 +117,11 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
       if (record.kind !== undefined) own.kind = typeof record.kind === 'string' && Object.hasOwn(kinds, record.kind) ? record.kind : invalid(`points[${i}].kind must be a kind of building: ` + Object.keys(kinds).join(', '));
       if (record.floors !== undefined) own.floors = typeof record.floors === 'number' && Number.isInteger(record.floors) && record.floors >= 0 && record.floors <= 60 ? record.floors : invalid(`points[${i}].floors must be a whole number from 0 to 60`);
       if (record.params !== undefined) own.params = isRecord(record.params) ? record.params : invalid(`points[${i}].params must be options of a building: names and values`);
-      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope, corner, ...(Object.keys(own).length > 0 && { own }) };
+      // And a `tint`, which its house's colours are multiplied by: the tone of its district and its block, over the
+      // paint that is the house's own. It makes no other house: the same one is drawn there in that tone.
+      const { tint } = record;
+      if (tint !== undefined && !(triple(tint) && tint.every(part => part >= 0 && part <= 2))) return invalid(`points[${i}].tint must be three numbers from 0 to 2: what its red, green and blue are multiplied by`);
+      return { at: [at[0], at[1], at[2]], side: [side[0] / length, side[2] / length], width, deep, slope, corner, ...(Object.keys(own).length > 0 && { own }), ...(tint !== undefined && { tint: tint as Vec3 }) };
     });
     // Lots that are numbered (`attributes.order`) are built on in that order, whatever order they come in: a lot
     // keeps its house when the list is sorted another way, or passes through a node that moves places about.
@@ -170,7 +174,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   // Each lot's building: which one, how large, and where it stands.
   // Lots are built on a few at a time. A builder put up a run of houses to one plan, often in pairs that mirror
   // each other; then every house had owners, and each has the paint and the back that its own life gave it.
-  const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; corner: number; own?: Own; matrices: number[] }>();
+  const drawn = new Map<string, { variant: number; width: number; deep: number; life: number; flip: number; corner: number; own?: Own; matrices: number[]; tints: number[] }>();
   const plans: { variant: number; life: number; flip: number }[] = [];
   const stood: { variant: number; width: number; deep: number; life: number; flip: number; corner: number; own?: Own; back: number; behind: number; matrix: number[] }[] = [];
   for (let i = 0, last = -1, before = 0; i < lots.length;) {
@@ -214,10 +218,11 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
     const front = places === undefined ? 0 : whole / 2, out = front - back - deep / 2;
     const key = `${variant} ${width} ${deep} ${life} ${flip} ${corner} ${said(own)}`;
     let one = drawn.get(key);
-    if (!one) drawn.set(key, one = { variant, width, deep, life, flip, corner, ...(own && { own }), matrices: [] });
+    if (!one) drawn.set(key, one = { variant, width, deep, life, flip, corner, ...(own && { own }), matrices: [], tints: [] });
     // Its +z is turned to `side`, about the upright.
     const matrix = [sz, 0, -sx, 0, 0, 1, 0, 0, sx, 0, sz, 0, each.at[0] + sx * out, each.at[1], each.at[2] + sz * out, 1];
     one.matrices.push(...matrix);
+    one.tints.push(...(each.tint ?? [1, 1, 1]));
     stood.push({ variant, width, deep, life, flip, corner, ...(own && { own }), back, behind: Math.max(0, whole - back - deep), matrix });
   });
 
@@ -504,12 +509,14 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
       const found = build(one.variant, one.width, one.deep, level, one.life, one.flip, one.corner, one.own)[which] as unknown as Mesh | undefined;
       return found?.indices?.length ? found : null;
     };
+    // (A house's tone is of its walls and not of its glass; and where no lot gave one, nothing is said.)
+    const toned = (one: { tints: number[] }): { tints?: number[] } => (which === 'geometry' && one.tints.some(part => part !== 1) ? { tints: one.tints } : {});
     return {
       kind: 'merge',
       geometries: [...[...drawn.values()].flatMap((one): unknown[] => {
         if (detail !== 'lod') {
           const only = mesh(one, detail);
-          return only ? [{ kind: 'instances', matrices: one.matrices, geometry: only }] : [];
+          return only ? [{ kind: 'instances', matrices: one.matrices, ...toned(one), geometry: only }] : [];
         }
         // The building in full is the heavy one, and few of a city's are ever near enough to want it: where the host
         // can draw geometry that is made when it is wanted, that level is a description of the mesh and not the mesh.
@@ -522,7 +529,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         // (Its glass is a few panes, and stays as it is.)
         const plainer = (size: number): unknown => (which !== 'geometry' || !whole ? whole
           : isDeferredGeometry(whole) ? deferGeometry(`${whole.key} plainer ${size}`, () => plainerGeometry(whole, size)) : plainerGeometry(whole, size));
-        return [{ kind: 'instances', matrices: one.matrices, cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
+        return [{ kind: 'instances', matrices: one.matrices, ...toned(one), cell, levels: [{ distance: 0, geometry: whole }, { distance: near * 0.4, geometry: plainer(0.15) }, { distance: near * 0.65, geometry: plainer(0.35) }, { distance: near, geometry: mesh(one, 'panels') }, { distance: far, geometry: mesh(one, 'mass') }] }];
       })],
     } as unknown as ContextValue;
   };
