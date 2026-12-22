@@ -54,8 +54,11 @@ export function buildSculpted(add: Add, spec: Spec, without: readonly string[] =
   for (const axle of shape.axles) {
     // A truck's back wheels are two side by side.
     const twin = (shape.truck || shape.coach) && !axle.steer;
+    // A tyre's outer wall stands just inside the body over it, unless a track is asked for: never outside the fender.
+    const fender = shape.wallX(axle.z, Math.min(axle.r * 2 + 0.04, shape.shoulder(axle.z) - 0.03));
+    const outer = b.wheelOutsetM === undefined ? Math.min(b.widthM / 2 + 0.03, fender - 0.012) : b.widthM / 2 + b.wheelOutsetM;
     for (const side of [1, -1]) {
-      wheels.push({ center: [side * (b.widthM / 2 - axle.width / 2 + (b.wheelOutsetM ?? 0.03) - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin, front: axle.steer });
+      wheels.push({ center: [side * (outer - axle.width / 2 - (twin ? 0.02 : 0)), axle.r, axle.z], radius: axle.r, width: axle.width, side, steer: axle.steer ? spec.steerDeg : 0, twin, front: axle.steer });
     }
   }
   if (!without.includes('wheel')) {

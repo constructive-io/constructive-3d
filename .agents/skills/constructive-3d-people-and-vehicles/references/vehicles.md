@@ -305,10 +305,18 @@ doors and what is on them stay together; the wheels and arches do not move.
 ### What meets what
 
 - A mirror stands on a foot on the door, just under the glass. A school bus's stand on pads on its bonnet.
+- A car's mirror is a squared housing with its glass in the back of it, on a short arm from that foot.
+- A door handle is a bar over a sunk pocket, and both keep to the wall along their length: over a back wheel
+  the wall swells, and a handle set at one point of it would be half buried.
+- A tyre's outer wall stands 12 mm inside the body over it, so no wheel shows outside its fender from in
+  front. `track` sets the wheels out by hand instead.
+- A number plate is a white tablet in a dark frame with seven characters, drawn from the car's own size, so
+  two cars of one kind and size carry the same plate.
 - Every arch has a liner: a dark shell over the wheel and a wall behind it. Nothing is seen through an arch.
 - The exhaust is a silencer under the floor and a pipe that keeps to the floor to a plated end under the bumper.
-- A headlamp is a satin bowl with its lamp in it behind a clear cover (slot `cover`, drawn with the windows
-  where the glass is a mesh of its own).
+- A headlamp is a black bowl behind a lightly smoked cover (slot `cover`, drawn with the windows where the
+  glass is a mesh of its own). In it stand the lamp on its bright plate and, where the cover turns the corner,
+  an amber lamp to be seen from the side.
 - A truck's cab carries each mirror on two arms, one from the door and one from the pillar: a tall head with
   a round mirror under it, held out past what the truck carries (up to 0.4 m beyond its width).
 - A truck's front bumper is a steel beam across the frame with its indicators, two hooks and the plate on it,
