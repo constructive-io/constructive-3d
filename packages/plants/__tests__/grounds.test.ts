@@ -464,6 +464,24 @@ test('a stand is one kind of tree at many places, and no two of them alike', () 
   expect(refused('c3d::stand', 'set points [[0, 0]]', 'set sorts 0')).toContain('sorts must be a whole number from 1 to 12');
   expect(refused('c3d::stand', 'set points [[0, 0]]', 'set vary 1')).toContain('vary must be a number from 0 to 0.6');
   expect(refused('c3d::stand', 'set points [[0]]')).toContain('points[0] must be [x, z], [x, y, z] or have such a position');
+
+  // With levels, each tree is one thing with the tree itself and the tree grown for each distance, or nothing there.
+  type Leveled = { kind: string; cell: number; matrices: number[]; levels: { distance: number; geometry: { kind: string; geometries: Mesh[] } | null }[] };
+  const leveled = stand('set sorts 3', 'set levels [{"distance": 80, "props": {"coarse": 8}}, {"distance": 400, "props": null}]', 'set cell 32').geometry.geometries as unknown as Leveled[];
+  expect(leveled).toHaveLength(3);
+  const size = (tree: { geometries: Mesh[] }) => tree.geometries.reduce((sum, mesh) => sum + mesh.indices.length / 3, 0);
+  for (const [which, one] of leveled.entries()) {
+    expect([one.kind, one.cell, one.levels.map(level => level.distance)]).toEqual(['instances', 32, [0, 80, 400]]);
+    // The same places as without levels, and the same tree in full; from 80 off, the same tree of much less.
+    expect(one.matrices).toEqual(wood[which].matrices);
+    expect(one.levels[0].geometry!.geometries[0]).toEqual(wood[which].geometry);
+    expect(size(one.levels[1].geometry!)).toBeLessThan(size(one.levels[0].geometry!) / 3);
+    expect(one.levels[2].geometry).toBeNull();
+  }
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set levels {"distance": 5}')).toContain('levels must be a list of { distance, props }');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set levels [{"distance": 9, "props": null}, {"distance": 9, "props": null}]')).toContain('levels[1].distance must be a number, more than the one before it');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set levels [{"distance": 9, "props": 3}]')).toContain('levels[0].props must be settings, or null for nothing');
+  expect(refused('c3d::stand', 'set points [[0, 0]]', 'set cell 0')).toContain('cell must be a number more than 0');
 });
 
 test('herbs grow in grass by what the ground is: clover in patches, rosettes where it is trodden, seed heads where it is left', () => {

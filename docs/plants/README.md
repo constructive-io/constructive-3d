@@ -711,6 +711,13 @@ own size, and stands one at every point: never the one its neighbour in the list
 little larger or smaller again. What each tree does to the ground (shade, fallen leaves, bare earth at its roots)
 goes with it, so a `ground` of `@constructive-3d/patterns` answers to every tree of the stand.
 
+A street of trees seen from the air is most of what a picture draws: an oak is a hundred thousand triangles. So a
+`plant` can be made `coarse` (a number from 1, the plant as it is, to 64): the same plant from the same seed,
+with that many times fewer leaves, each larger so the crown is as full and set back so it is no wider, and wood
+of fewer sides and turns without the twigs too thin to see. `levels` on a stand say from what distance each
+tree is drawn so: at 6 an oak is a third of itself and at 24 a tenth, and from a street away neither is told
+from the tree.
+
     add /geo/trees stand
     set kind oak
     set points [[-13, 0, -2], [-3, 0, 3], [8, 0, -1], [19, 0, 4], [-9, 0, -19], [5, 0, -22], [17, 0, -17]]
@@ -724,6 +731,8 @@ goes with it, so a `ground` of `@constructive-3d/patterns` answers to every tree
 | `points` | | Where they stand: a list of `[x, z]` or `[x, y, z]`. As an input, what `drape` or `scatter` gives. |
 | `props` | | Settings for every tree, as on `plant`: `{ "height": 12, "params": { "open": 0.7 } }`. |
 | `detail` | | `mesh` or `image`, for every tree. |
+| `levels` | | The trees from each distance outward: `[{ "distance": 90, "props": { "coarse": 6 } }, { "distance": 300, "props": { "coarse": 24 } }]`. Each is the same tree grown with those settings over its own, or with `"props": null` not drawn. |
+| `cell` | 64 | With `levels`: the trees are grouped by squares of ground this wide, and each group shows the tree for its distance. |
 
 ### `c3d::sward`
 

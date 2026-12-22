@@ -1221,6 +1221,13 @@ export function evaluatePlant(
   }
 
   const detail = props.detail;
+  // Seen from far off (`coarse`: how many times fewer leaves it is given), a plant is made of less, and fills the
+  // same space: leaves are kept by chance and each kept is larger, by as much area as those left out had (the
+  // way a crowd of small things is thinned without losing what it covers); its wood is rounder with fewer
+  // sides and fewer turns, and the twigs too thin to be seen from there, and the roots, are left out.
+  const coarse = props.coarse ?? 1;
+  if (typeof coarse !== 'number' || !(coarse >= 1 && coarse <= 64)) return invalid('coarse must be a number from 1 to 64');
+  const rough = math.sqrt(coarse);
   if (detail !== undefined && detail !== 'mesh' && detail !== 'image') return invalid('detail must be mesh or image');
 
   // Roots: where its trunk meets the ground a tree stands on buttresses, and from the larger of them a root runs
@@ -1235,7 +1242,7 @@ export function evaluatePlant(
     const first = chance() * 2 * math.PI, least = numberOf(stems.thin ?? 0, names, 'stems.thin', invalid) * 1.15 / math.max(stemRadius, 1e-9);
     for (let i = 0; i < rootCount; i++) buttresses.push({ angle: first + (i + (chance() - 0.5) * 0.7) * 2 * math.PI / rootCount, weight: 0.4 + 0.6 * chance() });
     for (const one of buttresses) {
-      // As far as its trunk is thick, and never out beyond the crown's own reach: a small tree has small roots.
+      // As coarse as its trunk is thick, and never out beyond the crown's own reach: a small tree has small roots.
       const length = math.min(girth * rootReach, Object.hasOwn(names, 'spread') ? names.spread * 0.3 : Infinity) * (0.45 + 0.75 * chance()) * one.weight, veer = (chance() - 0.5) * 1.1, wave = chance() * 6, pieces = 10;
       if (one.weight < 0.55 || !(length > 0)) continue;
       const vertices: Vec3[] = [], radii: number[] = [];
@@ -1255,10 +1262,20 @@ export function evaluatePlant(
 
   const barked = numberOf(stems.bark ?? 0, names, 'stems.bark', invalid);
   // Stems: one tube round every line of the skeleton.
-  const stemMesh = tubeMesh(roots.length ? [...polylines, ...roots] : polylines, {
+  // From far off: no line thinner than a share of the trunk, and of each line every few of its turns.
+  const seen = (lines: readonly Line[]): Line[] => {
+    if (coarse === 1) return lines as Line[];
+    const girth = lines[0]?.radii?.[0] ?? 0, least = girth * 0.035 * rough, every = math.max(1, math.round(rough));
+    return lines.filter((line, index) => index === 0 || !line.radii || math.max(...line.radii) >= least).map(line => {
+      const keep = line.vertices.map((_, k) => k).filter(k => k % every === 0 || k === line.vertices.length - 1);
+      return keep.length === line.vertices.length ? line : { ...line, vertices: keep.map(k => line.vertices[k]), ...(line.radii && { radii: keep.map(k => line.radii![k]) }) };
+    });
+  };
+  const stemSides = math.round(numberOf(stems.sides ?? 6, names, 'stems.sides', invalid));
+  const stemMesh = tubeMesh(coarse === 1 ? (roots.length ? [...polylines, ...roots] : polylines) : seen(polylines), {
     ...(buttresses.length && { buttresses }),
     radius: stemRadius,
-    sides: math.round(numberOf(stems.sides ?? 6, names, 'stems.sides', invalid)),
+    sides: coarse === 1 ? stemSides : math.max(4, math.round(stemSides / rough)),
     color: rgb(stems.color ?? '#6f5a3c', 'stems.color', invalid),
     thinColor: rgb(stems.thinColor ?? stems.color ?? '#6f5a3c', 'stems.thinColor', invalid),
     thin: numberOf(stems.thin ?? 0, names, 'stems.thin', invalid),
@@ -1278,6 +1295,13 @@ export function evaluatePlant(
   // every leaf its own share of chance, from the plant's seed.
   const random = seededRandom(seed * 7919 + 13);
   const gathered = new Gathered();
+  // Which marks keep their leaves from far off, where `thinned` times fewer are wanted already by other means: by
+  // each mark's own chance, so the same marks whatever else is asked; and how much longer a leaf kept is then.
+  const share = (thinned: number): number => math.min(1, thinned / coarse);
+  const kept = (index: number, thinned: number): boolean => coarse === 1 || seededRandom(seed * 104729 + index * 31 + 7)() < share(thinned);
+  // (Not by the whole of what was left out: leaves lie over one another, and a crown of fewer, larger ones that
+  // covered as much as the sum of them would be a bigger crown.)
+  const grown = (thinned: number): number => (thinned / share(thinned)) ** 0.35;
   for (const [symbol, raw] of Object.entries(leaves)) {
     if (!isRecord(raw)) return invalid(`leaves.${symbol} must be an object`);
     // What a plant is at `realism fine` is written with the leaf, as the values that change: more of them, smaller.
@@ -1298,13 +1322,13 @@ export function evaluatePlant(
     // yellow the sun brings. At the edge, and at the top most of all, it is as light as it was made or lighter.
     const placeTint = (at: Vec3): Vec3 | undefined => {
       if (!inner || !(high[0] >= low[0])) return undefined;
-      let far = 0;
+      let coarse = 0;
       for (let c = 0; c < 3; c++) {
         const half = math.max(1e-6, (high[c] - low[c]) / 2), off = (at[c] - (low[c] + high[c]) / 2) / half;
         // The underside of a crown is not its edge: it is under all the rest.
-        far += (c === 1 && off < 0 ? 0.35 : 1) * off * off;
+        coarse += (c === 1 && off < 0 ? 0.35 : 1) * off * off;
       }
-      const edge = math.min(1, math.max(0, (math.sqrt(far) - 0.35) / 0.6)), eased = edge * edge * (3 - 2 * edge);
+      const edge = math.min(1, math.max(0, (math.sqrt(coarse) - 0.35) / 0.6)), eased = edge * edge * (3 - 2 * edge);
       return [1 + (0.62 + 0.46 * eased - 1) * inner, 1 + (0.72 + 0.33 * eased - 1) * inner, 1 + (0.8 + 0.1 * eased - 1) * inner];
     };
     // Leaves and fruit hang toward the ground whichever way their stem has rolled, unless told not to.
@@ -1327,7 +1351,7 @@ export function evaluatePlant(
       const bound = bindings(bind, invalid);
       const made = new Map<string, PlantMesh[]>();
       for (const [index, point] of points.entries()) {
-        if (point.symbol !== symbol) continue;
+        if (point.symbol !== symbol || !kept(index, 1)) continue;
         const own: Record<string, ContextValue> = { ...defaults, ...rest as Record<string, ContextValue> };
         for (const [name, { from, scale, offset }] of bound) {
           const value = from === 'index' ? index : fieldOf(point, from);
@@ -1344,7 +1368,7 @@ export function evaluatePlant(
         const hung = droop
           ? { position: point.position, tangent: math.abs(point.tangent[1]) < 0.98 ? [point.tangent[0], 0, point.tangent[2]] : [1, 0, 0], up: [0, 1, 0] }
           : point;
-        const placed = point.value === undefined ? hung : { ...hung, scale: point.value };
+        const placed = point.value === undefined && coarse === 1 ? hung : { ...hung, scale: (point.value ?? 1) * grown(1) };
         for (const part of parts) {
           if (!part.colors) return invalid(`leaves.${symbol}: ${type} gives a mesh without colours`);
           addPlaced(gathered.into(part), part, placed, 'full', message => invalid(`mark ${index}: ${message}`));
@@ -1357,11 +1381,18 @@ export function evaluatePlant(
       base[name] = Object.hasOwn(leafDefaults, name)
         ? numberOf(value, names, `leaves.${symbol}.${name}`, invalid) : value as ContextValue;
     }
+    // From far off a tuft is fewer leaves, and then fewer marks have one; each leaf left is as much larger.
+    const tufts = coarse === 1 ? tuft : math.max(1, math.round(tuft / coarse));
     for (const [index, point] of points.entries()) {
-      if (point.symbol !== symbol) continue;
+      if (point.symbol !== symbol || !kept(index, tuft / tufts)) continue;
       const own: Record<string, ContextValue> = { ...leafDefaults, ...(detail !== undefined && { detail }), ...base };
       own.proportion = (own.width as number) / (own.length as number);
       if (point.value !== undefined) own.length = (own.length as number) * point.value;
+      // A larger leaf is set back along itself by half of what it gained, so it reaches no further out than
+      // the leaf it stands for did by more than that half, and the crown keeps its outline.
+      const gained = coarse === 1 ? 0 : (own.length as number) * (grown(tuft / tufts) - 1) / 2;
+      const back = (position: readonly number[], way: readonly number[]): number[] => gained ? [0, 1, 2].map(c => position[c] - way[c] * gained) : position as number[];
+      if (coarse !== 1) { own.length = (own.length as number) * grown(tuft / tufts); own.width = (own.width as number) * grown(tuft / tufts); }
       for (const [name, amount] of Object.entries(vary)) {
         if (!Object.hasOwn(leafDefaults, name) || typeof amount !== 'number') return invalid(`leaves.${symbol}.vary.${name} must be a number for a leaf value`);
         const chance = random() * 2 - 1;
@@ -1380,18 +1411,18 @@ export function evaluatePlant(
       const toward = (share: number): Vec3 => normalize([tangent[0] + (twig[0] - tangent[0]) * share, tangent[1] + (twig[1] - tangent[1]) * share, tangent[2] + (twig[2] - tangent[2]) * share]);
       const first = shoot ? level(toward(0.45 * shoot)) : tangent;
       const upright = (way: Vec3) => droop && math.abs(way[1]) < 0.98 ? [0, 1, 0] : placed.up;
-      addPlaced(gathered.into(leaf), leaf, shoot ? { ...placed, tangent: first, up: upright(first) } : placed, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
+      addPlaced(gathered.into(leaf), leaf, shoot ? { ...placed, position: back(placed.position, first), tangent: first, up: upright(first) } : gained ? { ...placed, position: back(placed.position, tangent) } : placed, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
       // A tuft: more of the same leaf at the mark, each leaning off the first a different way round it.
-      for (let k = 1; k < tuft; k++) {
+      for (let k = 1; k < tufts; k++) {
         const roll = (k * 137.5 + random() * 60) * (math.PI / 180), chance = random();
         const lean = ((38 + chance * 34) * (1 - shoot) + (20 + chance * 30) * shoot) * (math.PI / 180);
         const axis = shoot ? toward(shoot) : tangent;
         const up = placed.up as Vec3, side = normalize(cross(math.abs(dot(up, axis)) > 0.98 ? [1, 0, 0] : up, axis)), over = cross(axis, side);
         const way = (c: number) => axis[c] * math.cos(lean) + (side[c] * math.cos(roll) + over[c] * math.sin(roll)) * math.sin(lean);
         const heading = level([way(0), way(1), way(2)]);
-        const behind = room * shoot * (k - 0.6 * (shoot ? random() : 0)) / tuft;
+        const behind = room * shoot * (k - 0.6 * (shoot ? random() : 0)) / tufts;
         const position = behind ? [0, 1, 2].map(c => point.position[c] - twig[c] * behind) : placed.position;
-        addPlaced(gathered.into(leaf), leaf, { ...placed, position, tangent: heading, ...(shoot && { up: upright(heading) }) }, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
+        addPlaced(gathered.into(leaf), leaf, { ...placed, position: back(position, heading), tangent: heading, ...(shoot && { up: upright(heading) }) }, 'full', message => invalid(`leaf ${index}: ${message}`), tint);
       }
     }
   }
