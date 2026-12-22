@@ -364,6 +364,7 @@ Setup accepts:
 | `world sky on\|off`, `world sun on\|off` | whether a renderer draws the sky and the sun light (default on) |
 | `world sky intensity N`, `world sun intensity N` | sky fill and sun (or moon) light multipliers, `N >= 0` (default 1); sky intensity 0 keeps the sky visible but lights nothing |
 | `world wet N` | how wet the ground is, from 0 (dry, the default) to 1 (after rain, with water standing in it). A renderer may draw what lies flat darker and with a sheen, and as a mirror where water stands. The three.js renderer does, for every surface it draws finely: ground dries in patches (soaked at 1, about half of it wet at 0.5, a few dark places at 0.2); water stands in hollows and in the tracks tyres have worn in a road; what soaks water up (a road, concrete, bare wood) goes much darker than what sheds it (paint, metal); and the film of water is smoother in one place than the next, which draws a lamp's light out along a wet road in streaks. One that does not is right to draw it dry |
+| `world wet mirror <height>` | wet ground at that height mirrors what stands on it: walls, lit windows, headlamps, the lenses of signals, as well as the sky and the lamps. `world wet mirror off` (the default) leaves wet ground mirroring the sky and the lamps alone. It needs wet ground to show (`world wet` or `world rain`), and one height: a level street. A renderer may draw it; one that does not draws the ground as `world wet` alone says. In the three.js renderer it is the scene drawn once more for each picture: see [wet ground that mirrors the street](#wet-ground-that-mirrors-the-street) |
 | `world rain N` | how hard it is raining, from 0 (not at all, the default) to 1 (a downpour). A renderer may draw it. The three.js renderer does: the drops as short streaks, each as long as a drop falls while a shutter is open, no two alike (each drop has a width of its own, many small and few large and larger the harder it rains; a wide drop falls faster, so its streak is longer, and is brighter; a small one goes further with the wind, so they do not all lean one way) and seen as a camera sees them (the nearest wide and soft, out of focus; further off thin and bright; far off a dot wide and fainter with distance), lit by the scene's lamps near them (most where the lamp is beyond the drop, since clear water sends light on the way it was going) and a little by the sky; the air thicker for it; the ground wet (as `world wet` 0.7 in any rain, to 1 in a downpour); and rings on standing water where drops fall. It does not make cloud: give it a sky. The drops move with the scene's time |
 | `world sky lighting on\|off` | illuminate and reflect the rendered sky as an environment instead of using approximate sky fill (default off) |
 | `world environment hdr ASSET`, `world environment nishita`, `world environment off` | choose an equirectangular Radiance `.hdr` / OpenEXR `.exr` asset, a physical Nishita atmosphere, or the ordinary sky (default) |
@@ -536,7 +537,9 @@ every moment, and nothing is switched on:
   of the sky's own light, of its stars and of the glow of far towns
   (`EYE_SKY`, `skySeen`; none of it is taken while the sun is less than
   six degrees down, and none from an eye in the dark). The haze, which is
-  the sky's colour, goes with it. What the sky lights is lit as it was,
+  the sky's colour, goes with it, and so does the towns' light on the
+  base of a cloud, or a cloud over a street would stand five times as
+  bright as the sky between the clouds. What the sky lights is lit as it was,
   and the light a lamp makes in the haze round it is not dimmed. Nothing
   is done to the stars' own measure: the same stars are there, fainter.
 
@@ -2523,6 +2526,37 @@ held of geometry made when wanted, and the memory here and in the page.
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
 `--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `changes` lists the two dozen nearest of those changes one by one: the object, the middle of its square on the ground (`at`, x and z), the level `from` and `to`, how far from the eye (`distance`) and how many `pixels` across it is in the picture. `--show-only /obj/trees,/obj/cars` keeps the colours of `--show-levels` and `--show-changes` to those objects, and draws every other as it is. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500). A picture is always given what it draws, however little room that is: what is let go is what the picture being made does not draw, the longest unwanted first, so a route seen again with too little room makes again only what was let go since.
+
+### Wet ground that mirrors the street
+
+A wet road in the three.js renderer mirrors the sky, and shows the
+highlight of each light within that light's reach. A signal's lens, a
+headlamp's face, a lit window and a wall are not lights, and a
+highlight ends where its light's reach does, so none of those lie in a
+wet road by that alone. With `world wet mirror <height>` the renderer
+draws the scene once more for each picture, turned over in level ground
+at that height, exactly as water with `mirror scene` does (the two share
+`drawMirror`): at half the picture's size, with no shadows drawn again,
+the sky left out (the ground already mirrors it), and nothing drawn that
+lies below the mirror.
+
+Every surface drawn at `realism fine` that is not paint or glass reads
+that image where it is wet. It is drawn out toward the eye by the film's
+roughness, as a lamp's streak is (`WET_DRAWN` times the roughness
+squared, of the picture's height, at most `WET_DRAWN_MOST`), and swung
+by the film's own ripples. A light in it is given back some of its
+brightness (`WET_LIGHTS`): a lens is thousands of times as bright as a
+wall, and a picture holds it as a few times white. Where the image is
+empty the ground mirrors the sky as before. Ground further above or
+below the mirror's height than `WET_MIRROR_NEAR` has less of the image,
+and none at two and a half times that: a kerb top and a pavement a
+hand higher keep it, a roof does not. How much of it is seen at each
+place is the surface's own gloss, so standing water is a mirror, a damp
+road shows only the brightest things, and dry ground nothing.
+
+It costs one more drawing of the scene for each picture, which is why
+it is off unless a scene asks. A scene on a slope cannot use it: one
+height is all it mirrors at.
 
 The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
 

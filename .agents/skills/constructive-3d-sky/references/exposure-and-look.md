@@ -28,8 +28,8 @@ Three `view` commands decide how a sky's light becomes a picture.
   lit about the camera only a third of that grey is left: a street at
   night has green trees, coloured cars and painted house fronts. And the
   night sky is dim beside lamps: once the night is deep, an eye among
-  them sees a fifth of the sky's own light, its stars and the glow of far
-  towns, so the sky over a lit street is a dark navy with a low warm edge
+  them sees a fifth of the sky's own light, its stars, the glow of far
+  towns and the towns' light on the bases of clouds, so the sky over a lit street is a dark navy with a low warm edge
   and not a pale ceiling. The lamps, what they light, and what the sky
   lights are as they were. Nothing is set. It goes
   by the lamp light at the camera (each lit lamp's `intensity` over the
