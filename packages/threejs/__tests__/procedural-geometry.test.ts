@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveD
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, settleLazyGeometry, windowFrame } from '../dist/index.js';
+import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -1000,6 +1000,24 @@ test('draws one mesh at many places, and changes level of detail with distance',
   const regrouped = adapter.getObject(path).children[0];
   apply(leveled);
   expect(adapter.getObject(path).children[0]).toBe(regrouped);
+
+  // What changes its level between one picture and the next is told: which object, from which level to which.
+  apply(leveled);
+  const [first, second] = adapter.getObject(path).children[0].children as InstanceType<typeof LOD>[];
+  adapter.getObject(path).updateMatrixWorld(true);
+  const look = (x: number): void => { lens.position.set(x, 0, 0); lens.updateMatrixWorld(); for (const group of [first, second]) group.update(lens); };
+  look(-18);
+  beginLazyPicture();
+  look(-18);
+  expect(lazyLevelChanges()).toEqual([]);
+  beginLazyPicture();
+  look(62);
+  const changes = lazyLevelChanges();
+  expect(changes.map(change => [change.object, change.from, change.to]).sort()).toEqual([[path, 0, 1], [path, 1, 0]]);
+  expect(changes.every(change => change.distance > 0 && change.at.length === 3)).toBe(true);
+  beginLazyPicture();
+  look(62);
+  expect(lazyLevelChanges()).toEqual([]);
 
   // A picture made whole keeps all it asked for until it is whole, however long the rest takes to come and however
   // little room there is: nothing it draws is let go to make way for something else it draws.

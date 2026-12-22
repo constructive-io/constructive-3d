@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, glassStreetDrawn, lazyGeometryStats, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
@@ -51,7 +51,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, ...quality }: RenderData =
+    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, geometryBudget, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(width, height);
@@ -62,6 +62,8 @@ export async function capturePngs(): Promise<void> {
     const queue: (() => void)[] = [];
     configureLazyGeometry({
       ...(showLevels && { showLevels: true }),
+      ...(showChanges && { showChanges: true }),
+      ...(geometryBudget !== undefined && { budget: geometryBudget }),
       resolve: async key => {
         if (asking >= 3) await new Promise<void>(next => queue.push(next));
         asking++;
@@ -113,6 +115,7 @@ export async function capturePngs(): Promise<void> {
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
         // Everything this picture draws in full is made before it is drawn.
+        beginLazyPicture();
         await settleLazyGeometry(adapter.scene, camera);
         if (photo) {
           if (adapter.toneMapping !== undefined) renderer.toneMapping = adapter.toneMapping;
@@ -127,16 +130,22 @@ export async function capturePngs(): Promise<void> {
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
         const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
         // Where the triangles are: what each object of the scene shows in one pass, the heaviest first.
-        const heavy = new Map<string, number>();
+        const heavy = new Map<string, number>(), drawn = new Map<string, number>();
         const count = (object: Object3D, owner: string): void => {
           if (!object.visible) return;
           const name = object.name.startsWith('/') ? object.name : owner, mesh = object as unknown as { isMesh?: boolean; count?: number; geometry?: { index: { count: number } | null; attributes: { position?: { count: number } } } };
+          if (mesh.isMesh && mesh.geometry) drawn.set(name, (drawn.get(name) ?? 0) + 1);
           if (mesh.isMesh && mesh.geometry) heavy.set(name, (heavy.get(name) ?? 0) + (mesh.geometry.index?.count ?? mesh.geometry.attributes.position?.count ?? 0) / 3 * (mesh.count ?? 1));
           for (const child of object.children) count(child, name);
         };
         if (report) count(adapter.scene, '');
+        // And what changed its level since the picture before: how many squares of each object, from which level to which.
+        const changed = new Map<string, number>();
+        if (report) for (const change of lazyLevelChanges()) { const name = `changed ${change.object} ${change.from}>${change.to}`; changed.set(name, (changed.get(name) ?? 0) + 1); }
         await capture(renderer.domElement, index, report ? {
           ...Object.fromEntries([...heavy].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, triangles]) => ['shown ' + name, Math.round(triangles)])),
+          ...Object.fromEntries([...drawn].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, meshes]) => ['meshes ' + name, meshes])),
+          ...Object.fromEntries([...changed].slice(0, 40)),
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
           lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released, mirrors: glassStreetDrawn.count - mirrorsBefore,
           ...(heap !== undefined && { pageHeap: heap }),
