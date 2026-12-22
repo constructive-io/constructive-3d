@@ -231,13 +231,17 @@ test('the country round a city ends at one distance all round, with far hills wh
   expect(top(hilly, 3000, 30000) - top(flat, 3000, 30000)).toBeGreaterThan(120);
   expect(Math.abs(top(hilly, 0, 300) - top(flat, 0, 300))).toBeLessThan(0.01);
   expect(hilly.positions.length).toBe(flat.positions.length);
-  // Two places next to one another on a far ring are nearly as high as one another: no roll of the ground is
-  // drawn where the rings are too wide for it.
-  const ring = furthest(hilly).slice(0, 40);
-  for (let k = 0; k + 2 < ring.length; k++) {
-    const [a, b, c] = [ring[k], ring[k + 1], ring[k + 2]].map(at => hilly.positions[at * 3 + 1]);
-    expect(Math.abs(a - 2 * b + c)).toBeLessThan(8);
+  // Two places next to one another on a ring past the town lie the same way, where there are no hills: no roll of the ground is drawn where
+  // the rings are too wide for it, which would be a streak.
+  const at = (i: number): number => Math.hypot(flat.positions[i * 3], flat.positions[i * 3 + 2]);
+  let pairs = 0;
+  for (let i = 0; i + 1 < flat.positions.length / 3; i++) {
+    if (at(i) < 1500 || at(i) > 2500 || Math.abs(at(i + 1) - at(i)) > 60) continue;
+    const dot = flat.normals[i * 3] * flat.normals[i * 3 + 3] + flat.normals[i * 3 + 1] * flat.normals[i * 3 + 4] + flat.normals[i * 3 + 2] * flat.normals[i * 3 + 5];
+    expect(dot).toBeGreaterThan(0.9995);
+    pairs++;
   }
+  expect(pairs).toBeGreaterThan(100);
 });
 
 test('cars stand in the curb that is free: each space in a stretch of free curb, no two over one another', () => {
