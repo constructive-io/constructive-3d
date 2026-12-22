@@ -1,11 +1,11 @@
 import { fail, operatorNamed } from '@constructive-3d/core';
 
 import { pavingKinds, sidewalkColors } from './ground.js';
-import { colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
-import { lampsAndSignals } from './lights.js';
+import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
+import { lampsAndSignals, SIGNAL_CLEAR, SIGNAL_ROUND, signalAt } from './lights.js';
 import { aside, type Flat, layer, markingKinds, markInto, stroke } from './paint.js';
 import { standingParts, type StreetPart } from './parts.js';
-import { railsInto, roadColors, roadTraffic } from './road.js';
+import { railsInto, roadColors, type RoadLane, roadTraffic } from './road.js';
 import { type BuiltStreet, type Drawn, streetBuilt, type StreetKinds, streetKinds } from './street.js';
 import { coverInto } from './wear.js';
 
@@ -148,7 +148,7 @@ const carried = (place: readonly number[], light: Places['points'][number]): Pla
   return { ...light, position: moved(place, light.position), ...(aim && { aim: [place[0] * aim[0] + place[8] * aim[2], aim[1], place[2] * aim[0] + place[10] * aim[2]] }) } as Places['points'][number];
 };
 
-export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0 };
+export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0, cycle: 0 };
 export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], glass: ['clear', 'tinted'] } as const;
 export const junctionNotes: Readonly<Record<string, string>> = {
   length: 'How long the street on each way in along x is. 0: the junction alone, for streets of the scene to meet at.',
@@ -160,9 +160,109 @@ export const junctionNotes: Readonly<Record<string, string>> = {
   traffic: 'How busy the lanes of its streets are, from 0 to 1. -1: as the kinds have them.',
   people: 'How many people are on the sidewalks of its streets, from 0, none, to 1, crowded. -1: as the kinds have them.',
   time: 'How many seconds have gone by: those who walk have walked on and what drives has driven on, each along its own stretch of street and round again. An expression drives it: `expr /geo/town/time "$T"`.',
+  cycle: 'With `control signals`: how many seconds the signals take to go round, by `time`. Each street has green, then amber, then red while the street across has its turn, and what drives goes by them: it waits at a red light, goes on green, and drives through to the next crossing. 0: the signals stay as they are, green along x and red along z.',
   far: 'From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always.',
   seed: 'Another shading of the paving and scattering of wear.',
 };
+
+/** How what drives by signals moves off and stops, in scene units and seconds: how hard it pulls away and brakes, and how fast it goes between. */
+export const TRAFFIC_PULL = 2.2, TRAFFIC_BRAKE = 2.8;
+/** What a lane carries: how fast it goes, half its length, how far apart those that wait stand, how many wait in a row, and how long after the one ahead each moves off. */
+const trafficKinds = {
+  car: { speed: 11, half: 2.4, gap: 6.6, most: 6, share: 1, wait: 1.4 },
+  bus: { speed: 9, half: 6.2, gap: 14, most: 1, share: 0.3, wait: 2 },
+  tram: { speed: 8, half: 12, gap: 26, most: 1, share: 0.3, wait: 2 },
+} as const;
+/** How far short of the middle of a crossing the first who waits stops, beyond the crossing's own half width: at the stop line. */
+const TRAFFIC_STOP = 1.4;
+/** Each who waits drives a little slower than the one ahead, by this share: those who moved off together are strung out along the street by the next crossing. */
+const TRAFFIC_SLOWER = 0.07;
+
+/**
+ * How far one who waits at a signal has gone, so many seconds after it moved off, on its way to the next signal
+ * `pitch` away: it pulls away, drives at `speed`, and brakes to a stand, all within `within` seconds.
+ */
+export function trafficGone(since: number, pitch: number, speed: number, within: number): number {
+  if (since <= 0) return 0;
+  // No faster than leaves room to pull away and brake, and fast enough to arrive in time where that can be.
+  const most = Math.sqrt(2 * pitch / (1 / TRAFFIC_PULL + 1 / TRAFFIC_BRAKE)), takes = (v: number) => pitch / v + v / (2 * TRAFFIC_PULL) + v / (2 * TRAFFIC_BRAKE);
+  let v = Math.min(speed, most);
+  while (takes(v) > within && v < Math.min(most, 30)) v = Math.min(most, 30, v + 0.5);
+  const whole = takes(v), at = since * Math.max(1, whole / within), up = v / TRAFFIC_PULL, down = v / TRAFFIC_BRAKE;
+  if (at >= whole) return pitch;
+  if (at < up) return TRAFFIC_PULL * at * at / 2;
+  if (at < whole - down) return v * v / (2 * TRAFFIC_PULL) + v * (at - up);
+  return pitch - TRAFFIC_BRAKE * (whole - at) ** 2 / 2;
+}
+
+/**
+ * What drives by the signals of crossings that go round (`signalAt`): the place of everything that drives along
+ * the streets that lie one way (`lies`: along x), by name.
+ *
+ * At each crossing a street has green for half the round, and the crossing after it along the street has green
+ * half a round later. So what waits at a red light moves off as it turns green, one after another from the front,
+ * drives through the crossing and on to the next, each a little slower than the one ahead, and comes to a stand
+ * there behind the line while that one is red: a crossing's length in half a round. Nothing is in a crossing when the street across has green. Each thing
+ * keeps its name from crossing to crossing, comes in at one end of a street and leaves at the other. Where a
+ * street does not go on beyond a crossing, what drives is seen only while it is on a street or in a crossing.
+ */
+export function signalTraffic(given: {
+  nodes: readonly { at: Flat; arms: readonly Arm[]; turn?: number }[]; lies: boolean; reach: number; long: number; lanes: readonly RoadLane[];
+  busy: number; drives: (lane: RoadLane, pick: number) => string; time: number; cycle: number; seed: number;
+}): Map<string, number[]> {
+  const { nodes, lies, reach, long, lanes, busy, drives, time, cycle, seed } = given, out = new Map<string, number[]>();
+  const half = cycle / 2, step = Math.floor(time / half), since = time - step * half, pitch = 2 * (reach + long), fore: Arm = lies ? 'east' : 'south', back: Arm = lies ? 'west' : 'north';
+  // The streets that lie this way: the crossings of each, in a line.
+  const lines = new Map<number, { at: Flat; arms: readonly Arm[]; turn?: number }[]>();
+  for (const one of nodes) {
+    const across = Math.round(one.at[lies ? 1 : 0] * 1000);
+    if (!lines.has(across)) lines.set(across, []);
+    lines.get(across)!.push(one);
+  }
+  let row = 0;
+  for (const line of lines.values()) {
+    row++;
+    const along = (one: { at: Flat }) => one.at[lies ? 0 : 1], first = line.reduce((a, b) => (along(b) < along(a) ? b : a)), last = line.reduce((a, b) => (along(b) > along(a) ? b : a));
+    const across = first.at[lies ? 1 : 0], count = Math.round((along(last) - along(first)) / pitch) + 1;
+    // Where there is road: each crossing, and the street on each way in it has.
+    const road = line.map(one => [along(one) - reach - (one.arms.includes(back) ? long : 0), along(one) + reach + (one.arms.includes(fore) ? long : 0)] as const);
+    lanes.forEach((lane, l) => {
+      const rails = lane.type === 'drive' && (lane.kind === 'tracks' || lane.kind === 'cable'), bus = lane.type === 'bus';
+      if (!(lane.way && (lane.type === 'drive' || bus))) return;
+      const kind = trafficKinds[rails ? 'tram' : bus ? 'bus' : 'car'], way = lane.way > 0 ? 1 : -1, beside = (lane.z0 + lane.z1) / 2;
+      // How long one who waits `far` behind the line takes to be clear of the crossing, once it moves: none waits
+      // further back than is clear before the street across has green, nor than the street is long.
+      const waits = (slot: number): number => 1 + slot * kind.wait;
+      const clear = (slot: number): number => {
+        const far = TRAFFIC_STOP + 2 * kind.half + slot * kind.gap + 2 * reach;
+        let low = 0, high = half;
+        for (let i = 0; i < 30; i++) { const mid = (low + high) / 2; if (trafficGone(mid, pitch, kind.speed * (1 - TRAFFIC_SLOWER * slot), half - waits(slot) - 0.5) < far) low = mid; else high = mid; }
+        return waits(slot) + high;
+      };
+      let slots = 1;
+      while (slots < kind.most && clear(slots) <= half - SIGNAL_CLEAR && TRAFFIC_STOP + 2 * kind.half + slots * kind.gap <= long) slots++;
+      // Those that move off in this half round wait at every other crossing: the ones whose green this is. One
+      // crossing beyond each end too, for what is coming in and going out.
+      for (let n = -1; n <= count; n++) {
+        if ((((first.turn ?? 0) + n + (lies ? 0 : 1) - step) % 2 + 2) % 2) continue;
+        for (let slot = 0; slot < slots; slot++) {
+          // It is the same thing at the next crossing, a half round on.
+          const name = n - way * step, picks = (name * 8 + slot) * 2 + (way > 0 ? 1 : 0), salt = seed + row * 7919 + l * 131 + (lies ? 17 : 29);
+          if (!(chance(picks, 97, salt) < busy * kind.share)) continue;
+          const stands = along(first) + n * pitch - way * (reach + TRAFFIC_STOP + kind.half + slot * kind.gap);
+          // It is at a stand at the next crossing before that one's green, whatever its place in the row.
+          const at = stands + way * trafficGone(since - waits(slot), pitch, kind.speed * (1 - TRAFFIC_SLOWER * slot), half - waits(slot) - 0.5);
+          if (!road.some(([from, to]) => at >= from && at <= to)) continue;
+          const key = drives(lane, chance(picks, 98, salt));
+          if (!out.has(key)) out.set(key, []);
+          // Along x a lane to the right of the middle (z above 0) goes east; along z it is to the west and goes south.
+          out.get(key)!.push(...(lies ? frame([way, 0], [0, way], [at, 0, across + beside]) : frame([0, way], [-way, 0], [across - beside, 0, at])));
+        }
+      }
+    });
+  }
+  return out;
+}
 
 /** What a junction or a grid of them comes to: everything made once and drawn where it stands. */
 export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places }
@@ -185,6 +285,9 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const crossing = oneOf(props, 'crossing', junctionChoices.crossing, 'zebra', invalid), control = oneOf(props, 'control', junctionChoices.control, 'none', invalid);
   const corner = number('corner', 0.3, 20), crosswalk = number('crosswalk', 1, 10), trees = number('trees', -1, 500), far = number('far', 0, 100000), seed = number('seed', -2147483648, 2147483647);
   const cars = number('cars', -1, 1), traffic = number('traffic', -1, 1), people = number('people', -1, 1), time = number('time', -1e7, 1e7);
+  // Signals that go round by the clock, and traffic that goes by them.
+  const cycle = number('cycle', 0, 86400), signalled = control === 'signals' && cycle > 0;
+  if (cycle > 0 && cycle < SIGNAL_ROUND) return invalid(`cycle must be 0, or ${SIGNAL_ROUND} or more`);
   // A street that comes to a junction paints no crossing of its own, and stops where it is told to.
   const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
   const along = built(street, 2), over = built(cross, 2), walk = along.walk ?? over.walk ?? {};
@@ -210,7 +313,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const part = (type: string): StreetPart => operatorNamed(parts, type) ?? invalid(`there is no part ${type}`);
 
   /** Everything, for junctions at these places with these ways in, and streets this long on them. */
-  const network = (nodes: readonly { at: Flat; arms: readonly Arm[] }[], length: number, crossLength: number, more: readonly Drawn[] = []): Network => {
+  const network = (nodes: readonly { at: Flat; arms: readonly Arm[]; turn?: number }[], length: number, crossLength: number, more: readonly Drawn[] = []): Network => {
     const grounds: Drawn[] = [...more], standing: (Drawn & { tall: boolean })[] = [], lanterns: Drawn[] = [], trees2: Places = { points: [] }, lamps: Places = { points: [] }, fittings: Places = { points: [] };
     // The middles, one mesh for each set of ways in.
     const middles = new Map<string, Drawn>();
@@ -247,7 +350,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
       });
       // Each stretch of street has cars of its own: the same few cars, standing at other places.
       places.forEach((place, index) => {
-        for (const [key, matrices] of one.fleet(index * 2 + (lies ? 1 : 2), time)) {
+        for (const [key, matrices] of one.fleet(index * 2 + (lies ? 1 : 2), time, !signalled)) {
           const glass = one.glass(key);
           if (!fleet.has(key)) {
             fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
@@ -260,6 +363,19 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           }
         }
       });
+      // With signals that go round, what drives is not each stretch's own: it goes by the signals, from crossing to crossing.
+      if (signalled && one.busy > 0) {
+        const driving = signalTraffic({ nodes, lies, reach: lies ? X : Z, long, lanes: roadTraffic(one.road, node).lanes, busy: one.busy, drives: one.drives, time, cycle, seed });
+        for (const [key, matrices] of driving) {
+          const glass = one.glass(key);
+          if (!fleet.has(key)) {
+            fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
+            if (glass) fleet.set(key + ' glass', { geometry: glass, tall: false, matrices: [] });
+          }
+          fleet.get(key)!.matrices.push(...matrices);
+          if (glass) fleet.get(key + ' glass')!.matrices.push(...matrices);
+        }
+      }
       for (const place of places) {
         for (const tree of one.trees.points) trees2.points.push({ position: moved(place, tree.position) });
         for (const light of one.lamps.points) lamps.points.push({ ...light, position: moved(place, light.position) });
@@ -275,18 +391,20 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     // What tells traffic to stop: at the corner on the right of each way in, facing those who arrive by it.
     if (control !== 'none') {
       const posts = new Map<string, { made: { geometry: Made; lantern?: Made; points?: Places; fittings?: Places }; places: number[][] }>();
-      for (const { at, arms } of nodes) {
+      for (const { at, arms, turn } of nodes) {
         for (const arm of arms) {
           const [dx, dz] = ways[arm], lies = dz === 0, right: Flat = [dz, -dx], own = lies ? wz : wx;
           // On the corner, behind its pad of studs; where there is no corner, on the sidewalk of the way in, or beside its road.
           const out = (lies ? X : Z) + (wx && wz ? -0.45 : 0.6), side = (lies ? shape.hz : shape.hx) + (own ? Math.min(shape.curbWidth + 1, Math.max(0.6, own - 0.4)) : 0.6);
           const stand: Vec3 = [at[0] + dx * out + right[0] * side, own ? shape.curb : 0, at[1] + dz * out + right[1] * side];
-          const key = control === 'stop' ? 'stop' : lies ? 'green' : 'red';
+          // Which light is on: by the clock where the signals go round (each crossing a half round after the next one
+          // along, so that who leaves one on green meets the next as it turns), or green along x and red along z.
+          const lit = signalled ? signalAt(time, cycle, (turn ?? 0) + (lies ? 0 : 1)) : lies ? 'green' : 'red', key = control === 'stop' ? 'stop' : `${lit} ${lies}`;
           if (!posts.has(key)) {
             posts.set(key, {
               places: [],
               made: (control === 'stop' ? part('c3d::streetSign').make({ kind: 'stop' }, node)
-                : part('c3d::trafficSignal').make({ kind: 'mast', lit: key, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places },
+                : part('c3d::trafficSignal').make({ kind: 'mast', lit, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places },
             });
           }
           // A sign faces those who arrive; a signal's arm reaches over their lanes and its lights face them.
@@ -323,13 +441,13 @@ export function junctionOf(props: Props, node: string, kinds: StreetKinds = stre
   return network([{ at: [0, 0], arms: arms as Arm[] }], length, crossLength < 0 ? length : crossLength);
 }
 
-export const gridDefaults = { columns: 2, rows: 2, width: 100, depth: 60, lot: 8, lotDepth: 20, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0 };
+export const gridDefaults = { columns: 2, rows: 2, width: 100, depth: 60, lot: 8, lotDepth: 20, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0, cycle: 0 };
 export const gridChoices = { ...junctionChoices, edges: ['open', 'closed'], ground: ['paved', 'none'], fronts: ['all', 'along'] } as const;
 export const gridNotes: Readonly<Record<string, string>> = {
   columns: 'How many blocks there are along x.', rows: 'How many blocks there are along z.',
   width: 'From the middle of one junction to the middle of the next, along x.', depth: 'The same along z.',
   lot: 'About how wide each lot is, along its street. The lots of a block are all one width, which fills it.', lotDepth: 'How deep each lot is, back from the sidewalk. Never more than half the block.',
-  corner: junctionNotes.corner, crosswalk: junctionNotes.crosswalk, trees: junctionNotes.trees, cars: junctionNotes.cars, traffic: junctionNotes.traffic, people: junctionNotes.people, time: junctionNotes.time, far: junctionNotes.far, seed: junctionNotes.seed,
+  corner: junctionNotes.corner, crosswalk: junctionNotes.crosswalk, trees: junctionNotes.trees, cars: junctionNotes.cars, traffic: junctionNotes.traffic, people: junctionNotes.people, time: junctionNotes.time, cycle: junctionNotes.cycle, far: junctionNotes.far, seed: junctionNotes.seed,
 };
 /** A grid has at most this many junctions. */
 export const gridMost = 400;
@@ -347,11 +465,11 @@ export function gridOf(props: Props, node: string, kinds: StreetKinds = streetKi
   if ((columns + 1) * (rows + 1) > gridMost) return invalid(`columns and rows must make no more than ${gridMost} junctions`);
   const length = width / 2 - X, crossLength = depth / 2 - Z;
   if (length < 2 || crossLength < 2) return invalid(`width must be at least ${+(2 * X + 4).toFixed(2)} and depth at least ${+(2 * Z + 4).toFixed(2)}: room for the junctions and a street between them`);
-  const nodes: { at: Flat; arms: Arm[] }[] = [];
+  const nodes: { at: Flat; arms: Arm[]; turn: number }[] = [];
   for (let i = 0; i <= columns; i++) {
     for (let j = 0; j <= rows; j++) {
       const arms = armNames.filter(arm => open || (arm === 'east' ? i < columns : arm === 'west' ? i > 0 : arm === 'south' ? j < rows : j > 0));
-      nodes.push({ at: [(i - columns / 2) * width, (j - rows / 2) * depth], arms });
+      nodes.push({ at: [(i - columns / 2) * width, (j - rows / 2) * depth], arms, turn: (i + j) % 2 });
     }
   }
   // The blocks between: each the same slab of ground, level with the sidewalks, and the same lots round its edge.

@@ -1341,7 +1341,12 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
       // What tells traffic to stop, on its right as it drives up: a sign, or a signal on a mast over the road.
       if (control === 'stops') signs.points.push({ position: spot(arm, arm.cut + 1, right, arm.half + (arm.walk > 0 ? 0.5 : 0.7), lip), tangent: [right[0], 0, right[1]], side: [arm.out[0], 0, arm.out[1]], kind: 'stop', attributes: { seed: ownSeed(10 + i), junction: index, street: arm.road } } as Sites['points'][number]);
-      else if (control === 'signals') signals.points.push({ position: spot(arm, arm.cut + 0.7, right, arm.half + (arm.walk > 0 ? 0.55 : 0.8), lip), tangent: [arm.out[0], 0, arm.out[1]], side: [left[0], 0, left[1]], attributes: { seed: ownSeed(20 + i), junction: index, street: arm.road } });
+      else if (control === 'signals') {
+        // Which street of the junction it stands on: 0 for the widest way in and the way across from it, 1 for the
+        // street that crosses them. Signals that go round take their turn by it.
+        const lead = arms.reduce((a, b) => (b.half > a.half + 1e-9 ? b : a)), along = Math.abs(arm.out[0] * lead.out[0] + arm.out[1] * lead.out[1]) / (Math.hypot(arm.out[0], arm.out[1]) * Math.hypot(lead.out[0], lead.out[1]) || 1);
+        signals.points.push({ position: spot(arm, arm.cut + 0.7, right, arm.half + (arm.walk > 0 ? 0.55 : 0.8), lip), tangent: [arm.out[0], 0, arm.out[1]], side: [left[0], 0, left[1]], attributes: { seed: ownSeed(20 + i), junction: index, street: arm.road, phase: along >= Math.SQRT1_2 ? 0 : 1 } });
+      }
     }
   }
 

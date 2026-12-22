@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_REACH, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficGone, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -116,7 +116,8 @@ test('a lamp gives its post, its lantern and where its lights are', () => {
       expect(pool.intensity / spill.intensity).toBeCloseTo(LAMP_POOL / LAMP_SPILL, 9);
       expect(pool.intensity).toBeCloseTo(LAMP_POOL * (Math.max(point.position[1], 0.5) / LAMP_HANGS) ** 2, 9);
       expect(pool.range).toBeCloseTo(Math.max(point.position[1], 0.5) * LAMP_REACH, 1);
-      expect([pool.shadow, spill.shadow]).toEqual([1, 1]);
+      // The pool casts shadows; the spill, which shines every way, casts none.
+      expect([pool.shadow, spill.shadow]).toEqual([1, 0]);
     });
     // Each light is inside the lantern it is the light of, and the post is as tall as it says.
     const [low, high] = span(lamp.lantern, 1);
@@ -1057,10 +1058,28 @@ test('a street gives the light of every lamp and signal where its housing stands
       expect(fit.dusk).toBeUndefined();
       // Its colour is the lens's: the strongest part of it red for red, green for green.
       expect(fit.color.indexOf(Math.max(...fit.color))).toBe(lit === 'green' ? 1 : 0);
+      // And purer than the lens's paint, as light through a filter is: green light is green, with a tenth as much red in it.
+      if (lit === 'green') expect(fit.color[0] / fit.color[1]).toBeLessThan(0.11);
+      if (lit === 'green') expect(fit.color[2] / fit.color[1]).toBeLessThan(0.4);
+      if (lit === 'red') expect(Math.max(fit.color[1], fit.color[2]) / fit.color[0]).toBeLessThan(0.13);
+      expect(SIGNAL_PURE).toBeGreaterThan(1);
     });
     // The light is on the face of the lens that is lit: within the lantern's own bounds across and up, and just in front of it.
     const [x0, x1] = span(signal.lantern, 0), [y0, y1] = span(signal.lantern, 1), [z0, z1] = span(signal.lantern, 2);
     for (const fit of fits) {
+      // Exactly at the middle of its own lens, up and across: the corners of the lens that are round it are as far
+      // to one side of the light as to the other. (A light that sat off its lens, or moved, would fail here.)
+      const lens: number[][] = [];
+      for (let i = 0; i < signal.lantern.positions.length; i += 3) {
+        const corner = signal.lantern.positions.slice(i, i + 3);
+        if (Math.hypot(corner[1] - fit.position[1], corner[2] - fit.position[2]) < 0.2) lens.push(corner);
+      }
+      expect(lens.length).toBeGreaterThanOrEqual(14);
+      for (const axis of [1, 2]) {
+        const parts = lens.map(corner => corner[axis]);
+        expect((Math.min(...parts) + Math.max(...parts)) / 2).toBeCloseTo(fit.position[axis], 9);
+        expect(Math.max(...parts) - Math.min(...parts)).toBeGreaterThan(0.2);
+      }
       expect(fit.position[0]).toBeGreaterThan(x1 - 0.05);
       expect(fit.position[0]).toBeLessThan(x1 + 0.1);
       expect(fit.position[1]).toBeGreaterThanOrEqual(y0);
@@ -1121,4 +1140,151 @@ test('a street gives the light of every lamp and signal where its housing stands
   const grid = gridOf({ columns: 2, rows: 2, control: 'signals', cars: 0, traffic: 0, people: 0 }, '/geo/g') as unknown as { fittings: Places; signals: Places };
   expect(grid.fittings.points.length).toBeGreaterThan(0);
   expect(grid.signals.points.length).toBeGreaterThan(0);
+});
+
+test('signals go round by the clock: each street its green, its amber and its red, and never both streets at once', () => {
+  // A round of a minute: 24 seconds green, 4 amber, and red until the street across has had the same; the last 2 of each half every way is red.
+  expect([SIGNAL_AMBER, SIGNAL_CLEAR, SIGNAL_ROUND]).toEqual([4, 2, 24]);
+  expect([0, 23.9, 24, 27.9, 28, 30, 59.9, 60, 84].map(time => signalAt(time, 60))).toEqual(['green', 'green', 'amber', 'amber', 'red', 'red', 'red', 'green', 'amber']);
+  expect([0, 29.9, 30, 53.9, 54, 57.9, 58, 60].map(time => signalAt(time, 60, 1))).toEqual(['red', 'red', 'green', 'green', 'amber', 'amber', 'red', 'red']);
+  for (let time = -130; time < 250; time += 0.25) {
+    const [along, across] = [signalAt(time, 60, 0), signalAt(time, 60, 1)];
+    expect(along === 'red' || across === 'red').toBe(true);
+    // Two that face each other say the same phase, and a phase two on is the same again.
+    expect(signalAt(time, 60, 2)).toBe(along);
+    expect(signalAt(time, 60, 3)).toBe(across);
+    expect(signalAt(time + 60, 60, 1)).toBe(across);
+  }
+  // A signal with a `cycle` is lit by its `time` and its `phase`: it is the signal that is told that light.
+  type Signal = { geometry: Made; lantern: Made; points: Places; fittings: Places };
+  for (const [time, phase, lit] of [[0, 0, 'green'], [25, 0, 'amber'], [29, 0, 'red'], [29, 1, 'red'], [31, 1, 'green'], [55, 1, 'amber'], [0, 1, 'red']] as const) {
+    for (const kind of ['post', 'mast']) expect(make<Signal>('c3d::trafficSignal', { kind, cycle: 60, time, phase })).toEqual(make<Signal>('c3d::trafficSignal', { kind, lit }));
+  }
+  // With no `cycle` it stays as it is told, whatever the time.
+  expect(make<Signal>('c3d::trafficSignal', { lit: 'amber', time: 500, phase: 1 })).toEqual(make<Signal>('c3d::trafficSignal', { lit: 'amber' }));
+  expect(() => make('c3d::trafficSignal', { cycle: 10 })).toThrow('cycle must be 0, or 24 or more');
+  // At a crossing: with no `cycle`, green along x and red along z, as ever. With one, the same at the start of the
+  // round, the other way half a round on, amber between, and for two seconds every way red.
+  type Fit = { position: number[]; color: number[]; aim: number[] };
+  const lights = (props: Record<string, unknown>) => (junctionOf({ length: 40, control: 'signals', cars: 0, traffic: 0, people: 0, ...props }, '/geo/j') as unknown as { signals: Places }).signals.points as unknown as Fit[];
+  const said = (fit: Fit) => (fit.color[1] > fit.color[0] ? 'green' : fit.color[1] > fit.color[0] * 0.3 ? 'amber' : 'red');
+  const count = (fits: Fit[]) => ['green', 'amber', 'red'].map(lit => [fits.filter(fit => Math.abs(fit.aim[0]) > 0.5 && said(fit) === lit).length, fits.filter(fit => Math.abs(fit.aim[2]) > 0.5 && said(fit) === lit).length]);
+  // (Each of the four ways in has a mast with three sets of lights: six face along x and six along z.)
+  expect(count(lights({}))).toEqual([[6, 0], [0, 0], [0, 6]]);
+  expect(lights({ cycle: 60 })).toEqual(lights({}));
+  expect(count(lights({ cycle: 60, time: 12 }))).toEqual([[6, 0], [0, 0], [0, 6]]);
+  expect(count(lights({ cycle: 60, time: 25 }))).toEqual([[0, 0], [6, 0], [0, 6]]);
+  expect(count(lights({ cycle: 60, time: 29 }))).toEqual([[0, 0], [0, 0], [6, 6]]);
+  expect(count(lights({ cycle: 60, time: 31 }))).toEqual([[0, 6], [0, 0], [6, 0]]);
+  expect(count(lights({ cycle: 60, time: 56 }))).toEqual([[0, 0], [0, 6], [6, 0]]);
+  expect(count(lights({ cycle: 60, time: 60 }))).toEqual(count(lights({})));
+  // Every light is still at the middle of its own lens, whichever is lit: the lights of a round are those of the signal told that light.
+  expect(lights({ cycle: 60, time: 31 }).map(fit => fit.position).sort()).not.toEqual(lights({}).map(fit => fit.position).sort());
+  expect(() => junctionOf({ control: 'signals', cycle: 5 }, '/geo/j')).toThrow('/geo/j: cycle must be 0, or 24 or more');
+  // In a grid each crossing is half a round after the next one along: where one has green along x, its neighbours have red.
+  const grid = (gridOf({ columns: 1, rows: 1, width: 100, depth: 80, control: 'signals', cycle: 60, time: 5, cars: 0, traffic: 0, people: 0 }, '/geo/g') as unknown as { signals: Places }).signals.points as unknown as Fit[];
+  const corner = (x: number, z: number) => count(grid.filter(fit => Math.sign(fit.position[0]) === x && Math.sign(fit.position[2]) === z));
+  expect(corner(-1, -1)[0][0]).toBeGreaterThan(0);
+  expect(corner(-1, -1)[2][1]).toBeGreaterThan(0);
+  expect(corner(1, -1)[0]).toEqual([0, corner(1, -1)[0][1]]);
+  expect(corner(1, -1)[0][1]).toBeGreaterThan(0);
+  expect(corner(1, 1)).toEqual(corner(-1, -1));
+  expect(corner(-1, 1)).toEqual(corner(1, -1));
+});
+
+test('what drives goes by the signals: it waits at red, moves off on green, and is never in a crossing on the other street\'s green', () => {
+  // How one moves off and comes to a stand: from rest, to rest, never backward, never faster than it may.
+  expect(trafficGone(-3, 136, 11, 24)).toBe(0);
+  expect(trafficGone(0, 136, 11, 24)).toBe(0);
+  expect(trafficGone(24, 136, 11, 24)).toBe(136);
+  expect(trafficGone(400, 136, 11, 24)).toBe(136);
+  expect(trafficGone(1, 136, 11, 24)).toBeCloseTo(TRAFFIC_PULL / 2, 9);
+  for (const [pitch, speed, within] of [[136, 11, 24], [136, 7, 20], [60, 11, 12], [400, 9, 28], [30, 11, 10]]) {
+    let before = 0;
+    for (let since = 0; since <= within + 1; since += 0.05) {
+      const gone = trafficGone(since, pitch, speed, within);
+      expect(gone).toBeGreaterThanOrEqual(before - 1e-9);
+      // (It goes faster than it would only where it has to, to be there in time.)
+      expect(gone - before).toBeLessThanOrEqual(Math.max(speed, pitch / within * 1.6) * 0.05 + 1e-6);
+      before = gone;
+    }
+    expect(trafficGone(within, pitch, speed, within)).toBeCloseTo(pitch, 6);
+  }
+  expect(TRAFFIC_BRAKE).toBeGreaterThan(TRAFFIC_PULL);
+  // One crossing of two streets, each with a lane each way, as busy as can be.
+  const lanes = [{ type: 'drive', kind: '', way: 1, z0: 0, z1: 3.2 }, { type: 'drive', kind: '', way: -1, z0: -3.2, z1: 0 }];
+  const reach = 8, long = 60, cycle = 60, arms = ['east', 'west', 'south', 'north'] as const;
+  type Car = { name: string; at: number; beside: number; way: number };
+  const driving = (nodes: { at: [number, number]; arms: readonly typeof arms[number][]; turn?: number }[], lies: boolean, time: number, busy = 1): Car[] => {
+    const cars: Car[] = [];
+    for (const [name, matrices] of signalTraffic({ nodes, lies, reach, long, lanes, busy, drives: (_lane, pick) => 'car' + pick.toFixed(9), time, cycle, seed: 3 })) {
+      for (let i = 0; i < matrices.length; i += 16) cars.push({ name, at: matrices[i + (lies ? 12 : 14)], beside: matrices[i + (lies ? 14 : 12)], way: lies ? matrices[i] : matrices[i + 2] });
+    }
+    return cars;
+  };
+  const one = [{ at: [0, 0] as [number, number], arms }];
+  // As the green begins those who waited are in a row behind the line, on their own side of the road, facing the crossing.
+  const waiting = driving(one, true, 0.5), east = waiting.filter(car => car.way > 0).sort((a, b) => b.at - a.at), west = waiting.filter(car => car.way < 0);
+  expect(east.length).toBeGreaterThanOrEqual(3);
+  expect(west).toHaveLength(east.length);
+  expect(east[0].at).toBeCloseTo(-(reach + 1.4 + 2.4), 9);
+  east.forEach((car, slot) => { expect(car.at).toBeCloseTo(east[0].at - slot * 6.6, 9); expect(car.beside).toBeCloseTo(1.6, 9); });
+  west.forEach(car => { expect(car.at).toBeGreaterThan(reach); expect(car.beside).toBeCloseTo(-1.6, 9); });
+  // The street across has none yet: its own come up to their red light while this one's drive off.
+  expect(driving(one, false, 0.5)).toHaveLength(0);
+  const across = driving(one, false, 29);
+  expect(across).toHaveLength(waiting.length);
+  // (Going south a car keeps to the west side, and waits north of the crossing.)
+  for (const car of across) expect(Math.sign(car.at)).toBe(-car.way);
+  for (const car of across.filter(car => car.way > 0)) expect(car.beside).toBeCloseTo(-1.6, 9);
+  // Through three rounds, a quarter of a second at a time.
+  const inside = (cars: Car[]) => cars.filter(car => Math.abs(car.at) < reach + 2.4).length;
+  let moved = 0, most = 0;
+  for (let time = 0; time < 180; time += 0.25) {
+    for (const lies of [true, false]) {
+      const now = driving(one, lies, time), next = driving(one, lies, time + 0.25), own = signalAt(time, cycle, lies ? 0 : 1), other = signalAt(time, cycle, lies ? 1 : 0);
+      // Nothing is in the crossing, nor over its stop line, unless its own light is green or amber.
+      if (own === 'red') expect(inside(now)).toBe(0);
+      if (other !== 'red') expect(inside(now)).toBe(0);
+      most = Math.max(most, inside(now));
+      // Nothing waits on a green light that it could go through: by the end of the green the row has gone.
+      // Nothing jumps and nothing backs: each is where it was, or further on by no more than it can drive.
+      for (const car of next) {
+        const was = now.find(old => old.name === car.name && old.way === car.way && old.beside === car.beside);
+        if (!was) { expect(Math.abs(car.at)).toBeGreaterThan(reach + long - 14 * 0.25 - 1e-6); continue; }
+        const gone = (car.at - was.at) * car.way;
+        expect(gone).toBeGreaterThanOrEqual(-1e-9);
+        expect(gone).toBeLessThanOrEqual(14 * 0.25);
+        moved += gone;
+      }
+      // And none is nearer the one ahead than their two lengths leave room for.
+      for (const way of [1, -1]) {
+        const row = now.filter(car => car.way === way).map(car => car.at).sort((a, b) => a - b);
+        for (let i = 1; i < row.length; i++) expect(row[i] - row[i - 1]).toBeGreaterThan(4.8);
+      }
+    }
+  }
+  expect(most).toBeGreaterThan(0);
+  expect(moved).toBeGreaterThan(3 * 2 * 2 * 3 * (2 * reach + long));
+  // It is the same at the same time, and a quiet street has fewer.
+  expect(driving(one, true, 41.5)).toEqual(driving(one, true, 41.5));
+  expect(driving(one, true, 0.5, 0.4).length).toBeLessThan(waiting.length);
+  expect(driving(one, true, 0.5, 0)).toHaveLength(0);
+  // Along a street of three crossings, each half a round after the last: one that leaves the middle one on green
+  // is at the next as that one turns green, and is the same car there. Its neighbours' rows are empty meanwhile.
+  const three = [-1, 0, 1].map((i): { at: [number, number]; arms: typeof arms; turn: number } => ({ at: [i * 2 * (reach + long), 0], arms, turn: (i + 2) % 2 }));
+  const pitch = 2 * (reach + long), lead = driving(three, true, 0.5).filter(car => car.way > 0 && Math.abs(car.at - (three[1].at[0] - reach - 1.4 - 2.4)) < 1e-6);
+  expect(lead).toHaveLength(1);
+  const later = driving(three, true, 30.5).filter(car => car.name === lead[0].name && car.way > 0);
+  expect(later.map(car => car.at)).toContain(lead[0].at + pitch);
+  // Where a street does not go on, what drives is not drawn beyond the crossing.
+  const tee = [{ at: [0, 0] as [number, number], arms: ['east', 'west', 'south'] as const }];
+  for (let time = 0; time < 120; time += 1) for (const car of driving(tee, false, time)) expect(car.at).toBeGreaterThanOrEqual(-reach);
+  // A crossing with signals that go round has its traffic so, and with none that go round, as it ever had.
+  const cars = (props: Record<string, unknown>) => {
+    const made = junctionOf({ length: 60, street: 'main', control: 'signals', cars: 0, traffic: 1, people: 0, ...props }, '/geo/j') as unknown as { geometry: Merge };
+    return made.geometry.geometries.filter((each): each is Instances => each.kind === 'instances').map(each => each.matrices.length / 16);
+  };
+  expect(cars({ cycle: 60, time: 3 })).not.toEqual(cars({ time: 3 }));
+  expect(cars({ time: 3 })).toEqual(cars({ cycle: 0, time: 3 }));
 });

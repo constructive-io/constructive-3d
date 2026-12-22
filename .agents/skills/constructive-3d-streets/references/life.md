@@ -73,6 +73,8 @@ connect /geo/street/geometry /obj/street/geometry
 - Those who stand, and cars at the curb, stay.
 - The street itself is built once. Only its people and cars are placed again at each frame.
 - With `time` 0 a street is exactly as it is without it.
+- At a `junction` or in a `streetGrid` with `control signals` and a `cycle`, what drives goes by the signals
+  instead: it waits at red, moves off on green and drives on to the next crossing. See [signals.md](signals.md).
 
 ## An empty street
 

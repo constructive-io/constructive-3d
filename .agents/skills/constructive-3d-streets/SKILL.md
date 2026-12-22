@@ -21,6 +21,7 @@ skill describes.
 | One lamp, signal, sign, bench or other thing that stands in a street | a part, such as `streetLamp` | [references/furniture.md](references/furniture.md) |
 | A bench, a lamp or a whole street that is not among the kinds | `definition` | [references/your-own.md](references/your-own.md) |
 | Cars, trams, people and trees in a street, and all of it moving | settings of the street | [references/life.md](references/life.md) |
+| Traffic signals: their light, signals that go round, and traffic that goes by them | `trafficSignal`, `cycle` on a `junction` or a `streetGrid` | [references/signals.md](references/signals.md) |
 
 Read only the reference the task needs. Each asset family has one file.
 

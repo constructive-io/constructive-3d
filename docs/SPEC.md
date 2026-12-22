@@ -896,7 +896,7 @@ connect /geo/town/lamps /obj/spill/points
 A town has hundreds of lamps, and a picture is lit by a few lights at
 once. The snapshot has them all; a renderer may make lights of the
 nearest the eye only. The built-in one makes lights of the nearest
-sixteen and dims the furthest of those, the last to nothing, so none goes
+thirty-two and dims the furthest of those, the last to nothing, so none goes
 out all at once as the eye moves (`nearLights`, `NEAR_LIGHTS`). A lamp
 further off is seen by its lantern, and further off still as a point of
 light: see [lights seen from far off](#lights-seen-from-far-off).
@@ -952,9 +952,17 @@ is used, and the light's own setting for whatever it does not say.
 
 **Lamps that come on at dusk.** A place that says `dusk` 1 is lit by
 where the sun stands: not at all while it is up, nor for the first
-minutes after it sets; it begins to come on with the sun 1° under the
-horizon and is fully on at 3° under (`LAMPS_ON`, `lampsOn`), which is
-between a quarter and half an hour after sunset. At dawn it is the same
+minutes after it sets. The first lamps begin to come on with the sun
+1° under the horizon and the last is fully on at 5.5° under
+(`LAMPS_ON`), which is between six minutes and half an hour after sunset.
+A lamp does not come on at once: it warms up, over as long as the sun
+takes to go down two degrees and a half, a quarter of an hour
+(`LAMPS_WARM`).
+And the lamps of a street do not begin together, since each is switched
+by its own eye: each begins at its own moment, the same every time, by
+where it stands (`lampChance`, `lampsOn`). Lights within a few units of
+each other, the two lanterns of one post or a lantern and its own light,
+begin together (`LAMP_APART`). At dawn it is the same
 the other way round. A scene with no clock has such lamps on. The lit part
 of such a lamp is a mesh that says `dusk: true`: an object's `emission`
 glows on it by the same measure, so the lantern and the light it casts
@@ -990,8 +998,12 @@ passes the glow in its own colour; a pale face passes all of it. So one
 object with one `emission` lights a street's lamps as the lamp is and its
 signals green, amber and red. Depth is how far a colour's least part falls
 short of its greatest: below 0.45 the glow is as written, from 0.72 it is
-the face's colour, as bright in that colour's strongest part as the glow
-is there (`LENS_DEEP`, `lensPasses`). An `ambient` is not changed.
+the face's colour (`LENS_DEEP`, `lensPasses`). A lens is a filter, and
+light through a filter is purer than the filter's paint and less than its
+lamp: each part of the colour is raised to the power 1.6 (`LENS_PURE`),
+and 0.35 of the glow passes in the colour's strongest part
+(`LENS_THROUGH`). So a green lens is green and not mint, and a camera set
+for the night does not burn it white. An `ambient` is not changed.
 
 #### Lights seen from far off
 
@@ -2270,7 +2282,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `sphere` | `radius` (1), `segments` (32) | — | `geometry` (object) |
 | `transform` | — | `geometry` (object), `tx`, `ty`, `tz`, `rx`, `ry`, `rz` (0 each), `sx`, `sy`, `sz` (1 each) | `geometry` (object) |
 | `merge` | — | `a`, `b` (objects), `items` (array of geometries) | `geometry` (object) |
-| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind`, `levels` (objects), `cell` (number) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points`, `lights` (objects) |
+| `copy` | `points` (object), `orient` (`full`), `instances` (`off`), `type` (string), `props`, `bind`, `levels`, `where` (objects), `cell` (number) | `points` (object, overrides prop), `geometry` (object, required unless `type` is set) | `geometry`, `glass`, `points`, `lights` (objects) |
 | `difference` | — | `base`, `cutters` (objects, both required) | `geometry` (object) |
 | `openings` | `floors`, `floor_height`, `width`, `height`, `sill`, `spacing`, `margin`, `min_facet_width`, `depth`, `mode` (see below) | `base` (object, required), `cutters` (object, optional) | `geometry` (object) |
 | `footprint` | `plan` (`rect`), `width`, `depth` (1 each), `wingWidth`, `wingDepth` (see below) | — | `geometry`, `footprint` (objects) |
@@ -2296,8 +2308,8 @@ for `add` and at evaluation for `/geo` nodes.
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `sunk`, `shade` (the kind's when -1), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `fade` (0.4), `reach` (0), `edge` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `fade` (0.4), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
-| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
-| `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals`, `lots`, `blocks` (objects) |
+| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `cycle` (0), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
+| `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `cycle`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
 | `road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
 | `curb`, `sidewalk` | Lengths and colours, each with a value of its own; `curb` has `paint` (string), `sidewalk` has `paving` (string), `drives` and `zones` (objects). From `@constructive-3d/streets`; see below. | | `geometry` (object); `sidewalk` also `trees` |
@@ -2622,6 +2634,14 @@ receiving object.
   an error.
 - `none` ignores the orientation vectors. A bare XYZ point just
   translates in every mode; scaling is applied when specified on a sample.
+
+`where` keeps only the points that say what it asks: `{"phase": 1}` is
+the points whose `phase` is 1, read from the point itself and then from
+its `attributes`; with more than one field a point must say them all. So
+one set of places serves several copies, each of its own share: the
+signals of one street of a crossing in one copy and those of the street
+across in another. It is the same for a `geometry`, for places copied to
+places, and for a `type`.
 
 **A node made at each point.** With a `type`, `copy` takes no
 `geometry`: it makes a node of that type afresh for each point, with
@@ -4464,6 +4484,14 @@ which the catalogue lists.
 `height`, `arm`, `arms` (1 to 4 lanterns or arms round the post) and
 `base`. `trafficSignal` does the same; `lit` chooses which light is on
 (`red`, `amber`, `green`, `none`), and only that one is in `lantern`.
+With a `cycle` (seconds, 24 or more) a signal goes round by its `time`
+instead: half the round is its street's, green, then amber for 4
+seconds, then red, with every way red for the last 2 seconds before
+the street across has its green. `phase` says which street of its
+crossing it stands on: 0 has green first and 1 is the street across, so
+two signals that face each other say the same (`signalAt`,
+`SIGNAL_AMBER`, `SIGNAL_CLEAR`, `SIGNAL_ROUND`). An expression drives
+it: `expr /geo/signal/time "$T"`.
 
 A `city` lays its own sidewalks, and opens each round its street trees: a tree stands in a well of soil a
 little below the paving, between the curb and the walking way, and the scored lines of the paving stop at the
@@ -4595,6 +4623,22 @@ signal on a mast, green for the street along x and red for the one along
 z. Each stands on the corner to the right of those who arrive, facing
 them. With `length` 0 the junction is the middle alone, for streets of
 the scene to be brought to.
+
+With a `cycle` (seconds, 24 or more; 0, none) the signals go round by
+`time`, as a `trafficSignal` with a `cycle` does: the street along x has
+green first. And what drives goes by them (`signalTraffic`): it waits in
+a row behind the stop line while its light is red, moves off on green
+one after another from the front, drives through the crossing and along
+the street, each a little slower than the one ahead, and comes to a stand
+at the next crossing, which has its green half a round later. So a car
+goes one crossing on in half a round, nothing is in a crossing while the
+street across has green, and each car is the same car from crossing to
+crossing; it comes in at one end of a street and leaves at the other. In
+a `streetGrid` each crossing is half a round after the next one along,
+both ways. How a car pulls away and brakes is `TRAFFIC_PULL` and
+`TRAFFIC_BRAKE` (`trafficGone`). Those who walk, and cars at the curb,
+are as they are without it. A tram and a bus go by the signals too, one
+at a time.
 
 `streetGrid` is blocks of streets about the origin: `columns` blocks along
 x and `rows` along z, the middles of its junctions `width` apart along x

@@ -46,6 +46,7 @@ connect /geo/corner/lanterns /obj/corner-lit/geometry
 | `crosswalk` | 3 | How long each crossing is, along the street it crosses. A narrow sidewalk leaves less. |
 | `crossing` | `zebra` | The crossings over each way in: `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: `none`, `stop` (a stop sign on each way in), or `signals` (green along x, red along z). |
+| `cycle` | 0 | With `control signals`: how many seconds the signals take to go round, by `time`; what drives goes by them. 0: they stay as they are. See [signals.md](signals.md). |
 | `trees` | -1 | How far apart the tree pits of its streets are. 0: none. -1: as the kinds have them. |
 | `cars`, `traffic`, `people` | -1 | From 0 to 1, for all its streets. -1: as the kinds have them. See [life.md](life.md). |
 | `glass` | `clear` | The windows of its cars: `clear` or `tinted`. |

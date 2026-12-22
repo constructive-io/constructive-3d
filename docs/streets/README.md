@@ -340,6 +340,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | `seed` | 0 | Another shading of the paving and scattering of wear. |
 | `time` | 0 | How many seconds have gone by: those who walk have walked on and what drives has driven on, each along its own stretch of street and round again. An expression drives it: `expr /geo/town/time "$T"`. |
+| `cycle` | 0 | With `control signals`: how many seconds the signals take to go round, by `time`. Each street has green, then amber, then red while the street across has its turn, and what drives goes by them: it waits at a red light, goes on green, and drives through to the next crossing. 0: the signals stay as they are, green along x and red along z. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
@@ -416,6 +417,7 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | `seed` | 0 | Another shading of the paving and scattering of wear. |
 | `time` | 0 | How many seconds have gone by: those who walk have walked on and what drives has driven on, each along its own stretch of street and round again. An expression drives it: `expr /geo/town/time "$T"`. |
+| `cycle` | 0 | With `control signals`: how many seconds the signals take to go round, by `time`. Each street has green, then amber, then red while the street across has its turn, and what drives goes by them: it waits at a red light, goes on green, and drives through to the next crossing. 0: the signals stay as they are, green along x and red along z. |
 | `crossing` | `zebra` | The crossings over each way in. One of `zebra`, `ladder`, `lines`, `none`. |
 | `control` | `none` | What stops traffic: a stop sign on each way in, or signals, green along x and red along z. One of `none`, `stop`, `signals`. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside. One of `clear`, `tinted`. |
@@ -723,17 +725,17 @@ Besides `geometry` it gives `lantern`: The part of it that is lit, as a mesh of 
 
 A traffic signal. Its lights face +x; the arm of a mast reaches toward +z, over the road.
 
-| Kind | What it is | `height` | `arm` | `heads` |
-| --- | --- | ---: | ---: | ---: |
-| `post` | A traffic light on a post at the side of the road. | 3.2 | 0 | 1 |
-| `mast` | A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole. | 6 | 6 | 2 |
-| `walk` | A signal for people on foot: one box on a short post. | 2.6 | 0 | 1 |
+| Kind | What it is | `height` | `arm` | `heads` | `cycle` | `time` | `phase` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `post` | A traffic light on a post at the side of the road. | 3.2 | 0 | 1 | 0 | 0 | 0 |
+| `mast` | A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole. | 6 | 6 | 2 | 0 | 0 | 0 |
+| `walk` | A signal for people on foot: one box on a short post. | 2.6 | 0 | 1 | 0 | 0 | 0 |
 
-`height`: How tall its post is. `arm`: How far the arm of a mast reaches over the road. `heads`: How many sets of lights it carries.
+`height`: How tall its post is. `arm`: How far the arm of a mast reaches over the road. `heads`: How many sets of lights it carries. `cycle`: How many seconds its crossing's signals take to go round: green, amber, red. 0: the light that is on is `lit`, and stays. `time`: How many seconds have gone by, for a signal that goes round. An expression drives it: `expr /geo/signal/time "$T"`. `phase`: Which street of its crossing it stands on: 0 has green first, 1 is the street across. Two signals that face each other say the same.
 
 `lit` is one of `green`, `amber`, `red`, `none`.
 
-Colours: `color` #2b2f33, `housingColor` #c9a21c, `redColor` #e03a2a, `amberColor` #f0b428, `greenColor` #2fc46a, `walkColor` #f2f0e6.
+Colours: `color` #2b2f33, `housingColor` #94781e, `redColor` #e03a2a, `amberColor` #f0b428, `greenColor` #2fc46a, `walkColor` #f2f0e6.
 
 Besides `geometry` it gives `lantern`: The light that is on, as a mesh of its own, for a scene to make glow. `points`: Where the lit lights are. `fittings`: Its light, whole: at each lit lens a light of the lens's colour, thrown the way it faces. A signal is lit all day.
 

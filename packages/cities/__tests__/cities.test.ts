@@ -152,6 +152,20 @@ test('streets of a scene\'s own are a network: a junction where two cross and wh
   expect([city.hydrants.points.length, city.covers.points.length]).toEqual([2, 2]);
   expect(city.drains.points.length).toBeGreaterThan(2);
   expect(cityBuilt({ ...props, control: 'signals' }, '/geo/city').signals.points).toHaveLength(7);
+  // Each signal says which street of its junction it stands on: the two that face each other along the widest street
+  // say 0, and those of the street across it say 1. Signals that go round take their turn by it.
+  {
+    const places = cityBuilt({ ...props, control: 'signals' }, '/geo/city').signals.points as unknown as { tangent: number[]; attributes: { junction: number; phase: number } }[];
+    for (const place of places) expect([0, 1]).toContain(place.attributes.phase);
+    expect(new Set(places.map(place => place.attributes.phase)).size).toBe(2);
+    for (const a of places) for (const b of places) {
+      if (a === b || a.attributes.junction !== b.attributes.junction) continue;
+      // At one junction: ways in that lie along each other share a phase, and ways in that cross do not.
+      const along = Math.abs(a.tangent[0] * b.tangent[0] + a.tangent[2] * b.tangent[2]);
+      if (along > 0.95) expect(a.attributes.phase).toBe(b.attributes.phase);
+      if (along < 0.3) expect(a.attributes.phase).not.toBe(b.attributes.phase);
+    }
+  }
   expect(cityBuilt({ ...props, control: 'none' }, '/geo/city').signs.points).toHaveLength(0);
   // Each crossing is painted its own way, and paint that is not worn is all one white.
   const painted = (crossing: string): number => cityBuilt({ ...props, crossing }, '/geo/city').streets.indices.length;
