@@ -158,8 +158,8 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
       // The wall swells over a back wheel, so the pocket and the bar keep to the wall along their length.
       const wall = (dz: number): number => s.wallX(z + dz, y);
       for (const side of [1, -1]) {
-        sheet(add, [-0.105, -0.09, -0.045, 0, 0.045, 0.09, 0.105].map((dz, k) => { const tall = k === 0 || k === 6 ? 0.012 : 0.024; return [[side * (wall(dz) + 0.0025), y - tall, z + dz], [side * (wall(dz) + 0.0025), y + tall, z + dz]] as P[]; }), { slot: 'shadow', toward: () => [side, 0, 0] });
-        const slot = bumper === 'chrome' ? 'chrome' : 'paint', ends = [-0.07, 0.09].map(dz => [side * (wall(dz) + 0.016), y + 0.004, z + dz] as P);
+        sheet(add, [-0.105, -0.09, -0.045, 0, 0.045, 0.09, 0.105].map((dz, k) => { const tall = k === 0 || k === 6 ? 0.012 : 0.024; return [[side * (wall(dz) + 0.007), y - tall, z + dz], [side * (wall(dz) + 0.007), y + tall, z + dz]] as P[]; }), { slot: 'shadow', toward: () => [side, 0, 0] });
+        const slot = bumper === 'chrome' ? 'chrome' : 'paint', ends = [-0.07, 0.09].map(dz => [side * (wall(dz) + 0.021), y + 0.004, z + dz] as P);
         add(slot, strut(ends[0], ends[1], 0.011, 8));
         for (const end of ends) for (const half of [[0, 0.5], [0.5, 1]]) add(slot, blob(end, [0.011, 0.011, 0.011], 8, 4, half[0], half[1]));
       }
@@ -185,21 +185,23 @@ export function buildTrim(add: Paint, s: Shape, body: BodyMade, roofY: (x: numbe
         rows.push(across.map(([more, outBy]) => lip(edge + way * more, mix(low, axle.r, share) - (share ? 0.01 : 0), outBy)));
       }
     }
-    sheet(add, rows, { slot: bumper === 'guard' ? 'trim' : 'paint', toward: p => [1, (p[1] - axle.r) * 0.3, (p[2] - axle.z) * 0.3], mirror: true });
+    // The underside of the lip, facing the wheel, is as dark as the liner it meets: an arch ends in one clean edge.
+    sheet(add, rows, { slotOf: (_, j) => (j === 0 ? 'shadow' : bumper === 'guard' ? 'trim' : 'paint'), toward: p => [1, (p[1] - axle.r) * 0.3, (p[2] - axle.z) * 0.3], mirror: true });
   }
 
   // Inside each arch, a liner: a dark shell over the wheel from the wall in to behind the tyre, and a wall that
   // closes it, so that nothing is seen through an arch but the wheel.
   for (const axle of s.axles) {
     if (!Number.isFinite(s.arch(axle.z))) continue;
-    const reach = s.archRadius(axle.r) + 0.004, inner = Math.max(0.15, W - axle.width - 0.16), shell: P[][] = [], wall: P[][] = [];
+    // The shell is a little smaller than the arch and comes out as far as the lip, so the edge of the body is covered all the way round.
+    const reach = s.archRadius(axle.r) - 0.007, inner = Math.max(0.15, W - axle.width - 0.16), shell: P[][] = [], wall: P[][] = [];
     const low = (z: number): number => s.bottom(z) + 0.004;
     for (const way of [-1, 1]) {
-      const legs: P[][] = [[[inner, low(axle.z + way * reach), axle.z + way * reach], [s.wallX(axle.z + way * reach, low(axle.z + way * reach)) - 0.004, low(axle.z + way * reach), axle.z + way * reach]]];
+      const legs: P[][] = [[[inner, low(axle.z + way * reach), axle.z + way * reach], [s.wallX(axle.z + way * reach, low(axle.z + way * reach)) + flare * 0.5, low(axle.z + way * reach), axle.z + way * reach]]];
       if (way < 0) shell.push(...legs);
       if (way < 0) for (let k = 0; k <= 28; k++) {
         const angle = Math.PI * (1 - k / 28), z = axle.z + reach * Math.cos(angle), y = axle.r + reach * Math.sin(angle);
-        shell.push([[inner, y, z], [s.wallX(z, clamp(y, s.bottom(z), s.shoulder(z) - 0.02)) - 0.004, y, z]]);
+        shell.push([[inner, y, z], [s.wallX(z, clamp(y, s.bottom(z), s.shoulder(z) - 0.02)) + flare * 0.5, y, z]]);
         wall.push([[inner, Math.min(low(z), y), z], [inner, y, z]]);
       }
       if (way > 0) shell.push(...legs);
