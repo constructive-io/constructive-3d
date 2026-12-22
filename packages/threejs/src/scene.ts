@@ -1,4 +1,5 @@
 import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, MaterialSnapshot, ObjectSnapshot } from '@constructive-3d/core';
+import { lampsOn } from '@constructive-3d/core';
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
   type Material, type Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, Points, PointsMaterial,
@@ -17,7 +18,7 @@ import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
-import { lensGlow } from './lens.js';
+import { lampsLit, lensGlow } from './lens.js';
 import { Constructive3DRain, rainWet } from './rain.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
@@ -445,6 +446,8 @@ export class Constructive3DThreeScene {
     const sunUp = snapshot.world?.sun?.elevation;
     windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, sunUp ?? 90);
     this.farLit.value = snapshot.world ? windowFrame.night.value.x : 1;
+    // Lamps that come on at dusk: on by the sun, and on where there is no clock.
+    lampsLit.value = sunUp !== undefined ? lampsOn(sunUp) : 1;
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,

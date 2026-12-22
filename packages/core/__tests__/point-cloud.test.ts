@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, fromStorageGraph, type Result, toStorageGraph } from '../dist/index.js';
+import { compileScene, evaluateFrame, fromStorageGraph, LAMPS_ON, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -106,4 +106,43 @@ test('a place says what its own light is, and a copy turns its aim with it', () 
   const bad = evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [{"position":[0,4,1],"kind":"area"}]', 'set attributes []',
     'add light', 'name lamps', 'light point', 'connect /geo/lamp/points /obj/lamps/points'), 0);
   expect(JSON.stringify(bad)).toContain('kind must be point or spot');
+});
+
+test('a place that says dusk is a lamp that comes on at dusk and goes off at dawn, by the scene\'s clock', () => {
+  // How far on, by where the sun stands: off with the sun up and for the first minutes after it sets, on by the
+  // time the sky is deep blue, and smooth between.
+  expect(LAMPS_ON).toEqual([-1, -3]);
+  expect([lampsOn(40), lampsOn(0), lampsOn(-1), lampsOn(-3), lampsOn(-30)]).toEqual([0, 0, 0, 1, 1]);
+  expect(lampsOn(-2)).toBeCloseTo(0.5, 9);
+  expect(lampsOn(-1.5)).toBeLessThan(lampsOn(-2.5));
+  // Three places under one light: a street lamp (dusk), a headlight (which says nothing) and a lamp half on a switch.
+  const at = (when: string) => {
+    const scene = compile('world origin 37.7749 -122.4194 10', 'world timezone America/Los_Angeles', `world datetime 2026-06-15T${when}-07:00`,
+      'add light', 'name lamps', 'light point', 'light intensity 4',
+      'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":1},{"position":[3,1,0]},{"position":[6,5,0],"dusk":0.5,"intensity":10}]', 'set attributes []',
+      'connect /geo/cloud/points /obj/lamps/points');
+    const frame = value(evaluateFrame(scene, 0));
+    return { sun: frame.world!.sun!.elevation, lit: frame.lights[0].lightInstances!.map(light => light.intensity) };
+  };
+  const noon = at('13:00:00'), golden = at('19:55:00'), dusk = at('20:46:00'), night = at('23:30:00');
+  expect(noon.lit).toEqual([0, 4, 5]);
+  // Golden hour: the sun is still up and no street lamp is lit.
+  expect(golden.sun).toBeGreaterThan(2);
+  expect(golden.lit).toEqual([0, 4, 5]);
+  // A quarter of an hour after sunset they are coming on.
+  expect(dusk.sun).toBeLessThan(LAMPS_ON[0]);
+  expect(dusk.sun).toBeGreaterThan(LAMPS_ON[1]);
+  expect(dusk.lit[0]).toBeCloseTo(4 * lampsOn(dusk.sun), 9);
+  expect(dusk.lit[0]).toBeGreaterThan(0);
+  expect(dusk.lit[0]).toBeLessThan(4);
+  expect(dusk.lit[1]).toBe(4);
+  expect(night.lit).toEqual([4, 4, 10]);
+  // With no clock a lamp is on, as it is written.
+  const plain = compile('add light', 'name lamps', 'light point', 'light intensity 4',
+    'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":1}]', 'set attributes []', 'connect /geo/cloud/points /obj/lamps/points');
+  expect(value(evaluateFrame(plain, 0)).lights[0].lightInstances!.map(light => light.intensity)).toEqual([4]);
+  // And `dusk` is from 0 to 1.
+  const bad = compile('add light', 'name lamps', 'light point',
+    'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":2}]', 'set attributes []', 'connect /geo/cloud/points /obj/lamps/points');
+  expect(JSON.stringify(evaluateFrame(bad, 0))).toContain('dusk must be from 0 to 1');
 });

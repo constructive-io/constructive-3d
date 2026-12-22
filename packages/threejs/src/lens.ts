@@ -50,13 +50,45 @@ export function lensGlow(material: Material): { value: Color } {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <emissivemap_pars_fragment>', '#include <emissivemap_pars_fragment>\nuniform vec3 c3dLensGlow;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        #ifdef USE_COLOR
         {
-          float c3dLensMost = max(vColor.r, max(vColor.g, vColor.b)), c3dLensLeast = min(vColor.r, min(vColor.g, vColor.b));
-          float c3dLensDeep = smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)}, c3dLensMost > 0.0 ? 1.0 - c3dLensLeast / c3dLensMost : 0.0);
-          totalEmissiveRadiance += c3dLensGlow * (mix(vec3(1.0), vColor.rgb / max(c3dLensMost, 1.0e-4), c3dLensDeep) - 1.0);
-        }
-        #endif`);
+          float c3dLensOn = 1.0;
+          vec3 c3dLensPass = vec3(1.0);
+          #ifdef USE_COLOR
+          {
+            float c3dLensMost = max(vColor.r, max(vColor.g, vColor.b)), c3dLensLeast = min(vColor.r, min(vColor.g, vColor.b));
+            float c3dLensDeep = smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)}, c3dLensMost > 0.0 ? 1.0 - c3dLensLeast / c3dLensMost : 0.0);
+            c3dLensPass = mix(vec3(1.0), vColor.rgb / max(c3dLensMost, 1.0e-4), c3dLensDeep);
+          }
+          #endif
+          totalEmissiveRadiance += c3dLensGlow * (c3dLensPass * c3dLensOn - 1.0);
+        }`);
   });
   return glow;
+}
+
+/** How far on the lamps that come on at dusk are, 0 to 1 (`lampsOn`). The scene sets it at each frame. */
+export const lampsLit = { value: 1 };
+
+const dusking = new WeakMap<Material, Material>();
+
+/**
+ * A material for the lit part of a lamp that comes on at dusk (a mesh that says `dusk`): a copy of `material`
+ * whose glow is multiplied by how far such lamps are on (`lampsLit`), kept. The material must have a glow
+ * (`lensGlow`); one that has none is given back as it is.
+ */
+export function duskGlow<T extends Material>(material: T, copied: (material: T) => T): T {
+  if (!glows.has(material)) return material;
+  let own = dusking.get(material) as T | undefined;
+  if (!own) {
+    own = copied(material);
+    shareLensGlow(material, own);
+    patchMaterialShader(own, 'constructive-3d-dusk', shader => {
+      shader.uniforms.c3dLampsLit = lampsLit;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('uniform vec3 c3dLensGlow;', 'uniform vec3 c3dLensGlow;\nuniform float c3dLampsLit;')
+        .replace('float c3dLensOn = 1.0;', 'float c3dLensOn = c3dLampsLit;');
+    });
+    dusking.set(material, own);
+  }
+  return own;
 }

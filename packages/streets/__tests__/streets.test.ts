@@ -102,6 +102,9 @@ test('a lamp gives its post, its lantern and where its lights are', () => {
     // saying all that it is. A taller lamp is the stronger, and reaches the further.
     const fittings = lamp.fittings.points as unknown as { position: number[]; color: number[]; kind: string; aim?: number[]; cone?: number; intensity: number; range: number; shadow: number }[];
     expect(fittings).toHaveLength(lamp.points.points.length * 2);
+    // A street lamp comes on at dusk: its lights say so, and so do its places and the part of it that is lit.
+    for (const place of [...fittings, ...lamp.points.points] as { dusk?: number }[]) expect(place.dusk).toBe(1);
+    expect((lamp.lantern as { dusk?: boolean }).dusk).toBe(true);
     lamp.points.points.forEach((point, index) => {
       const [pool, spill] = fittings.slice(index * 2, index * 2 + 2);
       expect([pool.kind, spill.kind]).toEqual(['spot', 'point']);

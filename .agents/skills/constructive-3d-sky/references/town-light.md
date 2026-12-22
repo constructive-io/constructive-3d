@@ -30,6 +30,14 @@ A street gives `lanterns`, the lit part of every lamp and signal, and
 them all: a lamp's pale glass passes it as it is, and a signal's lens
 passes it green, amber or red.
 
+Street lamps come on at dusk by the scene's clock, with nothing to set:
+off while the sun is up (golden hour has no lamps lit), coming on from
+about six minutes after sunset, all on by twenty, and off again before
+sunrise. The lantern's glow and the light it casts come on together.
+Signals are lit all day. To make a lamp of your own that does this, give
+its light places `dusk` 1 and mark its lit mesh `dusk: true`; a headlight
+or a porch light on a switch says nothing and is always on.
+
 ```text
 add geo
 name lanterns

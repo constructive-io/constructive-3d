@@ -13,8 +13,10 @@ function isColor(value: unknown): value is Vec3 {
  * `intensity`; `kind`, `point` or `spot`; `aim`, the way a spot points, which is turned with the place when it is
  * copied and with whatever the light stands in; `cone` and `penumbra`, a spot's; `range`; and `shadow`, 1 for a
  * light that casts shadows and 0 for one that casts none, whatever the light says. What a place says is used, and the light's own for the rest.
+ * A place that says `dusk` 1 is a lamp that comes on at dusk and goes off at dawn: its light is multiplied by `lamps`, how
+ * far such lamps are on.
  */
-export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string): LightSnapshot[] {
+export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, lamps = 1): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
   if (light.kind !== 'point' && light.kind !== 'spot') return invalid('only point and spot lights can be instanced');
   return readPoints(points, invalid).map((sample, index) => {
@@ -26,7 +28,8 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     };
     const pointColor = said('color'), pointIntensity = said('intensity'), pointKind = said('kind'), aim = said('aim');
     const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor : bad('color must be linear RGB in [0, 1]');
-    const intensity = pointIntensity === undefined ? light.intensity : pointIntensity;
+    const lit = pointIntensity === undefined ? light.intensity : pointIntensity, dusk = number('dusk', 0, 1) ?? 0;
+    const intensity = typeof lit === 'number' ? lit * (1 - dusk * (1 - lamps)) : lit;
     const position = point(world, sample.position);
     if (typeof intensity !== 'number' || !Number.isFinite(intensity) || intensity < 0) return bad('intensity must be finite and nonnegative');
     if (!position.every(Number.isFinite)) return bad('transformed position must be finite');
