@@ -79,7 +79,7 @@ export function buildingNodeTypes(kinds: Readonly<Record<string, BuildingKind>> 
       evaluate: ({ path, props, inputs }) => freeze(litGlass(props, path, inputs.glass)) as unknown as Record<string, ContextValue>,
     },
     {
-      type: 'c3d::buildingRow', inputs: [{ name: 'points', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'ground', type: 'object' }, { name: 'drives', type: 'object' }],
+      type: 'c3d::buildingRow', inputs: [{ name: 'points', type: 'object' as const }], outputs: [{ name: 'geometry', type: 'object' }, { name: 'glass', type: 'object' }, { name: 'ground', type: 'object' }, { name: 'drives', type: 'object' }, { name: 'lantern', type: 'object' }, { name: 'fittings', type: 'object' }],
       props: [
         { name: 'points', type: 'object' }, { name: 'kinds', type: 'object' }, ...numeric(rowDefaults),
         ...Object.entries(rowChoices).map(([name, [first]]) => ({ name, type: 'string' as const, default: first })),
