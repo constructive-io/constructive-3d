@@ -408,16 +408,36 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     stations.forEach((station, k) => { station.y = high[k]; });
   }
   /** The station nearest a place: which piece of street it is on, which of its stations, and how far it is. */
+  // (The stations are kept by the square of ground they are in, and the squares round a place are asked ring by
+  // ring until none further out could be nearer: the answer is the one asking every station would give, the first
+  // of them in the streets' order where two are as near.)
+  const square = 12, held = new Map<number, number[]>(), ordered: { on: number; k: number; x: number; z: number }[] = [];
+  const squareOf = (v: number): number => Math.floor(v / square), keyOf = (i: number, j: number): number => (i + 32768) * 65536 + (j + 32768);
+  let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
+  for (const one of roads) one.stations.forEach((station, k) => {
+    const i = squareOf(station.at[0]), j = squareOf(station.at[1]), key = keyOf(i, j);
+    (held.get(key) ?? held.set(key, []).get(key)!).push(ordered.length);
+    ordered.push({ on: one.index, k, x: station.at[0], z: station.at[1] });
+    west = Math.min(west, i); east = Math.max(east, i); south = Math.min(south, j); north = Math.max(north, j);
+  });
   const nearest = (x: number, z: number): [number, number, number] => {
-    let on = 0, best = 0, least = Infinity;
-    for (const one of roads) {
-      const all = one.stations;
-      for (let k = 0; k < all.length; k++) {
-        const dx = x - all[k].at[0], dz = z - all[k].at[1], d = dx * dx + dz * dz;
-        if (d < least) { least = d; best = k; on = one.index; }
+    const ci = squareOf(x), cj = squareOf(z), furthest = Math.max(ci - west, east - ci, cj - south, north - cj, 0);
+    let first = -1, least = Infinity;
+    const ask = (i: number, j: number): void => {
+      const all = held.get(keyOf(i, j));
+      if (all) for (const n of all) {
+        const dx = x - ordered[n].x, dz = z - ordered[n].z, d = dx * dx + dz * dz;
+        if (d < least || (d === least && n < first)) { least = d; first = n; }
       }
+    };
+    for (let ring = 0; ring <= furthest; ring++) {
+      // Whatever is outside the rings asked so far is at least this far off.
+      if (ring > 0 && least <= ((ring - 1) * square) ** 2) break;
+      if (!ring) { ask(ci, cj); continue; }
+      for (let i = ci - ring; i <= ci + ring; i++) { ask(i, cj - ring); ask(i, cj + ring); }
+      for (let j = cj - ring + 1; j < cj + ring; j++) { ask(ci - ring, j); ask(ci + ring, j); }
     }
-    return [on, best, Math.sqrt(least)];
+    return first < 0 ? [0, 0, Infinity] : [ordered[first].on, ordered[first].k, Math.sqrt(least)];
   };
   const widest = Math.max(...roads.map(one => one.edge));
 
@@ -425,6 +445,23 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // road (inside a bend), over another, or off the land is left out. Streets are built on in the order they come:
   // where a later street runs past the side of an earlier one's lots, its own lots fill the frontage that is left.
   const lots: Lot[] = [];
+  // (The lots too are kept by the square of ground their middle is in: what is near a place is asked of the lots
+  // that could be, in the order they were made, and not of every lot.)
+  const plotSquare = 24, plots = new Map<number, number[]>();
+  let kept = 0, widestLot = 0;
+  const lotsNear = (x: number, z: number, within: number): number[] => {
+    for (; kept < lots.length; kept++) {
+      const one = lots[kept], key = keyOf(Math.floor(one.middle[0] / plotSquare), Math.floor(one.middle[1] / plotSquare));
+      (plots.get(key) ?? plots.set(key, []).get(key)!).push(kept);
+      widestLot = Math.max(widestLot, Math.hypot(one.width, one.deep) / 2);
+    }
+    const far = within + widestLot + 1e-6, found: number[] = [];
+    for (let i = Math.floor((x - far) / plotSquare); i <= Math.floor((x + far) / plotSquare); i++) for (let j = Math.floor((z - far) / plotSquare); j <= Math.floor((z + far) / plotSquare); j++) {
+      const all = plots.get(keyOf(i, j));
+      if (all) for (const n of all) found.push(n);
+    }
+    return found.sort((a, b) => a - b);
+  };
   for (const street of roads) for (const way of sides === 'both' ? [1, -1] : sides === 'left' ? [1] : [-1]) {
     const { stations, edge } = street, count = stations.length;
     const line = stations.map(({ at, left }): Flat => [at[0] + left[0] * edge * way, at[1] + left[1] * edge * way]);
@@ -447,7 +484,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       for (let s = 0; s <= total + 1e-9; s += 0.5) {
         const [at, mid] = where(Math.min(total, s)), side = stations[mid].left, back: Flat = [side[0] * way, side[1] * way];
         const probe = (v: number): Flat => [at[0] + back[0] * v, at[1] + back[1] * v];
-        const taken = [0.3, plot * 0.25, plot * 0.5, plot * 0.75, plot - 0.3].some(v => { const [x, z] = probe(v); return lots.slice(0, before).some(other => beyond(other, x, z) <= 0.05); });
+        const taken = [0.3, plot * 0.25, plot * 0.5, plot * 0.75, plot - 0.3].some(v => { const [x, z] = probe(v); return lotsNear(x, z, 0.05).some(n => n < before && beyond(lots[n], x, z) <= 0.05); });
         if (!taken && open < 0) open = s;
         if ((taken || s + 0.5 > total + 1e-9) && open >= 0) { if ((taken ? s - 0.5 : s) - open >= lot) free.push([open, taken ? s - 0.5 : s]); open = -1; }
       }
@@ -472,7 +509,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
         }
         // Here and there a lot was never built on, or its house is gone.
         if (vacant > 0 && chance(Math.round(one.station * 10), way + 3 * street.index, seed + 81) < vacant) continue;
-        if (clear && !lots.some(other => overlap(one, other))) lots.push(one);
+        if (clear && !lotsNear(one.middle[0], one.middle[1], Math.hypot(one.width, one.deep) / 2).some(n => overlap(one, lots[n]))) lots.push(one);
       }
     }
   }
@@ -494,7 +531,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       answer(d - street.edge - reach, street.stations[k].y - sink);
       // And to each junction, which is level.
       for (const junction of junctions) if (junction.arms.length) answer(Math.hypot(x - junction.at[0], z - junction.at[1]) - junction.reach - reach, junction.y - sink);
-      if (d < widest + plot + bank + lot) for (const one of lots) answer(beyond(one, x, z) - reach, one.y - sink);
+      if (d < widest + plot + bank + lot) for (const n of lotsNear(x, z, bank + reach)) answer(beyond(lots[n], x, z) - reach, lots[n].y - sink);
       // And to the cross street at each end, which is level.
       if (cross > 0) for (const one of roads) for (const [end, out, node] of [[one.stations[0], -1, one.ends[0]], [one.stations[one.stations.length - 1], 1, one.ends[1]]] as const) {
         if (node >= 0) continue;
@@ -536,7 +573,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // a retaining wall.
   const onLand = (x: number, z: number): boolean => Math.abs(x) < width / 2 - 0.05 && Math.abs(z) < depth / 2 - 0.05;
   const open = (x: number, z: number, but?: Lot): boolean => {
-    if (!onLand(x, z) || lots.some(other => other !== but && beyond(other, x, z) <= 0.3)) return false;
+    if (!onLand(x, z) || lotsNear(x, z, 0.3).some(n => lots[n] !== but && beyond(lots[n], x, z) <= 0.3)) return false;
     const [on, , away] = nearest(x, z);
     return away > roads[on].edge + 0.3 && !junctions.some(junction => junction.arms.length > 0 && Math.hypot(x - junction.at[0], z - junction.at[1]) < junction.reach + 0.3);
   };
