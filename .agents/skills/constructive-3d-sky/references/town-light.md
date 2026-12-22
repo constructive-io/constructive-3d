@@ -85,10 +85,10 @@ light point
 connect /geo/town/signals /obj/signals/points
 ```
 
-A lit lens is about as strong, to one who faces it, as the little a car's
-dipped headlamp sends that way. On a dry street it is hardly seen. On a
-wet one it lies in the road as a streak of its colour, as the headlamps'
-do.
+A lit lens is a tenth as strong as a lamp's pool and is thrown ahead of
+it in a cone of 40 degrees. On a dry street it is hardly seen but on
+what stands close in front of it. On a wet one it lies in the road
+before it in its colour.
 
 Each is carried by the matrix its housing is drawn with, so a lens, its
 glow and its light cannot come apart.

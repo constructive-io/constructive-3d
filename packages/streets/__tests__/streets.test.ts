@@ -1050,9 +1050,10 @@ test('a street gives the light of every lamp and signal where its housing stands
       const place = signal.points.points[index];
       expect([fit.position, fit.color]).toEqual([place.position, place.color]);
       expect(fit).toMatchObject({ kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 });
-      // About what a dipped headlamp sends at one who faces it, and a quarter of a lamp's pool.
-      expect(SIGNAL_GLOW).toBeGreaterThan(LAMP_POOL / 8);
-      expect(SIGNAL_GLOW).toBeLessThan(LAMP_POOL / 3);
+      // About a tenth of a lamp's pool, and thrown ahead in a narrower cone than a lamp's: it does not paint what is beside it.
+      expect(SIGNAL_GLOW).toBeGreaterThan(LAMP_POOL / 16);
+      expect(SIGNAL_GLOW).toBeLessThan(LAMP_POOL / 6);
+      expect(SIGNAL_CONE).toBeLessThan(LAMP_CONE / 2 + 1);
       expect(fit.dusk).toBeUndefined();
       // Its colour is the lens's: the strongest part of it red for red, green for green.
       expect(fit.color.indexOf(Math.max(...fit.color))).toBe(lit === 'green' ? 1 : 0);
