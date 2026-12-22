@@ -107,7 +107,13 @@ const route = path => new URL(path, url);
   assert.equal((await fetch(route('frames/1.json'))).status, 404);
   const frames = [];
   for (let i = 0; i < data.count; i++) {
-    frames.push(await (await fetch(route('frames/' + i + '.json'))).json());
+    // (An object the same as in the frame before is not sent again, and one that changed comes as a text of its own.)
+    const frame = await (await fetch(route('frames/' + i + '.json'))).json();
+    for (let k = 0; k < frame.objects.length; k++) {
+      if (typeof frame.objects[k].$kept === 'number') frame.objects[k] = frames[i - 1].objects[frame.objects[k].$kept];
+      else if (typeof frame.objects[k].$piece === 'number') frame.objects[k] = await (await fetch(route('frames/' + i + '/pieces/' + k + '.json'))).json();
+    }
+    frames.push(frame);
     if (i === data.count - 1) {
       assert.deepEqual(frames.map(frame => frame.frame), [7, 7]);
       assert.deepEqual(frames[0].ambientOcclusion, { enabled: true, radius: 2, strength: 1 });
@@ -152,7 +158,12 @@ const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</sc
   const data = await (await fetch(new URL('render.json', url))).json();
   const frames = [];
   for (let i = 0; i < data.count; i++) {
-    frames.push(await (await fetch(new URL('frames/' + i + '.json', url))).json());
+    const frame = await (await fetch(new URL('frames/' + i + '.json', url))).json();
+    for (let k = 0; k < frame.objects.length; k++) {
+      if (typeof frame.objects[k].$kept === 'number') frame.objects[k] = frames[i - 1].objects[frame.objects[k].$kept];
+      else if (typeof frame.objects[k].$piece === 'number') frame.objects[k] = await (await fetch(new URL('frames/' + i + '/pieces/' + k + '.json', url))).json();
+    }
+    frames.push(frame);
     if (i === data.count - 1) fs.writeFileSync(${JSON.stringify(join(dir, 'render.json'))}, JSON.stringify({ ...data, frames }));
     const response = await fetch(new URL('capture/' + i, url), {
       method: 'POST', headers: { Origin: url.origin },
@@ -252,7 +263,20 @@ test('a frame too large for one text is sent as a head and a text for each objec
   expect(large.pieces).toHaveLength(2);
   expect(JSON.parse(large.head)).toEqual({ frame: 0, objects: [{ $piece: 0 }, { $piece: 1 }], lights: [] });
   const asked: number[] = [];
-  const back = await joinPieces(JSON.parse(large.head) as typeof frame, index => { asked.push(index); return Promise.resolve(JSON.parse(large.pieces[index])); });
+  const back = await joinPieces(JSON.parse(large.head) as typeof frame, index => { asked.push(index); return Promise.resolve(JSON.parse(large.pieces[index]!)); });
   expect(back).toEqual(frame);
   expect(asked).toEqual([0, 1]);
+  // In a film, an object the page has from the frame before is not sent again: the page keeps the one it has.
+  const told: string[] = [];
+  const next = framePieces({ ...frame, frame: 1 }, undefined, (index, text) => { told[index] = text; return index === 1; });
+  expect(told.map(text => JSON.parse(text))).toEqual(frame.objects);
+  expect(next.pieces).toEqual([JSON.stringify(frame.objects[0]), undefined]);
+  expect(JSON.parse(next.head)).toEqual({ frame: 1, objects: [{ $piece: 0 }, { $kept: 1 }], lights: [] });
+  const again = await joinPieces(JSON.parse(next.head) as typeof frame, index => Promise.resolve(JSON.parse(next.pieces[index]!)), index => back.objects[index]);
+  expect(again).toEqual({ ...frame, frame: 1 });
+  expect(again.objects[1]).toBe(back.objects[1]);
+  expect(again.objects[0]).not.toBe(back.objects[0]);
+  await expect(joinPieces(JSON.parse(next.head) as typeof frame, index => Promise.resolve(JSON.parse(next.pieces[index]!)))).rejects.toThrow('keeps an object the page does not have');
+  // Nothing kept and a small frame: one text still.
+  expect(framePieces(frame, undefined, () => false).pieces).toEqual([]);
 });

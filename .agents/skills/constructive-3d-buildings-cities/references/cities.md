@@ -115,3 +115,15 @@ the way up to a junction clear.
 
 A few hundred fine houses are several gigabytes: the command line gives itself the room, a test should not build
 them (`build: 'lots'`, or `set detail mass`).
+
+## Big scenes: what is made, and measuring it
+
+- `render` makes a building, a parked car or a garden tree in full only when the camera is near enough to show it
+  so (`near` on the city and the row; `levels` on a `copy`). Everything else is its plainer level.
+- `render --report` writes `report.json` beside the pictures: time, bytes sent, draw calls, triangles, geometry
+  made when wanted, and memory, for each picture. Use it before and after a change to a big scene.
+- A film sends only the objects that changed since the frame before, so keep what moves (the camera, a car) in
+  objects of its own and the town in others.
+- The houses beyond the land's edge (`outskirts`) have windows drawn on their walls by the renderer, some lit
+  after dark. They are in the city's `outskirts` output and need no wiring.
+

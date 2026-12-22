@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -13,7 +13,7 @@ import { type Diagnostic, type FrameSnapshot, resolveDeferredGeometry, type Resu
 import { assetIn, environmentTypes, imageTypes, sendVideo, videoTypes } from './assets.js';
 import { framePieces, packImages } from './pack-images.js';
 import type { PhotoFit } from './photo-fit.js';
-import type { RenderData } from './render-data.js';
+import { type RenderData, type RenderReport, type RenderReportFrame, reportSummary } from './render-data.js';
 import { viewerDirectory } from './view.js';
 
 const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -50,7 +50,7 @@ export async function renderPngs(
 ): Promise<readonly Diagnostic[] | undefined> {
   const began = Date.now();
   let first: Result<FrameSnapshot> | undefined = frameAt(0);
-  if (process.env.CONSTRUCTIVE3D_STATS) console.error('first frame evaluated in ' + ((Date.now() - began) / 1000).toFixed(1) + ' s; heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB; rss ' + (process.memoryUsage().rss / 1e6).toFixed(0) + ' MB');
+  const firstTook = Date.now() - began;
   if ('diagnostics' in first) return first.diagnostics;
   checkOutput(output);
   const assets = photo && !existsSync(sceneDirectory) ? undefined : realpathSync(sceneDirectory);
@@ -63,7 +63,10 @@ export async function renderPngs(
   const prefix = '/' + randomBytes(32).toString('hex');
   const shotName = (index: number) => 'shot-' + String(index + 1).padStart(digits, '0') + '.png';
   let captured = 0;
-  let held: (string | undefined)[] = [];
+  // With `report`: what each picture cost, here and in the page (see `RenderReport`).
+  const frames: RenderReportFrame[] = [];
+  let now: (Omit<RenderReportFrame, 'took'> & { began: number }) | undefined, peak = 0;
+  let held: (string | undefined)[] = [], sentBefore: string[] = [];
   let fitted = false;
   let origin: string;
   let finish: (diagnostics?: readonly Diagnostic[]) => void;
@@ -85,7 +88,9 @@ export async function renderPngs(
       if (path === '/photo' && photoImage) return send(200, photoType, photoImage);
       if (captured < data.count && path === '/frames/' + captured + '.json') {
         try {
+          const start = Date.now();
           const result = first ?? frameAt(captured);
+          const evaluated = Date.now() - start;
           first = undefined;
           if ('diagnostics' in result) {
             send(422);
@@ -93,17 +98,21 @@ export async function renderPngs(
             return;
           }
           // A large frame goes as a head and a text for each object (see `framePieces`).
-          const { head, pieces } = framePieces(packImages(lean(result.value)));
+          // What the page has from the frame before is not sent again: each object's text is known by its hash.
+          const marks: string[] = [];
+          const { head, pieces } = framePieces(packImages(lean(result.value)), undefined, (index, text) => {
+            marks[index] = createHash('sha1').update(text).digest('base64');
+            return marks[index] === sentBefore[index];
+          });
+          sentBefore = marks;
           held = pieces;
-          if (process.env.CONSTRUCTIVE3D_STATS) {
-            const sizes = (result.value.objects as readonly { path?: string }[]).map((object, i) => [object.path ?? String(i), pieces[i]?.length ?? JSON.stringify(object).length] as const).sort((x, y) => y[1] - x[1]);
-            console.error('frame ' + captured + ': ' + (sizes.reduce((sum, [, size]) => sum + size, 0) / 1e6).toFixed(0) + ' MB of text; heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB; rss ' + (process.memoryUsage().rss / 1e6).toFixed(0) + ' MB');
-            for (const [path, size] of sizes.slice(0, 10)) console.error('  ' + (size / 1e6).toFixed(1).padStart(8) + ' MB  ' + path);
-            const nodes = Object.entries((result.value.contexts?.geo ?? {}) as Record<string, { outputs?: Record<string, unknown> }>).flatMap(([path, node]) => Object.entries(node.outputs ?? {}).map(([name, value]) => [path + ' ' + name, JSON.stringify(value)?.length ?? 0] as const)).sort((x, y) => y[1] - x[1]);
-            console.error('what the nodes gave: ' + (nodes.reduce((sum, [, size]) => sum + size, 0) / 1e6).toFixed(0) + ' MB of text');
-            for (const [path, size] of nodes.slice(0, 12)) console.error('  ' + (size / 1e6).toFixed(1).padStart(8) + ' MB  ' + path);
-            (globalThis as { gc?: () => void }).gc?.();
-            console.error('after collecting: heap ' + (process.memoryUsage().heapUsed / 1e6).toFixed(0) + ' MB');
+          if (data.report) {
+            const memory = process.memoryUsage();
+            peak = Math.max(peak, memory.rss);
+            now = {
+              frame: captured, evaluated: captured === 0 ? firstTook : evaluated, sent: pieces.reduce((sum, piece) => sum + (piece?.length ?? 0), head.length),
+              heap: memory.heapUsed, memory: memory.rss, asked: 0, askedBytes: 0, began: Date.now(),
+            };
           }
           return send(200, 'application/json', head);
         } catch (error) {
@@ -117,8 +126,11 @@ export async function renderPngs(
       if (path.startsWith('/geometry/')) {
         try {
           const made = resolveDeferredGeometry(decodeURIComponent(path.slice('/geometry/'.length)));
-          if (process.env.CONSTRUCTIVE3D_STATS) console.error('geometry asked for: ' + decodeURIComponent(path.slice('/geometry/'.length)).slice(0, 90));
-          return made === undefined ? send(404) : send(200, 'application/json', JSON.stringify(made));
+          const text = made === undefined ? undefined : JSON.stringify(made);
+          if (now && text !== undefined) { now.asked++; now.askedBytes += text.length; }
+          // (The page is at work while it asks: a picture that wants much made is not a page that has stopped.)
+          timeout?.refresh();
+          return text === undefined ? send(404) : send(200, 'application/json', text);
         } catch (error) {
           send(500);
           fail(error instanceof Error ? error : new Error(String(error)));
@@ -162,6 +174,20 @@ export async function renderPngs(
       }
       if (!body.subarray(0, pngHeader.length).equals(pngHeader)) throw new Error('Chrome did not return a PNG');
       writeFileSync(join(profile, shotName(captured)), body);
+      if (now) {
+        // What the page says of the picture it drew comes with the picture.
+        let page: Record<string, number> = {};
+        try {
+          const said = JSON.parse(String(request.headers['x-constructive3d-report'] ?? '{}')) as Record<string, unknown>;
+          page = Object.fromEntries(Object.entries(said).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])));
+        } catch { /* a page that says nothing */ }
+        const { began: since, ...rest } = now;
+        const memory = process.memoryUsage();
+        peak = Math.max(peak, memory.rss);
+        frames.push({ ...rest, took: Date.now() - since, ...page });
+        console.error(`picture ${frames.length} of ${data.count}: ${((rest.evaluated + Date.now() - since) / 1000).toFixed(1)} s, ${rest.asked} geometries asked for`);
+        now = undefined;
+      }
       captured++;
       send(204);
       if (captured === data.count) finish();
@@ -202,6 +228,13 @@ export async function renderPngs(
       const path = join(output, name);
       copyFileSync(join(profile, name), path, constants.COPYFILE_EXCL);
       console.log(path);
+    }
+    if (data.report && frames.length) {
+      const report: RenderReport = { frames, firstFrame: frames[0].evaluated + frames[0].took, peakMemory: peak };
+      const path = join(output, 'report.json');
+      writeFileSync(path, JSON.stringify(report, null, 1) + '\n');
+      console.log(path);
+      console.error(reportSummary(report));
     }
   } finally {
     clearTimeout(timeout);

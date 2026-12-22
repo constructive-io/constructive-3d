@@ -157,20 +157,33 @@ export function unpackImages<T>(value: T): T {
  * 537 MB): a neighbourhood of fine streets is more. So a frame whose objects come to more than `limit` characters
  * is sent as a head, with a mark where each object was (`{ $piece: n }`), and each object as a text of its own,
  * which the page asks for one at a time and puts back with `joinPieces`. A smaller frame is one text, as before.
+ *
+ * In a film most objects are the same from one frame to the next: the street stands while the camera moves. `same`
+ * says of an object's text that the page already has it from the frame before (it is told each text in turn), and
+ * then the object is not sent again: its mark is `{ $kept: n }`, and the page keeps the object it has, which a
+ * renderer knows for the same one and does not build again.
  */
-export function framePieces(frame: { readonly objects: readonly unknown[] }, limit = 64e6): { head: string; pieces: string[] } {
-  const pieces = frame.objects.map(object => JSON.stringify(object));
-  if (pieces.reduce((sum, piece) => sum + piece.length, 0) < limit) return { head: JSON.stringify(frame), pieces: [] };
-  return { head: JSON.stringify({ ...frame, objects: pieces.map((_, index) => ({ $piece: index })) }), pieces };
+export function framePieces(frame: { readonly objects: readonly unknown[] }, limit = 64e6, same?: (index: number, text: string) => boolean): { head: string; pieces: (string | undefined)[] } {
+  const pieces: (string | undefined)[] = frame.objects.map(object => JSON.stringify(object));
+  const kept = same ? pieces.map((piece, index) => same(index, piece!)) : [];
+  if (!kept.some(Boolean) && pieces.reduce((sum, piece) => sum + piece!.length, 0) < limit) return { head: JSON.stringify(frame), pieces: [] };
+  kept.forEach((held, index) => { if (held) pieces[index] = undefined; });
+  return { head: JSON.stringify({ ...frame, objects: pieces.map((piece, index) => (piece === undefined ? { $kept: index } : { $piece: index })) }), pieces };
 }
 
-/** A frame's head with each mark replaced by its object, which `piece` fetches. */
-export async function joinPieces<T extends { readonly objects: readonly unknown[] }>(head: T, piece: (index: number) => Promise<unknown>): Promise<T> {
+/** A frame's head with each mark replaced by its object: one that `piece` fetches, or the one `kept` has from the frame before. */
+export async function joinPieces<T extends { readonly objects: readonly unknown[] }>(head: T, piece: (index: number) => Promise<unknown>, kept?: (index: number) => unknown): Promise<T> {
   const marked = (object: unknown): object is { $piece: number } => typeof object === 'object' && object !== null && typeof (object as { $piece?: unknown }).$piece === 'number';
-  if (!head.objects.some(marked)) return head;
+  const held = (object: unknown): object is { $kept: number } => typeof object === 'object' && object !== null && typeof (object as { $kept?: unknown }).$kept === 'number';
+  if (!head.objects.some(object => marked(object) || held(object))) return head;
   const objects: unknown[] = [];
   // One at a time: each is large, and the page holds no more of them as text than it must.
-  for (const object of head.objects) objects.push(marked(object) ? await piece(object.$piece) : object);
+  for (const object of head.objects) {
+    if (held(object)) {
+      const before = kept?.(object.$kept);
+      if (before === undefined) throw new Error('A frame keeps an object the page does not have');
+      objects.push(before);
+    } else objects.push(marked(object) ? await piece(object.$piece) : object);
+  }
   return { ...head, objects };
 }
-
