@@ -195,9 +195,20 @@ test('the kinds that are plans of streets: blocks on a hill, and a quarter that 
   // The land goes on past its edge: it is wider than the grid of heights.
   const xs = grid.land.positions.filter((_, i) => i % 3 === 0);
   expect(Math.max(...xs)).toBeGreaterThan(grid.grid.extent[2] + 1000);
-  // And the town goes on past it at less detail: roads and plain houses beyond the edge, none of them on the land itself.
+  // And the town goes on past it: roads beyond the edge, none of them on the land itself, and lots along them that
+  // are lots as the land's are, each numbered on from the land's and saying that it is beyond.
   sound(grid.outskirts);
-  expect(grid.outskirts.indices.length / 3).toBeGreaterThan(2000);
+  expect(grid.outskirts.indices.length / 3).toBeGreaterThan(500);
+  const outer = grid.lots.points.filter(lot => lot.attributes.outskirt === 1), inner = grid.lots.points.filter(lot => lot.attributes.outskirt === undefined);
+  expect(outer.length).toBeGreaterThan(40);
+  for (const lot of outer) {
+    const [x, , z] = lot.position;
+    expect(x < grid.grid.extent[0] || x > grid.grid.extent[2] || z < grid.grid.extent[1] || z > grid.grid.extent[3]).toBe(true);
+    expect(lot.attributes.order).toBeGreaterThanOrEqual(inner.length);
+  }
+  expect(grid.gardenTrees.points.some(tree => tree.attributes.outskirt === 1)).toBe(true);
+  const none = cityBuilt({ kind: 'grid', build: 'lots', outskirts: 0 }, '/geo/city');
+  expect(none.lots.points.map(lot => lot.position)).toEqual(inner.map(lot => lot.position));
   const [x0, z0, x1, z1] = grid.grid.extent, p = grid.outskirts.positions;
   for (let i = 0; i < p.length; i += 3) expect(p[i] < x0 + 0.01 || p[i] > x1 - 0.01 || p[i + 2] < z0 + 0.01 || p[i + 2] > z1 - 0.01).toBe(true);
   expect(cityBuilt({ kind: 'grid', build: 'lots', outskirts: 0 }, '/geo/city').outskirts.indices).toHaveLength(0);
