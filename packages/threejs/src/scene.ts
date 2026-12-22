@@ -17,6 +17,7 @@ import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
+import { lensGlow } from './lens.js';
 import { Constructive3DRain, rainWet } from './rain.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
@@ -539,6 +540,8 @@ export class Constructive3DThreeScene {
               entry.proceduralColor.vertexColors = true;
             }
             applyMaterial(entry.proceduralColor, sample.material, this.textures);
+            // What glows through glass of a deep colour glows in that colour: a signal's lens.
+            lensGlow(entry.proceduralColor).value.setRGB(...(sample.material?.emission ?? [0, 0, 0]).slice(0, 3) as [number, number, number]);
             return this.resolveMaterial(entry.proceduralColor, object, path, sample.material) as SurfaceMaterial;
           },
         });

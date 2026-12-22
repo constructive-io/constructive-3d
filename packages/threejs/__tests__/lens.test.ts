@@ -1,0 +1,71 @@
+import { Color, MeshPhysicalMaterial } from 'three';
+
+import { LENS_DEEP, lensGlow, lensGlowOf, lensPasses, shareLensGlow, surfaceDetail } from '../dist/index.js';
+
+const shader = () => ({
+  uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
+  fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>\n#include <emissivemap_fragment>\n#include <lights_physical_pars_fragment>\n#include <lights_fragment_end>',
+});
+
+test('glass of a deep colour passes a lamp in its own colour, and pale glass passes all of it', () => {
+  // The pale glass of a street lamp: all of the lamp, whichever way its colour is written.
+  expect(lensPasses([1, 0.945, 0.784])).toEqual([1, 1, 1]);
+  expect(lensPasses([1, 0.88, 0.58])).toEqual([1, 1, 1]);
+  expect(lensPasses([0.9, 0.9, 0.9])).toEqual([1, 1, 1]);
+  expect(lensPasses([0, 0, 0])).toEqual([1, 1, 1]);
+  // The lenses of a signal: their own colour, the strongest part of it whole.
+  for (const lens of [[0.184, 0.769, 0.416], [0.941, 0.706, 0.157], [0.878, 0.227, 0.165]]) {
+    const passed = lensPasses(lens), most = Math.max(...lens);
+    expect(Math.max(...passed)).toBe(1);
+    lens.forEach((part, i) => expect(passed[i]).toBeCloseTo(part / most, 1));
+  }
+  const green = lensPasses([0.184, 0.769, 0.416]);
+  expect(green[1]).toBe(1);
+  expect(green[0]).toBeLessThan(0.4);
+  expect(green[2]).toBeLessThan(0.65);
+  // Between the two it comes on by degrees.
+  const half = lensPasses([1, 1 - (LENS_DEEP[0] + LENS_DEEP[1]) / 2, 1 - (LENS_DEEP[0] + LENS_DEEP[1]) / 2]);
+  expect(half[1]).toBeGreaterThan(1 - (LENS_DEEP[0] + LENS_DEEP[1]) / 2);
+  expect(half[1]).toBeLessThan(1);
+});
+
+test('a material keeps its glow apart from what else it gives off, and filters only the glow', () => {
+  const material = new MeshPhysicalMaterial({ vertexColors: true }), glow = lensGlow(material), made = shader();
+  expect(lensGlow(material)).toBe(glow);
+  expect(lensGlowOf(material)).toBe(glow);
+  expect(lensGlowOf(new MeshPhysicalMaterial())).toBeUndefined();
+  material.onBeforeCompile(made as never, undefined as never);
+  expect(made.uniforms.c3dLensGlow).toBe(glow);
+  expect(made.fragmentShader).toContain('uniform vec3 c3dLensGlow;');
+  // Only where the mesh has colours, and only the glow: what is added is the glow, less the glow, through the lens.
+  expect(made.fragmentShader).toMatch(/#include <emissivemap_fragment>\s*#ifdef USE_COLOR[\s\S]*totalEmissiveRadiance \+= c3dLensGlow \* \(mix\(vec3\(1\.0\), vColor\.rgb \/ max\(c3dLensMost, 1\.0e-4\), c3dLensDeep\) - 1\.0\);[\s\S]*#endif/);
+  expect(made.fragmentShader).toContain(`smoothstep(${LENS_DEEP[0].toFixed(2)}, ${LENS_DEEP[1].toFixed(2)},`);
+  expect(material.customProgramCacheKey()).toContain('constructive-3d-lens');
+  // A copy of it has the same glow.
+  const copy = material.clone();
+  shareLensGlow(material, copy);
+  expect(lensGlowOf(copy)).toBe(glow);
+});
+
+test('nothing sways that glows, says what it is made of, or is paint or glass: only what may be a leaf', () => {
+  // A leaf is known by its green. The green lens of a signal is green and is not a leaf.
+  const lit = new MeshPhysicalMaterial({ vertexColors: true }), glow = lensGlow(lit), made = shader();
+  surfaceDetail(lit);
+  lit.onBeforeCompile(made as never, undefined as never);
+  expect(made.uniforms.c3dDetailGlow).toBe(glow);
+  expect(made.vertexShader).toContain('uniform vec3 c3dDetailGlow;');
+  expect(made.vertexShader).toContain('float c3dDetailStill = step(c3dDetailGlow.r + c3dDetailGlow.g + c3dDetailGlow.b, 0.0) * step(c3dFinish, 0.5);');
+  expect(made.vertexShader).toMatch(/float c3dDetailSway = c3dDetailGreen \* min\(max\(position\.y, 0\.0\), 12\.0\) \* 0\.012 \* c3dDetailStill;/);
+  // A material with no glow of its own is given none.
+  const plain = new MeshPhysicalMaterial(), other = shader();
+  surfaceDetail(plain);
+  plain.onBeforeCompile(other as never, undefined as never);
+  expect((other.uniforms.c3dDetailGlow.value as Color).toArray()).toEqual([0, 0, 0]);
+  // Paint and glass never sway.
+  for (const surface of ['paint', 'glass'] as const) {
+    const hard = new MeshPhysicalMaterial(), built = shader();
+    surfaceDetail(hard, { surface });
+    hard.onBeforeCompile(built as never, undefined as never);
+    expect(built.vertexShader).toContain('float c3dDetailStill = 0.0;');
+  }
+});

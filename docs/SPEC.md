@@ -971,6 +971,14 @@ snapshot carries `emission` only when any of R, G, B is non-zero.
 Emission glows; it lights other surfaces only in renderers that trace
 indirect light.
 
+On a mesh with colours of its own, a face of deep colour is a lens and
+passes the glow in its own colour; a pale face passes all of it. So one
+object with one `emission` lights a street's lamps as the lamp is and its
+signals green, amber and red. Depth is how far a colour's least part falls
+short of its greatest: below 0.45 the glow is as written, from 0.72 it is
+the face's colour, as bright in that colour's strongest part as the glow
+is there (`LENS_DEEP`, `lensPasses`). An `ambient` is not changed.
+
 #### Lights seen from far off
 
 A lamp a kilometre off lights nothing the eye can make out, and its
@@ -4414,7 +4422,7 @@ The outputs:
 | Output | What it is |
 | --- | --- |
 | `geometry` | A merge of the ground (one mesh: road, sidewalks, island) and, for each thing in `furniture` and for the grates, an `instances` geometry: the part's mesh once, and a matrix for each place. |
-| `lanterns` | The same for the `lantern` of every part that gives one, at the same places. An object given it with an `emission` is the street's lights lit. |
+| `lanterns` | The same for the `lantern` of every part that gives one, at the same places. An object given it with an `emission` is the street's lights lit: its lamps in the emission's colour, and each signal in the colour of its lens. |
 | `trees` | Points: one for each tree pit, on the soil. |
 | `lamps` | Points: where each light of each lamp and signal is, each with the `color` of its lantern; a signal's also has an `intensity`, since it is fainter than a lamp. Connected to the `points` of a point light, they are a light at every lamp. |
 

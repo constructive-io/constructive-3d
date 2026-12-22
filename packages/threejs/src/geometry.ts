@@ -18,6 +18,7 @@ import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
+import { shareLensGlow } from './lens.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
@@ -168,6 +169,7 @@ function copied<T extends Material>(material: T): T {
   const own = material.clone();
   own.onBeforeCompile = material.onBeforeCompile;
   own.customProgramCacheKey = material.customProgramCacheKey;
+  shareLensGlow(material, own);
   return own;
 }
 
