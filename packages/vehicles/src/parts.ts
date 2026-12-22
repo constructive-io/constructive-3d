@@ -25,6 +25,9 @@ export const vehicleNotes: Readonly<Record<string, Readonly<Record<string, strin
     roll: 'How far the wheels have rolled round, in degrees: animate it with the way the car has gone, divided by the wheel\'s radius.',
     rollFrontLeft: 'How much further than `roll` the front left wheel has rolled, in degrees. In a turn each wheel goes its own way round the point the car turns about, the outer ones further than the inner and the front further than the back: a film works out each wheel\'s own distance and gives the difference here.',
     rollFrontRight: 'The same for the front right wheel.', rollBackLeft: 'The same for the back left wheel, or wheels.', rollBackRight: 'The same for the back right wheel, or wheels.',
+    stopArm: 'Of a school bus: how far the arm with the stop sign is swung out from its left side, from 0 (folded against the wall) to 1 (square to it, standing out into the road beside the bus).',
+    warning: 'Of a school bus: which of the red lamps at its top corners are lit, front and back: 0 none, 1 the left pair, 2 the right. A film changes it about twice a second, and the lit faces are in `tailLights`.',
+    paint: 'Of a sculpted car, what its paint is: `solid` a plain colour under a clear coat, `metallic` with flakes of metal in it that scatter the light, `gloss` polished deep so that the sky shows sharply in it, `matte` with no shine at all.',
     steer: 'How far the car is steered, in degrees, to the left with more than 0: the angle of a wheel at the middle of the front axle. Each front wheel is turned to roll about the one point the car turns round, on the line of the back axle, so the inner wheel is turned further than the outer.',
     lean: 'How far the body leans on its springs, in degrees, to its left with more than 0, about a line along the car at the height of its axles: the wheels stay on the road. A car leans away from the way it turns.',
     pitch: 'How far the body tips on its springs, in degrees, nose down with more than 0, about a line across the car midway between its axles: down in front under braking, down behind pulling away.',
@@ -88,7 +91,7 @@ export const vehicleParts: readonly Part[] = [
       wheel: 'Of a sculpted car: a wheel made by another node (a `wheel`, or anything that stands on the ground with its face toward +z). The car leaves out its own, stands this one at each of its `wheelPlaces`, and makes it the size of the place.',
     },
     // What moves as it is driven: an expression may drive each of these in place of its setting.
-    driven: ['roll', 'rollFrontLeft', 'rollFrontRight', 'rollBackLeft', 'rollBackRight', 'steer', 'ride', 'lean', 'pitch', 'braking', 'indicating'],
+    driven: ['roll', 'rollFrontLeft', 'rollFrontRight', 'rollBackLeft', 'rollBackRight', 'steer', 'ride', 'lean', 'pitch', 'braking', 'indicating', 'stopArm', 'warning'],
     make: carParts,
   },
   {

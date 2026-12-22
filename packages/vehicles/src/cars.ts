@@ -2,7 +2,7 @@ import { measureGeometry } from '@constructive-3d/core';
 import { chance, type Made, type PartKinds, type Places, type Props, shade, type Solid, type Vec3 } from '@constructive-3d/kit';
 import { hipHeight, personKinds, personMesh } from '@constructive-3d/people';
 
-import { baked, finishOf, sculptedFinishOf } from './bake.js';
+import { baked, finishOf, paintFinish, sculptedFinishOf } from './bake.js';
 import { type Body, buildBike, buildCar, carAxles, type Spec } from './cars/build.js';
 import { buildSculpted, type Mounts } from './cars/sculpt/index.js';
 import { setUp } from './set-up.js';
@@ -21,6 +21,7 @@ export const carChoices = {
   lamps: ['block', 'slim', 'round'],
   grille: ['bars', 'mesh', 'none'],
   bumper: ['body', 'chrome', 'guard'],
+  paint: ['solid', 'metallic', 'gloss', 'matte'],
   load: ['none', 'box', 'flatbed', 'tipper', 'tank', 'ladder', 'camper', 'utility'],
   detail: ['high', 'fine', 'medium', 'low'],
   rearWheels: ['same', 'steel', 'wire', 'mag', 'whitewall', 'turbine', 'split-spoke', 'mesh', 'hubcap', 'off-road', 'truck'],
@@ -41,7 +42,7 @@ const sized = (length: number, width: number, height: number, wheelbase: number,
   length, width, height, wheelbase, wheel, tyre, clearance, hood, belt, deck, cabinBack, roofBack, roofFront, cabinFront, nose, tail, roof,
   ride: 0, steer: 0, scoop: 0, rearWheel: 1, rim: 0, noseLength: 0, bed: 0, board: 0, people: 0, seed: 0,
   crown: 0.35, fall: 0.03, drop: 0.03, corner: 0.3, flare: 0.012, axles: 1, spare: 0, loadHeight: 0, wheelSeed: 0, explode: 0, dome: 0, bays: 0,
-  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, rollFrontLeft: 0, rollFrontRight: 0, rollBackLeft: 0, rollBackRight: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, ...more,
+  screenRake: 0, backRake: 0, wedge: 0, shoulder: 0, bow: 0, track: 0, frontOverhang: 0, roll: 0, rollFrontLeft: 0, rollFrontRight: 0, rollBackLeft: 0, rollBackRight: 0, lean: 0, pitch: 0, mark: 0, braking: 0, indicating: 0, stopArm: 0, warning: 0, ...more,
 });
 const saloon = sized(4.7, 1.82, 1.42, 2.75, 0.33, 0.23, 0.2, 0.92, 0.98, 0.96, [0.2, 0.31, 0.6, 0.71], 0.9, 0.92, 0.8);
 const fastback = sized(4.75, 1.93, 1.66, 2.9, 0.43, 0.29, 0.27, 1, 0.95, 1.12, [0.025, 0.203, 0.59, 0.81], 0.93, 0.96, 0.84, { rim: 0.2794 });
@@ -298,6 +299,8 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   // A track is the way between the middles of the two wheels of an axle: given, the wheels stand that far apart whatever the body's width.
   if (trackM > 0) body.wheelOutsetM = trackM / 2 - (body.widthM / 2 - body.wheelWidthM / 2);
   const sculpted = pick('shape', carChoices.shape) === 'sculpted', load = pick('load', carChoices.load);
+  // What its paint is: a plain colour under a coat, one with flakes of metal in it, one polished deep, or one with no shine.
+  const coat = paintFinish[pick('paint', carChoices.paint)];
   // A truck seats two, and has one axle behind or two.
   body.rearAxles = load !== 'none' && sculpted ? Math.round(read('axles', 1, 2)) : undefined;
   // The cabin of a bus told how many bays it has begins a bonnet's length from its nose.
@@ -307,7 +310,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   const spec: Spec = {
     ...(props.realism === 'fine' && { round: 2 }),
     body, wheels: sculpted ? pick('wheels', carChoices.wheels) : plainWheels[pick('wheels', carChoices.wheels)] ?? pick('wheels', carChoices.wheels), livery: !sculpted && livery === 'rails' ? liveries.pinstripe ?? 'pinstripe' : liveries[livery] ?? livery, roof: tops[top] ?? top, spoiler: pick('spoiler', carChoices.spoiler), sensors: rigs[sensors] ?? sensors,
-    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
+    hoodScoop: read('scoop', 0, 1) >= 0.5, rideHeightM: read('ride', -0.3, 0.6), steerDeg: read('steer', -40, 40), rollDeg: read('roll', -1e6, 1e6), rollMore: [read('rollFrontLeft', -1e6, 1e6), read('rollFrontRight', -1e6, 1e6), read('rollBackLeft', -1e6, 1e6), read('rollBackRight', -1e6, 1e6)], stopArm: read('stopArm', 0, 1), warning: read('warning', 0, 2), leanDeg: read('lean', -12, 12), pitchDeg: read('pitch', -8, 8), wheelMark: read('mark', 0, 1) >= 0.5, surfboard: read('board', 0, 1) >= 0.5,
     lamps: pick('lamps', carChoices.lamps), grille: pick('grille', carChoices.grille), bumper: pick('bumper', carChoices.bumper), load: sculpted ? load : 'none', loadHeightM: read('loadHeight', 0, 6),
     rearWheels: pick('rearWheels', carChoices.rearWheels),
     lit: { head: pick('lights', carChoices.lights) === 'on', brake: pick('brake', carChoices.brake) === 'on' || read('braking', 0, 1) >= 0.5, signal: read('indicating', -1, 1) >= 0.5 ? 'left' : read('indicating', -1, 1) <= -0.5 ? 'right' : pick('signal', carChoices.signal) },
@@ -372,7 +375,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       // Feet rest on the floor of the car, not under it.
       for (let i = from + 1; i < mesh.positions.length; i += 3) mesh.positions[i] = Math.max(mesh.positions[i], pan);
     });
-  }, sculpted ? sculptedFinishOf : finishOf, sculpted ? 0 : undefined);
+  }, sculpted ? { ...sculptedFinishOf, paint: coat, paintShade: coat, accent: coat } : finishOf, sculpted ? 0 : undefined);
   // Where its wheels go, for a wheel of another node's making: `copy` stands one at each, and a wheel wired to `wheel` is stood there by the car itself.
   const wheelPlaces: Places = {
     points: mounts.wheels.map(({ center, radius, width, side, steer }) => {

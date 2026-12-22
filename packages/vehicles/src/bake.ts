@@ -7,7 +7,7 @@ import { type Smooth } from './cars/sculpt/surface.js';
  * What the parts of a vehicle are made of, where it is not paint, as the numbers a mesh carries in `finishes`, one
  * for each corner: 1 plated metal, 2 the lens of a lamp, 3 a coloured lens, 4 rubber, 5 moulded plastic, 6 paint
  * whatever its colour (a clear coat even on black), 7 a cast and machined alloy, 8 cast iron, 9 paint with flakes of
- * metal in it. A renderer that draws paint with a clear coat draws these as what they are; any other ignores them.
+ * metal in it, 10 paint under a deep polished coat, 11 paint with no shine. A renderer that draws paint with a clear coat draws these as what they are; any other ignores them.
  */
 export const finishOf: Readonly<Record<string, number>> = { chrome: 1, light: 2, tail: 3, signal: 3, beaconLeft: 3, beaconRight: 3, tire: 4 };
 
@@ -66,3 +66,6 @@ export function baked(solids: readonly (readonly [string, Solid])[], colors: Rea
   return { geometry: finishes.some(Boolean) ? { ...made(geometry), finishes } as Made : made(geometry), glass: made(glass) };
 }
 
+
+/** The number each kind of paintwork is marked with. */
+export const paintFinish: Readonly<Record<string, number>> = { solid: 6, metallic: 9, gloss: 10, matte: 11 };

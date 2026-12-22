@@ -331,7 +331,7 @@ test('cars: every kind stands on its wheels, as long, wide and tall as it says, 
   expect(() => car({ belt: 1.6 })).toThrow('/geo/p: belt must be less than height');
 
   // Each choice is the kind's own unless set. What is painted on it is in its band colour.
-  expect(Object.keys(carChoices)).toEqual(['body', 'windows', 'wheels', 'livery', 'top', 'spoiler', 'sensors', 'glass', 'shape', 'lamps', 'grille', 'bumper', 'load', 'detail', 'rearWheels', 'lights', 'brake', 'signal']);
+  expect(Object.keys(carChoices)).toEqual(['body', 'windows', 'wheels', 'livery', 'top', 'spoiler', 'sensors', 'glass', 'shape', 'lamps', 'grille', 'bumper', 'paint', 'load', 'detail', 'rearWheels', 'lights', 'brake', 'signal']);
   expect(red({}, 'bandColor')).toBe(0);
   for (const livery of carChoices.livery.slice(1)) expect(red({ livery }, 'bandColor')).toBeGreaterThan(8);
   expect(red({ kind: 'taxi' }, 'bandColor')).toBe(red({ livery: 'checker', top: 'sign' }, 'bandColor'));

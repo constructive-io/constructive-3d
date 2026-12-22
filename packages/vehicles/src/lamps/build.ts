@@ -73,6 +73,9 @@ export function buildLamp(add: Paint, { kind, width, height, depth, housing, cov
     add('chrome', pad([-a * 0.12, b * 0.1, back + 0.004], [a * 0.84, b * 0.86, 0.02], 0, 5, 12, 6));
     for (let i = 0; i < eyes; i++) {
       const x = eyes === 1 ? -a * 0.1 : mix(-a * 0.52, a * 0.16, i), at: P = [x, b * 0.14, 0];
+      // Round each a bowl of bright metal, deepest at the barrel, that throws the day back out of the housing.
+      const bowl = Math.min(b * 0.94, eyes === 1 ? a * 0.56 : a * 0.33);
+      if (bowl > r * 1.2) add('chrome', spun([0, 0.3, 0.55, 0.78, 1].map((t): P => [mix(back + 0.006, front + 0.006, t * t), mix(r * 1.12, bowl, t)]), sides, at, 60));
       add('chrome', spun([[back, r * 1.12], [front, r * 1.12], [front + 0.008, r * 1.02], [front, r * 0.92]], sides, at));
       add('light', spun([[front, r * 0.92], [front + r * 0.3, r * 0.72], [front + r * 0.46, r * 0.4], [front + r * 0.5, 0]], sides, at, 60));
     }
