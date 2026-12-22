@@ -67,8 +67,11 @@ export const darkAt = (elevation: number): number => Math.min(1, Math.max(0, (6 
  * Says of each pane of glass which window it is part of: `c3dRoom`, the middle of the window, and `c3dPane`, half its
  * width and height. Triangles that share corners are a pane; panes facing one way, within a sash's thickness of one
  * plane, with less than a hand's width of frame between them are a window, so the two sashes of a window, or its small panes, have one room behind them.
+ *
+ * `proud` is how far the glass has been brought out from where its window is, for a plain shape of the building to
+ * show it: the window is still where it was, so it is the same room, lit or dark, that it is from near.
  */
-export function windowRooms(geometry: BufferGeometry): void {
+export function windowRooms(geometry: BufferGeometry, proud = 0): void {
   const position = geometry.getAttribute('position'), normal = geometry.getAttribute('normal');
   if (!position || !normal || geometry.getAttribute('c3dRoom')) return;
   const count = position.count, index = geometry.getIndex();
@@ -136,6 +139,7 @@ export function windowRooms(geometry: BufferGeometry): void {
   for (let i = 0; i < count; i++) {
     const room = rooms.get(whole(find(i)))!, { across, up, way } = room.frame;
     const mid = [0, 1, 2].map(k => (room.low[k] + room.high[k]) / 2);
+    mid[2] -= proud;
     for (let k = 0; k < 3; k++) middle[i * 3 + k] = across[k] * mid[0] + up[k] * mid[1] + way[k] * mid[2];
     half[i * 2] = (room.high[0] - room.low[0]) / 2;
     half[i * 2 + 1] = (room.high[1] - room.low[1]) / 2;

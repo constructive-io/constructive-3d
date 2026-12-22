@@ -39,8 +39,8 @@ test('a row of houses each to its own plan: a few made and each drawn where it i
     reach(1).forEach((most, k) => expect(Math.abs(most - reach(0)[k])).toBeLessThan(0.15));
     reach(2).forEach((most, k) => expect(Math.abs(most - reach(0)[k])).toBeLessThan(0.35));
   }
-  // Beyond `far` its glass is a sheet over each wall that says how far apart the windows are, for them to be drawn on.
-  expect(built.glass.geometries.every(one => (one.levels![4].geometry as unknown as { grid: number[] }).grid.length === 2 && (one.levels![0].geometry as unknown as { grid?: number[] }).grid === undefined
+  // Beyond `far` its glass is still its own panes, and no rows of windows drawn on a sheet over each wall.
+  expect(built.glass.geometries.every(one => (one.levels![4].geometry as unknown as { grid?: number[] }).grid === undefined && (one.levels![4].geometry as unknown as { proud: number }).proud > 0 && (one.levels![0].geometry as unknown as { grid?: number[] }).grid === undefined
     && one.levels![0].geometry!.indices.length > 0)).toBe(true);
   // Lots 8 wide, side by side along x about the origin, and no building is the same one as the one beside it.
   const stands = built.geometry.geometries.flatMap((one, which) => places(one).map(place => ({ x: place[12], z: place[14], which }))).sort((a, b) => a.x - b.x);
@@ -239,4 +239,17 @@ it('draws a house in the tone its lot gives, and makes no other house for it', (
   expect(all.filter(part => part !== 1).sort()).toEqual([0.9, 1.1]);
   expect((toned.glass.geometries as unknown as Toned[]).every(one => one.tints === undefined)).toBe(true);
   expect(() => row({}, { points: [at(0, { tint: [3, 1, 1] })] })).toThrow();
+});
+
+test('from furthest off a house has the windows it has near, brought out onto its plain shape', () => {
+  const lod = row({ detail: 'lod', kinds: ['edwardian'], variety: 1, count: 2, run: 1, histories: 1 });
+  const levels = (lod.glass.geometries[0] as unknown as { levels: { geometry: Mesh & { normals: number[]; proud?: number; grid?: number[] } }[] }).levels;
+  const panels = levels[levels.length - 2].geometry, far = levels[levels.length - 1].geometry;
+  // The same panes, and no rows of windows drawn where the house has none.
+  expect(far.grid).toBeUndefined();
+  expect(far.indices).toEqual(panels.indices);
+  // Each stands out from where it is by one distance, which the glass says, so a renderer knows where its window is.
+  expect(far.proud).toBeGreaterThan(0.05);
+  expect(far.proud).toBeLessThan(2.6);
+  expect(far.positions.every((at, i) => Math.abs(at - (panels.positions[i] + panels.normals[i] * far.proud!)) < 1e-9)).toBe(true);
 });
