@@ -5,7 +5,7 @@ import { carPaints } from '@constructive-3d/vehicles';
 import { chance, type Invalid, type Made, made, Mesh, type Places, type Props, type Vec3 } from './kit.js';
 import { lampsAndSignals } from './lights.js';
 import { standingParts, type StreetPart } from './parts.js';
-import { roadTraffic, roadWidth } from './road.js';
+import { type RoadLane, roadTraffic, roadWidth } from './road.js';
 
 /** Something set out along a street, again and again. */
 export interface StreetFurniture {
@@ -225,8 +225,14 @@ export interface BuiltStreet {
   walk?: Props;
   width: number;
   far: number;
-  /** Its cars for a number: each different car by name, with every place one of it stands. Another number, other cars. */
-  fleet: (salt: number, time?: number) => Map<string, number[]>;
+  /**
+   * Its cars for a number: each different car by name, with every place one of it stands. Another number, other
+   * cars. With `moving` false it leaves out what drives in its lanes, for one who drives them otherwise.
+   */
+  fleet: (salt: number, time?: number, moving?: boolean) => Map<string, number[]>;
+  /** How busy its lanes are, from 0 to 1, and the name of what drives in a lane, for a number from 0 to 1: a name `car` makes. */
+  busy: number;
+  drives: (lane: RoadLane, pick: number) => string;
   /** The car of a name `fleet` gave, and the person: at `time`, in the step of its walk it has got to. */
   car: (key: string, time?: number) => Made;
   /** The windows of the car of that name, where they are clear glass and so a mesh of their own, drawn where the car is. */
@@ -408,7 +414,16 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   // path, a quiet alley) they walk on the road itself. A few are made, each drawn wherever one stands.
   const asked = number('people', typeof chosen.people === 'number' ? chosen.people : 0, 0, 1), crowd = walked || !(parked > 0 || busy > 0) ? asked : 0;
   let ways: ReturnType<typeof roadTraffic> | undefined;
-  const fleet = (salt: number, time = 0): Map<string, number[]> => {
+  // What drives in a lane: a tram on rails, a bus in a bus lane, and a car elsewhere. What drives has someone at the
+  // wheel, except what drives itself.
+  const drives = (lane: RoadLane, pick: number): string => {
+    const rails = lane.type === 'drive' && (lane.kind === 'tracks' || lane.kind === 'cable');
+    if (rails) return (lane.kind === 'cable' ? 'tram:cablecar' : 'tram:streetcar') + ' -1';
+    if (lane.type === 'bus') return 'bus -1 driven';
+    const variant = movingCars[Math.min(movingCars.length - 1, Math.floor(Math.max(0, pick) * movingCars.length))];
+    return (variant[0] === 'robotaxi' || variant[0].includes(':') ? variant : [...variant, 'driven']).join(' ');
+  };
+  const fleet = (salt: number, time = 0, moving = true): Map<string, number[]> => {
     const out = new Map<string, number[]>(), from = seed + salt * 7919;
     if (crowd > 0) {
       // A place every few steps along each sidewalk, clear of the curb and what stands by it where the sidewalk is wide enough.
@@ -429,8 +444,6 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     }
     if (!(parked > 0 || busy > 0)) return out;
     const { lanes, stalls, from: a, to: b } = ways ??= roadTraffic(road, node);
-    // What drives has someone at the wheel, except what drives itself.
-    const driven = (variant: readonly [string, number]): readonly (string | number)[] => (variant[0] === 'robotaxi' || variant[0].includes(':') ? variant : [...variant, 'driven']);
     const put = (variant: readonly (string | number)[], x: number, z: number, way: number, gone = 0): void => {
       const key = variant.join(' ');
       if (!out.has(key)) out.set(key, []);
@@ -441,9 +454,9 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     });
     lanes.forEach((lane, l) => {
       const rails = lane.type === 'drive' && (lane.kind === 'tracks' || lane.kind === 'cable'), bus = lane.type === 'bus' || rails, every = rails ? 70 : bus ? 40 : 16;
-      if (!(lane.way && (lane.type === 'drive' || bus) && busy > 0)) return;
+      if (!(moving && lane.way && (lane.type === 'drive' || bus) && busy > 0)) return;
       for (let x = a + every / 2, i = 0; x < b - every / 2 + 1e-9; x += every, i++) {
-        if (chance(i, 94 + l, from) < busy * (bus ? 0.6 : 1)) put(rails ? [lane.kind === 'cable' ? 'tram:cablecar' : 'tram:streetcar', -1] : bus ? ['bus', -1, 'driven'] : driven(movingCars[Math.floor(chance(i, 95 + l, from) * movingCars.length)]), x + (chance(i, 96 + l, from) - 0.5) * (every - (rails ? 24 : bus ? 13 : 6)), (lane.z0 + lane.z1) / 2, lane.way, (rails ? speeds.tram : bus ? speeds.bus : speeds.car) * time);
+        if (chance(i, 94 + l, from) < busy * (bus ? 0.6 : 1)) put(drives(lane, chance(i, 95 + l, from)).split(' '), x + (chance(i, 96 + l, from) - 0.5) * (every - (rails ? 24 : bus ? 13 : 6)), (lane.z0 + lane.z1) / 2, lane.way, (rails ? speeds.tram : bus ? speeds.bus : speeds.car) * time);
       }
     });
     return out;
@@ -487,7 +500,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       fittings.points.push(...one.fits);
     }
   }
-  return { ground: made(all), standing, lanterns, trees: places, lamps, fittings, road, ...(walked && { walk }), width, far, fleet, car, glass, strings };
+  return { ground: made(all), standing, lanterns, trees: places, lamps, fittings, road, ...(walked && { walk }), width, far, fleet, busy, drives, car, glass, strings };
 }
 
 /**

@@ -44,7 +44,12 @@ export const partNotes: Readonly<Record<string, Readonly<Record<string, string>>
   },
   'c3d::bench': { length: 'How long it is.', height: 'How high the seat is.', depth: 'From front to back.', back: 'How high the back rises above the seat. 0: no back.', slats: 'How many boards make the seat.' },
   'c3d::streetLamp': { height: 'How tall it is, to its top.', arm: 'How far an arm reaches from the post.', arms: 'How many arms or lanterns it has, from 1 to 4, set evenly round the post.', base: 'The radius of its foot.' },
-  'c3d::trafficSignal': { height: 'How tall its post is.', arm: 'How far the arm of a mast reaches over the road.', heads: 'How many sets of lights it carries.' },
+  'c3d::trafficSignal': {
+    height: 'How tall its post is.', arm: 'How far the arm of a mast reaches over the road.', heads: 'How many sets of lights it carries.',
+    cycle: 'How many seconds its crossing\'s signals take to go round: green, amber, red. 0: the light that is on is `lit`, and stays.',
+    time: 'How many seconds have gone by, for a signal that goes round. An expression drives it: `expr /geo/signal/time "$T"`.',
+    phase: 'Which street of its crossing it stands on: 0 has green first, 1 is the street across. Two signals that face each other say the same.',
+  },
   'c3d::bollard': { height: 'How tall it is.', radius: 'How thick it is: its radius, or half its width.' },
   'c3d::litterBin': { height: 'How tall it is.', radius: 'Its radius, or half its width.' },
   'c3d::hydrant': { height: 'How tall it is.', radius: 'The radius of its barrel.' },

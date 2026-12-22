@@ -2,6 +2,7 @@ import { readPointAttribute, readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
 import { direction, length, normalize, point } from './math.js';
 import { type ContextValue, fail, type LightSnapshot, type Matrix4, type Vec3 } from './types.js';
+import { lampChance, lampsOn } from './world.js';
 
 function isColor(value: unknown): value is Vec3 {
   return matches(value, 'vector3') && (value as Vec3).every(component => component >= 0 && component <= 1);
@@ -16,7 +17,7 @@ function isColor(value: unknown): value is Vec3 {
  * A place that says `dusk` 1 is a lamp that comes on at dusk and goes off at dawn: its light is multiplied by `lamps`, how
  * far such lamps are on.
  */
-export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, lamps = 1): LightSnapshot[] {
+export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, sun?: number): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
   if (light.kind !== 'point' && light.kind !== 'spot') return invalid('only point and spot lights can be instanced');
   return readPoints(points, invalid).map((sample, index) => {
@@ -29,8 +30,10 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     const pointColor = said('color'), pointIntensity = said('intensity'), pointKind = said('kind'), aim = said('aim');
     const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor : bad('color must be linear RGB in [0, 1]');
     const lit = pointIntensity === undefined ? light.intensity : pointIntensity, dusk = number('dusk', 0, 1) ?? 0;
-    const intensity = typeof lit === 'number' ? lit * (1 - dusk * (1 - lamps)) : lit;
     const position = point(world, sample.position);
+    // A lamp that comes on at dusk (`dusk`) is as far on as the sun is down, each at its own moment by where it stands.
+    const lamps = dusk > 0 && sun !== undefined && position.every(Number.isFinite) ? lampsOn(sun, lampChance(position[0], position[2])) : 1;
+    const intensity = typeof lit === 'number' ? lit * (1 - dusk * (1 - lamps)) : lit;
     if (typeof intensity !== 'number' || !Number.isFinite(intensity) || intensity < 0) return bad('intensity must be finite and nonnegative');
     if (!position.every(Number.isFinite)) return bad('transformed position must be finite');
     if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');

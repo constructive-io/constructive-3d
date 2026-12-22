@@ -67,7 +67,7 @@ export {
 export { Constructive3DThreeScene, FIXTURE_CLEAR, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
-export { duskGlow, lampsLit, LENS_DEEP, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
+export { duskGlow, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
 export { type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';

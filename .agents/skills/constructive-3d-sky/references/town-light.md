@@ -31,9 +31,12 @@ them all: a lamp's pale glass passes it as it is, and a signal's lens
 passes it green, amber or red.
 
 Street lamps come on at dusk by the scene's clock, with nothing to set:
-off while the sun is up (golden hour has no lamps lit), coming on from
-about six minutes after sunset, all on by twenty, and off again before
-sunrise. The lantern's glow and the light it casts come on together.
+off while the sun is up (golden hour has no lamps lit), the first coming
+on six minutes after sunset, all on by half an hour after, and off
+again before sunrise. Each lamp warms up over a quarter of an hour, and
+each begins at its own moment, the same every time, by where it stands:
+a street does not light up in one frame. The lantern's glow and the light
+it casts come on together.
 Signals are lit all day. To make a lamp of your own that does this, give
 its light places `dusk` 1 and mark its lit mesh `dusk: true`; a headlight
 or a porch light on a switch says nothing and is always on.
@@ -70,7 +73,7 @@ reach and shadow. One light joined to it is all of them: a pool and a
 spill at every lantern, on from dusk to dawn. They give `signals` too: at
 every lit lens of a signal a light of the lens's colour, thrown the way it
 faces, on all day. It is a second light, so that the signals of a crossing
-do not take the lamps' share of the sixteen that shine at once.
+do not take the lamps' share of the thirty-two that shine at once.
 
 ```text
 add light
@@ -138,7 +141,7 @@ in the spec, "A place may say what its own light is".
 - A light object connected to `lamps` puts a light at every lamp. The
   template may be a point or a spot; a spot's aim does not move the
   places. A point may give its own `color` and `intensity`.
-- A town has hundreds of lamps. Of each light object the sixteen nearest
+- A town has hundreds of lamps. Of each light object the thirty-two nearest
   the camera are lights and the furthest of those are dimmed, so none
   goes out all at once as the camera moves. A lamp further off is seen by
   its lantern.
@@ -194,9 +197,15 @@ in the spec, "A place may say what its own light is".
     lamps can have a faint shadow for the same reason. For a shot that
     needs one shadow whole, stand the camera nearer its lamp, or light
     that one thing with a light of its own.
+  - In a street's own `fittings` the pool casts the shadows and the spill
+    casts none: a light that shines every way needs six pictures for its
+    shadow, and with the spill casting them the two shadows a picture has
+    would both be one lantern's. So the two nearest lanterns each cast
+    one, and a picture of a street at night has a quarter fewer triangles
+    to draw (measured: 42.7 million where it had 56.6).
   - The pool's shadow reaches 75° from straight down. Past that, high on
-    a wall close beside the lamp, the pool is weak and the spill's shadow
-    covers it. Measured: on a house front 7 units from a lamp, behind a
+    a wall close beside the lamp, the pool is weak; a spill of your own
+    that casts shadows covers it. Measured: on a house front 7 units from a lamp, behind a
     street tree, the unshadowed part of the pool is worth 3 levels of
     255; on a wall 2.5 units from the lamp it shows as a step in a
     shadow's edge about 2.8 up.

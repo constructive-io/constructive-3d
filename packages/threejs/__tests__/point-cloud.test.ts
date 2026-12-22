@@ -97,9 +97,9 @@ test('places that say their own light: a pool and a spill at one lantern are a s
 });
 
 test('of lights set out at many places, only the nearest the eye are lights, the furthest of them dimmed', () => {
-  expect(NEAR_LIGHTS).toBe(16);
-  // A street of forty lamps, ten units apart, and an eye at its near end.
-  const lamps = Array.from({ length: 40 }, (_, index) => {
+  expect(NEAR_LIGHTS).toBe(32);
+  // A street of eighty lamps, ten units apart, and an eye at its near end.
+  const lamps = Array.from({ length: 80 }, (_, index) => {
     const lamp = new PointLight(0xffffff, 60);
     lamp.matrixWorld.makeTranslation(10 * index, 6, 0);
     lamp.userData.constructive3dAuthored = [true, 60];
@@ -107,25 +107,25 @@ test('of lights set out at many places, only the nearest the eye are lights, the
   });
   const eye = new Object3D();
   nearLights(lamps, eye);
-  // Sixteen are lights, the nearest sixteen: the count is the same wherever the eye is, so nothing is built again as it moves.
-  expect(lamps.filter(lamp => lamp.visible)).toHaveLength(16);
-  expect(lamps.findIndex(lamp => !lamp.visible)).toBe(16);
+  // Thirty-two are lights, the nearest thirty-two: the count is the same wherever the eye is, so nothing is built again as it moves.
+  expect(lamps.filter(lamp => lamp.visible)).toHaveLength(32);
+  expect(lamps.findIndex(lamp => !lamp.visible)).toBe(32);
   // The near ones are as bright as they were made, and the last of them is nearly out.
   expect(lamps[0].intensity).toBe(60);
-  expect(lamps[11].intensity).toBe(60);
-  expect(lamps[15].intensity).toBeGreaterThan(0);
-  expect(lamps[15].intensity).toBeLessThan(20);
-  expect(lamps[14].intensity).toBeGreaterThan(lamps[15].intensity);
-  // The eye at the far end: the far sixteen.
-  eye.matrixWorld.makeTranslation(390, 0, 0);
+  expect(lamps[23].intensity).toBe(60);
+  expect(lamps[31].intensity).toBeGreaterThan(0);
+  expect(lamps[31].intensity).toBeLessThan(20);
+  expect(lamps[30].intensity).toBeGreaterThan(lamps[31].intensity);
+  // The eye at the far end: the far thirty-two.
+  eye.matrixWorld.makeTranslation(790, 0, 0);
   nearLights(lamps, eye);
-  expect(lamps.filter(lamp => lamp.visible)).toHaveLength(16);
-  expect(lamps[39].intensity).toBe(60);
+  expect(lamps.filter(lamp => lamp.visible)).toHaveLength(32);
+  expect(lamps[79].intensity).toBe(60);
   expect(lamps[0].visible).toBe(false);
   // A lamp that was hidden stays hidden however near it is, and a handful of lights are all lights.
-  lamps[39].userData.constructive3dAuthored = [false, 60];
+  lamps[79].userData.constructive3dAuthored = [false, 60];
   nearLights(lamps, eye);
-  expect(lamps[39].visible).toBe(false);
+  expect(lamps[79].visible).toBe(false);
   const few = lamps.slice(0, 5);
   nearLights(few, eye);
   expect(few.every(lamp => lamp.visible && lamp.intensity === 60)).toBe(true);

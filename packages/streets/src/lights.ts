@@ -29,8 +29,8 @@ export const LAMP_SPILL = 4;
 export const LAMP_REACH = 6.4;
 
 /**
- * What lights a lantern is, at a place and in a colour: a pool cast down, soft at its edge, and a spill all
- * round. Each says all that it is (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`), so one
+ * What lights a lantern is, at a place and in a colour: a pool cast down, soft at its edge, which casts shadows,
+ * and a spill all round, which casts none. Each says all that it is (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`), so one
  * `light` object joined to them is the whole lamp's light, and a lamp that is copied, moved or turned takes its
  * light with it. Each says `dusk` too: a street lamp comes on at dusk and goes off at dawn.
  */
@@ -38,7 +38,8 @@ export function lampFittings(at: Vec3, color: Vec3): Places['points'] {
   const strong = (Math.max(at[1], 0.5) / LAMP_HANGS) ** 2, range = Math.round(Math.max(at[1], 0.5) * LAMP_REACH * 10) / 10;
   return [
     { position: at, color, kind: 'spot', aim: [0, -1, 0], cone: LAMP_CONE, penumbra: 1, intensity: LAMP_POOL * strong, range, shadow: 1, dusk: 1 },
-    { position: at, color, kind: 'point', intensity: LAMP_SPILL * strong, range, shadow: 1, dusk: 1 },
+    // (The spill casts no shadow: a light that shines every way casts six, and it is the pool's that are seen.)
+    { position: at, color, kind: 'point', intensity: LAMP_SPILL * strong, range, shadow: 0, dusk: 1 },
   ] as unknown as Places['points'];
 }
 
@@ -149,9 +150,9 @@ export function lampParts(props: Props, node: string): { geometry: Made; lantern
 }
 
 export const signalKinds: PartKinds = {
-  post: { about: 'A traffic light on a post at the side of the road.', numbers: { height: 3.2, arm: 0, heads: 1 } },
-  mast: { about: 'A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole.', numbers: { height: 6, arm: 6, heads: 2 } },
-  walk: { about: 'A signal for people on foot: one box on a short post.', numbers: { height: 2.6, arm: 0, heads: 1 } },
+  post: { about: 'A traffic light on a post at the side of the road.', numbers: { height: 3.2, arm: 0, heads: 1, cycle: 0, time: 0, phase: 0 } },
+  mast: { about: 'A tall pole with an arm over the road that carries the lights above the lanes, and one more on the pole.', numbers: { height: 6, arm: 6, heads: 2, cycle: 0, time: 0, phase: 0 } },
+  walk: { about: 'A signal for people on foot: one box on a short post.', numbers: { height: 2.6, arm: 0, heads: 1, cycle: 0, time: 0, phase: 0 } },
 };
 /**
  * The lights of a street, in two: those that come on at dusk (its lamps), and those lit all day (its signals).
@@ -164,6 +165,22 @@ export function lampsAndSignals(all: Places): { fittings: Places; signals: Place
 }
 
 export const signalLit = ['red', 'amber', 'green', 'none'] as const;
+/** How many seconds a signal is amber after its green, and how many more every way is red before the street across has green. */
+export const SIGNAL_AMBER = 4, SIGNAL_CLEAR = 2;
+/** The shortest round a crossing's signals make, in seconds: each street its green, its amber and the red for all. */
+export const SIGNAL_ROUND = 24;
+
+/**
+ * Which light of a signal is on at a time, in seconds, at a crossing whose signals go round once in `cycle`
+ * seconds. Half the round is each street's: green, then amber for `SIGNAL_AMBER` seconds, then red, with every way
+ * red for the last `SIGNAL_CLEAR` seconds before the street across has its green. `phase` 0 is the street that
+ * has green first, and 1 the one across it (2 is 0 again, and so on): so two signals that face each other say the
+ * same phase, and the two across them the other. A crossing and its traffic go by this one working.
+ */
+export function signalAt(time: number, cycle: number, phase = 0): 'green' | 'amber' | 'red' {
+  const half = cycle / 2, at = time - phase * half, into = at - cycle * Math.floor(at / cycle);
+  return into < half - SIGNAL_AMBER - SIGNAL_CLEAR ? 'green' : into < half - SIGNAL_CLEAR ? 'amber' : 'red';
+}
 /**
  * A signal's light: how strong, how wide a cone it is thrown in, and how far it reaches. A lit lens is a tenth as
  * strong as a street lamp's pool and is thrown ahead of it, not all round: it lies in a wet road before it and
@@ -171,19 +188,30 @@ export const signalLit = ['red', 'amber', 'green', 'none'] as const;
  * paints the tree and the wall beside it red.)
  */
 export const SIGNAL_GLOW = 2, SIGNAL_CONE = 40, SIGNAL_REACH = 30;
-export const signalColors = { color: '#2b2f33', housingColor: '#c9a21c', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
+/**
+ * A lens is a filter, and the light through a filter is purer than the filter's paint: each part of a lens's colour
+ * is raised to this power for the light it throws. (The lens itself is drawn lit the same way.)
+ */
+export const SIGNAL_PURE = 1.6;
+// (The housing's yellow is a dull one: a housing hangs beside a street lamp, and bright paint so near a lamp is
+// burnt out by a camera set for the night.)
+export const signalColors = { color: '#2b2f33', housingColor: '#94781e', redColor: '#e03a2a', amberColor: '#f0b428', greenColor: '#2fc46a', walkColor: '#f2f0e6' };
 
 /**
  * A traffic signal standing at the origin. Its lights face +x, toward traffic coming along the street from that
  * side, and the arm of a `mast` reaches toward +z, over the road. `lit` names the light that is on: it is in
  * `lantern`, for a scene to make glow, and the others are dark. `points` are where the lit lights are, and
  * `fittings` what light each is: its own colour, thrown the way it faces, at the middle of its lens. A signal
- * is lit all day.
+ * is lit all day. With a `cycle` it goes round by `time` (`signalAt`), `phase` saying which street of its crossing
+ * it stands on; `lit` is then not asked.
  */
 export function signalParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places; fittings: Places } {
   const { kind, read, tone, invalid, mesh } = setUp(props, node, signalKinds, signalColors);
   const height = read('height', 1, 20), arm = read('arm', 0, 30), heads = Math.round(read('heads', 1, 6));
-  const on = oneOf(props, 'lit', signalLit, 'green', invalid), pole = tone('color'), housing = tone('housingColor');
+  // With a `cycle` it goes round by the clock; with none, the light that is on is the one it is told.
+  const cycle = read('cycle', 0, 86400), time = read('time', -1e7, 1e7), phase = read('phase', 0, 1e6);
+  if (cycle > 0 && cycle < SIGNAL_ROUND) invalid(`cycle must be 0, or ${SIGNAL_ROUND} or more`);
+  const on = cycle > 0 ? signalAt(time, cycle, Math.round(phase)) : oneOf(props, 'lit', signalLit, 'green', invalid), pole = tone('color'), housing = tone('housingColor');
   const glow = new Mesh(), points: Places = { points: [] }, fittings: Places = { points: [] };
   // A head, made facing +z with the foot of its box at the origin, then turned to face +x and set where it hangs.
   const head = (at: Vec3): void => {
@@ -203,7 +231,7 @@ export function signalParts(props: Props, node: string): { geometry: Made; lante
       // A signal's light is its own colour, and faint beside a street lamp's.
       if (shown) {
         // The light is at the middle of the lens that is lit, a hand's width out from it, and is thrown the way the lens faces.
-        const position: Vec3 = [at[0] + 0.12, at[1] + y, at[2]], own = color.map(part => part / Math.max(1, ...color)) as Vec3;
+        const position: Vec3 = [at[0] + 0.12, at[1] + y, at[2]], most = Math.max(1e-6, ...color), own = color.map(part => Math.min(1, most) * (part / most) ** SIGNAL_PURE) as Vec3;
         points.points.push({ position, color: own, intensity: 1.5 });
         fittings.points.push({ position, color: own, kind: 'spot', aim: [1, -0.12, 0], cone: SIGNAL_CONE, penumbra: 1, intensity: SIGNAL_GLOW, range: SIGNAL_REACH, shadow: 0 } as unknown as Places['points'][number]);
       }

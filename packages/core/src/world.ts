@@ -151,16 +151,46 @@ export function lunarPosition(epochMs: number, lat: number, lon: number): MoonSn
 }
 
 /**
- * Where the sun stands, in degrees above the horizon, as the lamps that come on at dusk begin to come on, and as
- * the last of them is fully lit. A street's lamps are switched by how dark it is: a few minutes after sunset, with
- * the sky still bright, and they take some minutes more to come up. At dawn it is the same the other way round.
+ * Where the sun stands, in degrees above the horizon, as the first of the lamps that come on at dusk begins to
+ * come on, and as the last of them is fully lit. A street's lamps are switched by how dark it is: a few minutes
+ * after sunset, with the sky still bright. At dawn it is the same the other way round.
  */
-export const LAMPS_ON: readonly [number, number] = [-1, -3];
+export const LAMPS_ON: readonly [number, number] = [-1, -5.5];
+/**
+ * A lamp does not come on at once: it warms up, over as long as the sun takes to go down this many degrees (a
+ * quarter of an hour: a street's lamps are slow to their full light). And the lamps of a street do not all begin together, since each is switched by its own eye: each
+ * begins at its own moment between the first and the last that leaves it time to warm (`lampChance`).
+ */
+export const LAMPS_WARM = 2.5;
+/** Lamps nearer each other than this, in units, begin at nearly the same moment: the two lanterns of one post do, and a lantern and its own light. */
+export const LAMP_APART = 12;
 
-/** How far on the lamps that come on at dusk are, for a sun so many degrees above the horizon: 0 by day, 1 at night. */
-export function lampsOn(elevation: number): number {
-  const x = Math.min(1, Math.max(0, (LAMPS_ON[0] - elevation) / (LAMPS_ON[0] - LAMPS_ON[1])));
+/**
+ * How far on a lamp that comes on at dusk is, for a sun so many degrees above the horizon: 0 by day, 1 at night.
+ * `chance` (0 to 1) is whether it is among the first of its street to begin or the last; the middle, if not said.
+ */
+export function lampsOn(elevation: number, chance = 0.5): number {
+  const begins = LAMPS_ON[0] - Math.min(1, Math.max(0, chance)) * (LAMPS_ON[0] - LAMPS_ON[1] - LAMPS_WARM);
+  const x = Math.min(1, Math.max(0, (begins - elevation) / LAMPS_WARM));
   return x * x * (3 - 2 * x);
+}
+
+/** A whole number for each crossing of a grid, 0 to 1, as unlike its neighbours' as chance: the same in a shader, which has no better arithmetic than this. */
+const lampLattice = (i: number, j: number): number => {
+  const mod = (a: number, b: number) => a - b * Math.floor(a / b);
+  return mod(i * 5 + j * 11 + mod(i * j, 7) * 3, 17) / 16;
+};
+
+/**
+ * Whether the lamp at a place on the ground is among the first to come on or the last (0 to 1): the same for the
+ * same place every time, nearly the same for places within a few units of each other, and unlike from one lamp
+ * post to the next.
+ */
+export function lampChance(x: number, z: number): number {
+  const px = x / LAMP_APART, pz = z / LAMP_APART, i = Math.floor(px), j = Math.floor(pz);
+  const fx = px - i, fz = pz - j, sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const near = lampLattice(i, j) + (lampLattice(i + 1, j) - lampLattice(i, j)) * sx, far = lampLattice(i, j + 1) + (lampLattice(i + 1, j + 1) - lampLattice(i, j + 1)) * sx;
+  return near + (far - near) * sz;
 }
 
 /** 0 at night (sun 6 degrees or more below the horizon), 1 in daylight (6 degrees or more above), smooth between. */

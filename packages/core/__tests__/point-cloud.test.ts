@@ -1,4 +1,4 @@
-import { compileScene, evaluateFrame, fromStorageGraph, LAMPS_ON, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
+import { compileScene, evaluateFrame, fromStorageGraph, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -111,32 +111,66 @@ test('a place says what its own light is, and a copy turns its aim with it', () 
 test('a place that says dusk is a lamp that comes on at dusk and goes off at dawn, by the scene\'s clock', () => {
   // How far on, by where the sun stands: off with the sun up and for the first minutes after it sets, on by the
   // time the sky is deep blue, and smooth between.
-  expect(LAMPS_ON).toEqual([-1, -3]);
-  expect([lampsOn(40), lampsOn(0), lampsOn(-1), lampsOn(-3), lampsOn(-30)]).toEqual([0, 0, 0, 1, 1]);
-  expect(lampsOn(-2)).toBeCloseTo(0.5, 9);
+  expect(LAMPS_ON).toEqual([-1, -5.5]);
+  expect(LAMPS_WARM).toBe(2.5);
+  for (const chance of [0, 0.3, 0.5, 1]) expect([lampsOn(40, chance), lampsOn(0, chance), lampsOn(LAMPS_ON[0], chance), lampsOn(LAMPS_ON[1], chance), lampsOn(-30, chance)]).toEqual([0, 0, 0, 1, 1]);
   expect(lampsOn(-1.5)).toBeLessThan(lampsOn(-2.5));
-  // Three places under one light: a street lamp (dusk), a headlight (which says nothing) and a lamp half on a switch.
+  // A lamp warms up: it takes the sun two degrees and a half (a quarter of an hour) from its first light to its full light.
+  expect(lampsOn(LAMPS_ON[0] - LAMPS_WARM, 0)).toBe(1);
+  expect(lampsOn(LAMPS_ON[0] - LAMPS_WARM / 2, 0)).toBeCloseTo(0.5, 9);
+  expect(lampsOn(LAMPS_ON[0] - LAMPS_WARM / 4, 0)).toBeGreaterThan(0);
+  expect(lampsOn(LAMPS_ON[0] - LAMPS_WARM / 4, 0)).toBeLessThan(0.2);
+  // And they do not all begin together: the first is well on as the last begins, and the last is lit by the end.
+  expect(lampsOn(LAMPS_ON[1] + LAMPS_WARM, 1)).toBe(0);
+  expect(lampsOn(LAMPS_ON[1] + LAMPS_WARM, 0)).toBeGreaterThan(0.8);
+  expect(LAMPS_ON[0] - LAMPS_ON[1]).toBeGreaterThan(LAMPS_WARM + 1);
+  expect(lampsOn(-2, 0.5)).toBe(lampsOn(-2));
+  for (let chance = 0; chance < 1; chance += 0.125) expect(lampsOn(-2, chance)).toBeGreaterThanOrEqual(lampsOn(-2, chance + 0.125));
+  // Which a lamp is goes by where it stands: the same for the same place, nearly the same a step away (the two
+  // lanterns of a post, a lantern and its light), and unlike from one post to the next.
+  expect(lampChance(31.4, -7.7)).toBe(lampChance(31.4, -7.7));
+  let near = 0, apart = 0, least = 1, most = 0;
+  for (let i = 0; i < 300; i++) {
+    const x = i * 27.3 - 3000, z = i * 41.9 - 5000, here = lampChance(x, z);
+    expect(here).toBeGreaterThanOrEqual(0);
+    expect(here).toBeLessThanOrEqual(1);
+    near = Math.max(near, Math.abs(lampChance(x + 0.6, z + 0.3) - here)); apart += Math.abs(lampChance(x + 28, z) - here) / 300;
+    least = Math.min(least, here); most = Math.max(most, here);
+  }
+  expect(near).toBeLessThan(0.12);
+  expect(apart).toBeGreaterThan(0.2);
+  expect(least).toBeLessThan(0.15);
+  expect(most).toBeGreaterThan(0.85);
+  expect(LAMP_APART).toBeGreaterThan(4);
+  // Places under one light: a street lamp (dusk), a headlight (which says nothing), a lamp half on a switch, and
+  // two more street lamps, the first of their street to come on and the last.
+  expect([lampChance(60, 0), lampChance(0, 0), lampChance(0, 36)]).toEqual([0.5, 0, 1]);
   const at = (when: string) => {
     const scene = compile('world origin 37.7749 -122.4194 10', 'world timezone America/Los_Angeles', `world datetime 2026-06-15T${when}-07:00`,
       'add light', 'name lamps', 'light point', 'light intensity 4',
-      'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":1},{"position":[3,1,0]},{"position":[6,5,0],"dusk":0.5,"intensity":10}]', 'set attributes []',
+      'add /geo/cloud attributeSet', 'set points [{"position":[60,5,0],"dusk":1},{"position":[3,1,0]},{"position":[6,5,0],"dusk":0.5,"intensity":10},{"position":[0,5,0],"dusk":1},{"position":[0,5,36],"dusk":1}]', 'set attributes []',
       'connect /geo/cloud/points /obj/lamps/points');
     const frame = value(evaluateFrame(scene, 0));
     return { sun: frame.world!.sun!.elevation, lit: frame.lights[0].lightInstances!.map(light => light.intensity) };
   };
   const noon = at('13:00:00'), golden = at('19:55:00'), dusk = at('20:46:00'), night = at('23:30:00');
-  expect(noon.lit).toEqual([0, 4, 5]);
+  expect(noon.lit).toEqual([0, 4, 5, 0, 0]);
   // Golden hour: the sun is still up and no street lamp is lit.
   expect(golden.sun).toBeGreaterThan(2);
-  expect(golden.lit).toEqual([0, 4, 5]);
+  expect(golden.lit).toEqual([0, 4, 5, 0, 0]);
   // A quarter of an hour after sunset they are coming on.
   expect(dusk.sun).toBeLessThan(LAMPS_ON[0]);
   expect(dusk.sun).toBeGreaterThan(LAMPS_ON[1]);
   expect(dusk.lit[0]).toBeCloseTo(4 * lampsOn(dusk.sun), 9);
+  // Each at its own moment: the first of the street is further on than the middle one, and the last further off.
+  expect(dusk.lit[3]).toBeGreaterThan(dusk.lit[0]);
+  expect(dusk.lit[4]).toBeLessThan(dusk.lit[0]);
+  expect(dusk.lit[3]).toBeCloseTo(4 * lampsOn(dusk.sun, 0), 9);
+  expect(dusk.lit[4]).toBeCloseTo(4 * lampsOn(dusk.sun, 1), 9);
   expect(dusk.lit[0]).toBeGreaterThan(0);
   expect(dusk.lit[0]).toBeLessThan(4);
   expect(dusk.lit[1]).toBe(4);
-  expect(night.lit).toEqual([4, 4, 10]);
+  expect(night.lit).toEqual([4, 4, 10, 4, 4]);
   // With no clock a lamp is on, as it is written.
   const plain = compile('add light', 'name lamps', 'light point', 'light intensity 4',
     'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":1}]', 'set attributes []', 'connect /geo/cloud/points /obj/lamps/points');
@@ -145,4 +179,32 @@ test('a place that says dusk is a lamp that comes on at dusk and goes off at daw
   const bad = compile('add light', 'name lamps', 'light point',
     'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":2}]', 'set attributes []', 'connect /geo/cloud/points /obj/lamps/points');
   expect(JSON.stringify(evaluateFrame(bad, 0))).toContain('dusk must be from 0 to 1');
+});
+
+test('a copy with `where` is of the points that say what it asks, and of no others', () => {
+  // Four places: two say phase 0 on themselves, one says phase 1 in its attributes, and one says nothing.
+  const places = 'set points [{"position":[0,0,0],"phase":0},{"position":[10,0,0],"attributes":{"phase":1,"street":"north"}},{"position":[20,0,0],"phase":0,"street":"north"},{"position":[30,0,0]}]';
+  const copied = (...where: string[]) => {
+    const scene = compile('add /geo/lamp attributeSet', 'set points [{"position":[0,4,0],"intensity":2}]', 'set attributes []',
+      'add /geo/row copy', places, 'set orient none', ...where, 'connect /geo/lamp/points /geo/row/geometry',
+      'add light', 'name lamps', 'light point', 'connect /geo/row/points /obj/lamps/points');
+    return value(evaluateFrame(scene, 0)).lights[0].lightInstances.map(light => light.position[0]);
+  };
+  expect(copied()).toEqual([0, 10, 20, 30]);
+  expect(copied('set where {"phase": 0}')).toEqual([0, 20]);
+  expect(copied('set where {"phase": 1}')).toEqual([10]);
+  expect(copied('set where {"street": "north"}')).toEqual([10, 20]);
+  expect(copied('set where {"phase": 0, "street": "north"}')).toEqual([20]);
+  expect(copied('set where {"phase": 2}')).toEqual([]);
+  expect(copied('set where {}')).toEqual([0, 10, 20, 30]);
+  // A shape is copied to the same share.
+  const shapes = (where: string) => {
+    const scene = compile('add /geo/box box', 'add /geo/row copy', places, 'set orient none', where, 'connect /geo/box/geometry /geo/row/geometry', 'add geo', 'name row', 'connect /geo/row/geometry /obj/row/geometry');
+    return (value(evaluateFrame(scene, 0)).contexts.geo.find(entry => entry.path === '/geo/row')!.outputs.geometry as unknown as { geometries: unknown[] }).geometries.length;
+  };
+  expect(shapes('set where {"phase": 0}')).toBe(2);
+  expect(shapes('set where {"street": "north"}')).toBe(2);
+  // What it asks must be a number or a word for each field.
+  const bad = evaluateFrame(compile('add /geo/box box', 'add /geo/row copy', places, 'set where {"phase": [0]}', 'connect /geo/box/geometry /geo/row/geometry', 'add geo', 'name row', 'connect /geo/row/geometry /obj/row/geometry'), 0);
+  expect(JSON.stringify(bad)).toContain('where must be an object of point field: the number or word it must be');
 });

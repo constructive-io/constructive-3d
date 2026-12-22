@@ -351,7 +351,7 @@ corner of sidewalk is a corner lot.
 | --- | --- |
 | \`junctions\` | The middle of a junction, with how many streets meet there (\`arms\`). |
 | \`signs\` | A stop sign for each way in, on the right of those arriving (\`control stops\`). \`copy\` a \`streetSign\` of kind \`stop\`. |
-| \`signals\` | With \`control signals\`: a traffic signal for each way in. |
+| \`signals\` | With \`control signals\`: a traffic signal for each way in. Each place carries \`phase\`: 0 for the widest street of its junction and 1 for the street across it, for signals that go round (\`copy\` with \`where\`, and a \`trafficSignal\` with a \`cycle\` for each). |
 | \`names\` | Two corners of each junction, with the two streets' names as \`text\` and \`cross\`: bind them to a \`streetSign\` of kind \`name\`. |
 | \`hydrants\`, \`drains\`, \`covers\` | A hydrant on one corner, a drain in the gutter where a street arrives, a cover in the middle. |
 | \`curbs\` | Every stretch of curb free for parking, with its \`length\`. |

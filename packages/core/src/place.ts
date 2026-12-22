@@ -103,7 +103,7 @@ function fieldOf(point: unknown, name: string): number | string | undefined {
   return typeof held === 'number' || typeof held === 'string' ? held : undefined;
 }
 
-const copySettings = new Set(['points', 'orient', 'instances', 'type', 'props', 'bind', 'levels', 'cell']);
+const copySettings = new Set(['points', 'orient', 'instances', 'type', 'props', 'bind', 'levels', 'cell', 'where']);
 
 /**
  * `copy` with a `type`: the thing copied is not a finished geometry but a node, made afresh for each point from
@@ -218,9 +218,26 @@ function evaluateCopyOf(context: ExtensionNodeEvalContext): ContextValues {
   }));
 }
 
+/**
+ * `where`: only the points that say these things are copied to. `{"phase": 1}` keeps the points whose `phase` is
+ * 1, read from the point itself and then from its `attributes`. So one set of places serves several copies, each
+ * of its own share of them: the signals of one street of a crossing, and those of the street across.
+ */
+function chosen(context: ExtensionNodeEvalContext): ExtensionNodeEvalContext {
+  const { where } = context.props;
+  if (where === undefined) return context;
+  const asked = isRecord(where) ? Object.entries(where) : undefined;
+  if (!asked || !asked.every(([, value]) => typeof value === 'number' || typeof value === 'string')) return fail('invalid-copy', context.path + ': where must be an object of point field: the number or word it must be');
+  const points = context.inputs.points ?? context.props.points, samples = isRecord(points) ? points.points ?? points.samples : points;
+  // (What is not a list of points is refused further on, in its own words.)
+  if (!Array.isArray(samples)) return context;
+  const kept = samples.filter(point => asked.every(([name, value]) => fieldOf(point, name) === value)) as ContextValue[];
+  return { ...context, inputs: { ...context.inputs, points: isRecord(points) ? { ...points, [points.points !== undefined ? 'points' : 'samples']: kept } : kept } };
+}
+
 /** What `copy` gives: one geometry at every point, or with a `type` a node made for each point from its data. */
-export function evaluateCopies(context: ExtensionNodeEvalContext): ContextValues {
-  const none: ContextValues = { points: { points: [] }, lights: { primitive: 'lights', vertices: [] } };
+export function evaluateCopies(given: ExtensionNodeEvalContext): ContextValues {
+  const none: ContextValues = { points: { points: [] }, lights: { primitive: 'lights', vertices: [] } }, context = chosen(given);
   if (context.props.type !== undefined) return { ...evaluateCopyOf(context), ...none };
   const places = copiedPoints(context);
   if (places) {

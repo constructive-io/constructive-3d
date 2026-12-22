@@ -1,5 +1,4 @@
 import type { CameraSnapshot, FrameSnapshot, GeometrySnapshot, LightSnapshot, MaterialSnapshot, ObjectSnapshot } from '@constructive-3d/core';
-import { lampsOn } from '@constructive-3d/core';
 import {
   AgXToneMapping, AmbientLight, Box3, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, Line, LineBasicMaterial,
   type Material, type Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, Object3D, PerspectiveCamera, PointLight, Points, PointsMaterial,
@@ -18,7 +17,7 @@ import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins
 import { ProjectorPreviews } from './projector.js';
 import { TextureCache, type TextureLoaderFunction } from './textures.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
-import { lampsLit, lensGlow } from './lens.js';
+import { lampsSun, lensGlow } from './lens.js';
 import { Constructive3DRain, rainWet } from './rain.js';
 import { waterFrame } from './water-surface.js';
 import { darkAt, hourAt, lightsAt, windowFrame } from './window-glass.js';
@@ -185,8 +184,12 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
   }
 }
 
-/** Of lights set out at many places, as a town's lamps are, how many are lights at once: the nearest the eye. */
-export const NEAR_LIGHTS = 16;
+/**
+ * Of lights set out at many places, as a town's lamps are, how many are lights at once: the nearest the eye. A
+ * lantern is two of them (its pool and its spill), so this is the lamps of a street for some way along it, and
+ * the far end of a street at night is not left dark.
+ */
+export const NEAR_LIGHTS = 32;
 /** And of those, how many cast shadows, where the light they were stood from is told to: the nearest of all. */
 export const NEAR_SHADOWS = 2;
 /** How much nearer than the nearest lamp that casts no shadow a lamp is when its own shadow is at full strength, as a share of that lamp's distance. */
@@ -447,7 +450,7 @@ export class Constructive3DThreeScene {
     windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, sunUp ?? 90);
     this.farLit.value = snapshot.world ? windowFrame.night.value.x : 1;
     // Lamps that come on at dusk: on by the sun, and on where there is no clock.
-    lampsLit.value = sunUp !== undefined ? lampsOn(sunUp) : 1;
+    lampsSun.value = sunUp ?? -90;
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
     else windowFrame.sky.value.set(0.62, 0.74, 0.95).multiplyScalar(snapshot.world?.daylight ?? 1);
     this.scene.userData.constructive3dSky = { light: snapshot.world ? this.world.cloudLight : new Color(1, 1, 1), transform: this.transform === AgXToneMapping,

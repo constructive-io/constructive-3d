@@ -13,7 +13,7 @@ import { applyRange } from './ranges.js';
 import { type CompiledScene, type EvaluateFrameOptions, EvaluationError, fail, finite, type FrameSnapshot,
   freeze,   type LightKind, type LightSnapshot,   type LiveChannelInput, type LiveChannelSample, type Matrix4, type ObjectSnapshot, type Result,
   type SourceLocation, type Vec3 } from './types.js';
-import { lampsOn, worldSnapshot } from './world.js';
+import { worldSnapshot } from './world.js';
 
 const channelHistories = new WeakMap<CompiledScene, Map<string, ChannelHistory>>();
 
@@ -242,7 +242,7 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
 
   if (override && !overrideUsed) fail('missing-camera-path', 'No active camera follow path for ' + override.camera);
   // The world as it is now. Its sun says how far the lamps that come on at dusk are on; with no clock they are on.
-  const worldNow = scene.world && worldSnapshot(scene.world, time), lamps = worldNow?.sun ? lampsOn(worldNow.sun.elevation) : 1;
+  const worldNow = scene.world && worldSnapshot(scene.world, time), lamps = worldNow?.sun?.elevation;
   const objects = plan.objects.map(object => {
     const authored = state.get(object);
     const p = authored.parameters;
