@@ -24,13 +24,16 @@ export const glassStreetUniforms = {
   c3dStreetOn: { value: 0 },
 };
 
+/** How many times the street has been drawn for the glass: each is the scene six times over. */
+export const glassStreetDrawn = { count: 0 };
+
 /** How big each face of the cube is. A mirror image seen across a street is small in it, so it wants to be sharp. */
 const face = 512;
 /** Whether a thing is part of the sky: drawn before everything else, behind it. */
 const ofSky = (object: Object3D): boolean => object.renderOrder <= -1e8;
 
 const place = new Vector3(), at = new Vector3(Infinity, 0, 0), cleared = new Color();
-let target: WebGLCubeRenderTarget | undefined, eye: CubeCamera | undefined, when = -Infinity, users = 0, busy = false;
+let target: WebGLCubeRenderTarget | undefined, eye: CubeCamera | undefined, when = -Infinity, pass = -1, users = 0, busy = false;
 
 /** Has window glass of `material` mirror the scene round the eye (its shader reads `glassStreetUniforms`). Returns what takes that off again. */
 export function glassStreet(material: Material): () => void {
@@ -40,11 +43,14 @@ export function glassStreet(material: Material): () => void {
     if (busy || scene.overrideMaterial) return;
     camera.getWorldPosition(place);
     const now = typeof performance === 'undefined' ? Date.now() : performance.now();
-    if (target && place.distanceToSquared(at) <= 4e-4 && now - when <= 250) return;
+    // One picture of the street serves an eye that has not moved: for the whole of the pass it was drawn in, however long
+    // that pass takes (a slow renderer is still on the same picture a quarter of a second later), and after it for a moment.
+    if (target && place.distanceToSquared(at) <= 4e-4 && (renderer.info.render.frame === pass || now - when <= 250)) return;
     if (!target || !eye) {
       target = new WebGLCubeRenderTarget(face, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
       eye = new CubeCamera(0.3, 4000, target);
     }
+    glassStreetDrawn.count++;
     at.copy(place);
     when = now;
     eye.position.copy(place);
@@ -62,6 +68,8 @@ export function glassStreet(material: Material): () => void {
       renderer.xr.enabled = false;
       eye.update(renderer, scene);
     } finally {
+      // (Each face was a pass of its own; the pass that asked goes on from here under the last one's number.)
+      pass = renderer.info.render.frame;
       busy = false;
       scene.background = background;
       renderer.setClearColor(cleared, alpha);

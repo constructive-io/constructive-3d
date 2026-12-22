@@ -2440,6 +2440,8 @@ held of geometry made when wanted, and the memory here and in the page.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
+The report's `mirrors` is how many times a picture drew the street again for window glass to mirror (each is the scene six times over). It is one for a picture whose eye has moved, however long the picture takes to draw.
+
 A long list of plain numbers (sixty-four or more: a mesh's corners, its
 colours, the places of its copies) is not frozen in a node's result and
 is not copied when the result is taken, though what holds it is frozen:

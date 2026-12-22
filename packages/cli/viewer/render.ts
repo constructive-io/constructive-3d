@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, lazyGeometryStats, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, glassStreetDrawn, lazyGeometryStats, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { joinPieces, unpackImages } from '../src/pack-images.js';
@@ -121,6 +121,7 @@ export async function capturePngs(): Promise<void> {
         }
         // For a report, every pass of the picture is counted, not the last.
         if (report) { renderer.info.autoReset = false; renderer.info.reset(); }
+        const mirrorsBefore = glassStreetDrawn.count;
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
@@ -137,7 +138,7 @@ export async function capturePngs(): Promise<void> {
         await capture(renderer.domElement, index, report ? {
           ...Object.fromEntries([...heavy].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, triangles]) => ['shown ' + name, Math.round(triangles)])),
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
-          lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released,
+          lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released, mirrors: glassStreetDrawn.count - mirrorsBefore,
           ...(heap !== undefined && { pageHeap: heap }),
         } : undefined);
       }

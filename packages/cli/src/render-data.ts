@@ -29,6 +29,8 @@ export interface RenderReportFrame {
   lazyHeld?: number;
   lazyMade?: number;
   lazyReleased?: number;
+  /** How many times the street was drawn again for window glass to mirror: each is the scene six times over. */
+  mirrors?: number;
   pageHeap?: number;
   /** The triangles each object shows in one pass of the picture, for the dozen that show most. */
   shown?: Record<string, number>;
