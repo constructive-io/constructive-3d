@@ -1,7 +1,7 @@
 import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, ShaderChunk, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, isDipped, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
+import { Constructive3DThreeScene, DIPPED_AROUND, DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, isDipped, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -353,9 +353,10 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
     return lamp;
   });
   const eye = (x: number) => new Vector3(x, 1.7, 0);
-  // A car's dipped beam is thrown at the road. An eye that stands above its level line, or behind it, is not lit by
-  // it, however near and however strong: a street of cars driving by does not open and close the eye. One down in
-  // the beam is.
+  // A car's dipped beam is thrown at the road. An eye down in the beam is lit by all of it. One that stands above
+  // its level line, or behind the lamp, has a twentieth of it, from the road it lights (`DIPPED_AROUND`): enough that
+  // one who drives or follows the car is wholly used to its lamps, and little enough that a car across the street
+  // leaves a walker's eye as the street lamps have it.
   const beam = (to: number) => {
     const lamp = new SpotLight(0xffffff, 1040, 90, 48 * Math.PI / 180, 0.25);
     lamp.decay = -2;
@@ -369,8 +370,19 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
   expect(dippedToward(beam(1), new Vector3(6, 1.7, 0))).toBeLessThan(0.01);
   expect(dippedToward(beam(1), new Vector3(-6, 0.05, 0))).toBe(0);
   expect(dippedToward(beam(-1), new Vector3(-6, 0.05, 0))).toBeCloseTo(dippedToward(beam(1), new Vector3(6, 0.05, 0)), 9);
-  expect(lampLightAt([beam(1)], eye(6))).toBeLessThan(lampLightAt(lampAt(0), eye(20)));
-  expect(lampLightAt([beam(1)], eye(-3))).toBe(0);
+  expect(DIPPED_AROUND).toBe(0.05);
+  // Behind the lamps, where a driver sits and where a camera follows: wholly used to them.
+  expect(lampLightAt([beam(1)], eye(-2))).toBe(1);
+  expect(lampLightAt([beam(1)], new Vector3(-7, 3.4, 2.6))).toBe(1);
+  // A walker forty metres up the street from a car that comes on: hardly, and what there is by degrees as it nears.
+  expect(lampLightAt([beam(1)], eye(40))).toBeLessThan(0.1);
+  for (let x = 60; x > 2; x -= 0.25) {
+    expect(lampLightAt([beam(1)], eye(x - 0.25))).toBeGreaterThanOrEqual(lampLightAt([beam(1)], eye(x)) - 1e-9);
+    expect(lampLightAt([beam(1)], eye(x - 0.25)) - lampLightAt([beam(1)], eye(x))).toBeLessThan(0.03);
+  }
+  // And a twentieth is what it is: as a plain lamp a twentieth as strong would be.
+  const plain = (strength: number) => { const lamp = new PointLight(0xffffff, strength); lamp.distance = 90; lamp.matrixWorld.makeTranslation(0, 0.65, 0); lamp.userData.constructive3dAuthored = [true, strength]; return lamp; };
+  expect(lampLightAt([beam(1)], eye(25))).toBeCloseTo(lampLightAt([plain(1040 * DIPPED_AROUND)], eye(25)), 9);
   expect(lampLightAt([beam(1)], new Vector3(6, 0.05, 0))).toBe(1);
   // A lamp that is there to be seen says how little the eye is to make of it (`eye` on its place): the brake lamps
   // of the car ahead, strong as a lantern and three metres off, leave the eye as it was.
@@ -386,6 +398,13 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
   expect(lampLightAt(lampAt(0), eye(0))).toBe(1);
   expect(lampLightAt(lampAt(0), eye(8))).toBe(1);
   expect(lampLightAt(lampAt(0), eye(40))).toBe(0);
+  // Toward the end of a lamp's range the eye has less and less of it, and nothing all at once: a step along the
+  // way never changes it by much, right up to the edge of its range (30 here).
+  // (Lamps strong enough that at the edge of their range, cut off there, the eye would lose a third of its way to the dark at once.)
+  const strong = lampAt(0).map(lamp => { lamp.userData.constructive3dAuthored = [true, lamp.intensity * 2.5]; return lamp; });
+  for (let x = 12; x < 31; x += 0.05) expect(Math.abs(lampLightAt(strong, eye(x + 0.05)) - lampLightAt(strong, eye(x)))).toBeLessThan(0.02);
+  expect(lampLightAt(strong, eye(24))).toBeGreaterThan(0.05);
+  expect(lampLightAt(strong, eye(29.5))).toBe(0);
   // Between, it comes on by degrees and never goes back as the eye nears.
   const walk = Array.from({ length: 30 }, (_, i) => lampLightAt(lampAt(0), eye(29.5 - i)));
   walk.slice(1).forEach((lit, i) => expect(lit).toBeGreaterThanOrEqual(walk[i]));

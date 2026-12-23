@@ -249,9 +249,14 @@ What the renderer does with them, and what to look for in a picture:
   beam's glint is pressed on a wet road too, and on crossing paint and sidewalks wet or dry. Street lamps on a
   wet road are not pressed. If a picture shows a white blaze before a car, look for a surface that is neither
   flat nor road.
-- **The eye is not opened and closed by passing cars.** How used to lamps the eye is goes by the lamp light
-  where it stands. A dipped beam counts only toward an eye that is down in it: not one above its level line, nor
-  one behind the lamp. So a walk along a street with traffic keeps the exposure the street lamps give it.
+- **The eye and a car's lamps.** How used to lamps the eye is goes by the lamp light where it stands. An eye
+  down in a dipped beam has all of it. Any other has a twentieth, from the road the beam lights
+  (`DIPPED_AROUND`). That is enough for a camera in the driver's seat or following a car (within some fourteen
+  metres of its lamps) to be wholly used to them: the street keeps its colours and the sky stays dark. And it is
+  little enough that a car across the street leaves a walker's eye as the street lamps have it; one that
+  passes close darkens the picture a little, by degrees, as passing under a street lamp does. A lamp also
+  counts less and less toward the end of its range, so nothing changes all at once as a lamp comes within
+  range.
   A car's tail lamps and brake lamps do not count at all: their places say `eye` 0, a lamp to be seen and not
   to see by. Give any light of your own that is a marker the same (`"eye": 0` on its place), or the whole
   picture darkens when it comes on near the camera.

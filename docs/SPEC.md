@@ -1055,10 +1055,13 @@ does not look it up in a picture of the beam: a picture is one more
 texture for every lamp, a surface may have sixteen, and a street of
 cars could then not each have a dipped beam. So a dipped beam needs no
 shadow and no texture, and any number of them may be lights. It is the
-same in software and on a graphics card. An eye that stands above a
-beam's level line, or behind the lamp, is not lit by it
-(`dippedToward`): a street of cars that drive by does not open and close
-an eye that is used to lamps (`lampLightAt`) as each one passes.
+same in software and on a graphics card. An eye that is used to lamps
+(`lampLightAt`) has all of a dipped beam only when it is down in the
+beam (`dippedToward`). One above its level line, or behind the lamp, has
+a twentieth of it, from the road it lights (`DIPPED_AROUND`): one who
+drives behind those lamps or follows the car sees a lit street in its
+colours, and a car that passes a walker closes the eye no more than a
+street lamp does, and by degrees.
 
 **Lamps that come on at dusk.** A place that says `dusk` 1 is lit by
 where the sun stands: not at all while it is up, nor for the first
