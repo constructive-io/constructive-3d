@@ -43,9 +43,15 @@ export function tiled<T extends { positions: number[]; indices: number[]; normal
   };
   const every = function* (): Iterable<number> { for (let t = 0; t < indices.length; t += 3) yield t; };
   const squares = new Map<string, number[]>();
-  for (const [name, triangles] of within(size * 8, every())) {
-    if (triangles.length <= much) squares.set(name, triangles);
-    else for (const [finer, some] of within(size, triangles)) squares.set(finer, some);
+  // (And squares sixty-four times as wide before those: the country round a town is tens of kilometres of a few
+  // great triangles, and in squares a kilometre wide it would be thousands of things to draw with a handful of
+  // triangles in each.)
+  for (const [vast, most] of within(size * 64, every())) {
+    if (most.length <= much) { squares.set(vast, most); continue; }
+    for (const [name, triangles] of within(size * 8, most)) {
+      if (triangles.length <= much) squares.set(name, triangles);
+      else for (const [finer, some] of within(size, triangles)) squares.set(finer, some);
+    }
   }
   const geometries = [...squares].map(([name, triangles]) => {
     // Each square is made about its own middle: where it is drawn from, and how far off it is taken to be.

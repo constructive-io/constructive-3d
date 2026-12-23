@@ -1,7 +1,7 @@
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { type IUniform, type Material, type Mesh, type ShaderMaterial, Vector2, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, farLightMaterial, HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from '../dist/index.js';
+import { Constructive3DThreeScene, farLightMaterial, gridNumber, HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -15,7 +15,7 @@ const drawn = (...lines: string[]): Constructive3DThreeScene => {
 
 /** The shader's working, here: the same noise, the same places along a way. */
 const fract = (x: number) => x - Math.floor(x);
-const hash = (x: number, y: number) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+const hash = (x: number, y: number) => gridNumber(x, y, 0x85ebca6b | 0);
 const noise = (x: number, y: number) => {
   const ix = Math.floor(x), iy = Math.floor(y), fx = fract(x), fy = fract(y), sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
   const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);

@@ -1144,7 +1144,9 @@ test('draws one mesh at many places, and changes level of detail with distance',
   const sunk = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' };
   (low.material as unknown as { onBeforeCompile(shader: unknown, renderer: unknown): void }).onBeforeCompile(sunk, undefined);
   expect(sunk.uniforms.c3dSink.value).toEqual([20, 30]);
-  expect(sunk.vertexShader).toMatch(/^#include <common>\nuniform vec2 c3dSink;\n#include <begin_vertex>\s+#ifdef USE_INSTANCING/);
+  expect(sunk.vertexShader).toMatch(/^#include <common>\nuniform vec2 c3dSink;\n\nhighp uint c3dSinkBits\(highp uvec3 v\) \{[\s\S]*?float c3dSinkUnit\(highp uvec3 v\)[^\n]*\n\n#include <begin_vertex>\s+#ifdef USE_INSTANCING/);
+  // (Its own number is of where it stands, in whole numbers: the same in software and on a graphics card.)
+  expect(sunk.vertexShader).toMatch(/float c3dSinkOwn = c3dSinkUnit\(uvec3\(uvec2\(c3dSinkCell\), 0x165667b1u\)\);/);
   expect(sunk.vertexShader).toMatch(/vec3 c3dSinkAt = \(modelMatrix \* instanceMatrix \* vec4\(0\.0, 0\.0, 0\.0, 1\.0\)\)\.xyz;/);
   expect(sunk.vertexShader).toMatch(/float c3dSinkGone = \(distance\(c3dSinkAt, cameraPosition\) - c3dSink\.x\) \/ max\(c3dSink\.y - c3dSink\.x, 1e-4\);\s+transformed\.y \*= 1\.0 - smoothstep\(0\.0, 1\.0, c3dSinkGone \* \(1\.0 \+ 0\.6 \* c3dSinkOwn\)\);/);
   apply(sinking);
@@ -1764,4 +1766,18 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   expect(found.map(one => +one.at[0].toFixed(3))).toEqual(places.map(x => +(x + 0.5).toFixed(3)).filter(x => windowLight([x, 1.8, 0], [0, 0, 1]) && Math.hypot(x - 20, 10) <= 60).sort((a, b) => Math.abs(a - 20) - Math.abs(b - 20)));
   // And none by day.
   expect(litWindows(scene, new Vector3(20, 1.8, 10), [0, 1, 0])).toHaveLength(0);
+});
+
+test('a window comes into the light of the street from nothing, whether the list is full or not', () => {
+  const { SPILL_FAR, SPILL_MOST, spillShares } = jest.requireActual('../dist/index.js') as typeof import('../src/index.js');
+  // A few windows: near ones give all their light, and one at the limit of the search gives none.
+  expect(spillShares([5, 30, SPILL_FAR * 0.75])).toEqual([1, 1, 1]);
+  expect(spillShares([5, SPILL_FAR])[1]).toBe(0);
+  expect(spillShares([5, SPILL_FAR - 0.1])[1]).toBeLessThan(0.01);
+  // More than are counted: the last counted is next to nothing, and no step as the eye moves a hand's breadth.
+  const many = Array.from({ length: SPILL_MOST + 8 }, (_, i) => 4 + i), shares = spillShares(many);
+  expect(shares).toHaveLength(SPILL_MOST);
+  expect(shares[SPILL_MOST - 1]).toBeLessThan(0.15);
+  const moved = spillShares(many.map(one => one + 0.1));
+  expect(Math.max(...shares.map((one, i) => Math.abs(one - moved[i])))).toBeLessThan(0.02);
 });

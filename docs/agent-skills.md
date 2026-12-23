@@ -7,6 +7,11 @@ agent to its `SKILL.md`.
 
 - [`constructive-3d-scenes`](../.agents/skills/constructive-3d-scenes/SKILL.md): author, animate,
   check and export scenes.
+- [`constructive-3d-procedural-assets`](../.agents/skills/constructive-3d-procedural-assets/SKILL.md): how
+  every asset is built, as a recipe and not as stored geometry. It chooses between a kind, a definition,
+  an expression, point data and a new part, names the rule behind a shape (lathe, loft, repeat, grammar,
+  growth, field), drives settings with channels and formulas, draws one making at many places, and ends
+  in a review list. The family skills below say what each node takes.
 - [`constructive-3d-sky`](../.agents/skills/constructive-3d-sky/SKILL.md): put a sky over a
   scene, with a reference for each asset: skies by name, `clouds`, day and night,
   exposure and the film look, and a town's light on the cloud over it.

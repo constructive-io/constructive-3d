@@ -498,6 +498,28 @@ test('what is wrong with a setting is an error that names it', () => {
   expect(cityChoices.plan).toEqual(['switchback', 'crescent', 'climb', 'grid', 'quarter']);
 });
 
+test('some streets are main streets with more lamps, and as many are quiet ones with fewer', () => {
+  const lampsOf = (mains: number) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, mains }, '/geo/city').lamps.points;
+  const plain = lampsOf(0), ranked = lampsOf(0.3);
+  // With none, no lamp says which street it is on, and the town is as it was.
+  expect(plain.some(lamp => lamp.attributes?.main || lamp.attributes?.quiet)).toBe(false);
+  const along = (points: typeof plain, pick: (lamp: typeof plain[number]) => unknown) => {
+    const streets = new Map<unknown, number>();
+    for (const lamp of points) if (!lamp.attributes?.corner && pick(lamp)) streets.set(lamp.attributes?.street, (streets.get(lamp.attributes?.street) ?? 0) + 1);
+    return streets;
+  };
+  const main = along(ranked, lamp => lamp.attributes?.main), quiet = along(ranked, lamp => lamp.attributes?.quiet), each = along(plain, () => true);
+  expect(main.size).toBeGreaterThan(0);
+  expect(quiet.size).toBeGreaterThan(0);
+  // A piece of street is one or the other, and main streets have near twice the lamps between crossings, quiet ones fewer.
+  const sum = (streets: Map<unknown, number>, of: Map<unknown, number> = streets) => [...streets.keys()].reduce((total: number, street) => total + (of.get(street) ?? 0), 0);
+  for (const street of main.keys()) expect(quiet.has(street)).toBe(false);
+  expect(sum(main)).toBeGreaterThan(sum(main, each) * 1.5);
+  expect(sum(quiet)).toBeLessThan(sum(quiet, each) * 0.7);
+  // The same town again is the same streets.
+  expect(lampsOf(0.3)).toEqual(ranked);
+});
+
 test('the catalogue lists every kind, and its page shows a picture that exists for each', () => {
   const catalog = cityCatalog(), page = cityCatalogMarkdown(catalog);
   expect(catalog.parts.map(part => part.type)).toEqual(cityParts.map(part => part.type));

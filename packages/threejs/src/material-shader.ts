@@ -17,14 +17,26 @@ const SUN_NEXT = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
  * renderer, with all its light in it: its glint in a smooth face is a spark of many thousands, which blooms into a
  * blaze larger than the lantern and comes and goes whole as the eye or the face moves. What the lamps have given of
  * glint is cut to `most` when the last of them is counted and before the sun is, so the sun's glint is as it was,
- * and it is so at any hour that a lamp is lit: at dusk as at midnight.
+ * and it is so at any hour that a lamp is lit: at dusk as at midnight. With `when`, a condition in the shader's
+ * own words, it is cut only where that holds.
  */
-export function lampGlintCapped(fragment: string, most: number): string {
+export function lampGlintCapped(fragment: string, most: number, when?: string): string {
   const cap = most.toFixed(2);
-  return lightsWrittenOut(fragment).replace(SUN_NEXT, `reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(${cap}));
+  return lightsWrittenOut(fragment).replace(SUN_NEXT, `${when ? `if (${when}) {\n` : ''}reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(${cap}));
 #ifdef USE_CLEARCOAT
   clearcoatSpecularDirect = min(clearcoatSpecularDirect, vec3(${cap}));
 #endif
+${when ? '}\n' : ''}${SUN_NEXT}`);
+}
+
+/**
+ * And one on which no lamps shine brighter than `most`, taken all together: the matt light of them, as
+ * `lampGlintCapped` is the glint. A lamp's light is all in a point and grows as the square of how near it is, so a
+ * face a hand's breadth from one is lit hundreds of times brighter than anything else in the picture. Cut where
+ * `when` holds, when the last lamp is counted and before the sun is.
+ */
+export function lampLightCapped(fragment: string, most: number, when?: string): string {
+  return lightsWrittenOut(fragment).replace(SUN_NEXT, `${when ? `if (${when}) ` : ''}reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, vec3(${most.toFixed(2)}));
 ${SUN_NEXT}`);
 }
 

@@ -32,6 +32,19 @@ export interface RenderReportFrame {
   /** How many times the street was drawn again for window glass to mirror: each is the scene six times over. */
   mirrors?: number;
   pageHeap?: number;
+  /**
+   * What the page holds on the graphics card, counted as it is made and deleted: buffers, textures, framebuffers,
+   * renderbuffers and programs, and the bytes of the buffers (as given) and of the textures and renderbuffers (from
+   * their size and format, without their smaller copies).
+   */
+  gpuBuffers?: number;
+  gpuTextures?: number;
+  gpuFramebuffers?: number;
+  gpuRenderbuffers?: number;
+  gpuPrograms?: number;
+  gpuBufferBytes?: number;
+  gpuTextureBytes?: number;
+  gpuRenderbufferBytes?: number;
   /** The meshes each object shows in one pass (a draw call each, where it is in view), for the dozen with most. */
   meshes?: Record<string, number>;
   /** What changed its level since the picture before: squares of ground, by `<object> <from>><to>` (-1 is nothing drawn). */

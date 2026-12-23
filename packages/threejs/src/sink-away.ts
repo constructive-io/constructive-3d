@@ -1,5 +1,6 @@
 import type { Material } from 'three';
 
+import { gridNumberShader } from './grid-number.js';
 import { patchMaterialShader } from './material-shader.js';
 
 /**
@@ -18,12 +19,14 @@ export function sinkAway(material: Material, from: number, to: number): () => vo
   return patchMaterialShader(material, 'constructive-3d-sink-away', shader => {
     shader.uniforms.c3dSink = { value: [from, to] };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform vec2 c3dSink;')
+      .replace('#include <common>', `#include <common>\nuniform vec2 c3dSink;\n${gridNumberShader('c3dSink')}`)
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
       #ifdef USE_INSTANCING
       {
         vec3 c3dSinkAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-        float c3dSinkOwn = fract(sin(dot(c3dSinkAt.xz, vec2(12.9898, 78.233))) * 43758.5453);
+        // (Its own number, by the eighth of a unit it stands in: whole numbers, the same in any renderer.)
+        highp ivec2 c3dSinkCell = ivec2(floor(c3dSinkAt.xz * 8.0));
+        float c3dSinkOwn = c3dSinkUnit(uvec3(uvec2(c3dSinkCell), 0x165667b1u));
         float c3dSinkGone = (distance(c3dSinkAt, cameraPosition) - c3dSink.x) / max(c3dSink.y - c3dSink.x, 1e-4);
         transformed.y *= 1.0 - smoothstep(0.0, 1.0, c3dSinkGone * (1.0 + 0.6 * c3dSinkOwn));
       }

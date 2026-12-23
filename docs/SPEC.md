@@ -947,7 +947,8 @@ A lit window lights what is outside it too. After dark the built-in
 renderer takes the lit windows of buildings nearest the eye (32 of
 them, `SPILL_MOST`, within 60 units) and gives each to every surface as
 a patch of light of the window's size and colour: on a surface by how
-squarely the window faces it and it the window, over the square of the
+squarely the window faces it (twice over: a window sends its light
+forward) and it the window, over the square of the
 way between them, and gone by 9 units (`SPILL_REACH`). Which windows are
 lit, and in what colour, is worked out as the glass works it out, so the
 light on a sill is of the room seen over it. It casts no shadow, adds no
@@ -2557,6 +2558,11 @@ held of geometry made when wanted, and the memory here and in the page.
 The page's heap is measured after it has collected what it no longer
 holds, so it is what a picture leaves behind: a walk made again and again
 that ends each time with the same heap keeps nothing from one time to the next.
+It also counts what the page holds on the graphics card, which a browser
+does not say: the buffers, textures, framebuffers, renderbuffers and
+programs made and not yet deleted (`gpuBuffers` and the rest), and the
+bytes of the buffers and, from their size and format, of the textures and
+renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`).
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
@@ -4260,6 +4266,8 @@ corners saying what that corner is made of where it is not paint: 1 plated metal
 lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
 Fine window glass mirrors the street it looks on and not only the sky: the scene is drawn once more, all round, from where the eye is, without its sky, into a cube, and each pane looks there for what it mirrors, as strongly as glass mirrors at the angle it is seen at; where the cube is empty the pane mirrors the sky as before. So the faces of a bay show different pieces of the street, and what they show slides over the curtains as the eye moves. The cube is drawn again when the eye has moved or a quarter of a second has gone by.
 A lamp is a point to the renderer, with all its light in it, and its glint in a smooth face would be a spark of thousands that blooms larger than the lantern and comes and goes whole as the eye or the face moves. Glass gives back of a lamp no more than a lantern's own image (`GLASS_GLINT`), and paint and plate no more than a glint a few times the lit road (`LAMP_GLINT`). It is the lamps' glint that is cut, as the last of them is counted, whenever one is lit: at dusk, when lamps are on under a sky not yet dark, as at midnight. The sun's glint is left as it is.
+Glass that is itself lit (a lantern's globe, a signal's lens, a car's lamp) is seen by its own light. Its lamp is a point a hand's breadth inside it, which would light whatever of the glass is turned to it hundreds of times brighter than the glass glows: nothing of a whole globe is, but at its rim a pixel is part glass and part sky, and what is worked out there may be. Such a pixel blooms into a ring of glare round the globe, and one renderer finds them where the next finds none. So the lamps neither glint in lit glass (`LENS_GLINT`) nor light it (`LENS_LIT`) brighter than a part of its own glow.
+A picture is the same picture whether it is drawn in software or on a graphics card. Clouds, patches of ground fog, the grain of the ground and the lit and unlit leaves of a crown are made of noise, and noise of one number for each square of a grid; that number is worked out from the square's whole coordinates in whole numbers (`gridNumberShader`, and `gridNumber` for the same number outside a shader), which come out the same everywhere. The sine of a large number, the usual way, does not: its last digits are left to whoever made the graphics card, and a scene's clouds then stood in one place in software and in another on a card, so that a street was under a cloud's shadow in one picture and in the sun in the next.
 The two sashes of a window, a sash's thickness apart, are one window looking into one room, and what hangs at a window goes by the room behind it: the three faces of a bay have the same.
 Any other fine mesh may carry `finishes` too: 5 the oil paint of joinery (smoother than a wall, so a door or a cornice takes a soft light from
 the sky), 6 bare sheet metal, 7 masonry (no sheen, whatever the material says). Buildings write it for each of their pieces.
