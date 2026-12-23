@@ -87,7 +87,7 @@ const part = (type: string, material: Material, about: string, colors: Readonly<
   type, group: 'ground', about, kinds: patched[material], colors,
   // Every number of it can be driven by an expression or a channel: `expr /geo/tar/age "$T * 2"`.
   driven: Object.keys(materials[material].numbers),
-  gives: { pavement: 'What it is made of, as numbers. Wire it to a `road`, a `sidewalk`, a `curb`, a `street` or a `city` to lay that ground with it.' },
+  gives: { pavement: 'What it is made of, as numbers. Wire it to a `road`, a `sidewalk` or a `curb` to lay that ground with it.' },
   make: (props, node) => swatch(material, props, node),
 });
 

@@ -155,8 +155,8 @@ export function sidewalkParts(props: Props, node: string, taken?: Readonly<Recor
     const piece = (xa: number, xb: number, za: number, zb: number, i: number, j: number, wider = 0): void => {
       const pa = Math.max(a, xa + joint / 2 + wider), pb = Math.min(b, xb - joint / 2), pc = Math.max(z0, za + joint / 2), pd = Math.min(width, zb - joint / 2);
       if (!(pb - pa > 1e-6 && pd - pc > 1e-6)) return;
-      // A slab of concrete has settled a little, each its own way, and never below the joint it lies in.
-      const sunk = poured ? (chance(i, j + 500, seed) - 0.4) * settle : 0;
+      // A slab of concrete has settled a little, each its own way: down from where it was poured, and never below the joint it lies in.
+      const sunk = poured ? -chance(i, j + 500, seed) * settle : 0;
       if (poured) { mesh.finish(13); mesh.lay(0, i * 131 + j * 17 + 1 + Math.abs(seed % 1000) * 7919); }
       flat(mesh, pa, pb, pc, pd, height + sunk, poured ? color : shade(alt && !even(i + j) ? alt : color, 1 - paving.vary * 0.6 + paving.vary * chance(i, j, seed)));
       if (poured) { mesh.on([[0, 0, pb - pa, pd - pc], [pb - pa, 0, pb - pa, pd - pc], [pb - pa, pd - pc, pb - pa, pd - pc], [0, pd - pc, pb - pa, pd - pc]]); mesh.finish(0); }

@@ -10,7 +10,7 @@ scene units, which are metres.
 - [A street in three lines](#a-street-in-three-lines): [`residential`](#residential), [`main`](#main), [`avenue`](#avenue), [`bikeway`](#bikeway), [`transit`](#transit), [`cable`](#cable), [`streetcar`](#streetcar), [`alley`](#alley), [`path`](#path)
 - [Changing a street](#changing-a-street), [a road by its lanes](#a-road-by-its-lanes), [lit lanterns](#lit-lanterns), [trees](#trees)
 - [Where streets meet](#where-streets-meet): [`c3d::junction`](#c3djunction), [`c3d::streetGrid`](#c3dstreetGrid)
-- [The ground](#the-ground): [`c3d::road`](#c3droad), [`c3d::curb`](#c3dcurb), [`c3d::sidewalk`](#c3dsidewalk)
+- [The ground](#the-ground): [`c3d::asphalt`](#c3dasphalt), [`c3d::concrete`](#c3dconcrete), [`c3d::roadPaint`](#c3droadPaint), [`c3d::road`](#c3droad), [`c3d::curb`](#c3dcurb), [`c3d::sidewalk`](#c3dsidewalk)
 - [Paint, covers and wear](#paint-covers-and-wear): [`c3d::roadLine`](#c3droadLine), [`c3d::roadMarking`](#c3droadMarking), [`c3d::utilityCover`](#c3dutilityCover), [`c3d::roadPatch`](#c3droadPatch)
 - [What stands in a street](#what-stands-in-a-street): [`c3d::bench`](#c3dbench), [`c3d::streetLamp`](#c3dstreetLamp), [`c3d::trafficSignal`](#c3dtrafficSignal), [`c3d::bollard`](#c3dbollard), [`c3d::litterBin`](#c3dlitterBin), [`c3d::hydrant`](#c3dhydrant), [`c3d::bikeRack`](#c3dbikeRack), [`c3d::planter`](#c3dplanter), [`c3d::parkingMeter`](#c3dparkingMeter), [`c3d::streetSign`](#c3dstreetSign), [`c3d::mailbox`](#c3dmailbox), [`c3d::treeGrate`](#c3dtreeGrate), [`c3d::busShelter`](#c3dbusShelter), [`c3d::utilityPole`](#c3dutilityPole), [`c3d::trafficCone`](#c3dtrafficCone), [`c3d::barrier`](#c3dbarrier), [`c3d::newsbox`](#c3dnewsbox)
 - [A kind of your own](#a-kind-of-your-own), [cars, motorcycles and trams](#cars-motorcycles-and-trams), [people](#people)
@@ -58,7 +58,7 @@ Road: `width` 11, `lanes` 2, `parking` 2.2, `centre` none, `covers` 45, `drains`
 | `c3d::utilityPole` | wood | 30 | 15 | left | 0.45 | road |
 | `c3d::streetSign` | name | once | 0.8 | left | 0.5 | road |
 
-At 90 long it stands 60 things. It is made as 28,390 triangles, which draw as 49,714.
+At 90 long it stands 60 things. It is made as 29,452 triangles, which draw as 50,776.
 
 ### `main`
 
@@ -82,7 +82,7 @@ Road: `width` 14, `lanes` 2, `parking` 2.4, `centre` double, `crosswalks` both, 
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 147 things. It is made as 52,134 triangles, which draw as 102,112.
+At 90 long it stands 147 things. It is made as 53,196 triangles, which draw as 103,174.
 
 ### `avenue`
 
@@ -101,7 +101,7 @@ Road: `width` 21, `lanes` 4, `parking` 2.4, `centre` none, `covers` 40, `drains`
 | `c3d::hydrant` |  | 100 | 33 | right | 0.6 | road |
 | `c3d::streetSign` | speed | 120 | 24 | both | 0.5 | traffic |
 
-At 90 long it stands 97 things. It is made as 65,424 triangles, which draw as 91,542.
+At 90 long it stands 97 things. It is made as 67,174 triangles, which draw as 93,292.
 
 ### `bikeway`
 
@@ -120,7 +120,7 @@ Road: `kind` protected, `crosswalks` both, `stops` both, `covers` 40, `drains` 3
 | `c3d::streetSign` | panel | 45 | 5 | both | 0.45 | traffic |
 | `c3d::trafficSignal` | post | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 106 things. It is made as 44,872 triangles, which draw as 76,092.
+At 90 long it stands 106 things. It is made as 45,934 triangles, which draw as 77,154.
 
 ### `transit`
 
@@ -140,7 +140,7 @@ Road: `kind` transit, `crosswalks` both, `crossing` ladder, `stops` both, `cover
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 | `c3d::trafficSignal` | walk | once | 2.2 | both | 0.5 | along |
 
-At 90 long it stands 100 things. It is made as 47,266 triangles, which draw as 76,960.
+At 90 long it stands 100 things. It is made as 48,328 triangles, which draw as 78,022.
 
 ### `cable`
 
@@ -157,7 +157,7 @@ Road: `kind` cable, `covers` 40, `drains` 40, `wear` 0.3. Sidewalk: `width` 3.2,
 | `c3d::hydrant` |  | 90 | 26 | right | 0.6 | road |
 | `c3d::streetSign` | stop | once | 1.3 | right | 0.5 | traffic |
 
-At 90 long it stands 70 things. It is made as 34,324 triangles, which draw as 59,570.
+At 90 long it stands 70 things. It is made as 35,386 triangles, which draw as 60,632.
 
 ### `streetcar`
 
@@ -175,7 +175,7 @@ Road: `kind` streetcar, `crosswalks` both, `crossing` ladder, `stops` both, `cov
 | `c3d::newsbox` | box | 70 | 34.5 | both | 0.75 | walk |
 | `c3d::trafficSignal` | mast | once | 0.9 | both | 0.6 | road |
 
-At 90 long it stands 100 things. It is made as 54,720 triangles, which draw as 89,464.
+At 90 long it stands 100 things. It is made as 55,782 triangles, which draw as 90,526.
 
 ### `alley`
 
@@ -191,7 +191,7 @@ Road: `width` 5, `lanes` 1, `parking` 0, `line` 0, `color` #34363a, `covers` 25,
 | `c3d::litterBin` | box | 14 | 7 | left | -0.4 | road |
 | `c3d::utilityPole` | service | 30 | 15 | right | -0.2 | road |
 
-At 90 long it stands 13 things. It is made as 3,268 triangles, which draw as 5,862.
+At 90 long it stands 13 things. It is made as 3,270 triangles, which draw as 5,864.
 
 ### `path`
 
@@ -208,7 +208,7 @@ Road: `width` 2.4, `lanes` 1, `parking` 0, `line` 0, `color` #b3a384. No sidewal
 | `c3d::streetLamp` | path | 22 | 0.5 | alternate | 0.3 | road |
 | `c3d::litterBin` | slatted | 54 | 8 | right | 0.5 | road |
 
-At 90 long it stands 23 things. It is made as 4,788 triangles, which draw as 12,626.
+At 90 long it stands 23 things. It is made as 4,790 triangles, which draw as 12,628.
 
 ## Changing a street
 
@@ -354,7 +354,7 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 
 Besides `geometry` it gives `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit of its streets. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp is, where it stands, on from dusk: join one `light` to it. `signals`: What light every signal is, where it stands, on all day: join another `light` to it.
 
-The one pictured first stands 135 things. It is made as 57,156 triangles, which draw as 104,462.
+The one pictured first stands 135 things. It is made as 57,840 triangles, which draw as 105,830.
 
 ### `c3d::streetGrid`
 
@@ -429,9 +429,65 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 
 Besides `geometry` it gives `lots`: Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each. `blocks`: The middle of each block. `lanterns`: The lit part of every lamp and signal. `trees`: A place for a tree in every pit. `lamps`: Where every light is, with its colour. `fittings`: What light every lamp is, where it stands, on from dusk: join one `light` to it. `signals`: What light every signal is, where it stands, on all day: join another `light` to it.
 
-The one pictured first stands 793 things. It is made as 57,272 triangles, which draw as 599,264.
+The one pictured first stands 793 things. It is made as 57,956 triangles, which draw as 615,680.
 
 ## The ground
+
+### `c3d::asphalt`
+
+![residential, fresh, aged, old, repaired](../gallery/catalog/streets/asphalt.jpg)
+
+Asphalt: crushed stone in tar, of an age, with its wear and its mends. Every number of it is a setting. It is a piece of road to see it on, and its `pavement` is wired to what lays roads.
+
+| Kind | What it is | `length` | `width` | `age` | `stone` | `stones` | `fines` | `relief` | `binder` | `oxidation` | `warmth` | `contrast` | `mottle` | `patchy` | `lifts` | `cracks` | `sealed` | `crack` | `stains` | `polish` | `ravel` | `seams` | `repairs` | `trenches` | `gloss` | `dust` | `lane` | `parked` | `seed` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `residential` | A residential street some years after it was last resurfaced: charcoal going grey, a few sealed cracks, light wheel paths. | 6 | 4 | 9 | 0.008 | 0.7 | 0.7 | 1 | 0.82 | 0.6 | 0.1 | 1 | 0.45 | 0.4 | 0.35 | 0.3 | 0.5 | 0.004 | 0.35 | 0.4 | 0.25 | 0.3 | 0.12 | 0.1 | 0.35 | 0.3 | 3.2 | 2.3 | 1 |
+| `fresh` | Laid this year: near black, even, its stones still coated with tar, a sheen where the roller passed. | 6 | 4 | 0.5 | 0.008 | 0.7 | 0.7 | 0.9 | 0.92 | 0.6 | -0.1 | 1 | 0.3 | 0.2 | 0.25 | 0.3 | 0.5 | 0.004 | 0.2 | 0.3 | 0.2 | 0.45 | 0 | 0 | 0.55 | 0.1 | 3.2 | 2.3 | 2 |
+| `aged` | Fifteen years old: grey, stone showing everywhere, cracked and sealed, mended in places. | 6 | 4 | 16 | 0.009 | 0.8 | 0.65 | 1.15 | 0.8 | 0.75 | 0.2 | 1 | 0.55 | 0.55 | 0.4 | 0.5 | 0.6 | 0.005 | 0.45 | 0.55 | 0.4 | 0.35 | 0.3 | 0.25 | 0.25 | 0.4 | 3.2 | 2.3 | 3 |
+| `old` | Thirty years without resurfacing: pale grey, the stone standing proud, cracked across, loose at the edges of its many mends. | 6 | 4 | 30 | 0.01 | 0.9 | 0.55 | 1.4 | 0.78 | 0.9 | 0.3 | 1 | 0.65 | 0.7 | 0.45 | 0.8 | 0.45 | 0.007 | 0.5 | 0.6 | 0.7 | 0.4 | 0.5 | 0.4 | 0.15 | 0.55 | 3.2 | 2.3 | 4 |
+| `repaired` | A street of middling age that has been dug up often: rectangles and trenches of newer asphalt, their edges sealed. | 6 | 4 | 12 | 0.008 | 0.75 | 0.7 | 1.05 | 0.82 | 0.7 | 0.1 | 1 | 0.5 | 0.5 | 0.35 | 0.4 | 0.8 | 0.004 | 0.4 | 0.45 | 0.3 | 0.3 | 0.8 | 0.8 | 0.3 | 0.35 | 3.2 | 2.3 | 5 |
+
+`length`: How long the piece of ground is, along x. `width`: How wide it is, along z. `age`: How many years it has lain. Everything that comes with age (grey, bare stone, cracks, loose stone) is as much of its own number as the age gives: all of it at 25 years. `stone`: How large its crushed stone is, in metres: 0.008 is an 8 mm mix. `stones`: How much of the surface is stone showing through the tar when it is old, 0 to 1. `fines`: How much fine stone and sand lies between the larger stones, 0 to 1. `relief`: How deep its texture is: how much each stone and pore turns the light, 0 to 2. `binder`: How dark its tar is when new, 0 (grey) to 1 (black). `oxidation`: How grey the sun makes it with age, 0 to 1. `warmth`: Its cast, -1 (blue-grey) to 1 (brown-grey). `contrast`: How far one stone differs in colour from the next and from the tar, 0 (all one colour; only relief and sheen tell them apart) to 1. `mottle`: How uneven it is from hand to hand (2 to 15 cm): how the roller packed it, 0 to 1. `patchy`: How uneven it is from stride to stride (half a metre to three), 0 to 1. `lifts`: How much one load of asphalt differs from the next (3 to 20 m), 0 to 1. `cracks`: How cracked it is when old, 0 to 1. `sealed`: How many of its cracks have been sealed with tar, 0 to 1. `crack`: How wide a crack is, in metres. `stains`: How much oil has dripped on it where cars stand, and a little where they run, 0 to 1. `polish`: How much tyres have polished it along the wheel paths, 0 to 1. `ravel`: How much stone has come loose with age, 0 to 1. `seams`: How plainly the seams between passes of the paver show, along the road, 0 to 1. `repairs`: How much of it has been cut out and mended with newer asphalt, in rectangles, 0 to 1. `trenches`: How many narrow trenches have been cut across or along it for pipes and mended, 0 to 1. `gloss`: How smooth its tar is to the light where it is not worn, 0 (dull) to 1. `dust`: How much pale dust and grit lies on it, more toward the gutter, 0 to 1. `lane`: How wide a lane of traffic is on it, in metres: where its wheel paths run. `parked`: How wide the row of standing cars along each curb is, in metres: where oil drips. 0: none. `seed`: Which street of all those with these numbers it is.
+
+Colours: `stoneColor` #8d8a84, `stoneColor2` #585756, `tarColor` #322f2e. `residential` comes with `stoneColor` #8d8a84 and `stoneColor2` #585756 and `tarColor` #322f2e. `fresh` comes with `stoneColor` #8d8a84 and `stoneColor2` #585756 and `tarColor` #2c2928. `aged` comes with `stoneColor` #96938c and `stoneColor2` #585756 and `tarColor` #343130. `old` comes with `stoneColor` #9d9a92 and `stoneColor2` #585756 and `tarColor` #363433. `repaired` comes with `stoneColor` #8d8a84 and `stoneColor2` #585756 and `tarColor` #322f2e.
+
+Besides `geometry` it gives `pavement`: What it is made of, as numbers. Wire it to a `road`, a `sidewalk` or a `curb` to lay that ground with it.
+
+### `c3d::concrete`
+
+![sidewalk, new, worn](../gallery/catalog/streets/concrete.jpg)
+
+Concrete, as sidewalks, curbs and gutters are made of: slabs each a little different, broomed, stained, chipped. It is a piece of paving to see it on, and its `pavement` is wired to what lays sidewalks.
+
+| Kind | What it is | `length` | `width` | `age` | `warmth` | `vary` | `cure` | `broom` | `pores` | `grains` | `stains` | `rust` | `grime` | `chips` | `joints` | `scuffs` | `cracks` | `relief` | `gloss` | `renewed` | `margin` | `stone` | `seed` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sidewalk` | A city sidewalk of some age: broomed across the way people walk, slab by slab a little different, dirt in its joints. | 6 | 4 | 25 | 0.15 | 0.5 | 0.45 | 0.5 | 0.4 | 0.45 | 0.4 | 0.15 | 0.5 | 0.35 | 0.55 | 0.5 | 0.3 | 1 | 0.12 | 0.12 | 0.05 | 0.008 | 1 |
+| `new` | Poured this year: pale, even, sharp at its edges, the broom lines crisp. | 6 | 4 | 0.5 | 0 | 0.15 | 0.3 | 0.75 | 0.25 | 0.1 | 0.05 | 0 | 0.1 | 0.03 | 0.15 | 0.1 | 0 | 0.9 | 0.15 | 0 | 0.05 | 0.008 | 2 |
+| `worn` | Sixty years old: the paste worn off its sand and stone, stained, cracked, chipped at every corner, with slabs of every age since. | 6 | 4 | 60 | 0.3 | 0.75 | 0.55 | 0.15 | 0.55 | 0.85 | 0.7 | 0.3 | 0.75 | 0.7 | 0.8 | 0.7 | 0.65 | 1.2 | 0.08 | 0.3 | 0.04 | 0.014 | 3 |
+
+`length`: How long the piece of ground is, along x. `width`: How wide it is, along z. `age`: How many years since it was poured: what it is unless a slab says otherwise. `warmth`: Its cast, -1 (cool grey) to 1 (warm, sandy). `vary`: How much one slab differs from the next in colour, 0 to 1. `cure`: How clouded each slab is from how it dried, 0 to 1. `broom`: How plainly the lines of the broom that finished it show, 0 to 1. `pores`: How many air holes it has, 0 to 1. `grains`: How much sand and stone shows where the paste has worn off, 0 to 1. `stains`: How stained it is by water and what water carries, 0 to 1. `rust`: How many rust stains it has, 0 to 1. `grime`: How dark it is where dirt gathers: at the foot of a wall or a curb, and in corners, 0 to 1. `chips`: How chipped its edges and corners are, 0 to 1. `joints`: How much dirt lies in its joints and darkens the edges of each slab, 0 to 1. `scuffs`: How marked the face of a curb is by tyres, 0 to 1. `cracks`: How cracked its older slabs are, 0 to 1. `relief`: How deep its texture is, 0 to 2. `gloss`: How smooth it is to the light, 0 (dull) to 1. `renewed`: How many of its slabs have been replaced, and are newer and paler, 0 to 1. `margin`: How wide the smooth band round each slab is, which the edging tool left and the broom did not reach, in metres. 0: none. `stone`: How large the stone of its mix is, which shows where the paste has worn off, in metres. `seed`: Which walk of all those with these numbers it is.
+
+Colours: `sandColor` #8c867a, `color` #bcb9b0. `sidewalk` comes with `sandColor` #8c867a. `new` comes with `sandColor` #8c867a. `worn` comes with `sandColor` #8a7d6a.
+
+Besides `geometry` it gives `pavement`: What it is made of, as numbers. Wire it to a `road`, a `sidewalk` or a `curb` to lay that ground with it.
+
+### `c3d::roadPaint`
+
+![weathered, new, faded](../gallery/catalog/streets/roadPaint.jpg)
+
+The paint on a road: how faded, how worn off the stones, how chipped at its edges. It is a piece of road with lines on it, and its `pavement` is wired to what paints roads.
+
+| Kind | What it is | `length` | `width` | `age` | `fade` | `wear` | `crossed` | `chips` | `thick` | `uneven` | `beads` | `ghost` | `dirt` | `seed` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `weathered` | Five years on the road: duller, worn off the stone tops, chipped along its edges. | 6 | 4 | 5 | 0.6 | 0.6 | 0.5 | 0.5 | 0.45 | 0.5 | 0.5 | 0.25 | 0.4 | 1 |
+| `new` | Painted this season: bright and whole, its edges a little ragged where the spray met the stone. | 6 | 4 | 0.3 | 0.6 | 0.6 | 0.5 | 0.2 | 0.6 | 0.3 | 0.8 | 0.35 | 0.1 | 2 |
+| `faded` | Twelve years old and due for repainting: pale, half gone, the road showing through. | 6 | 4 | 12 | 0.8 | 0.8 | 0.7 | 0.8 | 0.3 | 0.7 | 0.2 | 0.15 | 0.6 | 3 |
+
+`length`: How long the piece of ground is, along x. `width`: How wide it is, along z. `age`: How many years since it was painted. `fade`: How much it fades and dulls with age, 0 to 1. `wear`: How much of it is worn off the tops of the stones with age, 0 to 1. `crossed`: How much more it is worn where wheels cross it, 0 to 1. `chips`: How ragged and chipped its edges are, 0 to 1. `thick`: How thick it lies: how much of the asphalt's texture it fills, 0 to 1. `uneven`: How uneven its thickness is along the stripe, 0 to 1. `beads`: How much light its glass beads send back toward a lamp, 0 to 1. `ghost`: How plainly an older line shows beside it, a little off where it was repainted, 0 to 1. `dirt`: How much dirt lies on it, 0 to 1. `seed`: Which line of all those with these numbers it is.
+
+Colours: `color` #d6ad36, `color2` #e4e2d8.
+
+Besides `geometry` it gives `pavement`: What it is made of, as numbers. Wire it to a `road`, a `sidewalk` or a `curb` to lay that ground with it.
 
 ### `c3d::road`
 
@@ -497,6 +553,8 @@ What a lane of a `section` can be. The words after its name can be a width, a di
 
 Colours: `color` #3b3d40, `lineColor` #e4e2d8, `centreColor` #d6ad36, `crossingColor` #e4e2d8, `bikeColor` #4f9a4c, `busColor` #a53a2d, `curbColor` #b3b0a8, `plantedColor` #4f6f37, `coverColor` #4d4a46, `railColor` #8e9398, `bedColor` #4a4c4f.
 
+Wired to it from another node, it takes `asphalt`: What its asphalt is made of: the `pavement` of an `asphalt` node. Without it, `asphalt` names a kind of asphalt. `paint`: What its paint is like: the `pavement` of a `roadPaint` node. Without it, `paint` names a kind of road paint.
+
 ### `c3d::curb`
 
 ![curb](../gallery/catalog/streets/curb.jpg)
@@ -514,6 +572,8 @@ A curb along x, its face to the road at z = 0, with a gutter at its foot.
 | `paint` | `none` | One of `none`, `red`, `yellow`, `white`, `green`, `blue`. |
 
 Colours: `color` #b3b0a8, `gutterColor` #9a9892.
+
+Wired to it from another node, it takes `concrete`: What it is made of: the `pavement` of a `concrete` node. Without it, `concrete` names a kind of concrete.
 
 ### `c3d::sidewalk`
 
@@ -534,6 +594,7 @@ A sidewalk along x: a curb with its face at z = 0 and paving behind it, with a p
 | `gutter` | 0.45 | The width of the gutter. 0: none. |
 | `slab` | 0 | How large each piece of paving is, along the walk. 0: the size the paving comes in. |
 | `joint` | -1 | The width of the joints between pieces. -1: the width the paving comes with. |
+| `settle` | 0.003 | How far a slab of poured concrete may have sunk from where it was laid, each its own way, in metres. 0: all level. |
 | `strip` | 0 | The width of a planted strip between the curb and the paving. 0: none. |
 | `pits` | 0 | How far apart tree pits are. 0: none. |
 | `pit` | 1.2 | How large each tree pit is. |
@@ -562,6 +623,8 @@ What `paving` can be. A paving that has colours of its own keeps them unless `co
 Colours: `color` #bcb9b0, `jointColor` #77746d, `curbColor` #b3b0a8, `gutterColor` #9a9892, `stripColor` #4f6f37, `pitColor` #3f3024, `edgeColor` #8f8c85.
 
 Besides `geometry` it gives `trees`: A place for a tree in each pit, or along the planted strip.
+
+Wired to it from another node, it takes `concrete`: What it is made of: the `pavement` of a `concrete` node. Without it, `concrete` names a kind of concrete.
 
 ## Paint, covers and wear
 

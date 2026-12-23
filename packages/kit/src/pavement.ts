@@ -121,8 +121,8 @@ export const concreteKinds: PartKinds = {
   },
   worn: {
     about: 'Sixty years old: the paste worn off its sand and stone, stained, cracked, chipped at every corner, with slabs of every age since.',
-    numbers: numbers({ age: 60, warmth: 0.3, vary: 0.75, cure: 0.55, broom: 0.15, pores: 0.55, grains: 0.85, stains: 0.7, rust: 0.3, grime: 0.75, chips: 0.7, joints: 0.8, scuffs: 0.7, cracks: 0.65, relief: 1.2, gloss: 0.08, renewed: 0.3, margin: 0.04, stone: 0.01, seed: 3 }),
-    colors: { sandColor: '#8c867a' },
+    numbers: numbers({ age: 60, warmth: 0.3, vary: 0.75, cure: 0.55, broom: 0.15, pores: 0.55, grains: 0.85, stains: 0.7, rust: 0.3, grime: 0.75, chips: 0.7, joints: 0.8, scuffs: 0.7, cracks: 0.65, relief: 1.2, gloss: 0.08, renewed: 0.3, margin: 0.04, stone: 0.014, seed: 3 }),
+    colors: { sandColor: '#8a7d6a' },
   },
 };
 export const concreteColors = { sandColor: '#8c867a' };

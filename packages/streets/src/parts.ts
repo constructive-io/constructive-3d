@@ -42,7 +42,7 @@ export const partNotes: Readonly<Record<string, Readonly<Record<string, string>>
     length: 'How long it is, along x.', width: 'From the face of the curb to the back of the paving.', curb: 'How high the curb is.', curbWidth: 'How wide the top of the curb is.',
     gutter: 'The width of the gutter. 0: none.', slab: 'How large each piece of paving is, along the walk. 0: the size the paving comes in.', joint: 'The width of the joints between pieces. -1: the width the paving comes with.',
     strip: 'The width of a planted strip between the curb and the paving. 0: none.', pits: 'How far apart tree pits are. 0: none.', pit: 'How large each tree pit is.',
-    drive: 'How wide each driveway is.', ramp: 'How far back a driveway slopes up to the paving.', seed: 'Another shading of the slabs.',
+    drive: 'How wide each driveway is.', ramp: 'How far back a driveway slopes up to the paving.', settle: 'How far a slab of poured concrete may have sunk from where it was laid, each its own way, in metres. 0: all level.', seed: 'Another shading of the slabs.',
   },
   'c3d::bench': { length: 'How long it is.', height: 'How high the seat is.', depth: 'From front to back.', back: 'How high the back rises above the seat. 0: no back.', slats: 'How many boards make the seat.' },
   'c3d::streetLamp': { height: 'How tall it is, to its top.', arm: 'How far an arm reaches from the post.', arms: 'How many arms or lanterns it has, from 1 to 4, set evenly round the post.', base: 'The radius of its foot.' },

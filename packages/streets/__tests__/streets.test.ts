@@ -49,7 +49,7 @@ const sound = (mesh: Made): void => {
 test('every part is a node, and every kind of every part is a sound mesh standing on the ground', () => {
   const nodes = streetNodeTypes();
   expect(nodes.map(node => node.type)).toEqual([...streetParts.map(one => one.type), 'c3d::street', 'c3d::junction', 'c3d::streetGrid']);
-  expect(streetParts.map(one => one.type)).toEqual(['c3d::road', 'c3d::curb', 'c3d::sidewalk', 'c3d::roadLine', 'c3d::roadMarking', 'c3d::utilityCover', 'c3d::roadPatch', 'c3d::bench', 'c3d::streetLamp', 'c3d::trafficSignal', 'c3d::bollard', 'c3d::litterBin', 'c3d::hydrant',
+  expect(streetParts.map(one => one.type)).toEqual(['c3d::asphalt', 'c3d::concrete', 'c3d::roadPaint', 'c3d::road', 'c3d::curb', 'c3d::sidewalk', 'c3d::roadLine', 'c3d::roadMarking', 'c3d::utilityCover', 'c3d::roadPatch', 'c3d::bench', 'c3d::streetLamp', 'c3d::trafficSignal', 'c3d::bollard', 'c3d::litterBin', 'c3d::hydrant',
     'c3d::bikeRack', 'c3d::planter', 'c3d::parkingMeter', 'c3d::streetSign', 'c3d::mailbox', 'c3d::treeGrate', 'c3d::busShelter', 'c3d::utilityPole', 'c3d::trafficCone', 'c3d::barrier', 'c3d::newsbox']);
   // The vehicles and the people are other packages': a street knows them to set them out, and does not make them nodes again.
   expect(standingParts.map(one => one.type)).toEqual([...streetParts.map(one => one.type), 'c3d::car', 'c3d::wheel', 'c3d::cargoBody', 'c3d::carLamp', 'c3d::motorcycle', 'c3d::tram', 'c3d::person']);
@@ -62,9 +62,10 @@ test('every part is a node, and every kind of every part is a sound mesh standin
     for (const kind of Object.keys(one.kinds ?? { '': 0 })) {
       const built = make<Record<string, Made>>(one.type, kind ? { kind } : {});
       sound(built.geometry);
-      // Paint can be as little as one stripe.
-      expect([one.type, kind, built.geometry.indices.length > (one.group === 'paint' ? 5 : 29)]).toEqual([one.type, kind, true]);
-      expect(Math.min(...ys(built.geometry))).toBeGreaterThanOrEqual(one.type === 'c3d::road' ? -0.26 : -1e-9);
+      // Paint can be as little as one stripe, and a material is shown on a flat piece of ground (concrete's with the dirt of its joints just under it).
+      const swatch = one.gives?.pavement !== undefined;
+      expect([one.type, kind, built.geometry.indices.length > (one.group === 'paint' || swatch ? 5 : 29)]).toEqual([one.type, kind, true]);
+      expect(Math.min(...ys(built.geometry))).toBeGreaterThanOrEqual(one.type === 'c3d::road' ? -0.26 : swatch ? -0.005 : -1e-9);
       expect(Math.max(...ys(built.geometry))).toBeLessThan(13);
       if (built.lantern) sound(built.lantern);
     }
@@ -188,7 +189,8 @@ test('a sidewalk has its curb, its paving in slabs, and pits, a strip and drivew
   const count = (props: Record<string, unknown>) => make('c3d::road', props).geometry.indices.length;
   expect(count({ lanes: 4, width: 18 })).toBeGreaterThan(count({ width: 18 }));
   expect(count({ crosswalks: 'both' })).toBeGreaterThan(count({ crosswalks: 'start' }));
-  expect(count({ line: 0 })).toBe(30);
+  // (Four sides, and a top in two halves: each half knows how far it is from its own curb.)
+  expect(count({ line: 0 })).toBe(36);
 });
 
 test('a street makes each thing once and draws it at every place it stands', () => {
@@ -259,7 +261,7 @@ test('in a scene: a kind by name, changed, written out, and seen from far off', 
   // A host adds streets of its own, and the nodes cannot be installed twice.
   const mine = streetNodeTypes({ kinds: { lane: { road: { width: 4, parking: 0, lanes: 1 } } } }).find(node => node.type === 'c3d::street')!;
   expect(((mine.evaluate({ path: '/geo/l', props: { kind: 'lane', length: 20 }, inputs: {} } as never) as unknown as { geometry: Merge }).geometry.geometries[0] as Made).indices.length).toBeGreaterThan(5);
-  expect(() => streets(streets())).toThrow('Duplicate node type: c3d::road is already installed');
+  expect(() => streets(streets())).toThrow('Duplicate node type: c3d::asphalt is already installed');
 });
 
 test('cars: a street parks them in its spaces and drives them in its lanes', () => {
@@ -1318,4 +1320,71 @@ test('what drives goes by the signals: it waits at red, moves off on green, and 
   };
   expect(cars({ cycle: 60, time: 3 })).not.toEqual(cars({ time: 3 }));
   expect(cars({ time: 3 })).toEqual(cars({ cycle: 0, time: 3 }));
+});
+
+test('pavement: asphalt, concrete and road paint are nodes, every number of each a setting, wired to what lays ground', () => {
+  type Ground = { geometry: Made; pavement: Record<string, Record<string, number | number[]>> };
+  for (const [type, material, finish] of [['c3d::asphalt', 'asphalt', 12], ['c3d::concrete', 'concrete', 13], ['c3d::roadPaint', 'paint', 14]] as const) {
+    const one = part(type), kinds = Object.keys(one.kinds);
+    expect(kinds.length).toBeGreaterThanOrEqual(3);
+    // Every number of the material can be driven by an expression.
+    const numbers = Object.keys(Object.values(one.kinds)[0].numbers!).filter(name => name !== 'length' && name !== 'width');
+    expect(one.driven).toEqual(numbers);
+    for (const kind of kinds) {
+      const built = make<Ground>(type, { kind });
+      sound(built.geometry);
+      expect(built.geometry.finishes).toContain(finish);
+      expect(built.geometry.detail).toBe('fine');
+      expect(built.geometry.lays!.length).toBe(built.geometry.positions.length * 2);
+      // What it gives is every number of the kind, and what its own mesh carries is the same.
+      expect(Object.keys(built.pavement)).toEqual([material]);
+      for (const name of numbers) expect(built.pavement[material][name]).toBeCloseTo(one.kinds[kind].numbers![name], 5);
+      expect(built.geometry.pavement).toEqual(built.pavement);
+    }
+    // A number that is set is the number given; one out of range is refused by name.
+    expect(make<Ground>(type, { age: 3 }).pavement[material].age).toBe(3);
+    expect(() => make(type, { age: -1 })).toThrow(/age/);
+  }
+  // A road is laid with the asphalt and paint wired to it, or with a kind of each by name; a sidewalk and a curb with concrete.
+  const old = make<Ground>('c3d::asphalt', { kind: 'old', stone: 0.012 }).pavement, faded = make<Ground>('c3d::roadPaint', { kind: 'faded' }).pavement;
+  const wired = part('c3d::road').make({}, '/geo/road', { asphalt: old, paint: faded }) as { geometry: Made };
+  expect(wired.geometry.pavement).toEqual({ asphalt: old.asphalt, paint: faded.paint });
+  expect(wired.geometry.pavement!.asphalt!.stone).toBe(0.012);
+  const named = make('c3d::road', { asphalt: 'fresh' }).geometry.pavement!;
+  expect(named.asphalt!.age).toBe(make<Ground>('c3d::asphalt', { kind: 'fresh' }).pavement.asphalt.age);
+  expect(() => make('c3d::road', { asphalt: 'marble' })).toThrow(/asphalt/);
+  const worn = make<Ground>('c3d::concrete', { kind: 'worn' }).pavement;
+  for (const type of ['c3d::sidewalk', 'c3d::curb']) {
+    expect((part(type).make({}, '/geo/p', { concrete: worn }) as { geometry: Made }).geometry.pavement).toEqual({ concrete: worn.concrete });
+    expect(make(type, { concrete: 'new' }).geometry.pavement!.concrete!.age).toBe(0.5);
+  }
+});
+
+test('a curb is one piece from its foot round its edge to its back: a face that leans, an edge run round, a top', () => {
+  const curb = make('c3d::curb', { length: 6, height: 0.15, width: 0.15, gutter: 0 }).geometry;
+  sound(curb);
+  const corners = curb.positions.length / 3, outline = new Map<string, { y: number; z: number; ny: number; s: number; whole: number }>();
+  for (let i = 0; i < corners; i++) {
+    if (curb.finishes![i] !== 13 || curb.lays![i * 6 + 5] === 0) continue;
+    const [y, z] = [curb.positions[i * 3 + 1], curb.positions[i * 3 + 2]];
+    outline.set(`${y.toFixed(4)} ${z.toFixed(4)}`, { y, z, ny: curb.normals[i * 3 + 1], s: curb.lays![i * 6 + 1], whole: curb.lays![i * 6 + 5] });
+  }
+  const round = [...outline.values()].sort((a, b) => a.s - b.s);
+  // From the foot, which stands a little toward the road, up and back and across the top: each place further round the outline.
+  expect(round[0].y).toBe(0);
+  expect(round[0].z).toBeLessThan(0);
+  expect(round.at(-1)).toMatchObject({ y: 0.15, z: 0.15 });
+  expect(round.at(-1)!.s).toBeCloseTo(round[0].whole, 6);
+  expect(round.length).toBeGreaterThanOrEqual(7);
+  for (let i = 1; i < round.length; i++) {
+    expect(round[i].y).toBeGreaterThanOrEqual(round[i - 1].y - 1e-9);
+    expect(round[i].z).toBeGreaterThanOrEqual(round[i - 1].z - 1e-9);
+    // And it turns from facing the road to facing up, never back.
+    expect(round[i].ny).toBeGreaterThanOrEqual(round[i - 1].ny - 1e-9);
+    // (How far round is how far it is along the outline.)
+    expect(round[i].s - round[i - 1].s).toBeCloseTo(Math.hypot(round[i].y - round[i - 1].y, round[i].z - round[i - 1].z), 2);
+  }
+  expect(round[0].ny).toBeGreaterThan(0);
+  expect(round[0].ny).toBeLessThan(0.2);
+  expect(round.at(-1)!.ny).toBe(1);
 });

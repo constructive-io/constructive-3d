@@ -347,7 +347,10 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
   float rough = meanRough, hidden = 0.5;
   top = 0.5;
   // And leans as they do, so a low light does not lie on it as on a sheet.
-  vec2 leanAfar = vec2(unseen, c3dPaveUnseen(askew * at / size + 41.0, foot / size, sd + 45.0) * (1.0 - seen.x)) * 0.3 * A_relief;
+  // (Only what is near a pixel in size: the slopes of many stones together come to nothing, and a road lit from
+  // low down by a lamp is grainy, not blotched.)
+  vec2 leanAfar = (vec2(unseen, c3dPaveUnseen(askew * at / size + 41.0, foot / size, sd + 45.0) * (1.0 - seen.x))
+    - vec2(c3dPaveUnseen(askew * at / size, foot / size * 4.0, sd + 44.0), c3dPaveUnseen(askew * at / size + 41.0, foot / size * 4.0, sd + 45.0)) * (1.0 - seen.x)) * 0.2 * A_relief;
   c3dPaveLean = leanAfar;
   if (seen.x > 0.0) {
     // The ground is bent before the stones are set in it, so nothing of them lies on a line or a lattice.
@@ -407,7 +410,7 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
   color = mix(color, c3dPaveTar * 1.5, sealed * 0.94);
   color *= 1.0 - 0.7 * crack * (1.0 - sealed);
   rough = sqrt(rough * rough + hidden * hidden * A_relief * A_relief * 0.5) + (c3dPaveCloud(at * 2.7 + 13.0, sd + 53.0) - 0.5) * 0.1;
-  c3dPaveRough = clamp(mix(rough, 0.36, sealed), 0.2, 1.0);
+  c3dPaveRough = clamp(mix(rough, 0.5, sealed), 0.2, 1.0);
   c3dPaveLean *= 1.0 - sealed;
   top = mix(top, 0.15, sealed);
   return color;
@@ -424,14 +427,14 @@ vec3 c3dPaveCast(vec2 q, vec2 way, float k, float broom, float level, float ston
   // (A furrow wavers as the broom did, and breaks off where a bristle lifted.)
   float waver = c3dPaveNoise(vec2(u * 0.11, v * 0.02), k + 1.0) * 3.0;
   float g = c3dPaveNoise(vec2(u + waver, v * 0.045), k + 2.0) * 0.6 + c3dPaveNoise(vec2(u * 2.3 + waver * 2.0, v * 0.11 + 9.0), k + 3.0) * 0.4;
-  float furrow = smoothstep(0.4, 0.62, g) * broom * seen.y;
+  float furrow = smoothstep(0.5, 0.64, g) * broom * seen.y;
   float sand = (c3dPaveNoise(q * 2.6, k + 4.0) - 0.5) * 0.24 * seen.z + (c3dPaveNoise(q * 6.3, k + 5.0) - 0.5) * 0.12 * seen.z * seen.z;
   float paste = 0.62 - 0.6 * furrow + sand;
   vec2 toward, own;
   vec2 pit = c3dPaveScatter(q * 0.18 + 5.0, k + 6.0, toward, own);
   paste -= 0.7 * step(1.0 - 0.09 * pores, own.y) * (1.0 - smoothstep(0.06 + 0.12 * own.x, 0.14 + 0.16 * own.x, pit.x)) * seen.y;
   if (level > 1.5) return vec3(paste, 0.0, 0.0);
-  vec2 lump = c3dPaveLumps(q * (0.0025 / stone) + 17.3, k + 7.0), small = c3dPaveLumps(q * (0.0025 / stone) * 2.3 + 3.1, k + 8.0);
+  vec2 lump = c3dPaveLumps(q * (0.0025 / stone) + 17.3, k + 7.0), small = c3dPaveLumps(q * (0.0025 / stone) * 1.8 + 3.1, k + 8.0);
   small.x *= 0.82;
   if (small.x > lump.x) lump = small;
   float proud = lump.x * seen.x - level - sand * 0.3;
@@ -458,7 +461,7 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   color *= mix(vec3(0.95, 0.99, 1.06), vec3(1.07, 1.0, 0.9), clamp(0.5 + 0.5 * C_warmth + (two.y - 0.5) * 0.4 * C_vary, 0.0, 1.0));
   vec2 p = at + one * 37.0;
   // It dries unevenly and stays clouded: across a stride, and across a hand.
-  color *= 1.0 + ((c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.16 * c3dPaveSeen(1.0, pixel) + (c3dPaveCloud(p * 4.3 + 11.0, sd + 64.0) - 0.5) * 0.16 * c3dPaveSeen(0.25, pixel)) * C_cure;
+  color *= 1.0 + ((c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.16 * c3dPaveSeen(1.0, pixel) + (c3dPaveCloud(p * 4.3 + 11.0, sd + 64.0) - 0.5) * 0.1 * c3dPaveSeen(0.25, pixel)) * C_cure;
   // Water stains it in blots, and rust runs from whatever iron is set in it.
   float stain = smoothstep(0.62 - 0.2 * C_stains * aged, 0.82 - 0.2 * C_stains * aged, c3dPaveCloud(p * 1.3 + 90.0, sd + 65.0)) * C_stains * (0.3 + 0.7 * aged) * c3dPaveSeen(0.6, pixel);
   color *= 1.0 - 0.3 * stain;
@@ -505,7 +508,7 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
       recess = max(recess, (1.0 - smoothstep(0.0012, 0.003 + pixel * 0.4, line)) * c3dPaveSeen(0.05, pixel));
     }
   }
-  color *= 1.0 + 0.06 * band - 0.2 * score - 0.22 * chip;
+  color *= 1.0 + 0.03 * band - 0.2 * score - 0.22 * chip;
   rough -= 0.07 * band;
   // The surface itself, from one height: furrows of the broom, sand, air holes, and the stone of the mix where the
   // paste has worn off it (in patches: where feet fall, where water runs).
@@ -515,7 +518,7 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   float broom = C_broom * (1.0 - 0.6 * aged * C_grains) * flatness * (1.0 - band) * (1.0 - chip);
   float bare = max(chip, clamp(C_grains * (aged * 1.3 - 0.35) * (1.0 + (c3dPaveCloud(askew * p * 1.1 + 50.0, sd + 59.0) - 0.5) * 1.2), 0.0, 1.0));
   // Where the paste has worn, what is left between the stones is the sand of the mix, darker and browner.
-  color = mix(color, color * 0.6 + pebbleTone * 0.25, bare * 0.8);
+  color = mix(color, color * 0.3 + pebbleTone * 0.35, bare);
   float level = bare > 0.02 ? mix(1.0, 0.25, bare) : 1.6;
   float share = level > 1.5 ? 0.0 : clamp((1.02 - level) * 1.15, 0.0, 0.85);
   vec3 seen = 1.0 - smoothstep(vec3(0.28 * stone, 0.0007, 0.00035), vec3(0.7 * stone, 0.0018, 0.0009), vec3(fine));
@@ -526,7 +529,10 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   // What cannot be told apart is still there as its average, and as the grain of a few of them to a pixel.
   color *= 1.0 - (0.2 * broom + 0.5 * shadowed) * (1.0 - seen.y);
   color = mix(color, mix(color, pebbleTone * 0.9, 0.85), share * (1.0 - seen.x));
-  float grainy = c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.18 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * (0.4 + 0.4 * C_grains + 0.5 * broom) * (1.0 - seen.z)
+  // (Sand is the same every way; what the broom left is drawn out along its strokes, five to one.)
+  vec2 drawn = vec2(dot(p, alongWay), dot(p, vec2(-alongWay.y, alongWay.x)) * 0.2);
+  float grainy = c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.07 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * (0.22 + 0.25 * C_grains) * (1.0 - 0.6 * share) * (1.0 - seen.z)
+    + c3dPaveUnseen(drawn / 0.0025, fine / 0.0025, sd + 66.0) * 0.32 * broom * (1.0 - seen.y)
     + c3dPaveUnseen(askew * p / stone + 9.0, fine / stone, sd + 68.0) * 0.5 * share * (1.0 - seen.x);
   // (A face cast against a form is smoother than one that was brushed.)
   color *= max(0.4, 1.0 + grainy * (0.3 + 0.7 * flatness));
@@ -544,11 +550,13 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
     float low = clamp((0.6 - here.x) * 1.8, 0.0, 1.0) * (1.0 - here.y);
     vec2 toward, own;
     c3dPaveScatter(q * 1.4, sd + 78.0, toward, own);
-    vec3 close = color * (1.0 - 0.6 * low * min(C_relief, 1.3)) * (1.0 + ((own.x - 0.5) * 0.2 - step(0.97, own.y) * 0.2) * seen.z * (0.5 + 0.5 * C_grains));
+    vec3 close = color * (1.0 - 0.8 * low * min(C_relief, 1.2)) * (1.0 + ((own.x - 0.5) * 0.2 - step(0.97, own.y) * 0.2) * seen.z * (0.5 + 0.5 * C_grains));
     // A stone of the mix: river gravel of every colour, most of it the colour of the sand.
     float id = here.z;
-    vec3 face = pebbleTone * mix(0.7, 1.35, fract(id * 7.3)) * mix(vec3(1.12, 1.0, 0.84), vec3(0.94, 1.0, 1.08), fract(id * 3.1));
-    face = mix(face * (1.0 - 0.4 * step(0.8, fract(id * 5.7))), vec3(0.6, 0.58, 0.54), step(0.96, fract(id * 11.3)) * 0.7);
+    vec3 face = pebbleTone * mix(0.6, 1.5, fract(id * 7.3)) * mix(vec3(1.12, 1.0, 0.84), vec3(0.94, 1.0, 1.08), fract(id * 3.1));
+    // (Half of them grey, a third of them dark, a few nearly white.)
+    face = mix(face, vec3(dot(face, vec3(0.3, 0.55, 0.15))), step(0.5, fract(id * 13.7)) * 0.8) * (1.0 - 0.5 * step(0.66, fract(id * 5.7)));
+    face = mix(face, vec3(0.6, 0.58, 0.54), step(0.96, fract(id * 11.3)) * 0.7);
     close = mix(close, face, here.y);
     float reach = 0.5, rise = (c3dPaveCast(q + askew * (c3dDetailSun.xz / sunFlat) * reach, way, sd + 77.0, broom, level, stone, C_pores, seen).x - here.x) * 0.3 * C_relief - reach * sunRise;
     close *= 1.0 - 0.7 * smoothstep(0.0, 0.1, rise) * direct;
