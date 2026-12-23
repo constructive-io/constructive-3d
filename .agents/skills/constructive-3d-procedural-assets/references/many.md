@@ -51,7 +51,8 @@ name houses
 connect /geo/houses/geometry /obj/houses/geometry
 ```
 
-Six lots and at most four houses stored. A program may write the attributes in place of `attributeRandom`: a
+Six lots and at most four houses stored. [stamping.md](stamping.md) has everything a point carries, every
+form of `bind`, settings worked out from attributes, and what goes wrong. A program may write the attributes in place of `attributeRandom`: a
 height from a survey, a kind from zoning. The scene then holds the data that was measured and the rule, and
 no building.
 

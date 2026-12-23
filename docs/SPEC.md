@@ -2614,7 +2614,10 @@ It also counts what the page holds on the graphics card, which a browser
 does not say: the buffers, textures, framebuffers, renderbuffers and
 programs made and not yet deleted (`gpuBuffers` and the rest), and the
 bytes of the buffers and, from their size and format, of the textures and
-renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`).
+renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`). `gpuTextureSorts` lists the textures
+held with alike ones together, the heaviest sixteen sorts first: each sort as its size, shape and format (`4096×4096
+DEPTH_COMPONENT32F`, with `cube` for six faces, `×n` for layers and `mips` where it has smaller copies), how many
+there are, and their bytes.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 

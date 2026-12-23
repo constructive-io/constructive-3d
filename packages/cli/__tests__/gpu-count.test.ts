@@ -27,6 +27,13 @@ test('what a page holds on the graphics card is counted as it is made and let go
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube);
   for (let side = 0; side < 6; side++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + side, 0, gl.RGBA16F, 8, 8, 0, 0, 0, null);
   expect([count.textures, count.textureBytes]).toEqual([2, 16 * 16 * 4 + 6 * 8 * 8 * 8]);
+  // The textures by sort, the heaviest first: a second flat one like the first is of its sort.
+  const like = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, like);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 16, 16);
+  expect(count.textureSorts()).toEqual([{ sort: '8×8 cube RGBA16F', count: 1, bytes: 6 * 8 * 8 * 8 }, { sort: '16×16 RGBA8', count: 2, bytes: 2 * 16 * 16 * 4 }]);
+  gl.deleteTexture(like);
+  expect(count.textureSorts().map(one => one.count)).toEqual([1, 1]);
   // A framebuffer with a renderbuffer of four samples, and a program.
   gl.createFramebuffer();
   const depth = gl.createRenderbuffer();

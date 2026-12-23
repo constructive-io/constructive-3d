@@ -147,7 +147,9 @@ export async function renderPngs(
       if (path.startsWith('/geometry/')) {
         try {
           const made = resolveDeferredGeometry(decodeURIComponent(path.slice('/geometry/'.length)));
-          const text = made === undefined ? undefined : JSON.stringify(made);
+          // (Its images go as bytes, as a frame's do: the page then knows the same image when it comes again with
+          // the next geometry, and a street of trees has the few pictures of bark it was made with and not one a tree.)
+          const text = made === undefined ? undefined : JSON.stringify(packImages(made));
           if (now && text !== undefined) { now.asked++; now.askedBytes += text.length; }
           // (The page is at work while it asks: a picture that wants much made is not a page that has stopped.)
           timeout?.refresh();
@@ -214,12 +216,17 @@ export async function renderPngs(
           return found;
         };
         const meshes = apart('meshes '), changed = apart('changed ');
+        // (The textures the page holds, alike ones together: `textures <sort> x<how many>`, with their bytes.)
+        const gpuTextureSorts = Object.entries(apart('textures ')).flatMap(([name, bytes]) => {
+          const told = /^(.*) x(\d+)$/.exec(name);
+          return told ? [{ sort: told[1], count: Number(told[2]), bytes }] : [];
+        }).sort((a, b) => b.bytes - a.bytes);
         // (And the nearest of those changes one by one: `change <object> <x>,<z> <from>><to> <pixels>px`, with how far off.)
         const changes = Object.entries(apart('change ')).flatMap(([name, distance]) => {
           const told = /^(.*) (-?\d+),(-?\d+) (-?\d+)>(-?\d+) (\d+)px$/.exec(name);
           return told ? [{ object: told[1], at: [Number(told[2]), Number(told[3])], from: Number(told[4]), to: Number(told[5]), distance, pixels: Number(told[6]) }] : [];
         }).sort((a, b) => a.distance - b.distance);
-        frames.push({ ...rest, took: Date.now() - since, ...page, ...(Object.keys(shown).length && { shown }), ...(Object.keys(meshes).length && { meshes }), ...(Object.keys(changed).length && { changed }), ...(changes.length && { changes }) });
+        frames.push({ ...rest, took: Date.now() - since, ...page, ...(Object.keys(shown).length && { shown }), ...(Object.keys(meshes).length && { meshes }), ...(Object.keys(changed).length && { changed }), ...(changes.length && { changes }), ...(gpuTextureSorts.length && { gpuTextureSorts }) });
         console.error(`picture ${frames.length} of ${data.count}: ${((rest.evaluated + Date.now() - since) / 1000).toFixed(1)} s, ${rest.asked} geometries asked for`);
         now = undefined;
       }

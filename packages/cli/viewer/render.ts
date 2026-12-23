@@ -83,7 +83,7 @@ export async function capturePngs(): Promise<void> {
         try {
           const made = await fetch('./geometry/' + encodeURIComponent(key));
           if (!made.ok) throw new Error('Could not load a geometry of the frame');
-          return await made.json() as unknown;
+          return unpackImages(await made.json() as unknown);
         } finally {
           asking--;
           queue.shift()?.();
@@ -179,6 +179,8 @@ export async function capturePngs(): Promise<void> {
           ...(heap !== undefined && { pageHeap: heap }),
           ...(gpu && { gpuBuffers: gpu.buffers, gpuTextures: gpu.textures, gpuFramebuffers: gpu.framebuffers, gpuRenderbuffers: gpu.renderbuffers, gpuPrograms: gpu.programs,
             gpuBufferBytes: gpu.bufferBytes, gpuTextureBytes: gpu.textureBytes, gpuRenderbufferBytes: gpu.renderbufferBytes }),
+          // (The textures held, alike ones together: `textures <sort> x<how many>` with their bytes, the heaviest sixteen.)
+          ...(gpu && Object.fromEntries(gpu.textureSorts().slice(0, 16).map(one => [`textures ${one.sort} x${one.count}`, one.bytes]))),
         } : undefined);
       }
     } finally {
