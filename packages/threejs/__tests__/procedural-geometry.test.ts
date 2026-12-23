@@ -1313,15 +1313,15 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   const adapter = new Constructive3DThreeScene();
   const regular = value(evaluateFrame(compiled('add cube'), 0));
   const part = (more: Record<string, unknown>) => ({ primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2], colors: [1, 1, 1, 1, 1, 1, 1, 1, 1], ...more });
-  const merged = { kind: 'merge', geometries: [part({}), part({ detail: 'fine' }), part({ detail: 'fine', surface: 'clear' }), part({ detail: 'fine', surface: 'paint' }), part({ detail: 'fine', surface: 'soft' })] };
+  const merged = { kind: 'merge', geometries: [part({}), part({ detail: 'fine' }), part({ detail: 'fine', surface: 'clear' }), part({ detail: 'fine', surface: 'paint' }), part({ detail: 'fine', surface: 'soft' }), part({ detail: 'fine', surface: 'plant' })] };
   adapter.applyFrameSnapshot({ ...regular, objects: regular.objects.map(object => object.path === path ? { ...object, proceduralGeometry: merged as unknown as ContextValue } : object) });
   const meshes: InstanceType<typeof Mesh>[] = [];
   adapter.getObject(path).traverse(object => { if ((object as InstanceType<typeof Mesh>).isMesh) meshes.push(object as InstanceType<typeof Mesh>); });
   const kinds = meshes.map(mesh => (mesh.material as InstanceType<typeof MeshPhysicalMaterial>).userData.constructive3dDetail ?? 'plain');
-  expect(kinds).toEqual(['plain', 'fine', 'clear', 'paint', 'plain']);
+  expect(kinds).toEqual(['plain', 'fine', 'clear', 'paint', 'plain', 'plant']);
   // The plain part and the soft one are drawn with the object's own material; the others each with one made from it.
   expect(meshes[0].material).toBe(meshes[4].material);
-  expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(4);
+  expect(new Set(meshes.map(mesh => mesh.material)).size).toBe(5);
   // Each of those is in the scene's haze as the first one is: what the haze writes into a shader is carried over.
   for (const mesh of meshes) {
     const program = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <fog_pars_vertex>\n#include <fog_vertex>', fragmentShader: '#include <fog_pars_fragment>\n#include <fog_fragment>' };
@@ -1359,8 +1359,16 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(LEAF_SEEN).toBe(0.12);
   // And no leaf has more of a lamp than a leaf four units from it has, which is about what the pavement under a
   // street lamp has: a spray hard by a lantern does not burn.
-  expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 16.0000), c3dDetailLeafy);');
+  expect(with_.fragmentShader).toContain('float c3dDetailHeld = c3dDetailLeafy;');
+  expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailHeld > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 16.0000), c3dDetailHeld);');
   expect(LEAF_NEAR).toBe(4);
+  // Of a plant the wood is held to the same: what of it is not leaf. Its leaves are held as any leaf is.
+  const tree = new MeshPhysicalMaterial(), grown = shader();
+  surfaceDetail(tree, { surface: 'plant' });
+  tree.onBeforeCompile(grown as never, undefined as never);
+  expect(tree.userData.constructive3dDetail).toBe('plant');
+  expect(grown.fragmentShader).toContain('float c3dDetailHeld = max(c3dDetailLeafy, 1.0 - smoothstep(0.0, 0.15, c3dDetailLeafy));');
+  expect(grown.fragmentShader.replace('max(c3dDetailLeafy, 1.0 - smoothstep(0.0, 0.15, c3dDetailLeafy))', 'c3dDetailLeafy')).toBe(with_.fragmentShader);
   // A spray by a lamp is lit leaf by leaf. Half of it has the lamp straight on it and the rest has it through one
   // leaf, in dapples a hand across that are their share where they are too small to see apart.
   expect([LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH]).toEqual([0.5, 0.5, 0.3, [0.3, 0.42, 0.08]]);

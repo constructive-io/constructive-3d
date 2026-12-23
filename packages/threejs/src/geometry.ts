@@ -241,7 +241,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
   // The glass of a car is seen through at either level too.
   const clear = surface === 'clear' && water !== true;
   if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine' + paved;
+  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' || surface === 'plant' ? surface : 'fine' + paved;
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);

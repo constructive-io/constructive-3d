@@ -233,7 +233,11 @@ in the spec, "A place may say what its own light is".
   further off, in sprays. So a tree by a lamp shows lit sprays and leaf
   edges against a dark crown. And the leaves hard by a lantern are no
   brighter than the pavement it lights: a leaf has no more of any lamp
-  than it would have four units from it. And a spray by any lamp is lit
+  than it would have four units from it. Nor has the wood of a `plant`,
+  `stand` or `hedge` at `realism fine` (their geometry says `surface:
+  plant`): boughs by a lantern are lit about as the sidewalk under it,
+  not several times brighter. A tree built some other way is not known
+  to be one, and its wood is lit as a wall would be. And a spray by any lamp is lit
   leaf by leaf: about half of it straight, in dapples a hand across, the
   rest through one leaf (darker and a deep yellow-green); a leaf's far
   side shows less than its lit face; and the lit face is a little paler

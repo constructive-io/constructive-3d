@@ -1062,7 +1062,11 @@ and is not a green lamp. And no leaf is lit by any lamp more strongly
 than one four units from it would be (`LEAF_NEAR`, about as far as a
 street lamp hangs over its pavement): a spray is a few cards standing
 for many leaves that shade each other, and hard by a lantern it would
-be forty times as bright as the pavement. And a spray by a lamp is lit
+be forty times as bright as the pavement. The wood of a plant is held to
+the same (a part whose `surface` is `plant`: what of it is not green):
+a bough by a lantern stands behind the leaves nearer the lamp, and bark
+is paler than a leaf, so that unheld it is the brightest thing in the
+street after the lamp. And a spray by a lamp is lit
 leaf by leaf, whether or not the lamp casts a shadow, since cards of one
 colour as bright behind as before read as a thing that glows of itself.
 About half of what is seen has the lamp straight on it (`LEAF_AMONG`),
@@ -4443,8 +4447,9 @@ the parts of a merge, what is repeated, each level of detail. A part can also
 say what it is made of with `surface`: `glass` (the windows of a building),
 `clear` (the glass of a vehicle: seen through, a tint that mirrors more
 the more it is seen aslant, casting no shadow), `paint` (vehicles), `grass` (a lawn, whatever colour it has
-dried to: `surfacePattern` says so of its kind `grass`) or `soft` (people: left
-as they are). An output named `glass` says so at either level of realism,
+dried to: `surfacePattern` says so of its kind `grass`), `plant` (`plant`,
+`stand` and `hedge`: wood among its own leaves, lit by a lamp as they
+are) or `soft` (people: left as they are). An output named `glass` says so at either level of realism,
 and a node that has one and is not a vehicle takes `lights`, a number from
 0 to 1 (left out, or −1, the renderer's own, 0.62): how many of its windows
 are lit in the evening, carried on each mesh of its glass as `lights`.

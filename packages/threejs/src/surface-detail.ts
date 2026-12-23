@@ -34,6 +34,11 @@ import { windowFrame } from './window-glass.js';
  * and burn green. `LEAF_NEAR` is about as far as a street lamp hangs over its pavement, so the brightest spray by
  * a lantern has about the light the pavement right under it has. (At two and a half units it still had three and
  * a half times that, and one spray by each lantern stood out a vivid green in a street that was otherwise right.)
+ *
+ * The wood of a plant is held to the same (a mesh that says it is a `plant`): a bough by a lantern stands in the
+ * spray, behind the leaves that are nearer the lamp than it is, and bark is paler than a leaf. Without it the
+ * boughs by a lantern are several times as bright as the sidewalk under it, the brightest things in the street
+ * after the lamp itself.
  */
 /**
  * The most a face of paint or plate gives back of a lamp: a glint a few times the lit road beside it, and not a
@@ -88,8 +93,9 @@ export interface SurfaceDetail {
   /**
    * `glass`: window glass, dark, a mirror, each pane a little out of true. `paint`: the paint of a car, smooth under a
    * clear coat. `grass`: a sward whatever its colour (grass is otherwise known by its green, and a parched lawn is straw).
+   * `plant`: a tree or a hedge, wood and leaves: its wood is lit by a lamp no more strongly than its leaves are (`LEAF_NEAR`).
    */
-  readonly surface?: 'glass' | 'paint' | 'grass';
+  readonly surface?: 'glass' | 'paint' | 'grass' | 'plant';
   /** What the ground of a street is made of, where the mesh says: the settings of its asphalt, concrete and road paint (see `streetGround`). */
   readonly pavement?: PavementGiven;
 }
@@ -227,7 +233,7 @@ varying float c3dDetailFinish;`,
 
 /** Gives `material` the detail of a real surface, in place. Returns what takes it off again; doing it twice is harmless. */
 export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): () => void {
-  const glass = detail.surface === 'glass', paint = detail.surface === 'paint', lawn = detail.surface === 'grass';
+  const glass = detail.surface === 'glass', paint = detail.surface === 'paint', lawn = detail.surface === 'grass', plant = detail.surface === 'plant';
   if (glass && material instanceof MeshPhysicalMaterial) {
     material.roughness = Math.min(material.roughness, 0.06);
     material.metalness = 0;
@@ -485,7 +491,9 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
             float share = max(exp(-c3dDetailFar / ${LEAF_REACH.toFixed(2)}), ${LEAF_SEEN.toFixed(3)});
             lit.color *= mix(1.0, smoothstep(-0.12, 0.12, c3dDetailPatch - (1.0 - share)), c3dDetailBare * c3dDetailLeafy);
           }
-          if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailLeafy);
+          // (Of a plant, what is not leaf is wood, and is held to the same: see \`LEAF_NEAR\`.)
+          float c3dDetailHeld = ${plant ? 'max(c3dDetailLeafy, 1.0 - smoothstep(0.0, 0.15, c3dDetailLeafy))' : 'c3dDetailLeafy'};
+          if (c3dDetailLamp > 0.0 && c3dDetailHeld > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailHeld);
           // And a spray by a lamp is lit leaf by leaf (\`LEAF_AMONG\`): some of it straight, the rest through one
           // leaf; less shows on a leaf's far side than on its lit face; and its lit face is paler than its green.
           PhysicalMaterial seen = material;
