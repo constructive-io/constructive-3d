@@ -26,7 +26,7 @@ kind.
 | Part | Kinds | Numbers | Colours |
 | --- | --- | --- | --- |
 | `bench` | `park`, `backless`, `modern`, `slab` | `length`, `height` (of the seat), `depth`, `back` (0: no back), `slats` | `color`, `frameColor`, `stoneColor` |
-| `streetLamp` | `acorn`, `lantern`, `globe`, `twin`, `triple`, `crook`, `cobra`, `modern`, `path` | `height`, `arm`, `arms`, `base`, `bounce` (0.25: how much of its pool the pavement gives back), `vary` (0.1: how far each lamp is unlike the next) | `color`, `lightColor` |
+| `streetLamp` | `acorn`, `lantern`, `globe`, `twin`, `triple`, `crook`, `cobra`, `modern`, `path` | `height`, `arm`, `arms`, `base`, `bounce` (0.25: how much of its pool the pavement gives back), `vary` (0.1: how far each lamp is unlike the next), `wide` (how wide its lantern is: shadows under it are soft by that; 0 for a pinpoint) | `color`, `lightColor` |
 | `trafficSignal` | `post`, `mast`, `walk` | `height`, `arm`, `heads` | `color`, `housingColor`, `redColor`, `amberColor`, `greenColor`, `walkColor` |
 | `bollard` | `post`, `dome`, `bell`, `stone` | `height`, `radius` | `color`, `bandColor` |
 | `litterBin` | `drum`, `slatted`, `box` | `height`, `radius` | `color`, `slatColor`, `topColor` |

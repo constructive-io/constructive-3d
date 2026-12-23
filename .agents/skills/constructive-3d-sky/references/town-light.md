@@ -83,12 +83,27 @@ of your own):
   where it stands, the same every time. `vary 0` is a street lit all
   alike; 0.3 is an old street with lamps of several ages.
 
+- **`wide` (the kind's lantern, 0.15 to 0.6).** A lantern is not a
+  pinpoint. The shadow of a parked car is an edge at the tyre and a soft
+  band a pace out; the shadow of a branch over the lamp is a soft patch
+  far down the road, and of a twig nothing. `wide 0` is the hard shadow
+  of a pinpoint, as it was. Only the lamps nearest the eye cast shadows
+  at all (two of them), so this shows near the camera.
+
 ```text
 add /geo/lamp streetLamp
 set kind crook
 set bounce 0.4
 set vary 0.3
+set wide 0.5
 ```
+
+What to look for in a picture: the foot of a post or a tyre still has a
+crisp shadow; a car's shadow on the road has an edge you could not draw
+a line along; under a tree the far ground is mottled, with no leaf
+shapes in it. If a shadow near the lantern looks speckled, the thing
+casting it is thinner than the lantern and close to it, and its shadow
+is nearly nothing: that is right, and it should read as a faint smear.
 
 The street itself knows this, and it is the way to light one. A `street`,
 a `junction` and a `streetGrid` give `fittings`: what light each lamp is,

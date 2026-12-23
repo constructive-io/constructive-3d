@@ -105,6 +105,89 @@ if ([SPOT, SPOT_CONE, SPOT_FAR].every(text => ShaderChunk.lights_pars_begin.incl
     .replace(SPOT_FAR, 'getDistanceAttenuation( lightDistance, spotLight.distance, abs( spotLight.decay ) )');
 }
 /**
+ * A lantern has width, and a shadow under one is not the shadow under a pinpoint: it is sharp where it touches what
+ * casts it and softer the further it falls from it. A hand's breadth under a car's sill it is an edge; the shadow of a
+ * leaf three metres over the pavement is a soft patch, and of a twig nothing at all.
+ *
+ * The working: how far apart the two edges of a shadow are is the lantern's width times how much further the
+ * ground is than what casts the shadow, over how far that is. So what is in the way is looked for first, round about
+ * the place being lit as the lantern sees it, at five depths from near the lantern to the place itself (`WIDE_DEPTHS`),
+ * and how much of it is found at each says how far off the things that shade this place mostly are. Then the shadow
+ * is looked up over a round patch of that size (`WIDE_TAPS` places in it), each against the depth the lit surface
+ * itself has there, so a wall or a road seen at a slant does not shade itself.
+ */
+export const WIDE_DEPTHS = [0.25, 0.45, 0.65, 0.85, 1] as const;
+/** How much wider than the lantern a shadow's soft edge may be taken to be: what casts it a fifth of the way from the lantern. */
+export const WIDE_MOST = 4;
+/** How many places are looked at for what is in the way, and over how many the shadow is then looked up. */
+export const WIDE_SEEKS = 12, WIDE_TAPS = 32;
+/** How far each side of a place, as a part of the lantern's whole view, is the most that is looked at. */
+export const WIDE_REACH = 0.06;
+/** How soft the edge of a shadow is, in units: the lantern `wide` across, what casts it `caster` from it, the ground `ground`. */
+export const wideEdge = (wide: number, caster: number, ground: number): number => wide * Math.min(WIDE_MOST, Math.max(0, ground - caster) / Math.max(caster, 1e-6));
+const wideSpread = WIDE_DEPTHS.map((depth, index) => { const mid = (depth + (WIDE_DEPTHS[index - 1] ?? 0.11)) / 2; return Math.min(WIDE_MOST, 1 / mid - 1); });
+export const wideShadowShader = /* glsl */ `
+#if defined( SHADOWMAP_TYPE_PCF ) && ! defined( USE_REVERSED_DEPTH_BUFFER )
+float c3dWideNoise( vec2 at ) { return fract( 52.9829189 * fract( dot( at, vec2( 0.06711056, 0.00583715 ) ) ) ); }
+vec2 c3dWideTap( int index, int count, float turn ) {
+  float out_ = sqrt( ( float( index ) + 0.5 ) / float( count ) ), round_ = float( index ) * 2.399963229728653 + turn;
+  return vec2( cos( round_ ), sin( round_ ) ) * out_;
+}
+float c3dWideShadow( sampler2DShadow map, vec2 mapSize, float strength, float bias, float wide, vec4 coord, vec3 across, vec3 down, float farAt, float coneCos ) {
+  float deep = coord.w;
+  if ( deep <= 0.0 ) return 1.0;
+  vec3 at = coord.xyz / deep;
+  at.z += bias;
+  if ( at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0 || at.z > 1.0 ) return 1.0;
+  // The map's depth is a - b / distance. The far end is the light's reach; the near end is what this place's own depth says.
+  float nearAt = farAt > 0.0 ? farAt * deep * ( 1.0 - at.z ) / max( farAt - at.z * deep, 1.0e-6 ) : deep * ( 1.0 - at.z );
+  float a = farAt > nearAt ? farAt / ( farAt - nearAt ) : 1.0, b = a * nearAt;
+  // How the lit surface's own depth changes across the map, from how it changes across the picture.
+  float det = across.x * down.y - across.y * down.x;
+  vec2 slope = abs( det ) > 1.0e-14 ? vec2( across.z * down.y - across.y * down.z, across.x * down.z - across.z * down.x ) / det : vec2( 0.0 );
+  // The lantern's half width as a part of the map, at this depth.
+  float unit = 0.25 * wide / ( tan( min( acos( clamp( coneCos, - 1.0, 1.0 ) ), 1.3089969 ) ) * deep );
+  float turn = c3dWideNoise( gl_FragCoord.xy ) * PI2;
+  float seek = min( unit * ${WIDE_MOST.toFixed(1)}, ${WIDE_REACH.toFixed(3)} );
+  float found = 0.0, spread = 0.0;
+  for ( int k = 0; k < ${WIDE_SEEKS}; k ++ ) {
+    vec2 off = c3dWideTap( k, ${WIDE_SEEKS}, turn ) * seek;
+    float here = min( at.z + dot( slope, off ), 1.0 ), there = b / max( a - here, 1.0e-6 ), clear = 1.0, lit;
+${WIDE_DEPTHS.map((depth, index) => `    lit = min( clear, texture( map, vec3( at.xy + off, ${depth === 1 ? 'here' : `a - b / ( ${depth.toFixed(2)} * there )`} ) ) );
+    found += clear - lit; spread += ( clear - lit ) * ${wideSpread[index].toFixed(4)}; clear = lit;`).join('\n')}
+  }
+  if ( found < 1.0e-3 ) return 1.0;
+  float patch_ = max( unit * spread / found, 0.75 / mapSize.x ), shade = 0.0;
+  for ( int k = 0; k < ${WIDE_TAPS}; k ++ ) {
+    vec2 off = c3dWideTap( k, ${WIDE_TAPS}, turn ) * patch_;
+    shade += texture( map, vec3( at.xy + off, min( at.z + dot( slope, off ), 1.0 ) ) );
+  }
+  return mix( 1.0, shade / ${WIDE_TAPS.toFixed(1)}, strength );
+}
+#endif
+`;
+// A spot says it is wide by the softness three keeps for its shadow: a number of the map's squares for every light
+// there is, and for a wide one less than nothing, its width in units. So every other light's shadow is three's own.
+const SHADOW_CUBE = '\tfloat getPointShadow( samplerCubeShadow shadowMap', SHADOW_POINTS = '#if NUM_POINT_LIGHT_SHADOWS > 0';
+const SPOT_SHADOW = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;';
+{
+  const pars = ShaderChunk.shadowmap_pars_fragment, cube = pars.indexOf(SHADOW_CUBE), before = cube < 0 ? -1 : pars.lastIndexOf(SHADOW_POINTS, cube);
+  if (before >= 0 && ShaderChunk.lights_fragment_begin.includes(SPOT_SHADOW) && !pars.includes('c3dWideShadow')) {
+    ShaderChunk.shadowmap_pars_fragment = pars.slice(0, before) + wideShadowShader + '\n\t' + pars.slice(before);
+    ShaderChunk.lights_fragment_begin = ShaderChunk.lights_fragment_begin.replace(SPOT_SHADOW, `#if defined( SHADOWMAP_TYPE_PCF ) && ! defined( USE_REVERSED_DEPTH_BUFFER )
+		{
+			vec3 c3dWideAt = vSpotLightCoord[ i ].xyz / vSpotLightCoord[ i ].w;
+			vec3 c3dWideAcross = dFdx( c3dWideAt ), c3dWideDown = dFdy( c3dWideAt );
+			if ( directLight.visible && receiveShadow ) directLight.color *= spotLightShadow.shadowRadius < 0.0
+				? c3dWideShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, - spotLightShadow.shadowRadius, vSpotLightCoord[ i ], c3dWideAcross, c3dWideDown, spotLight.distance, spotLight.coneCos )
+				: getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] );
+		}
+		#else
+		${SPOT_SHADOW}
+		#endif`);
+  }
+}
+/**
  * How much of a dipped beam's strength goes toward a place: its pattern that way, and the soft edge of its cone.
  * An eye that stands above the beam's level line has only its glare, as with a car's dipped lamps.
  */
@@ -150,6 +233,8 @@ export function applyLight(light: AuthoredLight, sample: LightSnapshot, worldMat
     light.userData.constructive3dEye = sample.eye ?? 1;
     // And how much of what it gives the ground the ground gives back (the map of `Constructive3DLampPools`).
     light.userData.constructive3dBounce = sample.bounce ?? 0;
+    // And how wide the lantern is, where it says: its shadows are then soft by how far they fall (`wideShadowShader`).
+    light.userData.constructive3dWide = sample.wide ?? 0;
   }
   if (light instanceof SpotLight) {
     light.angle = MathUtils.degToRad(Math.max(0.001, sample.coneAngle ?? 60));

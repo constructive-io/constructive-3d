@@ -76,7 +76,7 @@ export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures
 export { drawMirror, mirrorDrawn, type MirrorPicture, waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, wetMirrorUniforms } from './wet-mirror.js';
 export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
-export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, isDipped } from './lights.js';
+export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, isDipped, WIDE_DEPTHS, WIDE_MOST, WIDE_REACH, WIDE_SEEKS, WIDE_TAPS, wideEdge, wideShadowShader } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
 export { BOUNCE_DOWN, BOUNCE_FINE, BOUNCE_MOST, BOUNCE_REACH, BOUNCE_SPREAD, BOUNCE_UP, BOUNCE_WALL, bounceMap, Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap } from './lamp-pools.js';

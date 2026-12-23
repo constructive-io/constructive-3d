@@ -163,6 +163,17 @@ test('a lamp may say how far it is unlike its fellows, and how much of its light
   expect(JSON.stringify(lamps('{"position":[0,1,0],"vary":-1}'))).toContain('vary');
 });
 
+test('a spot may say how wide its lantern is: its shadows are soft by that', () => {
+  const lamps = (...places: string[]) => evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [' + places.join(',') + ']', 'set attributes []',
+    'add light', 'name lamps', 'light point', 'connect /geo/lamp/points /obj/lamps/points'), 0);
+  const [pool, pin, none, spill] = value(lamps('{"position":[0,5,0],"kind":"spot","aim":[0,-1,0],"wide":0.35}', '{"position":[9,5,0],"kind":"spot","aim":[0,-1,0]}',
+    '{"position":[18,5,0],"kind":"spot","aim":[0,-1,0],"wide":0}', '{"position":[27,5,0],"wide":0.35}')).lights[0].lightInstances!;
+  // A lantern that is a pinpoint says nothing, and a light that shines every way has no one shadow map to soften.
+  expect([pool.wide, pin.wide, none.wide, spill.wide]).toEqual([0.35, undefined, undefined, undefined]);
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"kind":"spot","wide":-1}'))).toContain('wide');
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"kind":"spot","wide":11}'))).toContain('wide');
+});
+
 test('a place that says dusk is a lamp that comes on at dusk and goes off at dawn, by the scene\'s clock', () => {
   // How far on, by where the sun stands: off with the sun up and for the first minutes after it sets, on by the
   // time the sky is deep blue, and smooth between.

@@ -2,15 +2,15 @@ import { type PartKinds, setUp, sphere } from './furniture.js';
 import { arc, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, tube, type Vec3 } from './kit.js';
 
 export const lampKinds: PartKinds = {
-  acorn: { about: 'An old street lamp: a fluted iron post with an acorn-shaped lantern on top.', numbers: { height: 4.2, arm: 0, arms: 1, base: 0.2, bounce: 0.25, vary: 0.1 } },
-  lantern: { about: 'A gas lamp: a four-sided glass lantern with a little roof, on an iron post.', numbers: { height: 3.4, arm: 0, arms: 1, base: 0.18, bounce: 0.25, vary: 0.1 } },
-  globe: { about: 'A post with a round white globe: a park or a promenade.', numbers: { height: 3.6, arm: 0, arms: 1, base: 0.16, bounce: 0.25, vary: 0.1 } },
-  twin: { about: 'An iron post with globes on curved brackets: two as it comes, or three or four round it.', numbers: { height: 4.4, arm: 0.5, arms: 2, base: 0.22, bounce: 0.25, vary: 0.1 } },
-  triple: { about: 'A tall ornate standard for a grand street: a lantern at its top and one on a bracket each side, or three or four round it.', numbers: { height: 7.6, arm: 0.6, arms: 2, base: 0.26, bounce: 0.25, vary: 0.1 }, colors: { color: '#5c5935', lightColor: '#f1dda9' } },
-  crook: { about: 'A post that bends over at the top like a shepherd\'s crook, with a lantern hanging from the end.', numbers: { height: 5, arm: 1.1, arms: 1, base: 0.18, bounce: 0.25, vary: 0.1 } },
-  cobra: { about: 'A highway light: a tall steel pole with an arm reaching over the road and a flat head. With two arms it stands in the middle of a road.', numbers: { height: 9, arm: 2.2, arms: 1, base: 0.16, bounce: 0.25, vary: 0.1 }, colors: { color: '#8c9196' } },
-  modern: { about: 'A square post with a flat head cantilevered from its top.', numbers: { height: 6, arm: 0.9, arms: 1, base: 0.14, bounce: 0.25, vary: 0.1 }, colors: { color: '#3a3f44' } },
-  path: { about: 'A low light beside a path: a short post with a lit band under its cap.', numbers: { height: 1, arm: 0, arms: 1, base: 0.07, bounce: 0.25, vary: 0.1 }, colors: { color: '#3a3f44' } },
+  acorn: { about: 'An old street lamp: a fluted iron post with an acorn-shaped lantern on top.', numbers: { height: 4.2, arm: 0, arms: 1, base: 0.2, bounce: 0.25, vary: 0.1, wide: 0.4 } },
+  lantern: { about: 'A gas lamp: a four-sided glass lantern with a little roof, on an iron post.', numbers: { height: 3.4, arm: 0, arms: 1, base: 0.18, bounce: 0.25, vary: 0.1, wide: 0.35 } },
+  globe: { about: 'A post with a round white globe: a park or a promenade.', numbers: { height: 3.6, arm: 0, arms: 1, base: 0.16, bounce: 0.25, vary: 0.1, wide: 0.45 } },
+  twin: { about: 'An iron post with globes on curved brackets: two as it comes, or three or four round it.', numbers: { height: 4.4, arm: 0.5, arms: 2, base: 0.22, bounce: 0.25, vary: 0.1, wide: 0.4 } },
+  triple: { about: 'A tall ornate standard for a grand street: a lantern at its top and one on a bracket each side, or three or four round it.', numbers: { height: 7.6, arm: 0.6, arms: 2, base: 0.26, bounce: 0.25, vary: 0.1, wide: 0.4 }, colors: { color: '#5c5935', lightColor: '#f1dda9' } },
+  crook: { about: 'A post that bends over at the top like a shepherd\'s crook, with a lantern hanging from the end.', numbers: { height: 5, arm: 1.1, arms: 1, base: 0.18, bounce: 0.25, vary: 0.1, wide: 0.35 } },
+  cobra: { about: 'A highway light: a tall steel pole with an arm reaching over the road and a flat head. With two arms it stands in the middle of a road.', numbers: { height: 9, arm: 2.2, arms: 1, base: 0.16, bounce: 0.25, vary: 0.1, wide: 0.6 }, colors: { color: '#8c9196' } },
+  modern: { about: 'A square post with a flat head cantilevered from its top.', numbers: { height: 6, arm: 0.9, arms: 1, base: 0.14, bounce: 0.25, vary: 0.1, wide: 0.5 }, colors: { color: '#3a3f44' } },
+  path: { about: 'A low light beside a path: a short post with a lit band under its cap.', numbers: { height: 1, arm: 0, arms: 1, base: 0.07, bounce: 0.25, vary: 0.1, wide: 0.15 }, colors: { color: '#3a3f44' } },
 };
 export const lampColors = { color: '#1f2b27', lightColor: '#fff1c8' };
 
@@ -35,18 +35,21 @@ export const LAMP_REACH = 6.4;
 export const LAMP_BOUNCE = 0.25;
 /** And how far one lamp is unlike the next, in how bright and how warm it is: a tenth of the way to twice as unlike as old and new. */
 export const LAMP_VARY = 0.1;
+/** How wide the lit part of a lantern is, in units, where nothing says: a shadow under it is soft by that. */
+export const LAMP_WIDE = 0.35;
 
 /**
  * What lights a lantern is, at a place and in a colour: a pool cast down, soft at its edge, which casts shadows,
  * and a spill all round, which casts none. Each says all that it is (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`), so one
  * `light` object joined to them is the whole lamp's light, and a lamp that is copied, moved or turned takes its
  * light with it. Each says `dusk` too: a street lamp comes on at dusk and goes off at dawn. The pool says how much
- * of it the pavement gives back (`bounce`), and both say how far one lamp is unlike the next (`vary`).
+ * of it the pavement gives back (`bounce`) and how wide the lantern is (`wide`: its shadows are soft by that), and
+ * both say how far one lamp is unlike the next (`vary`).
  */
-export function lampFittings(at: Vec3, color: Vec3, bounce = LAMP_BOUNCE, vary = LAMP_VARY): Places['points'] {
+export function lampFittings(at: Vec3, color: Vec3, bounce = LAMP_BOUNCE, vary = LAMP_VARY, wide = LAMP_WIDE): Places['points'] {
   const strong = (Math.max(at[1], 0.5) / LAMP_HANGS) ** 2, range = Math.round(Math.max(at[1], 0.5) * LAMP_REACH * 10) / 10;
   return [
-    { position: at, color, kind: 'spot', aim: [0, -1, 0], cone: LAMP_CONE, penumbra: 1, intensity: LAMP_POOL * strong, range, shadow: 1, dusk: 1, ...(bounce > 0 && { bounce }), ...(vary > 0 && { vary }) },
+    { position: at, color, kind: 'spot', aim: [0, -1, 0], cone: LAMP_CONE, penumbra: 1, intensity: LAMP_POOL * strong, range, shadow: 1, dusk: 1, ...(bounce > 0 && { bounce }), ...(vary > 0 && { vary }), ...(wide > 0 && { wide }) },
     // (The spill casts no shadow: a light that shines every way casts six, and it is the pool's that are seen.)
     { position: at, color, kind: 'point', intensity: LAMP_SPILL * strong, range, shadow: 0, dusk: 1, ...(vary > 0 && { vary }) },
   ] as unknown as Places['points'];
@@ -54,13 +57,13 @@ export function lampFittings(at: Vec3, color: Vec3, bounce = LAMP_BOUNCE, vary =
 
 export function lampParts(props: Props, node: string): { geometry: Made; lantern: Made; points: Places; fittings: Places } {
   const { kind, read, tone, mesh } = setUp(props, node, lampKinds, lampColors);
-  const height = read('height', 0.3, 30), arm = read('arm', 0, 10), arms = Math.round(read('arms', 1, 4)), base = read('base', 0.03, 1), bounce = read('bounce', 0, 1), vary = read('vary', 0, 1);
+  const height = read('height', 0.3, 30), arm = read('arm', 0, 10), arms = Math.round(read('arms', 1, 4)), base = read('base', 0.03, 1), bounce = read('bounce', 0, 1), vary = read('vary', 0, 1), wide = read('wide', 0, 3);
   const post = tone('color'), light = tone('lightColor'), glow = new Mesh(), points: Places = { points: [] }, fittings: Places = { points: [] };
   // A light there takes the lantern's colour, no brighter than 1 in any part.
   const most = Math.max(1, ...light), lit = (at: Vec3): void => {
     const color: Vec3 = [light[0] / most, light[1] / most, light[2] / most];
     points.points.push({ position: at, color, dusk: 1 });
-    fittings.points.push(...lampFittings(at, color, bounce, vary));
+    fittings.points.push(...lampFittings(at, color, bounce, vary, wide));
   };
   // An old iron post: a fluted foot, a slender shaft, and a collar at its top.
   const iron = (top: number): void => mesh.lathe(0, 0, [[0, base], [0.12, base], [0.2, base * 0.75], [Math.min(0.7, top * 0.25), base * 0.55], [Math.min(0.85, top * 0.3), base * 0.42],
