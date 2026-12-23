@@ -2406,7 +2406,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `strew` | `kind` (`stones`; `leaves`, `twigs`), `density`, `size` (the kind's when -1), `seed` (0), `far` (24), `reach` (0), `most` (60000), `sunk`, `shade` (the kind's when -1), `around`, `colors` (objects). Installed by `@constructive-3d/patterns`. | `land` (object) | `geometry` (object) |
 | `sward` | `kind` (`lawn`; a kind of lawn), `height` (the kind's when -1), `blades` (1500), `seed` (0), `near` (9), `middle` (22), `far` (45), `fade` (0.4), `reach` (0), `edge` (0), `most` (90000), `around` (object), `color`, `tipColor`, `straw` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
 | `herbs` | `clover` (70), `weeds` (2.4), `heads` (5), `flowers` (0.25), `height` (0.085), `far` (30), `fade` (0.4), `reach` (0), `most` (60000), `seed` (0), `around` (object), `cloverColor`, `weedColor`, `headColor`, `flowerColor`, `cloverFlower` (strings). Installed by `@constructive-3d/plants`. | `land` (object) | `geometry` (object) |
-| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `cycle` (0), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
+| `junction` | *input* `time` (number); `time` (0), `kind` (`cross`; `tee`, `bend`) or `arms` (a list of `east`, `west`, `south`, `north`), `street` (`residential`), `cross` (as `street`), `length` (0), `crossLength` (−1: as `length`), `corner` (1.5), `crosswalk` (3), `crossing` (`zebra`), `control` (`none`; `stop`, `signals`), `signalSide` (`far`; `near`), `cycle` (0), `glass` (`clear`; `tinted`), `trees` (−1), `cars` (−1), `traffic` (−1), `people` (−1), `far` (0), `seed` (0). See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
 | `streetGrid` | *input* `time` (number); `time` (0), `columns` (2), `rows` (2), `width` (100), `depth` (60), `street`, `cross`, `lot` (8), `lotDepth` (20), `edges` (`open`; `closed`), `ground` (`paved`; `none`), `fronts` (`all`; `along`), and `corner`, `crosswalk`, `crossing`, `control`, `cycle`, `trees`, `cars`, `traffic`, `people`, `far`, `seed` as a junction has them. See Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals`, `lots`, `blocks` (objects) |
 | `street` | *input* `time` (number); `kind` (`residential`) or `definition` (object), `length` (60), `trees` (−1: the kind's own), `cars`, `traffic`, `people` (numbers: the kind's own), `glass` (`clear`; `tinted`), `time` (0), `far` (0), `seed` (0), `road`, `walk`, `furniture` (objects). Installed by `@constructive-3d/streets`: see Streets below. | | `geometry`, `lanterns`, `trees`, `lamps`, `fittings`, `signals` (objects) |
 | `road` | `kind` (`two-way`) or `section` (object: a list of lanes); lengths and colours, the kind's unless set; `centre`, `crosswalks`, `crossing`, `stops`, `ways`, `traffic` (strings). From `@constructive-3d/streets`; see below. | | `geometry` (object) |
@@ -2554,6 +2554,9 @@ another time, for a large scene on a machine busy with other work.
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
 held of geometry made when wanted, and the memory here and in the page.
+The page's heap is measured after it has collected what it no longer
+holds, so it is what a picture leaves behind: a walk made again and again
+that ends each time with the same heap keeps nothing from one time to the next.
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
@@ -4245,7 +4248,11 @@ one plane with less than 0.22 between them are one window and have one
 room. A window is lit when it is dark enough out for that window (rooms
 differ, from a sun 6 degrees up to one 6 degrees down) and the hour is not
 too late for it: all of an evening's lights until ten by the scene's clock,
-three in ten by half past midnight, one in ten from two to five. A
+three in ten by half past midnight, one in ten from two to five. The
+built-in renderer lights rooms by household too: the rooms of a couple of
+strides of street go together on every floor, and one such in six is
+wholly dark, a quarter have a room or two lit and a few have every light
+on; one lit room in five has only a small lamp. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
@@ -4765,8 +4772,12 @@ street that comes to a junction paints no crossing of its own, and with
 `control` set it has a stop bar at the junction and none at its far end.
 `control stop` stands a stop sign on each way in; `control signals` a
 signal on a mast, green for the street along x and red for the one along
-z. Each stands on the corner to the right of those who arrive, facing
-them. With `length` 0 the junction is the middle alone, for streets of
+z. Each faces those who arrive by its way in and stands to their right.
+A stop sign is on their own corner. A signal is on the corner across the
+crossing from them (`signalSide far`), where one who waits at the line
+sees it without looking up, with its arm over the lanes they leave by;
+a way in with no way out across from it has its signal on its own
+corner, and with `signalSide near` every way in has. With `length` 0 the junction is the middle alone, for streets of
 the scene to be brought to.
 
 With a `cycle` (seconds, 24 or more; 0, none) the signals go round by

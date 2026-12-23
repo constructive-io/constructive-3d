@@ -1096,6 +1096,25 @@ test('draws one mesh at many places, and changes level of detail with distance',
     await again;
     expect(lazyGeometryStats.held - held0).toBe(3);
     expect(lazyGeometryStats.made - made0).toBe(2);
+    // What a geometry brought with it goes when it does: the texture of its image, and the material that holds it.
+    // (Or a town gone through again and again keeps the pictures of every tree it ever drew.)
+    const pictured = { ...(triangle as unknown as Record<string, unknown>), image: { width: 2, height: 2, pixels: Array.from({ length: 16 }, () => 255) } };
+    apply(withDeferredGeometry(true, () => ({ kind: 'merge', geometries: [
+      { kind: 'instances', cell: 10, matrices: at(1), levels: [{ distance: 0, geometry: deferGeometry('test pictured', () => pictured) }] }, square('two', 30)] })) as unknown as ContextValue);
+    adapter.getObject(path).updateMatrixWorld(true);
+    time += 60000;
+    const once = settleLazyGeometry(adapter.getObject(path), lens);
+    for (let n = 0; n < 12 && (late.length || n < 3); n++) { late.shift()?.(); await new Promise(resolve => setTimeout(resolve, 0)); }
+    await once;
+    const holds: { map: { addEventListener(type: string, heard: () => void): void } }[] = [];
+    adapter.getObject(path).traverse(object => { const material = (object as unknown as { material?: { map?: unknown } }).material; if (material?.map) holds.push(material as never); });
+    expect(holds.length).toBeGreaterThan(0);
+    let gone = 0;
+    holds[0].map.addEventListener('dispose', () => { gone++; });
+    adapter.getObject(path).children[0].children[0].visible = false;
+    time += 60000;
+    await settleLazyGeometry(adapter.getObject(path), lens);
+    expect(gone).toBe(1);
   } finally {
     clock.mockRestore();
     configureLazyGeometry({ budget: 1.5e9, resolve: resolveDeferredGeometry });
@@ -1557,7 +1576,7 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect(programs.map(program => program.uniforms.c3dWindowLights.value)).toEqual([windowLights, windowLights, 0.9]);
   // Only the fine one follows the line of sight into a room; both give light after dark.
   expect(programs.map(program => program.fragmentShader.includes('float tz = deep / d.z'))).toEqual([false, true, true]);
-  for (const program of programs) expect(program.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow;');
+  for (const program of programs) expect(program.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow * c3dWindowShows;');
   // The scene keeps the hour: nine at night in June is past sunset and before ten.
   expect(windowFrame.night.value.x).toBeGreaterThan(0.5);
   expect(windowFrame.night.value.y).toBe(1);
@@ -1575,6 +1594,13 @@ test('the glass of a building is a window: a room behind it when it is fine, a p
   expect(drawn.fragmentShader).toContain('floor(2.0 * c3dWinHalf / c3dWindowGrid + 0.5)');
   expect(drawn.fragmentShader).not.toContain('float tz = deep / d.z');
   far();
+  // A pane that stands for a whole window says how much of it is glass, and glows by that much: 1 where it says nothing.
+  const plain = new MeshPhysicalMaterial(), shown = { ...drawn, uniforms: {} as Record<string, { value: unknown }>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <emissivemap_fragment>' };
+  windowGlass(plain, { fine: true, shows: 0.78 });
+  plain.onBeforeCompile(shown as never, undefined as never);
+  expect(shown.uniforms.c3dWindowShows.value).toBe(0.78);
+  expect(shown.fragmentShader).toContain('totalEmissiveRadiance += c3dWinGlow * c3dWindowShows;');
+  expect(drawn.uniforms.c3dWindowShows.value).toBe(1);
 });
 
 test('the glass of a car is seen through: a tint that mirrors more the more it is seen aslant, and casts no shadow', () => {
@@ -1696,6 +1722,16 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   expect(count([1, 0.1, 0])).toBeLessThan(count([1, 1, 0]) / 3);
   const first = rooms.find(mid => windowLight(mid, [0, 0, 1]))!;
   expect(windowLight([first[0] + 0.6, first[1] + 0.3, first[2]], [0, 0, 1])).toEqual(windowLight(first, [0, 0, 1]));
+  // Households: a couple of strides of street at every height. Some are wholly dark on every floor, some have
+  // every room lit, and the rest are between.
+  const homes = Array.from({ length: 150 }, (_, h) => [0, 1, 2, 3].flatMap(floor => [0, 1].map(room => !!windowLight([(h * 2 + room) * 3.4 + 1, floor * 3 + 1.5, 0], [0, 0, 1], 0.62, [1, 1, 0]))));
+  const dark = homes.filter(lit => !lit.some(Boolean)).length, bright = homes.filter(lit => lit.every(Boolean)).length;
+  expect(dark).toBeGreaterThan(150 * 0.1);
+  expect(dark).toBeLessThan(150 * 0.3);
+  expect(bright).toBeGreaterThan(150 * 0.08);
+  // And some lit rooms have only a small lamp on.
+  const strengths = rooms.map(mid => windowLight(mid, [0, 0, 1], 0.62, [1, 1, 0])).filter(Boolean).map(light => Math.max(...light!));
+  expect(strengths.filter(most => most < 0.45 * Math.max(...strengths)).length).toBeGreaterThan(strengths.length * 0.08);
   // What a window gives a place: most straight out in front of it on a surface that faces it, none behind it,
   // none on a surface that faces away, and none past its reach.
   const window = { at: [0, 2, 0] as const, way: [0, 0, 1] as const, area: 1.5, light: [1, 0.5, 0.25] as const };

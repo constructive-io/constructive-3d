@@ -8,7 +8,7 @@ import { plants } from '@constructive-3d/plants';
 import { streets } from '@constructive-3d/streets';
 import { vehicles } from '@constructive-3d/vehicles';
 
-import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts } from '../dist/index.js';
+import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts, SIGNAL_CLEAR } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/cities';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/cities')).find(dir => dir && existsSync(dir));
@@ -54,6 +54,9 @@ test('a city: every kind is land, a street and lots, each a sound mesh', () => {
     expect(city.trees.points.length).toBeGreaterThan(4);
     expect(city.lamps.points.length).toBeGreaterThan(2);
     expect(city.parking.points.length).toBeGreaterThan(4);
+    // No lamp stands under a street tree: its crown would take the light.
+    const apart = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[2] - b[2]);
+    for (const lamp of city.lamps.points) expect(Math.min(...city.trees.points.map(tree => apart(lamp.position, tree.position)))).toBeGreaterThan(3.5);
   }
 });
 
@@ -166,6 +169,38 @@ test('streets of a scene\'s own are a network: a junction where two cross and wh
       if (along < 0.3) expect(a.attributes.phase).not.toBe(b.attributes.phase);
     }
   }
+  // A signal stands across its junction from the way in it faces, where one who waits looks: at a crossroads all four
+  // do. A way in that ends on another street has nothing across from it, and its signal is at its own corner; and with
+  // `signalSide near` every signal is.
+  {
+    type Stood = { position: number[]; tangent: number[]; side: number[]; attributes: { junction: number } };
+    const sides = (signalSide?: string): Map<number, number[]> => {
+      const built = cityBuilt({ ...props, control: 'signals', ...(signalSide && { signalSide }) }, '/geo/city'), centres = new Map((built.junctions.points as unknown as Stood[]).map(point => [point.attributes.junction, point.position]));
+      const found = new Map<number, number[]>();
+      for (const place of built.signals.points as unknown as Stood[]) {
+        const centre = centres.get(place.attributes.junction)!, side = Math.sign((place.position[0] - centre[0]) * place.tangent[0] + (place.position[2] - centre[2]) * place.tangent[2]);
+        found.set(place.attributes.junction, [...(found.get(place.attributes.junction) ?? []), side]);
+        // Its arm reaches square to the way it faces, and it stands on a sidewalk: off the middle of its junction.
+        expect(Math.abs(place.tangent[0] * place.side[0] + place.tangent[2] * place.side[2])).toBeLessThan(1e-9);
+        expect(Math.hypot(place.position[0] - centre[0], place.position[2] - centre[2])).toBeGreaterThan(2);
+      }
+      return found;
+    };
+    const far = sides(), near = sides('near');
+    expect([...sides('far')]).toEqual([...far]);
+    for (const ways of near.values()) expect(new Set(ways)).toEqual(new Set([1]));
+    for (const ways of far.values()) expect(ways.filter(side => side < 0)).toHaveLength(ways.length === 4 ? 4 : 2);
+    expect([...far.values()].flat()).toHaveLength(7);
+    // No two signals of a junction share a corner, and none of the city's own trees stands where its crown would hide one.
+    for (const signalSide of ['far', 'near']) {
+      const built = cityBuilt({ ...props, control: 'signals', signalSide }, '/geo/city'), stood = built.signals.points as unknown as Stood[];
+      for (const a of stood) for (const b of stood) if (a !== b) expect(Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2])).toBeGreaterThan(1);
+      expect(built.trees.points.length).toBeGreaterThan(0);
+      for (const a of stood) for (const tree of built.trees.points) expect(Math.hypot(a.position[0] - tree.position[0], a.position[2] - tree.position[2])).toBeGreaterThanOrEqual(SIGNAL_CLEAR - 1e-9);
+    }
+    expect(SIGNAL_CLEAR).toBe(5);
+  }
+  expect(() => cityBuilt({ ...props, control: 'signals', signalSide: 'middle' }, '/geo/city')).toThrow('signalSide must be one of far, near');
   expect(cityBuilt({ ...props, control: 'none' }, '/geo/city').signs.points).toHaveLength(0);
   // Each crossing is painted its own way, and paint that is not worn is all one white.
   const painted = (crossing: string): number => cityBuilt({ ...props, crossing }, '/geo/city').streets.indices.length;

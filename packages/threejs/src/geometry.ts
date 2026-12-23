@@ -14,7 +14,7 @@ import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
-import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels } from './lazy-levels.js';
+import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels, madeFrom, madeWith } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
@@ -149,6 +149,7 @@ function imageTexture(image: { width: number; height: number; pixels: ArrayLike<
     texture.userData.constructive3dImage = true;
     texture.needsUpdate = true;
     imageTextures.set(image, texture);
+    madeWith.now?.push(texture);
   }
   return texture;
 }
@@ -173,6 +174,7 @@ function copied<T extends Material>(material: T): T {
   // other's patched hook, a patch given to both afterwards would be written into the copy's shader twice.)
   syncMaterialShaderPatches(material, own);
   shareLensGlow(material, own);
+  madeFrom(material, own);
   return own;
 }
 
@@ -225,21 +227,21 @@ const details = new WeakMap<Material, Map<string, Material>>();
  * road it stands on. Water has its own treatment.
  */
 function detailed<T extends Material>(material: T, part: unknown): T {
-  const { detail, surface, water, lights, grid } = (part ?? {}) as Record<string, unknown>;
+  const { detail, surface, water, lights, grid, shows } = (part ?? {}) as Record<string, unknown>;
   // A far wall says how far apart its windows are, and they are drawn on it.
   const lattice = Array.isArray(grid) && grid.length === 2 && grid.every(one => typeof one === 'number' && one > 0) ? grid as [number, number] : undefined;
   // The glass of a building is a window at either level: a room behind it at `fine`, a pane that is lit after dark without.
-  const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined;
+  const window = surface === 'glass' && water !== true, share = typeof lights === 'number' ? lights : undefined, glazed = typeof shows === 'number' && shows >= 0 && shows < 1 ? shows : undefined;
   // The glass of a car is seen through at either level too.
   const clear = surface === 'clear' && water !== true;
   if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
+  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
   if (!own) {
     own = copied(material);
-    if (window) windowGlass(own, { fine: detail === 'fine' && !lattice, ...(share !== undefined && { lights: share }), ...(lattice && { grid: lattice }) });
+    if (window) windowGlass(own, { fine: detail === 'fine' && !lattice, ...(share !== undefined && { lights: share }), ...(glazed !== undefined && { shows: glazed }), ...(lattice && { grid: lattice }) });
     else if (clear) clearGlass(own);
     else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'paint' });
     made.set(kind, own);
@@ -281,6 +283,7 @@ function withImage<T extends Material>(material: T, part: unknown): T {
   let own = made.get(material);
   if (!own) {
     own = copied(material);
+    if (madeWith.now) { madeWith.now.push(own); madeWith.of.set(own, madeWith.now); }
     (own as Material & { map: DataTexture | null }).map = imageTexture(image);
     if (isImage(normalImage) && 'normalMap' in own) (own as Material & { normalMap: DataTexture | null }).normalMap = imageTexture(normalImage, true);
     if (isImage(roughnessImage) && 'roughnessMap' in own) {

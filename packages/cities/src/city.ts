@@ -62,7 +62,7 @@ export const cityKinds: PartKinds = {
 export const cityChoices = {
   plan: ['switchback', 'crescent', 'climb', 'grid', 'quarter'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'], parking: ['both', 'left', 'right', 'none'],
   detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'], build: ['houses', 'lots'],
-  crossing: ['lines', 'ladder', 'bars', 'none'], control: ['stops', 'signals', 'none'],
+  crossing: ['lines', 'ladder', 'bars', 'none'], control: ['stops', 'signals', 'none'], signalSide: ['far', 'near'],
 } as const;
 export const cityColors = { grass: '#6f8552', dry: '#9a9460', earth: '#7d6a52', asphalt: '#3d3f43', paving: '#b4b0a6', curbstone: '#9d9a92', line: '#e0a92a', base: '#a39d92', yard: '#aaa59b', stripe: '#cccbc6', tactile: '#c9a534' };
 
@@ -92,6 +92,28 @@ export interface BuiltCity {
   route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
 }
 
+/** A lamp stands this far along the curb from a street tree where it can: past the reach of the tree's crown. */
+export const LAMP_CLEAR = 5;
+/** No street tree of the city's own planting stands within this far of a signal: its crown would hide the lights from those they are for. */
+export const SIGNAL_CLEAR = 5;
+/**
+ * Where the signal of one way into a junction stands, and how it is turned. With `far` it is across the junction
+ * from that way in, where one who waits at the line looks: at the start of the street that carries on (the way out
+ * within half a right angle of straight across), on the right of who drives into it, its lights turned back across
+ * the junction and its arm over the lanes they leave by. A way in that ends on another street has nothing across
+ * from it, and its signal stands at its own corner, on the right of who drives up; as every signal does without `far`.
+ * `on` is the way it stands beside and `side` which side of it, `tangent` the way its lights face and `reach` its arm's.
+ */
+const signalStand = (arms: readonly Arm[], arm: Arm, far: boolean): { on: Arm; side: Flat; tangent: Flat; reach: Flat } => {
+  const facing = (other: Arm): number => Math.cos(other.turn - arm.turn), rest = arms.filter(other => other !== arm);
+  const over = far && rest.length ? rest.reduce((a, b) => (facing(b) < facing(a) ? b : a)) : undefined;
+  if (over && facing(over) <= -Math.SQRT1_2) return { on: over, side: [-over.out[1], over.out[0]], tangent: [-over.out[0], -over.out[1]], reach: [over.out[1], -over.out[0]] };
+  return { on: arm, side: [arm.out[1], -arm.out[0]], tangent: [arm.out[0], arm.out[1]], reach: [-arm.out[1], arm.out[0]] };
+};
+/** How far along the way it stands beside a signal is, from the middle of its junction, and how far to the side. */
+const signalSet = (on: Arm): [number, number] => [on.cut + 0.7, on.half + (on.walk > 0 ? 0.55 : 0.8)];
+/** Where a street comes to a crossing its corner has a lamp, and the street's own lamps on that side begin this far from the corner. */
+export const CORNER_LAMP_KEEPS = 12;
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
@@ -243,7 +265,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const floors = Math.round(read('floors', 0, 60)), cell = read('cell', 0.25, 50), treesApart = read('trees', 0, 500), lampsApart = read('lamps', 0, 500), cars = read('cars', 0, 1), untidy = 1 - read('neat', 0, 1), paintWear = read('worn', 0, 1), around = read('around', 0, 100000), hills = read('hills', 0, 3000), districts = Math.round(read('districts', 0, 24)), outskirts = read('outskirts', 0, 5000), banks = true;
   const vacant = read('vacant', 0, 0.9), shops = read('shops', 0, 1), flats = read('flats', 0, 1), families = read('families', 0, 1), gardens = read('gardens', 0, 1);
   const near = read('near', 1, 100000), far = read('far', 2, 1000000), seed = Math.round(read('seed', -1000000, 1000000));
-  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control);
+  const plan = pick('plan', cityChoices.plan), sides = pick('sides', cityChoices.sides), lines = pick('lines', cityChoices.lines), parked = pick('parking', cityChoices.parking), detail = pick('detail', cityChoices.detail), planting = pick('planting', cityChoices.planting), build = pick('build', cityChoices.build), crossing = pick('crossing', cityChoices.crossing), control = pick('control', cityChoices.control), signalSide = pick('signalSide', cityChoices.signalSide);
   const columns = Math.round(width / cell) + 1, rows = Math.round(depth / cell) + 1;
   if (columns * rows > 1000000) return invalid('cell must be larger: the land is at most a million heights');
   // The street from curb to curb is the road that is driven on and a row of parked cars on each side that has one:
@@ -349,6 +371,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (const arm of arms) arm.cut = Math.max(arm.cut, 1.5, ...arms.filter(other => other !== arm).map(other => other.half * Math.abs(Math.sin(other.turn - arm.turn)) + 0.3));
     junction.reach = Math.max(...arms.map(arm => Math.hypot(arm.cut, arm.edge)));
   }
+  // Where the signals will stand, for the trees to keep clear of.
+  const signalSpots: Flat[] = control !== 'signals' ? [] : junctions.flatMap(junction => (junction.arms.length < 3 ? [] : junction.arms.map((arm): Flat => {
+    const { on, side } = signalStand(junction.arms, arm, signalSide === 'far'), [t, off] = signalSet(on);
+    return [junction.at[0] + on.out[0] * t + side[0] * off, junction.at[1] + on.out[1] * t + side[1] * off];
+  })));
 
   // Each piece of street: its stations a metre apart, and the land's heights along it, evened out.
   const roads: Road[] = [], highs: number[][] = [];
@@ -878,7 +905,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     const planted: Planted[] = [];
     const heave = 0.04;
     if (walk >= 1.2) {
-      const wanted: [number, number, number][] = [];
+      const wanted: [number, number, number][] = [], placed = props.treePlaces !== undefined && street.index === 0;
       if (props.treePlaces !== undefined && street.index === 0) {
         const given = props.treePlaces;
         if (!Array.isArray(given) || given.length > 2000 || !given.every(one => Array.isArray(one) && (one.length === 2 || one.length === 3) && one.every(n => typeof n === 'number' && Number.isFinite(n))))
@@ -888,6 +915,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       for (const [far, way, asked] of wanted) {
         const here = place(far), offset = way * (half + Math.min(0.9, walk / 2));
         if (far <= wellLong || far >= total - wellLong || !within(here.at[0] + here.left[0] * offset, here.at[1] + here.left[1] * offset)) continue;
+        // None of the city's own planting by a signal, where its crown would hide the lights. (A tree a scene places stays.)
+        if (!placed && signalSpots.some(([x, z]) => Math.hypot(x - here.at[0] - here.left[0] * offset, z - here.at[1] - here.left[1] * offset) < SIGNAL_CLEAR)) continue;
         if (dropped(far, way) || dropped(far - wellLong / 2, way) || dropped(far + wellLong / 2, way)) continue;
         if (planted.some(one => one.way === way && Math.abs(one.s - far) < wellLong + 0.3)) continue;
         // What a tree has done to its sidewalk is its own, by where it stands: most have done nothing.
@@ -1165,6 +1194,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     // Places along the street, for a scene to stand things at: trees and lamps in the sidewalk by the curb, and cars
     // at the curb where there is room for one.
+    // A crossing is lit: at the end of each street that comes to one there is a lamp at the corner, on one side,
+    // so each corner of a crossing has its own and the crossing is the brightest place in the street.
+    const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
     const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };
     const inside = (place: Vec3): boolean => Math.abs(place[0]) < width / 2 - 1 && Math.abs(place[2]) < depth / 2 - 1;
@@ -1178,8 +1210,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           trees.points.push({ position, attributes: { seed: own(Math.round(one.s * 10), 2 + way), station: round(one.s), way, wear: one.wear, root: one.toward, ...aims, ...named } });
         }
         if (lampsApart > 0) for (let s = lampsApart * (way > 0 ? 0.25 : 0.75); s < total; s += lampsApart) {
-          // A lamp does not stand in a tree's well: it is a step past it.
-          const clear = planted.some(one => one.way === way && Math.abs(one.s - s) < wellLong / 2 + 0.5) ? s + wellLong / 2 + 0.8 : s;
+          // (Where the street meets a crossing, the crossing's own lamp stands on this side: see below.)
+          if (cornerLit(way > 0 ? 0 : 1) && Math.abs(s - (way > 0 ? 0 : total)) < CORNER_LAMP_KEEPS) continue;
+          // A lamp does not stand under a tree, whose crown would take its light and blaze with it: where one is
+          // nearer than a crown's reach, the lamp is moved along the curb, no further than a quarter of the way to
+          // the next lamp, to where the trees on its side are furthest off (and at the least it is past the well).
+          const off = (at: number): number => planted.reduce((least, one) => (one.way === way ? Math.min(least, Math.abs(one.s - at)) : least), Infinity);
+          let clear = s;
+          if (off(s) < LAMP_CLEAR) {
+            for (let step = 0.5; step <= lampsApart / 4 && off(clear) < LAMP_CLEAR; step += 0.5) {
+              for (const to of [s + step, s - step]) if (to > 1 && to < total - 1 && off(to) > off(clear) + 1e-9) clear = to;
+            }
+            if (off(clear) < wellLong / 2 + 0.5) clear = s + wellLong / 2 + 0.8;
+          }
           const station = place(clear), position = across(station, way * (half + 0.45), bedded(clear, way) ? curb - soil : curb);
           if (inside(position) && !dropped(s, way)) lamps.points.push({ position, tangent: [station.along[0] * way, 0, station.along[1] * way], side: [-station.left[0] * way, 0, -station.left[1] * way], attributes: { seed: own(lamps.points.length, 5 + way), station: round(s), way, ...named } });
         }
@@ -1200,6 +1243,14 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (drainsWanted && falls > -0.15) for (const way of [1, -1]) {
         const s = far - out * 1.9, station = place(s), slope = tilt(s), length = Math.hypot(1, slope);
         drains.points.push({ position: across(station, way * (half - 0.3), 0.004), tangent: [station.along[0] / length, slope / length, station.along[1] / length], side: [-station.along[1], 0, station.along[0]], attributes: { seed: own(node * 4 + end * 2 + (way > 0 ? 1 : 0), 31), station: round(s), way, ...named } });
+      }
+      if (cornerLit(end)) {
+        // (As near the corner as the trees on its side leave it clear of their crowns, and no further back than a few strides.)
+        const clearOf = (at: number): number => planted.reduce((least, one) => (one.way === near ? Math.min(least, Math.abs(one.s - at)) : least), Infinity);
+        let back = 1.6;
+        for (let to = 1.6; to <= 8.01 && clearOf(far - out * back) < LAMP_CLEAR; to += 0.8) if (clearOf(far - out * to) > clearOf(far - out * back)) back = to;
+        const s = far - out * back, station = place(s), position = across(station, near * (half + 0.45), curb);
+        if (inside(position)) lamps.points.push({ position, tangent: [station.along[0] * near, 0, station.along[1] * near], side: [-station.left[0] * near, 0, -station.left[1] * near], attributes: { seed: own(node * 4 + end, 6 + near), station: round(s), way: near, corner: 1, ...named } });
       }
       const chosen = junction.arms[Math.floor(chance(node, 3, city + 41) * junction.arms.length)];
       if (walk >= 1.2 && chosen.road === street.index && chosen.end === end) {
@@ -1383,13 +1434,16 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
           for (let k = 0; k < count; k++) bar(crossing === 'bars' ? t0 : t0 + 0.3, crossing === 'bars' ? t1 : t1 - 0.3, begin + k * apart - wide / 2, begin + k * apart + wide / 2, 2 + k);
         }
       }
-      // What tells traffic to stop, on its right as it drives up: a sign, or a signal on a mast over the road.
+      // What tells traffic to stop, on its right as it drives up: a sign at its own corner, or a signal on a mast over
+      // the road, across the junction from it (`signalSide far`) where one who waits at the line looks.
       if (control === 'stops') signs.points.push({ position: spot(arm, arm.cut + 1, right, arm.half + (arm.walk > 0 ? 0.5 : 0.7), lip), tangent: [right[0], 0, right[1]], side: [arm.out[0], 0, arm.out[1]], kind: 'stop', attributes: { seed: ownSeed(10 + i), junction: index, street: arm.road } } as Sites['points'][number]);
       else if (control === 'signals') {
         // Which street of the junction it stands on: 0 for the widest way in and the way across from it, 1 for the
         // street that crosses them. Signals that go round take their turn by it.
         const lead = arms.reduce((a, b) => (b.half > a.half + 1e-9 ? b : a)), along = Math.abs(arm.out[0] * lead.out[0] + arm.out[1] * lead.out[1]) / (Math.hypot(arm.out[0], arm.out[1]) * Math.hypot(lead.out[0], lead.out[1]) || 1);
-        signals.points.push({ position: spot(arm, arm.cut + 0.7, right, arm.half + (arm.walk > 0 ? 0.55 : 0.8), lip), tangent: [arm.out[0], 0, arm.out[1]], side: [left[0], 0, left[1]], attributes: { seed: ownSeed(20 + i), junction: index, street: arm.road, phase: along >= Math.SQRT1_2 ? 0 : 1 } });
+        const { on, side, tangent, reach } = signalStand(arms, arm, signalSide === 'far'), [t, off] = signalSet(on);
+        const stands = { position: spot(on, t, side, off, on.walk > 0 ? curb : 0), tangent: [tangent[0], 0, tangent[1]] as Vec3, side: [reach[0], 0, reach[1]] as Vec3 };
+        signals.points.push({ ...stands, attributes: { seed: ownSeed(20 + i), junction: index, street: arm.road, phase: along >= Math.SQRT1_2 ? 0 : 1 } });
       }
     }
   }

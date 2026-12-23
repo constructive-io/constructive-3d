@@ -252,6 +252,10 @@ test('from furthest off a house has the windows it has near, brought out onto it
   expect(far.proud).toBeGreaterThan(0.05);
   expect(far.proud).toBeLessThan(2.6);
   expect(far.positions.every((at, i) => Math.abs(at - (panels.positions[i] + panels.normals[i] * far.proud!)) < 1e-9)).toBe(true);
+  // A flat pane is its whole window, frame and all, and says how much of that is glass: so both give the light the
+  // windows give near. Glass with its frames about it says nothing.
+  expect([levels[0], levels[1], levels[2]].every(level => (level.geometry as unknown as { shows?: number } | null)?.shows === undefined)).toBe(true);
+  expect([(panels as unknown as { shows: number }).shows, (far as unknown as { shows: number }).shows]).toEqual([0.78, 0.78]);
 });
 
 test('some houses leave a light on over the door, and a few over the garage: the same ones each time', () => {

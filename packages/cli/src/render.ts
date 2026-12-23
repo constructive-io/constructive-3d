@@ -57,6 +57,12 @@ export function chromeGraphics(gpu = false, platform: string = process.platform)
   return ['--use-angle=' + (platform === 'darwin' ? 'metal' : platform === 'win32' ? 'd3d11' : 'gl'), '--enable-gpu', '--ignore-gpu-blocklist'];
 }
 
+/**
+ * For a report Chrome is started so that its page can collect what it no longer holds before it says how much it
+ * holds, and says that exactly: the heap in the report is what is kept from one picture to the next.
+ */
+export const chromeMeasured = ['--js-flags=--expose-gc', '--enable-precise-memory-info'];
+
 export async function renderPngs(
   data: RenderData, frameAt: (index: number) => Result<FrameSnapshot>,
   sceneDirectory: string, output: string, browser = 'google-chrome', digits = 1,
@@ -238,7 +244,7 @@ export async function renderPngs(
     writeFileSync(launch, '<!doctype html><script>location.replace(' + JSON.stringify(origin + prefix + '/render') + ')</script>', { mode: 0o600 });
     const done = new Promise<readonly Diagnostic[] | undefined>((resolve, reject) => { finish = resolve; fail = reject; });
     child = spawn(browser, [
-      '--headless', '--no-first-run', ...chromeGraphics(gpu),
+      '--headless', '--no-first-run', ...chromeGraphics(gpu), ...(data.report ? chromeMeasured : []),
       '--user-data-dir=' + profile, pathToFileURL(launch).href,
     ], { stdio: 'ignore' });
     child.once('error', error => fail(new Error('Could not launch Chrome (set --browser): ' + error.message)));

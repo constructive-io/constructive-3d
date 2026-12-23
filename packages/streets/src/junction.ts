@@ -149,7 +149,7 @@ const carried = (place: readonly number[], light: Places['points'][number]): Pla
 };
 
 export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0, cycle: 0 };
-export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], glass: ['clear', 'tinted'] } as const;
+export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], signalSide: ['far', 'near'], glass: ['clear', 'tinted'] } as const;
 export const junctionNotes: Readonly<Record<string, string>> = {
   length: 'How long the street on each way in along x is. 0: the junction alone, for streets of the scene to meet at.',
   crossLength: 'How long the street on each way in along z is. -1: as long as `length`.',
@@ -283,6 +283,8 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   };
   const street = named('street', 'residential'), cross = named('cross', street);
   const crossing = oneOf(props, 'crossing', junctionChoices.crossing, 'zebra', invalid), control = oneOf(props, 'control', junctionChoices.control, 'none', invalid);
+  // Where the signal of each way in stands: across the crossing from who waits, where they look, or on their own corner.
+  const beyond = oneOf(props, 'signalSide', junctionChoices.signalSide, 'far', invalid) === 'far';
   const corner = number('corner', 0.3, 20), crosswalk = number('crosswalk', 1, 10), trees = number('trees', -1, 500), far = number('far', 0, 100000), seed = number('seed', -2147483648, 2147483647);
   const cars = number('cars', -1, 1), traffic = number('traffic', -1, 1), people = number('people', -1, 1), time = number('time', -1e7, 1e7);
   // Signals that go round by the clock, and traffic that goes by them.
@@ -388,7 +390,10 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     }
     // People before cars, so that what a street has without cars is the start of what it has with them.
     standing.push(...[...fleet].filter(([key]) => key.startsWith('person:')).map(([, one]) => one), ...[...fleet].filter(([key]) => !key.startsWith('person:')).map(([, one]) => one));
-    // What tells traffic to stop: at the corner on the right of each way in, facing those who arrive by it.
+    // What tells traffic to stop, facing those who arrive by each way in and on their right: a stop sign at their own
+    // corner, and a signal at the corner across the crossing from them (`signalSide far`), where one who waits at the
+    // line sees it without looking up. A way in with no way out across from it has its signal at its own corner, and
+    // so has every way in with `signalSide near`.
     if (control !== 'none') {
       const posts = new Map<string, { made: { geometry: Made; lantern?: Made; points?: Places; fittings?: Places }; places: number[][] }>();
       for (const { at, arms, turn } of nodes) {
@@ -396,7 +401,8 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           const [dx, dz] = ways[arm], lies = dz === 0, right: Flat = [dz, -dx], own = lies ? wz : wx;
           // On the corner, behind its pad of studs; where there is no corner, on the sidewalk of the way in, or beside its road.
           const out = (lies ? X : Z) + (wx && wz ? -0.45 : 0.6), side = (lies ? shape.hz : shape.hx) + (own ? Math.min(shape.curbWidth + 1, Math.max(0.6, own - 0.4)) : 0.6);
-          const stand: Vec3 = [at[0] + dx * out + right[0] * side, own ? shape.curb : 0, at[1] + dz * out + right[1] * side];
+          const across = control === 'signals' && beyond && arms.some(other => ways[other][0] === -dx && ways[other][1] === -dz), to = across ? -out : out;
+          const stand: Vec3 = [at[0] + dx * to + right[0] * side, own ? shape.curb : 0, at[1] + dz * to + right[1] * side];
           // Which light is on: by the clock where the signals go round (each crossing a half round after the next one
           // along, so that who leaves one on green meets the next as it turns), or green along x and red along z.
           const lit = signalled ? signalAt(time, cycle, (turn ?? 0) + (lies ? 0 : 1)) : lies ? 'green' : 'red', key = control === 'stop' ? 'stop' : `${lit} ${lies}`;
@@ -407,7 +413,8 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
                 : part('c3d::trafficSignal').make({ kind: 'mast', lit, arm: Math.max(2.5, Math.min(7, (lies ? shape.hz : shape.hx) * 0.9)) }, node)) as { geometry: Made; lantern?: Made; points?: Places; fittings?: Places },
             });
           }
-          // A sign faces those who arrive; a signal's arm reaches over their lanes and its lights face them.
+          // A sign faces those who arrive; a signal's lights face them and its arm reaches over their side of the road:
+          // over the lanes they leave by where it stands across the crossing, over those they arrive by at their own corner.
           posts.get(key)!.places.push(control === 'stop' ? frame([dz, -dx], [dx, dz], stand) : frame([dx, dz], [-right[0], -right[1]], stand));
         }
       }

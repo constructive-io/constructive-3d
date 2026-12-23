@@ -26,3 +26,33 @@ connect /geo/row/glass /obj/glass/geometry
 - Given `points` (a city's `lots`, or any points with a `side`), it stands a house at each in place of `count`.
   `set ground lots` lays each lot to meet the sidewalk on a slope: draw its `ground` too.
 - The backs are finished: rear wings, wooden stairs, fences and yards come with the kinds.
+
+## After dark
+
+A row is the same houses at night from every distance, and its light is its own.
+
+- **Windows.** Which rooms are lit is each room's, by where it stands, so a house shows the same lit windows near
+  and far. From furthest off its panes are brought out onto its plain shape and glow a little less each
+  (`PANE_SHOWS`), since a flat pane is the whole window and near a fifth of that is frame and sash.
+- **Households.** The rooms of a couple of strides of street go together, on every floor: one such in six is wholly
+  dark, a quarter have a room or two lit, a few have every light on, and one lit room in five has only a small lamp.
+  Nothing to set; it is the same at every distance and every time the street is drawn.
+- **Window light on the street.** Nothing to set: after dark the renderer gives the lit windows nearest the eye to
+  the walls, steps and ground outside them, each a patch of light of the window's size and colour. A dark window
+  gives none. It reaches a few strides and casts no shadow.
+- **Lights left on.** `porchLights` (0.45) of the houses have a lantern over the front door, and about a fifth as
+  many a whiter one over the garage; `set porchLights 0` is a street with none. Draw `lantern` with an `emission`
+  and join `fittings` to one light, as a street's lamps are:
+
+```constructive-3d
+add geo
+name porchLanterns
+emission 1.5 1.2 0.8 1
+connect /geo/row/lantern /obj/porchLanterns/geometry
+add light
+name porchLights
+connect /geo/row/fittings /obj/porchLights/points
+```
+
+Keep them weak. A light over a door is about a thirtieth of a street lamp's pool, and a street that is all porch
+lights has lost its dark houses.

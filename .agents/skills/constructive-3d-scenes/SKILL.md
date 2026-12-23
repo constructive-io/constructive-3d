@@ -100,5 +100,8 @@ skill.
 - Render numbered PNGs with `constructive-3d render scene.c3d --frames 0-24 --out out`,
   or use [`constructive-3d-blender`](https://github.com/constructive-io/constructive-3d/blob/main/packages/blender/README.md)
   for a Cycles render.
+- On a machine with a graphics card add `--gpu` to `render`. Without it Chrome draws in software, and a town
+  that takes half a second a picture on the card takes minutes. Keep to software only where pictures are compared
+  exactly.
 - Inspect the resulting frames for framing, light, and motion. Report the
   output paths and anything you could not check.

@@ -45,7 +45,8 @@ connect /geo/hill/glass /obj/glass/geometry
 ```
 
 Check it with `constructive-3d check scene.c3d` and look at it with `constructive-3d render scene.c3d --frames 0-0
---out out --size 1600x900 --ao`.
+--out out --size 1600x900 --ao`. A town is large: add `--gpu` where the machine has a graphics card, or each
+picture takes minutes.
 
 ## Rules that hold for every asset
 
