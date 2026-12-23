@@ -82,7 +82,7 @@ export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REA
 export { BOUNCE_DOWN, BOUNCE_FINE, BOUNCE_MOST, BOUNCE_REACH, BOUNCE_SPREAD, BOUNCE_UP, BOUNCE_WALL, bounceMap, Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap, TOWN_DOWN, TOWN_FACING, TOWN_FINE, TOWN_MOST, TOWN_NEAR, TOWN_REACHES, TOWN_SAME, TOWN_SPREAD, type TownLight, townLights, townMap } from './lamp-pools.js';
 export { clearGlass, CURTAIN_PASSES, darkAt, GLASS_GLINT, hourAt, lightsAt, ROOM_DRAWN, SHOW_HIGH, SHOW_LIT, SHOW_WIDE, WHITE_LAMP, WINDOW_TOWARD, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
-  DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
+  DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeDeep, domeEdge, domeHaze, domeLeft, domeReach, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
   LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
 } from './far-lights.js';
 export { DUST_LIGHT, FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL, type FaintStars, faintSkyPicture, faintStarLight, GALAXIES, type Galaxy, galaxyLight, skyPatch } from './milky-way.js';

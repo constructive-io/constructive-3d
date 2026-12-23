@@ -72,13 +72,15 @@ set /geo/fog/glow 16
 
 ## Damp fog
 
-Haze in the streets, thick in one block and thin in the next, under a
-low overcast. Far lights soften and dim; near lamps have halos.
+Fog in the streets, thick in one block and thin in the next, under a
+low overcast. Near lamps have halos, far ones are soft glows, and the
+fog itself is lit by the town: each block is paler than the one before
+it and the end of the street is gone into the glow.
 
 ```text
 world environment town 3
-world haze density 0.004
-world haze height 120
+world haze density 0.02
+world haze height 80
 world haze patches 0.8
 world wet 0.85
 
@@ -94,12 +96,16 @@ connect /geo/valley/points /geo/lid/lights
 
 - From the air: grey murk, the slope's lights dimmed and soft, the far
   city a faint cluster, no stars.
-- From the street: the sky is the lit air under the lid, warm toward
-  the horizon and grey overhead, and the far end of the street is lost
-  in it.
-- The haze takes its glow from the scene's lamps and far lights. The
-  thicker the haze, the brighter that glow: at `density 0.004` do not
-  raise `world environment town` past 3 or the sky goes beige.
+- From the street: the sky is the lit fog, the colour of the lamps and
+  with no stars, and the far end of the street is lost in it.
+- The fog takes its light from the scene's lamps and far lights
+  ([town-light.md](town-light.md), "The fog of a lit street"). The
+  street's lamps have to be drawn as `lights` as well as lit, or the
+  fog between them is black.
+- `density 0.004` is a haze: it gives the blocks their distance and
+  leaves the lamps without halos. From 0.012 lamps glow; 0.02 is fog.
+- `height` is how deep the fog is. 80 hides the sky from the street;
+  30 lets the lit overcast show over the roofs.
 - `world wet` darkens and glosses what lies flat
   ([rain.md](rain.md)). How much a road shows it is the road's material.
 

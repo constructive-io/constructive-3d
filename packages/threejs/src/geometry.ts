@@ -1349,7 +1349,7 @@ const layerFragment = skyFragment.replace('\nvoid main() {', `\n${domeBeforeGlow
 /** No towns and no lamps: what a layer has until a scene gives it its own (`userData.constructive3dAirGlow`). */
 const noLamps = { domeAt: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)), domeLight: Array.from({ length: LIGHT_DOMES }, () => new Vector3()), at: Array.from({ length: LAMP_GLOWS }, () => new Vector4()), light: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)), aim: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) };
 /** The far towns that light the air over them and the lamps that light the haze about them, as a scene shares them with its layers of cloud. */
-export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number } }
+export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly domeHigh?: { value: number }; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number } }
 
 /**
  * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
@@ -1405,7 +1405,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, skySeen: eyeSky, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, wisps: { value: 0 }, bandPart: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() },
-        constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 },
+        constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 }, constructive3dDomeHigh: { value: 0 },
         layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
@@ -1556,6 +1556,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.constructive3dDomeAt.value = lamps?.domeAt.value ?? noLamps.domeAt;
     uniforms.constructive3dDomeLight.value = lamps?.domeLight.value ?? noLamps.domeLight;
     uniforms.constructive3dDomeThins.value = lamps?.domeThins.value ?? 0;
+    uniforms.constructive3dDomeHigh.value = lamps?.domeHigh?.value ?? 0;
     uniforms.layerLampAt.value = lamps?.at.value ?? noLamps.at;
     uniforms.layerLampLight.value = lamps?.light.value ?? noLamps.light;
     uniforms.layerLampAim.value = lamps?.aim.value ?? noLamps.aim;

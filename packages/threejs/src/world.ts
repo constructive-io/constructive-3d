@@ -296,7 +296,7 @@ export class Constructive3DWorld {
         computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 }, seen: { value: 1 },
         lampAt: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) }, lampLight: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) },
         lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 },
-        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 } },
+        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 }, domeHigh: { value: 0 } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
@@ -309,9 +309,10 @@ export class Constructive3DWorld {
       uniforms.clearRange.value = (scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000;
       // And the glows of the scene's far lights, as bright beside the sky as the night's own light is: in the
       // units the eye that has followed the dusk down has, a lamp's unit being so many lux to the steradian.
-      const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; lit: number } | undefined;
+      const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; height?: number; lit: number } | undefined;
       domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * this.stars.seen * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
       uniforms.domeThins.value = domes?.density ?? 0;
+      uniforms.domeHigh.value = domes?.height ?? 0;
     };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;
@@ -340,10 +341,11 @@ export class Constructive3DWorld {
   /** How high the sun is, in degrees: 90 where the sky is not worked out, which has no night to be deep in. */
   get sunHeight(): number { return this.sky.material.uniforms.computed.value ? Math.asin(Math.min(1, Math.max(-1, this.trueSun.y))) * 180 / Math.PI : 90; }
 
-  shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }): void {
+  shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }, high: { value: number }): void {
     this.sky.material.uniforms.domeAt = at;
     this.sky.material.uniforms.domeLight = light;
     this.sky.material.uniforms.domeThins = thins;
+    this.sky.material.uniforms.domeHigh = high;
   }
 
   apply(world: WorldSnapshot | undefined): void {

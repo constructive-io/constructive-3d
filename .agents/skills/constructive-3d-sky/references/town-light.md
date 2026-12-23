@@ -411,6 +411,48 @@ many times has. So a lamp a few steps from the camera sits in a small
 halo and is itself seen, and a lamp far down the street is a wide soft
 glow (`lampGlowShare`).
 
+## The fog of a lit street
+
+Fog over dark country is black at night. Fog in a town is lit by the
+town: a veil the colour of its lamps, over the far end of every street
+and on the sky. It is what gives a foggy street its depth: the near
+houses dark and plain, the next paler, the far ones gone into the glow.
+
+Nothing is set for it. It needs two things in the scene:
+
+- a haze thick enough to see (`world haze density 0.012` and up);
+- the town's lamps drawn as `lights` ("A town seen from far off",
+  below), since the veil is their light in the air. A street with only
+  `light` objects has halos round its nearest lamps and black fog
+  between.
+
+```text
+world haze density 0.02
+world haze height 80
+world haze patches 0.8
+```
+
+- The veil is whole about a block off (fifty units at 0.02, the distance
+  the eye sees into the fog) and no brighter beyond. Thinner haze is a
+  thinner veil that builds over a longer way.
+- An eye among the lamps has all of their light about it, however thick
+  the fog. An eye outside the town sees the town's glow less by the fog
+  between it and the town's edge.
+- `world haze height` is how deep the fog is. From over a ground fog a
+  town shows through the fog's depth, the fog over it glowing and the
+  fog over the dark country round it dark; from a street inside it the
+  sky is the lit fog, with no stars.
+- The colour is the lamps'. Warm lamps make a brown-grey fog, white ones
+  a grey.
+- A camera's exposure closes a little in it, as it does in any bright
+  air: the pavement at your feet is darker in the picture than on a
+  clear night.
+
+Checked by: the same street with `world haze density 0.00002` should
+show no veil at all; the sky in fog should have no arc or edge in it;
+and the far end of the street should be about as bright as the fog
+beside it.
+
 ## Fog in patches
 
 Ground fog is not the same everywhere. `world haze patches N` (0 to 1)
