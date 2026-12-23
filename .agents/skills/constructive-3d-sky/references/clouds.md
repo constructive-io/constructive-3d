@@ -123,13 +123,14 @@ lit town, or between heaps. Nothing is set for it. What to know:
   work in one piece, gave it up, and every picture after was black. That
   is so from under a layer too: a lid of overcast over a town seen from
   the air costs as much to draw as the town.
-- If `render` stops with `the graphics card stopped drawing at picture
-  N`, the card gave up anyway. It does when another program is drawing
-  on the same card at the same time, most often at the first picture of
-  a run, which has all the scene's first drawing in it. Draw again from
-  that picture: `--frames N-...`. Pictures are the same whichever run
-  drew them. A long film is safest drawn in runs of thirty pictures or
-  so, each drawn again if it stops.
+- A card gives up anyway now and then, when another program is drawing
+  on it at the same time: not because one piece is too long (each band
+  is a quarter of a second) but by how long the two overlap. `render
+  --gpu` then says `the graphics card stopped drawing at picture N of M:
+  drawing it again`, starts its browser afresh and goes on from that
+  picture. Nothing is to be done, and the pictures are the same. If it
+  stops after four more tries at one picture, wait for the other program
+  or draw smaller; `--frames N-...` takes a film up from picture N.
 - A black picture is never a dark one. Check the largest value in it: a
   night inside fog is about 20 of 255 all over, not 0.
 - To check a change to the walk, compare a picture from inside before

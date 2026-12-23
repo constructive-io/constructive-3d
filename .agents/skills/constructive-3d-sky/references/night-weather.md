@@ -112,5 +112,5 @@ connect /geo/valley/points /geo/lid/lights
 - Look where a cloud meets the far ground. There should be no line. A
   layer is behind the same glow of lamps and far towns as the ground is.
 - A lid of cloud over a town seen from the air is heavy to draw. If
-  `render` says the graphics card stopped drawing, draw again from that
-  picture ([clouds.md](clouds.md)).
+  `render` says the graphics card stopped drawing at a picture, it draws
+  that picture again by itself ([clouds.md](clouds.md)).

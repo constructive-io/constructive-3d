@@ -84,6 +84,8 @@ export function reportSummary(report: RenderReport): string {
 export interface RenderData extends PresentationOptions {
   camera: string;
   count: number;
+  /** The picture the page begins at, where it is not the first: a render that is taken up again after a graphics card gave up. */
+  start?: number;
   /** Each picture's cost is counted and written beside the pictures (`RenderReport`). */
   report?: boolean;
   /** Each level of detail is drawn in a colour of its own, to see where each is in use. */

@@ -736,10 +736,11 @@ of work in one piece gives all of it up: the page's context is lost and
 that picture and each one after it is black. So a layer with depth is
 drawn a band of the picture at a time (`LAYER_BAND` pixels in each, nine
 bands of a picture 1280 by 720), and each band is waited for before the
-next is sent. The bands are the same pixels drawn the same. `render` waits for the card
-after each picture, and if the card has given up all the same it says so
-and stops (`the graphics card stopped drawing at picture N`) and does not
-keep the black picture. A
+next is sent. The bands are the same pixels drawn the same. `render`
+waits for the card after each picture, and does not keep a black
+picture from a card that has given up all the same
+([it draws that picture again](#grouping-and-instancing), up to four
+times). A
 sheet with no depth is seen from over it as from under it, and its
 falling ice hangs below it either way. Seen from under it a layer thins
 into the air toward the horizon; looked down on it is a floor, solid all
@@ -2608,6 +2609,15 @@ for it. A street that stands while the camera moves is built once.
 A render gives up when no picture has come for 300 seconds, which is
 longer than any scene should take to build; `--wait <seconds>` says
 another time, for a large scene on a machine busy with other work.
+With `--gpu`, a graphics card that has other work at the same time now
+and then gives up on a picture (the page's context is lost). The render
+says so (`the graphics card stopped drawing at picture N of M: drawing
+it again`), stops the browser and starts another, which begins at that
+picture: the pictures taken before it are kept, and the film is the same
+pictures as if nothing had happened. A card that gives up on the same
+picture five times running (`RENDER_AGAIN` is four more tries) is being
+asked for more than it will do: the render stops and says to draw
+smaller, or without `--gpu`.
 `render --report` counts what each picture cost and writes it beside the
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
