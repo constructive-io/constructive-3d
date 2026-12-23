@@ -13,7 +13,7 @@ import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, t
 import { Constructive3DHaze } from './haze.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
 import { eyeSky } from './eye.js';
-import { Constructive3DLampPools, type PoolLamp } from './lamp-pools.js';
+import { Constructive3DLampPools, type PoolLamp, townLights } from './lamp-pools.js';
 import { lampsSun, lensGlow } from './lens.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, dippedToward, isAuthoredLight, isDipped } from './lights.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
@@ -590,6 +590,7 @@ export class Constructive3DThreeScene {
     const sunUp = snapshot.world?.sun?.elevation;
     windowFrame.night.value.set(snapshot.world ? sunUp !== undefined ? darkAt(sunUp) : 1 - snapshot.world.daylight : 0, lightsAt(hourAt(snapshot.world)), snapshot.time ?? 0, sunUp ?? 90);
     this.farLit.value = snapshot.world ? windowFrame.night.value.x : 1;
+    this.pools.lit(this.farLit.value);
     // Lamps that come on at dusk: on by the sun, and on where there is no clock.
     lampsSun.value = sunUp ?? -90;
     if (atmosphere) windowFrame.sky.value.set(this.world.skyAbove.r, this.world.skyAbove.g, this.world.skyAbove.b);
@@ -767,6 +768,12 @@ export class Constructive3DThreeScene {
     }
     const farKey = far.map(({ geometry, matrix, emission }) => geometry.uuid + matrix.elements.join() + emission.toArray().join()).join(';');
     if (farKey !== this.farKey) { this.farKey = farKey; this.farDomes = lightDomes(far); }
+    // And their light on the land they stand on, as a map of it: all but those that are lamps of the scene, whose
+    // light on the ground is worked out for itself.
+    this.pools.town(farKey, () => townLights(far), lights.filter(([light, , visible]) => visible && (light as { intensity?: number }).intensity !== 0).map(([light]) => {
+      const at = (light.matrixWorldAutoUpdate ? light.matrix : light.matrixWorld).elements;
+      return [at[12], at[13], at[14]] as const;
+    }));
     this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, lit: this.farLit.value };
     // (The sky sets the glows as it is drawn, for itself and for every surface. With no sky drawn there are none.)
     for (const light of this.haze.domeLight.value) light.set(0, 0, 0);

@@ -9,7 +9,8 @@ All three want a town that goes on past the built streets, or there is
 nothing for the weather to show or hide. See
 [city-lights.md](city-lights.md): two or three `cityLights` (the slope
 the camera is on, a city across the valley, a far town), each with the
-land wired to its `relief`.
+land wired to its `relief`. Round a `city` that is the city's `country`
+output, not its `grid`, or the far towns' lights are under the hills.
 
 ```text
 world datetime 2026-06-18T21:45:00-07:00

@@ -144,6 +144,30 @@ test('it stands on the land it is given, leaves steep ground and a cleared place
   expect(of(bright.lights, 'homes').length).toBeGreaterThan(of(dark.lights, 'homes').length * 1.5);
 });
 
+test('a town may be built up evenly to its edge (`fill`), and its streets are then lit along their whole length', () => {
+  const thin = cityLights({ seed: 11, size: 4400, most: 60000 }), full = cityLights({ seed: 11, size: 4400, most: 60000, fill: 1 }), half = cityLights({ seed: 11, size: 4400, most: 60000, fill: 0.5 });
+  // More of it is built, so there are more houses lit and more lamps, by how much it is filled.
+  expect(of(full.lights, 'homes').length).toBeGreaterThan(of(thin.lights, 'homes').length * 1.8);
+  expect(of(half.lights, 'homes').length).toBeGreaterThan(of(thin.lights, 'homes').length * 1.4);
+  expect(of(half.lights, 'homes').length).toBeLessThan(of(full.lights, 'homes').length);
+  // The same roads and the same middle: only how it thins outward has changed. (A lamp or two of a road in
+  // twenty differ, where it passes a yard of the works that stands elsewhere.)
+  expect(Math.abs(of(full.lights, 'roads').length / of(thin.lights, 'roads').length - 1)).toBeLessThan(0.1);
+  expect(full.towers.length).toBe(thin.towers.length);
+  // A town that thins has most of its houses near its middle. One that is filled has them out to its edge: in the
+  // ring from half way out to three quarters there are twice as many, and the town goes no further for it.
+  const ring = (lights: readonly CityLight[], from: number, to: number) => of(lights, 'homes').filter(light => out(light) >= from * 2200 && out(light) < to * 2200).length;
+  expect(ring(full.lights, 0.5, 0.75)).toBeGreaterThan(ring(thin.lights, 0.5, 0.75) * 1.8);
+  expect(Math.max(...of(full.lights, 'homes').map(out))).toBeLessThan(Math.max(...of(thin.lights, 'homes').map(out)) + 1);
+  // Evener: a filled town's ring holds more than half as many houses to its area as the ring inside it (its edge
+  // is nearer one way than another, so not as many), where a town that thins holds less than half.
+  const inner = ring(full.lights, 0.25, 0.5) / (0.5 ** 2 - 0.25 ** 2), outer = ring(full.lights, 0.5, 0.75) / (0.75 ** 2 - 0.5 ** 2);
+  expect(outer / inner).toBeGreaterThan(0.55);
+  expect(ring(thin.lights, 0.5, 0.75) / (0.75 ** 2 - 0.5 ** 2) / (ring(thin.lights, 0.25, 0.5) / (0.5 ** 2 - 0.25 ** 2))).toBeLessThan(0.5);
+  // With none of it the town is as it was.
+  expect(cityLights({ seed: 11, size: 4400, most: 60000, fill: 0 }).lights).toEqual(thin.lights);
+});
+
 test('the tall buildings are also a mesh of plain boxes, walls facing out, for the lights behind them to be hidden by', () => {
   const mesh = towerMesh([{ position: [10, 2, 20], turn: 0, width: 20, depth: 30, height: 50 }]);
   // Four walls and a roof: five faces of four corners.
@@ -176,6 +200,7 @@ test('the node gives the lights as places and as far lights, and the tall buildi
   expect(outputs.points[0].attributes.district).toBeDefined();
   expect(refused('use @constructive-3d/patterns\nadd /geo/town cityLights\nset size 50\n')).toMatch(/size is from 200 to 20000/);
   expect(refused('use @constructive-3d/patterns\nadd /geo/town cityLights\nset centre 2\n')).toMatch(/centre is from 0 to 1/);
+  expect(refused('use @constructive-3d/patterns\nadd /geo/town cityLights\nset fill 1.5\n')).toMatch(/fill is from 0 to 1/);
   expect(refused('use @constructive-3d/patterns\nadd /geo/town cityLights\nset roads 2.5\n')).toMatch(/roads must be a whole number/);
   expect(refused('use @constructive-3d/patterns\nadd /geo/town cityLights\nset most 100000\n')).toMatch(/most must be a whole number/);
 });

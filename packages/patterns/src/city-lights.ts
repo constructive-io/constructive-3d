@@ -25,7 +25,7 @@ import { gradientNoise, isReliefGrid, reliefAt, type ReliefGrid } from './relief
  * give the same town.
  */
 export const cityLightsDefaults = {
-  seed: 0, size: 4000, centre: 0.5, suburbs: 0.5, works: 0.5, roads: 5, lit: 0.4, most: 20000, x: 0, z: 0, clear: 0, clearX: 0, clearZ: 0, steep: 0.3,
+  seed: 0, size: 4000, centre: 0.5, suburbs: 0.5, works: 0.5, roads: 5, lit: 0.4, most: 20000, x: 0, z: 0, clear: 0, clearX: 0, clearZ: 0, steep: 0.3, fill: 0,
 } as const;
 
 type Vec3 = [number, number, number];
@@ -50,7 +50,7 @@ const SIGNS: Vec3[] = [[1, 0.1, 0.06], [0.2, 0.45, 1], [0.15, 1, 0.4], [1, 0.55,
 const STREET = 80, CROSS = 160, LAMP = 45, LOT = 15, SETBACK = 12, CHAIN = 38;
 
 export function cityLights(options: Partial<Record<keyof typeof cityLightsDefaults, number>> = {}, relief?: ReliefGrid): { lights: CityLight[]; towers: CityTower[] } {
-  const { seed, size, centre, suburbs, works, roads, lit, most, x: midX, z: midZ, clear, clearX, clearZ, steep } = { ...cityLightsDefaults, ...options };
+  const { seed, size, centre, suburbs, works, roads, lit, most, x: midX, z: midZ, clear, clearX, clearZ, steep, fill } = { ...cityLightsDefaults, ...options };
   let state = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
   const random = (): number => { state = (Math.imul(state ^ (state >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; const t = Math.imul(state ^ (state >>> 13), 3266489917); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
   const between = (a: number, b: number): number => a + (b - a) * random();
@@ -128,7 +128,11 @@ export function cityLights(options: Partial<Record<keyof typeof cityLightsDefaul
     for (const estate of estates) if (Math.hypot(x - estate.x, z - estate.z) < estate.across) return 0;
     // (Gaps where nothing is built: a park, a river, a hill. Fewer of them nearer the middle.)
     const open = Math.min(1, Math.max(0, (patch(x / 520, z / 520) + 0.1) / 0.28)), filled = open * open * (3 - 2 * open);
-    return Math.exp(-2.3 * s ** 1.7) * Math.min(1, 0.2 + 0.8 * filled + Math.max(0, 0.5 - s));
+    // (How it thins outward: from its middle on, as a town that grew along its roads does; or, by `fill`, built up
+    // evenly out to three quarters of the way to its edge and gone a quarter past it, as a city is that has filled
+    // its valley. Then its streets are lit along their whole length, and from the air it is one thing.)
+    const outer = Math.min(1, Math.max(0, (1.25 - s) / 0.5)), even = outer * outer * (3 - 2 * outer), thins = Math.exp(-2.3 * s ** 1.7);
+    return (thins + (even - thins) * fill) * Math.min(1, 0.2 + 0.8 * filled + Math.max(0, 0.5 - s));
   };
 
   // Neighbourhoods: each has its streets lying its own way, its own kind of street lamp, and its own evening.
@@ -346,9 +350,9 @@ export function cityLightsNodeTypes(): ExtensionNodeType[] {
       const invalid = (message: string): never => fail('invalid-city-lights', `${path}: ${message}`);
       const read = { ...cityLightsDefaults, ...props } as Record<string, unknown>;
       for (const name of names) if (typeof read[name] !== 'number' || !Number.isFinite(read[name])) return invalid(`${name} must be a number`);
-      const { size, centre, suburbs, works, roads, lit, most, clear, steep } = read as Record<string, number>;
+      const { size, centre, suburbs, works, roads, lit, most, clear, steep, fill } = read as Record<string, number>;
       if (!(size >= 200 && size <= 20000)) return invalid('size is from 200 to 20000');
-      for (const [name, value] of [['centre', centre], ['suburbs', suburbs], ['works', works], ['lit', lit]] as const) if (!(value >= 0 && value <= 1)) return invalid(`${name} is from 0 to 1`);
+      for (const [name, value] of [['centre', centre], ['suburbs', suburbs], ['works', works], ['lit', lit], ['fill', fill]] as const) if (!(value >= 0 && value <= 1)) return invalid(`${name} is from 0 to 1`);
       if (!Number.isInteger(roads) || roads < 0 || roads > 12) return invalid('roads must be a whole number from 0 to 12');
       if (!Number.isInteger(most) || most < 0 || most > 60000) return invalid('most must be a whole number from 0 to 60000');
       if (!(clear >= 0 && steep >= 0)) return invalid('clear and steep cannot be negative');

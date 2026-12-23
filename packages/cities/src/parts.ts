@@ -59,6 +59,7 @@ export const cityParts: readonly Part[] = [
       lots: 'The lots as places: each its middle, the way its front looks (`side`) and its width and depth (`lot`), and with `build lots` how the city would build on them (`row`): `buildingRow` then stands the city\'s own houses from them. `copy` takes them too.',
       sites: 'Where each house stands: the middle of the house, the way its front looks (`side`), and its `width` and `depth` as data. `copy` with `type building` makes one at each.',
       grid: 'The heights of the land as it was left, for `ground`\'s `relief`, `drape`\'s `heightfield` and `scatter`.',
+      country: 'The heights of all of it, the land and the country `around` it: for the `relief` of what a scene stands out there itself, as `cityLights` is. With no `around` it is the land\'s own heights.',
       route: 'The middle of the road as a curve, at the road\'s height: of the first piece of street, where there are several.',
       pieces: 'Every piece of street, from one junction or the edge of the land to the next, each the middle of its road as a curve. A place\'s `street` is its piece\'s number in this list.',
       trees: 'Places for street trees: each in the soil of its own well in the sidewalk, by the curb.', lamps: 'Places for lamps, each turned to the road, and clear of the crowns of the street trees on its side where the trees leave room. Each corner of a crossing has one, which says `corner`; one on a main street says `main` and one on a quiet street `quiet`.',

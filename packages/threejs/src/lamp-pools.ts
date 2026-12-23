@@ -1,4 +1,4 @@
-import { ClampToEdgeWrapping, DataTexture, FloatType, LinearFilter, type Material, RGBAFormat, Vector2, Vector4 } from 'three';
+import { type BufferGeometry, ClampToEdgeWrapping, DataTexture, FloatType, LinearFilter, type Material, type Matrix4, RGBAFormat, Vector2, Vector3, Vector4 } from 'three';
 
 import { patchMaterialShader } from './material-shader.js';
 
@@ -150,6 +150,118 @@ export function bounceMap(lamps: readonly PoolLamp[], fine = BOUNCE_FINE, most =
   return { data: light, across, down, low, size };
 }
 
+/** The side of a square of the map of a town's light on its land, in scene units, and the most squares it has across or down. */
+export const TOWN_FINE = 24, TOWN_MOST = 512;
+/**
+ * Of the light a far light sends below the level, the share that reaches the ground (roofs, walls and trees take
+ * the rest). And how much it sends there, for its strength as it is seen from far off. One that faces one way (a
+ * window) sends half of all its light below the level: a quarter of what a light as strong every way would
+ * (`TOWN_FACING`). One that shines every way is a lamp under a cap, seen from the side by the little that leaves
+ * its lantern sideways, and sends down five and a half times that (`TOWN_DOWN`: a street lamp's pool is 22 and
+ * what it spills all round is 4).
+ */
+export const TOWN_REACHES = 0.5, TOWN_FACING = 0.25, TOWN_DOWN = 5.5;
+/** How far a far light's light on the ground is spread, in squares of the map each way: a lamp lights a street's length, a window its yard. */
+export const TOWN_SPREAD = 2;
+/** From how far off the eye the map's light begins, and where it has come to its full strength, in scene units: nearer, things are lit by the lights themselves. */
+export const TOWN_NEAR: readonly [number, number] = [150, 400];
+/** A far light is left out of the map that stands this near a lamp of the scene, level: it is that lamp's own lantern, seen from far off. */
+export const TOWN_SAME = 3;
+
+/** A far light for the map: where it is, its light (colour times strength), and whether it faces one way. */
+export interface TownLight {
+  readonly at: readonly [number, number, number];
+  readonly light: readonly [number, number, number];
+  readonly faces?: boolean;
+}
+
+/**
+ * The light of a town on its own land, as a map of it from above. A town seen from the air is not points on
+ * black: every lamp and window lights the ground about it, and at the distance where a town's lights are points
+ * that ground is a few pixels, so the town is a faint continuous glow with its lights on it, brighter where they
+ * stand closer, along its roads and in its middle.
+ *
+ * What one light does to the ground a kilometre off the eye cannot be seen for itself, so it is not worked out
+ * lamp by lamp: each square of the map holds the mean of the light on level ground there. A light that sent I
+ * every way would send two pi I below the level; a lamp sends `TOWN_DOWN` times that for the I it is seen by, a
+ * window `TOWN_FACING` of it. `TOWN_REACHES` of that comes to the ground, and it is shared over the squares
+ * about the light (`TOWN_SPREAD`), each square's share over its area. Its
+ * fourth number is not used. Undefined where there are no lights. `not` are lamps of the scene whose light on
+ * the ground is worked out for itself: a far light at one of them is that lamp, and is left out.
+ */
+export function townMap(lights: readonly TownLight[], not: readonly (readonly [number, number, number])[] = [], fine = TOWN_FINE, most = TOWN_MOST, spread = TOWN_SPREAD): PoolMap | undefined {
+  // The lamps to leave out, by squares of the ground twice `TOWN_SAME` across.
+  const cell = TOWN_SAME * 2, taken = new Map<string, (readonly [number, number, number])[]>();
+  for (const lamp of not) {
+    const key = Math.floor(lamp[0] / cell) + ' ' + Math.floor(lamp[2] / cell), held = taken.get(key);
+    if (held) held.push(lamp); else taken.set(key, [lamp]);
+  }
+  const same = (at: readonly [number, number, number]): boolean => {
+    if (!taken.size) return false;
+    const x = Math.floor(at[0] / cell), z = Math.floor(at[2] / cell);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      for (const lamp of taken.get((x + dx) + ' ' + (z + dz)) ?? []) if (Math.hypot(lamp[0] - at[0], lamp[2] - at[2]) <= TOWN_SAME) return true;
+    }
+    return false;
+  };
+  const kept = lights.filter(light => light.light[0] + light.light[1] + light.light[2] > 0 && light.at.every(Number.isFinite) && !same(light.at));
+  if (!kept.length) return undefined;
+  let lowX = Infinity, lowZ = Infinity, highX = -Infinity, highZ = -Infinity;
+  for (const { at } of kept) { lowX = Math.min(lowX, at[0]); highX = Math.max(highX, at[0]); lowZ = Math.min(lowZ, at[2]); highZ = Math.max(highZ, at[2]); }
+  // (Room round the edge for the light to spread into, and to come to nothing in.)
+  const square = Math.max(fine, (highX - lowX) / (most - 2 * spread - 4), (highZ - lowZ) / (most - 2 * spread - 4)), room = (spread + 2) * square;
+  lowX -= room; lowZ -= room; highX += room; highZ += room;
+  const across = Math.max(2, Math.ceil((highX - lowX) / square)), down = Math.max(2, Math.ceil((highZ - lowZ) / square));
+  let data = new Float32Array(across * down * 4);
+  for (const { at, light, faces } of kept) {
+    // Shared between the four squares whose middles are about it, so that a light moved a little is a map changed a little.
+    const fx = (at[0] - lowX) / square - 0.5, fz = (at[2] - lowZ) / square - 0.5, x = Math.floor(fx), z = Math.floor(fz), u = fx - x, v = fz - z;
+    const sends = 2 * Math.PI * TOWN_REACHES * (faces ? TOWN_FACING : TOWN_DOWN) / (square * square);
+    for (const [dx, dz, part] of [[0, 0, (1 - u) * (1 - v)], [1, 0, u * (1 - v)], [0, 1, (1 - u) * v], [1, 1, u * v]] as const) {
+      const i = x + dx, j = z + dz;
+      if (i < 0 || j < 0 || i >= across || j >= down || !(part > 0)) continue;
+      const to = (j * across + i) * 4;
+      data[to] += light[0] * sends * part; data[to + 1] += light[1] * sends * part; data[to + 2] += light[2] * sends * part;
+    }
+  }
+  // Spread: a tent `spread` squares each way, across and then down. (Nothing is lost at the edge: there is room.)
+  const reach = Math.max(0, Math.round(spread));
+  if (reach > 0) {
+    let whole = 0;
+    for (let k = -reach; k <= reach; k++) whole += reach + 1 - Math.abs(k);
+    for (const along of [true, false]) {
+      const to = new Float32Array(data.length);
+      for (let z = 0; z < down; z++) for (let x = 0; x < across; x++) {
+        for (let k = -reach; k <= reach; k++) {
+          const i = along ? x + k : x, j = along ? z : z + k;
+          if (i < 0 || j < 0 || i >= across || j >= down) continue;
+          const from = (j * across + i) * 4, at = (z * across + x) * 4, weight = (reach + 1 - Math.abs(k)) / whole;
+          to[at] += data[from] * weight; to[at + 1] += data[from + 1] * weight; to[at + 2] += data[from + 2] * weight;
+        }
+      }
+      data = to;
+    }
+  }
+  return { data, across, down, low: [lowX, lowZ], size: [across * square, down * square] };
+}
+
+/** The far lights of some objects, as the map takes them: each point where it stands in the scene, with its light times the object's `emission`. */
+export function townLights(objects: readonly { geometry: BufferGeometry; matrix: Matrix4; emission: Vector3 }[]): TownLight[] {
+  const lights: TownLight[] = [], at = new Vector3();
+  for (const { geometry, matrix, emission } of objects) {
+    const places = geometry.getAttribute('position'), light = geometry.getAttribute('light'), facings = geometry.getAttribute('facing');
+    if (!places || !light) continue;
+    for (let i = 0; i < places.count; i++) {
+      at.fromBufferAttribute(places, i).applyMatrix4(matrix);
+      lights.push({
+        at: [at.x, at.y, at.z], light: [light.getX(i) * emission.x, light.getY(i) * emission.y, light.getZ(i) * emission.z],
+        ...(facings && (facings.getX(i) !== 0 || facings.getY(i) !== 0 || facings.getZ(i) !== 0) && { faces: true }),
+      });
+    }
+  }
+  return lights;
+}
+
 const empty = (): DataTexture => {
   const texture = new DataTexture(new Float32Array([0, 0, 0, -1e6]), 1, 1, RGBAFormat, FloatType);
   texture.needsUpdate = true;
@@ -167,6 +279,11 @@ export class Constructive3DLampPools {
   private readonly given = { value: empty() };
   private readonly givenBox = { value: new Vector4(0, 0, 0, 0) };
   private givenKey = '';
+  /** A town's light on its own land (`townMap`), where that map lies, and how much of it there is now (lamps are lit by how dark it is out). */
+  private readonly land = { value: empty() };
+  private readonly landBox = { value: new Vector4(0, 0, 0, 0) };
+  private readonly landLit = { value: 0 };
+  private landKey = '';
 
   /** Takes the lamps of the scene: the map is worked out again only when they are other lamps than before. */
   set(lamps: readonly PoolLamp[]): void {
@@ -217,6 +334,35 @@ export class Constructive3DLampPools {
   }
 
   /**
+   * Takes the scene's far lights (points drawn as lights), whatever is to be left out of them (`not`: the lamps
+   * whose light on the ground is worked out for itself), and a key that is the same while the lights are. The
+   * map is worked out again only when the key is another, or the lamps to leave out are.
+   */
+  town(key: string, lights: () => readonly TownLight[], not: readonly (readonly [number, number, number])[] = []): void {
+    let sum = not.length;
+    for (const lamp of not) sum = (sum * 31 + lamp[0] * 7 + lamp[1] * 13 + lamp[2] * 17) % 1e9;
+    const whole = key + ' ' + not.length + ' ' + sum;
+    if (whole === this.landKey) return;
+    this.landKey = whole;
+    const made = key ? townMap(lights(), not) : undefined;
+    this.land.value.dispose();
+    if (!made) {
+      this.land.value = empty();
+      this.landBox.value.set(0, 0, 0, 0);
+      return;
+    }
+    const texture = new DataTexture(made.data, made.across, made.down, RGBAFormat, FloatType);
+    texture.minFilter = texture.magFilter = LinearFilter;
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+    texture.needsUpdate = true;
+    this.land.value = texture;
+    this.landBox.value.set(made.low[0], made.low[1], 1 / made.size[0], 1 / made.size[1]);
+  }
+
+  /** Says how much the far lights are lit, from 0 by day to 1 in the dark: the town's light on its land goes by it. */
+  lit(share: number): void { this.landLit.value = Math.max(0, share); }
+
+  /**
    * Says where the lamps that are lights end: at `edge` from the eye the last of them has gone out, having faded
    * over the last `ease` of the way. The map's light comes in over that same stretch. With no `edge` every lamp is
    * a light and the map gives nothing.
@@ -234,6 +380,9 @@ export class Constructive3DLampPools {
       shader.uniforms.constructive3dPoolFrom = this.from;
       shader.uniforms.constructive3dBounceMap = this.given;
       shader.uniforms.constructive3dBounceBox = this.givenBox;
+      shader.uniforms.constructive3dTownMap = this.land;
+      shader.uniforms.constructive3dTownBox = this.landBox;
+      shader.uniforms.constructive3dTownLit = this.landLit;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           varying vec3 constructive3dPoolAt;`)
@@ -255,7 +404,10 @@ export class Constructive3DLampPools {
           uniform vec4 constructive3dPoolBox;
           uniform vec2 constructive3dPoolFrom;
           uniform sampler2D constructive3dBounceMap;
-          uniform vec4 constructive3dBounceBox;`)
+          uniform vec4 constructive3dBounceBox;
+          uniform sampler2D constructive3dTownMap;
+          uniform vec4 constructive3dTownBox;
+          uniform float constructive3dTownLit;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           // What the lit ground gives back, wherever the lamp is: it is no light of the picture's.
           if (constructive3dBounceBox.z > 0.0) {
@@ -268,6 +420,17 @@ export class Constructive3DLampPools {
               // And less of it the higher over the ground (the lanterns hang ${POOL_HANGS.toFixed(1)} over it), and none above the lanterns' own light.
               float constructive3dBounceHigh = max(constructive3dPoolAt.y - (constructive3dBounce.a - ${POOL_HANGS.toFixed(1)}), 0.0) / ${BOUNCE_REACH.toFixed(1)};
               if (constructive3dBounce.a > -1.0e5) reflectedLight.indirectDiffuse += constructive3dBounce.rgb * constructive3dBounceTakes / (1.0 + constructive3dBounceHigh * constructive3dBounceHigh) * BRDF_Lambert(material.diffuseColor);
+            }
+          }
+          // A town's light on its own land, past where its lights are things to be lit by themselves.
+          if (constructive3dTownBox.z > 0.0 && constructive3dTownLit > 0.0) {
+            vec2 constructive3dTownUv = (constructive3dPoolAt.xz - constructive3dTownBox.xy) * constructive3dTownBox.zw;
+            float constructive3dTownShare = smoothstep(${TOWN_NEAR[0].toFixed(1)}, ${TOWN_NEAR[1].toFixed(1)}, distance(constructive3dPoolAt, cameraPosition)) * constructive3dTownLit;
+            if (constructive3dTownShare > 0.0 && all(greaterThanEqual(constructive3dTownUv, vec2(0.0))) && all(lessThanEqual(constructive3dTownUv, vec2(1.0)))) {
+              // Level ground takes all of it, a wall a part, and what faces down none.
+              float constructive3dTownUp = inverseTransformDirection(normal, viewMatrix).y;
+              float constructive3dTownTakes = constructive3dTownUp >= 0.0 ? mix(${POOL_WALL.toFixed(2)}, 1.0, constructive3dTownUp) : ${POOL_WALL.toFixed(2)} * (1.0 + constructive3dTownUp);
+              reflectedLight.directDiffuse += texture2D(constructive3dTownMap, constructive3dTownUv).rgb * constructive3dTownShare * constructive3dTownTakes * BRDF_Lambert(material.diffuseColor);
             }
           }
           if (constructive3dPoolFrom.y > 0.0) {
@@ -285,5 +448,5 @@ export class Constructive3DLampPools {
     return material;
   }
 
-  dispose(): void { this.map.value.dispose(); this.given.value.dispose(); }
+  dispose(): void { this.map.value.dispose(); this.given.value.dispose(); this.land.value.dispose(); }
 }

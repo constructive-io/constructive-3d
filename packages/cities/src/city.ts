@@ -88,12 +88,17 @@ interface Lot { middle: Flat; out: Flat; along: Flat; width: number; deep: numbe
 /** Places that carry data: each point has `attributes`, for `copy` and `attributeSet` to read. */
 export type Sites = { points: (Places['points'][number] & { attributes: Record<string, number> })[] };
 
+/** The heights of a city's country (`country`): no finer than this many units apart, and no more of them than this each way. */
+export const COUNTRY_FINE = 20, COUNTRY_MOST = 385;
+
 export interface BuiltCity {
   land: Made; streets: Made; outskirts: Made;
   /** A sheet over each wall of the outskirts' houses, where a renderer draws their windows, lit after dark. */
   outskirtsWindows: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
   curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
+  /** The heights of all its land: the town's own and the country `around` it, as far as that goes. */
+  country: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   route: { primitive: 'curve'; vertices: Vec3[] }; pieces: { primitive: 'curve'; vertices: Vec3[] }[];
 }
 
@@ -683,6 +688,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const town = new Mesh(), panes = new Mesh();
   // The lots of the town beyond the land (`outskirts`), and the trees behind them: places as the land's own are.
   const outlying: { middle: Flat; out: Flat; y: number; road: number; way: number; station: number }[] = [], beyondTrees: { at: Vec3; tall: number; way: number; station: number }[] = [];
+  let wide: BuiltCity['country'] | undefined;
   if (around > 0) {
     const far = gradientNoise(seed * 7 + 15), level = depth / 2 + 240, reach = Math.min(outskirts, around - 40);
     // Far hills (`hills`): ranges some kilometres long with level valleys between, that begin past the town.
@@ -726,6 +732,21 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
       ring = next;
       if (out >= around) break;
+    }
+    // The heights of all of it (`country`), for what a scene stands out there itself: a far town's lights, a wood.
+    // A square of heights over the circle the country ends at, no more than `COUNTRY_MOST` each way, and no finer
+    // than the land's own.
+    {
+      const radius = Math.hypot(width / 2 + around, depth / 2 + around), across = Math.max(2, Math.min(COUNTRY_MOST, Math.ceil(2 * radius / Math.max(cell, COUNTRY_FINE)) + 1)), heights = new Array<number>(across * across);
+      for (let row = 0; row < across; row++) {
+        for (let col = 0; col < across; col++) {
+          const x = -radius + 2 * radius * col / (across - 1), z = -radius + 2 * radius * row / (across - 1);
+          // (As the rings have it: the country's own height, and near the town's edge what was cut and filled there.)
+          const x0 = Math.min(width / 2, Math.max(-width / 2, x)), z0 = Math.min(depth / 2, Math.max(-depth / 2, z)), away = Math.hypot(x - x0, z - z0);
+          heights[row * across + col] = Math.round((away > 0 ? country(x, z, away) + (heightAt(x0, z0) - country(x0, z0, 0)) * (1 - smooth(away / 60)) : heightAt(x, z)) * 1e3) / 1e3;
+        }
+      }
+      wide = { extent: [-radius, -radius, radius, radius], columns: across, rows: across, heights };
     }
 
     // The town goes on past the land's edge (`outskirts`): every street that runs off the land runs on over the
@@ -1614,6 +1635,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), outskirts: made(town), outskirtsWindows: made(panes), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
     curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers, gardenTrees,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
+    country: wide ?? { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },
     // (Each piece's line is the top of its road's crown.)
     pieces: roads.map(one => ({ primitive: 'curve', vertices: one.stations.map((station): Vec3 => [station.at[0], station.y + crown * one.half * smooth(Math.min(station.s, one.total - station.s) / 12), station.at[1]]) })),

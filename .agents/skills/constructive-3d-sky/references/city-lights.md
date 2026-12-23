@@ -65,6 +65,7 @@ Every place carries `district` in its `attributes`.
 | `works` | 0.5 | 0 to 1: how many works. |
 | `roads` | 5 | How many main roads go out (0 to 12). With none there are no shops along them. |
 | `lit` | 0.4 | The share of houses with someone up. Lower it for late at night. |
+| `fill` | 0 | 0 to 1. At 0 the town thins from its middle on, and most of its land is dark. At 1 it is built up evenly out to its edge, every street lit along its length: a city that has filled its valley. Use 0.7 to 1 for anything seen from the air. |
 | `most` | 20000 | No more lights than this (to 60,000). A town that would have more is thinned, every district alike. |
 | `x`, `z` | 0, 0 | Where the town's middle is on the land. The places given are the land's. |
 | `clear`, `clearX`, `clearZ` | 0 | No lights within `clear` of that place: where a scene has built streets of its own. |
@@ -72,6 +73,18 @@ Every place carries `district` in its `attributes`.
 
 Input `relief`: the land's grid. Lights stand at its heights, and hills
 hide the ones behind them.
+
+**The grid must be the land that is drawn.** Round a `city`, wire the
+city's `country` output (all its land, out to `around`), not its `grid`:
+
+```text
+connect /geo/city/country /geo/valley/relief
+```
+
+`grid` ends at the town's own edge. A far town stood on it is at the
+height of that edge wherever it is, and the drawn hills bury most of its
+lights: only its towers show, a skyline floating over black land. If a
+town across a valley shows towers and no houses, this is why.
 
 Outputs: `lights` for a geometry object; `points`, the same places with
 `color`, `intensity`, a window's `normal` and `district`; `geometry`, the
@@ -101,6 +114,12 @@ hill over a valley city is two `cityLights`: the city (`size 4400`,
   window, 7 for a street's lamp, 20 for a main road's, 16 to 30 for a
   shop, 50 to 110 for a floodlight. At 1600 x 900 a window is seen to
   five kilometres through a 40° view.
+- **Its light on the land** is worked out from the lights too
+  (`townMap` in `packages/threejs/src/lamp-pools.ts`): a faint glow on
+  the ground that goes on from one light to the next, brighter along
+  the main roads and where shops stand, dark where nothing is built.
+  Nothing is set. It shows from 150 units off the eye. The land has to
+  be there: an object drawing the land the lights stand on.
 - **The glow over it** is worked out from the lights, in their colours,
   and is brightest over the middle and low: the sky overhead stays
   dark. Set `world environment town` low (0.5 or less) and let the
@@ -142,6 +161,12 @@ with a camera.
   between lit floors.
 - From above: roads as chains out from the middle, works as a few bright
   knots, outlying groups joined to their roads.
+- From the air over a built town with far towns round it: the far town
+  should be joined to the near one by lit roads and houses, with no
+  black band between, and the ground under the lights faintly lit. A
+  band of black land with towers beyond it is lights buried by the land
+  (see `relief` above). Dots on black with wide gaps is a town that
+  thins: raise `fill`.
 - Tilted up, at one fixed exposure, with the lights and without: the top
   of the sky should be nearly the same in both, and the horizon over
   the town much brighter.

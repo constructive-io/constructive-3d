@@ -8,7 +8,7 @@ import { plants } from '@constructive-3d/plants';
 import { streets } from '@constructive-3d/streets';
 import { vehicles } from '@constructive-3d/vehicles';
 
-import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts, SIGNAL_CLEAR, STREET_FINISH } from '../dist/index.js';
+import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts, COUNTRY_FINE, COUNTRY_MOST, SIGNAL_CLEAR, STREET_FINISH } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/cities';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/cities')).find(dir => dir && existsSync(dir));
@@ -88,6 +88,44 @@ test('a lot is level and clear: no two lie over one another, none lies in the ro
   // Inside a bend there is no room for a lot: fewer lots than the road's two sides would hold.
   const length = route.slice(1).reduce((sum, point, k) => sum + Math.hypot(point[0] - route[k][0], point[2] - route[k][2]), 0);
   expect(lots.length).toBeLessThan(2 * length / cityKinds.switchback.numbers.lot);
+});
+
+test('its country is the heights of all its land: the town\'s own, and the country around it as it is drawn', () => {
+  expect([COUNTRY_FINE, COUNTRY_MOST]).toEqual([20, 385]);
+  const { width, depth } = cityKinds.grid.numbers;
+  // With no country round it, they are the land's own heights.
+  const alone = cityBuilt({ kind: 'grid', build: 'lots', around: 0 }, '/geo/city');
+  expect(alone.country).toEqual(alone.grid);
+
+  const city = cityBuilt({ kind: 'grid', build: 'lots', around: 6000, hills: 300 }, '/geo/city'), { country, grid, land } = city;
+  // A square of heights over the circle the country ends at, no more of them than the most.
+  const radius = Math.hypot(width / 2 + 6000, depth / 2 + 6000);
+  expect(country.extent.map(part => Math.round(part))).toEqual([-radius, -radius, radius, radius].map(part => Math.round(part)));
+  expect([country.columns, country.rows]).toEqual([COUNTRY_MOST, COUNTRY_MOST]);
+  expect(country.heights).toHaveLength(country.columns * country.rows);
+  expect(country.heights.every(Number.isFinite)).toBe(true);
+  // The town's own grid does not reach out there: asked for a place in the country it says the height of its edge.
+  // The country's heights are the land as it is drawn, to a unit or two at every corner of it past the town's edge,
+  // where the town's grid is tens of units out: so what a scene stands on them stands on the ground.
+  const positions = land.positions;
+  let count = 0, off = 0, most = 0, edge = 0, low = Infinity, high = -Infinity;
+  for (let at = 0; at < positions.length; at += 3) {
+    const x = positions[at], y = positions[at + 1], z = positions[at + 2];
+    if (Math.hypot(x - Math.min(width / 2, Math.max(-width / 2, x)), z - Math.min(depth / 2, Math.max(-depth / 2, z))) < 300) continue;
+    const wrong = Math.abs(heightAt(country, x, z) - y);
+    const u = Math.min(width / 2, Math.max(-width / 2, x)), v = Math.min(depth / 2, Math.max(-depth / 2, z));
+    count++; off += wrong; most = Math.max(most, wrong); edge += Math.abs(heightAt(grid, Math.min(width / 2 - 1e-6, u), Math.min(depth / 2 - 1e-6, v)) - y);
+    low = Math.min(low, y); high = Math.max(high, y);
+  }
+  expect(count).toBeGreaterThan(10000);
+  // (Hills some hundreds of units high.)
+  expect(high - low).toBeGreaterThan(250);
+  expect(off / count).toBeLessThan(0.5);
+  expect(most).toBeLessThan(5);
+  expect(edge / count).toBeGreaterThan(20);
+  // And inside the town they are the town's heights.
+  const col = (COUNTRY_MOST - 1) / 2, middle = country.heights[col * country.columns + col];
+  expect(middle).toBeCloseTo(heightAt(grid, 0, 0), 2);
 });
 
 test('the same seed is the same city, and another seed another', () => {
@@ -391,7 +429,7 @@ set variety 2
 connect /geo/hill/lots /geo/row/points
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
   const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
-  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
+  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['country', 'covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
   expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(4);
   expect((node('/geo/trees').geometry as { kind: string }).kind).toBeDefined();
   expect((node('/geo/row').geometry as { geometries: unknown[] }).geometries.length).toBeGreaterThan(0);
