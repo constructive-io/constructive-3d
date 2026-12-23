@@ -72,4 +72,23 @@ describe('a big mesh by squares of ground', () => {
     expect(further).toBeGreaterThan(0);
     expect(resolveDeferredGeometry(made.geometries[0].levels[1].geometry.key)).toEqual(resolveDeferredGeometry(made.geometries[0].levels[1].geometry.key));
   });
+  test('far country of a few great triangles is given in few squares', () => {
+    // Sixty kilometres of country, a great triangle pair every two kilometres: nine hundred pairs, and far more than `worth`
+    // only with a town in the middle of it.
+    const positions: number[] = [], indices: number[] = [], normals: number[] = [], colors: number[] = [];
+    const quad = (x: number, z: number, wide: number): void => {
+      const at = positions.length / 3;
+      positions.push(x, 0, z, x + wide, 0, z, x + wide, 0, z + wide, x, 0, z + wide);
+      for (let k = 0; k < 4; k++) { normals.push(0, 1, 0); colors.push(0.3, 0.5, 0.2); }
+      indices.push(at, at + 2, at + 1, at, at + 3, at + 2);
+    };
+    for (let i = -15; i < 15; i++) for (let j = -15; j < 15; j++) if (i < -1 || i > 0 || j < -1 || j > 0) quad(i * 2000, j * 2000, 2000);
+    for (let i = 0; i < 160; i++) for (let j = 0; j < 160; j++) quad(-2000 + i * 25, -2000 + j * 25, 25);
+    const made = withDeferredGeometry(true, () => tiled({ positions, indices, normals, colors }, 'country')) as { geometries: { cell: number }[] };
+    const cells = (wide: number): number => made.geometries.filter(one => one.cell === wide).length;
+    // The country is in squares eight kilometres wide, and only the town in smaller ones: not nine hundred squares of a kilometre.
+    expect(cells(8192)).toBeGreaterThan(40);
+    expect(cells(8192)).toBeLessThan(70);
+    expect(made.geometries.length - cells(8192)).toBeLessThan(300);
+  });
 });
