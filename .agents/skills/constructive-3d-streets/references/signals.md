@@ -69,7 +69,11 @@ and 1 the street across it.
 | 54 to 58 | red | amber |
 | 58 to 60 | red | red |
 
-A `junction` and a `streetGrid` with `control signals` do this for all their signals with one setting:
+A `junction` and a `streetGrid` with `control signals` do this for all their signals with one setting. Each
+signal faces who arrives by its way in and stands across the crossing from them, to their right, its arm over
+the lanes they leave by: one who waits at the line looks across at it, as on a real street. `set signalSide near`
+stands each on the driver's own corner instead; a way in with no way out across from it (the stem of a tee) has
+its own corner either way.
 
 ```constructive-3d
 use @constructive-3d/streets
@@ -121,7 +125,8 @@ for a light.
 
 ## In a `city`
 
-A `city` with `control signals` gives `signals`: a place for a signal at each way into each junction. Each
+A `city` with `control signals` gives `signals`: a place for a signal for each way into each junction, across
+the junction from who drives up (`signalSide far`; `near` for their own corner), turned to face them. Each
 carries `phase`: 0 for the widest street of its junction and the way across from it, 1 for the street that
 crosses them. Make one signal for each phase and copy each to its own places with `where`:
 
