@@ -293,6 +293,8 @@ export interface LightSnapshot {
    * a parked car: not a light of its own, and it casts no shadow.
    */
   readonly bounce?: number;
+  /** Of a spot that casts shadows: how wide the thing that shines is, in units. Its shadows soften with distance from what casts them. */
+  readonly wide?: number;
   /** Area only: width and height in metres. */
   readonly size?: readonly [number, number];
   /** Point, spot, directional and area lights. */

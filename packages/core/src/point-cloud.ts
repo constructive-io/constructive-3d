@@ -26,6 +26,8 @@ export const DIPPED_CUT = 0.3;
  * the first, 1 among the last): a car's lamps are switched by the car, and do not go by the street it is driving down.
  * A place may say `vary` (0 to 1): how far its lamp is unlike its fellows, as the lamps of a street are (`lampVaried`).
  * And `bounce` (0 to 1): how much of the light it gives the ground the ground gives back to what is near.
+ * And `wide` (units, a spot's): how wide the lantern is. A shadow it casts is sharp where it touches what casts it and
+ * softer the further it falls from it, as a shadow under a lantern is and one under a pinpoint is not.
  */
 export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, sun?: number): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
@@ -49,7 +51,7 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');
     if (aim !== undefined && !(matches(aim, 'vector3') && length(aim as Vec3) > 0)) return bad('aim must be a direction');
     const kind = pointKind === 'point' || pointKind === 'spot' ? pointKind : light.kind, cone = number('cone', 0, 90), penumbra = number('penumbra', 0, 1), range = number('range', 0, Infinity);
-    const shadow = number('shadow', 0, 1), pattern = said('pattern'), eye = number('eye', 0, 1), vary = number('vary', 0, 1), bounce = number('bounce', 0, 1);
+    const shadow = number('shadow', 0, 1), pattern = said('pattern'), eye = number('eye', 0, 1), vary = number('vary', 0, 1), bounce = number('bounce', 0, 1), wide = number('wide', 0, 10);
     // No two lamps of a street are quite alike: each is a little brighter or duller and warmer or cooler, by where it stands.
     const [varied, tint] = vary && isColor(color) ? lampVaried(position[0], position[2], vary) : [1, [1, 1, 1] as const];
     if (pattern !== undefined && pattern !== 'dipped') return bad('pattern must be dipped');
@@ -59,6 +61,7 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
       ...(cone !== undefined && { coneAngle: cone }), ...(penumbra !== undefined && { penumbra }), ...(range !== undefined && { range }),
       ...(shadow !== undefined && light.shadow && { shadow: { ...light.shadow, enabled: shadow >= 0.5 } }),
       ...(pattern === 'dipped' && kind === 'spot' && { pattern }), ...(eye !== undefined && { eye }), ...(bounce !== undefined && bounce > 0 && { bounce }),
+      ...(wide !== undefined && wide > 0 && kind === 'spot' && { wide }),
     };
   });
 }

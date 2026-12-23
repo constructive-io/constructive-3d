@@ -969,6 +969,23 @@ way, and the rest are seen by their lamps alone. A lamp is taken to hang at its 
 over 6.4 (`POOL_REACH`), which is what `streetLamp` gives its lights, or
 at 5 units where it says no range.
 
+**A lantern has width.** The shadow under a pinpoint is as sharp ten
+units from what casts it as at its foot, and the shadow of a leaf over a
+lamp is a hard spike across the road. Under a lantern it is not: a
+shadow is sharp where it touches what casts it and softer the further it
+falls, its soft edge as wide as the lantern times how much further off
+the ground is than the thing in the way (`wideEdge`: a lantern 0.4
+across, a car's roof 4 units from it and the road 6 gives an edge 0.2
+wide; a leaf 3 units from it and the road 15 gives 1.6, a soft patch).
+A spot whose place says `wide` has its shadows so in the built-in
+renderer: what is in the way is looked for round about the place being
+lit, at five depths between the lantern and it, and the shadow is then
+looked up over a patch of the size that says (`wideShadowShader`; 12
+places and 32). It is the same one shadow map, so it costs no more
+pictures of the scene, and a lamp that casts no shadow has none to
+soften. A thing thinner than the lantern and close under it, as the
+lamp's own post is, has no dark shadow at all, only a faint wide one.
+
 **What the pavement gives back.** A lit pavement lights what stands by
 it: the wall beside a lamp below the lantern's own light, the sides of
 parked cars, the road past the pool's edge. Of every lamp whose place
@@ -1064,6 +1081,7 @@ is used, and the light's own setting for whatever it does not say.
 | `eye` | How far the eye gets used to this light, from 0 to 1; left out, wholly. 0 is a lamp that is there to be seen and not to see by, as a car's tail lamps and brake lamps are: it lights what is near it, and one who follows the car does not have the night made darker each time it brakes. |
 | `vary` | How far this lamp is unlike its fellows, from 0 to 1; left out, not at all. Each lamp is a little brighter or duller and warmer or cooler by where it stands, the same every time (`lampVaried`): at 1 from half to one and a half times as bright, a seventh more red and a quarter less blue or the other way. `streetLamp` says 0.1, which is a street whose lamps are not all one batch. All the lights of one lantern stand at one place and are varied alike. |
 | `bounce` | How much of the light this gives level ground the ground gives back, from 0 to 1; left out, none. `streetLamp` says 0.25 of its pool. See below: it is not a light, and casts no shadow. |
+| `wide` | Of a spot that casts shadows: how wide the thing that shines is, in units (a lantern, a globe, a flat head); left out or 0, a pinpoint. See "A lantern has width" below. `streetLamp` says its lantern's, 0.15 to 0.6 by kind. |
 
 **A dipped beam.** A spot whose place says `pattern` `dipped` shines
 in the pattern of a headlamp's dipped beam, laid across its cone.

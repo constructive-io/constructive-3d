@@ -801,6 +801,9 @@ export class Constructive3DThreeScene {
       applyLightShadow(light, sample, sphere, this.shadows, this.shadowMapSize);
       stood[2] = light.castShadow;
       light.visible = shown;
+      // A lantern that says how wide it is: three keeps the softness of a shadow as a number of the map's squares,
+      // and less than nothing is the lantern's width in units (`wideShadowShader`).
+      if (light.castShadow && light instanceof SpotLight && (light.userData.constructive3dWide as number) > 0) light.shadow.radius = -(light.userData.constructive3dWide as number);
       if (light.castShadow && (light instanceof SpotLight || light instanceof PointLight)) {
         light.shadow.camera.near = Math.min(FIXTURE_CLEAR, light.shadow.camera.far / 10);
         light.shadow.camera.updateProjectionMatrix();
