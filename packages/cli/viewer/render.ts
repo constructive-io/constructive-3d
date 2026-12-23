@@ -77,7 +77,7 @@ export async function capturePngs(): Promise<void> {
         try {
           const made = await fetch('./geometry/' + encodeURIComponent(key));
           if (!made.ok) throw new Error('Could not load a geometry of the frame');
-          return await made.json() as unknown;
+          return unpackImages(await made.json() as unknown);
         } finally {
           asking--;
           queue.shift()?.();

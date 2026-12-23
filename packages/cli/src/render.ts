@@ -147,7 +147,9 @@ export async function renderPngs(
       if (path.startsWith('/geometry/')) {
         try {
           const made = resolveDeferredGeometry(decodeURIComponent(path.slice('/geometry/'.length)));
-          const text = made === undefined ? undefined : JSON.stringify(made);
+          // (Its images go as bytes, as a frame's do: the page then knows the same image when it comes again with
+          // the next geometry, and a street of trees has the few pictures of bark it was made with and not one a tree.)
+          const text = made === undefined ? undefined : JSON.stringify(packImages(made));
           if (now && text !== undefined) { now.asked++; now.askedBytes += text.length; }
           // (The page is at work while it asks: a picture that wants much made is not a page that has stopped.)
           timeout?.refresh();

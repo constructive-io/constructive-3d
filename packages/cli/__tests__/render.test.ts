@@ -220,6 +220,18 @@ const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</sc
   }
 });
 
+
+test('two geometries made when wanted that carry the same image are one image on the page', () => {
+  const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
+  // Each is made, sent and not kept, so each brings its own copy of the picture it was made with.
+  const bark = () => ({ width: 16, height: 32, pixels: Array.from({ length: 16 * 32 * 4 }, (_, k) => k % 251), repeat: true });
+  const tree = (lean: number) => ({ primitive: 'mesh', positions: [0, 0, 0, lean, 4, 0, 1, 0, 0], indices: [0, 1, 2], image: bark() });
+  const [one, two] = [tree(0.1), tree(0.4)].map(made => unpackImages(JSON.parse(JSON.stringify(packImages(made)))) as ReturnType<typeof tree>);
+  expect(two.image).toBe(one.image);
+  expect(Array.from(one.image.pixels)).toEqual(bark().pixels);
+  expect(two.positions).not.toEqual(one.positions);
+});
+
 test('a frame is sent with its images as bytes, and the page gets them back, the same image for the same bytes', () => {
    
   const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');
