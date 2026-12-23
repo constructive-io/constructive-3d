@@ -573,9 +573,12 @@ test('a tail lamp shines back and level: a dry road has a little red a pace or t
   const beams = make<{ beams: Places }>('c3d::car', { shape: 'sculpted', lights: 'on' }).beams.points as unknown as { position: number[]; aim: number[]; cone: number; penumbra: number; pattern?: string; intensity: number }[];
   const tail = beams.filter(beam => beam.pattern !== 'dipped' && beam.aim[0] < -0.9);
   expect(tail.length).toBeGreaterThanOrEqual(2);
+  for (const beam of beams.filter(beam => beam.pattern === 'dipped')) expect((beam as { eye?: number }).eye).toBeUndefined();
   for (const beam of tail) {
     expect(beam.aim).toEqual([-1, 0, 0]);
     expect(beam.cone).toBe(TAIL_CONE);
+    // It is a lamp to be seen: the eye of one who follows the car is not to get used to it.
+    expect((beam as { eye?: number }).eye).toBe(0);
     expect(beam.penumbra).toBe(1);
     expect(beam.intensity).toBe(TAIL_GLOW);
     // What the road has of it `far` behind the lamp: by the lamp's strength that way, how it falls with distance, and how the road lies to it.

@@ -1024,6 +1024,7 @@ is used, and the light's own setting for whatever it does not say.
 | `shadow` | 1 for a light that casts shadows, 0 for one that casts none. |
 | `dusk` | 1 for a lamp that comes on at dusk and goes off at dawn, by the scene's clock (0 to 1: how much of its light is switched so). |
 | `chance` | Of a lamp that says `dusk`: whether it is among the first to come on (0) or the last (1), where that is not to go by where it stands. The lamps of what moves say it. |
+| `eye` | How far the eye gets used to this light, from 0 to 1; left out, wholly. 0 is a lamp that is there to be seen and not to see by, as a car's tail lamps and brake lamps are: it lights what is near it, and one who follows the car does not have the night made darker each time it brakes. |
 
 **A dipped beam.** A spot whose place says `pattern` `dipped` shines
 in the pattern of a headlamp's dipped beam, laid across its cone.

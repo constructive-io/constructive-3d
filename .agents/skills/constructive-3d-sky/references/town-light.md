@@ -252,6 +252,9 @@ What the renderer does with them, and what to look for in a picture:
 - **The eye is not opened and closed by passing cars.** How used to lamps the eye is goes by the lamp light
   where it stands. A dipped beam counts only toward an eye that is down in it: not one above its level line, nor
   one behind the lamp. So a walk along a street with traffic keeps the exposure the street lamps give it.
+  A car's tail lamps and brake lamps do not count at all: their places say `eye` 0, a lamp to be seen and not
+  to see by. Give any light of your own that is a marker the same (`"eye": 0` on its place), or the whole
+  picture darkens when it comes on near the camera.
 - **Cars are not in the map of lamp pools.** That map is of lamps that stand still over the ground. Of the
   beams, the thirty-two nearest are lights and the two nearest cast shadows; a car further off is seen by its
   lamps.

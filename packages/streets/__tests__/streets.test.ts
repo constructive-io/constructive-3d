@@ -1413,6 +1413,8 @@ test('what drives has its lights on where the street says: lit lamps to make glo
   expect(red).toHaveLength(count(waiting.brakeLights));
   for (const beam of red) {
     expect(beam.intensity).toBeCloseTo(2 * BRAKE_GLOW * BRAKE_ON_ROAD, 9);
+    // (A lamp to be seen: one who walks behind the car does not have the eye closed by it.)
+    expect((beam as { eye?: number }).eye).toBe(0);
     expect(beam.shadow).toBe(0);
     expect(beam.dusk).toBe(1);
     expect(beam.aim[1]).toBeCloseTo(0, 9);

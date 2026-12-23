@@ -395,7 +395,8 @@ the street and wire its `headlights`, `tailLights`, `brakeLights` and `beams`
 
 **The red behind.** A tail lamp shines back and level, as its lens throws it, so little of it reaches the
 road: a faint red a pace or two behind the car, a soft red wash of some paces with the brakes on, and none
-under the bumper. That is a dry road. On a wet one the lamps themselves are mirrored as long red streaks,
+under the bumper. Its place says `eye` 0: it is a lamp to be seen, and the picture does not darken for
+whoever follows when the car brakes. That is a dry road. On a wet one the lamps themselves are mirrored as long red streaks,
 which is the wet road's doing and needs nothing set on the car.
 
 **The dipped beam.** Each headlamp is a spot 48 degrees to its edge that shines in the pattern `dipped`

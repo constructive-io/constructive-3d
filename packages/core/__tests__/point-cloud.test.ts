@@ -117,6 +117,10 @@ test('a spot may say the pattern of its light: a dipped beam, and no other', () 
   expect(plain.pattern).toBeUndefined();
   expect(bulb.pattern).toBeUndefined();
   expect(JSON.stringify(lamps('{"position":[0,1,0],"kind":"spot","pattern":"high"}'))).toContain('pattern must be dipped');
+  // A light may say how far the eye gets used to it: a tail lamp says 0, being there to be seen. Left out, nothing is said.
+  const [marker, half] = value(lamps('{"position":[0,0.7,0],"kind":"spot","aim":[-1,0,0],"eye":0},{"position":[0,5,0],"eye":0.5}')).lights[0].lightInstances!;
+  expect([marker.eye, half.eye, beam.eye, bulb.eye]).toEqual([0, 0.5, undefined, undefined]);
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"eye":2}'))).toContain('eye');
   // The level line of the pattern is three tenths of the way up the cone.
   expect(DIPPED_CUT).toBe(0.3);
 });

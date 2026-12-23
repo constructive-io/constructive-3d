@@ -475,7 +475,7 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
       // A tail lamp shines back and level, as its lens throws it: little of it falls on the road, and that a pace or
       // two behind the car and not under its bumper. A dry road shows a faint red there, stronger while it brakes.
-      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, 0, 0], cone: TAIL_CONE, penumbra: 1, intensity: kind === 'brake' ? BRAKE_GLOW : TAIL_GLOW, range: kind === 'brake' ? 12 : 6, shadow: 0 };
+      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, 0, 0], cone: TAIL_CONE, penumbra: 1, intensity: kind === 'brake' ? BRAKE_GLOW : TAIL_GLOW, range: kind === 'brake' ? 12 : 6, shadow: 0, eye: 0 };
     }) as unknown as Places['points'],
   };
   // Where it meets the road: a dark patch under each tyre and a wider one under the body, each of a few layers one

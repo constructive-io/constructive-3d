@@ -372,6 +372,13 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
   expect(lampLightAt([beam(1)], eye(6))).toBeLessThan(lampLightAt(lampAt(0), eye(20)));
   expect(lampLightAt([beam(1)], eye(-3))).toBe(0);
   expect(lampLightAt([beam(1)], new Vector3(6, 0.05, 0))).toBe(1);
+  // A lamp that is there to be seen says how little the eye is to make of it (`eye` on its place): the brake lamps
+  // of the car ahead, strong as a lantern and three metres off, leave the eye as it was.
+  const seen = (share?: number) => lampAt(0).map(lamp => { if (share !== undefined) lamp.userData.constructive3dEye = share; return lamp; });
+  expect(lampLightAt(seen(0), eye(3))).toBe(0);
+  expect(lampLightAt(seen(1), eye(3))).toBe(lampLightAt(lampAt(0), eye(3)));
+  expect(lampLightAt(seen(0.02), eye(12))).toBeLessThan(lampLightAt(seen(1), eye(12)));
+  expect(lampLightAt([...seen(0), ...lampAt(0)], eye(12))).toBe(lampLightAt(lampAt(0), eye(12)));
   // No lamps, or lamps that are off: the eye is in the dark.
   expect(lampLightAt([], eye(0))).toBe(0);
   expect(lampLightAt(lampAt(0, false), eye(3))).toBe(0);

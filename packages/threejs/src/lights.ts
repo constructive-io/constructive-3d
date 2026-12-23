@@ -144,7 +144,11 @@ export function applyLight(light: AuthoredLight, sample: LightSnapshot, worldMat
     light.groundColor.setRGB(...(sample.groundColor ?? [0, 0, 0]));
     light.matrixWorld.setPosition(0, 1, 0);
   }
-  if (light instanceof PointLight || light instanceof SpotLight) light.distance = sample.range ?? 0;
+  if (light instanceof PointLight || light instanceof SpotLight) {
+    light.distance = sample.range ?? 0;
+    // How far the eye gets used to it (`lampLightAt`): a lamp that says 0 is one to be seen, not to see by.
+    light.userData.constructive3dEye = sample.eye ?? 1;
+  }
   if (light instanceof SpotLight) {
     light.angle = MathUtils.degToRad(Math.max(0.001, sample.coneAngle ?? 60));
     light.penumbra = sample.penumbra ?? 0;

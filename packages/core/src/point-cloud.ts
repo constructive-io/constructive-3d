@@ -47,14 +47,14 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');
     if (aim !== undefined && !(matches(aim, 'vector3') && length(aim as Vec3) > 0)) return bad('aim must be a direction');
     const kind = pointKind === 'point' || pointKind === 'spot' ? pointKind : light.kind, cone = number('cone', 0, 90), penumbra = number('penumbra', 0, 1), range = number('range', 0, Infinity);
-    const shadow = number('shadow', 0, 1), pattern = said('pattern');
+    const shadow = number('shadow', 0, 1), pattern = said('pattern'), eye = number('eye', 0, 1);
     if (pattern !== undefined && pattern !== 'dipped') return bad('pattern must be dipped');
     return {
       ...light, kind, position, color, intensity,
       ...(aim !== undefined && { direction: normalize(direction(world, aim as Vec3)) }),
       ...(cone !== undefined && { coneAngle: cone }), ...(penumbra !== undefined && { penumbra }), ...(range !== undefined && { range }),
       ...(shadow !== undefined && light.shadow && { shadow: { ...light.shadow, enabled: shadow >= 0.5 } }),
-      ...(pattern === 'dipped' && kind === 'spot' && { pattern }),
+      ...(pattern === 'dipped' && kind === 'spot' && { pattern }), ...(eye !== undefined && { eye }),
     };
   });
 }

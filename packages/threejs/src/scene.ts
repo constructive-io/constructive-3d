@@ -242,7 +242,7 @@ export function skySeen(lit: number, degrees: number): number {
 /**
  * The lamp light at the eye: each light that is on by its strength over the square of how far off it is (no nearer
  * than a metre, and nothing past its range), whether or not it is one of the nearest that are lights of the
- * picture. Then how far that is from `EYE_DARK` to `EYE_LIT`, by its doublings, eased at both ends.
+ * picture, and by the share of it the light says the eye is to have (`eye` on its place). Then how far that is from `EYE_DARK` to `EYE_LIT`, by its doublings, eased at both ends.
  */
 export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
   let sum = 0;
@@ -255,7 +255,9 @@ export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
     if (light.distance > 0 && far >= light.distance) continue;
     // (A dipped beam is thrown at the road: an eye above its level line is not lit by it, and a street of cars
     // that drive by does not open and close the eye as each one passes.)
-    const toward = isDipped(light) ? dippedToward(light as SpotLight, eye) : 1;
+    // (And a lamp that is there to be seen, a tail lamp or a brake lamp, says how little the eye is to make of it:
+    // the car ahead braking does not close the eye.)
+    const toward = ((light.userData.constructive3dEye as number | undefined) ?? 1) * (isDipped(light) ? dippedToward(light as SpotLight, eye) : 1);
     sum += toward * strength * (0.2126 * light.color.r + 0.7152 * light.color.g + 0.0722 * light.color.b) / Math.max(far, 1) ** 2;
   }
   const t = Math.min(1, Math.max(0, Math.log(Math.max(sum, 1e-9) / EYE_DARK) / Math.log(EYE_LIT / EYE_DARK)));
