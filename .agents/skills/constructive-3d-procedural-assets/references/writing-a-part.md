@@ -25,10 +25,10 @@ function cog(props: Props, node: string): Made {
   const turn = read('turn', -1e6, 1e6) * Math.PI / 180;
   // What follows from the settings is worked out, never asked for.
   const pitch = 2 * Math.PI * radius / teeth, depth = pitch * 0.7, root = radius - depth / 2;
-  mesh.lathe(0, 0, [[0, 0], [root, 0], [root, width], [0, width]], Math.max(12, teeth), tone('color'));
+  mesh.lathe(0, 0, [[0, 0], [0, root], [width, root], [width, 0]], Math.max(12, teeth), tone('color'));
   for (let i = 0; i < teeth; i += 1) {
     const a = turn + i / teeth * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a);
-    mesh.beam([root * c, width / 2, root * s], [(root + depth) * c, width / 2, (root + depth) * s], pitch / 2, width, tone('color'));
+    mesh.beam([root * c, 0, root * s], [(root + depth) * c, 0, (root + depth) * s], pitch / 2, width, tone('color'));
   }
   return made(mesh);
 }
@@ -64,7 +64,7 @@ an error with the part's code that names the node.
 
 | Need | Use |
 | --- | --- |
-| Round about an axis | `mesh.lathe(cx, cz, profile, sides, color)` |
+| Round about an upright axis | `mesh.lathe(cx, cz, profile, sides, color)`, the profile a list of `[height, radius]` |
 | Flat faces, boxes, bars | `mesh.face`, `mesh.box`, `mesh.beam` |
 | A bar along points, points on an arc, a plate | `tube`, `arc`, `plate` |
 | A skin through rings | `loftRings`, `loftPoints`, `roundedLoft` |
