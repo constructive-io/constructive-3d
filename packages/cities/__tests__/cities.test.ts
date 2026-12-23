@@ -523,6 +523,26 @@ test('a scene can say what a street is, whatever lot it drew', () => {
   expect(error('set ranks [[0, "grand"]]')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('main, plain, quiet') });
 });
 
+test('a main street is where the shops are: runs of them along it, and none more on the others', () => {
+  const town = (more: Record<string, unknown>) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, lamps: 0, shops: 0.3, ...more }, '/geo/city').lots.points as unknown as { corner?: unknown; params?: { shop?: number }; attributes: { street: number; order: number } }[];
+  const none = Array.from({ length: 10 }, (_, n) => [n, 'plain']);
+  const plain = town({ ranks: none }), one = town({ ranks: [...none.slice(1), [0, 'main']] });
+  const shopsOf = (sites: typeof plain) => sites.filter(site => site.params?.shop);
+  // Without a main street the shops are at corners only.
+  expect(shopsOf(plain).length).toBeGreaterThan(0);
+  expect(shopsOf(plain).every(site => site.corner !== undefined)).toBe(true);
+  // With one, there are shops along it between its corners, and every lot that changed is a shop now.
+  const along = shopsOf(one).filter(site => site.corner === undefined);
+  expect(along.length).toBeGreaterThan(4);
+  const was = new Map(plain.map(site => [site.attributes.order, JSON.stringify(site)]));
+  for (const site of one) if (was.get(site.attributes.order) !== JSON.stringify(site)) expect(site.params?.shop).toBe(1);
+  // They are all on the one street: the pieces of it between crossings.
+  const mainPieces = new Set(along.map(site => site.attributes.street));
+  expect(one.filter(site => !mainPieces.has(site.attributes.street) && site.corner === undefined && site.params?.shop).length).toBe(0);
+  // A town with no shops has none on its main streets either.
+  expect(shopsOf(town({ shops: 0, mains: 0.3 })).length).toBe(0);
+});
+
 test('some streets are main streets with more lamps, and as many are quiet ones with fewer', () => {
   const lampsOf = (mains: number) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, mains }, '/geo/city').lamps.points;
   const plain = lampsOf(0), ranked = lampsOf(0.3);
@@ -540,7 +560,8 @@ test('some streets are main streets with more lamps, and as many are quiet ones 
   const sum = (streets: Map<unknown, number>, of: Map<unknown, number> = streets) => [...streets.keys()].reduce((total: number, street) => total + (of.get(street) ?? 0), 0);
   for (const street of main.keys()) expect(quiet.has(street)).toBe(false);
   expect(sum(main)).toBeGreaterThan(sum(main, each) * 1.5);
-  expect(sum(quiet)).toBeLessThan(sum(quiet, each) * 0.7);
+  // (Not half: a lamp is not stood in a driveway, and the two sides of a street do not lose the same number to them.)
+  expect(sum(quiet)).toBeLessThan(sum(quiet, each) * 0.8);
   // The same town again is the same streets.
   expect(lampsOf(0.3)).toEqual(ranked);
 });

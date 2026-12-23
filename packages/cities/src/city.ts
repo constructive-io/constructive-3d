@@ -117,6 +117,8 @@ const signalStand = (arms: readonly Arm[], arm: Arm, far: boolean): { on: Arm; s
 };
 /** How far along the way it stands beside a signal is, from the middle of its junction, and how far to the side. */
 const signalSet = (on: Arm): [number, number] => [on.cut + 0.7, on.half + (on.walk > 0 ? 0.55 : 0.8)];
+/** Along a main street shops come in runs this long: a few doors together, then perhaps houses again. */
+export const SHOP_RUN = 30;
 /** What a street can be said to be: a main street, an ordinary one, or a quiet one. */
 export const STREET_RANKS = ['main', 'plain', 'quiet'] as const;
 export type StreetRank = typeof STREET_RANKS[number];
@@ -375,6 +377,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       for (const route of found) route.rank = rank as StreetRank;
     }
   }
+  /** What a street is: what the scene said, or else the lot it drew. */
+  const rankOf = (route: number): StreetRank => {
+    const said = routes[route]?.rank, sort = chance(route, 61, seed);
+    return said ?? (sort < mains ? 'main' : sort >= 1 - mains ? 'quiet' : 'plain');
+  };
 
   // The land as it lies: a slope that climbs away from the front, and hills on it.
   const lie = gradientNoise(seed * 7 + 11), swell = gradientNoise(seed * 7 + 12);
@@ -836,6 +843,12 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (luck < Math.min(0.9, shops * more)) return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1 } };
       if (luck < Math.min(1, (shops + flats) * more)) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 82) * 2) };
     }
+    // A main street is where the shops are: along it they come in runs, a few doors together, with flats over them,
+    // and not at its corners only. (A lot beyond the land is on no street that has a rank.)
+    if (shops > 0 && roads[one.road] && rankOf(roads[one.road].route) === 'main'
+      && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / SHOP_RUN) * 97, 11, seed + 89) < Math.min(0.85, shops * 2)) {
+      return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1 } };
+    }
     // (In a district of flats, some lots along a street are flats too: a run of them, as one builder put up.)
     if (quarter && quarter.flats > 0 && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / 40) * 97, 6, seed + 85) < quarter.flats) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 86) * 2) };
     if (quarter && kindsNamed.length > 1 && chance(index, 10, seed + 87) < 0.62) return { kind: kindsNamed[quarter.favourite] };
@@ -1280,8 +1293,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // many again are quiet ones with lamps down one side only: from the air a town is a few bright lines and the
     // dim streets between them. Which a street is goes by the whole street and not by its blocks: it is one or the
     // other from end to end.
-    const sort = chance(street.route, 61, seed), said = routes[street.route].rank;
-    const main = said ? said === 'main' : sort < mains, quiet = said ? said === 'quiet' : !main && sort >= 1 - mains;
+    const rank = rankOf(street.route), main = rank === 'main', quiet = rank === 'quiet';
     const lampsApart = lampsEvery * (main ? MAIN_LAMPS : 1), ranked = main ? { main: 1 } : quiet ? { quiet: 1 } : {};
     const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
