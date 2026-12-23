@@ -53,6 +53,21 @@ export const LAMP_GLINT = 0.12;
  */
 export const ROAD_GLINT = 0.03;
 export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 4;
+/**
+ * A spray by a lamp, leaf by leaf. Lit by the one lamp and nothing else, a spray drawn as flat cards of one colour,
+ * as bright behind as before, reads as a thing that glows of itself. A real one does not, for three reasons, and
+ * each is given to a lamp's light on leaves (the sun's and the sky's are as they were):
+ *
+ * - The leaves of a spray stand in each other's light. About half of what is seen has the lamp straight on it
+ *   (`LEAF_AMONG`), in dapples the size of a leaf or less; the rest has it through one leaf, which keeps most of
+ *   it and lets through a deep yellow-green (`LEAF_THROUGH`).
+ * - A leaf seen from its far side shows less of a lamp than its lit face does (`LEAF_BACK`, of what daylight
+ *   shows through it).
+ * - The waxed face of a leaf throws some of a lamp's light back as it came, so a leaf close under a lamp is paler
+ *   than its own green (`LEAF_PALE`, toward a grey as bright).
+ */
+export const LEAF_AMONG = 0.5, LEAF_BACK = 0.5, LEAF_PALE = 0.3;
+export const LEAF_THROUGH = [0.3, 0.42, 0.08] as const;
 
 /**
  * Wet ground that mirrors what stands on it (`wetMirror`) shows the image drawn out toward the eye. A film of water
@@ -104,7 +119,7 @@ float c3dDetailTar = 0.0;
 // What a leaf lets through of the light that falls on its far side: nothing, for whatever is not a leaf.
 vec3 c3dDetailThin = vec3(0.0);
 // How much of a leaf this is, and where it falls among the lit and unlit patches of a crown (0 to 1, even).
-float c3dDetailLeafy = 0.0, c3dDetailPatch = 0.0;
+float c3dDetailLeafy = 0.0, c3dDetailPatch = 0.0, c3dDetailOpen = 1.0;
 // Of the light now being counted: how far it is from casting a whole shadow (1 for a lamp that casts none), and how far off it stands.
 float c3dDetailBare = 0.0, c3dDetailFar = 0.0, c3dDetailLamp = 0.0;
 float c3dDetailNoise3(vec3 p) {
@@ -420,6 +435,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
           // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
           if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
+          // (And dapples a hand across and less, for the leaves of one spray standing in each other's light: where
+          // they are too small to be seen apart, the share of them that is lit.)
+          float c3dDetailSeen = length(fwidth(c3dDetailAt));
+          if (c3dDetailLeafy > 0.0) c3dDetailOpen = mix(${LEAF_AMONG.toFixed(2)}, smoothstep(-0.1, 0.1, clamp((c3dDetailNoise3(c3dDetailAt * 8.0 + 3.0) * 0.6 + c3dDetailNoise3(c3dDetailAt * 17.0 + 7.0) * 0.4 - 0.5) * 2.6 + 0.5, 0.0, 1.0) - ${(1 - LEAF_AMONG).toFixed(2)}), 1.0 - smoothstep(0.03, 0.12, c3dDetailSeen));
         }${streetGround.glow}`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
@@ -467,8 +486,17 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
             lit.color *= mix(1.0, smoothstep(-0.12, 0.12, c3dDetailPatch - (1.0 - share)), c3dDetailBare * c3dDetailLeafy);
           }
           if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailLeafy);
-          RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin;${streetGround.beads}
+          // And a spray by a lamp is lit leaf by leaf (\`LEAF_AMONG\`): some of it straight, the rest through one
+          // leaf; less shows on a leaf's far side than on its lit face; and its lit face is paler than its green.
+          PhysicalMaterial seen = material;
+          float back = 1.0;
+          if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) {
+            lit.color *= mix(vec3(1.0), mix(vec3(${LEAF_THROUGH.map(part => part.toFixed(2)).join(', ')}), vec3(1.0), c3dDetailOpen), c3dDetailLeafy);
+            back = mix(1.0, ${LEAF_BACK.toFixed(2)}, c3dDetailLeafy);
+            seen.diffuseColor = mix(material.diffuseColor, vec3(dot(material.diffuseColor, vec3(0.2126, 0.7152, 0.0722))), ${LEAF_PALE.toFixed(2)} * c3dDetailLeafy);
+          }
+          RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, seen, reflectedLight);
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin * back;${streetGround.beads}
         }
         #undef RE_Direct
         #define RE_Direct c3dDetailDirect`)

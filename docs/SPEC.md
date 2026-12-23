@@ -1023,7 +1023,16 @@ and is not a green lamp. And no leaf is lit by any lamp more strongly
 than one four units from it would be (`LEAF_NEAR`, about as far as a
 street lamp hangs over its pavement): a spray is a few cards standing
 for many leaves that shade each other, and hard by a lantern it would
-be forty times as bright as the pavement. A light that casts a shadow is left to its
+be forty times as bright as the pavement. And a spray by a lamp is lit
+leaf by leaf, whether or not the lamp casts a shadow, since cards of one
+colour as bright behind as before read as a thing that glows of itself.
+About half of what is seen has the lamp straight on it (`LEAF_AMONG`),
+in dapples a hand across and less; the rest has it through one leaf,
+which lets a deep yellow-green through (`LEAF_THROUGH`). A leaf's far
+side shows half of what daylight would show through it (`LEAF_BACK`).
+And its lit face is paler than its own green by three tenths
+(`LEAF_PALE`), a waxed leaf throwing some of a lamp's light back as it
+came. The sun's light and the sky's on leaves are as they were. A light that casts a shadow is left to its
 shadow, and one easing between the two (`SHADOW_EASE`) has the part of
 this it is short of a whole shadow. Only leaves: a wall, a trunk and the
 pavement are lit as they were.
