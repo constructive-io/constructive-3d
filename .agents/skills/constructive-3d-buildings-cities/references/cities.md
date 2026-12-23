@@ -164,3 +164,8 @@ them (`build: 'lots'`, or `set detail mass`).
 ends on, say it: `set ranks [[3, "plain"], ["OAK ST", "main"]]`, each street by its number among the streets (from
 0) or its name, or `"rank": "quiet"` on a street of `routes`. The ranks are `main`, `plain` and `quiet`; a street
 that is said keeps its rank whatever the seed.
+
+**Shops along main streets.** A main street is also where the shops are. Where the town has `shops`, lots along a
+main street become shops with flats over them in runs of about 30 m (`SHOP_RUN`), twice the `shops` share of its
+frontage, and not at corners only. Other streets keep shops at their corners. With no main street (`mains 0` and
+no `ranks`) a town is as it was.
