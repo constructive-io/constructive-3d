@@ -8,7 +8,7 @@ import { plants } from '@constructive-3d/plants';
 import { streets } from '@constructive-3d/streets';
 import { vehicles } from '@constructive-3d/vehicles';
 
-import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts, SIGNAL_CLEAR } from '../dist/index.js';
+import { cities, cityBuilt, cityCatalog, cityCatalogMarkdown, cityChoices, cityKinds, cityNodeTypes, cityParts, SIGNAL_CLEAR, STREET_FINISH } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/cities';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/cities')).find(dir => dir && existsSync(dir));
@@ -549,4 +549,29 @@ describe('the districts of a city', () => {
     const plain = lotsOf(), parted = lotsOf({ districts: 4 });
     expect(parted.map(lot => lot.position)).toEqual(plain.map(lot => lot.position));
   });
+});
+
+test('a street says what its ground is made of, and its road falls from a crown to each gutter', () => {
+  const props = { kind: 'climb', build: 'lots' };
+  const city = cityBuilt(props, '/geo/city'), streets = city.streets as Made;
+  // Each corner of the streets says what it is: asphalt (12), concrete (13) or road paint (14, with how far across its stripe).
+  const finishes = streets.finishes!;
+  expect(finishes).toHaveLength(streets.positions.length / 3);
+  expect(STREET_FINISH).toEqual({ asphalt: 12, concrete: 13, paint: 14 });
+  const kinds = new Set(finishes.map(Math.floor));
+  for (const kind of [12, 13, 14]) expect(kinds.has(kind)).toBe(true);
+  for (const finish of finishes) expect(finish === 0 || (finish >= 12 && finish < 15)).toBe(true);
+  expect(finishes.some(finish => finish > 14.5)).toBe(true);
+  // The middle of a road is higher than it is with no crown, by the crown's share of half its width at most, and the town is otherwise the same.
+  const flat = cityBuilt({ ...props, crown: 0 }, '/geo/city');
+  const top = (one: typeof city): number[] => one.pieces[0].vertices.map(vertex => vertex[1]);
+  const lifts = top(city).map((y, k) => y - top(flat)[k]);
+  expect(Math.max(...lifts)).toBeGreaterThan(0.05);
+  expect(Math.max(...lifts)).toBeLessThan(0.12);
+  // It flattens to meet what it ends at.
+  expect(lifts[0]).toBeCloseTo(0, 6);
+  expect(lifts[lifts.length - 1]).toBeCloseTo(0, 6);
+  expect(flat.lots).toEqual(city.lots);
+  expect(flat.trees.points.length).toBe(city.trees.points.length);
+  expect(() => cityBuilt({ ...props, crown: 0.2 }, '/geo/city')).toThrow('crown must be a number from 0 to 0.05');
 });

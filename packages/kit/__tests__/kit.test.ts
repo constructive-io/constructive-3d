@@ -148,3 +148,22 @@ test('a lofted shape has its edges turned by being built of more faces, and keep
   const bent = roundedLoft([square(0, 1), square(1, 1), square(2, 0.5)], { ends: [false, false] });
   expect(bent.positions.length / 3).toBe(16 * 6 + 2);
 });
+
+test('a mesh says what its corners are made of, and how far across a stripe each corner of a face is', () => {
+  const mesh = new Mesh(), square = (x: number): [number, number, number][] => [[x, 0, 0], [x, 0, 1], [x + 1, 0, 1], [x + 1, 0, 0]];
+  mesh.face(square(0), [0.5, 0.5, 0.5], [0, 1, 0]);
+  // Nothing said: no finishes at all.
+  expect(mesh.finishes()).toBeUndefined();
+  expect(made(mesh).finishes).toBeUndefined();
+  mesh.finish(12);
+  mesh.face(square(2), [0.5, 0.5, 0.5], [0, 1, 0]);
+  mesh.finish(14);
+  mesh.face(square(4), [1, 1, 0], [0, 1, 0]);
+  mesh.across([0, 0, 1, 1]);
+  const finishes = mesh.finishes()!;
+  expect(finishes).toHaveLength(mesh.positions.length / 3);
+  expect(finishes.slice(0, 8)).toEqual([0, 0, 0, 0, 12, 12, 12, 12]);
+  // The share is carried in the fraction, nine tenths of it, so that a whole one is still this finish.
+  finishes.slice(8).forEach((finish, k) => expect(finish).toBeCloseTo(k < 2 ? 14 : 14.9, 9));
+  expect(made(mesh).finishes).toEqual(finishes);
+});

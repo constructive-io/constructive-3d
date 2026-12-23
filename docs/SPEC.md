@@ -4263,6 +4263,18 @@ A lamp is a point to the renderer, with all its light in it, and its glint in a 
 The two sashes of a window, a sash's thickness apart, are one window looking into one room, and what hangs at a window goes by the room behind it: the three faces of a bay have the same.
 Any other fine mesh may carry `finishes` too: 5 the oil paint of joinery (smoother than a wall, so a door or a cornice takes a soft light from
 the sky), 6 bare sheet metal, 7 masonry (no sheen, whatever the material says). Buildings write it for each of their pieces.
+The ground of a street says what it is in the same way: 12 asphalt, 13 concrete, 14 road paint. Each is drawn from
+where it is in the world and nothing else, in layers that each have a size and a seed of their own, so that no two
+of them fall in step: for asphalt, how long ago it was laid and how the sun has greyed it (tens of metres), stains,
+polish where tyres run and stone come loose (metres), cracks, some sealed with tar (decimetres), the stones
+themselves in their tar (millimetres), and grit finer than that. Its colour, how rough it is and which way it
+faces each come from layers of their own. A layer too fine for the picture it is in fades to its average instead
+of shimmering. Numbers come from an integer hash (PCG), which is exact however far from the middle of the world a
+place is; the layers are value noise, a fractal sum of it turned between octaves, and cellular noise with its
+places scattered in their cells; cracks follow the edges of cells of a warped scatter. Road paint lies over the
+asphalt it is on and wears from the tops of its stones first; the fraction of its finish, up to 0.9, is how far
+across the stripe a corner is, which gives its edges their chips. Under a lamp it sends a little light back toward
+the lamp, as its glass beads do. A city writes these for its streets.
 A part that is `paint` or `soft` and brings no normals may be
 drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
 edges turned over a small radius. It adds no geometry and should fade out with

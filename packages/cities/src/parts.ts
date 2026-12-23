@@ -17,6 +17,7 @@ export const cityNotes: Readonly<Record<string, Readonly<Record<string, string>>
     lot: 'The width of each lot along the street.', plot: 'The depth of each lot, from the back of the sidewalk.', house: 'How deep each house is, front wall to back.', gap: 'The slot left between two neighbours.',
     variety: 'How many different houses are made. Each is drawn on every lot it is given to, and no two neighbours are the same one.', floors: 'Floors above the ground floor for every house. 0: as each kind has them.',
     cell: 'The land has a height every this far.', trees: 'How far apart the places for street trees are. 0: none.', lamps: 'How far apart the places for lamps are on each side. 0: none.',
+    crown: 'How much a road falls from its middle to each curb, as a share of half its width: 0.018 is a fall of 2 cm in a metre on average, and twice that at the gutter. 0: flat across. A road flattens toward a junction.',
     neat: 'How neatly its cars are parked, from 1 (each in the middle of its space, in a line along the curb) to 0 (as people park: some close to the curb and some well off it, a little askew, the gaps between them uneven). No car leaves its space or stands over the curb.',
     cars: 'The share of the spaces along the curbs that have a car in them, from 0 to 1. The spaces are what fits in the curb that is free: clear of driveways, hydrants and the approach to a junction.',
     worn: 'How worn the paint on the road is, from 0, new, to 1: paler in one stretch than the next.',
