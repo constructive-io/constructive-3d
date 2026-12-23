@@ -1,7 +1,7 @@
 import { type BufferGeometry, InstancedMesh, type Material, Matrix4, Mesh, type Object3D, Vector3, Vector4 } from 'three';
 
 import { patchMaterialShader } from './material-shader.js';
-import { windowFrame, windowLights } from './window-glass.js';
+import { SHOW_HIGH, SHOW_LIT, SHOW_WIDE, windowFrame, windowLights } from './window-glass.js';
 
 /**
  * The light of lit windows on what is outside them.
@@ -52,7 +52,14 @@ const wallOf = (h: number): [number, number, number] => (h < 0.3 ? [0.82, 0.8, 0
  * glass has a room behind it (its `fine` level) or is a flat pane, which is lit window by window.
  */
 export function windowLight(mid: readonly [number, number, number], way: readonly [number, number, number], lights = windowLights,
-  night: readonly [number, number, number] = [1, 1, 0], room = true): [number, number, number] | undefined {
+  night: readonly [number, number, number] = [1, 1, 0], room = true, half?: readonly [number, number]): [number, number, number] | undefined {
+  if (half && half[0] >= SHOW_WIDE && half[1] >= SHOW_HIGH) {
+    // A show window (see the glass): lit for the street, by where it stands alone.
+    const kx = Math.floor(f(f(mid[0]) * 3) + 0.5), ky = Math.floor(f(f(mid[1]) * 3) + 0.5), kz = Math.floor(f(f(mid[2]) * 3) + 0.5);
+    if (!(f(SHOW_LIT * f(0.5 + 0.5 * night[1])) >= windowHash(kx + 733, ky + 733, kz + 733)) || !(night[0] >= f(0.15 + 0.2 * windowHash(kx + 757, ky + 757, kz + 757)))) return;
+    const lamp = windowHash(kx + 769, ky + 769, kz + 769) < 0.55 ? [1, 0.82, 0.6] : [0.85, 0.92, 1], power = 1 + 0.3 * windowHash(Math.floor(f(f(f(mid[0]) - f(f(way[0]) * 1.25)) / f(3.4))) + 73, Math.floor(f(f(f(mid[1]) - f(f(way[1]) * 1.25)) / 3)) + 73, Math.floor(f(f(f(mid[2]) - f(f(way[2]) * 1.25)) / f(3.4))) + 73);
+    return [0, 1, 2].map(k => lamp[k] * (room ? power * SPILL_SHARE : 0.8 * 1.6)) as [number, number, number];
+  }
   if (!room) {
     const kx = Math.floor(f(f(mid[0]) * 3) + 0.5), ky = Math.floor(f(f(mid[1]) * 3) + 0.5), kz = Math.floor(f(f(mid[2]) * 3) + 0.5);
     if (!(lights * night[1] >= windowHash(kx, ky, kz)) || !(night[0] >= f(windowHash(kx + 17, ky + 17, kz + 17) * 0.8 + 0.1))) return;
@@ -118,7 +125,7 @@ export function litWindows(root: Object3D, eye: Vector3, night: readonly [number
       way.set(windows[i + 3], windows[i + 4], windows[i + 5]).transformDirection(matrix);
       const key = `${Math.round(mid.x * 10)} ${Math.round(mid.y * 10)} ${Math.round(mid.z * 10)}`;
       if (found.has(key)) continue;
-      const light = windowLight([mid.x, mid.y, mid.z], [way.x, way.y, way.z], lights, night, room);
+      const light = windowLight([mid.x, mid.y, mid.z], [way.x, way.y, way.z], lights, night, room, [windows[i + 6], windows[i + 7]]);
       if (!light) continue;
       // (A scale on the place it is drawn at is a larger window.)
       const scale = Math.cbrt(Math.abs(matrix.determinant()));

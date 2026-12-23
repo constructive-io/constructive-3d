@@ -1785,6 +1785,25 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   expect(litWindows(scene, new Vector3(20, 1.8, 10), [0, 1, 0])).toHaveLength(0);
 });
 
+test('a show window is lit for the street: most of an evening, half of those all night, the same near and far', () => {
+  const { SHOW_HIGH, SHOW_LIT, SHOW_WIDE, windowLight } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const shops = Array.from({ length: 400 }, (_, i) => [i * 6.1 + 1, 1.6, (i % 7) * 30] as [number, number, number]);
+  const show: [number, number] = [SHOW_WIDE + 0.5, SHOW_HIGH + 0.4], house: [number, number] = [0.45, 0.8];
+  const lit = (night: [number, number, number], half: [number, number], room = true) => shops.filter(mid => windowLight(mid, [0, 0, 1], 0.62, night, room, half));
+  const evening = lit([1, 1, 0], show).length / shops.length, late = lit([1, 0, 0], show).length / shops.length;
+  expect(Math.abs(evening - SHOW_LIT)).toBeLessThan(0.08);
+  expect(Math.abs(late - SHOW_LIT / 2)).toBeLessThan(0.08);
+  expect(lit([0, 1, 0], show).length).toBe(0);
+  // More of them than of the windows of houses, and stronger.
+  expect(evening).toBeGreaterThan(lit([1, 1, 0], house).length / shops.length * 1.3);
+  const strength = (half: [number, number]) => { const found = lit([1, 1, 0], half).map(mid => Math.max(...windowLight(mid, [0, 0, 1], 0.62, [1, 1, 0], true, half)!)); return found.reduce((sum, one) => sum + one, 0) / found.length; };
+  expect(strength(show)).toBeGreaterThan(strength(house) * 1.2);
+  // The same windows are lit whether the glass has a room behind it or is a flat pane further off.
+  expect(lit([1, 1, 0], show, false)).toEqual(lit([1, 1, 0], show, true));
+  // A window that is wide but a slit, or tall but narrow, is not one.
+  expect(lit([1, 1, 0], [SHOW_WIDE + 0.5, 0.2])).toEqual(lit([1, 1, 0], house));
+});
+
 test('a window comes into the light of the street from nothing, whether the list is full or not', () => {
   const { SPILL_FAR, SPILL_MOST, spillShares } = jest.requireActual('../dist/index.js') as typeof import('../src/index.js');
   // A few windows: near ones give all their light, and one at the limit of the search gives none.

@@ -172,3 +172,9 @@ no `ranks`) a town is as it was.
 
 **Signals on main streets only.** `set control mains` gives traffic signals at the junctions a main street comes
 to and stop signs at the rest, in the same `signals` and `signs` outputs. With no main street it is `control stops`.
+
+**Shopfronts after dark.** The renderer lights a show window for the street and not for a household: glass at
+least 2 m wide and 1.2 m high (`SHOW_WIDE`, `SHOW_HIGH`, each way from its middle) is lit four times in five of an
+evening (`SHOW_LIT`), half of those all night, whiter and stronger than a room, with nothing hanging in it. Which
+are lit goes by where the window stands, so it is the same near and far. A main street with shops is so the
+brightest frontage in a town; nothing is set in the scene for it.

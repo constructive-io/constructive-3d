@@ -61,6 +61,10 @@ export function hourAt(world?: { readonly epochMs?: number; readonly timezone?: 
 }
 
 /** The most a pane of glass gives back of a lamp: no more than a lantern's own image in it. (See `lampGlintCapped`.) */
+/** A show window: glass at least this wide and this high, each way from its middle, as a shop has and a house has not. */
+export const SHOW_WIDE = 1.0, SHOW_HIGH = 0.6;
+/** How many show windows are lit of an evening; half of them stay lit all night. */
+export const SHOW_LIT = 0.8;
 export const GLASS_GLINT = 0.3;
 
 /** How dark it is out for a sun so many degrees above the horizon: lights begin to come on with the sun still up, and all are on by the end of dusk. */
@@ -218,6 +222,14 @@ const declarations = /* glsl */`
     if (h < 0.9) return vec3(0.34, 0.4, 0.56);
     return vec3(0.7, 0.56, 0.3);
   }
+  // A show window: glass wider than a room's window and not a slit, as a shop has. It is lit for the street and
+  // not for a household: four in five of an evening, and half of those all night; whiter and stronger than a room.
+  // Whether it is goes by where it stands alone, so it is the same window lit at every distance.
+  float c3dWinShow(vec2 halfSize) { return step(${SHOW_WIDE.toFixed(2)}, halfSize.x) * step(${SHOW_HIGH.toFixed(2)}, halfSize.y); }
+  float c3dWinShowLit(vec3 key) {
+    return step(c3dWinHash(key + 733.0), ${SHOW_LIT.toFixed(2)} * (0.5 + 0.5 * c3dWindowNight.y)) * step(0.15 + 0.2 * c3dWinHash(key + 757.0), c3dWindowNight.x);
+  }
+  vec3 c3dWinShowLamp(vec3 key) { return c3dWinHash(key + 769.0) < 0.55 ? vec3(1.0, 0.82, 0.6) : vec3(0.85, 0.92, 1.0); }
   // A lamp: mostly the warm light of a bulb, some whiter, a few the cold white of a tube, and here and there a screen.
   vec3 c3dWinLamp(float h) {
     if (h < 0.5) return vec3(1.0, 0.56, 0.22);
@@ -233,7 +245,9 @@ const flat = /* glsl */`
     float h1 = c3dWinHash(key), h2 = c3dWinHash(key + 17.0), h3 = c3dWinHash(key + 41.0), h4 = c3dWinHash(key + 73.0);
     float lit = step(h1, c3dWindowLights * c3dWindowNight.y) * step(h2 * 0.8 + 0.1, c3dWindowNight.x) * step(0.001, c3dWinHalf.x);
     float rise = clamp((c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05), -1.0, 1.0);
-    c3dWinGlow = lit * c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * (1.6 + 0.35 * rise);
+    float show = c3dWinShow(c3dWinHalf);
+    lit = mix(lit, c3dWinShowLit(key), show);
+    c3dWinGlow = lit * mix(c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4), c3dWinShowLamp(key) * 0.8, show) * (1.6 + 0.35 * rise);
     diffuseColor.rgb *= 1.0 - 0.8 * lit;
   }`;
 
@@ -290,6 +304,11 @@ const room = /* glsl */`
     // (One lit room in five has only a small lamp on: a bedroom, a hall.)
     float dim = mix(1.0, 0.4, step(c3dWinHash(roomKey + 173.0), 0.2));
     float power = mix((0.65 + 0.45 * r4) * dim, 0.4 + 0.14 * sin(c3dWindowNight.z * 7.0 + r1 * 40.0) * sin(c3dWindowNight.z * 2.3 + r2 * 9.0), screen);
+    // (A shop's show window is lit for the street, whoever is at home over it.)
+    float show = c3dWinShow(c3dWinHalf);
+    lit = mix(lit, c3dWinShowLit(key), show);
+    lamp = mix(lamp, c3dWinShowLamp(key), show);
+    power = mix(power, 1.0 + 0.3 * r4, show);
     vec3 wall = c3dWinWall(r5);
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.
@@ -411,6 +430,8 @@ const room = /* glsl */`
       // Cloth, a hand's width behind the glass.
       vec2 c = (o.xy + d.xy / d.z * 0.09) / max(c3dWinHalf, vec2(0.05));
       float hung = hc * 0.999 + lit * 0.12 * step(hc, 0.24);
+      // (Nothing hangs in a show window: it is there to be looked into.)
+      hung *= 1.0 - show;
       // Folds: no two the same width, and none of them quite straight.
       float run = c.x * c3dWinHalf.x * (30.0 + 20.0 * h2);
       float folds = 0.82 + 0.13 * cos(run + sin(c.y * c3dWinHalf.y * 1.4 + h1 * 6.0) * 1.3 + 1.7 * sin(run * 0.37 + h2 * 5.0)) + 0.05 * cos(run * 2.3 + h1 * 9.0);
