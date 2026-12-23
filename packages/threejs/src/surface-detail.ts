@@ -18,7 +18,7 @@ import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
 import { dippedGlintPressed, lampGlintCapped, lampGlintPressed, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
-import { streetGround } from './street-ground.js';
+import { type PavementGiven, pavementUniforms, streetGround } from './street-ground.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 import { windowFrame } from './window-glass.js';
@@ -75,6 +75,8 @@ export interface SurfaceDetail {
    * clear coat. `grass`: a sward whatever its colour (grass is otherwise known by its green, and a parched lawn is straw).
    */
   readonly surface?: 'glass' | 'paint' | 'grass';
+  /** What the ground of a street is made of, where the mesh says: the settings of its asphalt, concrete and road paint (see `streetGround`). */
+  readonly pavement?: PavementGiven;
 }
 
 const declarations = /* glsl */`
@@ -201,9 +203,9 @@ float c3dDetailChrome = 0.0, c3dDetailLens = 0.0, c3dDetailRubber = 0.0, c3dDeta
 const made = {
   vertex: /* glsl */`
 attribute float c3dFinish;
-varying float c3dDetailFinish;`,
+varying float c3dDetailFinish;` + streetGround.vertex.declarations,
   project: /* glsl */`
-        c3dDetailFinish = c3dFinish;`,
+        c3dDetailFinish = c3dFinish;` + streetGround.vertex.project,
   fragment: /* glsl */`
 varying float c3dDetailFinish;`,
 };
@@ -225,7 +227,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   const street = paint ? glassStreet(material) : undefined;
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain }, paint ? glassStreetUniforms : {});
+    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain }, paint || glass ? {} : pavementUniforms(detail.pavement), paint ? glassStreetUniforms : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -404,7 +406,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // On a sliver of a triangle seen from far off the pixels beside this one are off its edge, and what they
           // say of the surface can come to nothing at all: a normal of no length is no number, and shows as a
           // white point that blooms. There the surface keeps the normal it had.
-          vec3 bent = abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) * (1.0 - step(0.5, c3dStreetTar + c3dStreetConcrete + c3dStreetLine)) - swell * 0.03;
+          vec3 bent = abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) * (1.0 - step(0.5, c3dPaveIsTar + c3dPaveIsConcrete + c3dPaveIsLine)) - swell * 0.03;
           float bentLength = dot(bent, bent);
           if (bentLength > 1e-20 && bentLength < 1e20) normal = bent * inversesqrt(bentLength);
         }${streetGround.normal}`;
@@ -418,7 +420,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
           // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
           if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
-        }`;
+        }${streetGround.glow}`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
         roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);
@@ -520,10 +522,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     }
     // (Each lamp says, as it is counted, whether it casts a shadow and how far off it is. The sun says it casts one.)
     if (!paint && !glass) shader.fragmentShader = lightsWrittenOut(shader.fragmentShader)
-      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition ); c3dStreetLamp = 1.0;')
+      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition ); c3dPaveLamp = 1.0;')
       .replace('pointLightShadow = pointLightShadows[ i ];', 'pointLightShadow = pointLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - pointLightShadow.shadowIntensity;')
-      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition ); c3dStreetLamp = 1.0;')
-      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tc3dStreetLamp = 0.0;')
+      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition ); c3dPaveLamp = 1.0;')
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tc3dPaveLamp = 0.0;')
       .replace('spotLightShadow = spotLightShadows[ i ];', 'spotLightShadow = spotLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')
       .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'c3dDetailBare = 0.0; c3dDetailLamp = 0.0;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does, or what says it is paint.

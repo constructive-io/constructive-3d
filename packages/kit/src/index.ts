@@ -1,8 +1,9 @@
 export const name = '@constructive-3d/kit';
 export { type CatalogPart, catalogPart, type CatalogPicture, partMarkdown, pictureRow, pictureRows, sceneHeader, type View } from './catalog.js';
 export { type Flat, lettering, written } from './lettering.js';
-export { colorOf, glassOf, type Invalid, isOn, Mesh, oneOf, type PartMesh, type Props, reader, type Rgb, shade, type SurfaceImage, type Vec3 } from './mesh.js';
+export { colorOf, glassOf, type Invalid, isOn, Mesh, oneOf, type Pavement, type PavementOf, type PartMesh, type Props, reader, type Rgb, shade, type SurfaceImage, type Vec3 } from './mesh.js';
 export { type HostKinds, type Part, partColors, type PartDefinition, type PartKind, type PartKinds, partNodeTypes, partNumbers, setUp, withKinds, withNodes } from './part.js';
+export { asphaltColors, asphaltKinds, asphaltNumbers, concreteColors, concreteKinds, concreteNumbers, pavementOf, roadPaintKinds, roadPaintNumbers } from './pavement.js';
 export { type Realism, realismLevels, realistic, type Surface, withDetail, withRealism } from './realism.js';
 export { arc, chance, type Made, made, type Places, plate, tube } from './shapes.js';
 export * from './solid.js';

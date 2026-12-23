@@ -3,6 +3,7 @@ import { fail } from '@constructive-3d/core';
 import type { PartKind } from './furniture.js';
 import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Props, reader, type Rgb, shade, tube } from './kit.js';
 import { type Flat, layer, lineKinds, markingKinds, markInto, paintLine, paintOf, paints, stroke } from './paint.js';
+import { groundOf } from './pavement.js';
 import { coverInto, patchInto } from './wear.js';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -169,7 +170,7 @@ export function roadTraffic(props: Props, node: string): { lanes: RoadLane[]; st
  * its lanes from the left curb (z below 0) to the right, each a few words, with a line named between two of them
  * where the line that would be painted there is not the one wanted.
  */
-export function roadMesh(props: Props, node: string): Made {
+export function roadMesh(props: Props, node: string, taken?: Readonly<Record<string, unknown>>): Made {
   const { lanes, lines, width, read, choice, invalid } = laidOut(props, node);
   const length = read('length', 0.5, 5000), line = read('line', 0, 1), dash = read('dash', 0.2, 50), gap = read('gap', 0, 50), stall = read('stall', 2, 20), crosswalk = read('crosswalk', 0.5, 10);
   const symbols = read('symbols', 0, 1000), covers = read('covers', 0, 1000), drains = read('drains', 0, 1000), wear = read('wear', 0, 1), seed = read('seed', -2147483648, 2147483647);
@@ -177,7 +178,27 @@ export function roadMesh(props: Props, node: string): Made {
   const tone = (which: keyof typeof roadColors): Rgb => colorOf(props, which, roadColors[which], invalid);
   const color = tone('color'), white = tone('lineColor'), yellow = tone('centreColor'), curb = tone('curbColor'), iron = tone('coverColor');
   const mesh = new Mesh(), x0 = -length / 2, x1 = length / 2;
-  mesh.box([x0, -0.25, -width / 2], [x1, 0, width / 2], color, false, 'd');
+  // What it is made of: its asphalt and its paint, each a kind by name or the pavement of a node wired to it.
+  mesh.pavement = { asphalt: groundOf('asphalt', props, node, taken), paint: groundOf('paint', props, node, taken) };
+  mesh.lay(0, seed);
+  // Every face says what it is (asphalt, or paint lying on it) and where on the road it is: how far along, how far
+  // from the middle, how far from the nearer curb. Paint says how far across its stripe each corner is as well.
+  const faceOf = mesh.face.bind(mesh);
+  mesh.face = (corners, tone_, toward, glass): void => {
+    const lies = (y: number): boolean => toward[1] > 0 && corners.every(corner => Math.abs(corner[1] - y) < 1e-9), paint = lies(layer.line), ground = lies(0);
+    mesh.finish(paint ? 14 : ground ? 12 : 0);
+    faceOf(corners, tone_, toward, glass);
+    if (!paint && !ground) return;
+    mesh.on(corners.map(([x, , z]) => [x, z, width / 2 - Math.abs(z), 1] as const));
+    if (paint && corners.length === 4) {
+      const side = (a: number, b: number): number => Math.hypot(corners[a][0] - corners[b][0], corners[a][2] - corners[b][2]);
+      mesh.across(side(0, 1) < side(1, 2) ? [0, 1, 1, 0] : [0, 0, 1, 1]);
+    }
+  };
+  mesh.box([x0, -0.25, -width / 2], [x1, 0, width / 2], color, false, 'dt');
+  // (Its top in two halves, since how far it is to the curb grows from each side to the middle.)
+  flat(mesh, x0, x1, -width / 2, 0, 0, color);
+  flat(mesh, x0, x1, 0, width / 2, 0, color);
   // Paint stops short of a crossing or a stop line.
   const has = (which: string, end: 'start' | 'end'): boolean => which === end || which === 'both';
   const clear = (end: 'start' | 'end'): number => (has(walks, end) ? 0.6 + crosswalk + 1.2 : has(stops, end) ? 1.2 : 0);
