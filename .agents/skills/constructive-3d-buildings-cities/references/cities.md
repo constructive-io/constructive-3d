@@ -120,6 +120,13 @@ Cars: `parking` is spaces packed into the free curb, each with a `length`. Choos
 `attributeRandom`: a choice with `sizes` (one per choice) and `"within": "length"` draws only from kinds no longer
 than the space. Never put a car on a place of your own beside a driveway: take the city's.
 
+Ask for the cars the vehicle skill says to (`constructive-3d-people-and-vehicles`, `references/in-a-street.md`):
+`set props {"shape": "sculpted", "glass": "clear", "realism": "fine"}`, the same `shape` and `glass` in every
+level's props, and draw the copy's `glass` output as an object of its own. Without `shape sculpted` the smaller
+kinds are the old flat-faced bodies, and without the glass every windscreen is a black panel: beside finished houses
+both show at once. Do not bind `steer` in a town: each steer angle is then another car to build for every kind and
+colour, and a town of 1,100 cars that built in half a minute takes more than a quarter of an hour.
+
 Land: `around` (4000 on the plans) carries the land past its edge into country; draw nothing under it. For a picture
 from the air set it to 30000, so the land ends in the haze of the horizon and not at an edge, and give it far `hills`
 (300 or so): do not hide an edge with more haze. `outskirts`
