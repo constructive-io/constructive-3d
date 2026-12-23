@@ -409,7 +409,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
           // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
           if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
-        }`;
+        }${streetGround.glow}`;
     // A road worn smooth is not as rough as one newly laid: it takes a sheen from a lamp or a low sky.
     const roughness = paint ? /* glsl */`
         roughnessFactor = mix(mix(mix(roughnessFactor, 0.07, c3dDetailChrome), 0.14, c3dDetailLens), 0.93, c3dDetailRubber);

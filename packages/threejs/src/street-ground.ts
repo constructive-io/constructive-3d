@@ -47,7 +47,7 @@ export const PAVEMENT_NUMBERS = {
   },
   concrete: {
     age: 25, warmth: 0.15, vary: 0.5, cure: 0.45, broom: 0.5, pores: 0.4, grains: 0.45, stains: 0.4, rust: 0.15, grime: 0.5, chips: 0.35, joints: 0.55, scuffs: 0.5, cracks: 0.3,
-    relief: 1, gloss: 0.12, renewed: 0.12, seed: 1,
+    relief: 1, gloss: 0.12, renewed: 0.12, margin: 0.05, stone: 0.008, seed: 1,
   },
   paint: { age: 5, fade: 0.6, wear: 0.6, crossed: 0.5, chips: 0.5, thick: 0.45, uneven: 0.5, beads: 0.5, ghost: 0.25, dirt: 0.4, seed: 1 },
 } as const;
@@ -110,6 +110,7 @@ ${names('P', PAVEMENT_NUMBERS.paint)}
 float c3dPaveIsTar = 0.0, c3dPaveIsConcrete = 0.0, c3dPaveIsLine = 0.0;
 float c3dPaveRough = 0.9, c3dPaveBeads = 0.0, c3dPaveLamp = 0.0;
 vec2 c3dPaveLean = vec2(0.0);
+vec3 c3dPaveGlow = vec3(0.0);
 // How the place on the ground changes from one pixel to the next: across the picture and down it.
 vec4 c3dPaveAcross = vec4(0.0);
 uint c3dPaveMix(uint v) {
@@ -412,11 +413,37 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
   return color;
 }
 /**
+ * How high poured concrete stands at a place. \`q\` is the place in broom bristles (2.5 mm), \`way\` the way people
+ * walk over it (the broom was drawn across that). Cement paste, with the furrows the broom left in it, the sand in
+ * it and the holes air left; and where the paste has worn down to \`level\`, the stone of the mix standing out of
+ * it. \`seen\` is how far the stone, the furrows and the sand can each be told at this distance. Gives the height
+ * (about 0 to 1), how far the place is on a stone (0 paste, 1 stone), and that stone's number.
+ */
+vec3 c3dPaveCast(vec2 q, vec2 way, float k, float broom, float level, float stone, float pores, vec3 seen) {
+  float u = dot(q, way), v = dot(q, vec2(-way.y, way.x));
+  // (A furrow wavers as the broom did, and breaks off where a bristle lifted.)
+  float waver = c3dPaveNoise(vec2(u * 0.11, v * 0.02), k + 1.0) * 3.0;
+  float g = c3dPaveNoise(vec2(u + waver, v * 0.045), k + 2.0) * 0.6 + c3dPaveNoise(vec2(u * 2.3 + waver * 2.0, v * 0.11 + 9.0), k + 3.0) * 0.4;
+  float furrow = smoothstep(0.4, 0.62, g) * broom * seen.y;
+  float sand = (c3dPaveNoise(q * 2.6, k + 4.0) - 0.5) * 0.24 * seen.z + (c3dPaveNoise(q * 6.3, k + 5.0) - 0.5) * 0.12 * seen.z * seen.z;
+  float paste = 0.62 - 0.6 * furrow + sand;
+  vec2 toward, own;
+  vec2 pit = c3dPaveScatter(q * 0.18 + 5.0, k + 6.0, toward, own);
+  paste -= 0.7 * step(1.0 - 0.09 * pores, own.y) * (1.0 - smoothstep(0.06 + 0.12 * own.x, 0.14 + 0.16 * own.x, pit.x)) * seen.y;
+  if (level > 1.5) return vec3(paste, 0.0, 0.0);
+  vec2 lump = c3dPaveLumps(q * (0.0025 / stone) + 17.3, k + 7.0), small = c3dPaveLumps(q * (0.0025 / stone) * 2.3 + 3.1, k + 8.0);
+  small.x *= 0.82;
+  if (small.x > lump.x) lump = small;
+  float proud = lump.x * seen.x - level - sand * 0.3;
+  return vec3(max(paste, 0.62 + proud * 0.7), smoothstep(0.0, 0.07, proud), lump.y);
+}
+/**
  * Concrete at a place: a sidewalk, a curb, a gutter. \`lay\` is where the place is in its slab, from one corner
  * (along it, across it), how many years the slab has lain and the slab's seed; \`on\` is how long and how wide the
- * slab is (nothing: it is not known to be a slab). \`base\` is the colour it was given.
+ * slab is (nothing: it is not known to be a slab). \`base\` is the colour it was given. \`alongWay\` and
+ * \`acrossWay\` are the ways along the ground that the slab's own two measures grow.
  */
-vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float flatness, float pixel, vec2 alongWay) {
+vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float flatness, float pixel, vec2 alongWay, vec2 acrossWay) {
   const mat2 askew = mat2(0.7986, 0.6018, -0.6018, 0.7986);
   float sd = mod(C_seed * 13.0 + 500.0, 60000.0);
   bool slab = on.x > 0.0 && on.y > 0.0;
@@ -427,31 +454,28 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   if (slab && one.x < C_renewed) age *= 0.04 + 0.3 * two.x;
   float aged = pow(clamp(age / 50.0, 0.0, 1.0), 0.6);
   // Each pour has its own cement and its own sand: warmer or cooler, paler or darker. New concrete is pale and even.
-  vec3 color = base * (1.0 + (one.y - 0.5) * 0.2 * C_vary) * mix(1.05, 0.7, aged);
+  vec3 color = base * (1.0 + (one.y - 0.5) * 0.2 * C_vary) * mix(1.12, 0.86, aged);
   color *= mix(vec3(0.95, 0.99, 1.06), vec3(1.07, 1.0, 0.9), clamp(0.5 + 0.5 * C_warmth + (two.y - 0.5) * 0.4 * C_vary, 0.0, 1.0));
   vec2 p = at + one * 37.0;
-  // It dries unevenly and stays clouded.
-  color *= 1.0 + (c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.14 * C_cure * c3dPaveSeen(1.0, pixel);
+  // It dries unevenly and stays clouded: across a stride, and across a hand.
+  color *= 1.0 + ((c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.16 * c3dPaveSeen(1.0, pixel) + (c3dPaveCloud(p * 4.3 + 11.0, sd + 64.0) - 0.5) * 0.16 * c3dPaveSeen(0.25, pixel)) * C_cure;
   // Water stains it in blots, and rust runs from whatever iron is set in it.
   float stain = smoothstep(0.62 - 0.2 * C_stains * aged, 0.82 - 0.2 * C_stains * aged, c3dPaveCloud(p * 1.3 + 90.0, sd + 65.0)) * C_stains * (0.3 + 0.7 * aged) * c3dPaveSeen(0.6, pixel);
   color *= 1.0 - 0.3 * stain;
   float rust = smoothstep(0.86 - 0.12 * C_rust, 0.93 - 0.1 * C_rust, c3dPaveCloud(askew * p * 0.6 + 33.0, sd + 67.0)) * step(0.01, C_rust) * aged * c3dPaveSeen(1.0, pixel);
   color = mix(color, color * vec3(1.1, 0.8, 0.56), rust * 0.55);
-  // A hand across: the mottle of the cement paste.
-  // And the sand in it, a grain or a few to a pixel from any distance: what makes it concrete and not paint.
-  float fine = min(pixel, sqrt(max(length(c3dPaveAcross.xy) * length(c3dPaveAcross.zw), 1e-12)) * 1.25);
-  color *= 1.0 + c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.14 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * 0.1 * (0.5 + 0.5 * C_grains);
   // Dirt gathers on a face that stands (a curb) toward its foot, and tyres mark it in dark streaks along it.
   float standing = 1.0 - flatness;
   float foot = smoothstep(0.3, 0.85, c3dPaveCloud(vec2((at.x + at.y) * 1.4, height * 9.0), sd + 71.0));
-  color *= 1.0 - standing * C_grime * 0.3 * foot;
-  float scuff = smoothstep(0.6, 0.8, c3dPaveCloud(vec2((at.x + at.y) * 0.8, height * 30.0), sd + 72.0)) * standing * C_scuffs * c3dPaveSeen(0.1, pixel);
-  color = mix(color, vec3(0.03), scuff * 0.35);
+  color *= 1.0 - standing * C_grime * 0.22 * foot;
+  float scuff = smoothstep(0.66, 0.9, c3dPaveCloud(vec2((at.x + at.y) * 0.5, height * 40.0), sd + 72.0)) * standing * C_scuffs * c3dPaveSeen(0.1, pixel);
+  color = mix(color, vec3(0.03), scuff * 0.22);
   float rough = mix(0.9, 0.72, C_gloss) - 0.1 * stain;
-  c3dPaveLean = vec2(0.0);
-  float recess = 0.0;
+  vec2 edgeLean = vec2(0.0);
+  float recess = 0.0, band = 0.0, score = 0.0, chip = 0.0;
   if (slab) {
-    // The edges of a slab: tooled round, dirt lying in the joint and creeping onto the slab, chips out of the corners.
+    // The edges of a slab: run round with a tool before it set, which leaves the edge rounded and a smooth band
+    // inside it that the broom did not reach; dirt lying in the joint and creeping onto the slab; chips out of it.
     vec2 to = min(lay.xy, on - lay.xy);
     float least = min(on.x, on.y), corner = min(0.012, 0.2 * least), inside = min(to.x, to.y);
     // (How far in from the edge, measured round the corner where two edges meet.)
@@ -460,9 +484,20 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
     // Chips: here and there along an edge a piece has come away, a finger or two deep and never more than a quarter of the slab.
     float chipped = step(1.0 - C_chips * (0.3 + 0.7 * aged), c3dPaveHash(floor(p * 2.5), sd + 75.0)) * smoothstep(0.5, 0.75, chipNoise);
     float eaten = 0.003 + chipped * min(0.012 + 0.03 * cornerNoise, 0.25 * least) + C_chips * 0.003 * cornerNoise;
-    recess = (1.0 - smoothstep(eaten - 0.0015 - pixel * 0.4, eaten + 0.0015 + pixel * 0.4, rounded)) * c3dPaveSeen(0.02, pixel);
+    recess = (1.0 - smoothstep(0.0015 - pixel * 0.4, 0.0045 + pixel * 0.4, rounded)) * c3dPaveSeen(0.02, pixel);
+    chip = (1.0 - smoothstep(eaten - 0.002 - pixel * 0.4, eaten + 0.002 + pixel * 0.4, rounded)) * step(0.5, chipped) * c3dPaveSeen(0.02, pixel);
     float dirty = (1.0 - smoothstep(0.0, min(0.03 + 0.09 * chipNoise, 0.3 * least), min(to.x, to.y))) * C_joints * (0.25 + 0.75 * aged) * c3dPaveSeen(0.06, pixel);
     color *= 1.0 - 0.38 * dirty;
+    // The rounded edge leans toward its joint: one side of a joint takes the light and the other loses it.
+    vec2 outward = to.x < to.y ? alongWay * (lay.x * 2.0 < on.x ? -1.0 : 1.0) : acrossWay * (lay.y * 2.0 < on.y ? -1.0 : 1.0);
+    edgeLean = outward * (1.0 - smoothstep(0.0, 0.011, rounded)) * 0.9 * flatness * c3dPaveSeen(0.03, pixel);
+    // The band the edging tool left: smooth, a little paler, ending at the line its other side scored. Worn off with age.
+    float wide = min(C_margin, 0.22 * least) * (0.85 + 0.3 * c3dPaveNoise(p * 2.0, sd + 58.0));
+    if (wide > 0.002) {
+      float kept = (1.0 - 0.75 * aged * C_grains) * flatness;
+      band = (1.0 - smoothstep(wide - 0.002, wide + 0.002 + pixel * 0.5, inside)) * kept;
+      score = (1.0 - smoothstep(0.0006, 0.0016 + pixel * 0.5, abs(inside - wide))) * kept * c3dPaveSeen(0.012, pixel);
+    }
     // An old slab may be cracked across: one line from side to side, not straight.
     if (two.x < C_cracks * aged) {
       vec2 mid = on * (0.3 + 0.4 * one), n = normalize(vec2(two.y - 0.5, 0.35 + 0.3 * one.x) * (one.y < 0.5 ? vec2(1.0) : vec2(1.0, -1.0)));
@@ -470,28 +505,58 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
       recess = max(recess, (1.0 - smoothstep(0.0012, 0.003 + pixel * 0.4, line)) * c3dPaveSeen(0.05, pixel));
     }
   }
-  float near = c3dPaveSeen(0.006, pixel), hidden = (1.0 - near) * 0.3;
-  if (near > 0.0) {
-    // Sand in the paste, shown the more the paste has worn; a stone here and there; the holes air left.
+  color *= 1.0 + 0.06 * band - 0.2 * score - 0.22 * chip;
+  rough -= 0.07 * band;
+  // The surface itself, from one height: furrows of the broom, sand, air holes, and the stone of the mix where the
+  // paste has worn off it (in patches: where feet fall, where water runs).
+  float fine = min(pixel, sqrt(max(length(c3dPaveAcross.xy) * length(c3dPaveAcross.zw), 1e-12)) * 1.25);
+  float stone = max(C_stone, 0.002);
+  vec3 pebbleTone = c3dPaveSand * mix(vec3(0.95, 1.0, 1.06), vec3(1.08, 1.0, 0.88), 0.5 + 0.5 * C_warmth);
+  float broom = C_broom * (1.0 - 0.6 * aged * C_grains) * flatness * (1.0 - band) * (1.0 - chip);
+  float bare = max(chip, clamp(C_grains * (aged * 1.3 - 0.35) * (1.0 + (c3dPaveCloud(askew * p * 1.1 + 50.0, sd + 59.0) - 0.5) * 1.2), 0.0, 1.0));
+  // Where the paste has worn, what is left between the stones is the sand of the mix, darker and browner.
+  color = mix(color, color * 0.6 + pebbleTone * 0.25, bare * 0.8);
+  float level = bare > 0.02 ? mix(1.0, 0.25, bare) : 1.6;
+  float share = level > 1.5 ? 0.0 : clamp((1.02 - level) * 1.15, 0.0, 0.85);
+  vec3 seen = 1.0 - smoothstep(vec3(0.28 * stone, 0.0007, 0.00035), vec3(0.7 * stone, 0.0018, 0.0009), vec3(fine));
+  // The sun, where it is low, leaves one side of every furrow dark.
+  float sunFlat = max(length(c3dDetailSun.xz), 1e-4), sunRise = max(c3dDetailSun.y, 0.0) / sunFlat;
+  float direct = step(0.0, c3dDetailSun.y) * smoothstep(0.0, 1.2, max(c3dDetailSunColor.r, max(c3dDetailSunColor.g, c3dDetailSunColor.b)));
+  float shadowed = 0.22 * min(C_relief, 1.5) * (broom + share) * (1.0 - smoothstep(0.0, 1.4, sunRise)) * direct;
+  // What cannot be told apart is still there as its average, and as the grain of a few of them to a pixel.
+  color *= 1.0 - (0.2 * broom + 0.5 * shadowed) * (1.0 - seen.y);
+  color = mix(color, mix(color, pebbleTone * 0.9, 0.85), share * (1.0 - seen.x));
+  float grainy = c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.18 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * (0.4 + 0.4 * C_grains + 0.5 * broom) * (1.0 - seen.z)
+    + c3dPaveUnseen(askew * p / stone + 9.0, fine / stone, sd + 68.0) * 0.5 * share * (1.0 - seen.x);
+  // (A face cast against a form is smoother than one that was brushed.)
+  color *= max(0.4, 1.0 + grainy * (0.3 + 0.7 * flatness));
+  c3dPaveLean = vec2(0.0);
+  float hidden = (1.0 - seen.y) * 0.25 * broom + (1.0 - seen.z) * 0.15 + (1.0 - seen.x) * 0.3 * share;
+  if (seen.x * share + seen.y > 0.0) {
+    vec2 q = askew * p / 0.0025, way = askew * alongWay;
+    vec3 here = c3dPaveCast(q, way, sd + 77.0, broom, level, stone, C_pores, seen);
+    float step_ = max(fine / 0.0025 * 0.8, 0.06);
+    vec2 slope = vec2(c3dPaveCast(q + vec2(step_, 0.0), way, sd + 77.0, broom, level, stone, C_pores, seen).x, c3dPaveCast(q + vec2(0.0, step_), way, sd + 77.0, broom, level, stone, C_pores, seen).x) - here.x;
+    vec2 lean = -(slope / step_) * askew * 0.3 * C_relief;
+    float steep = length(lean);
+    if (steep > 1.4) lean *= 1.4 / steep;
+    // Down in a furrow or a hole less light arrives; a grain of sand is its own colour, a few of them dark.
+    float low = clamp((0.6 - here.x) * 1.8, 0.0, 1.0) * (1.0 - here.y);
     vec2 toward, own;
-    vec2 q = askew * p * 260.0, reach = c3dPaveScatter(q, sd + 77.0, toward, own);
-    float worn = clamp(C_grains * (0.2 + 0.8 * aged), 0.0, 1.0);
-    float grain = step(1.0 - 0.75 * worn, own.y) * smoothstep(0.1, 0.3, reach.y - reach.x) * (1.0 - smoothstep(0.0004, 0.001, pixel));
-    vec3 sand = c3dPaveSand * mix(0.55, 1.5, own.x);
-    color = mix(color, sand, grain * 0.5 * near);
-    vec2 towardPit, ownPit;
-    vec2 pit = c3dPaveScatter(askew * p * 70.0 + 5.0, sd + 78.0, towardPit, ownPit);
-    float hole = step(1.0 - 0.3 * C_pores, ownPit.y) * (1.0 - smoothstep(0.08 + 0.12 * ownPit.x, 0.14 + 0.16 * ownPit.x, pit.x)) * near;
-    color *= 1.0 - 0.55 * hole;
-    // Brushed with a broom before it set: fine grooves across the way people walk, wavering as the broom did.
-    float grooves = (1.0 - smoothstep(0.0006, 0.0017, pixel)) * C_broom * (1.0 - 0.6 * aged * C_grains) * flatness;
-    float run = slab ? lay.x : dot(at, alongWay);
-    float brush = sin(run * 900.0 + c3dPaveNoise(p * vec2(3.0, 40.0), sd + 79.0) * 9.0) * (0.6 + 0.4 * c3dPaveNoise(p * 60.0, sd + 80.0));
-    color *= 1.0 + brush * 0.05 * grooves;
-    c3dPaveLean = (alongWay * brush * 0.16 * grooves + (c3dPaveHash2(floor(q) + own * 64.0, sd + 81.0) - 0.5) * 0.3 * grain - (towardPit / max(pit.x, 1e-3)) * hole * 0.3) * near * C_relief;
-    rough += 0.06 * grain * near;
-    hidden = max(hidden, smoothstep(0.0006, 0.0017, pixel) * 0.2 * C_broom);
+    c3dPaveScatter(q * 1.4, sd + 78.0, toward, own);
+    vec3 close = color * (1.0 - 0.6 * low * min(C_relief, 1.3)) * (1.0 + ((own.x - 0.5) * 0.2 - step(0.97, own.y) * 0.2) * seen.z * (0.5 + 0.5 * C_grains));
+    // A stone of the mix: river gravel of every colour, most of it the colour of the sand.
+    float id = here.z;
+    vec3 face = pebbleTone * mix(0.7, 1.35, fract(id * 7.3)) * mix(vec3(1.12, 1.0, 0.84), vec3(0.94, 1.0, 1.08), fract(id * 3.1));
+    face = mix(face * (1.0 - 0.4 * step(0.8, fract(id * 5.7))), vec3(0.6, 0.58, 0.54), step(0.96, fract(id * 11.3)) * 0.7);
+    close = mix(close, face, here.y);
+    float reach = 0.5, rise = (c3dPaveCast(q + askew * (c3dDetailSun.xz / sunFlat) * reach, way, sd + 77.0, broom, level, stone, C_pores, seen).x - here.x) * 0.3 * C_relief - reach * sunRise;
+    close *= 1.0 - 0.7 * smoothstep(0.0, 0.1, rise) * direct;
+    color = close;
+    c3dPaveLean = lean;
+    rough += 0.05 * here.y - 0.04 * low;
   }
+  c3dPaveLean += edgeLean;
   // A joint, a chip and a crack are dark: dirt lies in them.
   color = mix(color, vec3(0.05, 0.047, 0.042) * (1.0 + 0.6 * C_joints), recess * 0.9);
   c3dPaveLean *= 1.0 - recess;
@@ -550,9 +615,20 @@ const color = /* glsl */`
             if (c3dPaveIsTar > 0.5) { float c3dPaveTop; plain = c3dPaveAsphalt(c3dDetailAt.xz, c3dPaveLay, c3dPaveOn, pixel, c3dPaveTop); }
             else if (c3dPaveIsConcrete > 0.5) {
               // Which way along the ground a slab runs: the way its own measure along itself grows.
-              vec2 c3dPaveWay = c3dPaveSlope(dFdx(c3dPaveLay.x), dFdy(c3dPaveLay.x));
+              vec2 c3dPaveWay = c3dPaveSlope(dFdx(c3dPaveLay.x), dFdy(c3dPaveLay.x)), c3dPaveOver = c3dPaveSlope(dFdx(c3dPaveLay.y), dFdy(c3dPaveLay.y));
               c3dPaveWay = dot(c3dPaveWay, c3dPaveWay) > 0.25 ? normalize(c3dPaveWay) : vec2(1.0, 0.0);
-              plain = c3dPavePaved(diffuseColor.rgb, abs(c3dDetailFacing.y) > 0.7 ? c3dDetailAt.xz : flat2, c3dPaveLay, c3dPaveOn, c3dDetailAt.y, smoothstep(0.5, 0.9, abs(c3dDetailFacing.y)), pixel, c3dPaveWay);
+              c3dPaveOver = dot(c3dPaveOver, c3dPaveOver) > 0.25 ? normalize(c3dPaveOver) : vec2(-c3dPaveWay.y, c3dPaveWay.x);
+              plain = c3dPavePaved(diffuseColor.rgb, abs(c3dDetailFacing.y) > 0.7 ? c3dDetailAt.xz : flat2, c3dPaveLay, c3dPaveOn, c3dDetailAt.y, smoothstep(0.5, 0.9, abs(c3dDetailFacing.y)), pixel, c3dPaveWay, c3dPaveOver);
+              // A face that stands over sunlit ground is lit by that ground as well as by the sky: a curb by the
+              // gutter at its foot, which is pale and fills most of what the face looks down on (about 0.4 of its
+              // view, throwing back about 0.4 of the sun). Less when the sun is behind the curb and the curb's own
+              // shadow lies over the gutter.
+              vec2 c3dPaveOut = c3dDetailFacing.xz;
+              float c3dPaveStands = (1.0 - smoothstep(0.5, 0.9, abs(c3dDetailFacing.y))) * step(1e-3, length(c3dPaveOut));
+              if (c3dPaveStands > 0.0 && c3dDetailSun.y > 0.0) {
+                float c3dPaveBehind = max(-dot(c3dDetailSun.xz, normalize(c3dPaveOut)), 0.0);
+                c3dPaveGlow = plain * c3dDetailSunColor * c3dDetailSun.y * 0.16 * RECIPROCAL_PI * c3dPaveStands * clamp(1.0 - 0.33 * c3dPaveBehind / max(c3dDetailSun.y, 0.02), 0.0, 1.0);
+              }
             } else {
               float c3dPaveShare = clamp((c3dDetailFinish - 14.0) / 0.9, 0.0, 1.0);
               plain = c3dPavePaint(diffuseColor.rgb, c3dPaveShare, vec2(dFdx(c3dPaveShare), dFdy(c3dPaveShare)), c3dDetailAt.xz, c3dPaveLay, c3dPaveOn, pixel);
@@ -577,4 +653,8 @@ const normal = /* glsl */`
 const beads = /* glsl */`
           if (c3dPaveBeads > 0.0 && c3dPaveLamp > 0.0) reflectedLight.directSpecular += lit.color * saturate(dot(geometryNormal, lit.direction)) * c3dPaveBeads * pow(saturate(dot(geometryViewDir, lit.direction)), ${BEAD_NARROW.toFixed(1)});`;
 
-export const streetGround = { vertex, declarations, color, roughness, normal, beads };
+/** In what a surface gives off: the light a standing face has from the ground at its foot. */
+const glow = /* glsl */`
+        totalEmissiveRadiance += c3dPaveGlow;`;
+
+export const streetGround = { vertex, declarations, color, roughness, normal, beads, glow };

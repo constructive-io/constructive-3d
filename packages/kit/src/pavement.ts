@@ -56,6 +56,8 @@ export const concreteNumbers = {
   relief: ['How deep its texture is, 0 to 2.', 0, 2],
   gloss: ['How smooth it is to the light, 0 (dull) to 1.', 0, 1],
   renewed: ['How many of its slabs have been replaced, and are newer and paler, 0 to 1.', 0, 1],
+  margin: ['How wide the smooth band round each slab is, which the edging tool left and the broom did not reach, in metres. 0: none.', 0, 0.15],
+  stone: ['How large the stone of its mix is, which shows where the paste has worn off, in metres.', 0.003, 0.03],
   seed: ['Which walk of all those with these numbers it is.', 0, 1e9],
 } as const satisfies Record<string, readonly [string, number, number]>;
 
@@ -109,17 +111,17 @@ export const asphaltColors = { stoneColor: '#8d8a84', stoneColor2: '#585756', ta
 export const concreteKinds: PartKinds = {
   sidewalk: {
     about: 'A city sidewalk of some age: broomed across the way people walk, slab by slab a little different, dirt in its joints.',
-    numbers: numbers({ age: 25, warmth: 0.15, vary: 0.5, cure: 0.45, broom: 0.5, pores: 0.4, grains: 0.45, stains: 0.4, rust: 0.15, grime: 0.5, chips: 0.35, joints: 0.55, scuffs: 0.5, cracks: 0.3, relief: 1, gloss: 0.12, renewed: 0.12, seed: 1 }),
+    numbers: numbers({ age: 25, warmth: 0.15, vary: 0.5, cure: 0.45, broom: 0.5, pores: 0.4, grains: 0.45, stains: 0.4, rust: 0.15, grime: 0.5, chips: 0.35, joints: 0.55, scuffs: 0.5, cracks: 0.3, relief: 1, gloss: 0.12, renewed: 0.12, margin: 0.05, stone: 0.008, seed: 1 }),
     colors: { sandColor: '#8c867a' },
   },
   new: {
     about: 'Poured this year: pale, even, sharp at its edges, the broom lines crisp.',
-    numbers: numbers({ age: 0.5, warmth: 0, vary: 0.15, cure: 0.3, broom: 0.75, pores: 0.25, grains: 0.1, stains: 0.05, rust: 0, grime: 0.1, chips: 0.03, joints: 0.15, scuffs: 0.1, cracks: 0, relief: 0.9, gloss: 0.15, renewed: 0, seed: 2 }),
+    numbers: numbers({ age: 0.5, warmth: 0, vary: 0.15, cure: 0.3, broom: 0.75, pores: 0.25, grains: 0.1, stains: 0.05, rust: 0, grime: 0.1, chips: 0.03, joints: 0.15, scuffs: 0.1, cracks: 0, relief: 0.9, gloss: 0.15, renewed: 0, margin: 0.05, stone: 0.008, seed: 2 }),
     colors: { sandColor: '#8c867a' },
   },
   worn: {
     about: 'Sixty years old: the paste worn off its sand and stone, stained, cracked, chipped at every corner, with slabs of every age since.',
-    numbers: numbers({ age: 60, warmth: 0.3, vary: 0.75, cure: 0.55, broom: 0.15, pores: 0.55, grains: 0.85, stains: 0.7, rust: 0.3, grime: 0.75, chips: 0.7, joints: 0.8, scuffs: 0.7, cracks: 0.65, relief: 1.2, gloss: 0.08, renewed: 0.3, seed: 3 }),
+    numbers: numbers({ age: 60, warmth: 0.3, vary: 0.75, cure: 0.55, broom: 0.15, pores: 0.55, grains: 0.85, stains: 0.7, rust: 0.3, grime: 0.75, chips: 0.7, joints: 0.8, scuffs: 0.7, cracks: 0.65, relief: 1.2, gloss: 0.08, renewed: 0.3, margin: 0.04, stone: 0.01, seed: 3 }),
     colors: { sandColor: '#8c867a' },
   },
 };

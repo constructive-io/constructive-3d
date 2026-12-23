@@ -29,9 +29,26 @@ function curbInto(mesh: Mesh, x0: number, x1: number, height: number, width: num
       mesh.on([[0, 0, long, deep], [long, 0, long, deep], [long, deep, long, deep], [0, deep, long, deep]]);
     };
     mesh.finish(painted ? 0 : 13);
-    face([[a, height, 0], [b, height, 0], [b, height, width], [a, height, width]], [0, 1, 0], color, width, own);
-    face([[a, 0, 0], [b, 0, 0], [b, height, 0], [a, height, 0]], [0, 0, -1], color, height, own + 1);
-    mesh.box([a, 0, 0], [b, height, width], color, false, 'dtb' + (n > 0 ? 'l' : '') + (n < count - 1 ? 'r' : ''));
+    // A curb is one piece of concrete from its foot, up its face, round its edge and across its top: the face leans
+    // back a little (the form was struck that way) and the edge was run round with a tool before it set. Each place
+    // on it knows how far round that outline it is, so only its foot, its back and its two ends are edges.
+    const round = Math.min(0.03, height * 0.3, width * 0.3), lean = height * 0.06, up = height - round;
+    const front = Math.hypot(up, lean), tilt = Math.atan2(lean, up), turns = 4, arc = round * (Math.PI / 2 - tilt), whole = front + arc + width - round;
+    const strip = (y0: number, z0: number, s0: number, n0: Vec3, y1: number, z1: number, s1: number, n1: Vec3): void => {
+      mesh.lay(0, own);
+      mesh.face([[a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1]], color, [0, n0[1] + n1[1], n0[2] + n1[2]]);
+      const first = mesh.positions.length / 3 - 4;
+      [n0, n0, n1, n1].forEach((n, k) => { for (let c = 0; c < 3; c++) mesh.normals[(first + k) * 3 + c] = n[c]; });
+      mesh.on([[0, s0, long, whole], [long, s0, long, whole], [long, s1, long, whole], [0, s1, long, whole]]);
+    };
+    const facing = (angle: number): Vec3 => [0, Math.sin(angle), -Math.cos(angle)];
+    strip(0, -lean, 0, facing(tilt), up, 0, front, facing(tilt));
+    for (let k = 0; k < turns; k++) {
+      const t0 = tilt + (Math.PI / 2 - tilt) * k / turns, t1 = tilt + (Math.PI / 2 - tilt) * (k + 1) / turns;
+      strip(up + round * Math.sin(t0), round - round * Math.cos(t0), front + arc * k / turns, facing(t0), up + round * Math.sin(t1), round - round * Math.cos(t1), front + arc * (k + 1) / turns, facing(t1));
+    }
+    strip(height, round, front + arc, [0, 1, 0], height, width, whole, [0, 1, 0]);
+    mesh.box([a, 0, round], [b, height, width], color, false, 'dtb' + (n > 0 ? 'l' : '') + (n < count - 1 ? 'r' : ''));
     if (gutter > 0) {
       mesh.finish(13);
       face([[a, lift, -gutter], [b, lift, -gutter], [b, lift, 0], [a, lift, 0]], [0, 1, 0], pan, gutter, own + 2);
@@ -69,7 +86,7 @@ export interface PavingKind {
 
 /** The pavings `sidewalk` knows by name. */
 export const pavingKinds: Readonly<Record<string, PavingKind>> = {
-  slabs: { about: 'Square slabs of concrete, each a little lighter or darker than the next.', lay: 'grid', unit: [1.2, 1.2], joint: 0.02, vary: 0.1 },
+  slabs: { about: 'Square slabs of concrete, each a little lighter or darker than the next.', lay: 'grid', unit: [1.2, 1.2], joint: 0.01, vary: 0.1 },
   scored: { about: 'Concrete poured in place and scored into squares, with a wider joint every few squares where one pour ends.', lay: 'grid', unit: [0.9, 0.9], joint: 0.014, vary: 0.05, heavy: 4 },
   plain: { about: 'Brushed concrete in long pours, jointed only where one ends.', lay: 'grid', unit: [3.6, 99], joint: 0.02, vary: 0.07 },
   tinted: { about: 'Scored concrete darkened with lampblack, as in the middle of a city.', lay: 'grid', unit: [0.9, 0.9], joint: 0.014, vary: 0.06, heavy: 4, colors: { color: '#66676a', jointColor: '#3f4042' } },
