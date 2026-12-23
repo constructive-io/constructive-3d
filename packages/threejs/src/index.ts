@@ -80,7 +80,7 @@ export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, 
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
 export { BOUNCE_DOWN, BOUNCE_FINE, BOUNCE_MOST, BOUNCE_REACH, BOUNCE_SPREAD, BOUNCE_UP, BOUNCE_WALL, bounceMap, Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap, TOWN_DOWN, TOWN_FACING, TOWN_FINE, TOWN_MOST, TOWN_NEAR, TOWN_REACHES, TOWN_SAME, TOWN_SPREAD, type TownLight, townLights, townMap } from './lamp-pools.js';
-export { clearGlass, darkAt, GLASS_GLINT, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export { clearGlass, darkAt, GLASS_GLINT, hourAt, lightsAt, SHOW_HIGH, SHOW_LIT, SHOW_WIDE, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
   DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
   LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
