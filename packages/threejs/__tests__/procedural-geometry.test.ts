@@ -619,9 +619,9 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
     // looked down on has the sky's glare there, by as much as it is lost in that air, so the glow does not end on a line.)
     'if (glareSun.a > 0.0 && !within && dir.y < 0.0) shown += glareSun.a * sunGlare(max(dot(dir, normalize(glareDirection)), 0.0), skyPast(dir.y, cameraPosition.y, glareHaze, mistAir), glareSun.rgb)',
     '* smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));',
-    'gl_FragColor = vec4(shown * skySeen, min(1.0, solid + veil) * opacity);',
+    'gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);',
     'float clear = exp(-far * thinAir(cameraPosition.y, cameraPosition.y + vDirection.y) / (clearRange * 1.6));', 'float murk = hazeAir.x > 0.0 ? hazeOpticalDepth(cameraPosition, cameraPosition + vDirection, hazeAir.x, hazeAir.y) : 0.0;',
-    'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen, min(1.0, solid + veil) * opacity);'])
+    'gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);'])
     expect(material.fragmentShader).toContain(part);
   // (With no haze in the scene there is none over a cloud, and no tint.)
   expect(material.uniforms.hazeAir.value.toArray()).toEqual([0, 0]);
@@ -796,8 +796,8 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // stars and the haze are drawn by (1 by day and in the dark).
   expect(town.skySeen).toBe(eyeSky);
   const drawn = (lit.material as InstanceType<typeof ShaderMaterial>).fragmentShader;
-  expect(drawn).toContain('gl_FragColor = vec4(shown * skySeen, min(1.0, solid + veil) * opacity);');
-  expect(drawn).toContain('mix(haze, color, clear), exp(-murk - damp)) * skySeen, min(1.0, solid + veil) * opacity);');
+  expect(drawn).toContain('gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);');
+  expect(drawn).toContain('mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);');
   expect(drawn.split('skySeen').length - 1).toBe(3);
   // A sheet of falling ice says where the ice forms, how far it falls, where the far end of a trail lies from its
   // head and how far the trail turns. The renderer follows each line of sight down through the fall.

@@ -96,9 +96,19 @@ test('from over a layer it is drawn in bands as from inside it', () => {
   }
 });
 
-test('from under a layer, or where the picture is already cut, it is drawn as it was', () => {
+test('from under a layer it is drawn in bands too', () => {
   const { adapter, layer } = fogged();
-  for (const [height, cutting] of [[2, false], [50, false], [100, false], [250, true], [900, true]] as const) {
+  for (const height of [2, 50, 100]) {
+    const gl = drawing(1280, 720);
+    draw(layer, gl, adapter.scene, eyeAt(height));
+    expect(gl.renderBufferDirect).toHaveBeenCalledTimes(8);
+    expect(gl.boxes).toHaveLength(10);
+  }
+});
+
+test('where the picture is already cut, it is drawn as it was', () => {
+  const { adapter, layer } = fogged();
+  for (const [height, cutting] of [[2, true], [250, true], [900, true]] as const) {
     const gl = drawing(1280, 720, cutting);
     draw(layer, gl, adapter.scene, eyeAt(height));
     expect(gl.said).toEqual([]);

@@ -116,21 +116,30 @@ lit town, or between heaps. Nothing is set for it. What to know:
 - Near things are clear and far things are lost, by how much cloud lies
   before each. Lamps under the fog show through its lowest metres first.
 - It is the most work a picture asks of a graphics card: every pixel that
-  looks at the layer walks it. From inside and from over it, the layer is
-  drawn a band of the picture at a time and each band is waited for
-  (`LAYER_BAND` in `packages/threejs/src/geometry.ts`), and an eye that is
-  itself in cloud walks it in longer steps. Without the bands a card was
-  given seconds of work in one piece, gave it up, and every picture after
-  was black. From under a layer nothing is cut.
+  looks at the layer walks it. A layer with depth is drawn a band of the
+  picture at a time and each band is waited for (`LAYER_BAND` in
+  `packages/threejs/src/geometry.ts`), and an eye that is itself in cloud
+  walks it in longer steps. Without the bands a card was given seconds of
+  work in one piece, gave it up, and every picture after was black. That
+  is so from under a layer too: a lid of overcast over a town seen from
+  the air costs as much to draw as the town.
 - If `render` stops with `the graphics card stopped drawing at picture
-  N`, the card gave up anyway (another program may have been using it
-  hard). Draw again from that picture: `--frames N-...`. Pictures are
-  the same whichever run drew them.
+  N`, the card gave up anyway. It does when another program is drawing
+  on the same card at the same time, most often at the first picture of
+  a run, which has all the scene's first drawing in it. Draw again from
+  that picture: `--frames N-...`. Pictures are the same whichever run
+  drew them. A long film is safest drawn in runs of thirty pictures or
+  so, each drawn again if it stops.
 - A black picture is never a dark one. Check the largest value in it: a
   night inside fog is about 20 of 255 all over, not 0.
 - To check a change to the walk, compare a picture from inside before
   and after, and the pictures from under and from over a layer too:
   those must not change at all.
+- A layer is behind the light that is in the air before it, as a hill
+  is: the glow of the scene's far towns, and the glow of the lamps near
+  the camera in a haze. Nothing is set. By day and in clear air it is
+  nothing. (Without it a lid of cloud over a lit, hazy street was a dark
+  ceiling ruled off above the pale far ground.)
 
 ## What to expect of the light
 

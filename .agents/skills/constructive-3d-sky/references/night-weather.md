@@ -1,0 +1,116 @@
+# Three nights over a town: clear, marine layer, damp fog
+
+One town, one clock, three weathers that read apart at a glance, from the
+air and from the street. Each is a few lines after `include
+skies/clear.c3d`. Nothing else in the scene changes: the same streets,
+lamps and far lights.
+
+All three want a town that goes on past the built streets, or there is
+nothing for the weather to show or hide. See
+[city-lights.md](city-lights.md): two or three `cityLights` (the slope
+the camera is on, a city across the valley, a far town), each with the
+land wired to its `relief`.
+
+```text
+world datetime 2026-06-18T21:45:00-07:00
+include skies/clear.c3d
+view transform standard
+view look film
+```
+
+## Clear night
+
+```text
+world haze density 0.00002
+world haze height 1500
+```
+
+- From the air: a navy sky with stars, every light a sharp point, the far
+  city's towers bright at five kilometres.
+- From the street: stars over the roofs, lamps with no halo, lights down
+  the hill as far as the hill goes.
+
+## Marine layer
+
+A deck of fog over the town with clear air under it. From over it, a
+sea of fog with the town showing where the fog is broken and glowing
+where it is whole. From the street, a lit ceiling.
+
+```text
+world haze density 0.00006
+world haze height 1500
+
+add /geo/fog clouds
+set kind stratus
+set height 170
+set depth 300
+set density 1.5
+set roll 0.6
+set mist 40
+set coverage 0.55
+set seed 3
+set scale 0.3
+add geo
+name fog
+connect /geo/fog/geometry /obj/fog/geometry
+
+# The city under the fog lights its base, and shows through it from over.
+connect /geo/valley/points /geo/fog/lights
+set /geo/fog/glow 16
+```
+
+- `coverage 0.55` with `scale 0.3` leaves gaps a few blocks wide:
+  "neighbourhoods emerging". `coverage 1` is a whole sea.
+- `glow 1` is the light a town really puts on a cloud, and from over the
+  fog at a night exposure it does not show. `glow 16` is a strength
+  chosen for the picture. Say so if asked: it is not a measured one.
+- `height` is above the scene's zero. Put the base over the highest
+  street the camera visits, or that street is in the fog.
+- A camera may go down through it ([clouds.md](clouds.md), "A camera
+  inside a layer, or over it").
+
+## Damp fog
+
+Haze in the streets, thick in one block and thin in the next, under a
+low overcast. Far lights soften and dim; near lamps have halos.
+
+```text
+world environment town 3
+world haze density 0.004
+world haze height 120
+world haze patches 0.8
+world wet 0.85
+
+add /geo/lid clouds
+set kind overcast
+set height 1200
+set depth 500
+add geo
+name lid
+connect /geo/lid/geometry /obj/lid/geometry
+connect /geo/valley/points /geo/lid/lights
+```
+
+- From the air: grey murk, the slope's lights dimmed and soft, the far
+  city a faint cluster, no stars.
+- From the street: the sky is the lit air under the lid, warm toward
+  the horizon and grey overhead, and the far end of the street is lost
+  in it.
+- The haze takes its glow from the scene's lamps and far lights. The
+  thicker the haze, the brighter that glow: at `density 0.004` do not
+  raise `world environment town` past 3 or the sky goes beige.
+- `world wet` darkens and glosses what lies flat
+  ([rain.md](rain.md)). How much a road shows it is the road's material.
+
+## What to check
+
+- Draw all three from one camera in the air and one in the street, and
+  lay them side by side. If two of them could be mistaken for each
+  other, the weather is too weak: change the weather, not the exposure.
+- From the air, with no sky in the picture, clear and marine look the
+  same under the fog's base. Aim high enough to have the horizon in.
+- Look where a cloud meets the far ground. There should be no line. A
+  layer is behind the same glow of lamps and far towns as the ground is.
+- A lid of cloud over a town seen from the air is heavy to draw. If
+  `render` says the graphics card stopped drawing, draw again from that
+  picture ([clouds.md](clouds.md)).
