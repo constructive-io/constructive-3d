@@ -8,6 +8,14 @@ A row of houses gives its glass as an output of its own. Draw it, and the
 windows of lived-in rooms come on as it gets dark, some warm, some cool,
 some left dark. Not drawn, the windows are open holes.
 
+A lit room is drawn at six tenths of its real light, so that its lamp,
+its walls and its curtains can be told apart at a night exposure, and
+drawn curtains pass a sixth of it. A tube-lit room or a shop's white
+lamps are a pale white, never blue-white: a blue-white window at full
+strength reads as a blank white sign. None of this is a setting; the
+numbers are `ROOM_DRAWN`, `CURTAIN_PASSES`, `WINDOW_TOWARD` and
+`WHITE_LAMP` in the renderer's `window-glass.ts`.
+
 ```text
 add /geo/blocks buildingRow
 connect /geo/town/lots /geo/blocks/points

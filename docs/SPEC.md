@@ -4468,7 +4468,17 @@ three in ten by half past midnight, one in ten from two to five. The
 built-in renderer lights rooms by household too: the rooms of a couple of
 strides of street go together on every floor, and one such in six is
 wholly dark, a quarter have a room or two lit and a few have every light
-on; one lit room in five has only a small lamp. A
+on; one lit room in five has only a small lamp. It draws a lit room at
+six tenths of its light (`ROOM_DRAWN`): a lit wall is some thirty times
+as bright as the sidewalk under a street lamp, and drawn in full every
+lit window is a card of one cream with nothing to make out in it. Drawn
+curtains pass 0.15 of the room's light (`CURTAIN_PASSES`; a blind a
+third, nets most of it), so a window with its curtains parted is two
+tones. Cloth, and a room too far off to make out, are brighter toward
+the room's lamp, by up to twice (`WINDOW_TOWARD`). The white of a tube
+or of a shop's white lamps is a pale white with no blue in it, at three
+quarters of a bulb's strength (`WHITE_LAMP`): only a screen is bluer
+than daylight. A
 renderer may draw such a part with the detail of a real surface: weathering,
 grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its

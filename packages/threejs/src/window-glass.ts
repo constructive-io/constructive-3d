@@ -65,6 +65,31 @@ export function hourAt(world?: { readonly epochMs?: number; readonly timezone?: 
 export const SHOW_WIDE = 1.0, SHOW_HIGH = 0.6;
 /** How many show windows are lit of an evening; half of them stay lit all night. */
 export const SHOW_LIT = 0.8;
+/**
+ * The white of a tube or a shop's white lamps, as it is seen from a street lit by warmer ones: a pale white with
+ * no blue in it (nothing behind a window but a screen is bluer than daylight), and less of it than a bulb gives, so
+ * that a white room under a white lamp is a lit room and not a blank white card in the wall.
+ */
+export const WHITE_LAMP = [0.75, 0.77, 0.71] as const;
+/**
+ * The most that the light through a window's cloth, or from a room too far off to make out, is brighter on the side
+ * of its lamp than in its middle, and the least it is on the other side (one over this).
+ */
+export const WINDOW_TOWARD = 2;
+/**
+ * How much of a room's light its curtains pass where they are drawn across the glass: lined cloth, which passes a
+ * sixth or so. (A blind passes a third and a net most of it.) At a third, every curtained room in a street was a
+ * card of one bright cream, as bright as a room looked into; and those are most of the lit windows there are.
+ */
+export const CURTAIN_PASSES = 0.15;
+/**
+ * How much of a lit room's light is drawn. A lit wall is some thirty times as bright as the sidewalk under a street
+ * lamp, and a picture that holds the street cannot hold that: drawn in full, every lit window is a card of one
+ * cream with nothing to be made out in it. At this the room is still the brightest thing in its street after the
+ * lamps, and its lamp, its walls and what hangs at its window can be told apart. (A shop's show window is not
+ * turned down: it is lit to be seen from across the street.)
+ */
+export const ROOM_DRAWN = 0.6;
 export const GLASS_GLINT = 0.3;
 
 /** How dark it is out for a sun so many degrees above the horizon: lights begin to come on with the sun still up, and all are on by the end of dusk. */
@@ -229,12 +254,12 @@ const declarations = /* glsl */`
   float c3dWinShowLit(vec3 key) {
     return step(c3dWinHash(key + 733.0), ${SHOW_LIT.toFixed(2)} * (0.5 + 0.5 * c3dWindowNight.y)) * step(0.15 + 0.2 * c3dWinHash(key + 757.0), c3dWindowNight.x);
   }
-  vec3 c3dWinShowLamp(vec3 key) { return c3dWinHash(key + 769.0) < 0.55 ? vec3(1.0, 0.82, 0.6) : vec3(0.85, 0.92, 1.0); }
+  vec3 c3dWinShowLamp(vec3 key) { return c3dWinHash(key + 769.0) < 0.55 ? vec3(1.0, 0.82, 0.6) : vec3(${WHITE_LAMP.map(part => part.toFixed(2)).join(', ')}); }
   // A lamp: mostly the warm light of a bulb, some whiter, a few the cold white of a tube, and here and there a screen.
   vec3 c3dWinLamp(float h) {
     if (h < 0.5) return vec3(1.0, 0.56, 0.22);
     if (h < 0.78) return vec3(1.0, 0.7, 0.38);
-    if (h < 0.9) return vec3(0.82, 0.9, 1.0);
+    if (h < 0.9) return vec3(${WHITE_LAMP.map(part => part.toFixed(2)).join(', ')});
     return vec3(0.42, 0.58, 1.0);
   }`;
 
@@ -247,7 +272,16 @@ const flat = /* glsl */`
     float rise = clamp((c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05), -1.0, 1.0);
     float show = c3dWinShow(c3dWinHalf);
     lit = mix(lit, c3dWinShowLit(key), show);
-    c3dWinGlow = lit * mix(c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4), c3dWinShowLamp(key) * 0.8, show) * (1.6 + 0.35 * rise);
+    // The lamp of its room stands to one side of the window and over or under its middle: the pane is brighter
+    // toward it, as the cloth of a window whose room is drawn is, and is not one flat colour.
+    vec3 c3dN = normalize(c3dWinFace);
+    vec3 across = abs(c3dN.y) < 0.7 ? normalize(cross(vec3(0.0, 1.0, 0.0), c3dN)) : vec3(1.0, 0.0, 0.0);
+    vec3 from = c3dWinAt - c3dWinMid;
+    vec3 lampAt = vec3((h4 - 0.5) * 2.6, mix(c3dWinHalf.y - 0.25, 0.7 - c3dWinHalf.y, step(0.55, h2)), 1.1 + 2.0 * h1);
+    vec3 toPane = lampAt - vec3(dot(from, across), from.y, 0.0);
+    float paneSpan = dot(toPane, toPane), midSpan = dot(lampAt, lampAt);
+    float toward = clamp((lampAt.z * inversesqrt(paneSpan) / max(paneSpan, 0.5) * 1.15 + 0.17) / (lampAt.z * inversesqrt(midSpan) / max(midSpan, 0.5) * 1.15 + 0.17), ${(1 / WINDOW_TOWARD).toFixed(3)}, ${WINDOW_TOWARD.toFixed(3)});
+    c3dWinGlow = lit * mix(c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * ${(1.6 * ROOM_DRAWN).toFixed(2)} * toward, c3dWinShowLamp(key) * 0.8 * (1.6 + 0.35 * rise), show);
     diffuseColor.rgb *= 1.0 - 0.8 * lit;
   }`;
 
@@ -300,7 +334,7 @@ const room = /* glsl */`
     vec3 lamp = c3dWinLamp(r3);
     // A screen is dimmer than a lamp, and never still.
     float screen = step(0.9, r3);
-    // A lit room is brighter than a street under its lamps, but not so bright that its colour is lost.
+    // A lit room is brighter than a street under its lamps, but not so bright that its colour is lost (\`ROOM_DRAWN\`).
     // (One lit room in five has only a small lamp on: a bedroom, a hall.)
     float dim = mix(1.0, 0.4, step(c3dWinHash(roomKey + 173.0), 0.2));
     float power = mix((0.65 + 0.45 * r4) * dim, 0.4 + 0.14 * sin(c3dWindowNight.z * 7.0 + r1 * 40.0) * sin(c3dWindowNight.z * 2.3 + r2 * 9.0), screen);
@@ -308,7 +342,7 @@ const room = /* glsl */`
     float show = c3dWinShow(c3dWinHalf);
     lit = mix(lit, c3dWinShowLit(key), show);
     lamp = mix(lamp, c3dWinShowLamp(key), show);
-    power = mix(power, 1.0 + 0.3 * r4, show);
+    power = mix(power * ${ROOM_DRAWN.toFixed(2)}, 1.0 + 0.3 * r4, show);
     vec3 wall = c3dWinWall(r5);
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.
@@ -318,7 +352,7 @@ const room = /* glsl */`
     vec3 mean = wall * (lit * lamp * power * 0.4 + c3dWindowSky * opening * 0.008);
     float through = 0.9;
     vec3 inside = mean;
-    float cover = 0.0, sheer = 0.0, pleat = 1.0;
+    float cover = 0.0, sheer = 0.0, pleat = 1.0, toward = 1.0;
     float hangs = 0.0;
     vec2 rod2 = vec2(-1.0, 0.0);
     // What hangs at a window goes by its room: two windows of one room have the same, as a rule, and a small
@@ -394,6 +428,11 @@ const room = /* glsl */`
       vec2 screenAt = vec2(left + wide * (0.3 + 0.4 * h4), low + 1.05);
       // A room with a screen on is lit by the screen, from low on its far wall.
       lampAt = mix(lampAt, vec3(screenAt, deep - 1.1), screen);
+      // What the lamp sends to a place on the window, against what it sends to the middle of it: the cloth at a
+      // window, and a room too far off to make out, are brighter toward the lamp and are not one flat colour.
+      vec3 toPane = lampAt - vec3(o.xy, 0.0);
+      float paneSpan = dot(toPane, toPane), midSpan = dot(lampAt, lampAt);
+      toward = clamp((lampAt.z * inversesqrt(paneSpan) / max(paneSpan, 0.5) * 1.15 + 0.17) / (lampAt.z * inversesqrt(midSpan) / max(midSpan, 0.5) * 1.15 + 0.17), ${(1 / WINDOW_TOWARD).toFixed(3)}, ${WINDOW_TOWARD.toFixed(3)});
       vec3 toLamp = lampAt - q;
       float span = dot(toLamp, toLamp);
       // Its light falls off with the square of the distance and with the angle it strikes at; the rest of the room's
@@ -426,7 +465,7 @@ const room = /* glsl */`
         inside = mix(inside, vec3(0.012), set);
         inside = mix(inside, lamp * hue * power * content * 2.6, shown);
       }
-      inside = mix(mean, inside, seen);
+      inside = mix(mean + wall * lit * lamp * power * 0.4 * (toward - 1.0), inside, seen);
       // Cloth, a hand's width behind the glass.
       vec2 c = (o.xy + d.xy / d.z * 0.09) / max(c3dWinHalf, vec2(0.05));
       float hung = hc * 0.999 + lit * 0.12 * step(hc, 0.24);
@@ -490,7 +529,7 @@ const room = /* glsl */`
     diffuseColor.rgb = cloth * pleat * hides * through;
     // The room, where it shows; and after dark its light coming through the cloth.
     float head = 1.0 - 0.45 * smoothstep(0.55, 1.0, (c3dWinAt.y - c3dWinMid.y) / max(c3dWinHalf.y, 0.05));
-    vec3 shows = lit * lamp * power * mix(cloth, vec3(1.0), 0.2) * pleat * pleat * head * mix(0.34, 0.8, sheer);
+    vec3 shows = lit * lamp * power * mix(cloth, vec3(1.0), 0.2) * pleat * pleat * head * toward * mix(mix(0.34, ${CURTAIN_PASSES.toFixed(2)}, hangs), 0.8, sheer);
     c3dWinGlow = (inside * (1.0 - hides) + shows * hides) * through;
   }`;
 
