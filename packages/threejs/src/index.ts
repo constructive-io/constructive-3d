@@ -78,7 +78,7 @@ export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, 
 export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
 export { dippedBeam } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
-export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
+export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
 export { Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap } from './lamp-pools.js';
 export { clearGlass, darkAt, GLASS_GLINT, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {

@@ -1767,3 +1767,17 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   // And none by day.
   expect(litWindows(scene, new Vector3(20, 1.8, 10), [0, 1, 0])).toHaveLength(0);
 });
+
+test('a window comes into the light of the street from nothing, whether the list is full or not', () => {
+  const { SPILL_FAR, SPILL_MOST, spillShares } = jest.requireActual('../dist/index.js') as typeof import('../src/index.js');
+  // A few windows: near ones give all their light, and one at the limit of the search gives none.
+  expect(spillShares([5, 30, SPILL_FAR * 0.75])).toEqual([1, 1, 1]);
+  expect(spillShares([5, SPILL_FAR])[1]).toBe(0);
+  expect(spillShares([5, SPILL_FAR - 0.1])[1]).toBeLessThan(0.01);
+  // More than are counted: the last counted is next to nothing, and no step as the eye moves a hand's breadth.
+  const many = Array.from({ length: SPILL_MOST + 8 }, (_, i) => 4 + i), shares = spillShares(many);
+  expect(shares).toHaveLength(SPILL_MOST);
+  expect(shares[SPILL_MOST - 1]).toBeLessThan(0.15);
+  const moved = spillShares(many.map(one => one + 0.1));
+  expect(Math.max(...shares.map((one, i) => Math.abs(one - moved[i])))).toBeLessThan(0.02);
+});
