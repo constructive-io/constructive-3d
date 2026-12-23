@@ -1439,18 +1439,32 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   // town's drawing before it and the next picture after it, is work a graphics card has had for longer than it will
   // keep any. It gives all of it up, and that picture and every one after it comes out black. The bands are the
   // same pixels, drawn the same.
-  let bands = 0, rows = 0;
+  // How much work a band is depends on where the eye is: from a clear place inside a layer, with cloud all round at
+  // its own height, every line of sight walks cloud to the horizon, and a band that is a tenth of a second's work
+  // from over the layer is many seconds' there, which a card gives up as surely as a whole picture. So the first
+  // band of a picture is a small one (`LAYER_BAND_FIRST`), each band is timed, and the next is as many rows as
+  // would take `LAYER_BAND_TIME` at that rate: never more than twice the last, nor than `LAYER_BAND` pixels.
+  // And after a band that was real work the card is left alone for a while (`LAYER_REST`). Bands sent one on the
+  // heels of another, each waited for, are still seconds in which the card does nothing else: whatever else has
+  // been asked of it in that time (by the page that holds the picture, or by another program) waits, and after
+  // some two seconds of waiting the card gives that up and the picture's context with it.
+  let most = 0, rows = 0, began = 0;
   mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
-    if (!bands) return;
-    const gl = renderer.getContext(), count = bands, target = renderer.getRenderTarget();
-    bands = 0;
-    for (let band = 1; band < count && band * rows < bandView.w; band++) {
+    if (!most) return;
+    const gl = renderer.getContext(), limit = most, target = renderer.getRenderTarget();
+    most = 0;
+    for (let row = rows; row < bandView.w; row += rows) {
       drawnOut(gl);
-      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + band * rows, bandView.z, Math.min(rows, bandView.w - band * rows)));
+      const took = layerClock.now() - began;
+      layerRest(took);
+      rows = nextBandRows(rows, took, limit);
+      began = layerClock.now();
+      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + row, bandView.z, Math.min(rows, bandView.w - row)));
       // (What the renderer hands on as the group is the part of the mesh it drew, whatever its type is called.)
       renderer.renderBufferDirect(camera, scene as Scene, drawn, material, mesh, group as unknown as Parameters<typeof renderer.renderBufferDirect>[5]);
     }
     drawnOut(gl);
+    layerRest(layerClock.now() - began);
     // As it was: nothing cut off (a layer is drawn in bands only where nothing was), and the box the renderer keeps.
     renderer.state.setScissorTest(false);
     renderer.state.scissor(target ? bandBox.copy(target.scissor) : renderer.getScissor(bandBox).multiplyScalar(renderer.getPixelRatio()).round());
@@ -1459,11 +1473,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
       const target = renderer.getRenderTarget();
       renderer.getCurrentViewport(bandView);
-      const count = !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
-      if (count > 1) {
-        bands = count;
-        rows = Math.ceil(bandView.w / count);
+      const banded = !(target ? target.scissorTest : renderer.getScissorTest()) && bandView.z * bandView.w > LAYER_BAND_FIRST && bandView.w > 1;
+      if (banded) {
+        most = Math.ceil(bandView.w / layerBands(bandView.z, bandView.w));
+        rows = Math.max(1, Math.min(most, Math.floor(LAYER_BAND_FIRST / bandView.z)));
         drawnOut(renderer.getContext());
+        began = layerClock.now();
         renderer.state.setScissorTest(true);
         renderer.state.scissor(bandBox.set(bandView.x, bandView.y, bandView.z, rows));
       }
@@ -1542,13 +1557,50 @@ const sameNumbers = (a: unknown, b: unknown): boolean => {
 };
 
 /**
- * How many pixels of a layer with depth are drawn in one piece of work for the graphics card, where the eye is
- * inside the layer or over it: a ninth of a picture 1280 by 720, which is a tenth of a second's work.
+ * The most pixels of a layer with depth that are drawn in one piece of work for the graphics card: a ninth of a
+ * picture 1280 by 720, which is a tenth of a second's work from over a layer or under it.
  */
 export const LAYER_BAND = 102400;
-/** And in how many bands a picture so wide and so high is drawn then. */
+/** And in how many bands a picture so wide and so high is drawn at the fewest: where every band is quick. */
 export function layerBands(width: number, height: number): number {
   return Math.max(1, Math.min(256, Math.ceil(width * height / LAYER_BAND), Math.floor(height)));
+}
+/**
+ * The pixels of a picture's first band, which is drawn before anything is known of how much work the layer is from
+ * where the eye stands: a sixteenth of the most. A picture of no more pixels than this is drawn in one piece.
+ */
+export const LAYER_BAND_FIRST = 6400;
+/** How long a band is meant to take, in thousandths of a second: a card gives up work it has had for some seconds. */
+export const LAYER_BAND_TIME = 100;
+/**
+ * How many rows the next band of a layer is: as many as would take `LAYER_BAND_TIME` at the rate the last band was
+ * drawn (`rows` of them in `took` thousandths of a second), never more than twice as many as the last (the rows
+ * further up the picture look further through the layer, and may be more work each), never more than `most`, and
+ * one at least.
+ */
+export function nextBandRows(rows: number, took: number, most: number): number {
+  const aimed = took > 0 ? rows * LAYER_BAND_TIME / took : rows * 2;
+  return Math.max(1, Math.min(most, rows * 2, Math.floor(aimed)));
+}
+/** The clock the bands are timed by. */
+export const layerClock = { now: (): number => performance.now() };
+/**
+ * How long the card is left alone after a band, as a share of the time the band took, and the least a band takes
+ * that is rested after and the longest rest, in thousandths of a second. (A layer that is quick to draw is not
+ * slowed: its bands are under the least.)
+ */
+export const LAYER_REST = 0.5, LAYER_REST_FROM = 20, LAYER_REST_MOST = 250;
+/** How long to rest after a band that took so long. */
+export function layerRestFor(took: number): number {
+  return took >= LAYER_REST_FROM ? Math.min(LAYER_REST_MOST, took * LAYER_REST) : 0;
+}
+/** Leaves the card alone for that long: nothing is sent to it, and the page does nothing else. */
+function layerRest(took: number): void {
+  const rest = layerRestFor(took);
+  if (!(rest > 0)) return;
+  const until = layerClock.now() + rest;
+  // (Counted as well as timed, so that a clock that stands still cannot hold the page here.)
+  for (let turns = 0; turns < 5e7 && layerClock.now() < until; turns++);
 }
 const bandBox = new Vector4(), bandView = new Vector4();
 let onlySet = false;
