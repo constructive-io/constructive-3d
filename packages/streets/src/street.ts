@@ -232,7 +232,9 @@ export interface BuiltStreet {
   fleet: (salt: number, time?: number, moving?: boolean) => Map<string, number[]>;
   /** How busy its lanes are, from 0 to 1, and the name of what drives in a lane, for a number from 0 to 1: a name `car` makes. */
   busy: number;
-  drives: (lane: RoadLane, pick: number) => string;
+  drives: (lane: RoadLane, pick: number, braking?: boolean) => string;
+  /** The lamps and beams of the car of that name, where the street says `lights` and it is one that drives with them on. */
+  lit: (key: string) => CarLights | undefined;
   /** The car of a name `fleet` gave, and the person: at `time`, in the step of its walk it has got to. */
   car: (key: string, time?: number) => Made;
   /** The windows of the car of that name, where they are clear glass and so a mesh of their own, drawn where the car is. */
@@ -243,6 +245,40 @@ export interface BuiltStreet {
    */
   strings: (flip: boolean, lead: number) => Strung[];
 }
+/**
+ * The lights of one car that drives: the lit faces of its headlamps and of its tail lamps (which are its brake lamps
+ * while it brakes), each a mesh, and what light it throws, as places about the car: one dipped beam ahead for its
+ * two headlamps, and behind it a little red light on the road while it brakes.
+ */
+export interface CarLights { head?: Made; tail?: Made; brake?: Made; beams: Places['points'] }
+/** Whether what drives has its lights on: never, from dusk to dawn by the scene's clock, or always. */
+export const streetLights = ['off', 'dusk', 'on'] as const;
+/** How much of the red light a car throws on the road behind while it brakes a street's traffic throws: a dry road shows little of it. */
+export const BRAKE_ON_ROAD = 0.6;
+
+/**
+ * The lights of every car that drives, at every place one is: `headlights`, `tailLights` and `brakeLights`, the lit
+ * faces as meshes for a scene to make glow, and `beams`, the light they throw, as places for one `light`.
+ */
+export function carLights(cars: readonly (readonly [CarLights | undefined, readonly number[]])[]): { headlights: unknown; tailLights: unknown; brakeLights: unknown; beams: Places } {
+  const head: unknown[] = [], tail: unknown[] = [], brake: unknown[] = [], beams: Places = { points: [] };
+  for (const [lit, m] of cars) {
+    if (!lit || !m.length) continue;
+    for (const [mesh, into] of [[lit.head, head], [lit.tail, tail], [lit.brake, brake]] as const) if (mesh) into.push({ kind: 'instances', matrices: m, geometry: mesh });
+    for (let i = 0; i < m.length; i += 16) {
+      for (const light of lit.beams) {
+        const [x, y, z] = light.position, aim = (light as { aim?: Vec3 }).aim ?? [1, 0, 0];
+        beams.points.push({
+          ...light, position: [m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12], m[i + 1] * x + m[i + 5] * y + m[i + 9] * z + m[i + 13], m[i + 2] * x + m[i + 6] * y + m[i + 10] * z + m[i + 14]],
+          aim: [m[i] * aim[0] + m[i + 4] * aim[1] + m[i + 8] * aim[2], m[i + 1] * aim[0] + m[i + 5] * aim[1] + m[i + 9] * aim[2], m[i + 2] * aim[0] + m[i + 6] * aim[1] + m[i + 10] * aim[2]],
+        } as Places['points'][number]);
+      }
+    }
+  }
+  const all = (geometries: unknown[]): unknown => ({ kind: 'merge', geometries });
+  return { headlights: all(head), tailLights: all(tail), brakeLights: all(brake), beams };
+}
+
 /** A thing strung along a street: one mesh and every place it stands, with its lantern and lights where it has them. */
 export interface Strung { key: string; geometry: Made; lantern?: Made; matrices: number[]; lights: Places['points']; points: Places['points']; fits: Places['points']; fittings: Places['points'] }
 
@@ -416,12 +452,17 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   let ways: ReturnType<typeof roadTraffic> | undefined;
   // What drives in a lane: a tram on rails, a bus in a bus lane, and a car elsewhere. What drives has someone at the
   // wheel, except what drives itself.
-  const drives = (lane: RoadLane, pick: number): string => {
+  // Where the street says `lights`, a car or a bus that drives has its lights on, and its name says so: `lit`, or
+  // `braking` while it brakes, when its tail lamps are its brake lamps.
+  const lights = props.lights ?? 'off';
+  if (!(streetLights as readonly unknown[]).includes(lights)) return fail('invalid-street', `${node}: lights must be one of ${streetLights.join(', ')}`);
+  const drives = (lane: RoadLane, pick: number, braking = false): string => {
     const rails = lane.type === 'drive' && (lane.kind === 'tracks' || lane.kind === 'cable');
     if (rails) return (lane.kind === 'cable' ? 'tram:cablecar' : 'tram:streetcar') + ' -1';
-    if (lane.type === 'bus') return 'bus -1 driven';
+    const shown = lights === 'off' ? '' : braking ? ' braking' : ' lit';
+    if (lane.type === 'bus') return 'bus -1 driven' + shown;
     const variant = movingCars[Math.min(movingCars.length - 1, Math.floor(Math.max(0, pick) * movingCars.length))];
-    return (variant[0] === 'robotaxi' || variant[0].includes(':') ? variant : [...variant, 'driven']).join(' ');
+    return (variant[0] === 'robotaxi' || variant[0].includes(':') ? variant : [...variant, 'driven']).join(' ') + (variant[0].includes(':') ? '' : shown);
   };
   const fleet = (salt: number, time = 0, moving = true): Map<string, number[]> => {
     const out = new Map<string, number[]>(), from = seed + salt * 7919;
@@ -475,7 +516,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   // Cars have glass that is seen through, their seats behind it, unless the street says `glass tinted`.
   const panes = props.glass ?? 'clear';
   if (panes !== 'clear' && panes !== 'tinted') return fail('invalid-street', `${node}: glass must be one of clear, tinted`);
-  const windows = new Map<string, Made>();
+  const windows = new Map<string, Made>(), lamps2 = new Map<string, CarLights>();
   const carOf = (key: string, time: number): Made => {
     const [name, paint, pose] = key.split(' ');
     if (name.startsWith('person:')) return of(part('c3d::person').make({ kind: name.slice(7), ...(+paint >= 0 && { color: coats[+paint] }), ...(pose && { pose }), ...(time !== 0 && pace(name.slice(7), pose ?? '') > 0 && { travel: pace(name.slice(7), pose ?? '') * time }) }, node).geometry, 'soft');
@@ -484,12 +525,30 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     // Who is aboard is the same each time for the same car: its driver, and sometimes one more.
     let sum = 0;
     for (const letter of key) sum = (sum * 31 + letter.charCodeAt(0)) >>> 0;
+    const shown = key.split(' ').slice(2).find(word => word === 'lit' || word === 'braking');
     const built = part('c3d::car').make({ kind: name, ...fine, ...(+paint >= 0 && { color: carPaints[+paint] }), ...(panes === 'clear' && { glass: 'clear' }),
-      ...(pose === 'driven' && { people: sum % 3 ? 1 : 2, seed: sum % 1000 }) }, node) as { geometry: Made; glass?: Made };
+      ...(pose === 'driven' && { people: sum % 3 ? 1 : 2, seed: sum % 1000 }), ...(shown && { lights: 'on' }), ...(shown === 'braking' && { brake: 'on' }) }, node) as { geometry: Made; glass?: Made; headlights?: Made; tailLights?: Made; brakeLights?: Made; beams?: Places };
     if (panes === 'clear' && built.glass && (built.glass as unknown as { positions: number[] }).positions.length) windows.set(key, of(built.glass, 'clear'));
+    if (shown) {
+      // From dusk, its lamps come on with the first of the street's and all together, wherever it has driven to
+      // (`dusk` 0, and `chance` 0 of a light). Its brake lamps are lit whenever it brakes, at noon too.
+      const dusk = lights === 'dusk', face = (mesh: Made | undefined, by: boolean): Made | undefined => (mesh?.indices.length ? by ? { ...mesh, dusk: 0 } : mesh : undefined);
+      // One light for a pair of lamps: a street has many cars and a picture is lit by few lights, and a pace
+      // ahead of the car the two beams of a pair lie over one another.
+      const joined = (which: Places['points']): Places['points'] => (which.length ? [{
+        ...which[0], position: [0, 1, 2].map(axis => which.reduce((sum, one) => sum + one.position[axis], 0) / which.length) as Vec3,
+        intensity: which.reduce((sum, one) => sum + (one.intensity ?? 0), 0), ...(dusk && { dusk: 1, chance: 0 }),
+      }] : []);
+      const thrown = built.beams?.points ?? [], dipped = (one: Places['points'][number]): boolean => (one as { pattern?: string }).pattern === 'dipped';
+      lamps2.set(key, {
+        head: face(built.headlights, dusk), tail: face(built.tailLights, dusk), brake: face(built.brakeLights, false),
+        beams: [...joined(thrown.filter(dipped)), ...(shown === 'braking' ? joined(thrown.filter(one => !dipped(one))).map(one => ({ ...one, intensity: (one.intensity ?? 0) * BRAKE_ON_ROAD })) : [])],
+      });
+    }
     return of(built.geometry, 'paint');
   };
   const glass = (key: string): Made | undefined => { car(key); return windows.get(key); };
+  const lit = (key: string): CarLights | undefined => { car(key); return lamps2.get(key); };
   // A street of a junction has what is strung along it from the junction too, which knows which way each street lies.
   const strings = (flip: boolean, lead: number): Strung[] => strung.flatMap(one => one(flip, lead));
   if (once) {
@@ -500,16 +559,18 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
       fittings.points.push(...one.fits);
     }
   }
-  return { ground: made(all), standing, lanterns, trees: places, lamps, fittings, road, ...(walked && { walk }), width, far, fleet, busy, drives, car, glass, strings };
+  return { ground: made(all), standing, lanterns, trees: places, lamps, fittings, road, ...(walked && { walk }), width, far, fleet, busy, drives, car, glass, lit, strings };
 }
 
 /**
  * A whole street of a kind, along x and `length` long, with the middle of its road at z = 0: the road, a sidewalk
  * each side, and what stands along it. `trees` are places for trees, `lamps` where its lights are, and `fittings`
  * and `signals` what light each of them is: join one `light` to `fittings` and every lamp of the street is lit as
- * itself from dusk, and another to `signals` and so is every signal, all day.
+ * itself from dusk, and another to `signals` and so is every signal, all day. With `lights` what drives has its
+ * lights on (`carLights`): `headlights`, `tailLights` and `brakeLights` are meshes to make glow, and `beams` what
+ * light they throw, for a third `light`.
  */
-export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places } {
+export function streetOf(props: Props, node: string, kinds: StreetKinds = streetKinds, parts: readonly StreetPart[] = standingParts): { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places; headlights: unknown; tailLights: unknown; brakeLights: unknown; beams: Places } {
   const built = streetBuilt(props, node, kinds, parts), { ground, lanterns, trees, lamps, far } = built;
   const time = props.time ?? 0;
   if (typeof time !== 'number' || !Number.isFinite(time)) return fail('invalid-street', `${node}: time must be a number of seconds`);
@@ -523,6 +584,6 @@ export function streetOf(props: Props, node: string, kinds: StreetKinds = street
     // From beyond `far` only the ground and what stands tall is drawn.
     geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [ground, ...drawn(standing.filter(one => one.tall))] } }] } : full,
     lanterns: { kind: 'merge', geometries: drawn(lanterns) },
-    trees, lamps, ...lampsAndSignals(built.fittings),
+    trees, lamps, ...lampsAndSignals(built.fittings), ...carLights(fleet.map(([key, matrices]) => [built.lit(key), matrices])),
   };
 }

@@ -185,6 +185,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
   ];
   const said = {
     glass: 'The windows of its cars: `clear`, seen through, with seats and whoever drives behind them, or `tinted`, dark, with nothing drawn inside.',
+    lights: 'Whether what drives has its lights on: `off`; `dusk`, from dusk to dawn by the clock of the scene, all the lamps of a car together; or `on`, always. With them on the lamps of a car are not part of `geometry`: they are `headlights`, `tailLights` and `brakeLights`, and what they light is `beams`.',
     crossing: 'The crossings over each way in.', control: 'What stops traffic: a stop sign on each way in, or signals, green along x and red along z.',
     signalSide: 'With `control signals`, where the signal of each way in stands: `far`, at the corner across the crossing from who waits, on their right, with its arm over the lanes they leave by; or `near`, at their own corner. A way in with no way out across from it has its signal at its own corner.',
     edges: 'Whether the streets run on past the outermost junctions, or stop at them.', fronts: 'Which streets the lots of a block face: `all`, with the lots at its two ends turned to the cross streets, or only those `along` x.', ground: 'Whether the ground of each block is drawn, level with the sidewalks.',
@@ -202,6 +203,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
     gives: [
       { name: 'lanterns', note: 'The lit part of every lamp and signal.' }, { name: 'trees', note: 'A place for a tree in every pit of its streets.' },
       { name: 'lamps', note: 'Where every light is, with its colour.' }, { name: 'fittings', note: 'What light every lamp is, where it stands, on from dusk: join one `light` to it.' }, { name: 'signals', note: 'What light every signal is, where it stands, on all day: join another `light` to it.' },
+      { name: 'headlights', note: 'With `lights`: the lit faces of the headlamps of everything that drives, for a scene to make glow with `emission`.' }, { name: 'tailLights', note: 'With `lights`: its tail lamps, likewise.' }, { name: 'brakeLights', note: 'With `lights`: the tail lamps of what is braking, which are its brake lamps then: what waits at a signal, slows for one, or has stopped. Lit at any hour.' }, { name: 'beams', note: 'With `lights`: the light they throw, where each car is: a dipped beam on the road ahead of each, and a little red on the road behind one that brakes. Join one `light` to it.' },
     ],
     weight: weigh(junctionOf({ street: 'main', cross: 'residential', length: 30, control: 'signals' }, 'catalog', kinds, standing(parts))),
     pictures: [
@@ -226,6 +228,7 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
       { name: 'lots', note: 'Places to build: the middle of each lot, with `side`, the way its front looks, and `lot`, its width and depth. `buildingRow` of `@constructive-3d/buildings` stands a different house on each, its front to its street; `copy` with `orient horizontal` stands any one thing on each.' },
       { name: 'blocks', note: 'The middle of each block.' }, { name: 'lanterns', note: 'The lit part of every lamp and signal.' },
       { name: 'trees', note: 'A place for a tree in every pit.' }, { name: 'lamps', note: 'Where every light is, with its colour.' }, { name: 'fittings', note: 'What light every lamp is, where it stands, on from dusk: join one `light` to it.' }, { name: 'signals', note: 'What light every signal is, where it stands, on all day: join another `light` to it.' },
+      { name: 'headlights', note: 'With `lights`: the lit faces of the headlamps of everything that drives, for a scene to make glow with `emission`.' }, { name: 'tailLights', note: 'With `lights`: its tail lamps, likewise.' }, { name: 'brakeLights', note: 'With `lights`: the tail lamps of what is braking, which are its brake lamps then: what waits at a signal, slows for one, or has stopped. Lit at any hour.' }, { name: 'beams', note: 'With `lights`: the light they throw, where each car is: a dipped beam on the road ahead of each, and a little red on the road behind one that brakes. Join one `light` to it.' },
     ],
     weight: weigh(gridOf({ columns: 3, rows: 2, width: 96, depth: 60, control: 'stop' }, 'catalog', kinds, standing(parts))),
     pictures: [{ name: 'grid', labels: ['three blocks by two, with a row of houses on its lots'], size: [1200, 620], scene: `${header('15:30', [-170, 120, 215], [-6, 0, 18], 36, 'concrete', 'c3d::streetGrid.')}\n${town}${shown('town')}${houses}` },
@@ -292,11 +295,41 @@ The street runs along x with the middle of its road at z = 0.
 | \`far\` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | \`cars\`, \`traffic\`, \`people\` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
 | \`glass\` | \`clear\` | The windows of its cars: \`clear\`, seen through, with the seats behind them and someone at the wheel of what drives; or \`tinted\`, dark, with nothing drawn inside. |
+| \`lights\` | \`off\` | Whether what drives has its lights on: \`off\`; \`dusk\`, from dusk to dawn by the clock of the scene, all the lamps of a car together; or \`on\`, always. With them on the lamps of a car are not part of \`geometry\` (see below). |
 | \`time\` | 0 | How many seconds have gone by. Those who walk have walked on, in step, and what drives has driven on, each along the street and round again from its other end. An expression drives it: \`expr /geo/street/time "$T"\`. The street itself is built once; only its people and cars are placed again at each frame. |
 | \`seed\` | 0 | Another shading of the paving, and other cars and people. |
 
 It gives \`geometry\`, and three more things: \`lanterns\`, the lit part of every lamp and signal; \`trees\`, a place
 for a tree in every pit; and \`lamps\`, where every light is.
+
+With \`lights\` it gives the lights of what drives as well, each car's where the car is at \`time\`:
+\`headlights\` and \`tailLights\`, the lit faces of its lamps, each a mesh to make glow with \`emission\`;
+\`brakeLights\`, the tail lamps of what is braking, which are its brake lamps then; and \`beams\`, the light they
+throw, as places for one \`light\`: a dipped beam on the road ahead of each car, and a little red on the road
+behind one that brakes. A street's own traffic drives on without braking; what drives by the signals of a
+\`junction\` or a \`streetGrid\` brakes for a red light, waits with its brake lamps lit, and puts them out as it
+moves off.
+
+    add /geo/street street
+    set kind main
+    set lights dusk
+    add geo
+    name headlamps
+    emission 6 5.6 4.4 1
+    connect /geo/street/headlights /obj/headlamps/geometry
+    add geo
+    name taillamps
+    emission 0.9 0.05 0.03 1
+    connect /geo/street/tailLights /obj/taillamps/geometry
+    add geo
+    name brakelamps
+    emission 4 0.2 0.1 1
+    connect /geo/street/brakeLights /obj/brakelamps/geometry
+    add light
+    name carbeams
+    light spot
+    light shadow on
+    connect /geo/street/beams /obj/carbeams/points
 
 `;
   for (const street of catalog.streets) {

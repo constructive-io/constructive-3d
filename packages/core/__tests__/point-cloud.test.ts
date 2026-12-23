@@ -117,6 +117,10 @@ test('a spot may say the pattern of its light: a dipped beam, and no other', () 
   expect(plain.pattern).toBeUndefined();
   expect(bulb.pattern).toBeUndefined();
   expect(JSON.stringify(lamps('{"position":[0,1,0],"kind":"spot","pattern":"high"}'))).toContain('pattern must be dipped');
+  // A light may say how far the eye gets used to it: a tail lamp says 0, being there to be seen. Left out, nothing is said.
+  const [marker, half] = value(lamps('{"position":[0,0.7,0],"kind":"spot","aim":[-1,0,0],"eye":0},{"position":[0,5,0],"eye":0.5}')).lights[0].lightInstances!;
+  expect([marker.eye, half.eye, beam.eye, bulb.eye]).toEqual([0, 0.5, undefined, undefined]);
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"eye":2}'))).toContain('eye');
   // The level line of the pattern is three tenths of the way up the cone.
   expect(DIPPED_CUT).toBe(0.3);
 });
@@ -161,16 +165,16 @@ test('a place that says dusk is a lamp that comes on at dusk and goes off at daw
   const at = (when: string) => {
     const scene = compile('world origin 37.7749 -122.4194 10', 'world timezone America/Los_Angeles', `world datetime 2026-06-15T${when}-07:00`,
       'add light', 'name lamps', 'light point', 'light intensity 4',
-      'add /geo/cloud attributeSet', 'set points [{"position":[60,5,0],"dusk":1},{"position":[3,1,0]},{"position":[6,5,0],"dusk":0.5,"intensity":10},{"position":[0,5,0],"dusk":1},{"position":[0,5,36],"dusk":1}]', 'set attributes []',
+      'add /geo/cloud attributeSet', 'set points [{"position":[60,5,0],"dusk":1},{"position":[3,1,0]},{"position":[6,5,0],"dusk":0.5,"intensity":10},{"position":[0,5,0],"dusk":1},{"position":[0,5,36],"dusk":1},{"position":[0,1,36],"dusk":1,"chance":0},{"position":[0,1,0],"dusk":1,"chance":1}]', 'set attributes []',
       'connect /geo/cloud/points /obj/lamps/points');
     const frame = value(evaluateFrame(scene, 0));
     return { sun: frame.world!.sun!.elevation, lit: frame.lights[0].lightInstances!.map(light => light.intensity) };
   };
   const noon = at('13:00:00'), golden = at('19:55:00'), dusk = at('20:46:00'), night = at('23:30:00');
-  expect(noon.lit).toEqual([0, 4, 5, 0, 0]);
+  expect(noon.lit).toEqual([0, 4, 5, 0, 0, 0, 0]);
   // Golden hour: the sun is still up and no street lamp is lit.
   expect(golden.sun).toBeGreaterThan(2);
-  expect(golden.lit).toEqual([0, 4, 5, 0, 0]);
+  expect(golden.lit).toEqual([0, 4, 5, 0, 0, 0, 0]);
   // A quarter of an hour after sunset they are coming on.
   expect(dusk.sun).toBeLessThan(LAMPS_ON[0]);
   expect(dusk.sun).toBeGreaterThan(LAMPS_ON[1]);
@@ -183,7 +187,12 @@ test('a place that says dusk is a lamp that comes on at dusk and goes off at daw
   expect(dusk.lit[0]).toBeGreaterThan(0);
   expect(dusk.lit[0]).toBeLessThan(4);
   expect(dusk.lit[1]).toBe(4);
-  expect(night.lit).toEqual([4, 4, 10, 4, 4]);
+  // A lamp that says its own `chance` goes by that and not by where it stands: the lamps of a car, which come on
+  // together and stay as they are wherever it drives. One that says 0 where the street's last lamp stands is on
+  // with the first, and one that says 1 where the first stands is on with the last.
+  expect(dusk.lit[5]).toBeCloseTo(dusk.lit[3], 9);
+  expect(dusk.lit[6]).toBeCloseTo(dusk.lit[4], 9);
+  expect(night.lit).toEqual([4, 4, 10, 4, 4, 4, 4]);
   // With no clock a lamp is on, as it is written.
   const plain = compile('add light', 'name lamps', 'light point', 'light intensity 4',
     'add /geo/cloud attributeSet', 'set points [{"position":[0,5,0],"dusk":1}]', 'set attributes []', 'connect /geo/cloud/points /obj/lamps/points');

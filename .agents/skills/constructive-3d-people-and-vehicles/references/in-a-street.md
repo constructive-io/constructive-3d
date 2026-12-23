@@ -36,6 +36,7 @@ connect /geo/street/geometry /obj/street/geometry
 | `traffic` | the kind's own | How busy its lanes are, from 0, empty, to 1. |
 | `people` | the kind's own | How many people are on its sidewalks, from 0, none, to 1, crowded. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with the seats behind them and someone at the wheel of what drives; or `tinted`, dark, with nothing drawn inside. |
+| `lights` | `off` | Whether what drives has its lights on: `dusk`, from dusk to dawn, or `on`, always. Wire `headlights`, `tailLights`, `brakeLights` and `beams` with it: [the streets skill, Lights on what drives](../../constructive-3d-streets/references/life.md#lights-on-what-drives). |
 | `time` | 0 | How many seconds have gone by. Those who walk have walked on, in step, and what drives has driven on. Also an input: `expr /geo/street/time "$T"`. |
 | `seed` | 0 | Another shading of the paving, and other cars and people. |
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn: no people. 0: everything, always. |

@@ -350,9 +350,12 @@ doors and what is on them stay together; the wheels and arches do not move.
 
 ### Lamps that come on
 
-`lights on`, `brake on` and `signal left|right|both` light a sculpted car. It gives the lit faces as meshes of
+`lights on`, `brake on` and `signal left|right|both` light a car. It gives the lit faces as meshes of
 their own, for a scene to make glow, and its lights as places that each say what light they are (see Lighting
-in the spec, "A place may say what its own light is"):
+in the spec, "A place may say what its own light is"). A sculpted car has all of them. A car of flat faces
+(any kind without `shape sculpted`) has `headlights`, `tailLights` and `brakeLights`, which are the faces of
+its body that are its lamps, and `beams`: a dipped beam for the headlamps of each side and the red behind. Its
+tail lamps are its brake lamps while it brakes, and it has no lamps that signal.
 
 ```constructive-3d
 add /geo/car car
@@ -384,16 +387,30 @@ connect /geo/car/beams /obj/beams/points
 
 `beams` holds a dipped beam for each headlamp, a red light behind each tail lamp (stronger with the brakes
 on), and an amber one at each corner that signals. Copy them with the car (`copy` turns each aim) to light
-every car of a street. To flash an indicator, drive the object's emission or switch `signal` by frame.
+every car of a row. To flash an indicator, drive the object's emission or switch `signal` by frame.
 
-**The dipped beam.** Each headlamp is a spot 48 degrees to its edge that shines through the pattern `dipped`
-(the spec, "A dipped beam"). The model is the one a real headlamp is designed to: the road a distance `d`
+For the traffic of a `street`, a `junction` or a `streetGrid`, do none of this by hand: say `lights dusk` on
+the street and wire its `headlights`, `tailLights`, `brakeLights` and `beams`
+([the streets skill, Lights on what drives](../../constructive-3d-streets/references/life.md#lights-on-what-drives)).
+
+**The red behind.** A tail lamp shines back and level, as its lens throws it, so little of it reaches the
+road: a faint red a pace or two behind the car, a soft red wash of some paces with the brakes on, and none
+under the bumper. Its place says `eye` 0: it is a lamp to be seen, and the picture does not darken for
+whoever follows when the car brakes. That is a dry road. On a wet one the lamps themselves are mirrored as long red streaks,
+which is the wet road's doing and needs nothing set on the car.
+
+**The dipped beam.** Each headlamp is a spot 48 degrees to its edge that shines in the pattern `dipped`
+(the spec, "A dipped beam"). It needs no shadow and no texture, so any number of cars may have one. The model is the one a real headlamp is designed to: the road a distance `d`
 ahead of a lamp `h` up receives `I sin³(a) / h²`, so the beam is strongest just under a level line and falls
 off toward the car as `sin³`, which lights the first ten metres of road evenly; above the line there is next
 to nothing. What you see:
 
 - Two pools that lie over each other in the road ahead, soft at every edge, wide near the car and narrower far
-  off, fading by degrees to about 40 m. No hard-edged cone.
+  off, fading by degrees to about 40 m. No hard-edged cone, and no line under the bumper: the road is lit from
+  a pace ahead of the lamps.
+- On a dry road, a soft pool that is brighter toward the car when the car is coming toward the eye, in the
+  lamp's own warm white. Not a patch of pure white: if you see one, the road is not being drawn as road
+  (its colour is not asphalt's, or it is wet).
 - A level top: on a parked car or a wall ahead the light climbs no higher than the lamps are, with a soft edge.
   The line is 0.6 degrees below level (`HEAD_DROP`), so on a level road it meets the road far ahead.
 - Light on what stands beside the road: curbs, parked cars, the foot of a house.

@@ -282,6 +282,11 @@ export interface LightSnapshot {
    * strongest just under that line, wide and soft to the sides, and less and less toward the foot of the cone.
    */
   readonly pattern?: 'dipped';
+  /**
+   * Point and spot: how far the eye gets used to this light, from 0 to 1. Left out, wholly. 0 is a lamp that is there
+   * to be seen and not to see by, as the tail lamp of a car is: it lights what is near it and leaves the eye as it was.
+   */
+  readonly eye?: number;
   /** Area only: width and height in metres. */
   readonly size?: readonly [number, number];
   /** Point, spot, directional and area lights. */

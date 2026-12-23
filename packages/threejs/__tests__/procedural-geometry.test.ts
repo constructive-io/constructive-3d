@@ -1357,7 +1357,8 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(lamps.fragmentShader).toMatch(/pointLightShadow = pointLightShadows\[ i \];\s*c3dDetailBare = 1\.0 - pointLightShadow\.shadowIntensity;/);
   expect(lamps.fragmentShader).toMatch(/getSpotLightInfo\( spotLight, geometryPosition, directLight \);\s*c3dDetailBare = 1\.0; c3dDetailLamp = 1\.0; c3dDetailFar = distance\( spotLight\.position, geometryPosition \);/);
   expect(lamps.fragmentShader).toMatch(/spotLightShadow = spotLightShadows\[ i \];\s*c3dDetailBare = 1\.0 - spotLightShadow\.shadowIntensity;/);
-  expect(lamps.fragmentShader).toMatch(/c3dDetailBare = 0\.0; c3dDetailLamp = 0\.0;\s*#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)/);
+  // (Between the last lamp and the sun, the lamps' glint on a dry road is pressed: see lamp-glint.test.)
+  expect(lamps.fragmentShader).toMatch(/c3dDetailBare = 0\.0; c3dDetailLamp = 0\.0;\s*\{\s*float c3dGlintIs = [^}]*\}\s*#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)/);
   // (The light is counted where it was: after its own shadow, before the next light.)
   expect(lamps.fragmentShader.indexOf('c3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')).toBeLessThan(lamps.fragmentShader.lastIndexOf('RE_Direct( directLight'));
   expect(with_.fragmentShader).toMatch(/reflectedLight\.indirectDiffuse \+= getIBLIrradiance\(-geometryNormal\) \* RECIPROCAL_PI \* c3dDetailThin;/);
