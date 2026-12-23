@@ -62,6 +62,30 @@ followed the dusk has it. Two pictures at different times of night at the
 same stops are therefore not a truly fixed camera; pictures at the same
 moment are.
 
+## Exposure through a film
+
+The meter reads each picture by itself, all of it. Nothing is carried
+from one picture to the next: a frame drawn alone is the frame of the
+film. A camera that moves makes the exposure move with what it sees, and
+it moves smoothly because the view does.
+
+- `render --report` writes each picture's `exposure` (a factor on its
+  light: twice it is a stop more open) and `eye` (how far the eye is used
+  to lamp light, 0 to 1) into `report.json`, and prints one line:
+  `exposure 1.10 to 1.52 (0.46 stops apart); the most it changed between
+  two pictures 0.072 stops, at frame 46` (that one of a walk drawn every
+  fourth frame).
+- Measured on a midnight street: a walk at 1.4 units a second goes half a
+  stop from under a lamp to the middle of the block and back, over ten
+  seconds or so, and no more than 0.035 stops in one frame.
+- A step many times the rest is a jump. Draw the two frames either side
+  by themselves and see what entered the view: a lamp coming on, a level
+  of detail, something bright crossing the middle.
+- A lag (an exposure that takes a second to follow) is not there, on
+  purpose. On that walk it would change no frame by more than 0.15 stops,
+  and every frame would then need the seconds before it drawn.
+- To hold the exposure still through a film, fix it: `view exposure`.
+
 ## Reading a picture's brightness
 
 - A lit thing that comes out pure white with no surface left is over what

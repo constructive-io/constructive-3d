@@ -329,6 +329,11 @@ It is done to the scene's light before the display transform, so it works
 with either. It is `FrameSnapshot.displayLook`; the viewer and `render` apply
 it (`createFilmLookPlugin` in `@constructive-3d/threejs`), and a renderer
 that does not know it draws the picture ungraded.
+The meter reads all of the picture: the mean of the log of its light in each of 256 by 256 small parts
+(`FILM_METER_FINE`), sixteen places in each, summed into eight by eight (`FILM_METER`) that count for more toward
+the middle. Nothing is carried from one picture to the next, so a frame drawn by itself is the frame of the film,
+and the exposure of a film moves only as its view does. (`filmExposure` is the same sum for a reader that has the
+readings, and a look made with `exposed` is told the exposure of each picture it draws.)
 
 Use `view exposure auto|STOPS` to fix the exposure. `auto` is the default:
 the film look meters each picture, and a scene with no look is shown as its
@@ -2676,6 +2681,11 @@ renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`). `gp
 held with alike ones together, the heaviest sixteen sorts first: each sort as its size, shape and format (`4096×4096
 DEPTH_COMPONENT32F`, with `cube` for six faces, `×n` for layers and `mips` where it has smaller copies), how many
 there are, and their bytes.
+Under `view look film` each picture also says its `exposure`, the factor on its light that the look gave it (its
+meter's, or the one the scene fixes; twice it is a stop more open), and every picture its `eye`, how far the eye is
+used to lamp light, 0 to 1. The summary that is printed has a line for it: the least exposure and the most, how
+many stops apart they are, and the most it changed from one picture to the next, with the frame. A film whose
+exposure jumps has a step there many times the size of the rest (`exposureRange`).
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 

@@ -1,6 +1,6 @@
 import type { Vec3 } from '@constructive-3d/core';
 import {
-  BackSide, Color, type IUniform, type Material, Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial,
+  BackSide, Color, DataUtils, FloatType, HalfFloatType, type IUniform, type Material, Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NearestFilter,
   OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, type Texture,
   type TextureDataType, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
@@ -590,19 +590,66 @@ export interface FilmLookPluginOptions {
    * what leaves a sunset its warmth. Default 0.
    */
   readonly daylight?: () => number;
+  /**
+   * Told the exposure each picture was drawn with, as a factor on its light (see `filmExposure`). The meter is read
+   * back from the graphics card for it, which waits for the card: it is for measuring a film, not for a player.
+   */
+  readonly exposed?: (exposure: number) => void;
 }
 
-/** The light meter: each of its few pixels is the mean of the log of the light over its part of the picture. */
-const filmMeter = /* glsl */ `
+/** How many readings the film look's meter takes across the picture, and as many down it. */
+export const FILM_METER = 8;
+
+/**
+ * The exposure the film look gives a picture, as a factor on its light, from its meter's readings: the mean of the
+ * log of the light in each of `FILM_METER` by `FILM_METER` parts of the picture, a row at a time. It is what the
+ * grade works out for itself as it draws, for a reader that wants the number: `meter` is how far the exposure
+ * follows what is in view, `open` the most it may open and `key` the grey it aims at.
+ * (Weighted to the middle of the picture; no lower than 0.45; and never closed further than leaves the brightest
+ * part of the picture white.)
+ */
+export function filmExposure(readings: ArrayLike<number>, meter = 0.6, open = 1.7, key = 0.18): number {
+  let seen = 0, weight = 0, most = -20;
+  for (let y = 0; y < FILM_METER; y++) for (let x = 0; x < FILM_METER; x++) {
+    const far = Math.hypot((x + 0.5) / FILM_METER - 0.5, (y + 0.5) / FILM_METER - 0.5), t = Math.min(1, Math.max(0, (far - 0.2) / 0.5));
+    const part = 1 - 0.6 * t * t * (3 - 2 * t), reading = readings[y * FILM_METER + x];
+    most = Math.max(most, reading);
+    seen += reading * part;
+    weight += part;
+  }
+  return Math.max(Math.min(open, Math.max(0.45, (key / Math.exp(seen / weight)) ** meter)), Math.min(1, 0.6 / Math.exp(most)));
+}
+
+/**
+ * How finely the film look's meter reads a picture before it sums it: this many readings across and as many down,
+ * each of sixteen places in its own small part. A meter that reads a thousand places of a picture reads a lamp
+ * when one of them falls on it and not in the picture after, and the exposure of a film flutters by a few parts
+ * in a hundred from one picture to the next. Read this finely there is no part of a picture it passes over.
+ */
+export const FILM_METER_FINE = 256;
+
+/** The light meter's first reading: the mean of the log of the light over each small part of the picture. */
+const filmMeterFine = /* glsl */ `
 uniform sampler2D tColor;
 varying vec2 vUv;
 void main() {
   float sum = 0.0;
   for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
-    vec3 c = texture2D(tColor, vUv + (vec2(float(x), float(y)) - 1.5) / 32.0).rgb;
+    vec3 c = texture2D(tColor, vUv + (vec2(float(x), float(y)) - 1.5) / ${(FILM_METER_FINE * 4).toFixed(1)}).rgb;
     sum += log(max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
   }
   gl_FragColor = vec4(sum / 16.0, 0.0, 0.0, 1.0);
+}`;
+
+/** The light meter: each of its few pixels is the mean of those readings over its part of the picture. */
+const filmMeter = /* glsl */ `
+uniform sampler2D tColor;
+varying vec2 vUv;
+void main() {
+  float sum = 0.0;
+  for (int y = 0; y < ${FILM_METER_FINE / FILM_METER}; y++) for (int x = 0; x < ${FILM_METER_FINE / FILM_METER}; x++)
+    sum += texture2D(tColor, vUv + (vec2(float(x), float(y)) - ${(FILM_METER_FINE / FILM_METER / 2 - 0.5).toFixed(1)}) / ${FILM_METER_FINE.toFixed(1)}).r;
+  gl_FragColor = vec4(sum / ${((FILM_METER_FINE / FILM_METER) ** 2).toFixed(1)}, 0.0, 0.0, 1.0);
 }`;
 
 const filmLook = /* glsl */ `
@@ -681,7 +728,7 @@ void main() {
  * edges sharpened. A scene asks for it with `view look film`.
  */
 export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Constructive3DRenderPlugin {
-  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key, night, exposure, daylight } = options;
+  const { contrast = 1.3, vibrance = 0.3, tone = 1, vignette = 0.35, sharpen = 0.3, shoulder = 1, golden, meter = 0.6, open, key, night, exposure, daylight, exposed } = options;
   check('Film look contrast', contrast, 0.5, 2);
   check('Film look vibrance', vibrance, 0, 1);
   check('Film look tone', tone, 0, 1);
@@ -690,8 +737,8 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
   check('Film look shoulder', shoulder, 0, 1);
   check('Film look meter', meter, 0, 1);
   const quad = new Fullscreen();
-  const metering = quad.material(filmMeter, { tColor: { value: null } });
-  let read: WebGLRenderTarget | undefined;
+  const reading = quad.material(filmMeterFine, { tColor: { value: null } }), metering = quad.material(filmMeter, { tColor: { value: null } });
+  let fine: WebGLRenderTarget | undefined, read: WebGLRenderTarget | undefined;
   const material = quad.material(filmLook, {
     tColor: { value: null }, texel: { value: new Vector2() }, look: { value: new Vector4(contrast, vibrance, tone, vignette) },
     sharpen: { value: sharpen }, shoulder: { value: shoulder }, golden: { value: 0 }, dark: { value: new Vector3() }, tMeter: { value: null }, meter: { value: new Vector3(meter, 1.7, 0.18) },
@@ -704,8 +751,12 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
       stage: 'hdr',
       writesHdr: true,
       render({ renderer, hdrIn, hdrOut }) {
-        read ??= new WebGLRenderTarget(8, 8, { type: hdrIn.texture.type, depthBuffer: false });
-        metering.uniforms.tColor.value = hdrIn.texture;
+        read ??= new WebGLRenderTarget(FILM_METER, FILM_METER, { type: hdrIn.texture.type, depthBuffer: false });
+        // (Read finely first, so that no part of the picture is passed over, and then summed.)
+        fine ??= new WebGLRenderTarget(FILM_METER_FINE, FILM_METER_FINE, { type: hdrIn.texture.type, depthBuffer: false, minFilter: NearestFilter, magFilter: NearestFilter });
+        reading.uniforms.tColor.value = hdrIn.texture;
+        quad.render(renderer, reading, fine);
+        metering.uniforms.tColor.value = fine.texture;
         quad.render(renderer, metering, read);
         material.uniforms.tMeter.value = read.texture;
         material.uniforms.meter.value.y = Math.max(1, open?.() ?? 1.7);
@@ -715,10 +766,21 @@ export function createFilmLookPlugin(options: FilmLookPluginOptions = {}): Const
         material.uniforms.golden.value = Math.min(1, Math.max(0, golden?.() ?? 0));
         material.uniforms.dark.value.set(Math.min(1, Math.max(0, night?.() ?? 0)), Math.max(0, exposure?.() ?? 0), Math.min(1, Math.max(0, daylight?.() ?? 0)));
         quad.render(renderer, material, hdrOut);
+        if (!exposed) return;
+        // What it was drawn with: the exposure that was fixed, or the meter's readings by the grade's own sum.
+        const fixed = material.uniforms.dark.value.y as number, { type } = read.texture;
+        if (fixed > 0) { exposed(fixed); return; }
+        if (type !== HalfFloatType && type !== FloatType) return;
+        const raw = type === HalfFloatType ? new Uint16Array(FILM_METER * FILM_METER * 4) : new Float32Array(FILM_METER * FILM_METER * 4);
+        renderer.readRenderTargetPixels(read, 0, 0, FILM_METER, FILM_METER, raw);
+        const readings = Array.from({ length: FILM_METER * FILM_METER }, (_, part) => type === HalfFloatType ? DataUtils.fromHalfFloat(raw[part * 4]) : raw[part * 4]);
+        exposed(filmExposure(readings, meter, material.uniforms.meter.value.y as number, material.uniforms.meter.value.z as number));
       },
     }],
     dispose() {
+      fine?.dispose();
       read?.dispose();
+      reading.dispose();
       metering.dispose();
       material.dispose();
       quad.dispose();

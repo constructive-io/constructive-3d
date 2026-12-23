@@ -75,6 +75,8 @@ Open it at full size. Then:
   A walk changes every frame a little; a step three times the usual is
   something switching (a level of detail, a lamp, a shadow), and it
   repeats exactly when the two frames are drawn by themselves.
+  `render --report` says how the exposure went, and its largest step:
+  [exposure-and-look.md](exposure-and-look.md), "Exposure through a film".
 - **A street at night is judged from the sidewalk,** at a walk: see the
   streets skill, [life.md](../../constructive-3d-streets/references/life.md),
   "Walking down it".
