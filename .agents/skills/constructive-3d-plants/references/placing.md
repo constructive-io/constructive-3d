@@ -7,7 +7,7 @@ places. Which node does it decides whether the trees look alike.
 | --- | --- |
 | Trees of one kind, no two alike | `stand` |
 | One bush, tuft or small plant at many points | `copy` with `instances on` |
-| A different plant at each point, from that point's data | `copy` with `type plant` and `bind` |
+| A different plant at each point, from that point's data | `copy` with `type plant` and `bind` ([Copying with point data](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-procedural-assets/references/stamping.md)) |
 | Two or three plants set by hand | a `plant` node and a `seed` each |
 
 ## `stand`: one kind of tree, no two alike
