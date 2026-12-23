@@ -108,19 +108,20 @@ connect /geo/country/geometry /obj/country/geometry
 - A little `world haze` (`density 0.00006`, `height 1500`) lets the far fog
   pale into the air. The `marine` sky sets it.
 
-## A camera inside a layer
+## A camera inside a layer, or over it
 
 A camera may fly through a layer with depth: down through a fog onto a
 lit town, or between heaps. Nothing is set for it. What to know:
 
 - Near things are clear and far things are lost, by how much cloud lies
   before each. Lamps under the fog show through its lowest metres first.
-- It is the most work a picture asks of a graphics card: every pixel
-  walks the layer. From inside, the layer is drawn a band of the picture
-  at a time and each band is waited for (`LAYER_BAND` in
-  `packages/threejs/src/geometry.ts`), and an eye that is itself in cloud
-  walks it in longer steps. Without the bands a card was given seconds of
-  work in one piece, gave it up, and every picture after was black.
+- It is the most work a picture asks of a graphics card: every pixel that
+  looks at the layer walks it. From inside and from over it, the layer is
+  drawn a band of the picture at a time and each band is waited for
+  (`LAYER_BAND` in `packages/threejs/src/geometry.ts`), and an eye that is
+  itself in cloud walks it in longer steps. Without the bands a card was
+  given seconds of work in one piece, gave it up, and every picture after
+  was black. From under a layer nothing is cut.
 - If `render` stops with `the graphics card stopped drawing at picture
   N`, the card gave up anyway (another program may have been using it
   hard). Draw again from that picture: `--frames N-...`. Pictures are

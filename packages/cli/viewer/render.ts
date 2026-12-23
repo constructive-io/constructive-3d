@@ -10,6 +10,13 @@ import { capturePhoto } from './photo.js';
 /** What is said when the graphics card has dropped the page's context: every picture from then on is black. */
 const stopped = (index: number): Error => new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
 
+/** Waits until the graphics card has drawn the picture, by reading one pixel of it back. */
+export function drawnOut(renderer: { getContext(): WebGLRenderingContext | WebGL2RenderingContext; setRenderTarget(target: null): void }): void {
+  const gl = renderer.getContext();
+  renderer.setRenderTarget(null);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+
 async function capture(canvas: HTMLCanvasElement, index: number, report?: Record<string, number>): Promise<void> {
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     value => value ? resolve(value) : reject(new Error('Could not encode PNG')), 'image/png',
@@ -143,7 +150,9 @@ export async function capturePngs(): Promise<void> {
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
         // A graphics card asked for more than it will do drops the page's context, and every picture after is
         // black and says nothing: it is said here, and the render stops.
-        renderer.getContext().finish();
+        // (The card is waited for first, or it has not given up yet. Asking it to finish does not wait in a
+        // browser; reading a pixel of the picture back does.)
+        drawnOut(renderer);
         if (renderer.getContext().isContextLost()) throw stopped(index);
         const fault = renderer.getContext().getError();
         if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
