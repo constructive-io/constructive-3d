@@ -167,3 +167,32 @@ test('a mesh says what its corners are made of, and how far across a stripe each
   finishes.slice(8).forEach((finish, k) => expect(finish).toBeCloseTo(k < 2 ? 14 : 14.9, 9));
   expect(made(mesh).finishes).toEqual(finishes);
 });
+
+test('a mesh set in another keeps what its corners are made of, where they lie and what that ground is made of', () => {
+  const road = new Mesh(), square = (x: number): [number, number, number][] => [[x, 0, 0], [x, 0, 1], [x + 1, 0, 1], [x + 1, 0, 0]];
+  road.pavement = { asphalt: { age: 9 } };
+  road.finish(12);
+  road.lay(4, 77);
+  road.face(square(0), [0.2, 0.2, 0.2], [0, 1, 0]);
+  road.on([[0, 0, 3, 1], [0, 1, 3, 1], [1, 1, 3, 1], [1, 0, 3, 1]]);
+  const walk = new Mesh();
+  walk.pavement = { concrete: { age: 30 }, asphalt: { age: 1 } };
+  walk.finish(13);
+  walk.face(square(0), [0.6, 0.6, 0.6], [0, 1, 0]);
+  const plain = new Mesh();
+  plain.face(square(0), [0.1, 0.4, 0.1], [0, 1, 0]);
+  const all = new Mesh();
+  all.face(square(9), [1, 1, 1], [0, 1, 0]);
+  all.place({ ...made(road), glass: [] }, [10, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
+  all.add({ ...made(walk), glass: [] }, [20, 0, 0]);
+  all.add({ ...made(plain), glass: [] }, [30, 0, 0]);
+  const whole = made(all);
+  expect(whole.finishes).toEqual([0, 0, 0, 0, 12, 12, 12, 12, 13, 13, 13, 13, 0, 0, 0, 0]);
+  // Six numbers a corner: placed, age, seed, placed.
+  expect(whole.lays!.slice(24, 30)).toEqual([0, 0, 4, 77, 3, 1]);
+  expect(whole.lays!.slice(36, 42)).toEqual([1, 1, 4, 77, 3, 1]);
+  expect(whole.lays!.slice(48, 54)).toEqual([0, 0, 0, 0, 0, 0]);
+  // Of each material, the first brought is the one the whole is drawn with.
+  expect(whole.pavement).toEqual({ asphalt: { age: 9 }, concrete: { age: 30 } });
+  expect(whole.detail).toBe('fine');
+});

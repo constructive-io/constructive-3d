@@ -367,7 +367,7 @@ test('through time: those who walk go along the street in step and traffic drive
 
   // As a node, time is an input an expression drives; a junction and a grid have it too.
   const nodes = streetNodeTypes();
-  for (const type of ['c3d::street', 'c3d::junction', 'c3d::streetGrid']) expect([type, nodes.find(node => node.type === type)!.inputs]).toEqual([type, [{ name: 'time', type: 'number' }]]);
+  for (const type of ['c3d::street', 'c3d::junction', 'c3d::streetGrid']) expect([type, nodes.find(node => node.type === type)!.inputs]).toEqual([type, [{ name: 'time', type: 'number' }, ...['asphalt', 'concrete', 'paint'].map(name => ({ name, type: 'object' }))]]);
   const scene = value(compileScene({ path: '/s/s.c3d', text: 'add /geo/g streetGrid\nset people 1\nexpr /geo/g/time "$T"\n' }, { contexts }));
   const grid = (frame: number) => JSON.stringify((value(evaluateFrame(scene, frame)).contexts.geo![0].outputs.geometry as unknown as { geometries: Instances[] }).geometries.map(one => one.matrices ?? []));
   expect(grid(0)).not.toBe(grid(30));
@@ -1520,4 +1520,54 @@ test('what drives has its lights on where the street says: lit lamps to make glo
   expect(one.tailLights.geometries).toHaveLength(0);
   expect((one.beams.points[0] as unknown as Beam).position).toEqual([10.4, 0.7, 17.5]);
   expect((one.beams.points[0] as unknown as Beam).aim.map(n => Math.round(n * 1000) / 1000)).toEqual([0, -0.326, -0.945]);
+});
+
+test('a street, a junction and a grid are laid with the materials their road and sidewalks are: by kind, or by what is wired to them', () => {
+  type Ground = { pavement: Record<string, Record<string, number | number[]>> };
+  const grounds = (geometry: unknown, found: Made[] = []): Made[] => {
+    const one = geometry as { positions?: number[]; geometries?: unknown[]; levels?: { geometry: unknown }[]; geometry?: unknown };
+    if (one.positions) { if ((one as Made).pavement) found.push(one as Made); }
+    else { (one.geometries ?? []).forEach(each => grounds(each, found)); if (one.levels) grounds(one.levels[0].geometry, found); else if (one.geometry) grounds(one.geometry, found); }
+    return found;
+  };
+  const still = { cars: 0, traffic: 0, people: 0 };
+  // As it comes: the first kind of each, and every corner of asphalt, concrete and paint says so and where it lies.
+  const [plain] = grounds(streetOf({ kind: 'residential', length: 40, ...still }, '/geo/s').geometry);
+  expect(Object.keys(plain.pavement!).sort()).toEqual(['asphalt', 'concrete', 'paint']);
+  expect(plain.pavement!.asphalt).toEqual(make<Ground>('c3d::asphalt').pavement.asphalt);
+  expect(plain.detail).toBe('fine');
+  const kinds = new Set(plain.finishes!.map(Math.floor));
+  for (const kind of [12, 13, 14]) expect(kinds.has(kind)).toBe(true);
+  expect(plain.lays).toHaveLength(plain.positions.length * 2);
+  // (A slab knows its size; a piece of road knows it is road.)
+  const sized = (mesh: Made, finish: number): boolean => mesh.finishes!.some((kind, corner) => Math.floor(kind) === finish && mesh.lays![corner * 6 + 5] > 0);
+  expect([sized(plain, 12), sized(plain, 13)]).toEqual([true, true]);
+  // By name.
+  const [named] = grounds(streetOf({ kind: 'residential', length: 40, ...still, asphalt: 'old', concrete: 'worn', paint: 'faded' }, '/geo/s').geometry);
+  expect(named.pavement).toEqual({ asphalt: make<Ground>('c3d::asphalt', { kind: 'old' }).pavement.asphalt, concrete: make<Ground>('c3d::concrete', { kind: 'worn' }).pavement.concrete, paint: make<Ground>('c3d::roadPaint', { kind: 'faded' }).pavement.paint });
+  expect(() => streetOf({ kind: 'residential', length: 40, ...still, asphalt: 'marble' }, '/geo/s')).toThrow(/asphalt/);
+  // By wire: the pavement of a node, with every setting of it.
+  const tar = make<Ground>('c3d::asphalt', { kind: 'fresh', stone: 0.013 }).pavement;
+  const [wired] = grounds(streetOf({ kind: 'residential', length: 40, ...still, asphalt: tar }, '/geo/s').geometry);
+  expect(wired.pavement!.asphalt).toEqual(tar.asphalt);
+  expect(wired.pavement!.concrete).toEqual(plain.pavement!.concrete);
+  // A junction hands them to its streets and lays its own middle with them; so does a grid.
+  for (const built of [junctionOf({ length: 20, ...still, asphalt: tar, concrete: 'worn' }, '/geo/j'), gridOf({ columns: 1, rows: 1, width: 60, depth: 60, ...still, asphalt: tar, concrete: 'worn' }, '/geo/g')]) {
+    const all = grounds(built.geometry);
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    for (const one of all) {
+      if (one.pavement!.asphalt) expect(one.pavement!.asphalt).toEqual(tar.asphalt);
+      if (one.pavement!.concrete) expect(one.pavement!.concrete).toEqual(named.pavement!.concrete);
+    }
+    // (The middle of a junction is asphalt, concrete and paint as well.)
+    expect(all.some(one => [12, 13, 14].every(kind => one.finishes!.some(finish => Math.floor(finish) === kind)) && !one.lays)).toBe(true);
+  }
+  // The nodes take them as settings and as wires.
+  for (const type of ['c3d::street', 'c3d::junction', 'c3d::streetGrid']) {
+    const node = streetNodeTypes().find(one => one.type === type)!;
+    for (const name of ['asphalt', 'concrete', 'paint']) {
+      expect(node.props!.some(prop => prop.name === name && prop.type === 'string')).toBe(true);
+      expect(node.inputs!.some(input => input.name === name)).toBe(true);
+    }
+  }
 });

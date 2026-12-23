@@ -47,7 +47,12 @@ export const cityParts: readonly Part[] = [
       params: 'Options given to every house, as `building` takes them: `{"shop": 1, "awning": 1.1}`.', parts: 'Changes to the parts of every house, as `building` takes them.',
       houseColors: 'Colours given to every house, as `building` takes `colors`.',
     },
-    words: { paint: '' },
+    words: { paint: '', roadAsphalt: 'residential', walkConcrete: 'sidewalk', roadPaint: 'weathered' },
+    takes: {
+      roadAsphalt: 'What the asphalt of its streets is made of: the `pavement` of an `asphalt` node. Without it, `roadAsphalt` names a kind of asphalt.',
+      walkConcrete: 'What its sidewalks and curbs are made of: the `pavement` of a `concrete` node. Without it, `walkConcrete` names a kind of concrete.',
+      roadPaint: 'What the paint on its roads is like: the `pavement` of a `roadPaint` node. Without it, `roadPaint` names a kind of road paint.',
+    },
     gives: {
       glass: 'The windows of its houses, for an object with low `roughness`.',
       land: 'The land alone.', streets: 'The road, its sidewalks and the slab under each lot.', houses: 'The houses alone, without their glass.', yards: 'The ground of each lot: the paving in front of each house with its driveway, the yard behind it, and the fences between yards.',
@@ -81,7 +86,9 @@ export const cityParts: readonly Part[] = [
         'wear, root': 'On `trees`: what the tree has done to the paving by it (0 nothing, 1 a slab\'s corner lifted, 2 that lip ground down, 3 the slab laid again), and which way along the road its root runs (1 or -1); and where it has worn the paving, `heading`: the way that root runs, as an angle from +x toward +z, which a `stand` turns its tree to.',
       },
     }],
-    make: (props: Props, node: string) => {
+    make: (given: Props, node: string, taken?: Readonly<Record<string, unknown>>) => {
+      // (What is wired to it is read where the word would be.)
+      const props: Props = taken ? { ...given, ...taken } : given;
       const { outskirtsWindows, ...built } = cityBuilt(props, node);
       // The town beyond the edge is its houses and, over their walls, the sheets a renderer draws their windows on:
       // one every 3.2 m along a wall and every 3 m up it, and some of them lit after dark.

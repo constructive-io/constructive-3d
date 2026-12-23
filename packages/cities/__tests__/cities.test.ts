@@ -643,3 +643,44 @@ test('a street says what its ground is made of, and its road falls from a crown 
   expect(flat.trees.points.length).toBe(city.trees.points.length);
   expect(() => cityBuilt({ ...props, crown: 0.2 }, '/geo/city')).toThrow('crown must be a number from 0 to 0.05');
 });
+
+test('a city\'s streets are laid with asphalt, concrete and road paint by kind or by wire, and every face of a street says where on it it lies', () => {
+  const props = { kind: 'climb', build: 'lots' };
+  const streets = cityBuilt(props, '/geo/city').streets as Made & { pavement: Record<string, Record<string, number | number[]>> };
+  expect(Object.keys(streets.pavement).sort()).toEqual(['asphalt', 'concrete', 'paint']);
+  expect(streets.detail).toBe('fine');
+  const finishes = streets.finishes!, lays = streets.lays!;
+  expect(lays).toHaveLength(streets.positions.length * 2);
+  // A corner of road says how far along its street it is, how far from its middle and from the curb, and that it
+  // is road; a corner of sidewalk how far along and how far behind its curb, and the size of a slab.
+  const corners = (finish: number): number[] => finishes.flatMap((kind, corner) => (Math.floor(kind) === finish && lays[corner * 6 + 5] > 0 ? [corner] : []));
+  const road = corners(12), walk = corners(13);
+  expect(road.length).toBeGreaterThan(100);
+  expect(walk.length).toBeGreaterThan(100);
+  for (const corner of road) {
+    const [, offset, , , curb, one] = lays.slice(corner * 6, corner * 6 + 6);
+    expect(one).toBe(1);
+    expect(curb).toBeGreaterThanOrEqual(-1e-9);
+    expect(Math.abs(offset) + curb).toBeGreaterThan(2);
+  }
+  for (const corner of walk) {
+    const [, , , , long, wide] = lays.slice(corner * 6, corner * 6 + 6);
+    expect(long).toBe(1.5);
+    expect(wide).toBeGreaterThan(0.3);
+    expect(wide).toBeLessThan(2);
+  }
+  // Each street is its own piece of ground.
+  expect(new Set(road.map(corner => lays[corner * 6 + 3])).size).toBeGreaterThanOrEqual(1);
+  expect(road.every(corner => lays[corner * 6 + 3] > 0)).toBe(true);
+  // By name, and by wire.
+  const named = cityBuilt({ ...props, roadAsphalt: 'old', walkConcrete: 'worn', roadPaint: 'faded' }, '/geo/city').streets as typeof streets;
+  expect(named.pavement.asphalt.age).toBeGreaterThan(streets.pavement.asphalt.age as number);
+  expect(named.pavement.concrete).not.toEqual(streets.pavement.concrete);
+  expect(named.pavement.paint).not.toEqual(streets.pavement.paint);
+  expect(() => cityBuilt({ ...props, roadAsphalt: 'marble' }, '/geo/city')).toThrow(/roadAsphalt/);
+  const wired = cityParts[0].make(props, '/geo/city', { roadAsphalt: { asphalt: named.pavement.asphalt } }) as { streets: typeof streets };
+  expect(wired.streets.pavement.asphalt).toEqual(named.pavement.asphalt);
+  expect(wired.streets.pavement.concrete).toEqual(streets.pavement.concrete);
+  const node = cityNodeTypes().find(one => one.type === 'c3d::city')!;
+  for (const name of ['roadAsphalt', 'walkConcrete', 'roadPaint']) expect(node.inputs!.some(input => input.name === name)).toBe(true);
+});

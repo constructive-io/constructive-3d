@@ -20,6 +20,8 @@ export type PartMesh = {
   primitive: 'mesh'; positions: number[]; indices: number[]; normals: number[]; colors: number[]; glass: number[];
   /** With an image: where each corner is on it, two numbers a corner. */
   uvs?: number[]; image?: SurfaceImage;
+  /** What each corner is made of, where each lies on its ground, and what that ground is made of, where the mesh says (see `Mesh.finish`, `Mesh.lays`, `Mesh.pavement`): kept when it is set in another mesh. */
+  finishes?: readonly number[]; lays?: readonly number[]; pavement?: Pavement;
 };
 
 /** The glass triangles of a mesh as a mesh of their own, with only the corners they use. */
@@ -68,11 +70,25 @@ export class Mesh {
 
   /** The finish of every corner, or nothing where none was ever said. */
   finishes(): number[] | undefined {
-    if (!this.runs.some(([, kind]) => kind !== 0)) return undefined;
+    if (!this.runs.some(([, kind]) => kind !== 0) && ![...this.brought.values()].some(kind => kind !== 0)) return undefined;
     const all = new Array<number>(this.positions.length / 3).fill(0);
     this.runs.forEach(([from, kind], index) => all.fill(kind, from, index + 1 < this.runs.length ? this.runs[index + 1][0] : all.length));
     for (const [corner, part] of this.parts) all[corner] += part;
+    for (const [corner, kind] of this.brought) all[corner] = kind;
     return all;
+  }
+
+  /** What corners brought in from another mesh are made of and where they lie (`place`, `add`): theirs, not what is being said here. */
+  private readonly brought = new Map<number, number>();
+  private readonly broughtLays = new Map<number, number[]>();
+  private bring(part: PartMesh, first: number): void {
+    const count = part.positions.length / 3;
+    if (part.finishes?.length === count) for (let k = 0; k < count; k++) this.brought.set(first + k, part.finishes[k]);
+    else if (this.runs.some(([, kind]) => kind !== 0)) for (let k = 0; k < count; k++) this.brought.set(first + k, 0);
+    if (part.lays?.length === count * 6) for (let k = 0; k < count; k++) this.broughtLays.set(first + k, part.lays.slice(k * 6, k * 6 + 6));
+    else if (this.lain.length) for (let k = 0; k < count; k++) this.broughtLays.set(first + k, [0, 0, 0, 0, 0, 0]);
+    // (Of each material the first that is brought is the one the whole is drawn with.)
+    if (part.pavement) this.pavement = { ...part.pavement, ...this.pavement };
   }
 
   /** What `across` has said of single corners. */
@@ -119,13 +135,14 @@ export class Mesh {
 
   /** For every corner, six numbers: the first two it was placed by (`on`), how old its ground is, its seed, and the last two it was placed by. Nothing where none was ever said. */
   lays(): number[] | undefined {
-    if (!this.lain.length && !this.placed.size) return undefined;
+    if (!this.lain.length && !this.placed.size && !this.broughtLays.size) return undefined;
     const count = this.positions.length / 3, all = new Array<number>(count * 6).fill(0);
     this.lain.forEach(([from, age, seed], index) => {
       const to = index + 1 < this.lain.length ? this.lain[index + 1][0] : count;
       for (let k = from; k < to; k++) { all[k * 6 + 2] = age; all[k * 6 + 3] = seed; }
     });
     for (const [corner, [a, b, c, d]] of this.placed) { all[corner * 6] = a; all[corner * 6 + 1] = b; all[corner * 6 + 4] = c; all[corner * 6 + 5] = d; }
+    for (const [corner, six] of this.broughtLays) for (let n = 0; n < 6; n++) all[corner * 6 + n] = six[n];
     return all;
   }
 
@@ -223,6 +240,7 @@ export class Mesh {
     this.colors.push(...part.colors);
     for (const index of part.indices) this.indices.push(first + index);
     for (const index of part.glass) this.glass.push(first + index);
+    this.bring(part, first);
   }
 
   /** Another part's mesh, moved by `by`. */
@@ -233,6 +251,7 @@ export class Mesh {
     this.colors.push(...part.colors);
     for (const index of part.indices) this.indices.push(first + index);
     for (const index of part.glass) this.glass.push(first + index);
+    this.bring(part, first);
   }
 
   get mesh(): PartMesh {

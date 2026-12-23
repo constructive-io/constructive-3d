@@ -33,6 +33,7 @@ The street runs along x with the middle of its road at z = 0.
 | `trees` | the kind's own | How far apart its tree pits are. 0: none. |
 | `road`, `walk` | | Settings for its [`road`](#georoad) and for the [`sidewalk`](#geosidewalk) each side, laid over the kind's own. |
 | `furniture` | | A list to stand along it in place of the kind's own. |
+| `asphalt`, `concrete`, `paint` | `residential`, `sidewalk`, `weathered` | What its ground is made of: a kind of [`asphalt`](#geoasphalt), of [`concrete`](#geoconcrete) and of [`roadPaint`](#georoadpaint) by name, for its road, its sidewalks and curbs, and its lines. Or wire the `pavement` of such a node to the street under the same name, and it is laid with that, every setting of it. |
 | `far` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | `cars`, `traffic`, `people` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
 | `glass` | `clear` | The windows of its cars: `clear`, seen through, with the seats behind them and someone at the wheel of what drives; or `tinted`, dark, with nothing drawn inside. |
@@ -359,6 +360,9 @@ Where streets meet, about the origin: the asphalt where the roads cross, a sidew
 | `arms` |  | Its ways in, in place of the kind's: a list of `east` (toward +x), `west`, `south` (toward +z), `north`. |
 | `street` | `residential` | The kind of street that runs along x: `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `streetcar`, `alley`, `path`. |
 | `cross` | as `street` | The kind of street that runs along z. |
+| `asphalt` | `residential` | What its roads are made of: a kind of `asphalt` by name, or the `pavement` of an `asphalt` node wired to it under this name. |
+| `concrete` | `sidewalk` | What its sidewalks and curbs are made of: a kind of `concrete`, or the `pavement` of a `concrete` node wired to it. |
+| `paint` | `weathered` | What the paint on its roads is like: a kind of `roadPaint`, or the `pavement` of a `roadPaint` node wired to it. |
 | `length` | 0 | How long the street on each way in along x is. 0: the junction alone, for streets of the scene to meet at. |
 | `crossLength` | -1 | How long the street on each way in along z is. -1: as long as `length`. |
 | `corner` | 1.5 | The radius of the curb at each corner. It is never more than the sidewalks leave room for. |
@@ -434,6 +438,9 @@ Blocks of streets, about the origin: streets of one kind along x and of another 
 | --- | --- | --- |
 | `street` | `residential` | The kind of street that runs along x: `residential`, `main`, `avenue`, `bikeway`, `transit`, `cable`, `streetcar`, `alley`, `path`. |
 | `cross` | as `street` | The kind of street that runs along z. |
+| `asphalt` | `residential` | What its roads are made of: a kind of `asphalt` by name, or the `pavement` of an `asphalt` node wired to it under this name. |
+| `concrete` | `sidewalk` | What its sidewalks and curbs are made of: a kind of `concrete`, or the `pavement` of a `concrete` node wired to it. |
+| `paint` | `weathered` | What the paint on its roads is like: a kind of `roadPaint`, or the `pavement` of a `roadPaint` node wired to it. |
 | `columns` | 2 | How many blocks there are along x. |
 | `rows` | 2 | How many blocks there are along z. |
 | `width` | 100 | From the middle of one junction to the middle of the next, along x. |

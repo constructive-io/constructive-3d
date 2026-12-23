@@ -72,7 +72,8 @@ that stand in a street: `bench`, `streetLamp`, `trafficSignal`, `bollard`, `litt
 `utilityPole`, `trafficCone`, `barrier`, `newsbox`, `utilityCover` and `roadPatch`.
 
 What a street's ground is made of is three nodes that take one too: `asphalt`, `concrete` and `roadPaint`. Each
-gives `pavement`, which a `road`, a `sidewalk` or a `curb` is laid with.
+gives `pavement`, which a `road`, a `sidewalk` or a `curb` is laid with, and a `street`, a `junction`, a
+`streetGrid` or a `city` hands on to the ones it lays.
 
 The larger assets have definitions of their own shape, because they are made of more than numbers. Each is
 described on its package's page and in [the specification](SPEC.md):

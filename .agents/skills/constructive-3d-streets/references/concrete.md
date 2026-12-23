@@ -61,3 +61,8 @@ worn, and how large its stone is); `pores`; `cure` (clouding); `vary` (slab to s
 Against photographs. New concrete from above shows the furrows as short dark dashes and the tooled band plainly;
 old concrete is gravel of many colours in a sand-coloured matrix. From three metres a sidewalk in a photograph
 still has contrast of 0.05 to 0.1 at two to eight pixels: one that measures 0.02 looks like tile.
+
+Broom marks are ridges side by side the whole way across a slab, a few millimetres apart and never evenly, each
+running on unbroken and shallower where the bristles pressed less (a sine of a warped measure across the broom's
+way, its depth by slow noise along it). Scattered dashes of thresholded noise were tried first and read as
+streaks from standing height.

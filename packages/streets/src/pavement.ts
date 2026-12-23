@@ -1,42 +1,29 @@
 import { fail } from '@constructive-3d/core';
 import {
-  asphaltColors, asphaltKinds, asphaltNumbers, colorOf, concreteColors, concreteKinds, concreteNumbers, type Invalid, type Made, made, Mesh, type Part, type PartKinds, type Pavement,
-  type PavementOf, pavementOf, type Props, type Rgb, roadPaintKinds, roadPaintNumbers, setUp,
+  asphaltColors, asphaltKinds, asphaltNumbers, colorOf, concreteColors, concreteKinds, concreteNumbers, groundOf, type Invalid, type Made, made, Mesh, type Part, type PartKinds, type Pavement,
+  type PavementMaterial, pavementMaterials, type PavementOf, pavementOf, pavementSettings, type Props, type Rgb, roadPaintKinds, roadPaintNumbers, setUp,
 } from '@constructive-3d/kit';
 
 import { paints } from './paint.js';
 
-/** The three materials the ground of a street is made of, each with its kinds, the range of each of its numbers, and its colours. */
-const materials = {
-  asphalt: { kinds: asphaltKinds, numbers: asphaltNumbers as Readonly<Record<string, readonly [string, number, number]>>, colors: asphaltColors as Readonly<Record<string, string>> },
-  concrete: { kinds: concreteKinds, numbers: concreteNumbers as Readonly<Record<string, readonly [string, number, number]>>, colors: concreteColors as Readonly<Record<string, string>> },
-  paint: { kinds: roadPaintKinds, numbers: roadPaintNumbers as Readonly<Record<string, readonly [string, number, number]>>, colors: {} as Readonly<Record<string, string>> },
-} as const;
-export type Material = keyof typeof materials;
+const materials = pavementMaterials, settingsOf = pavementSettings;
+export type Material = PavementMaterial;
+export { groundOf };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** A material's settings as a mesh carries them, from the settings of a node that is that material (`kind`, `definition`, and any number or colour by name). */
-function settingsOf(material: Material, props: Props, node: string): PavementOf {
-  const { kinds, numbers, colors } = materials[material], { read, tone } = setUp(props, node, kinds, colors, 'invalid-street');
-  return pavementOf(numbers, name => read(name, numbers[name][1], numbers[name][2]), Object.fromEntries(Object.keys(colors).map(name => [name, tone(name)])));
-}
-
+/** The names a street, a junction and a grid of streets say what their ground is made of by. */
+export const groundNames = ['asphalt', 'concrete', 'paint'] as const;
 /**
- * What a piece of ground is made of, for a node that lays it: what is wired to the node under the material's name
- * (the `pavement` of an `asphalt`, a `concrete` or a `roadPaint` node, with every setting of it to hand), or the
- * kind the node names there, or the material's first kind.
+ * Of what a node was told its ground is made of, the part some of its ground is laid with: for each name asked,
+ * the kind it names (a word, to set on the node that lays it) or the pavement wired there (to hand to it as taken).
  */
-export function groundOf(material: Material, props: Props, node: string, taken?: Readonly<Record<string, unknown>>): PavementOf {
-  const invalid: Invalid = message => fail('invalid-street', `${node}: ${message}`);
-  const wired = taken?.[material];
-  if (isRecord(wired)) {
-    const own = isRecord(wired[material]) ? wired[material] as Record<string, unknown> : wired;
-    if (Object.values(own).every(value => typeof value === 'number' || (Array.isArray(value) && value.every(n => typeof n === 'number')))) return own as PavementOf;
-    return invalid(`${material} must be wired to the pavement of a node that is ${material}`);
+export function laidWith(props: Props, names: readonly string[]): { words: Record<string, string>; wires?: Record<string, unknown> } {
+  const words: Record<string, string> = {}, wires: Record<string, unknown> = {};
+  for (const name of names) {
+    const value = props[name];
+    if (typeof value === 'string' && value !== '') words[name] = value;
+    else if (typeof value === 'object' && value !== null) wires[name] = value;
   }
-  const kind = props[material];
-  return settingsOf(material, kind === undefined ? {} : { kind }, `${node}: ${material}`);
+  return { words, ...(Object.keys(wires).length && { wires }) };
 }
 
 /** A flat piece of ground of one material about the origin, to see it on: `length` along x, `width` along z. */

@@ -6,6 +6,7 @@ import { chance, type Invalid, type Made, made, Mesh, type Places, type Props, t
 import { lampsAndSignals } from './lights.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { type RoadLane, roadTraffic, roadWidth } from './road.js';
+import { laidWith } from './pavement.js';
 
 /** Something set out along a street, again and again. */
 export interface StreetFurniture {
@@ -336,14 +337,16 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
     return { ...light, position: moved(light.position, origin, x, z), ...(aim && { aim: [x[0] * aim[0] + z[0] * aim[2], aim[1], x[2] * aim[0] + z[2] * aim[2]] }) } as Places['points'][number];
   };
   const moved = (point: Vec3, origin: Vec3, x: Vec3, z: Vec3): Vec3 => [origin[0] + x[0] * point[0] + z[0] * point[2], origin[1] + point[1], origin[2] + x[2] * point[0] + z[2] * point[2]];
-  set(part('c3d::road').make(road, node).geometry, [0, 0, 0], [1, 0, 0], [0, 0, 1]);
+  // What its ground is made of is handed on to what lays it: a kind by name, or the pavement of a node wired to the street.
+  const tar = laidWith(props, ['asphalt', 'paint']), cast = laidWith(props, ['concrete']);
+  set(part('c3d::road').make({ ...road, ...tar.words }, node, tar.wires).geometry, [0, 0, 0], [1, 0, 0], [0, 0, 1]);
   // A sidewalk each side: the one on the left is the same turned about.
   let curb = 0;
   const pits: number[] = [], grates: number[] = [];
   if (walked) {
     for (const side of [1, -1]) {
       const origin: Vec3 = [0, 0, side * half], x: Vec3 = [side, 0, 0], z: Vec3 = [0, 0, side];
-      const built = part('c3d::sidewalk').make({ ...walk, seed: seed + (side > 0 ? 0 : 7) }, node) as { geometry: Made; trees: Places };
+      const built = part('c3d::sidewalk').make({ ...walk, ...cast.words, seed: seed + (side > 0 ? 0 : 7) }, node, cast.wires) as { geometry: Made; trees: Places };
       set(built.geometry, origin, x, z);
       for (const tree of built.trees.points) {
         const at = moved(tree.position, origin, x, z);
@@ -360,7 +363,7 @@ function streetMade(props: Props, node: string, kinds: StreetKinds, parts: reado
   if (typeof median !== 'number' || median < 0 || (median > 0 && median > width - 4)) return invalid('definition: median must be a number that leaves the road room each side');
   if (median > 0 && length > 20) {
     const a = x0 + 8, b = -x0 - 8, rim = 0.15, edge = part('c3d::curb'), top = 0.15;
-    for (const side of [1, -1]) set(edge.make({ length: b - a, gutter: 0, width: median / 2, height: top }, node).geometry, [0, 0, -side * median / 2], [side, 0, 0], [0, 0, side]);
+    for (const side of [1, -1]) set(edge.make({ length: b - a, gutter: 0, width: median / 2, height: top, ...cast.words }, node, cast.wires).geometry, [0, 0, -side * median / 2], [side, 0, 0], [0, 0, side]);
     const grass: Vec3[] = [[a + rim, top + 0.004, -median / 2 + rim], [b - rim, top + 0.004, -median / 2 + rim], [b - rim, top + 0.004, median / 2 - rim], [a + rim, top + 0.004, median / 2 - rim]];
     all.face(grass, [0.078, 0.158, 0.038], [0, 1, 0]);
     for (let x = a + 5; x < b - 2; x += 10) places.points.push({ position: [x, top, 0] });

@@ -368,7 +368,7 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
     float out_ = here.y;
     // (No two stones are one grey, and the tar has worn off one further than off the next: a spread, not two sorts.)
     vec3 face = mix(c3dPaveStone, c3dPaveStone2, step(0.55, here.z)) * mix(0.62, 1.34, fract(here.z * 7.3)) * warm;
-    face = mix(face, vec3(0.6), step(0.975, fract(here.z * 3.7)) * 0.5);
+    face = mix(face, vec3(0.42), step(0.975, fract(here.z * 3.7)) * 0.5);
     float worn = mix(clean, clamp(clean * (0.3 + 1.5 * fract(here.z * 5.1)), 0.0, 1.0), A_contrast);
     // (What differs from one stone to the next can be turned down, to nothing: then only relief and sheen tell them.)
     face = mix(rock, face, A_contrast);
@@ -386,6 +386,9 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
     hidden = mix(0.5, (1.0 - seen.z) * 0.22 + (1.0 - seen.y) * 0.14, seen.x);
     top = mix(0.5, clamp(here.x, 0.0, 1.0), seen.x);
   }
+  // How much light a road throws back, set against the white paint on it: a road nine years old about a fifth
+  // of what the paint does, a new one under a tenth, an old one over a quarter. (As first drawn it was half that.)
+  color *= 1.8;
   // Oil darkens it and fills its pores; dust pales it and dulls it.
   color *= 1.0 - 0.45 * oil;
   rough = mix(rough, 0.4, oil * 0.7);
@@ -429,8 +432,12 @@ vec3 c3dPaveCast(vec2 q, vec2 way, float k, float broom, float level, float ston
   float u = dot(q, way), v = dot(q, vec2(-way.y, way.x));
   // (A furrow wavers as the broom did, and breaks off where a bristle lifted.)
   float waver = c3dPaveNoise(vec2(u * 0.11, v * 0.02), k + 1.0) * 3.0;
-  float g = c3dPaveNoise(vec2(u + waver, v * 0.045), k + 2.0) * 0.6 + c3dPaveNoise(vec2(u * 2.3 + waver * 2.0, v * 0.11 + 9.0), k + 3.0) * 0.4;
-  float furrow = smoothstep(0.5, 0.64, g) * broom * seen.y;
+  // A broom leaves ridges side by side the whole way across, a few millimetres apart and never evenly: each runs
+  // on unbroken, shallower where the bristles pressed less. (Scattered dashes read as streaks, not as a broomed face.)
+  float pitch = u * 0.62 + waver * 0.5 + c3dPaveNoise(vec2(u * 0.31, v * 0.006), k + 2.0) * 2.4;
+  float ridge = 0.5 + 0.5 * sin(6.2832 * pitch);
+  float pressed = 0.45 + 0.55 * c3dPaveNoise(vec2(u * 0.9 + waver, v * 0.03), k + 3.0);
+  float furrow = ridge * sqrt(ridge) * pressed * 1.1 * broom * seen.y;
   float sand = (c3dPaveNoise(q * 2.6, k + 4.0) - 0.5) * 0.24 * seen.z + (c3dPaveNoise(q * 6.3, k + 5.0) - 0.5) * 0.12 * seen.z * seen.z;
   float paste = 0.62 - 0.6 * furrow + sand;
   vec2 toward, own;
@@ -454,6 +461,15 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   float sd = mod(C_seed * 13.0 + 500.0, 60000.0);
   bool slab = on.x > 0.0 && on.y > 0.0;
   float piece = floor(lay.w + 0.5);
+  // Flat concrete that was never said to be in slabs is in slabs all the same, a stride and a half square, as
+  // the ground lies. And a run of paving longer or wider than one slab is cut into its slabs here: each is the
+  // next piece along, with a seed of its own.
+  if (!slab && flatness > 0.5) { slab = true; lay.xy = at; on = vec2(1.5); }
+  if (slab) {
+    vec2 cell = floor(lay.xy / on) * (1.0 - step(0.0, lay.xy) * step(lay.xy, on * 1.0001));
+    lay.xy -= cell * on;
+    piece += cell.x * 131.0 + cell.y * 17.0;
+  }
   vec2 one = c3dPaveHash2(vec2(piece, 1.0), sd + 61.0), two = c3dPaveHash2(vec2(piece, 2.0), sd + 62.0);
   // A slab that has been replaced is younger than the walk it is in.
   float age = lay.z > 0.0 ? lay.z : C_age;
@@ -535,7 +551,7 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   // (Sand is the same every way; what the broom left is drawn out along its strokes, five to one.)
   vec2 drawn = vec2(dot(p, alongWay), dot(p, vec2(-alongWay.y, alongWay.x)) * 0.2);
   float grainy = c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.07 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * (0.22 + 0.25 * C_grains) * (1.0 - 0.6 * share) * (1.0 - seen.z)
-    + c3dPaveUnseen(drawn / 0.0025, fine / 0.0025, sd + 66.0) * 0.32 * broom * (1.0 - seen.y)
+    + c3dPaveUnseen(drawn / 0.0025, fine / 0.0025, sd + 66.0) * 0.14 * broom * (1.0 - seen.y)
     + c3dPaveUnseen(askew * p / stone + 9.0, fine / stone, sd + 68.0) * 0.5 * share * (1.0 - seen.x);
   // (A face cast against a form is smoother than one that was brushed.)
   color *= max(0.4, 1.0 + grainy * (0.3 + 0.7 * flatness));
