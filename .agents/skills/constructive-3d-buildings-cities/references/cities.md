@@ -10,6 +10,8 @@ hairpin bends), `crescent` (one curve across the slope), `climb` (straight up a 
 - `seed` changes the hills and the houses; `houses` names the kinds of building; `params`, `parts`, `paint` and
   `floors` go to every house.
 - `set route [[x, z], …]` is a road of your own in place of the kind's plan.
+- `crown` is how much a road falls from its middle to each curb, as a share of half its width (0.018 unless set;
+  0 is flat across; up to 0.05). It flattens toward each junction. Parked cars and the lines of `pieces` follow it.
 - `cars`, `trees`, `lamps` set how much stands along the street; `gap` the space between houses. `neat` (1 to 0)
   is how neatly the cars are parked: at 0 a little off the line, askew and unevenly apart, as people park. Each
   `parking` place says `steer`, how its wheels were left on a hill.

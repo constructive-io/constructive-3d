@@ -237,3 +237,27 @@ is in [the catalogue](https://github.com/constructive-io/constructive-3d/blob/ma
 
 Paint lies above the road in layers, so that no two surfaces share a height: wear at 0.004, a lane painted all
 over at 0.008, lines and markings at 0.012, covers at 0.016.
+
+## What the ground is drawn as
+
+A city's streets say, corner by corner, what the ground is made of, and a renderer draws the material from that
+and from where each place is in the world. Nothing is a picture: the same seed gives the same street.
+
+| Finish | Material | What is in it |
+| --- | --- | --- |
+| 12 | asphalt | When it was laid and how grey the sun has made it (tens of metres); stains, tyre polish, loose stone (metres); cracks that run and stop, some sealed with tar (decimetres); angular stones of two sizes in tar (millimetres); grit. |
+| 13 | concrete | The colour of each pour; water and rust stains; grime at the foot of a curb; pores and a few stones showing; sand; the lines of the broom that finished it. |
+| 14 | road paint | Asphalt with paint over it: gone from the tops of the stones first, thin where it is old, with ragged and chipped edges. Under a lamp it sends light back toward the lamp. |
+
+The models, by name: an integer hash (PCG) for every random number, so nothing drifts far from the origin; value
+noise; fractal noise (three octaves, each turned from the last); cellular noise over jittered cells for stones
+and cracks; domain warping for the cracks. Each property (colour, roughness, facing) reads layers of its own, and
+a layer finer than a pixel fades to its mean.
+
+To give ground of your own these materials, write the number for each corner in the mesh's `finishes` (with the
+kit: `mesh.finish(12)` before the faces, and for a stripe of paint `mesh.across([0, 1, 1, 0])` after each face,
+0 at one edge of the stripe and 1 at the other). The mesh must be `fine`. Source:
+[street-ground.ts](https://github.com/constructive-io/constructive-3d/blob/main/packages/threejs/src/street-ground.ts).
+
+A city's road also falls from its middle to each gutter: see `crown` in the
+[cities reference](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-buildings-cities/references/cities.md).

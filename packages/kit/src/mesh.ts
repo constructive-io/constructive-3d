@@ -47,8 +47,45 @@ export class Mesh {
   readonly colors: number[] = [];
   readonly indices: number[] = [];
 
-  /** A flat face through the corners given in order round it, facing the way `toward` points. */
   readonly glass: number[] = [];
+  /** Where what the corners are made of changes: the first corner of each run and its finish (see `finish`). */
+  readonly runs: [number, number][] = [];
+
+  /**
+   * Says what the corners added from here on are made of, as the number a mesh's `finishes` carries for each corner
+   * (0, the start: nothing said). A renderer that knows the number draws the material; any other draws the colours.
+   */
+  finish(kind: number): void {
+    const last = this.runs.at(-1), at = this.positions.length / 3;
+    if ((last ? last[1] : 0) === kind) return;
+    if (last && last[0] === at) last[1] = kind;
+    else this.runs.push([at, kind]);
+  }
+
+  /** The finish of every corner, or nothing where none was ever said. */
+  finishes(): number[] | undefined {
+    if (!this.runs.some(([, kind]) => kind !== 0)) return undefined;
+    const all = new Array<number>(this.positions.length / 3).fill(0);
+    this.runs.forEach(([from, kind], index) => all.fill(kind, from, index + 1 < this.runs.length ? this.runs[index + 1][0] : all.length));
+    for (const [corner, part] of this.parts) all[corner] += part;
+    return all;
+  }
+
+  /** What `across` has said of single corners. */
+  readonly parts = new Map<number, number>();
+  private last: [number, number] = [0, 0];
+
+  /**
+   * Of the face just added: how far across a painted stripe each of its corners is, 0 at one edge and 1 at the other,
+   * in the order the corners were given. It is carried in the fraction of the corner's finish (nine tenths of it), so
+   * that a renderer knows where the edges of the paint are and can wear them.
+   */
+  across(shares: readonly number[]): void {
+    const [first, count] = this.last;
+    for (let i = 0; i < count && i < shares.length; i++) this.parts.set(first + i, Math.min(1, Math.max(0, shares[i])) * 0.9);
+  }
+
+  /** A flat face through the corners given in order round it, facing the way `toward` points. */
 
   face(corners: readonly Vec3[], color: Rgb, toward: Vec3, glass = false): void {
     let normal: Vec3 = [0, 0, 0];
@@ -58,6 +95,7 @@ export class Mesh {
     const flip = dot(normal, toward) < 0;
     normal = normal.map(c => (flip ? -c : c) / size || 0) as Vec3;
     const first = this.positions.length / 3;
+    this.last = [first, corners.length];
     for (const corner of corners) {
       this.positions.push(...corner);
       this.normals.push(...normal);

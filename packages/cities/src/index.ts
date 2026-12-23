@@ -5,7 +5,7 @@ import { libraryRelease } from './library.js';
 import { cityParts } from './parts.js';
 
 export { type CatalogCity, type CitiesCatalog, cityCatalog, cityCatalogMarkdown, type CityPicture } from './catalog.js';
-export { type BuiltCity, cityBuilt, cityChoices, cityColors, cityKinds, SIGNAL_CLEAR } from './city.js';
+export { type BuiltCity, cityBuilt, cityChoices, cityColors, cityKinds, SIGNAL_CLEAR, STREET_FINISH } from './city.js';
 export { libraryRelease } from './library.js';
 export const name = '@constructive-3d/cities';
 export { cityNotes, cityParts } from './parts.js';
