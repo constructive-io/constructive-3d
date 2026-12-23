@@ -194,6 +194,37 @@ function disposeEntry({ object, type, ownedMaterial, proceduralMaterial, procedu
  * the far end of a street at night is not left dark.
  */
 export const NEAR_LIGHTS = 32;
+/**
+ * And of all the lights of a picture that are set out so, however many things they are set out by (a town's
+ * lamps, the lights over its doors, its signals), how many are lights at once. A picture is drawn with every
+ * light that is on in it, and with too many it is not drawn at all.
+ */
+export const LIVE_LIGHTS = 96;
+/** How many of them each thing that sets lights out has at the least. */
+export const LIVE_LEAST = 8;
+/**
+ * How many lights each of several things that set lights out may have at once, where together they ask for
+ * more than a picture has. Each says how many it has and how strong its lights are. Each has a few whatever
+ * the others ask; what is left goes to the stronger first, each up to what it asks: a street's lamps keep
+ * theirs, and the faint lights of signals share what the lamps leave.
+ */
+export function lightShares(fields: readonly { count: number; strength: number }[], most = LIVE_LIGHTS): number[] {
+  const wants = fields.map(field => Math.min(field.count, NEAR_LIGHTS));
+  if (wants.reduce((sum, want) => sum + want, 0) <= most) return wants;
+  const least = Math.min(LIVE_LEAST, Math.floor(most / Math.max(fields.length, 1)));
+  const shares = wants.map(want => Math.min(want, least));
+  let left = most - shares.reduce((sum, share) => sum + share, 0);
+  const open = new Set(fields.map((_, index) => index).filter(index => wants[index] > shares[index]));
+  while (left > 0 && open.size > 0) {
+    const weight = [...open].reduce((sum, index) => sum + Math.max(fields[index].strength, 1e-9), 0);
+    // (One that asks for less than its part has all it asks, and the rest is shared out again.)
+    const full = [...open].filter(index => left * Math.max(fields[index].strength, 1e-9) / weight >= wants[index] - shares[index]);
+    if (full.length > 0) { for (const index of full) { left -= wants[index] - shares[index]; shares[index] = wants[index]; open.delete(index); } continue; }
+    for (const index of open) shares[index] += Math.floor(left * Math.max(fields[index].strength, 1e-9) / weight);
+    break;
+  }
+  return shares;
+}
 /** And of those, how many cast shadows, where the light they were stood from is told to: the nearest of all. */
 export const NEAR_SHADOWS = 2;
 /** How much nearer than the nearest lamp that casts no shadow a lamp is when its own shadow is at full strength, as a share of that lamp's distance. */
@@ -285,10 +316,10 @@ export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
  * nearest two do: what a lamp across the street lights goes unshadowed, and what the lamp beside the eye lights
  * does not.
  */
-export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D): number | undefined {
+export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: Object3D, most = NEAR_LIGHTS): number | undefined {
   eyeAt.setFromMatrixPosition(camera.matrixWorld);
   const far = lights.map(light => { const at = light.matrixWorld.elements; return Math.hypot(at[12] - eyeAt.x, at[13] - eyeAt.y, at[14] - eyeAt.z); });
-  const edge = [...far].sort((a, b) => a - b)[Math.min(NEAR_LIGHTS, far.length - 1)];
+  const edge = [...far].sort((a, b) => a - b)[Math.min(most, far.length - 1)];
   // (The nearest of those that are lit and told to cast: a lamp that is hidden gives its place to the next.)
   const able = far.map((_, index) => index).filter(index => { const [visible, , casts] = lights[index].userData.constructive3dAuthored as [boolean, number, boolean?]; return visible && casts; })
     .sort((a, b) => far[a] - far[b]);
@@ -301,7 +332,7 @@ export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: 
   const next = able.length > NEAR_SHADOWS ? far[able[NEAR_SHADOWS]] : Infinity;
   lights.forEach((light, index) => {
     const [visible, intensity, casts] = light.userData.constructive3dAuthored as [boolean, number, boolean?];
-    const share = far.length > NEAR_LIGHTS ? Math.min(1, Math.max(0, (edge - far[index]) / Math.max(0.25 * edge, 1e-6))) : 1;
+    const share = far.length > most ? Math.min(1, Math.max(0, (edge - far[index]) / Math.max(0.25 * edge, 1e-6))) : 1;
     light.visible = visible && share > 0;
     light.intensity = intensity * share;
     if (casts !== undefined) {
@@ -310,7 +341,7 @@ export function nearLights(lights: readonly (PointLight | SpotLight)[], camera: 
     }
   });
   // (How far off the last of them goes out, where some are not lights: what lights the ground past there is `lamp-pools`.)
-  return far.length > NEAR_LIGHTS ? edge : undefined;
+  return far.length > most ? edge : undefined;
 }
 
 export class Constructive3DThreeScene {
@@ -393,9 +424,14 @@ export class Constructive3DThreeScene {
             });
           }
         }
-        for (const field of this.lampFields) {
-          if (!field.parent) { this.lampFields.delete(field); continue; }
-          const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
+        for (const field of this.lampFields) if (!field.parent) this.lampFields.delete(field);
+        // (All of them together are no more than a picture has: `lightShares`.)
+        const fields = [...this.lampFields], shares = lightShares(fields.map(field => ({
+          count: field.children.length,
+          strength: Math.max(0, ...(field.children as (PointLight | SpotLight)[]).map(light => (light.userData.constructive3dAuthored as [boolean, number, boolean?] | undefined)?.[1] ?? 0)),
+        })));
+        for (const [index, field] of fields.entries()) {
+          const edge = nearLights(field.children as (PointLight | SpotLight)[], camera, shares[index]);
           if (edge === undefined) continue;
           // (The map is of lamps that hang over the ground and stand still. The lights of what drives are neither:
           // a dipped beam lights the road ahead of a car that will be somewhere else at the next frame. So the

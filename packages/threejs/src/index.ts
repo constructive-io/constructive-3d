@@ -65,7 +65,7 @@ export {
   Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_LENS, RAIN_ONWARD, RAIN_RATE, RAIN_SEEN, RAIN_SHINE, RAIN_SHUTTER, RAIN_SIZES, RAIN_SLOPE, RAIN_SPEEDS, RAIN_STEADY, RAIN_VEIL, RAIN_WET,
   rainDrops, rainFragment, rainGlint, rainGlintMean, rainSize, rainSlope, rainSpeed, rainVertex, rainWet,
 } from './rain.js';
-export { Constructive3DThreeScene, DIPPED_AROUND, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeLit, eyeSky, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from './scene.js';
+export { Constructive3DThreeScene, DIPPED_AROUND, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeLit, eyeSky, FIXTURE_CLEAR, lampLightAt, lightShares, LIVE_LEAST, LIVE_LIGHTS, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from './scene.js';
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_GLINT, LENS_LIT, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';

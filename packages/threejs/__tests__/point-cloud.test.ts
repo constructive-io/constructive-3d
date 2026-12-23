@@ -1,7 +1,7 @@
 import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
 import { Mesh, MeshPhongMaterial, Object3D, PointLight, ShaderChunk, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, DIPPED_AROUND, DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, isDipped, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
+import { Constructive3DThreeScene, DIPPED_AROUND, DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, isDipped, lampLightAt, lightShares, LIVE_LEAST, LIVE_LIGHTS, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -463,4 +463,28 @@ test('no lamp comes on or goes out at once as the eye moves down a street of mor
   // Lamps do change as the eye goes (the far ones give way to those ahead), and none by more than a twentieth of itself in a step.
   expect(changed).toBeGreaterThan(1000);
   expect(most).toBeLessThan(0.05);
+});
+
+it('the lights of a picture are no more than it can be drawn with, however many things set them out', () => {
+  // A town's lamps and the lights over its doors: each has its nearest thirty-two, as each had alone.
+  expect(lightShares([{ count: 700, strength: 60 }, { count: 400, strength: 12 }])).toEqual([NEAR_LIGHTS, NEAR_LIGHTS]);
+  // With the signals of two streets as well they ask for more than a picture has. The lamps and the doors keep
+  // theirs, being stronger, and the signals share what is left.
+  const shares = lightShares([{ count: 700, strength: 60 }, { count: 400, strength: 12 }, { count: 40, strength: 2 }, { count: 40, strength: 2 }]);
+  expect(shares).toEqual([NEAR_LIGHTS, NEAR_LIGHTS, 16, 16]);
+  expect(shares.reduce((sum, share) => sum + share, 0)).toBeLessThanOrEqual(LIVE_LIGHTS);
+  // The faintest of many still has a few, and all together are never more than the picture has.
+  const many = lightShares(Array.from({ length: 9 }, (_, index) => ({ count: 100, strength: index === 8 ? 0.001 : 50 })));
+  expect(many[8]).toBe(LIVE_LEAST);
+  expect(many.reduce((sum, share) => sum + share, 0)).toBeLessThanOrEqual(LIVE_LIGHTS);
+  // And a thing told how many it may have has that many lights, the nearest.
+  const lamps = Array.from({ length: 80 }, (_, index) => {
+    const lamp = new PointLight(0xffffff, 60);
+    lamp.matrixWorld.makeTranslation(10 * index, 6, 0);
+    lamp.userData.constructive3dAuthored = [true, 60];
+    return lamp;
+  });
+  nearLights(lamps, new Object3D(), 16);
+  expect(lamps.filter(lamp => lamp.visible)).toHaveLength(16);
+  expect(lamps.findIndex(lamp => !lamp.visible)).toBe(16);
 });
