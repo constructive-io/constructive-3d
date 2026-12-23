@@ -308,6 +308,15 @@ test('altocumulus is cloudlets in banks, with clear sky between the banks, and n
   expect((made({ kind: 'stratus', resolution: 16, mist: 0 }) as Misty).mist).toBeUndefined();
   expect((made({ kind: 'stratus', resolution: 16, depth: 0, mist: 40 }) as Misty).mist).toBeUndefined();
   expect(refused('add /geo/sky clouds\nset mist 2500')).toContain('mist must be a number from 0 to 2000');
+  // And how much it is banks and thin air inside, as fog in a street is: none as any kind comes, and none for a
+  // sheet with no depth, which has no inside.
+  type Wispy = Sheet & { wisps?: number };
+  expect((made({ kind: 'stratus', resolution: 16 }) as Wispy).wisps).toBeUndefined();
+  expect((made({ kind: 'stratus', resolution: 16, wisps: 0.7 }) as Wispy).wisps).toBe(0.7);
+  expect((made({ kind: 'cumulus', resolution: 16, wisps: 1 }) as Wispy).wisps).toBe(1);
+  expect((made({ kind: 'stratus', resolution: 16, wisps: 0 }) as Wispy).wisps).toBeUndefined();
+  expect((made({ kind: 'stratus', resolution: 16, depth: 0, wisps: 1 }) as Wispy).wisps).toBeUndefined();
+  expect(refused('add /geo/sky clouds\nset wisps 2')).toContain('wisps must be a number from 0 to 1');
 });
 
 test('puffs stand in groups with lanes of clear sky between, a few of some size among more that are small', () => {

@@ -32,6 +32,7 @@ connect /geo/sky/geometry /obj/clouds/geometry
 | `fuzz` | the kind's own | 0 to 1: how far a cloud thins away from its middle. 0 is a firm skin. |
 | `roll` | the kind's own | 0 to 1, with depth: how much the top rolls. 0 level; toward 1 a sea in long swells with billows on them (`stratus` is 0.6). |
 | `mist` | the kind's own | With depth: the height in metres over which the top thins into the air. With it far cloud pales into the sky and a hill in fog has no waterline. |
+| `wisps` | 0 | 0 to 1, with depth: how much the cloud is banks and thin air inside, tens of metres across, with a humped top. For fog among houses: see "Fog in a street" below. |
 | `glow` | 1 | With depth and `lights`: how strongly the lamps under it light it. 0 is not at all. See [town-light.md](town-light.md). |
 | `fall`, `shear`, `veer` | the kind's own | With no depth: falling ice, each cell a tuft with a hooked tail (`cirrus` is 1800, 0.004, 18). |
 | `opacity` | 1 | Thinner cloud, 0 to 1. |
@@ -108,6 +109,49 @@ connect /geo/country/geometry /obj/country/geometry
 - A little `world haze` (`density 0.00006`, `height 1500`) lets the far fog
   pale into the air. The `marine` sky sets it.
 
+## Fog in a street
+
+A kind's layer is even inside: right for a deck seen from the air, and a
+grey slab when it lies among houses. `wisps` makes it banks and thin
+air, and with `speed` and the scene's clock the banks come through.
+
+```text
+add /geo/fog clouds
+set kind stratus
+set height 26
+set depth 50
+set density 1.5
+set roll 0.5
+set mist 12
+set coverage 0.6
+set scale 0.3
+set wisps 1
+set wind 250
+set speed 8
+expr /geo/fog/time "$T"
+add geo
+name fog
+connect /geo/fog/geometry /obj/fog/geometry
+
+# The street's own lamps light it from inside.
+connect /geo/city/lamps /geo/fog/lights
+set /geo/fog/glow 2
+```
+
+- Put the layer's base and top across the heights the streets stand at:
+  the streets over its top are clear, those under its base have a lit
+  ceiling, and between them the fog is on the ground.
+- From a little over the roofs it reads best: humps and hollows, a
+  lower street's lamps showing through a thin place, back gardens
+  filled. In twelve seconds at `speed 8` a hollow closes and a bank
+  comes over the next street.
+- `glow 2` with the street's `lamps` is enough at dusk. More makes the
+  fog one cream sheet with nothing in it.
+- At the blue hour the fog's own shape shows by the sky's light. Later
+  only what the lamps light of it shows.
+- Draw films of it with `--fps` the same as the film's, or the clock and
+  the drift do not agree with the camera's.
+
 ## A camera inside a layer, or over it
 
 A camera may fly through a layer with depth: down through a fog onto a
@@ -130,9 +174,14 @@ lit town, or between heaps. Nothing is set for it. What to know:
   given seconds of work in one piece, gave it up, and every picture after
   was black. That is so from under a layer too: a lid of overcast over a
   town seen from the air costs as much to draw as the town.
-- The bands are timed. The first is a few rows; each next one is as many
-  rows as would take a tenth of a second, and after each the card is left
-  alone for half the time the band took. Both matter. A card gives up
+- Of each band a sixteenth of the pixels is drawn first, spread evenly
+  over it, and timed. The rest is drawn whole if that is quick, and
+  otherwise in pieces of as many rows as take a tenth of a second; after
+  each piece the card is left alone for half the time it took. All of it
+  matters. How much work a band is cannot be told from the band before:
+  the rows that look along a fog toward the horizon are many times the
+  work of the rows under them, and a band sized by the last one's time
+  made a card give up at the horizon of a thin fog. And a card gives up
   after about two seconds in which it did nothing but one page's work,
   whether that was one piece or twenty short ones sent back to back: a
   film down through a fog over a town stopped for good at the one picture
