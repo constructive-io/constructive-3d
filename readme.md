@@ -92,7 +92,8 @@ To render again, choose a new output directory or remove the previous PNG.
 
 - [`starter/`](starter/README.md): ten ready-to-run scenes.
 - [`docs/`](docs/): language and asset guides, including runnable
-  [scene examples](docs/examples/).
+  [scene examples](docs/examples/) and the [reference street](docs/reference/README.md) that review
+  pictures are drawn from.
 - [`packages/`](packages/): the runtime, CLI, viewers, and asset libraries.
 - [`examples/`](examples/): app integrations, including the standalone
   [interactive paper](examples/interactive-paper/README.md).

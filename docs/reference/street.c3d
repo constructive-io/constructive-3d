@@ -1,0 +1,236 @@
+use @constructive-3d/buildings
+use @constructive-3d/cities
+use @constructive-3d/patterns
+use @constructive-3d/plants
+use @constructive-3d/streets
+use @constructive-3d/vehicles
+
+world origin 37.7749 -122.4194 10
+world timezone America/Los_Angeles
+world datetime 2026-06-18T15:30:00-07:00
+include ../patterns/skies/fair.c3d
+view transform standard
+view look film
+display none
+
+# The reference street: one town, five cameras. Every picture compared in a review is one of these, from the
+# newest main. See README.md beside this file.
+
+# Down a residential street from standing height: road, paint, parked cars, houses, trees and sky together.
+add camera
+name street
+position -31.14 18.5 -81.44
+camera lookat -19 17.5 -83
+fovy 44
+zfar 20000
+
+# Across a sidewalk to the curb and the road: slabs, a tree pit, the curb's face, a lamp post.
+add camera
+name sidewalk
+position -17.47 17.75 -91.26
+camera lookat -16.34 17.45 -83.83
+fovy 42
+zfar 20000
+
+# A signalled junction from its corner: stop lines, signals, a lawn, long side walls.
+add camera
+name junction
+position 65.6 17.59 -54.91
+camera lookat 57.9 16.69 -78.41
+fovy 50
+zfar 20000
+
+# Up the hill to the junction from a driver's eye: the road's surface at a low angle and the signal ahead.
+add camera
+name driver
+position 60.69 16.55 -30.77
+camera lookat 59.99 17.1 -68.79
+fovy 46
+zfar 20000
+
+# Over the whole town: the horizon, the land, the roofs and the clouds.
+add camera
+name over
+position 24 62 118
+camera lookat 40 14 -40
+fovy 48
+zfar 20000
+
+add /geo/ground surfacePattern
+set kind grass
+set width 6000
+set depth 6000
+add geo
+name ground
+position 0 -14 0
+connect /geo/ground/geometry /obj/ground/geometry
+
+add /geo/city city
+set realism fine
+set kind quarter
+set control signals
+set cars 0.6
+set neat 0
+add geo
+name land
+roughness 0.9
+connect /geo/city/land /obj/land/geometry
+add geo
+name streets
+roughness 0.9
+connect /geo/city/streets /obj/streets/geometry
+add geo
+name yards
+roughness 0.9
+connect /geo/city/yards /obj/yards/geometry
+
+# The lots: what kind of house each is to be, and which of six of that kind, from the lot's own seed.
+add /geo/lots attributeRandom
+set seed 3
+set attributes [{"name": "kind", "type": "choice", "choices": ["italianate", "victorian", "queenanne", "edwardian"], "weights": [2, 3, 3, 2]}]
+connect /geo/city/sites /geo/lots/points
+add /geo/sorted attributeSet
+set attributes [{"name": "sort", "expression": "@seed % 6 + 1"}]
+connect /geo/lots/points /geo/sorted/points
+add /geo/houses copy
+set instances on
+set type building
+set props {"realism": "fine"}
+set bind {"seed": "sort", "kind": "kind", "width": "width", "depth": "depth"}
+connect /geo/sorted/points /geo/houses/points
+add geo
+name houses
+roughness 0.85
+connect /geo/houses/geometry /obj/houses/geometry
+add geo
+name glass
+roughness 0.08
+metalness 0.35
+connect /geo/houses/glass /obj/glass/geometry
+
+# The cars: a make and a colour for each space.
+add /geo/spaces attributeRandom
+set seed 5
+set attributes [{"name": "kind", "type": "choice", "choices": ["sedan","compact","wagon","minivan","coupe","offroader","classic","pickup","microcar","police"], "weights": [5,4,3,2,1,1.5,0.6,1.5,0.8,0.2]}, {"name": "paint", "type": "choice", "choices": ["solid", "metallic", "gloss", "matte"], "weights": [5, 5, 2, 0.4]}, {"name": "color", "type": "choice", "choices": ["#8e2f2a", "#2f4a6e", "#d9d6cf", "#2c2d30", "#8d9296", "#3f5f4a", "#b9a57a"]}]
+connect /geo/city/parking /geo/spaces/points
+add /geo/cars copy
+set levels [{"distance":40,"props":{"detail":"medium","realism":"fine"}},{"distance":80,"props":{"detail":"low","realism":"fine"}},{"distance":150,"props":{"detail":"low"},"plainer":0.06}]
+set instances on
+set type car
+set props {"realism": "fine", "shape": "sculpted", "glass": "clear"}
+set bind {"kind":"kind","color":"color","paint":"paint","steer":"steer"}
+connect /geo/spaces/points /geo/cars/points
+add geo
+name cars
+connect /geo/cars/geometry /obj/cars/geometry
+add geo
+name cars-glass
+diffuse 1 1 1 0.25
+roughness 0.2
+connect /geo/cars/glass /obj/cars-glass/geometry
+
+# The trees: three heights, and four trees of each.
+add /geo/pits attributeRandom
+set seed 9
+set attributes [{"name": "height", "type": "choice", "choices": [4.6, 5.6, 6.6]}, {"name": "sort", "type": "integer", "min": 1, "max": 4}]
+connect /geo/city/trees /geo/pits/points
+add /geo/trees copy
+set instances on
+set type plant
+set orient none
+set props {"kind": "tree", "spread": 3.6, "realism": "fine"}
+set bind {"seed": "sort", "height": "height"}
+connect /geo/pits/points /geo/trees/points
+add geo
+name trees
+connect /geo/trees/geometry /obj/trees/geometry
+
+add /geo/lamp streetLamp
+set realism fine
+set kind crook
+add /geo/lamps copy
+set orient horizontal
+connect /geo/city/lamps /geo/lamps/points
+connect /geo/lamp/geometry /geo/lamps/geometry
+add geo
+name lamps
+connect /geo/lamps/geometry /obj/lamps/geometry
+add /geo/lanterns copy
+set orient horizontal
+connect /geo/city/lamps /geo/lanterns/points
+connect /geo/lamp/lantern /geo/lanterns/geometry
+add geo
+name lanterns
+emission 2 1.7 1.05 1
+connect /geo/lanterns/geometry /obj/lanterns/geometry
+add /geo/lamp-lights copy
+set orient horizontal
+connect /geo/city/lamps /geo/lamp-lights/points
+connect /geo/lamp/fittings /geo/lamp-lights/geometry
+add light
+name lamp-lights
+light point
+light shadow on
+connect /geo/lamp-lights/points /obj/lamp-lights/points
+add /geo/signal0 trafficSignal
+set kind mast
+set cycle 60
+set phase 0
+expr /geo/signal0/time "$F / 24 + 11"
+add /geo/posts0 copy
+set orient horizontal
+set where {"phase": 0}
+connect /geo/city/signals /geo/posts0/points
+connect /geo/signal0/geometry /geo/posts0/geometry
+add geo
+name posts0
+connect /geo/posts0/geometry /obj/posts0/geometry
+add /geo/lens0 copy
+set orient horizontal
+set where {"phase": 0}
+connect /geo/city/signals /geo/lens0/points
+connect /geo/signal0/lantern /geo/lens0/geometry
+add geo
+name lens0
+emission 2 1.7 1.05 1
+connect /geo/lens0/geometry /obj/lens0/geometry
+add /geo/glow0 copy
+set orient horizontal
+set where {"phase": 0}
+connect /geo/city/signals /geo/glow0/points
+connect /geo/signal0/fittings /geo/glow0/geometry
+add light
+name glow0
+light point
+connect /geo/glow0/points /obj/glow0/points
+add /geo/signal1 trafficSignal
+set kind mast
+set cycle 60
+set phase 1
+expr /geo/signal1/time "$F / 24 + 11"
+add /geo/posts1 copy
+set orient horizontal
+set where {"phase": 1}
+connect /geo/city/signals /geo/posts1/points
+connect /geo/signal1/geometry /geo/posts1/geometry
+add geo
+name posts1
+connect /geo/posts1/geometry /obj/posts1/geometry
+add /geo/lens1 copy
+set orient horizontal
+set where {"phase": 1}
+connect /geo/city/signals /geo/lens1/points
+connect /geo/signal1/lantern /geo/lens1/geometry
+add geo
+name lens1
+emission 2 1.7 1.05 1
+connect /geo/lens1/geometry /obj/lens1/geometry
+add /geo/glow1 copy
+set orient horizontal
+set where {"phase": 1}
+connect /geo/city/signals /geo/glow1/points
+connect /geo/signal1/fittings /geo/glow1/geometry
+add light
+name glow1
+light point
+connect /geo/glow1/points /obj/glow1/points

@@ -105,3 +105,10 @@ skill.
   exactly.
 - Inspect the resulting frames for framing, light, and motion. Report the
   output paths and anything you could not check.
+
+## Pictures for a review
+
+A before and after is drawn from the [reference street](../../../docs/reference/README.md): one town, five
+named cameras, one time of day. Bring the branch up to the newest `main`, build, run
+`sh docs/reference/render.sh`, and say which commit each picture is from. Pictures of a scene of your own
+show the work; these show it among everyone else's.
