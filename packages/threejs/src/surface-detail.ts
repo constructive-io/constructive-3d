@@ -17,7 +17,7 @@ import { Color, type Material, MeshPhysicalMaterial } from 'three';
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
-import { lampGlintCapped, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
+import { dippedGlintPressed, lampGlintCapped, lampGlintPressed, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 import { windowFrame } from './window-glass.js';
@@ -40,6 +40,17 @@ import { windowFrame } from './window-glass.js';
  * coin; drawn in flat faces it would show it as a patch the size of the face, which flashes as the car goes by.)
  */
 export const LAMP_GLINT = 0.12;
+/**
+ * How much of the lamps' glint a dry road gives back before it is pressed (`lampGlintPressed`). A headlamp stands
+ * knee high and lights the road at a glancing angle, and a smooth surface lit so throws nearly all of it on toward
+ * whoever is coming: a patch of white on the road before every car. Dry asphalt is stone and tar, rough at every
+ * scale, and scatters it: it shows the pool of a lamp by its matt light, with a sheen on it that is brighter toward
+ * the lamp. A wet road is another matter and is not pressed: its water is smooth, and what it gives back is drawn
+ * as an image of the street (`WET_LIGHTS`). But of a dipped beam it too gives back only this sheen
+ * (`dippedGlintPressed`): the headlamp is in that image already, and its beam on the water would be the same lamp
+ * given back twice. So does whatever else lies flat under a beam: the paint of a crossing is on the same road.
+ */
+export const ROAD_GLINT = 0.03;
 export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 4;
 
 /**
@@ -543,6 +554,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         }`);
     // A coat or plate gives back of a lamp no more than a glint (LAMP_GLINT), whenever a lamp is lit.
     if (paint) shader.fragmentShader = lampGlintCapped(shader.fragmentShader, LAMP_GLINT);
+    // A dry road gives back of the lamps a sheen (ROAD_GLINT). What is not road, and a wet road, are as they were.
+    // (And whatever else lies flat gives back the glint of a dipped beam so too, each beam's on its own: the paint
+    // of a crossing, a sidewalk, and all of a wet street, where the headlamp itself is in the image it mirrors.)
+    else if (!glass) shader.fragmentShader = dippedGlintPressed(lampGlintPressed(shader.fragmentShader, ROAD_GLINT, 'c3dDetailTar * (1.0 - c3dDetailDamp)'), ROAD_GLINT, 'smoothstep(0.8, 0.97, c3dDetailFacing.y) * (1.0 - c3dDetailTar * (1.0 - c3dDetailDamp))');
   });
   // (Any of them drawn first draws the image: it is wanted before the first wet ground is.)
   const mirrored = !paint && !glass ? wetMirrored(material) : undefined;

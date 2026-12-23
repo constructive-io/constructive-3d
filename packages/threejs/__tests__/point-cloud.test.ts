@@ -1,7 +1,7 @@
 import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@constructive-3d/core';
-import { Mesh, MeshPhongMaterial, Object3D, PointLight, SpotLight, Vector3 } from 'three';
+import { Mesh, MeshPhongMaterial, Object3D, PointLight, ShaderChunk, SpotLight, Vector3 } from 'three';
 
-import { Constructive3DThreeScene, dippedBeam, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
+import { Constructive3DThreeScene, DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, EYE_DARK, EYE_LIT, EYE_SKY, FIXTURE_CLEAR, isDipped, lampLightAt, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -114,28 +114,53 @@ test('a dipped beam: nothing above its level line, strongest just under it, even
   // It is the same to left and right, less to the sides, and wider near the car than far off.
   for (const down of [4.5, 15]) for (const across of [5, 15, 30]) { expect(toward(down, across)).toBeCloseTo(toward(down, -across), 12); expect(toward(down, across)).toBeLessThan(toward(down, across - 5)); }
   expect(toward(20, 20) / toward(20)).toBeGreaterThan(toward(4.5, 20) / toward(4.5));
+  // To the sides it is gone by degrees, well inside the cone: full to DIPPED_ASIDE[0] degrees across and nothing by DIPPED_ASIDE[1].
+  expect(DIPPED_ASIDE[1]).toBeLessThan(cone);
+  expect(toward(15, DIPPED_ASIDE[1])).toBe(0);
+  expect(toward(15, (DIPPED_ASIDE[0] + DIPPED_ASIDE[1]) / 2)).toBeGreaterThan(0);
+  // And under the lamp: the road is lit evenly from DIPPED_NEAR[0] degrees below the level outward (two paces ahead
+  // of a lamp at knee height), less by degrees nearer than that, and not at all by DIPPED_NEAR[1], which is still
+  // inside the cone. So the road is not lit up to a line under the bumper.
+  expect(onRoad(DIPPED_NEAR[0]) / onRoad(4.5)).toBeCloseTo(1, 2);
+  expect(onRoad(48)).toBeLessThan(onRoad(DIPPED_NEAR[0]));
+  expect(onRoad(48)).toBeGreaterThan(0);
+  expect(toward(DIPPED_NEAR[1])).toBe(0);
+  expect(level + cone).toBeGreaterThan(DIPPED_NEAR[1]);
+  // (To the side as well: a place beside the lamp and close under it is as far below the level as one ahead.)
+  expect(dippedBeam(0.5, -0.9, cone)).toBe(0);
   // And it is nothing at the edge of its cone, every way: the cone's own edge is never seen.
   for (let turn = 0; turn < 360; turn += 15) expect(dippedBeam(Math.cos(turn * Math.PI / 180), Math.sin(turn * Math.PI / 180), cone)).toBe(0);
 });
 
-test('a place that says a dipped pattern is a spot that shines through it, and one that says none shines plain', () => {
+test('a place that says a dipped pattern is a spot whose pattern the shader works out, with no texture and no shadow to draw; one that says none shines plain', () => {
   const frame = (pattern: string) => value(evaluateFrame(value(compileScene({ path: 'beam.c3d', text: ['add light', 'name beams', 'light point',
     'add /geo/lamp attributeSet', `set points [{"position":[0,0.7,0],"kind":"spot","aim":[1,-0.3,0],"cone":48,"intensity":500,"range":90${pattern}}]`, 'set attributes []', 'connect /geo/lamp/points /obj/beams/points'].join('\n') })), 0));
   const adapter = new Constructive3DThreeScene();
   adapter.applyFrameSnapshot(frame(',"pattern":"dipped"'));
   const beam = () => (adapter.getObject('/obj/beams').children as SpotLight[])[0];
   expect(beam()).toBeInstanceOf(SpotLight);
-  expect(beam().map).not.toBeNull();
-  // Its picture is a little wider than its cone and begins at the lamp, so nothing in the cone is outside it.
-  expect(beam().shadow.focus).toBeGreaterThan(1);
-  expect(beam().shadow.camera.near).toBeLessThanOrEqual(0.02);
-  // The same picture for every beam of one cone.
-  const picture = beam().map;
-  adapter.applyFrameSnapshot(frame(',"pattern":"dipped"'));
-  expect(beam().map).toBe(picture);
-  adapter.applyFrameSnapshot(frame(''));
+  // It says so by its decay: three has that number for every spot, and a renderer has only sixteen textures to a
+  // surface, so a street of cars could not each have a picture of its beam.
+  expect(isDipped(beam())).toBe(true);
+  expect(beam().decay).toBe(-2);
   expect(beam().map).toBeNull();
+  expect(beam().castShadow).toBe(false);
   expect(beam().shadow.focus).toBe(1);
+  expect(beam().shadow.camera.near).toBeLessThanOrEqual(0.02);
+  adapter.applyFrameSnapshot(frame(''));
+  expect(isDipped(beam())).toBe(false);
+  expect(beam().decay).toBe(2);
+  expect(beam().map).toBeNull();
+
+  // The spot light of every lit material: the pattern where the decay is below nothing, and three's own working for the rest.
+  const spot = ShaderChunk.lights_pars_begin;
+  expect(spot).toContain(dippedBeamShader);
+  expect(spot.indexOf('float c3dDippedBeam(vec3 toward, vec3 axis, float coneCos)')).toBeLessThan(spot.indexOf('void getSpotLightInfo('));
+  expect(spot).toContain('if ( spotLight.decay < 0.0 ) spotAttenuation *= c3dDippedBeam( - light.direction, - spotLight.direction, spotLight.coneCos );');
+  expect(spot).toContain('getDistanceAttenuation( lightDistance, spotLight.distance, abs( spotLight.decay ) )');
+  expect(spot.split('c3dDippedBeam(')).toHaveLength(3);
+  // It is the same working as `dippedBeam`: the same cut, the same full strength 4.5 degrees under it, the same widths.
+  for (const part of [`atan(${DIPPED_CUT.toFixed(3)} * reach)`, 'sin(4.5 / degrees)', '14.0 + 14.0 * smoothstep(2.0, 12.0, below)', '0.88 * exp(', '0.12 * exp(', '0.006 * exp(', 'smoothstep(0.8, 1.0,', 'smoothstep(0.7, 1.0,', `smoothstep(${DIPPED_ASIDE[0].toFixed(1)}, ${DIPPED_ASIDE[1].toFixed(1)}, abs(across))`, `smoothstep(${Math.sin(DIPPED_NEAR[0] * Math.PI / 180).toFixed(4)}, ${Math.sin(DIPPED_NEAR[1] * Math.PI / 180).toFixed(4)}, steep)`]) expect(dippedBeamShader).toContain(part);
 });
 
 test('of lights set out at many places, only the nearest the eye are lights, the furthest of them dimmed', () => {
@@ -269,6 +294,33 @@ test('a lamp\'s light told to cast shadows: fitted at every lamp, cast by the ne
   adapter.dispose();
 });
 
+test('the beams of a street of cars: the nearest are lights, and none is drawn into the map of what standing lamps give the ground', () => {
+  // Forty cars in a row, eight units apart, each with a dipped beam ahead of it; and the same as plain lamps overhead.
+  const field = (pattern: string, y: number, aim: string) => value(compileScene({ path: 'cars.c3d', text: ['add light', 'name beams', 'light spot',
+    'add /geo/cloud attributeSet', 'set points ' + JSON.stringify(Array.from({ length: 40 }, (_, index) => JSON.parse(`{"position":[${8 * index},${y},0],"kind":"spot","aim":${aim},"cone":48,"intensity":1040,"range":90${pattern}}`))), 'set attributes []',
+    'connect /geo/cloud/points /obj/beams/points'].join('\n') }));
+  const drawn = (pattern: string, y: number, aim: string) => {
+    const adapter = new Constructive3DThreeScene();
+    adapter.applyFrameSnapshot(value(evaluateFrame(field(pattern, y, aim), 0)));
+    const eye = new Object3D();
+    eye.matrixWorld.makeTranslation(0, 1.7, 4);
+    adapter.scene.onBeforeRender(null as never, adapter.scene, eye as never, null as never);
+    const lights = adapter.getObject('/obj/beams').children as SpotLight[], key = (adapter as unknown as { pools: { key: string } }).pools.key;
+    const out = { on: lights.filter(light => light.visible).length, first: lights[0].visible, last: lights[39].visible, dipped: lights.every(isDipped), key };
+    adapter.dispose();
+    return out;
+  };
+  const cars = drawn(',"pattern":"dipped"', 0.65, '[0.945,-0.326,0]'), lamps = drawn('', 5, '[0,-1,0]');
+  // Of either, the nearest the eye are lights and the far ones are not.
+  for (const one of [cars, lamps]) { expect(one.on).toBeGreaterThan(0); expect(one.on).toBeLessThanOrEqual(NEAR_LIGHTS); expect(one.first).toBe(true); expect(one.last).toBe(false); }
+  expect(cars.dipped).toBe(true);
+  expect(lamps.dipped).toBe(false);
+  // The lamps that stand are drawn into the map of what they give the ground, which is read past the last that is a
+  // light. A car is somewhere else at the next frame and lights the road ahead of it, not under it: its beam is not.
+  expect(lamps.key.startsWith('40 ')).toBe(true);
+  expect(cars.key).toBe('0 0');
+});
+
 test('a lamp\'s light that shines every way casts shadows too: six small pictures, looked up close to what it lights', () => {
   const places = Array.from({ length: 3 }, (_, index) => [8 * index, 3.45, 0]);
   const scene = value(compileScene({ path: 'spill.c3d', text: ['add light', 'name spill', 'light point', 'light intensity 4', 'light range 30', 'light shadow on',
@@ -301,6 +353,25 @@ test('an eye among lamps is used to them, and one out in the dark is not', () =>
     return lamp;
   });
   const eye = (x: number) => new Vector3(x, 1.7, 0);
+  // A car's dipped beam is thrown at the road. An eye that stands above its level line, or behind it, is not lit by
+  // it, however near and however strong: a street of cars driving by does not open and close the eye. One down in
+  // the beam is.
+  const beam = (to: number) => {
+    const lamp = new SpotLight(0xffffff, 1040, 90, 48 * Math.PI / 180, 0.25);
+    lamp.decay = -2;
+    lamp.matrixWorld.makeTranslation(0, 0.65, 0);
+    lamp.target.matrixWorld.makeTranslation(to * 0.945, 0.65 - 0.326, 0);
+    lamp.userData.constructive3dAuthored = [true, 1040];
+    return lamp;
+  };
+  expect(isDipped(beam(1))).toBe(true);
+  expect(dippedToward(beam(1), new Vector3(6, 0.05, 0))).toBeGreaterThan(0.2);
+  expect(dippedToward(beam(1), new Vector3(6, 1.7, 0))).toBeLessThan(0.01);
+  expect(dippedToward(beam(1), new Vector3(-6, 0.05, 0))).toBe(0);
+  expect(dippedToward(beam(-1), new Vector3(-6, 0.05, 0))).toBeCloseTo(dippedToward(beam(1), new Vector3(6, 0.05, 0)), 9);
+  expect(lampLightAt([beam(1)], eye(6))).toBeLessThan(lampLightAt(lampAt(0), eye(20)));
+  expect(lampLightAt([beam(1)], eye(-3))).toBe(0);
+  expect(lampLightAt([beam(1)], new Vector3(6, 0.05, 0))).toBe(1);
   // No lamps, or lamps that are off: the eye is in the dark.
   expect(lampLightAt([], eye(0))).toBe(0);
   expect(lampLightAt(lampAt(0, false), eye(3))).toBe(0);

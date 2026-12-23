@@ -939,7 +939,10 @@ most 1,024 squares a side), and every surface reads it where the lamps
 that are lights end. The map's light comes in over the same stretch the
 furthest lights go out, so nothing is lit twice. A wall takes three
 tenths of what the ground does, what stands above the lanterns none,
-and this light casts no shadow. A lamp is taken to hang at its `range`
+and this light casts no shadow. The map is of lamps that hang over the
+ground and stand still. The lights of what drives are neither: of a
+`light` whose places are dipped beams the nearest are lights in the same
+way, and the rest are seen by their lamps alone. A lamp is taken to hang at its `range`
 over 6.4 (`POOL_REACH`), which is what `streetLamp` gives its lights, or
 at 5 units where it says no range.
 
@@ -1019,9 +1022,10 @@ is used, and the light's own setting for whatever it does not say.
 | `range` | How far it reaches. |
 | `shadow` | 1 for a light that casts shadows, 0 for one that casts none. |
 | `dusk` | 1 for a lamp that comes on at dusk and goes off at dawn, by the scene's clock (0 to 1: how much of its light is switched so). |
+| `chance` | Of a lamp that says `dusk`: whether it is among the first to come on (0) or the last (1), where that is not to go by where it stands. The lamps of what moves say it. |
 
 **A dipped beam.** A spot whose place says `pattern` `dipped` shines
-through the pattern of a headlamp's dipped beam, laid across its cone.
+in the pattern of a headlamp's dipped beam, laid across its cone.
 The road a distance `d` ahead of a lamp at height `h` is lit by
 `I sin³(a) / h²`, where `a` is how far below level the lamp looks there
 (`tan(a) = h / d`). So to light a road evenly a beam must grow stronger
@@ -1030,14 +1034,29 @@ strongest 4.5 degrees under a level line; above that line there is next
 to nothing (six thousandths, the little that lights a sign), so the
 lamp does not shine in the eyes of whoever is coming. It is 14 degrees
 wide to either side where it is strongest and 28 near the car, and it
-fades to nothing before the edge of the cone, so give it a cone of 45
-degrees or more. The level line is three tenths of the way
+fades to nothing before the edge of the cone, so give it a cone of 46
+degrees or more: to the sides by degrees from 26 degrees across to 45
+(`DIPPED_ASIDE`), and under the lamp from 36 degrees below the level to
+60 (`DIPPED_NEAR`), since a car's own front is in the way there. So the
+road is lit from a pace ahead of a lamp at knee height and evenly from
+two, and no edge of the cone is seen on it. The level line is three tenths of the way
 from the axis of the cone to its top, as tangents (`DIPPED_CUT`, from
 `@constructive-3d/core`): aim the spot down by
 `atan(0.3 tan(cone))` and the line is level. A sculpted car's `beams`
 are aimed so. A renderer that does not know the pattern draws the spot
 plain. `dippedBeam(x, y, cone)` in `@constructive-3d/threejs` is the
 pattern itself, for a test or a diagram.
+
+The built-in renderer works the pattern out for each place the beam
+lights, in the shader of every lit surface (`dippedBeamShader`), and
+does not look it up in a picture of the beam: a picture is one more
+texture for every lamp, a surface may have sixteen, and a street of
+cars could then not each have a dipped beam. So a dipped beam needs no
+shadow and no texture, and any number of them may be lights. It is the
+same in software and on a graphics card. An eye that stands above a
+beam's level line, or behind the lamp, is not lit by it
+(`dippedToward`): a street of cars that drive by does not open and close
+an eye that is used to lamps (`lampLightAt`) as each one passes.
 
 **Lamps that come on at dusk.** A place that says `dusk` 1 is lit by
 where the sun stands: not at all while it is up, nor for the first
@@ -1060,8 +1079,16 @@ the other way round. A scene with no clock has such lamps on. The lit part
 of such a lamp is a mesh that says `dusk: true`: an object's `emission`
 glows on it by the same measure, so the lantern and the light it casts
 come on together. A street's lamps are such lamps: their `fittings`,
-their `lamps` places and their part of `lanterns` all say so. Signals,
-headlights and windows do not: a signal is lit all day.
+their `lamps` places and their part of `lanterns` all say so. Signals
+and windows do not: a signal is lit all day.
+
+What moves does not go by where it is. A car that drove down a street
+at dusk with lamps switched by place would have its headlamps swell and
+fade from one street lamp's place to the next. So a place may say its
+own `chance`, from 0 (it comes on with the first of the lamps) to 1
+(with the last), and the lit mesh of such a lamp says `dusk` as that
+number in place of `true`. All the lamps of a car say the same and come
+on together. The traffic of a street with `lights dusk` says 0.
 
 So a lamp that is copied along a street, turned to face the road or
 leaned over takes its pool of light with it: copy its places as the lamp
@@ -4259,7 +4286,7 @@ move and let light through (a leaf turned from the sun or the sky is lit by what
 corners saying what that corner is made of where it is not paint: 1 plated metal (drawn as a mirror of no colour), 2 the lens of a lamp, 3 a coloured
 lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
 Fine window glass mirrors the street it looks on and not only the sky: the scene is drawn once more, all round, from where the eye is, without its sky, into a cube, and each pane looks there for what it mirrors, as strongly as glass mirrors at the angle it is seen at; where the cube is empty the pane mirrors the sky as before. So the faces of a bay show different pieces of the street, and what they show slides over the curtains as the eye moves. The cube is drawn again when the eye has moved or a quarter of a second has gone by.
-A lamp is a point to the renderer, with all its light in it, and its glint in a smooth face would be a spark of thousands that blooms larger than the lantern and comes and goes whole as the eye or the face moves. Glass gives back of a lamp no more than a lantern's own image (`GLASS_GLINT`), and paint and plate no more than a glint a few times the lit road (`LAMP_GLINT`). It is the lamps' glint that is cut, as the last of them is counted, whenever one is lit: at dusk, when lamps are on under a sky not yet dark, as at midnight. The sun's glint is left as it is.
+A lamp is a point to the renderer, with all its light in it, and its glint in a smooth face would be a spark of thousands that blooms larger than the lantern and comes and goes whole as the eye or the face moves. Glass gives back of a lamp no more than a lantern's own image (`GLASS_GLINT`), and paint and plate no more than a glint a few times the lit road (`LAMP_GLINT`). A dry road gives back a sheen (`ROAD_GLINT`, `lampGlintPressed`): a headlamp stands knee high and lights the road at a glancing angle, and a smooth surface lit so throws nearly all of it on toward whoever is coming, a patch of white before every car. Asphalt is rough at every scale and scatters it, so the lamps' glint on what is road and dry grows ever more slowly (a glint a hundred times `ROAD_GLINT` is given back as under five times it), in the lamp's colour, brighter toward the car and with no edge. A wet road is left as it was: its water is smooth, and what it gives back is drawn as an image of the street. Of a dipped beam, though, a wet road gives back only the same sheen, and so does whatever else lies flat under it, the paint of a crossing or a sidewalk (`dippedGlintPressed`, each beam's own glint pressed as that beam is counted): the headlamp is in the image a wet road mirrors, and its beam on the water would be the same lamp given back a second time, a blaze on the road larger than the lamp. It is the lamps' glint that is cut, as the last of them is counted, whenever one is lit: at dusk, when lamps are on under a sky not yet dark, as at midnight. The sun's glint is left as it is.
 Glass that is itself lit (a lantern's globe, a signal's lens, a car's lamp) is seen by its own light. Its lamp is a point a hand's breadth inside it, which would light whatever of the glass is turned to it hundreds of times brighter than the glass glows: nothing of a whole globe is, but at its rim a pixel is part glass and part sky, and what is worked out there may be. Such a pixel blooms into a ring of glare round the globe, and one renderer finds them where the next finds none. So the lamps neither glint in lit glass (`LENS_GLINT`) nor light it (`LENS_LIT`) brighter than a part of its own glow.
 A picture is the same picture whether it is drawn in software or on a graphics card. Clouds, patches of ground fog, the grain of the ground and the lit and unlit leaves of a crown are made of noise, and noise of one number for each square of a grid; that number is worked out from the square's whole coordinates in whole numbers (`gridNumberShader`, and `gridNumber` for the same number outside a shader), which come out the same everywhere. The sine of a large number, the usual way, does not: its last digits are left to whoever made the graphics card, and a scene's clouds then stood in one place in software and in another on a card, so that a street was under a cloud's shadow in one picture and in the sun in the next.
 The two sashes of a window, a sash's thickness apart, are one window looking into one room, and what hangs at a window goes by the room behind it: the three faces of a bay have the same.
@@ -4458,10 +4485,16 @@ the body is placed from the surface these make. Each wheel arch is
 lined, so nothing is seen through it.
 
 `lights on`, `brake on` and `signal` (`left`, `right`, `both`) light a
-sculpted car. `headlights`, `tailLights` and `indicators` are the lit
-faces of its lamps, as meshes for a scene to draw with `emission`;
+car. `headlights`, `tailLights`, `brakeLights` and `indicators` are the
+lit faces of its lamps, as meshes for a scene to draw with `emission`;
 `beams` is its lights as places for one `light`, each saying its own
-kind, aim, cone, strength and reach.
+kind, aim, cone, strength and reach. A car of flat faces has its
+headlamps and tail lamps so too (its tail lamps are its brake lamps
+while it brakes), with a beam for the lamps of each side; it has no
+lamps that signal. A tail lamp shines back and level (`TAIL_CONE`,
+`TAIL_GLOW`, `BRAKE_GLOW`): a dry road has a faint red a pace or two
+behind the car, a soft red wash of some paces while it brakes (its
+lamps are then twelve times as strong), and none under its bumper.
 
 `roll`, `steer` and `ride` are inputs as well as settings, so an
 expression may drive them: a car that drives is its object moved, with
@@ -4626,6 +4659,8 @@ The outputs:
 | `trees` | Points: one for each tree pit, on the soil. |
 | `lamps` | Points: where each light of each lamp and signal is, each with the `color` of its lantern; a signal's also has an `intensity`, since it is fainter than a lamp. Connected to the `points` of a point light, they are a light at every lamp. |
 | `fittings` | Points: what light each lamp is, where it stands. Each place says its whole light (`kind`, `aim`, `cone`, `penumbra`, `intensity`, `range`, `shadow`, and `dusk`), so one `light` object joined to it lights the street: a pool and a spill at every lantern, which come on at dusk. Each is carried by the matrix its lamp is drawn with, so a light cannot come apart from its lamp. |
+| `headlights`, `tailLights`, `brakeLights` | With `lights dusk` or `lights on`: the lit faces of the lamps of every car and bus that drives, where each is at `time`, for objects with an `emission`. They are not part of `geometry` then. A car's tail lamps are in `brakeLights` while it brakes (at a signal: as it slows for a red light, while it waits, until it moves off) and in `tailLights` otherwise. With `dusk` the headlamps and tail lamps glow from dusk to dawn, all of a car's together; brake lamps glow at any hour. |
+| `beams` | Points: the light they throw, for one `light`: ahead of each car one dipped beam for its pair of headlamps, which casts shadows, and behind one that brakes a little red on the road (`BRAKE_ON_ROAD` of what its two lamps give). With `dusk` they are lit from dusk. `lights off`, which is how a street is unless it says, gives none of these and leaves every lamp a face of its car. |
 | `signals` | Points: what light each signal is, where it stands, in the same way: at every lit lens a light of the lens's colour, thrown the way it faces, lit all day. It is a second thing to join a `light` to, because only so many of one light's places are lights at once, and a crossing's signals would take them from its lamps. A lit lens is a tenth as strong as a lamp's pool, thrown ahead in a cone of 40 degrees: it lies in a wet road before it and touches what stands close in front, and is not what a street is seen by. |
 
 The parts are the nodes in the table above. Each stands at the origin

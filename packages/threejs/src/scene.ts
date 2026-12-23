@@ -15,7 +15,7 @@ import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
 import { eyeSky } from './eye.js';
 import { Constructive3DLampPools, type PoolLamp } from './lamp-pools.js';
 import { lampsSun, lensGlow } from './lens.js';
-import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, isAuthoredLight } from './lights.js';
+import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, dippedToward, isAuthoredLight, isDipped } from './lights.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { Constructive3DRain, rainWet } from './rain.js';
@@ -253,7 +253,10 @@ export function lampLightAt(lights: readonly Object3D[], eye: Vector3): number {
     if (!on || !(strength > 0)) continue;
     const at = light.matrixWorld.elements, far = Math.hypot(at[12] - eye.x, at[13] - eye.y, at[14] - eye.z);
     if (light.distance > 0 && far >= light.distance) continue;
-    sum += strength * (0.2126 * light.color.r + 0.7152 * light.color.g + 0.0722 * light.color.b) / Math.max(far, 1) ** 2;
+    // (A dipped beam is thrown at the road: an eye above its level line is not lit by it, and a street of cars
+    // that drive by does not open and close the eye as each one passes.)
+    const toward = isDipped(light) ? dippedToward(light as SpotLight, eye) : 1;
+    sum += toward * strength * (0.2126 * light.color.r + 0.7152 * light.color.g + 0.0722 * light.color.b) / Math.max(far, 1) ** 2;
   }
   const t = Math.min(1, Math.max(0, Math.log(Math.max(sum, 1e-9) / EYE_DARK) / Math.log(EYE_LIT / EYE_DARK)));
   return t * t * (3 - 2 * t);
@@ -362,6 +365,10 @@ export class Constructive3DThreeScene {
           if (!field.parent) { this.lampFields.delete(field); continue; }
           const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
           if (edge === undefined) continue;
+          // (The map is of lamps that hang over the ground and stand still. The lights of what drives are neither:
+          // a dipped beam lights the road ahead of a car that will be somewhere else at the next frame. So the
+          // nearest of them are lights and the rest are seen by their lamps alone.)
+          if (field.children.some(isDipped)) continue;
           lampsEnd = Math.min(lampsEnd ?? Infinity, edge);
           // (Every lamp of such a field is in the map of what lamps give the ground: it is read only past the lamps that are lights.)
           for (const light of field.children as (PointLight | SpotLight)[]) {

@@ -22,7 +22,8 @@ export const DIPPED_CUT = 0.3;
  * copied and with whatever the light stands in; `cone` and `penumbra`, a spot's; `range`; and `shadow`, 1 for a
  * light that casts shadows and 0 for one that casts none, whatever the light says. What a place says is used, and the light's own for the rest.
  * A place that says `dusk` 1 is a lamp that comes on at dusk and goes off at dawn: its light is multiplied by `lamps`, how
- * far such lamps are on.
+ * far such lamps are on. Each comes on at its own moment by where it stands, unless it says its `chance` (0 among
+ * the first, 1 among the last): a car's lamps are switched by the car, and do not go by the street it is driving down.
  */
 export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, sun?: number): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
@@ -36,10 +37,10 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     };
     const pointColor = said('color'), pointIntensity = said('intensity'), pointKind = said('kind'), aim = said('aim');
     const color = pointColor === undefined ? light.color : isColor(pointColor) ? pointColor : bad('color must be linear RGB in [0, 1]');
-    const lit = pointIntensity === undefined ? light.intensity : pointIntensity, dusk = number('dusk', 0, 1) ?? 0;
+    const lit = pointIntensity === undefined ? light.intensity : pointIntensity, dusk = number('dusk', 0, 1) ?? 0, chance = number('chance', 0, 1);
     const position = point(world, sample.position);
     // A lamp that comes on at dusk (`dusk`) is as far on as the sun is down, each at its own moment by where it stands.
-    const lamps = dusk > 0 && sun !== undefined && position.every(Number.isFinite) ? lampsOn(sun, lampChance(position[0], position[2])) : 1;
+    const lamps = dusk > 0 && sun !== undefined && position.every(Number.isFinite) ? lampsOn(sun, chance ?? lampChance(position[0], position[2])) : 1;
     const intensity = typeof lit === 'number' ? lit * (1 - dusk * (1 - lamps)) : lit;
     if (typeof intensity !== 'number' || !Number.isFinite(intensity) || intensity < 0) return bad('intensity must be finite and nonnegative');
     if (!position.every(Number.isFinite)) return bad('transformed position must be finite');

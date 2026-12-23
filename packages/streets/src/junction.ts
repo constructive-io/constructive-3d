@@ -6,7 +6,7 @@ import { lampsAndSignals, SIGNAL_CLEAR, SIGNAL_ROUND, signalAt } from './lights.
 import { aside, type Flat, layer, markingKinds, markInto, stroke } from './paint.js';
 import { standingParts, type StreetPart } from './parts.js';
 import { railsInto, roadColors, type RoadLane, roadTraffic } from './road.js';
-import { type BuiltStreet, type Drawn, streetBuilt, type StreetKinds, streetKinds } from './street.js';
+import { type BuiltStreet, type CarLights, carLights, type Drawn, streetBuilt, type StreetKinds, streetKinds, streetLights } from './street.js';
 import { coverInto } from './wear.js';
 
 /** The ways into a junction: `east` is toward +x, `south` toward +z. */
@@ -149,7 +149,7 @@ const carried = (place: readonly number[], light: Places['points'][number]): Pla
 };
 
 export const junctionDefaults = { length: 0, crossLength: -1, corner: 1.5, crosswalk: 3, trees: -1, cars: -1, traffic: -1, people: -1, far: 0, seed: 0, time: 0, cycle: 0 };
-export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], signalSide: ['far', 'near'], glass: ['clear', 'tinted'] } as const;
+export const junctionChoices = { crossing: ['zebra', 'ladder', 'lines', 'none'], control: ['none', 'stop', 'signals'], signalSide: ['far', 'near'], glass: ['clear', 'tinted'], lights: streetLights } as const;
 export const junctionNotes: Readonly<Record<string, string>> = {
   length: 'How long the street on each way in along x is. 0: the junction alone, for streets of the scene to meet at.',
   crossLength: 'How long the street on each way in along z is. -1: as long as `length`.',
@@ -183,16 +183,23 @@ const TRAFFIC_SLOWER = 0.07;
  * `pitch` away: it pulls away, drives at `speed`, and brakes to a stand, all within `within` seconds.
  */
 export function trafficGone(since: number, pitch: number, speed: number, within: number): number {
-  if (since <= 0) return 0;
+  return trafficAt(since, pitch, speed, within)[0];
+}
+/** Whether it is braking then: while it waits, while it slows for the next signal, and at a stand there. Not while it pulls away or drives on. */
+export function trafficBraking(since: number, pitch: number, speed: number, within: number): boolean {
+  return trafficAt(since, pitch, speed, within)[1];
+}
+function trafficAt(since: number, pitch: number, speed: number, within: number): [number, boolean] {
+  if (since <= 0) return [0, true];
   // No faster than leaves room to pull away and brake, and fast enough to arrive in time where that can be.
   const most = Math.sqrt(2 * pitch / (1 / TRAFFIC_PULL + 1 / TRAFFIC_BRAKE)), takes = (v: number) => pitch / v + v / (2 * TRAFFIC_PULL) + v / (2 * TRAFFIC_BRAKE);
   let v = Math.min(speed, most);
   while (takes(v) > within && v < Math.min(most, 30)) v = Math.min(most, 30, v + 0.5);
   const whole = takes(v), at = since * Math.max(1, whole / within), up = v / TRAFFIC_PULL, down = v / TRAFFIC_BRAKE;
-  if (at >= whole) return pitch;
-  if (at < up) return TRAFFIC_PULL * at * at / 2;
-  if (at < whole - down) return v * v / (2 * TRAFFIC_PULL) + v * (at - up);
-  return pitch - TRAFFIC_BRAKE * (whole - at) ** 2 / 2;
+  if (at >= whole) return [pitch, true];
+  if (at < up) return [TRAFFIC_PULL * at * at / 2, false];
+  if (at < whole - down) return [v * v / (2 * TRAFFIC_PULL) + v * (at - up), false];
+  return [pitch - TRAFFIC_BRAKE * (whole - at) ** 2 / 2, true];
 }
 
 /**
@@ -208,7 +215,7 @@ export function trafficGone(since: number, pitch: number, speed: number, within:
  */
 export function signalTraffic(given: {
   nodes: readonly { at: Flat; arms: readonly Arm[]; turn?: number }[]; lies: boolean; reach: number; long: number; lanes: readonly RoadLane[];
-  busy: number; drives: (lane: RoadLane, pick: number) => string; time: number; cycle: number; seed: number;
+  busy: number; drives: (lane: RoadLane, pick: number, braking?: boolean) => string; time: number; cycle: number; seed: number;
 }): Map<string, number[]> {
   const { nodes, lies, reach, long, lanes, busy, drives, time, cycle, seed } = given, out = new Map<string, number[]>();
   const half = cycle / 2, step = Math.floor(time / half), since = time - step * half, pitch = 2 * (reach + long), fore: Arm = lies ? 'east' : 'south', back: Arm = lies ? 'west' : 'north';
@@ -251,9 +258,11 @@ export function signalTraffic(given: {
           if (!(chance(picks, 97, salt) < busy * kind.share)) continue;
           const stands = along(first) + n * pitch - way * (reach + TRAFFIC_STOP + kind.half + slot * kind.gap);
           // It is at a stand at the next crossing before that one's green, whatever its place in the row.
-          const at = stands + way * trafficGone(since - waits(slot), pitch, kind.speed * (1 - TRAFFIC_SLOWER * slot), half - waits(slot) - 0.5);
+          const moving = [since - waits(slot), pitch, kind.speed * (1 - TRAFFIC_SLOWER * slot), half - waits(slot) - 0.5] as const;
+          const at = stands + way * trafficGone(...moving);
           if (!road.some(([from, to]) => at >= from && at <= to)) continue;
-          const key = drives(lane, chance(picks, 98, salt));
+          // (And it says whether it is braking: what has its lights on shows its brake lamps then.)
+          const key = drives(lane, chance(picks, 98, salt), trafficBraking(...moving));
           if (!out.has(key)) out.set(key, []);
           // Along x a lane to the right of the middle (z above 0) goes east; along z it is to the west and goes south.
           out.get(key)!.push(...(lies ? frame([way, 0], [0, way], [at, 0, across + beside]) : frame([0, way], [-way, 0], [across - beside, 0, at])));
@@ -265,7 +274,7 @@ export function signalTraffic(given: {
 }
 
 /** What a junction or a grid of them comes to: everything made once and drawn where it stands. */
-export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places }
+export interface Network { geometry: unknown; lanterns: unknown; trees: Places; lamps: Places; fittings: Places; signals: Places; headlights: unknown; tailLights: unknown; brakeLights: unknown; beams: Places }
 
 /**
  * Lays out junctions, each with the ways in it is given, and a street on each way in. Every junction of one shape
@@ -291,7 +300,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const cycle = number('cycle', 0, 86400), signalled = control === 'signals' && cycle > 0;
   if (cycle > 0 && cycle < SIGNAL_ROUND) return invalid(`cycle must be 0, or ${SIGNAL_ROUND} or more`);
   // A street that comes to a junction paints no crossing of its own, and stops where it is told to.
-  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
+  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), lights: oneOf(props, 'lights', junctionChoices.lights, 'off', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
   const along = built(street, 2), over = built(cross, 2), walk = along.walk ?? over.walk ?? {};
   const paving = pavingKinds[typeof walk.paving === 'string' && Object.hasOwn(pavingKinds, walk.paving) ? walk.paving : 'slabs'];
   const tone = (from: Props, name: string, otherwise: string): Rgb => colorOf(from, name, otherwise, invalid);
@@ -325,7 +334,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
       middles.get(key)!.matrices.push(...frame([1, 0], [0, 1], [at[0], 0, at[1]]));
     }
     grounds.push(...middles.values());
-    const fleet = new Map<string, Drawn & { tall: boolean }>(), strings = new Map<string, Drawn & { lantern?: Made }>();
+    const fleet = new Map<string, Drawn & { tall: boolean }>(), strings = new Map<string, Drawn & { lantern?: Made }>(), lit = new Map<string, CarLights | undefined>();
     // The streets: one along x and one along z, each standing on every way in of its own.
     for (const [lies, long, sample] of [[true, length, along], [false, crossLength, over]] as const) {
       // A way in toward the west or the north is the same street turned half way round.
@@ -357,6 +366,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           if (!fleet.has(key)) {
             fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
             if (glass) fleet.set(key + ' glass', { geometry: glass, tall: false, matrices: [] });
+            lit.set(key, one.lit(key));
           }
           for (let i = 0; i < matrices.length; i += 16) {
             const placed = after(place, matrices, i);
@@ -373,6 +383,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
           if (!fleet.has(key)) {
             fleet.set(key, { geometry: one.car(key, time), tall: false, matrices: [] });
             if (glass) fleet.set(key + ' glass', { geometry: glass, tall: false, matrices: [] });
+            lit.set(key, one.lit(key));
           }
           fleet.get(key)!.matrices.push(...matrices);
           if (glass) fleet.get(key + ' glass')!.matrices.push(...matrices);
@@ -430,6 +441,8 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
     return {
       geometry: far > 0 ? { kind: 'lod', levels: [{ distance: 0, geometry: full }, { distance: far, geometry: { kind: 'merge', geometries: [...drawn(grounds), ...drawn(standing.filter(one => one.tall))] } }] } : full,
       lanterns: { kind: 'merge', geometries: drawn(lanterns) }, trees: trees2, lamps, ...lampsAndSignals(fittings),
+      // The lights of what drives, wherever each car of a name is.
+      ...carLights([...lit].map(([key, lights]) => [lights, fleet.get(key)!.matrices])),
     };
   };
   return { network, number, invalid, shape, X, Z };

@@ -5,7 +5,7 @@ import { compileScene, DIPPED_CUT, evaluateFrame, type Result } from '@construct
 import { type Made } from '@constructive-3d/kit';
 import { patterns, withSkies } from '@constructive-3d/patterns';
 
-import { carChoices, cargoKinds, carKinds, HEAD_CONE, HEAD_DIP, HEAD_DROP, lampKinds, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
+import { BRAKE_GLOW, carChoices, cargoKinds, carKinds, HEAD_CONE, HEAD_DIP, HEAD_DROP, lampKinds, TAIL_CONE, TAIL_GLOW, motorcycleKinds, tramKinds, vehicleCatalog, vehicleCatalogMarkdown, vehicleNodeTypes, vehicleParts, vehicles, wheelKinds } from '../dist/index.js';
 
 const pictureBase = '../gallery/catalog/vehicles';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/vehicles')).find(dir => dir && existsSync(dir));
@@ -512,4 +512,83 @@ describe('the catalogue', () => {
     expect(scenes.length).toBeGreaterThanOrEqual(4);
     for (const text of scenes) expect([text, build(text).contexts.geo.length > 0]).toEqual([text, true]);
   });
+});
+
+test('a car of flat faces has its lights too: its lamps are lit faces of their own, with a beam for the lamps of each side', () => {
+  type Lit = { geometry: Made; headlights: Made; tailLights: Made; brakeLights: Made; beams: Places };
+  type Beam = { position: number[]; aim: number[]; cone: number; penumbra: number; pattern?: string; intensity: number; range: number; shadow: number };
+  const ends = (mesh: Made): [number, number] => { let low = Infinity, high = -Infinity; for (let i = 0; i < mesh.positions.length; i += 3) { low = Math.min(low, mesh.positions[i]); high = Math.max(high, mesh.positions[i]); } return [low, high]; };
+  for (const kind of ['sedan', 'hatchback', 'suv', 'pickup', 'van', 'crossover', 'lowrider', 'muscle', 'convertible', 'cargo-van', 'taxi', 'robotaxi', 'shuttle', 'bus']) {
+    const car = (props: Record<string, unknown> = {}) => make<Lit>('c3d::car', { kind, ...props });
+    const dark = car(), lit = car({ lights: 'on' }), braking = car({ lights: 'on', brake: 'on' }), stopping = car({ brake: 'on' });
+    // Unlit it is as it was: its lamps are faces of its body, and it gives no lit faces and no lights.
+    for (const mesh of [dark.headlights, dark.tailLights, dark.brakeLights]) expect(mesh.indices).toHaveLength(0);
+    expect(dark.beams.points).toHaveLength(0);
+    // With its lights on, its headlamps and its tail lamps are meshes of their own and no longer part of its body:
+    // every face of the car is in one or another, once.
+    expect(lit.headlights.indices.length).toBeGreaterThan(0);
+    expect(lit.tailLights.indices.length).toBeGreaterThan(0);
+    expect(lit.brakeLights.indices).toHaveLength(0);
+    expect(lit.geometry.indices.length + lit.headlights.indices.length + lit.tailLights.indices.length).toBe(dark.geometry.indices.length);
+    // The headlamps are at its front (toward +x) and the tail lamps at its back.
+    const [, front] = ends(dark.geometry), [back] = ends(dark.geometry);
+    expect(ends(lit.headlights)[0]).toBeGreaterThan(front * 0.7);
+    expect(ends(lit.tailLights)[1]).toBeLessThan(back * 0.7);
+    // While it brakes its tail lamps are its brake lamps: the same faces, given as `brakeLights`.
+    expect(braking.tailLights.indices).toHaveLength(0);
+    expect(braking.brakeLights.positions).toEqual(lit.tailLights.positions);
+    expect(braking.headlights.positions).toEqual(lit.headlights.positions);
+    // And it brakes by day, with its headlamps off: those stay faces of its body.
+    expect(stopping.headlights.indices).toHaveLength(0);
+    expect(stopping.brakeLights.positions).toEqual(lit.tailLights.positions);
+    expect(stopping.geometry.indices.length).toBe(dark.geometry.indices.length - stopping.brakeLights.indices.length);
+    // Its lights: a dipped beam for the headlamps of each side, a pace ahead of the lamps, as a sculpted car's are;
+    // and behind it the red of each side.
+    const beams = lit.beams.points as unknown as Beam[], ahead = beams.filter(beam => beam.pattern === 'dipped'), behind = beams.filter(beam => beam.pattern !== 'dipped');
+    expect(ahead).toHaveLength(2);
+    expect(behind).toHaveLength(2);
+    expect(ahead[0].position[2]).toBeCloseTo(-ahead[1].position[2], 6);
+    expect(Math.abs(ahead[0].position[2])).toBeGreaterThan(0.3);
+    for (const beam of ahead) {
+      expect(beam.position[0]).toBeGreaterThan(front);
+      expect(beam.position[0]).toBeLessThan(front + 0.5);
+      expect(beam.position[1]).toBeGreaterThan(0.4);
+      expect(beam.position[1]).toBeLessThan(1.3);
+      expect(beam.cone).toBe(HEAD_CONE);
+      expect(Math.asin(-beam.aim[1]) * 180 / Math.PI).toBeCloseTo(HEAD_DIP, 6);
+      expect(beam.aim[0]).toBeGreaterThan(0.9);
+      expect(beam.shadow).toBe(1);
+    }
+    for (const beam of behind) {
+      expect(beam.position[0]).toBeLessThan(back);
+      expect(beam.intensity).toBe(TAIL_GLOW);
+      expect(beam.shadow).toBe(0);
+    }
+    expect((braking.beams.points as unknown as Beam[]).filter(beam => beam.pattern !== 'dipped').map(beam => beam.intensity)).toEqual([BRAKE_GLOW, BRAKE_GLOW]);
+    expect((stopping.beams.points as unknown as Beam[]).map(beam => beam.intensity)).toEqual([BRAKE_GLOW, BRAKE_GLOW]);
+  }
+});
+
+test('a tail lamp shines back and level: a dry road has a little red a pace or two behind the car, and none under its bumper', () => {
+  const beams = make<{ beams: Places }>('c3d::car', { shape: 'sculpted', lights: 'on' }).beams.points as unknown as { position: number[]; aim: number[]; cone: number; penumbra: number; pattern?: string; intensity: number }[];
+  const tail = beams.filter(beam => beam.pattern !== 'dipped' && beam.aim[0] < -0.9);
+  expect(tail.length).toBeGreaterThanOrEqual(2);
+  for (const beam of tail) {
+    expect(beam.aim).toEqual([-1, 0, 0]);
+    expect(beam.cone).toBe(TAIL_CONE);
+    expect(beam.penumbra).toBe(1);
+    expect(beam.intensity).toBe(TAIL_GLOW);
+    // What the road has of it `far` behind the lamp: by the lamp's strength that way, how it falls with distance, and how the road lies to it.
+    const high = beam.position[1], edge = Math.cos(TAIL_CONE * Math.PI / 180);
+    const road = (far: number): number => { const way = Math.hypot(far, high), toward = far / way, t = Math.max(0, Math.min(1, (toward - edge) / (1 - edge))); return beam.intensity * t * t * (3 - 2 * t) * (high / way) / (way * way); };
+    // None straight under it or under the bumper; most of it between one and two paces back; and never as much as a
+    // quarter of what a street lamp gives the road under it (22 from 4.7 up: about 1).
+    expect(road(0.05)).toBe(0);
+    expect(road(0.3)).toBeLessThan(road(1.2) * 0.2);
+    const most = Math.max(...Array.from({ length: 80 }, (_, i) => road(0.05 * (i + 1))));
+    expect(most).toBeLessThan(0.25);
+    expect(most).toBeGreaterThan(0.05);
+    expect(road(1.2) / most).toBeGreaterThan(0.8);
+  }
+  expect(BRAKE_GLOW).toBeGreaterThan(TAIL_GLOW * 3);
 });

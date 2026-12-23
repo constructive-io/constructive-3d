@@ -229,6 +229,39 @@ in the spec, "A place may say what its own light is".
     pool's light. A person, a car or a fence is below it and casts whole.
   - Draw with `--shadow-map-size 4096` for clean edges.
 
+## Headlamps of what drives
+
+A street's traffic has its lights with `lights dusk` on the `street`, `junction` or `streetGrid`, and four
+outputs to wire: see
+[the streets skill, Lights on what drives](../../constructive-3d-streets/references/life.md#lights-on-what-drives).
+What the renderer does with them, and what to look for in a picture:
+
+- **A dipped beam is worked out, not looked up.** The pattern of a spot that says `pattern` `dipped` is a
+  formula in the shader of every lit surface. It costs no texture and needs no shadow, so thirty-two cars may
+  each have one; and it is the same picture in software and on a graphics card.
+- **On a dry road it is a soft pool.** A lamp at knee height lights the road at a glancing angle, and seen
+  from ahead of the car most of what comes back is glint. Left alone that is a patch of pure white on the road
+  before every oncoming car. The lamps' glint on dry asphalt is pressed (`ROAD_GLINT`): it grows ever more
+  slowly, in the lamp's colour, so the pool is brighter toward the car and has no edge.
+- **On a wet road it is the lamp's image, once.** A wet road mirrors the street, and a car's lit lamps are in
+  that image: two bright marks under each car, drawn out toward the eye. The beam's own glint on the water
+  would give the same lamp back a second time, as a blaze on the road larger than the lamp, so each dipped
+  beam's glint is pressed on a wet road too, and on crossing paint and sidewalks wet or dry. Street lamps on a
+  wet road are not pressed. If a picture shows a white blaze before a car, look for a surface that is neither
+  flat nor road.
+- **The eye is not opened and closed by passing cars.** How used to lamps the eye is goes by the lamp light
+  where it stands. A dipped beam counts only toward an eye that is down in it: not one above its level line, nor
+  one behind the lamp. So a walk along a street with traffic keeps the exposure the street lamps give it.
+- **Cars are not in the map of lamp pools.** That map is of lamps that stand still over the ground. Of the
+  beams, the thirty-two nearest are lights and the two nearest cast shadows; a car further off is seen by its
+  lamps.
+- **Dusk.** A car's lamps come on together and with the first of the street's lamps (`chance` 0 on its places,
+  `dusk` 0 on its lit meshes), wherever it has driven to. A street lamp goes by where it stands; a car cannot.
+- **Checking a film.** Step through it at the frames where a car passes close to the eye and where one turns
+  toward a wall. Look for: a pool that jumps or flashes white (the road sheen), the whole picture growing
+  lighter or darker as a car goes by (the eye), and a beam that lights a house front above its ground floor
+  (the level line). None of these should happen.
+
 ## Depth down a street at night
 
 Clear night air shows the far end of a street as sharp as the near, and
