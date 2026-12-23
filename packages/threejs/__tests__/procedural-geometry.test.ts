@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveD
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, eyeSky, lazyGeometryStats, lazyLevelChanges, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
+import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, eyeSky, lazyGeometryStats, lazyLevelChanges, LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -1335,7 +1335,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // A leaf is lit through: by each light that falls on its far side, after that light's shadow has been counted,
   // and by the sky on its far side. It does not glow of itself, so a leaf in shadow is in shadow.
   expect(with_.fragmentShader).toMatch(/#define RE_Direct c3dDetailDirect/);
-  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(lit[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, lit\.direction\)\) \* lit\.color \* RECIPROCAL_PI \* c3dDetailThin;/);
+  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(lit[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, lit\.direction\)\) \* lit\.color \* RECIPROCAL_PI \* c3dDetailThin \* back;/);
   // A lamp that casts no shadow lights a crown by chance and not all through: nearly all of the leaves next it, fewer
   // the deeper in, never less than what a lamp finds through the gaps; and only leaves, and only by as much as the
   // lamp is short of casting a whole shadow.
@@ -1348,6 +1348,17 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // street lamp has: a spray hard by a lantern does not burn.
   expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 16.0000), c3dDetailLeafy);');
   expect(LEAF_NEAR).toBe(4);
+  // A spray by a lamp is lit leaf by leaf. Half of it has the lamp straight on it and the rest has it through one
+  // leaf, in dapples a hand across that are their share where they are too small to see apart.
+  expect([LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH]).toEqual([0.5, 0.5, 0.3, [0.3, 0.42, 0.08]]);
+  expect(with_.fragmentShader).toContain('c3dDetailOpen = mix(0.50, smoothstep(-0.1, 0.1, clamp((c3dDetailNoise3(c3dDetailAt * 8.0 + 3.0) * 0.6 + c3dDetailNoise3(c3dDetailAt * 17.0 + 7.0) * 0.4 - 0.5) * 2.6 + 0.5, 0.0, 1.0) - 0.50), 1.0 - smoothstep(0.03, 0.12, c3dDetailSeen));');
+  expect(with_.fragmentShader).toContain('lit.color *= mix(vec3(1.0), mix(vec3(0.30, 0.42, 0.08), vec3(1.0), c3dDetailOpen), c3dDetailLeafy);');
+  // Less shows on a leaf's far side than on its lit face, and the lit face is paler than the leaf's own green.
+  expect(with_.fragmentShader).toContain('back = mix(1.0, 0.50, c3dDetailLeafy);');
+  expect(with_.fragmentShader).toContain('seen.diffuseColor = mix(material.diffuseColor, vec3(dot(material.diffuseColor, vec3(0.2126, 0.7152, 0.0722))), 0.30 * c3dDetailLeafy);');
+  // All of it is a lamp's light on leaves and nothing else: the sun, the sky and every other surface are as they were.
+  const leafByLeaf = with_.fragmentShader.slice(with_.fragmentShader.indexOf('PhysicalMaterial seen = material;'), with_.fragmentShader.indexOf('RE_Direct_Physical(lit,'));
+  expect(leafByLeaf).toMatch(/^PhysicalMaterial seen = material;\s*float back = 1\.0;\s*if \(c3dDetailLamp > 0\.0 && c3dDetailLeafy > 0\.0\) \{[^}]*\}\s*$/);
   // Each lamp says as it is counted whether it casts a shadow and how far off it is; the sun says it casts one.
   const lamps = shader();
   lamps.fragmentShader += '\n#include <lights_fragment_begin>';

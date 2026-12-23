@@ -69,7 +69,7 @@ export { Constructive3DThreeScene, DIPPED_AROUND, EYE_DARK, EYE_LIT, EYE_MESOPIC
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_GLINT, LENS_LIT, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
-export { LAMP_GLINT, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, ROAD_GLINT, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
+export { LAMP_GLINT, LEAF_AMONG, LEAF_BACK, LEAF_NEAR, LEAF_PALE, LEAF_REACH, LEAF_SEEN, LEAF_THROUGH, ROAD_GLINT, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';

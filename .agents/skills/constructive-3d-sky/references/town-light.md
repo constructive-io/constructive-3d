@@ -233,8 +233,13 @@ in the spec, "A place may say what its own light is".
   further off, in sprays. So a tree by a lamp shows lit sprays and leaf
   edges against a dark crown. And the leaves hard by a lantern are no
   brighter than the pavement it lights: a leaf has no more of any lamp
-  than it would have four units from it. Nothing is set, and trunks, walls and
-  pavement are lit as before. Plain trees (`realism plain`) are lit all
+  than it would have four units from it. And a spray by any lamp is lit
+  leaf by leaf: about half of it straight, in dapples a hand across, the
+  rest through one leaf (darker and a deep yellow-green); a leaf's far
+  side shows less than its lit face; and the lit face is a little paler
+  than the leaf's green. So the spray by a lantern is mottled lit leaves,
+  and not a patch of one bright green. Nothing is set, and trunks, walls and
+  pavement are lit as before. Daylight on leaves is not changed by any of it. Plain trees (`realism plain`) are lit all
   through by such a lamp: use `fine` for a tree near a lamp at night.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
