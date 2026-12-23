@@ -169,3 +169,6 @@ that is said keeps its rank whatever the seed.
 main street become shops with flats over them in runs of about 30 m (`SHOP_RUN`), twice the `shops` share of its
 frontage, and not at corners only. Other streets keep shops at their corners. With no main street (`mains 0` and
 no `ranks`) a town is as it was.
+
+**Signals on main streets only.** `set control mains` gives traffic signals at the junctions a main street comes
+to and stop signs at the rest, in the same `signals` and `signs` outputs. With no main street it is `control stops`.
