@@ -206,7 +206,7 @@ connect /geo/tourists/geometry /obj/tourists/geometry
 
 Give `copy` a `type` and it makes a node afresh for each point, with settings read from the point. `props` are
 settings every car shares. `bind` maps a setting to a field of the point. Points that ask for the same thing
-share one making. The copy gives `glass` as the car does, so draw both. With `orient horizontal` and a
+share one making ([Copying with point data](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-procedural-assets/references/stamping.md) has the whole of it). The copy gives `glass` as the car does, so draw both. With `orient horizontal` and a
 `tangent` on each point, each car heads along its tangent.
 
 ```constructive-3d

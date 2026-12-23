@@ -1,6 +1,6 @@
 ---
 name: constructive-3d-procedural-assets
-description: How to build a digital asset in Constructive3D as a recipe and not as stored geometry. Use before making or changing any asset (a wheel, a car, a street, a building, a city, a plant, a surface), when choosing between a kind, a definition, an expression, a point attribute or a new part, when driving an asset with channel expressions, when a scene holds long lists of coordinates or many near-identical objects, and when reviewing an asset someone else made.
+description: How to build a digital asset in Constructive3D as a recipe and not as stored geometry. Use before making or changing any asset (a wheel, a car, a street, a building, a city, a plant, a surface), when choosing between a kind, a definition, an expression, a point attribute or a new part, when driving an asset with channel expressions, when a scene holds long lists of coordinates or many near-identical objects, when anything repeats (posts, windows, houses, cars, trees) and should be copied to points with its settings bound to point attributes, and when reviewing an asset someone else made.
 ---
 
 # Procedural assets: keep the recipe, not the cake
@@ -29,6 +29,14 @@ skill describes. This skill says how to decide what to build; the family skills 
 A step further down costs more to write, to test and to keep. A general ability belongs on the node there is
 (stamping is a setting of `copy`), not on a new node.
 
+## Anything that repeats is copied
+
+If a thing appears more than twice, write it once and `copy` it to points with `instances on`. If the copies
+differ, do not write a node for each: put what differs on the points as attributes (`attributeRandom`,
+`attributeSet`, or data a program wrote) and `bind` the node's settings to them. A setting that follows from
+the data is an `attributeSet` expression (`@floors * 3`), bound by name.
+[references/stamping.md](references/stamping.md) is the whole of it.
+
 ## What to read
 
 | Task | Read |
@@ -36,6 +44,7 @@ A step further down costs more to write, to test and to keep. A general ability 
 | Find the rule behind a shape: lathe, loft, sweep, repeat, grammar, growth, a field | [references/recipes.md](references/recipes.md) |
 | Drive a setting from time, a channel, another object or a point's data; which expression language is read where | [references/expressions.md](references/expressions.md) |
 | Stand one thing at many places, a different thing at each place, and plainer things far off | [references/many.md](references/many.md) |
+| Copy with point data: point attributes, `bind`, a setting worked out from an attribute, `where`, and what goes wrong | [references/stamping.md](references/stamping.md) |
 | Write a part or a package of your own, and what a good one holds to | [references/writing-a-part.md](references/writing-a-part.md) |
 | Check an asset before calling it done | [references/review.md](references/review.md) |
 

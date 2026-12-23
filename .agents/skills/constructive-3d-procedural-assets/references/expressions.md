@@ -88,6 +88,8 @@ set attributes [{"name":"height","expression":"@floors * 3 + sin(@index / @total
 connect /geo/lots/points /geo/sized/points
 ```
 
+A `copy` then binds a node's setting to `height` by name: [stamping.md](stamping.md).
+
 A choice may be held to what fits: `"sizes"` with `"within": "length"` draws a car no longer than its parking
 space. An expression with few values (`"@seed % 6 + 1"`) keeps a whole city to a handful of stored makings.
 
