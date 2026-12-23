@@ -41,6 +41,10 @@ const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
+/** What ground is made of: each material's settings by name, its colours as three numbers (linear). */
+export type PavementOf = Readonly<Record<string, number | readonly number[]>>;
+export interface Pavement { readonly asphalt?: PavementOf; readonly concrete?: PavementOf; readonly paint?: PavementOf }
+
 export class Mesh {
   readonly positions: number[] = [];
   readonly normals: number[] = [];
@@ -83,6 +87,46 @@ export class Mesh {
   across(shares: readonly number[]): void {
     const [first, count] = this.last;
     for (let i = 0; i < count && i < shares.length; i++) this.parts.set(first + i, Math.min(1, Math.max(0, shares[i])) * 0.9);
+  }
+
+  /** What the ground this mesh is, is made of, as numbers (see `pavement.ts`): set by what builds it. */
+  pavement?: Pavement;
+  /** How old the ground added from here on is, in years, and its own seed (see `lay`). */
+  private readonly lain: [number, number, number][] = [];
+  private readonly placed = new Map<number, [number, number, number, number]>();
+
+  /**
+   * Says of the ground added from here on how many years it has lain and which piece of ground it is (a seed of its
+   * own: a slab's, a mend's, a street's). A renderer that draws the material ages it by the one and tells it from
+   * its neighbours by the other.
+   */
+  lay(age: number, seed: number): void {
+    const at = this.positions.length / 3, last = this.lain.at(-1);
+    if (last && last[0] === at) this.lain.pop();
+    this.lain.push([at, age, seed]);
+  }
+
+  /**
+   * Of the face just added: where each of its corners is on the ground it is part of, in metres, in the order the
+   * corners were given: four numbers each. For a road: how far along it, how far to the left of its middle, how
+   * far from the nearer curb, and 1. For a slab: how far along it and across it from one corner, then how long and
+   * how wide the slab is. Wheel paths, seams, the dirt of a joint and a chipped corner are drawn from it.
+   */
+  on(places: readonly (readonly [number, number, number, number])[]): void {
+    const [first, count] = this.last;
+    for (let i = 0; i < count && i < places.length; i++) this.placed.set(first + i, [...places[i]]);
+  }
+
+  /** For every corner, six numbers: the first two it was placed by (`on`), how old its ground is, its seed, and the last two it was placed by. Nothing where none was ever said. */
+  lays(): number[] | undefined {
+    if (!this.lain.length && !this.placed.size) return undefined;
+    const count = this.positions.length / 3, all = new Array<number>(count * 6).fill(0);
+    this.lain.forEach(([from, age, seed], index) => {
+      const to = index + 1 < this.lain.length ? this.lain[index + 1][0] : count;
+      for (let k = from; k < to; k++) { all[k * 6 + 2] = age; all[k * 6 + 3] = seed; }
+    });
+    for (const [corner, [a, b, c, d]] of this.placed) { all[corner * 6] = a; all[corner * 6 + 1] = b; all[corner * 6 + 4] = c; all[corner * 6 + 5] = d; }
+    return all;
   }
 
   /** A flat face through the corners given in order round it, facing the way `toward` points. */

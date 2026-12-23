@@ -10,6 +10,7 @@ import { curbColors, curbDefaults, curbMesh, curbPaints, pavingKinds, sidewalkCo
 import type { Props } from './kit.js';
 import { lampColors, lampKinds, lampParts, signalColors, signalKinds, signalParts } from './lights.js';
 import { lineColors, lineKinds, lineMesh, markingColors, markingKinds, markingMesh, paints } from './paint.js';
+import { pavementNotes, pavementParts } from './pavement.js';
 import { laneTypes, roadChoices, roadColors, roadDefaults, roadKinds, roadMesh } from './road.js';
 import {
   barrierColors, barrierKinds, barrierMesh, coneColors, coneKinds, coneMesh, newsboxColors, newsboxKinds, newsboxMesh, poleColors, poleKinds, poleParts,
@@ -22,6 +23,7 @@ export type StreetPart = Part;
 
 /** What each number of a part is, by the part's type and the number's name. Lengths are in scene units. */
 export const partNotes: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ...pavementNotes,
   'c3d::road': {
     length: 'How long it is, along x.', width: 'From curb to curb. With a section, the lanes of traffic are widened or narrowed to make it up.',
     lanes: 'With no section: how many lanes of traffic, shared between the two ways. An odd count is one-way and has no middle line.',
@@ -76,6 +78,7 @@ export const partNotes: Readonly<Record<string, Readonly<Record<string, string>>
 const solid = (mesh: (props: Props, node: string) => unknown) => (props: Props, node: string) => ({ geometry: mesh(props, node) });
 
 export const streetParts: readonly StreetPart[] = [
+  ...pavementParts,
   {
     type: 'c3d::road', fixed: true, group: 'ground', about: 'A road along x: asphalt from curb to curb about z = 0, with its paint. It is a `kind`, or a `section` of your own: its lanes from the left curb to the right.',
     kinds: roadKinds, numbers: roadDefaults, choices: roadChoices, colors: roadColors,
@@ -83,10 +86,14 @@ export const streetParts: readonly StreetPart[] = [
     tables: [
       { title: 'Lane', about: 'What a lane of a `section` can be. The words after its name can be a width, a direction, and one of its kinds.', rows: Object.fromEntries(Object.entries(laneTypes).map(([name, lane]) => [name, `${lane.about} ${lane.width} wide unless told.`])) },
     ],
-    make: solid(roadMesh),
+    words: { asphalt: 'residential', paint: 'weathered' },
+    takes: { asphalt: 'What its asphalt is made of: the `pavement` of an `asphalt` node. Without it, `asphalt` names a kind of asphalt.', paint: 'What its paint is like: the `pavement` of a `roadPaint` node. Without it, `paint` names a kind of road paint.' },
+    make: (props, node, taken) => ({ geometry: roadMesh(props, node, taken) }),
   },
   {
-    type: 'c3d::curb', group: 'ground', about: 'A curb along x, its face to the road at z = 0, with a gutter at its foot.', numbers: curbDefaults, choices: { paint: curbPaints }, colors: curbColors, make: solid(curbMesh),
+    type: 'c3d::curb', group: 'ground', about: 'A curb along x, its face to the road at z = 0, with a gutter at its foot.', numbers: curbDefaults, choices: { paint: curbPaints }, colors: curbColors, words: { concrete: 'sidewalk' },
+    takes: { concrete: 'What it is made of: the `pavement` of a `concrete` node. Without it, `concrete` names a kind of concrete.' },
+    make: (props, node, taken) => ({ geometry: curbMesh(props, node, taken) }),
   },
   {
     type: 'c3d::sidewalk', group: 'ground', about: 'A sidewalk along x: a curb with its face at z = 0 and paving behind it, with a planted strip, tree pits, driveways and painted curbs as asked.',
@@ -96,6 +103,8 @@ export const streetParts: readonly StreetPart[] = [
       zones: `Lengths of curb that are painted, each \`[from, to, paint]\`: the paint is one of ${Object.keys(paints).join(', ')}, or any colour.`,
     },
     tables: [{ title: 'Paving', about: 'What `paving` can be. A paving that has colours of its own keeps them unless `color` or `jointColor` is set.', rows: Object.fromEntries(Object.entries(pavingKinds).map(([name, paving]) => [name, paving.about])) }],
+    words: { concrete: 'sidewalk' },
+    takes: { concrete: 'What it is made of: the `pavement` of a `concrete` node. Without it, `concrete` names a kind of concrete.' },
     gives: { trees: 'A place for a tree in each pit, or along the planted strip.' }, make: sidewalkParts,
   },
   {

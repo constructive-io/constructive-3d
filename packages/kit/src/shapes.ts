@@ -1,14 +1,14 @@
-import { Mesh, type Rgb, shade, type Vec3 } from './mesh.js';
+import { Mesh, type Pavement, type Rgb, shade, type Vec3 } from './mesh.js';
 
 /** What a part is made as: a mesh with a colour at every corner. Lengths are in scene units. */
-export type Made = { primitive: 'mesh'; positions: number[]; indices: number[]; normals: number[]; colors: number[]; /** What each corner is made of, where the mesh says (see the specification's `finishes`). */ finishes?: number[]; /** The lit part of a lamp that comes on at dusk: its glow is nothing by day. */ dusk?: boolean };
+export type Made = { primitive: 'mesh'; positions: number[]; indices: number[]; normals: number[]; colors: number[]; /** What each corner is made of, where the mesh says (see the specification's `finishes`). */ finishes?: number[]; /** Where each corner is on the ground it is part of, how old that is and its seed: six numbers a corner (see `Mesh.lay`, `Mesh.on`). */ lays?: number[]; /** What that ground is made of: each material's settings by name (see `pavement.ts`). */ pavement?: Pavement; /** Drawn with the detail of a real surface: ground that says what it is made of always is. */ detail?: 'fine'; /** The lit part of a lamp that comes on at dusk: its glow is nothing by day. */ dusk?: boolean };
 /** Places to put things: plants on a planter, lights in a lamp, trees along a street. `copy` takes them. */
 /** Places: each a position; for a light its colour (linear) and, where it is not the scene's light's own, how bright; for a lot the way its front looks (`side`) and its width and depth (`lot`); for a wheel the way it rolls (`tangent`), the way its face looks (`side`) and its `radius` and `width`. */
 export type Places = { points: { position: Vec3; tangent?: Vec3; side?: Vec3; lot?: [number, number]; color?: Vec3; intensity?: number; /** 1: the light of a lamp that comes on at dusk. */ dusk?: number; radius?: number; width?: number; length?: number; height?: number }[] };
 
 export const made = (mesh: Mesh): Made => {
-  const finishes = mesh.finishes();
-  return { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors, ...(finishes && { finishes }) };
+  const finishes = mesh.finishes(), lays = mesh.lays();
+  return { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors, ...(finishes && { finishes }), ...(lays && { lays }), ...(mesh.pavement && { pavement: mesh.pavement, detail: 'fine' as const }) };
 };
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
