@@ -11,4 +11,5 @@ world haze density 0
 world haze height 0
 world haze color 1 1 1
 world haze patches 0
+world haze banks 0
 world wet 0

@@ -1,8 +1,9 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
+import { type FogLights, fogGlowShader, fogShare } from './fog-lights.js';
 import { gridNumberShader } from './grid-number.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { RAIN_VEIL } from './rain.js';
-import { Color, FogExp2, type Material, type Scene, type Texture, Vector2, Vector3, Vector4 } from 'three';
+import { ClampToEdgeWrapping, Color, DataTexture, FloatType, FogExp2, LinearFilter, LinearMipmapLinearFilter, type Material, RGBAFormat, type Scene, type Texture, Vector2, Vector3, Vector4 } from 'three';
 
 /** How many glows the sky draws at once. Lights further apart than can be told from the eye's place are still one glow each until there are more than this; then the two nearest each other are made one, and so on. */
 export const LIGHT_DOMES = 8;
@@ -86,6 +87,10 @@ export const HAZE_PATCH = 45, HAZE_DRIFT: readonly [number, number] = [0.8, 0.3]
 export const HAZE_PATCH_FAR = 240, HAZE_PATCH_PLACES = 6;
 /** Where the haze is thinnest it is this much of what it is taken all together, when it is as uneven as can be. */
 export const HAZE_PATCH_LEAST = 0.08;
+/** How much of its patches a ground fog shows an eye well over it. */
+export const HAZE_PATCH_OVER = 0.3;
+/** A bank of fog is about this far across, and the lesser swells in it this far (`world haze banks`). */
+export const HAZE_BANK = 900, HAZE_BANK_LESS = 310;
 
 /** How thick the haze is at a place on the ground beside what it is taken all together: from nearly none to nearly twice, and 1 over all. `noise` is 0 to 1. */
 export function hazePatchOf(noise: number): number {
@@ -120,6 +125,38 @@ float hazePatches(vec3 start, vec3 end, vec2 patches) {
   vec2 way = far > 1e-4 ? (end.xz - start.xz) / far : vec2(0.0);
   for (int i = 0; i < ${HAZE_PATCH_PLACES}; i++) sum += hazePatchAt(start.xz + way * near * (float(i) + 0.5) / ${HAZE_PATCH_PLACES}.0, patches.y);
   return mix(1.0, sum / ${HAZE_PATCH_PLACES}.0, patches.x * (far > 1e-4 ? near / far : 1.0));
+}
+// (From over a ground fog the way is looked at from where it comes down into the fog, three times the height the
+// fog thins over: the patches an eye in the air sees are those of the fog under its line of sight, not of the
+// clear air about itself. \`high\` is that height, 0 for a haze that is the same at every height.)
+// (And \`banks\`: how far the fog lies in banks some hundreds of metres across with thin places between, which go
+// with the air as the patches do. A way is in the bank it begins in, and partly in the one two hundred metres on.)
+float hazeBankAt(vec2 at, float time) {
+  vec2 p = at / ${HAZE_BANK.toFixed(1)} + vec2(${(HAZE_DRIFT[0] / HAZE_BANK).toFixed(6)}, ${(HAZE_DRIFT[1] / HAZE_BANK).toFixed(6)}) * time + 7.3;
+  float n = 0.6 * hazePatchNoise(p) + 0.4 * hazePatchNoise(p * ${(HAZE_BANK / HAZE_BANK_LESS).toFixed(3)} + 31.0);
+  return ${HAZE_PATCH_LEAST.toFixed(2)} + ${(2 - 2 * HAZE_PATCH_LEAST).toFixed(2)} * smoothstep(0.32, 0.68, n);
+}
+float hazePatchesIn(vec3 start, vec3 end, vec2 patches, float high, float banks) {
+  float even = 1.0;
+  if (high > 0.0 && start.y > 3.0 * high && end.y < start.y) {
+    // (And a patch too far off to be told from the next is the haze taken all together: a pixel there is wider
+    // than a patch, and the more so the more aslant the fog is seen.)
+    vec3 line = end - start;
+    float far = length(line);
+    float wide = far * far * 0.0015 / max(-line.y, 0.02 * far);
+    // (Patches are a street's: a block thick and the next thin. From well over the fog they are a third as
+    // strong: its top is one soft surface, and what is seen of its unevenness is its banks.)
+    patches.x *= clamp(1.5 - wide / ${(HAZE_PATCH / 3).toFixed(1)}, 0.0, 1.0) * mix(1.0, ${HAZE_PATCH_OVER.toFixed(2)}, smoothstep(3.0 * high, 8.0 * high, start.y));
+    even = clamp(1.5 - wide / ${(HAZE_BANK_LESS / 3).toFixed(1)}, 0.0, 1.0);
+    start = mix(start, end, min((start.y - 3.0 * high) / (start.y - end.y), 1.0));
+  }
+  float thick = hazePatches(start, end, patches);
+  if (banks > 0.0) {
+    vec2 line = end.xz - start.xz;
+    float far = length(line);
+    thick *= mix(1.0, 0.65 * hazeBankAt(start.xz, patches.y) + 0.35 * hazeBankAt(start.xz + line * min(200.0 / max(far, 1e-4), 1.0), patches.y), banks * even);
+  }
+  return thick;
 }
 `;
 
@@ -210,6 +247,8 @@ export class Constructive3DHaze {
   private readonly toward = { value: 0 };
   /** How uneven the haze is over the ground (`world haze patches`), and the scene's time: its patches go with the air. */
   readonly patches = { value: new Vector2() };
+  /** And how far it lies in banks (`world haze banks`). */
+  readonly banks = { value: 0 };
   /** The mist over the scene's lowest layer of cloud that has any: its top, how much it scatters in a metre there, the height over which it thins. */
   readonly mist = { value: new Vector3() };
   /** And that mist's own colour in the light there is. */
@@ -221,6 +260,26 @@ export class Constructive3DHaze {
   readonly domeThins = { value: 0 };
   /** And the height that haze thins over, upward: 0 where it is the same at every height. */
   readonly domeHigh = { value: 0 };
+  /**
+   * A fog lit street by street (`fogGlowShader`): the map of the town's light, where that map lies, what its
+   * numbers are times in the picture's units (set for each picture by the sky: nothing where the haze is not
+   * fog), and the fog's density and the height it thins over.
+   */
+  readonly fogMap: { value: Texture | null } = { value: null };
+  readonly fogBox = { value: new Vector4() };
+  readonly fogLight = { value: new Vector3() };
+  readonly fogAir = { value: new Vector2() };
+  /**
+   * How far the scene's haze is such a fog, 0 to 1 (`fogShare`); the air's own density, which is over a fog as it
+   * is anywhere; and the hue a fog puts on the town's light it sends on. A fog with a blue cast is a cool grey
+   * over warm lamps, with each lamp's own glow still warm about it. A thin haze puts none: the town's light in
+   * clear air is the colour the air makes it (`townAir`).
+   */
+  foggy = 0;
+  dry = 0;
+  readonly glowTint = { value: new Vector3(1, 1, 1) };
+  get tinted(): Vector3 { return this.glowTint.value; }
+  private fogKey = '';
   /** The lamps near the eye that light the haze about them: where and how far each shines, its light, its aim and cone. Set for each picture by the scene. */
   readonly lampAt = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) };
   readonly lampLight = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) };
@@ -242,9 +301,15 @@ export class Constructive3DHaze {
     this.density.value = haze?.density ?? 0;
     this.height.value = haze?.height ?? 0;
     this.patches.value.x = set?.patches ?? 0;
+    this.banks.value = set?.banks ?? 0;
+    this.foggy = fogShare(this.density.value);
+    this.dry = air ? AIR_DENSITY * Math.max(air.dust, 0.05) : 0;
+    this.fogAir.value.set(this.density.value, this.height.value);
     this.picture.value = haze && air?.picture ? air.picture : null;
     this.toward.value = this.picture.value ? 1 : 0;
     if (haze) { const peak = Math.max(...haze.color, 1e-6); this.tint.value.set(haze.color[0] / peak, haze.color[1] / peak, haze.color[2] / peak); }
+    this.glowTint.value.set(1, 1, 1);
+    if (haze) this.glowTint.value.lerp(this.tint.value, this.foggy);
     if (haze && haze.density > 0) {
       if (air) {
         const peak = Math.max(...haze.color, 1e-6);
@@ -260,6 +325,27 @@ export class Constructive3DHaze {
   /** The haze is the sky's colour, and is as much of it as the eye of the picture sees of the sky (`skySeen`). */
   see(share: number): void { if (this.toward.value > 0) this.toward.value = share; }
 
+  /**
+   * The map of the town's light that a fog is lit from: made (by `make`) only when the lights are others than they
+   * were (`key`), and only for a haze that is a fog.
+   */
+  town(key: string, make: () => FogLights | undefined): void {
+    if (!(this.foggy > 0) || key === this.fogKey) return;
+    this.fogKey = key;
+    this.fogMap.value?.dispose();
+    const made = key ? make() : undefined;
+    if (!made) { this.fogMap.value = null; this.fogBox.value.set(0, 0, 0, 0); return; }
+    const first = made.levels[0], texture = new DataTexture(first.data, first.width, first.height, RGBAFormat, FloatType);
+    texture.mipmaps = made.levels.map(({ data, width, height }) => ({ data, width, height })) as unknown as typeof texture.mipmaps;
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+    texture.needsUpdate = true;
+    this.fogMap.value = texture;
+    this.fogBox.value.set(made.low[0], made.low[1], 1 / made.side, first.width);
+  }
+
   /** How much haze there is and the height it thins over, for a thing that works its own fading out. */
   get air(): { readonly density: { value: number }; readonly height: { value: number } } { return { density: this.density, height: this.height }; }
 
@@ -273,12 +359,18 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dHazeTint = this.tint;
       shader.uniforms.constructive3dHazeToward = this.toward;
       shader.uniforms.constructive3dHazePatches = this.patches;
+      shader.uniforms.constructive3dHazeBanks = this.banks;
       shader.uniforms.constructive3dMist = this.mist;
       shader.uniforms.constructive3dMistLight = this.mistLight;
       shader.uniforms.constructive3dDomeAt = this.domeAt;
       shader.uniforms.constructive3dDomeLight = this.domeLight;
       shader.uniforms.constructive3dDomeThins = this.domeThins;
       shader.uniforms.constructive3dDomeHigh = this.domeHigh;
+      shader.uniforms.constructive3dFogMap = this.fogMap;
+      shader.uniforms.constructive3dFogBox = this.fogBox;
+      shader.uniforms.constructive3dFogLight = this.fogLight;
+      shader.uniforms.constructive3dFogAir = this.fogAir;
+      shader.uniforms.constructive3dGlowTint = this.glowTint;
       shader.uniforms.constructive3dLampAt = this.lampAt;
       shader.uniforms.constructive3dLampLight = this.lampLight;
       shader.uniforms.constructive3dLampAim = this.lampAim;
@@ -312,12 +404,15 @@ export class Constructive3DHaze {
             uniform vec3 constructive3dHazeTint;
             uniform float constructive3dHazeToward;
             uniform vec2 constructive3dHazePatches;
+            uniform float constructive3dHazeBanks;
+            uniform vec3 constructive3dGlowTint;
             uniform vec3 constructive3dMist;
             uniform vec3 constructive3dMistLight;
             ${hazeOpticalDepth}
             ${hazePatches}
             ${mistOpticalDepth}
             ${domeBeforeGlow}
+            ${fogGlowShader('constructive3dFog')}
             ${lampGlowShader('constructive3dLamp', 'constructive3dLampGlow')}
           #endif`)
         .replace('#include <fog_fragment>', `
@@ -325,7 +420,8 @@ export class Constructive3DHaze {
             if (constructive3dHazeDensity > 0.0) {
               float tau = hazeOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dHazeDensity, constructive3dHazeHeight);
               // Ground fog lies in patches: thick along this way, thin along the next.
-              tau *= hazePatches(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches);
+              float constructive3dThick = hazePatchesIn(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks);
+              tau *= constructive3dThick;
               vec3 constructive3dInto = fogColor;
               if (constructive3dHazeToward > 0.0) {
                 vec3 way = normalize(constructive3dWorldPosition - cameraPosition);
@@ -341,7 +437,10 @@ export class Constructive3DHaze {
               gl_FragColor.rgb = mix(gl_FragColor.rgb, constructive3dInto, 1.0 - exp(-tau));
               // And the light of the scene's towns in the air between: what is beyond a town is seen through its glow.
               vec3 constructive3dLine = constructive3dWorldPosition - cameraPosition;
-              gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine));
+              gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine)) * constructive3dGlowTint;
+              // And where the haze is a fog, the town's light in it street by street: bright along a road with
+              // lamps, dim over houses, dark over a park. (The fog's own tint is on the light it sends on.)
+              gl_FragColor.rgb += constructive3dFogGlow(normalize(constructive3dLine), length(constructive3dLine), constructive3dThick) * constructive3dGlowTint;
               // And the light of the lamps near the eye in the haze between: the glow round a street lamp in fog.
               gl_FragColor.rgb += constructive3dLampGlow(cameraPosition, normalize(constructive3dLine), length(constructive3dLine));
             } else {

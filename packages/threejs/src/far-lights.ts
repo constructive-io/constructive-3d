@@ -1,5 +1,6 @@
 import { AdditiveBlending, type BufferGeometry, type IUniform, type Matrix4, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 
+import type { FogLight } from './fog-lights.js';
 import { DOME_AIR, domeHazeShader, hazeOpticalDepth, hazePatches, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
 
 export { DOME_AIR, LIGHT_DOMES };
@@ -92,6 +93,7 @@ uniform float lit;
 uniform float constructive3dHazeDensity;
 uniform float constructive3dHazeHeight;
 uniform vec2 constructive3dHazePatches;
+uniform float constructive3dHazeBanks;
 uniform vec3 constructive3dMist;
 varying vec3 vLight;
 varying vec3 vGlow;
@@ -111,7 +113,7 @@ void main() {
   float perRadian = flat_ ? projectionMatrix[1][1] * picture.y * 50.0 : projectionMatrix[1][1] * picture.y * 0.5;
   float away = flat_ ? 100.0 : far;
   // (Through ground fog that lies in patches one lamp down the street is dimmer than the next.)
-  float tau = hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatches(cameraPosition, at.xyz, constructive3dHazePatches) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist);
+  float tau = hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatchesIn(cameraPosition, at.xyz, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist);
   // Lamps are lit by how dark it is out, as windows are.
   vec3 sent = emission * light * lit * perRadian * perRadian / (away * away);
   // A light that faces one way (a window in its wall) sends most straight out, less to the side, none behind.
@@ -163,6 +165,8 @@ export interface FarLightAir {
   readonly mist: IUniform<Vector3>;
   /** How uneven the haze is over the ground, and the scene's time (`world haze patches`). None: it is even. */
   readonly patches?: IUniform<Vector2>;
+  /** And how far it lies in banks (`world haze banks`). None: it does not. */
+  readonly banks?: IUniform<number>;
   readonly lit: IUniform<number>;
   /** The picture's width and height in pixels. */
   readonly picture: IUniform<Vector2>;
@@ -173,7 +177,7 @@ export function farLightMaterial(air: FarLightAir): ShaderMaterial {
   const material = new ShaderMaterial({
     uniforms: {
       emission: { value: new Vector3(1, 1, 1) }, picture: air.picture, lit: air.lit,
-      constructive3dHazeDensity: air.density, constructive3dHazeHeight: air.height, constructive3dHazePatches: air.patches ?? { value: new Vector2() }, constructive3dMist: air.mist,
+      constructive3dHazeDensity: air.density, constructive3dHazeHeight: air.height, constructive3dHazePatches: air.patches ?? { value: new Vector2() }, constructive3dHazeBanks: air.banks ?? { value: 0 }, constructive3dMist: air.mist,
     },
     vertexShader: vertex, fragmentShader: fragment, blending: AdditiveBlending, transparent: true, depthWrite: false,
   });
@@ -449,3 +453,22 @@ ${DOME_PARTS.slice(1).map((part, k) => `    from = end; end = max(from, atan((mi
   return glow;
 }
 `;
+
+/**
+ * The far lights of some objects as the map of a town's light for its fog takes them (`fogLights`): each where it
+ * stands in the scene, with the light it sends up. That is as the glows take it: `DOME_UP` times its strength,
+ * and for one that faces one way `DOME_FACING` of that.
+ */
+export function fogLightsOf(objects: readonly { geometry: BufferGeometry; matrix: Matrix4; emission: Vector3 }[]): FogLight[] {
+  const lights: FogLight[] = [], at = new Vector3();
+  for (const { geometry, matrix, emission } of objects) {
+    const places = geometry.getAttribute('position'), light = geometry.getAttribute('light'), facings = geometry.getAttribute('facing');
+    if (!places || !light) continue;
+    for (let i = 0; i < places.count; i++) {
+      const up = facings && (facings.getX(i) !== 0 || facings.getY(i) !== 0 || facings.getZ(i) !== 0) ? DOME_FACING * DOME_UP : DOME_UP;
+      at.fromBufferAttribute(places, i).applyMatrix4(matrix);
+      lights.push({ at: [at.x, at.y, at.z], light: [light.getX(i) * emission.x * up, light.getY(i) * emission.y * up, light.getZ(i) * emission.z * up] });
+    }
+  }
+  return lights;
+}

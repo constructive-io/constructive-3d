@@ -185,6 +185,8 @@ export interface HazeSettings {
   readonly height: number;
   /** How uneven it is over the ground, 0 (the same everywhere; the default, and then left out) to 1 (thick in one place and nearly clear in the next). */
   readonly patches?: number;
+  /** How far it lies in banks some hundreds of metres across, with thin places between, 0 (none; the default, and then left out) to 1. */
+  readonly banks?: number;
 }
 export interface SunSnapshot {
   /** Degrees clockwise from north. */

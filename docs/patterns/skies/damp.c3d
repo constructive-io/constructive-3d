@@ -1,0 +1,23 @@
+# damp: Damp fog: fog in the streets under a low overcast, thick in one block and thin in the next, and the ground wet. By day a grey murk with no shadows. At night the fog is lit by the town: near lamps have halos, each row of houses is paler than the one before it, and the end of the street is gone into the glow.
+world sky on
+world sky lighting on
+world sun on
+world sun intensity 1
+world sky intensity 1
+world environment nishita
+world environment intensity 1
+world environment dust 1
+world haze density 0.02
+world haze height 80
+world haze color 1 1 1
+world haze patches 0.8
+world haze banks 0
+world wet 0.85
+
+add /geo/sky-damp clouds
+set kind overcast
+set height 1200
+set depth 500
+add geo
+name sky-damp
+connect /geo/sky-damp/geometry /obj/sky-damp/geometry

@@ -294,7 +294,7 @@ test('every scene written out in the catalogue page and the README is one that b
   // layers of cloud in the skies, each as its sky's file writes it; and on the page a ground with a path across it and
   // posts stood on a relief, and country round it with places scattered over it; and in the README a ground on a
   // relief with stones on its path; and on the page a fog with lamps under it.
-  expect(scenes).toHaveLength(36);
+  expect(scenes).toHaveLength(37);
   for (const text of scenes) expect([text, build(text).length > 0]).toEqual([text, true]);
   // The settings shown on their own are a brick's.
   const settings = [...readme.matchAll(/^```\n(set [\s\S]*?)^```/gm)].map(match => match[1]);

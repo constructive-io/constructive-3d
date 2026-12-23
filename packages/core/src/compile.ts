@@ -317,7 +317,7 @@ function compile(
   const nishita = { elevation: 30, altitude: 0, air: 1, dust: 1, ozone: 1, town: 0 };
   let environmentGround: Vec3 | undefined;
   let pathTracing: PathTracingSettings | undefined;
-  let haze: { density: number; color: Vec3; anisotropy: number; height: number; patches?: number } | undefined;
+  let haze: { density: number; color: Vec3; anisotropy: number; height: number; patches?: number; banks?: number } | undefined;
   let ambientOcclusion: { enabled: boolean; radius: number; strength: number } | undefined;
   let origin: GeoOrigin | undefined, datetime: string | undefined, timezone: string | undefined;
   const lowerLatLon = (command: string, args: string[], source: SourceLocation): [string, string[]] => {
@@ -530,7 +530,14 @@ function compile(
           // (Even haze says nothing of patches, so a scene that never asked for them is as it was.)
           const { patches: _before, ...even } = next;
           haze = value > 0 ? { ...even, patches: value } : even;
-        } else fail('invalid-operands', 'Expected world haze density|anisotropy|height|patches N or world haze color R G B', source);
+        } else if (field === 'banks') {
+          checkArity(command, args, [3], source);
+          const [value] = numbers(values.slice(1));
+          if (!(value >= 0 && value <= 1)) fail('invalid-operands', 'world haze banks must be from 0 to 1', source);
+          // (Haze without banks says nothing of them, as it says nothing of patches.)
+          const { banks: _before, ...level } = next;
+          haze = value > 0 ? { ...level, banks: value } : level;
+        } else fail('invalid-operands', 'Expected world haze density|anisotropy|height|patches|banks N or world haze color R G B', source);
       } else if (key === 'environment') {
         const [field, raw] = values;
         if (field === 'hdr') {

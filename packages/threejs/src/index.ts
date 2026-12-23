@@ -75,7 +75,7 @@ export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
 export { drawMirror, mirrorDrawn, type MirrorPicture, waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, wetMirrorUniforms } from './wet-mirror.js';
-export { HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
+export { HAZE_BANK, HAZE_BANK_LESS, HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_OVER, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
 export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, isDipped, WIDE_DEPTHS, WIDE_MOST, WIDE_REACH, WIDE_SEEKS, WIDE_TAPS, wideEdge, wideShadowShader } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
@@ -83,7 +83,7 @@ export { BOUNCE_DOWN, BOUNCE_FINE, BOUNCE_MOST, BOUNCE_REACH, BOUNCE_SPREAD, BOU
 export { clearGlass, CURTAIN_PASSES, darkAt, GLASS_GLINT, hourAt, lightsAt, ROOM_DRAWN, SHOW_HIGH, SHOW_LIT, SHOW_WIDE, WHITE_LAMP, WINDOW_TOWARD, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
   DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeDeep, domeEdge, domeHaze, domeLeft, domeReach, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
-  LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
+  fogLightsOf, LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
 } from './far-lights.js';
 export { DUST_LIGHT, FAINT_STAR_LUX, FAINT_STARS_EVERYWHERE, MILKY_WAY_COLOUR, MILKY_WAY_COLOUR_USUAL, type FaintStars, faintSkyPicture, faintStarLight, GALAXIES, type Galaxy, galaxyLight, skyPatch } from './milky-way.js';
 export {
@@ -93,3 +93,5 @@ export {
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';
 export { beginLazyPicture, configureLazyGeometry, type LazyCell, type LazyGeometryOptions, type LazyLevelChange, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry } from './lazy-levels.js';
 export { glassStreetDrawn, glassStreetUniforms } from './glass-street.js';
+export type { FogLight, FogLights } from './fog-lights.js';
+export { FOG_FINE, FOG_FORWARD, FOG_FROM, FOG_LEAN, FOG_LOW, FOG_MOST, FOG_OVER, FOG_PLACES, FOG_SENDS, FOG_SOAK, FOG_WIDE, fogFar, fogGlow, fogGlowShader, fogLightAt, fogLightFrom, fogLights, fogOver, fogShare } from './fog-lights.js';

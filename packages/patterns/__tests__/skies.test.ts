@@ -24,7 +24,7 @@ const layer = (props: Record<string, unknown>) => (clouds.evaluate({
 } as never) as { geometry: Sheet }).geometry;
 
 test('a sky is included by name: it sets the sun, the light of the sky and the air, and brings its cloud', () => {
-  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'marine', 'mist', 'storm', 'rain', 'rainfall', 'clearing']);
+  expect(names).toEqual(['clear', 'fair', 'hazy', 'mackerel', 'broken', 'overcast', 'fog', 'marine', 'mist', 'damp', 'storm', 'rain', 'rainfall', 'clearing']);
   for (const name of names) {
     const sky = skyKinds[name], made = built(`${header}include skies/${name}.c3d\n`);
     expect([name, made.world.sunIntensity, made.world.skyLightIntensity]).toEqual([name, sky.sun ?? 1, sky.light ?? 1]);
@@ -106,6 +106,10 @@ test('a sky written out is a whole scene file: the weather as world lines, then 
   expect(skyScene('fog', skyKinds.fog)).toContain('world haze patches 0.5\n');
   expect(skyScene('clear', skyKinds.clear)).toContain('world haze patches 0\n');
   expect(skyScene('mist', skyKinds.mist)).toContain('world haze patches 0\n');
+  // And whether it lies in banks: none of these does, and each says so.
+  for (const name of names) expect(skyScene(name, skyKinds[name])).toContain('world haze banks 0\n');
+  // The damp fog of a town at night: a real fog, eighty metres deep, in patches, on wet ground, under a lid of cloud.
+  expect(skyScene('damp', skyKinds.damp)).toContain('world haze density 0.02\nworld haze height 80\nworld haze color 1 1 1\nworld haze patches 0.8\nworld haze banks 0\nworld wet 0.85\n');
   expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-1 clouds\nset kind cumulus\n');
   expect(skyScene('fair', skyKinds.fair)).toContain('add /geo/sky-fair-2 clouds\nset kind cirrus\n');
   // The files in the documentation are these.
