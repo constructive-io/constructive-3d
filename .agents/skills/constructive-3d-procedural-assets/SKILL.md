@@ -52,8 +52,8 @@ kinds and definitions across all of them.
 
 ## The whole idea in one scene
 
-A wheel of your own, turning as far as the car has gone, on a car that is itself a kind with two settings changed.
-Nothing here is geometry: a kind, a rule for the spoke's path, and two formulas.
+A car that is a kind with two settings changed, moving, its wheels turning as far as it has gone and its body
+tipping as it gathers speed. Nothing here is geometry: a kind, two numbers and three formulas.
 
 ```constructive-3d
 use @constructive-3d/vehicles
@@ -63,16 +63,11 @@ set lagUp 1.5
 set lagDown 1.5
 expr /ch/along/input/value "fit($T, 1, 5, 0, 30)"
 
-add /geo/rim wheel
-set kind five-spoke
-set spoke "F[+F][-F]"
-set spokes 7
-expr /geo/rim/roll "deg(ch('/ch/along') / 0.33)"
-
 add /geo/mine car
 set kind sedan
 set shape sculpted
-connect /geo/rim/geometry /geo/mine/wheel
+set wheel 0.36
+expr /geo/mine/roll "deg(ch('/ch/along') / 0.36)"
 expr /geo/mine/pitch "-0.75 * (ch('/ch/along') - 2 * chf('/ch/along', $F - 1) + chf('/ch/along', $F - 2)) * $FPS * $FPS"
 
 add geo
@@ -81,10 +76,14 @@ connect /geo/mine/geometry /obj/mine/geometry
 expr /obj/mine/tx "ch('/ch/along')"
 ```
 
-`/ch/along` is how far the car has gone, toward +x, the way a car faces. The wheel's `roll` is that distance
-over its radius, driven on the wheel because it is the wheel's own making that turns (a car's own wheels take
-`roll` on the car). `pitch` follows the car's acceleration, the same channel's second difference. One cause,
+`/ch/along` is how far the car has gone, toward +x, the way a car faces. `roll` is that distance over the
+wheel's radius, and `pitch` follows the car's acceleration, the same channel's second difference. One cause,
 three effects, no keyframes.
+
+A wheel of your own (`add /geo/rim wheel`, `set spoke "F[+F][-F]"`) may be wired to the car's `wheel`. It is
+then fitted as it is made, turned about for the far side, so leave such a wheel unrolled: `roll` on the car
+turns only the car's own wheels.
+
 Check with `constructive-3d check scene.c3d`, then `constructive-3d eval scene.c3d --frames 0:60`: a broken
 definition or expression is found when the scene is evaluated, not by `check` alone.
 
