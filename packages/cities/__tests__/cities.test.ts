@@ -523,6 +523,20 @@ test('a scene can say what a street is, whatever lot it drew', () => {
   expect(error('set ranks [[0, "grand"]]')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('main, plain, quiet') });
 });
 
+test('with control mains a main street has signals at its junctions and the rest have stop signs', () => {
+  const none = Array.from({ length: 10 }, (_, n) => [n, 'plain']);
+  const town = (ranks: unknown[]) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, lamps: 0, control: 'mains', ranks }, '/geo/city');
+  const one = town([...none.slice(1), [0, 'main']]);
+  const lit = new Set(one.signals.points.map(point => point.attributes.junction)), signed = new Set(one.signs.points.map(point => point.attributes.junction));
+  expect(lit.size).toBeGreaterThan(1);
+  expect(signed.size).toBeGreaterThan(lit.size);
+  for (const junction of lit) expect(signed.has(junction)).toBe(false);
+  // With no main street it is stop signs everywhere.
+  const plain = town(none);
+  expect(plain.signals.points.length).toBe(0);
+  expect(new Set(plain.signs.points.map(point => point.attributes.junction)).size).toBe(lit.size + signed.size);
+});
+
 test('a main street is where the shops are: runs of them along it, and none more on the others', () => {
   const town = (more: Record<string, unknown>) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, lamps: 0, shops: 0.3, ...more }, '/geo/city').lots.points as unknown as { corner?: unknown; params?: { shop?: number }; attributes: { street: number; order: number } }[];
   const none = Array.from({ length: 10 }, (_, n) => [n, 'plain']);

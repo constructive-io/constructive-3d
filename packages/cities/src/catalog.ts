@@ -355,8 +355,8 @@ corner of sidewalk is a corner lot.
 | Gives | What is at each place |
 | --- | --- |
 | \`junctions\` | The middle of a junction, with how many streets meet there (\`arms\`). |
-| \`signs\` | A stop sign for each way in, on the right of those arriving (\`control stops\`). \`copy\` a \`streetSign\` of kind \`stop\`. |
-| \`signals\` | With \`control signals\`: a traffic signal for each way in, facing who drives up by it, on their right. It stands across the junction from them, where one who waits looks (\`signalSide far\`); on their own corner where no street carries on across, or with \`signalSide near\`. No street tree of the city's own planting stands within 5 of one, where its crown would hide the lights. Each place carries \`phase\`: 0 for the widest street of its junction and 1 for the street across it, for signals that go round (\`copy\` with \`where\`, and a \`trafficSignal\` with a \`cycle\` for each). |
+| \`signs\` | A stop sign for each way in, on the right of those arriving (\`control stops\`, or \`control mains\` where no main street comes to the junction). \`copy\` a \`streetSign\` of kind \`stop\`. |
+| \`signals\` | With \`control signals\`, or \`control mains\` at the junctions of a main street: a traffic signal for each way in, facing who drives up by it, on their right. It stands across the junction from them, where one who waits looks (\`signalSide far\`); on their own corner where no street carries on across, or with \`signalSide near\`. No street tree of the city's own planting stands within 5 of one, where its crown would hide the lights. Each place carries \`phase\`: 0 for the widest street of its junction and 1 for the street across it, for signals that go round (\`copy\` with \`where\`, and a \`trafficSignal\` with a \`cycle\` for each). |
 | \`names\` | Two corners of each junction, with the two streets' names as \`text\` and \`cross\`: bind them to a \`streetSign\` of kind \`name\`. |
 | \`hydrants\`, \`drains\`, \`covers\` | A hydrant on one corner, a drain in the gutter where a street arrives, a cover in the middle. |
 | \`curbs\` | Every stretch of curb free for parking, with its \`length\`. |

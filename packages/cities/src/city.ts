@@ -62,7 +62,7 @@ export const cityKinds: PartKinds = {
 export const cityChoices = {
   plan: ['switchback', 'crescent', 'climb', 'grid', 'quarter'], sides: ['both', 'left', 'right'], lines: ['double', 'dashed', 'none'], parking: ['both', 'left', 'right', 'none'],
   detail: ['lod', 'full', 'panels', 'mass'], land: ['hill', 'none'], planting: ['wells', 'strip'], build: ['houses', 'lots'],
-  crossing: ['lines', 'ladder', 'bars', 'none'], control: ['stops', 'signals', 'none'], signalSide: ['far', 'near'],
+  crossing: ['lines', 'ladder', 'bars', 'none'], control: ['stops', 'signals', 'mains', 'none'], signalSide: ['far', 'near'],
 } as const;
 /**
  * What the ground of a street is made of, as the number its corners carry in the mesh's `finishes`: asphalt, concrete
@@ -79,7 +79,7 @@ interface Asked { path: Flat[]; road: number; walk: number; name: string; rank?:
 /** A piece of street between two ends, each the edge of the land (-1) or a junction: its widths, its stations, and its place among the pieces. */
 interface Road { index: number; route: number; name: string; half: number; walk: number; edge: number; stations: Station[]; total: number; ends: [number, number]; /** Its middle line with the corners cut finer, a point for each station: what its paint is laid along. */ soft: Flat[] }
 /** A way into a junction: the piece of street, which end of it, the way it leaves, how far out it is cut square, and its widths. */
-interface Arm { road: number; end: 0 | 1; out: Flat; turn: number; cut: number; half: number; walk: number; edge: number; name: string }
+interface Arm { route: number; road: number; end: 0 | 1; out: Flat; turn: number; cut: number; half: number; walk: number; edge: number; name: string }
 /** A junction: where streets meet, level, with its ways in in order round it. */
 interface Junction { at: Flat; y: number; arms: Arm[]; reach: number }
 /** A lot: its middle, the way its front looks, the way along its front, its size, the height it is level at, and its corners. */
@@ -398,7 +398,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (node < 0) return;
       const at = junctions[node].at, toward = along(route.path, route.lengths, end ? piece.to - reach : piece.from + reach), length = Math.hypot(toward[0] - at[0], toward[1] - at[1]) || 1;
       const out: Flat = [(toward[0] - at[0]) / length, (toward[1] - at[1]) / length];
-      junctions[node].arms.push({ road: index, end: end as 0 | 1, out, turn: Math.atan2(out[1], out[0]), cut: 0, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, name: route.name });
+      junctions[node].arms.push({ road: index, route: piece.street, end: end as 0 | 1, out, turn: Math.atan2(out[1], out[0]), cut: 0, half: (route.road + parks) / 2, walk: route.walk, edge: (route.road + parks) / 2 + route.walk, name: route.name });
     });
   });
   for (const junction of junctions) {
@@ -414,8 +414,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     for (const arm of arms) arm.cut = Math.max(arm.cut, 1.5, ...arms.filter(other => other !== arm).map(other => other.half * Math.abs(Math.sin(other.turn - arm.turn)) + 0.3));
     junction.reach = Math.max(...arms.map(arm => Math.hypot(arm.cut, arm.edge)));
   }
+  // What tells traffic to stop at a junction: the same at every one, or with `control mains` signals where a main
+  // street comes to it and stop signs where none does.
+  const controlAt = (junction: Junction): string => (control !== 'mains' ? control : junction.arms.some(arm => rankOf(arm.route) === 'main') ? 'signals' : 'stops');
   // Where the signals will stand, for the trees to keep clear of.
-  const signalSpots: Flat[] = control !== 'signals' ? [] : junctions.flatMap(junction => (junction.arms.length < 3 ? [] : junction.arms.map((arm): Flat => {
+  const signalSpots: Flat[] = junctions.flatMap(junction => (junction.arms.length < 3 || controlAt(junction) !== 'signals' ? [] : junction.arms.map((arm): Flat => {
     const { on, side } = signalStand(junction.arms, arm, signalSide === 'far'), [t, off] = signalSet(on);
     return [junction.at[0] + on.out[0] * t + side[0] * off, junction.at[1] + on.out[1] * t + side[1] * off];
   })));
@@ -1562,8 +1565,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       }
       // What tells traffic to stop, on its right as it drives up: a sign at its own corner, or a signal on a mast over
       // the road, across the junction from it (`signalSide far`) where one who waits at the line looks.
-      if (control === 'stops') signs.points.push({ position: spot(arm, arm.cut + 1, right, arm.half + (arm.walk > 0 ? 0.5 : 0.7), lip), tangent: [right[0], 0, right[1]], side: [arm.out[0], 0, arm.out[1]], kind: 'stop', attributes: { seed: ownSeed(10 + i), junction: index, street: arm.road } } as Sites['points'][number]);
-      else if (control === 'signals') {
+      if (controlAt(junction) === 'stops') signs.points.push({ position: spot(arm, arm.cut + 1, right, arm.half + (arm.walk > 0 ? 0.5 : 0.7), lip), tangent: [right[0], 0, right[1]], side: [arm.out[0], 0, arm.out[1]], kind: 'stop', attributes: { seed: ownSeed(10 + i), junction: index, street: arm.road } } as Sites['points'][number]);
+      else if (controlAt(junction) === 'signals') {
         // Which street of the junction it stands on: 0 for the widest way in and the way across from it, 1 for the
         // street that crosses them. Signals that go round take their turn by it.
         const lead = arms.reduce((a, b) => (b.half > a.half + 1e-9 ? b : a)), along = Math.abs(arm.out[0] * lead.out[0] + arm.out[1] * lead.out[1]) / (Math.hypot(arm.out[0], arm.out[1]) * Math.hypot(lead.out[0], lead.out[1]) || 1);
