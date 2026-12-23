@@ -22,6 +22,7 @@ world haze height ${number(haze?.height ?? 0)}
 world haze color ${(haze?.color ?? [1, 1, 1]).map(number).join(' ')}
 world haze patches ${number(haze?.patches ?? 0)}
 world haze banks ${number(haze?.banks ?? 0)}
+world haze wisps ${number(haze?.wisps ?? 0)}
 world wet ${number(wet)}
 ${rain > 0 ? `world rain ${number(rain)}\n` : ''}`;
   clouds.forEach((layer, index) => {

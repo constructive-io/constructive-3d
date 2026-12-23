@@ -2838,6 +2838,7 @@ Not a cloud: a strong sun, hard shadows and clear air to the horizon. [`skies/cl
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
 
 ### Sky: `fair`
@@ -2860,6 +2861,7 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-fair-1 clouds
@@ -2897,6 +2899,7 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world haze color 0.86 0.87 0.88
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-hazy clouds
@@ -2927,6 +2930,7 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-mackerel clouds
@@ -2956,6 +2960,7 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-broken clouds
@@ -2985,6 +2990,7 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world haze color 0.38 0.4 0.42
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-overcast clouds
@@ -3013,6 +3019,7 @@ A low fog lying on the ground under a clear sky, thick in one place and thin in 
     world haze color 1 1 1
     world haze patches 0.5
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-fog clouds
@@ -3043,6 +3050,7 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-marine-1 clouds
@@ -3096,6 +3104,7 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world haze color 0.36 0.38 0.4
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-mist clouds
@@ -3125,6 +3134,7 @@ Damp fog: fog in the streets under a low overcast, thick in one block and thin i
     world haze color 1 1 1
     world haze patches 0.8
     world haze banks 0
+    world haze wisps 0
     world wet 0.85
     
     add /geo/sky-damp clouds
@@ -3155,6 +3165,7 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world haze color 0.1 0.11 0.13
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     
     add /geo/sky-storm-1 clouds
@@ -3194,6 +3205,7 @@ After the rain: the cloud breaking up, the air washed clear, and the ground stil
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 1
     
     add /geo/sky-rain clouds
@@ -3224,6 +3236,7 @@ Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and
     world haze color 0.3 0.32 0.35
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0
     world rain 0.7
     
@@ -3254,6 +3267,7 @@ Just after the rain: the ceiling gone and what is left of it in pieces of every 
     world haze color 1 1 1
     world haze patches 0
     world haze banks 0
+    world haze wisps 0
     world wet 0.9
     
     add /geo/sky-clearing-1 clouds

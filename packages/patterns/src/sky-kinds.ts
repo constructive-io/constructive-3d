@@ -29,8 +29,8 @@ export interface SkyDefinition {
   readonly light?: number;
   /** How much dust and haze is in the air the sky's colour is worked out from, as a multiple of a clear day's. More whitens the sky and widens the glow round the sun. */
   readonly dust?: number;
-  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, its colour, how uneven it is over the ground (0, the same everywhere, to 1: \`world haze patches\`), and how far it lies in banks some hundreds of metres across (\`world haze banks\`). None: clear air. */
-  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number]; readonly patches?: number; readonly banks?: number };
+  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, its colour, how uneven it is over the ground (0, the same everywhere, to 1: \`world haze patches\`), how far it lies in banks some hundreds of metres across (\`world haze banks\`), and how far it goes by in wisps (\`world haze wisps\`). None: clear air. */
+  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number]; readonly patches?: number; readonly banks?: number; readonly wisps?: number };
   /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing): \`world wet\`. */
   readonly wet?: number;
   /** How hard it is raining, 0 (not at all, the default) to 1 (a downpour): \`world rain\`. */

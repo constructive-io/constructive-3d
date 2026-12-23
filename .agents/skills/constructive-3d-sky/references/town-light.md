@@ -462,6 +462,13 @@ world haze patches 0.8
   sees only the top of the fog, a few hundred metres over the lamps,
   where their light is spread wide: a soft glow over the town and no
   streets. From thirty degrees and steeper the roads show.
+- `world haze wisps 0.7` makes it go by: shreds of fog a few metres
+  across drift through each lamp's glow and across the veil at the far
+  end of the street. A still shows a fog that is uneven across the
+  street. A film shows it move, at walking pace: give the film at least
+  six seconds. The wisps go by the scene's time, which is the frame
+  over the frames to the second (`render --fps 24`). Leave it at 0 for
+  a picture that has to match one drawn before.
 - The colour is the lamps'. Warm lamps make a brown-grey fog, white ones
   a grey. `world haze color 0.75 0.86 1` is a cool sea fog over the same
   lamps: the fog between them blue-grey, the glow round each lamp still

@@ -102,6 +102,8 @@ any other sky, in place of `skies/clear.c3d`.
   leaves the lamps without halos. From 0.012 lamps glow; 0.02 is fog.
 - `height` is how deep the fog is. 80 hides the sky from the street;
   30 lets the lit overcast show over the roofs.
+- `world haze wisps 0.7` for a film: the fog drifts through the lamps'
+  light ([town-light.md](town-light.md)).
 - `world wet` darkens and glosses what lies flat
   ([rain.md](rain.md)). How much a road shows it is the road's material.
 

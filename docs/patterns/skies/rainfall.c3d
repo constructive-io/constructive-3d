@@ -12,6 +12,7 @@ world haze height 300
 world haze color 0.3 0.32 0.35
 world haze patches 0
 world haze banks 0
+world haze wisps 0
 world wet 0
 world rain 0.7
 

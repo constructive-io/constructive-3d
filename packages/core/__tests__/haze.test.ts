@@ -47,6 +47,17 @@ test('world haze banks says how far the haze lies in banks: left out when it doe
   expect(code('world haze banks -0.1')).toBe('invalid-operands');
 });
 
+test('world haze wisps says how far the haze goes by in wisps: left out when it does not, kept with the rest, and from 0 to 1', () => {
+  const lines = ['world haze density 0.02', 'world haze height 80'];
+  expect(frame(0, ...lines, 'world haze wisps 0.7').world?.haze).toEqual({ density: 0.02, color: [1, 1, 1], anisotropy: 0.7, height: 80, wisps: 0.7 });
+  expect(frame(0, 'world haze wisps 0.7', 'world haze banks 0.5', ...lines).world?.haze).toEqual({ density: 0.02, color: [1, 1, 1], anisotropy: 0.7, height: 80, banks: 0.5, wisps: 0.7 });
+  expect(frame(0, ...lines, 'world haze wisps 0').world?.haze).toEqual(frame(0, ...lines).world?.haze);
+  expect(frame(0, ...lines, 'world haze wisps 0.7', 'world haze wisps 0').world?.haze).toEqual(frame(0, ...lines).world?.haze);
+  expect(value(fromStorageGraph(toStorageGraph(value(compile(...lines, 'world haze wisps 0.4'))))).world?.haze?.wisps).toBe(0.4);
+  expect(code('world haze wisps 1.5')).toBe('invalid-operands');
+  expect(code('world haze wisps -0.1')).toBe('invalid-operands');
+});
+
 test('world rain says how hard it is raining: it reaches every frame, survives storage, and is left out when it is not', () => {
   expect(frame(0, 'world rain 0.6').world?.rain).toBe(0.6);
   expect(frame(0, 'world rain 0').world?.rain).toBeUndefined();

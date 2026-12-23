@@ -138,6 +138,7 @@ uniform vec4 ${prefix}Light[${LAMP_GLOWS}];
 uniform vec4 ${prefix}Aim[${LAMP_GLOWS}];
 uniform float ${prefix}Air;
 uniform float ${prefix}Thins;
+uniform vec2 ${prefix}Wisps;
 vec3 ${name}(vec3 eye, vec3 way, float far) {
   vec3 glow = vec3(0.0);
   if (${prefix}Air <= ${f(LAMP_GLOW_LEAST)}) return glow;
@@ -177,7 +178,16 @@ vec3 ${name}(vec3 eye, vec3 way, float far) {
     if (aim.w > -1.5 && ${prefix}Light[i].a > aim.w + 1e-5) soft = smoothstep(aim.w, ${prefix}Light[i].a, dot(normalize(way * (along + off * tan(middle)) - to), aim.xyz));
     // (Light that has come far through the haze has been sent on many times, and there is more of it: lampGlowShare.)
     float depth = air * (clamp(along, from, end) + beside), share = (1.0 + ${f(LAMP_GLOW_MANY - 1)} * (1.0 - exp(-depth))) * ${f(1 / (4 * Math.PI))};
-    glow += light * (soft * air * share * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-depth));
+    // (The fog goes by in wisps, and a lamp's glow is where they are seen: the fog at two places on the line,
+    // where it passes the lamp nearest and a little nearer the eye than that. Not where the line comes into the
+    // lamp's cone: those places lie on the cone, and wisps read on a cone seen from in front are rings round the
+    // lamp. \`hazeWispAt\` is the shader's that this one is put together with.)
+    float wisp = 1.0;
+    if (${prefix}Wisps.x > 0.0) {
+      float nearest = clamp(along, 0.0, far), nearer = clamp(along - max(1.5 * off, 1.0), 0.0, far);
+      wisp = mix(1.0, 0.5 * (hazeWispAt(eye + way * nearest, ${prefix}Wisps.y) + hazeWispAt(eye + way * nearer, ${prefix}Wisps.y)), ${prefix}Wisps.x);
+    }
+    glow += light * (soft * air * share * wisp * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-depth));
   }
   return glow;
 }

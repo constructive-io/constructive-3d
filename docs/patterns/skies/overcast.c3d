@@ -12,6 +12,7 @@ world haze height 600
 world haze color 0.38 0.4 0.42
 world haze patches 0
 world haze banks 0
+world haze wisps 0
 world wet 0
 
 add /geo/sky-overcast clouds
