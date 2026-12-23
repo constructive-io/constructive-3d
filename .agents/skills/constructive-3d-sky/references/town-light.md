@@ -196,7 +196,7 @@ in the spec, "A place may say what its own light is".
   further off, in sprays. So a tree by a lamp shows lit sprays and leaf
   edges against a dark crown. And the leaves hard by a lantern are no
   brighter than the pavement it lights: a leaf has no more of any lamp
-  than it would have two and a half units from it. Nothing is set, and trunks, walls and
+  than it would have four units from it. Nothing is set, and trunks, walls and
   pavement are lit as before. Plain trees (`realism plain`) are lit all
   through by such a lamp: use `fine` for a tree near a lamp at night.
 - What that does not do, so it is not a surprise:

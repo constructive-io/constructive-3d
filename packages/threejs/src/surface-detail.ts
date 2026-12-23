@@ -29,9 +29,11 @@ import { windowFrame } from './window-glass.js';
  * And no leaf is lit by a lamp more strongly than one `LEAF_NEAR` units from it would be. A spray drawn as a few
  * cards stands for many leaves that shade each other, the more so hard by a lantern, where the light comes from
  * one place: without this the leaves a hand from a lantern are forty times as bright as the pavement under it,
- * and burn green. With it the brightest spray by a lamp is about as bright as the pavement the lamp lights.
+ * and burn green. `LEAF_NEAR` is about as far as a street lamp hangs over its pavement, so the brightest spray by
+ * a lantern has about the light the pavement right under it has. (At two and a half units it still had three and
+ * a half times that, and one spray by each lantern stood out a vivid green in a street that was otherwise right.)
  */
-export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 2.5;
+export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 4;
 
 /**
  * Wet ground that mirrors what stands on it (`wetMirror`) shows the image drawn out toward the eye. A film of water

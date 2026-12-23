@@ -1342,9 +1342,10 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(with_.fragmentShader).toMatch(/if \(c3dDetailBare > 0\.0 && c3dDetailLeafy > 0\.0\) \{/);
   expect(LEAF_REACH).toBe(2);
   expect(LEAF_SEEN).toBe(0.12);
-  // And no leaf has more of a lamp than a leaf two and a half units from it has: a spray hard by a lantern does not burn.
-  expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 6.2500), c3dDetailLeafy);');
-  expect(LEAF_NEAR).toBe(2.5);
+  // And no leaf has more of a lamp than a leaf four units from it has, which is about what the pavement under a
+  // street lamp has: a spray hard by a lantern does not burn.
+  expect(with_.fragmentShader).toContain('if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / 16.0000), c3dDetailLeafy);');
+  expect(LEAF_NEAR).toBe(4);
   // Each lamp says as it is counted whether it casts a shadow and how far off it is; the sun says it casts one.
   const lamps = shader();
   lamps.fragmentShader += '\n#include <lights_fragment_begin>';
