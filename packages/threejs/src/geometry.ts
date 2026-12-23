@@ -272,7 +272,9 @@ function cutOut(image: { pixels: ArrayLike<number> }): boolean {
 
 /** The lit part of a lamp that comes on at dusk (a part that says `dusk`) glows from dusk to dawn. */
 function dusked<T extends Material>(material: T, part: unknown): T {
-  return (part as { dusk?: unknown } | null)?.dusk === true ? duskGlow(material, copied) : material;
+  const dusk = (part as { dusk?: unknown } | null)?.dusk;
+  // (A number: all of it comes on together, among the first of the lamps or the last. The lamps of what moves.)
+  return dusk === true ? duskGlow(material, copied) : typeof dusk === 'number' && Number.isFinite(dusk) ? duskGlow(material, copied, dusk) : material;
 }
 
 function withImage<T extends Material>(material: T, part: unknown): T {

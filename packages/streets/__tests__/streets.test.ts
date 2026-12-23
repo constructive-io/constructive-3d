@@ -5,7 +5,7 @@ import { buildings } from '@constructive-3d/buildings';
 import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core';
 import { patterns, withSkies } from '@constructive-3d/patterns';
 import { plants } from '@constructive-3d/plants';
-import { vehicles } from '@constructive-3d/vehicles';
+import { BRAKE_GLOW, vehicles } from '@constructive-3d/vehicles';
 
 const pictureBase = '../gallery/catalog/streets';
 const gallery = [process.env.CONSTRUCTIVE3D_GALLERY, resolve(__dirname, '../../../docs/gallery')].map(dir => dir && resolve(dir, 'catalog/streets')).find(dir => dir && existsSync(dir));
@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficGone, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficBraking, trafficGone, BRAKE_ON_ROAD, carLights, streetLights, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -1387,4 +1387,121 @@ test('a curb is one piece from its foot round its edge to its back: a face that 
   expect(round[0].ny).toBeGreaterThan(0);
   expect(round[0].ny).toBeLessThan(0.2);
   expect(round.at(-1)!.ny).toBe(1);
+});
+
+test('what drives has its lights on where the street says: lit lamps to make glow, a dipped beam ahead of each car, and brake lamps for a red light', () => {
+  type Instances = { kind: 'instances'; matrices: number[]; geometry: Made & { dusk?: unknown } };
+  type Lit = { geometry: unknown; headlights: { kind: 'merge'; geometries: Instances[] }; tailLights: { kind: 'merge'; geometries: Instances[] }; brakeLights: { kind: 'merge'; geometries: Instances[] }; beams: Places };
+  type Beam = { position: number[]; aim: number[]; pattern?: string; intensity: number; dusk?: number; chance?: number; kind: string; cone: number; shadow: number };
+  const count = (lit: { geometries: Instances[] }): number => lit.geometries.reduce((sum, one) => sum + one.matrices.length / 16, 0);
+  const street = (props: Record<string, unknown> = {}) => streetOf({ kind: 'main', length: 200, cars: 0.5, traffic: 1, people: 0, seed: 4, ...props }, '/geo/s') as unknown as Lit;
+  expect(streetLights).toEqual(['off', 'dusk', 'on']);
+  expect(() => street({ lights: 'bright' })).toThrow('/geo/s: lights must be one of off, dusk, on');
+  // Unless it says, nothing is lit and the street is as it was.
+  const dark = street(), off = street({ lights: 'off' }), dusk = street({ lights: 'dusk' }), on = street({ lights: 'on' });
+  expect(off).toEqual(dark);
+  for (const lamps of [dark.headlights, dark.tailLights, dark.brakeLights]) expect(lamps).toEqual({ kind: 'merge', geometries: [] });
+  expect(dark.beams.points).toHaveLength(0);
+  // With lights, every car and bus that drives has its headlamps and its tail lamps lit, and those that are parked have not.
+  const driving = count(dusk.headlights);
+  expect(driving).toBeGreaterThan(8);
+  expect(count(dusk.tailLights)).toBe(driving);
+  // A street's own traffic drives on and does not brake.
+  expect(count(dusk.brakeLights)).toBe(0);
+  // One dipped beam for each, ahead of the car the way it drives, aimed down at the road, and no other light.
+  const beams = dusk.beams.points as unknown as Beam[];
+  expect(beams).toHaveLength(driving);
+  const fronts = dusk.headlights.geometries.flatMap(one => Array.from({ length: one.matrices.length / 16 }, (_, i) => ({ way: one.matrices[i * 16], x: one.matrices[i * 16 + 12], z: one.matrices[i * 16 + 14] })));
+  for (const beam of beams) {
+    expect(beam.pattern).toBe('dipped');
+    expect(beam.kind).toBe('spot');
+    expect(beam.intensity).toBe(1040);
+    expect(Math.abs(beam.aim[0])).toBeGreaterThan(0.9);
+    expect(beam.aim[1]).toBeLessThan(-0.2);
+    expect(beam.aim[2]).toBeCloseTo(0, 9);
+    expect(beam.position[1]).toBeGreaterThan(0.4);
+    // It is in the middle of its car's lane, a car's half length and a pace ahead of where the car is.
+    const own = fronts.filter(car => Math.abs(car.z - beam.position[2]) < 1e-6 && Math.sign(car.way) === Math.sign(beam.aim[0]) && Math.abs((beam.position[0] - car.x) * car.way - 4.5) < 4);
+    expect(own.length).toBeGreaterThan(0);
+    // From dusk: on by the scene's clock, with the first of the lamps and all together, wherever it has driven to.
+    expect(beam.dusk).toBe(1);
+    expect(beam.chance).toBe(0);
+  }
+  // Half drive one way and half the other, each on its own side.
+  expect(beams.filter(beam => beam.aim[0] > 0).length).toBeGreaterThan(2);
+  expect(beams.filter(beam => beam.aim[0] < 0).length).toBeGreaterThan(2);
+  for (const beam of beams) expect(Math.sign(beam.position[2])).toBe(Math.sign(beam.aim[0]));
+  // The lit faces come on with them (`dusk` 0: all the lamps of what drives together, among the first).
+  for (const one of [...dusk.headlights.geometries, ...dusk.tailLights.geometries]) expect(one.geometry.dusk).toBe(0);
+  // `on`: lit whatever the hour.
+  expect(count(on.headlights)).toBe(driving);
+  for (const one of [...on.headlights.geometries, ...on.tailLights.geometries]) expect(one.geometry.dusk).toBeUndefined();
+  for (const beam of on.beams.points as unknown as Beam[]) { expect(beam.dusk).toBeUndefined(); expect(beam.chance).toBeUndefined(); }
+  // They move with the cars.
+  const later = street({ lights: 'dusk', time: 3 }).beams.points as unknown as Beam[];
+  expect(later).toHaveLength(driving);
+  expect(later.map(beam => beam.position[0])).not.toEqual(beams.map(beam => beam.position[0]));
+
+  // When it is braking: while it waits, as it slows for the next signal, and at a stand there.
+  expect(trafficBraking(-2, 136, 11, 24)).toBe(true);
+  expect(trafficBraking(0, 136, 11, 24)).toBe(true);
+  expect(trafficBraking(0.5, 136, 11, 24)).toBe(false);
+  expect(trafficBraking(9, 136, 11, 24)).toBe(false);
+  expect(trafficBraking(24, 136, 11, 24)).toBe(true);
+  expect(trafficBraking(400, 136, 11, 24)).toBe(true);
+  // (Once it begins to brake it brakes until it stands: it does not let go and brake again.)
+  for (const [pitch, speed, within] of [[136, 11, 24], [136, 7, 20], [60, 11, 12], [400, 9, 28]]) {
+    let began = false, slower = 0, before = 0, last = 0;
+    for (let since = 0.05; since <= within + 1; since += 0.05) {
+      const braking = trafficBraking(since, pitch, speed, within), gone = trafficGone(since, pitch, speed, within), fast = gone - before;
+      if (began) expect(braking).toBe(true);
+      // While it brakes it does not gain speed.
+      if (braking && began) { expect(fast).toBeLessThanOrEqual(last + 1e-9); slower++; }
+      began = began || braking; before = gone; last = fast;
+    }
+    expect(slower).toBeGreaterThan(10);
+  }
+  // What drives by signals says so of each car, and a grid with lights has the brake lamps of those that wait.
+  const lanes = [{ type: 'drive', kind: '', way: 1, z0: 0, z1: 3.2 }, { type: 'drive', kind: '', way: -1, z0: -3.2, z1: 0 }];
+  const told = (time: number): string[] => [...signalTraffic({ nodes: [{ at: [0, 0], arms: ['east', 'west', 'south', 'north'] }], lies: true, reach: 8, long: 60, lanes, busy: 1, drives: (_lane, pick, braking) => (braking ? 'braking' : 'driving'), time, cycle: 60, seed: 3 })].flatMap(([name, matrices]) => Array.from({ length: matrices.length / 16 }, () => name));
+  // As the green begins all of them still wait; a few seconds on the first have let go and the last have not; in the middle of the green none brakes.
+  expect(new Set(told(0.5))).toEqual(new Set(['braking']));
+  expect(new Set(told(4))).toEqual(new Set(['braking', 'driving']));
+  expect(new Set(told(12))).toEqual(new Set(['driving']));
+  const grid = (time: number, lights = 'dusk') => gridOf({ columns: 2, rows: 2, street: 'main', cross: 'residential', control: 'signals', cycle: 40, cars: 0.5, traffic: 1, people: 0, seed: 5, lights, time }, '/geo/g') as unknown as Lit;
+  const waiting = grid(0.5), going = grid(9);
+  expect(count(waiting.headlights)).toBeGreaterThan(10);
+  expect(count(waiting.brakeLights)).toBeGreaterThan(5);
+  // A car's tail lamps are its brake lamps while it brakes: each has one or the other.
+  for (const one of [waiting, going]) expect(count(one.tailLights) + count(one.brakeLights)).toBe(count(one.headlights));
+  expect(count(going.brakeLights)).toBeLessThan(count(waiting.brakeLights));
+  // Brake lamps are lit at any hour, and what they throw on the road is a little red behind the car, from dusk.
+  for (const one of waiting.brakeLights.geometries) expect(one.geometry.dusk).toBeUndefined();
+  const thrown = waiting.beams.points as unknown as Beam[], red = thrown.filter(beam => beam.pattern !== 'dipped'), white = thrown.filter(beam => beam.pattern === 'dipped');
+  expect(white).toHaveLength(count(waiting.headlights));
+  expect(red).toHaveLength(count(waiting.brakeLights));
+  for (const beam of red) {
+    expect(beam.intensity).toBeCloseTo(2 * BRAKE_GLOW * BRAKE_ON_ROAD, 9);
+    // (A lamp to be seen: one who walks behind the car does not have the eye closed by it.)
+    expect((beam as { eye?: number }).eye).toBe(0);
+    expect(beam.shadow).toBe(0);
+    expect(beam.dusk).toBe(1);
+    expect(beam.aim[1]).toBeCloseTo(0, 9);
+    // It shines back from the car: the other way from a head beam that stands a car's length from it (a bus's, at most).
+    const head = white.find(one => Math.hypot(one.position[0] - beam.position[0], one.position[2] - beam.position[2]) < 14 && Math.abs(one.aim[0] * beam.aim[0] + one.aim[2] * beam.aim[2] + 0.945) < 0.01);
+    expect(head).toBeDefined();
+  }
+  expect(BRAKE_ON_ROAD).toBeLessThan(1);
+  // Along both streets: beams aimed along x and along z.
+  expect(white.some(beam => Math.abs(beam.aim[0]) > 0.9)).toBe(true);
+  expect(white.some(beam => Math.abs(beam.aim[2]) > 0.9)).toBe(true);
+  // And without lights a grid is as it was.
+  expect(grid(0.5, 'off')).toEqual(gridOf({ columns: 2, rows: 2, street: 'main', cross: 'residential', control: 'signals', cycle: 40, cars: 0.5, traffic: 1, people: 0, seed: 5, time: 0.5 }, '/geo/g'));
+  expect(count((grid(0.5, 'off') as Lit).headlights)).toBe(0);
+  // `carLights` puts each car's lamps and beams where the car is: here one car, turned to drive toward -z.
+  const one = carLights([[{ head: { primitive: 'mesh', positions: [], indices: [0], normals: [], colors: [] }, beams: [{ position: [2.5, 0.7, 0.4], aim: [0.945, -0.326, 0] } as never] }, [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 10, 0, 20, 1]]]) as unknown as Lit;
+  expect(one.headlights.geometries).toHaveLength(1);
+  expect(one.tailLights.geometries).toHaveLength(0);
+  expect((one.beams.points[0] as unknown as Beam).position).toEqual([10.4, 0.7, 17.5]);
+  expect((one.beams.points[0] as unknown as Beam).aim.map(n => Math.round(n * 1000) / 1000)).toEqual([0, -0.326, -0.945]);
 });

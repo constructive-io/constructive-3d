@@ -30,6 +30,43 @@ ${when ? '}\n' : ''}${SUN_NEXT}`);
 }
 
 /**
+ * A lit material's fragment shader in which the glint of the lamps is pressed, by `share` (0 to 1, in the shader's
+ * own words: how much of a surface that scatters a lamp's glint this is). Where `lampGlintCapped` cuts a glint off
+ * flat, this lets it grow ever more slowly: a glint of `most` is given back as seven tenths of that, ten times as
+ * much as two and a half, a hundred times as four and a half, in the lamp's own colour. So a rough surface lit at a
+ * glancing angle shows a sheen that is brighter toward the lamp and has no edge, where a smooth one would show a
+ * patch of white. Counted when the last lamp is and before the sun, as that is.
+ */
+export function lampGlintPressed(fragment: string, most: number, share: string): string {
+  return lightsWrittenOut(fragment).replace(SUN_NEXT, `{
+  float c3dGlintIs = max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b));
+  if (c3dGlintIs > 0.0) reflectedLight.directSpecular *= mix(1.0, ${most.toFixed(3)} * log(1.0 + c3dGlintIs / ${most.toFixed(3)}) / c3dGlintIs, clamp(${share}, 0.0, 1.0));
+}
+${SUN_NEXT}`);
+}
+
+const SPOT_OWN = 'SpotLight spotLight;', SPOT_LIT = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+const LIT = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+/**
+ * And one in which the glint of each dipped beam (a spot whose `decay` is below nothing: see `dippedBeamShader`) is
+ * pressed on its own, as `lampGlintPressed` presses all the lamps' together, by `share`. A wet road is a mirror, and
+ * what it gives back of a headlamp is drawn as the lamp's image in it. The beam of that lamp falls on the same
+ * water at a glancing angle and would be given back a second time, as a blaze on the road larger and brighter than
+ * the lamp. So of a dipped beam a wet road shows a sheen, as a dry one does, and the lamp's image beside it.
+ */
+export function dippedGlintPressed(fragment: string, most: number, share: string): string {
+  const out = lightsWrittenOut(fragment), spot = out.indexOf(SPOT_LIT), lit = spot < 0 ? -1 : out.indexOf(LIT, spot);
+  if (lit < 0 || !out.includes(SPOT_OWN) || out.includes('c3dBeamWas')) return out;
+  const pressed = out.slice(0, spot) + 'c3dBeamWas = reflectedLight.directSpecular;\n\t\t' + out.slice(spot, lit + LIT.length) + `
+		if ( spotLight.decay < 0.0 ) {
+			vec3 c3dBeamOwn = reflectedLight.directSpecular - c3dBeamWas;
+			float c3dBeamIs = max( c3dBeamOwn.r, max( c3dBeamOwn.g, c3dBeamOwn.b ) );
+			if ( c3dBeamIs > 0.0 ) reflectedLight.directSpecular = c3dBeamWas + c3dBeamOwn * mix( 1.0, ${most.toFixed(3)} * log( 1.0 + c3dBeamIs / ${most.toFixed(3)} ) / c3dBeamIs, clamp( ${share}, 0.0, 1.0 ) );
+		}` + out.slice(lit + LIT.length);
+  return pressed.replace(SPOT_OWN, SPOT_OWN + '\n\tvec3 c3dBeamWas = vec3( 0.0 );');
+}
+
+/**
  * And one on which no lamps shine brighter than `most`, taken all together: the matt light of them, as
  * `lampGlintCapped` is the glint. A lamp's light is all in a point and grows as the square of how near it is, so a
  * face a hand's breadth from one is lit hundreds of times brighter than anything else in the picture. Cut where

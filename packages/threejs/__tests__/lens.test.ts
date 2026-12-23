@@ -121,6 +121,19 @@ test('the lit part of a lamp that comes on at dusk glows by how far such lamps a
   expect(LAMP_GLASS).toBe(2);
   expect(lit.fragmentShader).toContain(lampOnShader);
   expect(lit.uniforms.c3dLampsSun).toBe(lampsSun);
+  // With a chance of its own it does not go by where it stands: every copy comes on together, among the first of
+  // the lamps (0) or the last (1). The lamps of a car, which drives from one street lamp's place to the next.
+  const early = duskGlow(first, copied, 0), late = duskGlow(first, copied, 1), driven = shader();
+  expect(early).not.toBe(lamp);
+  expect(late).not.toBe(early);
+  expect(duskGlow(first, copied, 0)).toBe(early);
+  expect(duskGlow(first, copied, -3)).toBe(early);
+  expect(lensGlowOf(early)).toBe(glow);
+  early.onBeforeCompile(driven as never, undefined as never);
+  expect(driven.fragmentShader).toContain('float c3dLensOn = pow(c3dLampOnBy(0.0000, c3dLampsSun), 2.00);');
+  expect(driven.fragmentShader).not.toContain('c3dLampOn(c3dLampAt, c3dLampsSun)');
+  expect(lampOnShader).toContain('float c3dLampOnBy(float chance, float sun)');
+  expect(lampOnShader).toMatch(/float c3dLampOn\(vec2 place, float sun\) \{[^}]*return c3dLampOnBy\(/);
   // Where on the ground a lantern is, is where its own matrix puts it: each of many copies comes on at its own moment.
   expect(lit.vertexShader).toContain('varying vec2 c3dLampAt;');
   expect(lit.vertexShader).toMatch(/#ifdef USE_INSTANCING\s*c3dLampPlace = instanceMatrix \* c3dLampPlace;\s*#endif\s*c3dLampAt = \(modelMatrix \* c3dLampPlace\)\.xz;/);

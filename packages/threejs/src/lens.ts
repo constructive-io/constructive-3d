@@ -103,12 +103,14 @@ export const lampsSun = { value: -90 };
  */
 export const lampOnShader = /* glsl */ `
 float c3dLampLattice(vec2 at) { return mod(at.x * 5.0 + at.y * 11.0 + mod(at.x * at.y, 7.0) * 3.0, 17.0) / 16.0; }
+float c3dLampOnBy(float chance, float sun) {
+  float begins = ${LAMPS_ON[0].toFixed(2)} - clamp(chance, 0.0, 1.0) * ${(LAMPS_ON[0] - LAMPS_ON[1] - LAMPS_WARM).toFixed(2)};
+  return smoothstep(0.0, 1.0, (begins - sun) / ${LAMPS_WARM.toFixed(2)});
+}
 float c3dLampOn(vec2 place, float sun) {
   vec2 p = place / ${LAMP_APART.toFixed(1)}, i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  float chance = mix(mix(c3dLampLattice(i), c3dLampLattice(i + vec2(1.0, 0.0)), f.x), mix(c3dLampLattice(i + vec2(0.0, 1.0)), c3dLampLattice(i + vec2(1.0, 1.0)), f.x), f.y);
-  float begins = ${LAMPS_ON[0].toFixed(2)} - clamp(chance, 0.0, 1.0) * ${(LAMPS_ON[0] - LAMPS_ON[1] - LAMPS_WARM).toFixed(2)};
-  return smoothstep(0.0, 1.0, (begins - sun) / ${LAMPS_WARM.toFixed(2)});
+  return c3dLampOnBy(mix(mix(c3dLampLattice(i), c3dLampLattice(i + vec2(1.0, 0.0)), f.x), mix(c3dLampLattice(i + vec2(0.0, 1.0)), c3dLampLattice(i + vec2(1.0, 1.0)), f.x), f.y), sun);
 }
 `;
 
@@ -120,16 +122,23 @@ float c3dLampOn(vec2 place, float sun) {
  */
 export const LAMP_GLASS = 2;
 
-const dusking = new WeakMap<Material, Material>();
+const dusking = new WeakMap<Material, Map<number, Material>>();
 
 /**
  * A material for the lit part of a lamp that comes on at dusk (a mesh that says `dusk`): a copy of `material`
  * whose glow is multiplied by how far on a lamp is where it stands (`lampOnShader`, `lampsSun`), kept. The material must have a glow
  * (`lensGlow`); one that has none is given back as it is.
+ *
+ * With `chance` (0 to 1) it does not go by where it stands: all of it comes on together, among the first of the
+ * lamps (0) or the last (1). That is for the lamps of what moves: a car's lamps are switched by the car, and do
+ * not swell and fade as it drives from where one street lamp has come on to where the next has not.
  */
-export function duskGlow<T extends Material>(material: T, copied: (material: T) => T): T {
+export function duskGlow<T extends Material>(material: T, copied: (material: T) => T, chance?: number): T {
   if (!glows.has(material)) return material;
-  let own = dusking.get(material) as T | undefined;
+  const key = chance === undefined ? -1 : Math.min(1, Math.max(0, chance));
+  if (!dusking.has(material)) dusking.set(material, new Map());
+  const kept = dusking.get(material)!;
+  let own = kept.get(key) as T | undefined;
   if (!own) {
     own = copied(material);
     shareLensGlow(material, own);
@@ -151,9 +160,9 @@ export function duskGlow<T extends Material>(material: T, copied: (material: T) 
           }`);
       shader.fragmentShader = shader.fragmentShader
         .replace('uniform vec3 c3dLensGlow;', `uniform vec3 c3dLensGlow;\nuniform float c3dLampsSun;\nvarying vec2 c3dLampAt;\n${lampOnShader}`)
-        .replace('float c3dLensOn = 1.0;', `float c3dLensOn = pow(c3dLampOn(c3dLampAt, c3dLampsSun), ${LAMP_GLASS.toFixed(2)});`);
+        .replace('float c3dLensOn = 1.0;', `float c3dLensOn = pow(${key < 0 ? 'c3dLampOn(c3dLampAt, c3dLampsSun)' : `c3dLampOnBy(${key.toFixed(4)}, c3dLampsSun)`}, ${LAMP_GLASS.toFixed(2)});`);
     });
-    dusking.set(material, own);
+    kept.set(key, own);
   }
   return own;
 }

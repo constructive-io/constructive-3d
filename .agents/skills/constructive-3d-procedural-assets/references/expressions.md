@@ -23,7 +23,7 @@ What assets leave open to be driven, so that motion is a formula:
 | --- | --- | --- |
 | `street`, `junction`, `trafficSignal` | `time` | `"$T"`: cars drive, people walk, signals go round |
 | `person` | `travel` | `"$T * 1.3"`: metres along its path at walking pace |
-| `wheel`, `car` | `roll` | `"deg(distance / radius)"`: rolling without slipping |
+| `wheel`, `car` | `roll` | `"deg(distance / radius)"`: rolling without slipping. On a car it turns the car's own wheels, each the right way; a wheel wired in is fitted as made |
 | `car` | `steer`, `lean`, `pitch`, `ride`, `braking`, `indicating`, `door` | from speed and heading: a car of wheelbase L at speed v turning at w radians a second steers `deg(atan(L * w / v))` |
 | `swings` | `swing` | `"sin($T * 2.4) * 30"` |
 | a pattern, `water` | `phase`, `time` | `"$F / 360"` |
@@ -87,6 +87,8 @@ add /geo/sized attributeSet
 set attributes [{"name":"height","expression":"@floors * 3 + sin(@index / @total * $PI) * 4"}]
 connect /geo/lots/points /geo/sized/points
 ```
+
+A `copy` then binds a node's setting to `height` by name: [stamping.md](stamping.md).
 
 A choice may be held to what fits: `"sizes"` with `"within": "length"` draws a car no longer than its parking
 space. An expression with few values (`"@seed % 6 + 1"`) keeps a whole city to a handful of stored makings.

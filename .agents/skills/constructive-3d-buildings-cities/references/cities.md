@@ -75,6 +75,7 @@ and let `copy` make a `building` afresh at each: `set type building`, `set bind 
 "width": "width", "depth": "depth"}`, `set instances on`, points from `/geo/hill/sites`. Then draw the city's
 `land`, `streets` and `yards` and the copy's `geometry` and `glass`. A bound attribute with few values
 (`"expression": "@seed % 6 + 1"`) keeps a whole city to a handful of stored houses.
+[Copying with point data](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-procedural-assets/references/stamping.md) has every form of `bind` and what a point carries.
 
 For a road of your own, `set route [[x, z], …]`. For another node's houses, connect `lots` to a `buildingRow`
 with `set ground lots`, which lays each lot to meet the sidewalk on the slope.

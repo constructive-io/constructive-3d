@@ -275,6 +275,8 @@ const HEAD_BEAM = 520;
  * level: the beam meets a level road, and climbs no wall higher than the lamp is. The two lamps' beams lie over each
  * other in the road ahead. A renderer that does not know the pattern draws a wide soft cone aimed at the road.
  */
+/** A tail lamp's light: how wide it is to its edge, in degrees, and how strong, as a tail lamp and as a brake lamp. */
+export const TAIL_CONE = 55, TAIL_GLOW = 0.8, BRAKE_GLOW = 10;
 export const HEAD_CONE = 48, HEAD_DROP = 0.6, HEAD_DIP = Math.atan(DIPPED_CUT * Math.tan(HEAD_CONE * Math.PI / 180)) * 180 / Math.PI + HEAD_DROP;
 
 export function carParts(props: Props, node: string, taken: Readonly<Record<string, unknown>> = {}): { geometry: unknown; glass: Made; wheelPlaces: Places; lampPlaces: Places; loadPlace: Places; headlights: Made; tailLights: Made; indicators: Made; beams: Places; contact: Made; brakeLights: Made; limits: Places } {
@@ -343,6 +345,33 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
   let mounts: Mounts = { wheels: [], lamps: [] };
   if (sculpted) mounts = buildSculpted(collect, spec, Object.keys(taken));
   else buildCar(collect, spec);
+  // A car of flat faces has its lamps as faces of its body. With its lights on, or its brakes, they are lit faces
+  // of their own as a sculpted car's are (the headlamps; the tail lamps, which are its brake lamps while it brakes),
+  // and it has a beam where each lamp or pair of lamps is.
+  if (!sculpted && (spec.lit.head || spec.lit.brake)) {
+    const beams: NonNullable<Mounts['beams']> = [], found = new Map<string, { sum: [number, number, number]; n: number; end: number }>();
+    solids.forEach(([slot, solid], i) => {
+      const at: [number, number, number] = [0, 0, 0], corners = solid.positions.length / 3;
+      let front = -Infinity, back = Infinity;
+      for (let k = 0; k < solid.positions.length; k += 3) {
+        at[0] += solid.positions[k] / corners; at[1] += solid.positions[k + 1] / corners; at[2] += solid.positions[k + 2] / corners;
+        front = Math.max(front, solid.positions[k + 2]); back = Math.min(back, solid.positions[k + 2]);
+      }
+      const kind = slot === 'light' && spec.lit.head && at[2] > 0 ? 'head' : slot === 'tail' && at[2] < 0 ? spec.lit.brake ? 'brake' : 'tail' : '';
+      if (!kind) return;
+      solids[i] = [kind === 'head' ? 'litHead' : kind === 'brake' ? 'litBrake' : 'litTail', solid];
+      // One beam for the lamps of each side (a lamp across the middle of the tail is of neither, and has none).
+      if (Math.abs(at[0]) < 0.05) return;
+      const key = kind + (at[0] > 0 ? ' left' : ' right'), one = found.get(key) ?? { sum: [0, 0, 0], n: 0, end: kind === 'head' ? front : back };
+      one.sum[0] += at[0]; one.sum[1] += at[1]; one.n++; one.end = kind === 'head' ? Math.max(one.end, front) : Math.min(one.end, back);
+      found.set(key, one);
+    });
+    for (const [key, { sum, n, end }] of found) {
+      const kind = key.split(' ')[0] as 'head' | 'tail' | 'brake', way = kind === 'head' ? 1 : -1;
+      beams.push({ at: [sum[0] / n, sum[1] / n, end + way * 0.3], kind, end: way });
+    }
+    mounts.beams = beams;
+  }
   const apart = read('explode', 0, 1);
   // On its springs the body leans and tips about the axles; the wheels stay where they stand on the road.
   const lean = (spec.leanDeg ?? 0) * Math.PI / 180, tip = (spec.pitchDeg ?? 0) * Math.PI / 180;
@@ -444,7 +473,9 @@ export function carParts(props: Props, node: string, taken: Readonly<Record<stri
       if (kind === 'head') return { position, color: light, kind: 'spot', aim: borne([0, -Math.sin(dip), Math.cos(dip)], false), cone: HEAD_CONE, penumbra: 0.25, pattern: 'dipped', intensity: HEAD_BEAM, range: 90, shadow: 1 };
       // An amber lamp is seen more than it lights: a little light, thrown out and away from the corner it is on.
       if (kind === 'signal') return { position, color: tone('signalColor'), kind: 'spot', aim: [end * 0.7, -0.15, at[0] > 0 ? -0.7 : 0.7], cone: 75, penumbra: 1, intensity: 1.2, range: 6, shadow: 0 };
-      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, -0.1, 0], cone: 80, penumbra: 1, intensity: kind === 'brake' ? 5 : 1.2, range: kind === 'brake' ? 12 : 6, shadow: 0 };
+      // A tail lamp shines back and level, as its lens throws it: little of it falls on the road, and that a pace or
+      // two behind the car and not under its bumper. A dry road shows a faint red there, stronger while it brakes.
+      return { position, color: tone('tailColor'), kind: 'spot', aim: [end, 0, 0], cone: TAIL_CONE, penumbra: 1, intensity: kind === 'brake' ? BRAKE_GLOW : TAIL_GLOW, range: kind === 'brake' ? 12 : 6, shadow: 0, eye: 0 };
     }) as unknown as Places['points'],
   };
   // Where it meets the road: a dark patch under each tyre and a wider one under the body, each of a few layers one

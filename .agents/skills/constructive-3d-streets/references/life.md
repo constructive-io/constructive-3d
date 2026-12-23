@@ -11,6 +11,7 @@ people and plants are packages of their own, and this file only says how a stree
 | `traffic` | How busy its lanes are, from 0, empty, to 1. |
 | `people` | How many people are on its sidewalks, from 0, none, to 1, crowded. |
 | `glass` | The windows of its cars. `clear`, as it comes: seen through, with the seats behind them and someone at the wheel of what drives. `tinted`: dark, with nothing drawn inside. |
+| `lights` | Whether what drives has its lights on. `off`, as it comes. `dusk`: from dusk to dawn by the scene's clock. `on`: always. See [Lights on what drives](#lights-on-what-drives). |
 | `seed` | Other cars and people. |
 
 On a `street`, each left alone is the kind's own. On a `junction` or a `streetGrid` it is -1, as the kinds have
@@ -41,6 +42,68 @@ Every kind of car, motorcycle and tram:
 [the vehicles catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/vehicles/README.md).
 Every kind of person:
 [the people catalogue](https://github.com/constructive-io/constructive-3d/blob/main/docs/people/README.md).
+
+## Lights on what drives
+
+A street at night whose cars drive with their lamps off is the first thing an eye catches. Say `lights dusk` and
+wire four outputs; nothing is lit unless you do both.
+
+```constructive-3d
+add /geo/town streetGrid
+set street main
+set cross residential
+set control signals
+set cycle 40
+set traffic 0.8
+set lights dusk
+expr /geo/town/time "$T"
+add geo
+name headlamps
+emission 6 5.6 4.4 1
+connect /geo/town/headlights /obj/headlamps/geometry
+add geo
+name taillamps
+emission 0.9 0.05 0.03 1
+connect /geo/town/tailLights /obj/taillamps/geometry
+add geo
+name brakelamps
+emission 4 0.2 0.1 1
+connect /geo/town/brakeLights /obj/brakelamps/geometry
+add light
+name carbeams
+light spot
+light shadow on
+connect /geo/town/beams /obj/carbeams/points
+```
+
+| Output | What it is |
+| --- | --- |
+| `headlights` | The lit faces of the headlamps of every car and bus that drives, where each is at `time`. |
+| `tailLights` | Their tail lamps. |
+| `brakeLights` | The tail lamps of what is braking, which are its brake lamps then. |
+| `beams` | The light they throw, as places for one `light`: a dipped beam ahead of each car, and a little red on the road behind one that brakes. |
+
+- **`dusk` or `on`.** With `dusk` the headlamps, the tail lamps and the beams come on at dusk by the scene's
+  clock, all the lamps of a car together and with the first of the street's lamps, and are nothing by day. Brake
+  lamps glow whenever a car brakes, at noon too. With `on` everything is lit at any hour: a scene with no clock,
+  or a tunnel.
+- **Wire all four or none.** With lights on, a car's lamps are no longer faces of its body: they are in these
+  outputs. A scene that says `lights dusk` and leaves `headlights` unwired has cars with holes where their lamps
+  were.
+- **Who brakes.** A street's own traffic drives on at one speed and never brakes. What drives by the signals of
+  a `junction` or a `streetGrid` (`control signals` with a `cycle`) brakes as it comes up to a red light, waits
+  with its brake lamps lit, and puts them out one car after another as the row moves off on green.
+- **What the beams are.** One dipped beam for each car's pair of headlamps, a pace ahead of its lamps: nothing
+  above a level line, so it does not light the houses' upper floors or dazzle whoever is coming, even on the road
+  for ten units and fading beyond. It lights the road, the parked cars it passes, people on a crossing and the
+  fronts across a junction as the car turns toward them. The nearest two to the eye cast shadows; the nearest
+  thirty-two are lights; those further off are seen by their lamps alone.
+- **Parked cars, trams and motorcycles** have no lights from this. A parked car is dark, as it should be.
+- **A dry road and a wet one.** A dry road shows a beam as a soft pool, brighter toward the car, and a faint
+  red behind a car that brakes. It does not show a white patch: asphalt scatters a glancing light. A wet road
+  mirrors the lamps themselves, as long streaks: say `rain` or `wet` on the scene's sky as for any wet street.
+- **Emission.** The numbers above are a start: headlamps about three times a street lantern's `emission`,
+  tail lamps under 1 in red, brake lamps four or five times the tail lamps.
 
 ## Trams and cable cars
 
