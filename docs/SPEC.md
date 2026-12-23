@@ -1579,7 +1579,12 @@ shows, and in clear air there is nothing.
 - The sixteen lamps brightest at the eye are drawn (`LAMP_GLOWS`): each
   one's strength over the square of how far off it is. Of lights stood
   at many places these are among the ones that are lights
-  ([A place may say what its own light is](#lighting)).
+  ([A place may say what its own light is](#lighting)). Where a scene
+  has more, one of the sixteen comes in from nothing: it has none of
+  its glow where it is only as bright at the eye as the brightest lamp
+  left out, and all of it from one and a half times that
+  (`LAMP_GLOW_FADE`). A headlight that drives up into the count in a
+  film does not light the fog in one frame.
 - Every surface drawn in haze has the glow that is in front of it, the
   sky has it where the sky is behind a lamp, and a layer of cloud has it
   as far as the cloud that is seen. `lampGlowSeen` gives it, and

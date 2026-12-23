@@ -365,7 +365,9 @@ density 0.05`) and its lamps glow.
 - Thicker haze is more glow: fog (0.05) a great deal, mist (0.012) a
   quarter of that, falling rain a trace, clear air none.
 - The sixteen lamps brightest at the camera glow. A strong lamp across
-  the street is kept before a weak one beside the camera.
+  the street is kept before a weak one beside the camera. In a film a
+  lamp comes into the sixteen from nothing and leaves the same way, so
+  the fog does not jump as traffic comes and goes.
 
 A car has its own lights. Ask for them (`set lights on`), make their
 faces glow, and join one `light point` object to its `beams`: each

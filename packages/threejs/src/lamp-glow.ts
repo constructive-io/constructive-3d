@@ -197,10 +197,20 @@ vec3 ${name}(vec3 eye, vec3 way, float far) {
  * The lamps of a scene that light the haze about them: of all that are lit, the `most` that are brightest at the
  * eye, which is each one's strength over the square of how far off it is. So a headlight across the street is
  * kept before the dim side of a lamp beside the eye.
+ *
+ * Where there are more than `most`, one that is kept comes in from nothing: it has none of its light where it is
+ * only as bright at the eye as the brightest lamp left out, and all of it from `LAMP_GLOW_FADE` times that. So in a
+ * film a headlight that drives up into the count does not light the fog in one frame, nor a lamp left behind go
+ * out in one.
  */
+export const LAMP_GLOW_FADE = 1.5;
 export function nearestLamps<T extends { readonly at: Vector3; readonly light: Vector3 }>(lamps: readonly T[], eye: Vector3, most = LAMP_GLOWS): T[] {
   const lit = lamps.filter(lamp => lamp.light.x + lamp.light.y + lamp.light.z > 0);
   if (lit.length <= most) return lit;
-  return lit.map(lamp => [(lamp.light.x + lamp.light.y + lamp.light.z) / Math.max(lamp.at.distanceToSquared(eye), 1), lamp] as const)
-    .sort((a, b) => b[0] - a[0]).slice(0, most).map(([, lamp]) => lamp);
+  const brightest = lit.map(lamp => [(lamp.light.x + lamp.light.y + lamp.light.z) / Math.max(lamp.at.distanceToSquared(eye), 1), lamp] as const).sort((a, b) => b[0] - a[0]);
+  const out = brightest[most][0];
+  return brightest.slice(0, most).map(([bright, lamp]) => {
+    const t = Math.min(Math.max((bright / out - 1) / (LAMP_GLOW_FADE - 1), 0), 1), share = t * t * (3 - 2 * t);
+    return share >= 1 ? lamp : { ...lamp, light: lamp.light.clone().multiplyScalar(share) };
+  });
 }
