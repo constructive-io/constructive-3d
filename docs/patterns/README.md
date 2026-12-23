@@ -13,7 +13,7 @@ definition can hold is in the specification under [Patterns](../SPEC.md#patterns
 - [Writing your own](#writing-your-own)
 - [Clouds](#clouds): [`cumulus`](#cumulus), [`stratocumulus`](#stratocumulus), [`altocumulus`](#altocumulus), [`cirrus`](#cirrus), [`stratus`](#stratus), [`overcast`](#overcast), [`towering`](#towering), [`puffs`](#puffs), [`nimbus`](#nimbus)
 - [Water](#water): [`pond`](#pond), [`pool`](#pool), [`lake`](#lake), [`river`](#river), [`harbour`](#harbour), [`sea`](#sea)
-- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`marine`](#sky-marine), [`mist`](#sky-mist), [`storm`](#sky-storm), [`rain`](#sky-rain), [`rainfall`](#sky-rainfall), [`clearing`](#sky-clearing)
+- [Skies](#skies): [`clear`](#sky-clear), [`fair`](#sky-fair), [`hazy`](#sky-hazy), [`mackerel`](#sky-mackerel), [`broken`](#sky-broken), [`overcast`](#sky-overcast), [`fog`](#sky-fog), [`marine`](#sky-marine), [`mist`](#sky-mist), [`damp`](#sky-damp), [`storm`](#sky-storm), [`rain`](#sky-rain), [`rainfall`](#sky-rainfall), [`clearing`](#sky-clearing)
 
 ## Using one
 
@@ -2809,6 +2809,7 @@ or copy its file beside your scene as `skies/NAME.c3d` and edit it: a file that 
 | [`fog`](#sky-fog) | 1 | 1 | 0.05 a unit, thinning over 9 | 0 | `cirrus` 0.3 |
 | [`marine`](#sky-marine) | 1 | 1 | 0.00006 a unit, thinning over 1500 | 0 | `stratus`, `stratus` 0.22, `cirrus` 0.55 |
 | [`mist`](#sky-mist) | 0.18 | 0.8 | 0.012 a unit, thinning over 60 | 0 | `stratus` 0.9 |
+| [`damp`](#sky-damp) | 1 | 1 | 0.02 a unit, thinning over 80 | 0.85 | `overcast` |
 | [`storm`](#sky-storm) | 0.05 | 0.5 | 0.0008 a unit, thinning over 150 | 0 | `nimbus`, `stratocumulus` 0.6 |
 | [`rain`](#sky-rain) | 0.6 | 0.95 | none | 1 | `stratocumulus` 0.62 |
 | [`rainfall`](#sky-rainfall) | 0.08 | 0.7 | 0.0006 a unit, thinning over 300 | 0 | `nimbus` |
@@ -2836,6 +2837,7 @@ Not a cloud: a strong sun, hard shadows and clear air to the horizon. [`skies/cl
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0
 
 ### Sky: `fair`
@@ -2857,6 +2859,7 @@ A fine day: scattered cumulus under a few wisps of cirrus, and a sun that is sel
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-fair-1 clouds
@@ -2893,6 +2896,7 @@ Warm, still air: the distance pales into haze, the sun is softened and the sky i
     world haze height 400
     world haze color 0.86 0.87 0.88
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-hazy clouds
@@ -2922,6 +2926,7 @@ A mackerel sky: rows of small high cloud from one side to the other, with the su
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-mackerel clouds
@@ -2950,6 +2955,7 @@ More cloud than sky: lumpy stratocumulus with gaps of blue, and a sun that is in
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-broken clouds
@@ -2978,6 +2984,7 @@ Grey from edge to edge: flat, even light with barely a shadow. [`skies/overcast.
     world haze height 600
     world haze color 0.38 0.4 0.42
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-overcast clouds
@@ -3005,6 +3012,7 @@ A low fog lying on the ground under a clear sky, thick in one place and thin in 
     world haze height 9
     world haze color 1 1 1
     world haze patches 0.5
+    world haze banks 0
     world wet 0
     
     add /geo/sky-fog clouds
@@ -3034,6 +3042,7 @@ A marine layer: fog come in off the sea, three hundred metres deep, under broken
     world haze height 1500
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-marine-1 clouds
@@ -3086,6 +3095,7 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     world haze height 60
     world haze color 0.36 0.38 0.4
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-mist clouds
@@ -3094,6 +3104,36 @@ Low cloud down to the rooftops and mist under it: things a street away are pale,
     add geo
     name sky-mist
     connect /geo/sky-mist/geometry /obj/sky-mist/geometry
+
+### Sky: `damp`
+
+![damp](../gallery/catalog/patterns/sky-damp.jpg)
+
+Damp fog: fog in the streets under a low overcast, thick in one block and thin in the next, and the ground wet. By day a grey murk with no shadows. At night the fog is lit by the town: near lamps have halos, each row of houses is paler than the one before it, and the end of the street is gone into the glow. [`skies/damp.c3d`](skies/damp.c3d):
+
+    # damp: Damp fog: fog in the streets under a low overcast, thick in one block and thin in the next, and the ground wet. By day a grey murk with no shadows. At night the fog is lit by the town: near lamps have halos, each row of houses is paler than the one before it, and the end of the street is gone into the glow.
+    world sky on
+    world sky lighting on
+    world sun on
+    world sun intensity 1
+    world sky intensity 1
+    world environment nishita
+    world environment intensity 1
+    world environment dust 1
+    world haze density 0.02
+    world haze height 80
+    world haze color 1 1 1
+    world haze patches 0.8
+    world haze banks 0
+    world wet 0.85
+    
+    add /geo/sky-damp clouds
+    set kind overcast
+    set height 1200
+    set depth 500
+    add geo
+    name sky-damp
+    connect /geo/sky-damp/geometry /obj/sky-damp/geometry
 
 ### Sky: `storm`
 
@@ -3114,6 +3154,7 @@ Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk
     world haze height 150
     world haze color 0.1 0.11 0.13
     world haze patches 0
+    world haze banks 0
     world wet 0
     
     add /geo/sky-storm-1 clouds
@@ -3152,6 +3193,7 @@ After the rain: the cloud breaking up, the air washed clear, and the ground stil
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 1
     
     add /geo/sky-rain clouds
@@ -3181,6 +3223,7 @@ Rain falling: a low grey ceiling from edge to edge, the air thick with rain, and
     world haze height 300
     world haze color 0.3 0.32 0.35
     world haze patches 0
+    world haze banks 0
     world wet 0
     world rain 0.7
     
@@ -3210,6 +3253,7 @@ Just after the rain: the ceiling gone and what is left of it in pieces of every 
     world haze height 0
     world haze color 1 1 1
     world haze patches 0
+    world haze banks 0
     world wet 0.9
     
     add /geo/sky-clearing-1 clouds

@@ -78,24 +78,20 @@ fog itself is lit by the town: each block is paler than the one before
 it and the end of the street is gone into the glow.
 
 ```text
+include skies/damp.c3d
 world environment town 3
-world haze density 0.02
-world haze height 80
-world haze patches 0.8
-world wet 0.85
-
-add /geo/lid clouds
-set kind overcast
-set height 1200
-set depth 500
-add geo
-name lid
-connect /geo/lid/geometry /obj/lid/geometry
-connect /geo/valley/points /geo/lid/lights
+# The town under the lid lights it.
+connect /geo/valley/points /geo/sky-damp/lights
 ```
 
-- From the air: grey murk, the slope's lights dimmed and soft, the far
-  city a faint cluster, no stars.
+`skies/damp.c3d` is the whole weather: a fog of 0.02, 80 deep, in
+patches, on wet ground, under a lid of overcast at 1200. Put it after
+any other sky, in place of `skies/clear.c3d`.
+
+- From the air: the town's plan in the fog. Its main roads are bright
+  veins, its middle glows, the land between is dark, and no stars show
+  under the lid. Add `world haze banks 0.8` for thin places where the
+  lights are sharp ([town-light.md](town-light.md)).
 - From the street: the sky is the lit fog, the colour of the lamps and
   with no stars, and the far end of the street is lost in it.
 - The fog takes its light from the scene's lamps and far lights

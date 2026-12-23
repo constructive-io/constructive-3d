@@ -438,12 +438,34 @@ world haze patches 0.8
 - An eye among the lamps has all of their light about it, however thick
   the fog. An eye outside the town sees the town's glow less by the fog
   between it and the town's edge.
-- `world haze height` is how deep the fog is. From over a ground fog a
-  town shows through the fog's depth, the fog over it glowing and the
-  fog over the dark country round it dark; from a street inside it the
-  sky is the lit fog, with no stars.
+- `world haze height` is how deep the fog is. From a street inside it
+  the sky is the lit fog, with no stars.
+- From the air the fog is the town's plan in light: bright along roads
+  with lamps, dim over houses, dark over a park or the country. It is
+  read from a map of the scene's `lights`, so a town drawn with
+  `cityLights` has its main roads, its middle and its works in its fog.
+  The deeper the fog, the wider each light is spread in it: 80 deep
+  shows main roads, 45 deep shows streets.
+- That is for a camera over the fog: from three times
+  `world haze height` up it is the plan, below 1.2 times it is the veil
+  of the street, and between them a part of each. A camera coming down
+  into the fog goes from one to the other.
+- `world haze banks 0.8` lays the fog in banks some hundreds of metres
+  across. From the air that is thin places with the street lights sharp
+  in them and thick ones that only glow. Patches are for the street:
+  from well over the fog they count for a third.
+- For a picture from the air a thicker fog reads better than the
+  street's: `world haze density 0.05` at `height 80` is a sheet that
+  glows, with the lamps themselves soft or gone. At 0.02 the lamps
+  still show as points and the fog is a veil over them.
+- Look down at it. At a low angle (under about fifteen degrees) the eye
+  sees only the top of the fog, a few hundred metres over the lamps,
+  where their light is spread wide: a soft glow over the town and no
+  streets. From thirty degrees and steeper the roads show.
 - The colour is the lamps'. Warm lamps make a brown-grey fog, white ones
-  a grey.
+  a grey. `world haze color 0.75 0.86 1` is a cool sea fog over the same
+  lamps: the fog between them blue-grey, the glow round each lamp still
+  warm.
 - A camera's exposure closes a little in it, as it does in any bright
   air: the pavement at your feet is darker in the picture than on a
   clear night.

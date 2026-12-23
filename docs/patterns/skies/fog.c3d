@@ -11,6 +11,7 @@ world haze density 0.05
 world haze height 9
 world haze color 1 1 1
 world haze patches 0.5
+world haze banks 0
 world wet 0
 
 add /geo/sky-fog clouds

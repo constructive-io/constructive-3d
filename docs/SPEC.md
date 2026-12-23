@@ -385,6 +385,7 @@ Setup accepts:
 | `world haze anisotropy G` | Henyey-Greenstein phase `g`, `-1 < G < 1` (default 0.7, forward: shafts glow brightest looking toward their source) |
 | `world haze height N` | exponential falloff height in metres, `N >= 0`; density at height `y` is `density × exp(−y / N)`, and 0 keeps it uniform (default 0) |
 | `world haze patches N` | how uneven the haze is over the ground, from 0 (the same everywhere, the default) to 1 (thick in one place and nearly clear in the next). A renderer may draw it. The three.js renderer does: along each line of sight there is more of the haze or less, by where the line goes, in patches about 45 units across that go slowly with the scene's time; over all there is as much haze as there was. It is seen in what the haze hides: one house lost and the next seen, and of the lamps far down a street one dimmer than the next |
+| `world haze banks N` | how far the haze lies in banks, from 0 (none, the default) to 1. A renderer may draw it. The three.js renderer does: banks about 900 units across with lesser swells of 300 in them, thick in one and thin in the next, that go with the scene's time as the patches do. Patches are a street's unevenness, block to block; banks are what a fog shows an eye in the air, and what a street is in for a while and then out of |
 
 The last setting of each kind wins. Like `view`, these are setup only and
 are not allowed in timed events. Core preserves them as
@@ -1447,6 +1448,54 @@ draws it for the far lights a scene has, with nothing to set:
   things have less of it by how near they are. That is what gives a
   street in fog its depth. In clear air the eye sees twenty-five
   kilometres and nothing changes.
+- A fog is lit street by street. In a haze thick enough that the eye
+  sees only a few hundred units into it (`FOG_FROM`: from 0.0015, wholly
+  from 0.004; falling rain is thinner and is not one), the light in it is
+  not the glows': a glow is a town's whole sky seen from far off, and
+  from over a fog that would be a soft oval where the town is. A lamp
+  lights the fog about itself and little a block away, so a town under
+  fog, seen from the air, is its own plan drawn in light: the roads with
+  lamps along them are bright lines, a district of houses a dim field, a
+  park or the country dark.
+  - The fog is lit from a map of where the scene's `lights` are
+    (`fogLights`): a square picture from above, twelve units to a square
+    and up to 1,024 squares each way, of the light sent up from each
+    square, with the same picture at half the size and half that down to
+    one square. It is made when the lights change, and only for a haze
+    that is a fog.
+  - The town's light comes in at the bottom of the fog and soaks up
+    through it, spreading as it comes (`fogLightFrom`). A place in the fog
+    `h` over the lights is lit from about as far round as `h`: it reads
+    the map at the levels whose squares are 2 `h` and 8 `h` across
+    (`FOG_WIDE`). So just over a street that street's lamps count for
+    most, and high in the fog the whole district does.
+  - Fog turns light aside and takes none (`FOG_FORWARD`, `FOG_SOAK`):
+    nearly all the town's light comes out of the top of its fog. At the
+    bottom of a thick fog there is more than came in, since much is on
+    its way back down.
+  - A line of sight is looked at in six places (`FOG_PLACES`), each with
+    as much of what the eye sees of the fog as the next, so none is
+    spent where the fog hides it (`fogGlow`). The fog sends the eye
+    `FOG_SENDS` of the light going up through it, and more to an eye that
+    looks down against that light (`FOG_LEAN`): a thick fog over a town
+    is a sheet that glows, brightest from straight over it and four
+    tenths as bright from its edge. The two numbers together give all
+    the town's light back out of the top of its fog.
+  - The fog's own tint (`world haze color`) is on the light it sends on.
+    A bluish haze over warm lamps is a cool grey fog with the warm glow
+    still round each lamp, since that glow is the lamp's own.
+  - The glows are then the light in the clear air over the fog, which is
+    there as it is over anything: a far town's sky over a sea of fog.
+  - The plan is what an eye over the fog sees. An eye in the fog sees
+    none: it has the veil over the far end of its street and the lit
+    fog over its head from the glows, as above. So the map is for an eye
+    over the fog (`fogOver`: from 1.2 of the heights the fog thins over,
+    wholly from 3) and the glows for an eye in it, with a part of each
+    between. A camera that comes down into a fog goes from one to the
+    other.
+  - A fog's hue is on the town's light it sends on, the veil and the
+    glows too. A thin haze's is not: the town's light in clear air is
+    the colour the air makes it.
 - A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
   the glow is added to the sky in what the night's eye sees, as the
   stars and the moon are. It is lit as the lights are: none by day.
@@ -4362,9 +4411,9 @@ an object for each layer of cloud. A scene includes it:
     world datetime 2026-06-18T16:30:00-07:00
     include skies/broken.c3d
 
-`@constructive-3d/patterns` has eleven, as data (`skyKinds`): `clear`, `fair`,
-`hazy`, `mackerel`, `broken`, `overcast`, `fog`, `marine`, `mist`, `storm`
-and `rain`. Each is
+`@constructive-3d/patterns` has fourteen, as data (`skyKinds`): `clear`,
+`fair`, `hazy`, `mackerel`, `broken`, `overcast`, `fog`, `marine`, `mist`,
+`damp`, `storm`, `rain`, `rainfall` and `clearing`. Each is
 pictured, with its file, in [the catalogue](patterns/README.md#skies).
 The time of day is not part of a sky: it is the scene's `world datetime`.
 

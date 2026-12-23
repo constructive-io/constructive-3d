@@ -29,8 +29,8 @@ export interface SkyDefinition {
   readonly light?: number;
   /** How much dust and haze is in the air the sky's colour is worked out from, as a multiple of a clear day's. More whitens the sky and widens the glow round the sun. */
   readonly dust?: number;
-  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, its colour, and how uneven it is over the ground (0, the same everywhere, to 1: \`world haze patches\`). None: clear air. */
-  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number]; readonly patches?: number };
+  /** The air: how much it scatters in each scene unit at the ground, the height over which that thins, its colour, how uneven it is over the ground (0, the same everywhere, to 1: \`world haze patches\`), and how far it lies in banks some hundreds of metres across (\`world haze banks\`). None: clear air. */
+  readonly haze?: { readonly density: number; readonly height?: number; readonly color?: readonly [number, number, number]; readonly patches?: number; readonly banks?: number };
   /** How wet the ground is, 0 (dry, the default) to 1 (after rain, with water standing): \`world wet\`. */
   readonly wet?: number;
   /** How hard it is raining, 0 (not at all, the default) to 1 (a downpour): \`world rain\`. */
@@ -85,6 +85,11 @@ export const skyKinds: SkyKinds = {
     about: 'Low cloud down to the rooftops and mist under it: things a street away are pale, and further off are gone.',
     sun: 0.18, light: 0.8, dust: 8, haze: { density: 0.012, height: 60, color: [0.36, 0.38, 0.4] },
     clouds: [{ kind: 'stratus', coverage: 0.9 }],
+  },
+  damp: {
+    about: 'Damp fog: fog in the streets under a low overcast, thick in one block and thin in the next, and the ground wet. By day a grey murk with no shadows. At night the fog is lit by the town: near lamps have halos, each row of houses is paler than the one before it, and the end of the street is gone into the glow.',
+    sun: 1, light: 1, wet: 0.85, haze: { density: 0.02, height: 80, patches: 0.8 },
+    clouds: [{ kind: 'overcast', height: 1200, depth: 500 }],
   },
   storm: {
     about: 'Before the rain: a low, dark ceiling of cloud, and the day turned almost to dusk.',

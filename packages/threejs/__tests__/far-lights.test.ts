@@ -89,7 +89,7 @@ test('places drawn from `lights` are points of light, each its own colour and st
   // And the glow the air puts round it: the forward share of what it took, wider in thicker air.
   expect(vertexShader).toContain(`vWide = min(${FAR_LIGHT_AUREOLE} * perRadian * (1.0 + tau), ${FAR_LIGHT_WIDEST}.0)`);
   expect(vertexShader).toContain(`sent * ${FAR_LIGHT_FORWARD} * (1.0 - exp(-tau)) * exp(-tau * ${1 - FAR_LIGHT_FORWARD}) / (6.2831853 * vWide * vWide)`);
-  expect(vertexShader).toContain('hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatches(cameraPosition, at.xyz, constructive3dHazePatches) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist)');
+  expect(vertexShader).toContain('hazeOpticalDepth(cameraPosition, at.xyz, constructive3dHazeDensity, constructive3dHazeHeight) * hazePatchesIn(cameraPosition, at.xyz, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks) + mistOpticalDepth(cameraPosition, at.xyz, constructive3dMist)');
   expect(vertexShader).toContain('max(dot(normalize(mat3(modelMatrix) * facing), normalize(cameraPosition - at.xyz)), 0.0)');
   expect(vertexShader).toContain(`1.0 - smoothstep(${FAR_LIGHT_NEAR[0]}.0, ${FAR_LIGHT_NEAR[1]}.0, ${FAR_LIGHT_FIXTURE} * perRadian / away)`);
   expect(vertexShader).toContain(`max(far - ${2 * FAR_LIGHT_FIXTURE}, 0.5 * far) / far`);
@@ -307,7 +307,7 @@ add geo\nname lamps\nemission 4 4 4 1\nconnect /geo/town/lights /obj/lamps/geome
   // The glows are added to the sky, which an eye among lamps sees less of: and then less of the glows too, by the same share.
   expect((sky.material as ShaderMaterial).fragmentShader).toContain('sky = sky * seen + domeGlow(');
   // And they are a town's sky: their lamps' colour low down and bluer the higher, as the air sends light back.
-  expect((sky.material as ShaderMaterial).fragmentShader).toContain('domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);');
+  expect((sky.material as ShaderMaterial).fragmentShader).toContain('domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h) * fogTint');
   expect((sky.material as ShaderMaterial).fragmentShader).toContain('vec3 townAir(float sine)');
   expect(uniforms.seen.value).toBe(1);
   const whole = light.x;

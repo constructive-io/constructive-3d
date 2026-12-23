@@ -1,11 +1,13 @@
 import type { EnvironmentSettings, Vec3, WorldSnapshot } from '@constructive-3d/core';
 import {
   BackSide, Box3, type Camera, Color, DataTexture, DataUtils, DefaultLoadingManager, DirectionalLight, EquirectangularReflectionMapping, Group,
-  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, Vector2, Vector3, Vector4,
+  HalfFloatType, HemisphereLight, LinearFilter, LoadingManager, Mesh, RepeatWrapping, RGBAFormat, type Scene, ShaderMaterial, Sphere, SphereGeometry, type Texture, Vector2, Vector3, Vector4,
 } from 'three';
 
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townAirShader, townUnder } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
+import { fogGlowShader, fogOver } from './fog-lights.js';
+import { AIR_HEIGHT } from './haze.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { Constructive3DStars } from './stars.js';
@@ -37,6 +39,8 @@ uniform float clearRange;
 uniform float seen;
 varying vec3 vDirection;
 ${domeGlow}
+${fogGlowShader('fog')}
+uniform vec3 fogTint;
 ${townAirShader}
 ${lampGlowShader('lamp', 'lampGlow')}
 ${mistDistance}
@@ -76,7 +80,10 @@ void main() {
     // (The night's own light, and the far towns' in it, as the eye of the picture sees them: less among lamps.)
     // (Their light is their lamps' colour low down, where the haze sends it on as it is, and bluer the higher,
     // where the air sends it back: one town's sky, whether the town is the scene's or is all round it.)
-    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h);
+    // (A fog's hue is on the town's light it sends on. And from over a fog the fog is lit street by street, as
+    // it is before everything else: the glows are then the clear air's, over the fog.)
+    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h) * fogTint
+      + fogGlow(normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5, 1.0) * fogTint * townAir(h);
     // And the light of the lamps near the eye in the haze about them, where the sky is what is behind a lamp.
     sky += lampGlow(cameraPosition, normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5);
     // And through the mist over a layer of cloud, from an eye that is over that layer: all the mist there is over the
@@ -296,23 +303,31 @@ export class Constructive3DWorld {
         computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 }, seen: { value: 1 },
         lampAt: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) }, lampLight: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) },
         lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 },
-        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 }, domeHigh: { value: 0 } },
+        domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 }, domeHigh: { value: 0 },
+        fogMap: { value: null }, fogBox: { value: new Vector4() }, fogLight: { value: new Vector3() }, fogAir: { value: new Vector2() }, fogTint: { value: new Vector3(1, 1, 1) } },
     }));
     this.sky.name = '@world/sky';
     this.sky.frustumCulled = false;
     this.sky.renderOrder = -Infinity;
     // The sky is seen through the mist over a scene's cloud, which a scene finds before each picture.
-    this.sky.onBeforeRender = (_renderer, scene) => {
+    this.sky.onBeforeRender = (_renderer, scene, camera) => {
       const uniforms = this.sky.material.uniforms, mist = scene.userData.constructive3dMist as Vector3 | undefined;
       if (mist) { uniforms.mist.value.copy(mist); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
       else uniforms.mist.value.set(0, 0, 0);
       uniforms.clearRange.value = (scene.userData.constructive3dSky as { computed?: { clear?: number } } | undefined)?.computed?.clear ?? 24000;
       // And the glows of the scene's far lights, as bright beside the sky as the night's own light is: in the
       // units the eye that has followed the dusk down has, a lamp's unit being so many lux to the steradian.
-      const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; height?: number; lit: number } | undefined;
-      domeUniforms(domes?.domes ?? [], domes ? domes.density / (4 * Math.PI) * LAMP_LUX * this.stars.gain * this.stars.seen * domes.lit : 0, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
-      uniforms.domeThins.value = domes?.density ?? 0;
-      uniforms.domeHigh.value = domes?.height ?? 0;
+      const domes = scene.userData.constructive3dLightDomes as { domes: readonly LightDome[]; density: number; height?: number; lit: number; fog?: number; dry?: number; tint?: Vector3 } | undefined;
+      // (A haze that is a fog, seen from over it, is lit street by street, from a map of the town's light:
+      // `fogGlow`. The glows are then the light in the clear air that is over the fog as it is over anything. An
+      // eye in the fog has the glows as they are in any haze: `fogOver`. Between the two, a part of each.)
+      const foggy = domes?.fog ?? 0, fog = foggy > 0 ? foggy * fogOver(camera.matrixWorld.elements[13], domes?.height ?? 0) : 0, thins = domes ? domes.density * (1 - fog) + (domes.dry ?? 0) * fog : 0;
+      const bright = domes ? LAMP_LUX * this.stars.gain * this.stars.seen * domes.lit : 0;
+      domeUniforms(domes?.domes ?? [], thins / (4 * Math.PI) * bright, uniforms.domeAt.value as Vector4[], uniforms.domeLight.value as Vector3[]);
+      uniforms.domeThins.value = thins;
+      uniforms.domeHigh.value = fog > 0 ? (domes?.height ?? 0) * (1 - fog) + AIR_HEIGHT * fog : domes?.height ?? 0;
+      (uniforms.fogLight.value as Vector3).setScalar(bright * fog);
+      if (domes?.tint) (uniforms.fogTint.value as Vector3).copy(domes.tint);
     };
     this.sun.name = '@world/sun';
     this.sun.castShadow = true;
@@ -340,6 +355,11 @@ export class Constructive3DWorld {
   }
   /** How high the sun is, in degrees: 90 where the sky is not worked out, which has no night to be deep in. */
   get sunHeight(): number { return this.sky.material.uniforms.computed.value ? Math.asin(Math.min(1, Math.max(-1, this.trueSun.y))) * 180 / Math.PI : 90; }
+
+  /** And the map a fog is lit from, where it lies, what it is times and the fog's own measures: the haze's, set for each picture. */
+  shareFog(map: { value: Texture | null }, box: { value: Vector4 }, light: { value: Vector3 }, air: { value: Vector2 }): void {
+    Object.assign(this.sky.material.uniforms, { fogMap: map, fogBox: box, fogLight: light, fogAir: air });
+  }
 
   shareDomes(at: { value: Vector4[] }, light: { value: Vector3[] }, thins: { value: number }, high: { value: number }): void {
     this.sky.material.uniforms.domeAt = at;

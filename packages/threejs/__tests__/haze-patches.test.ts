@@ -85,7 +85,8 @@ test('world haze patches reaches what is drawn through the haze: every surface a
   };
   const patchy = uniformOf(scene(['world haze patches 0.6']));
   expect(patchy.patches.value.x).toBe(0.6);
-  expect(patchy.fragment).toContain('tau *= hazePatches(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches);');
+  expect(patchy.fragment).toContain('float constructive3dThick = hazePatchesIn(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks);');
+  expect(patchy.fragment).toContain('tau *= constructive3dThick;');
   expect(uniformOf(scene([])).patches.value.x).toBe(0);
   // Its patches go with the scene's time.
   const later = new Constructive3DThreeScene();
@@ -95,7 +96,7 @@ test('world haze patches reaches what is drawn through the haze: every surface a
   const patches = { value: new Vector2(0.6, 0) };
   const lights = farLightMaterial({ density: { value: 0.02 }, height: { value: 6 }, patches, mist: { value: new Vector3() }, lit: { value: 1 }, picture: { value: new Vector2(1600, 900) } }) as ShaderMaterial;
   expect(lights.uniforms.constructive3dHazePatches).toBe(patches);
-  expect(lights.vertexShader).toContain('* hazePatches(cameraPosition, at.xyz, constructive3dHazePatches)');
+  expect(lights.vertexShader).toContain('* hazePatchesIn(cameraPosition, at.xyz, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks)');
   const even = farLightMaterial({ density: { value: 0.02 }, height: { value: 6 }, mist: { value: new Vector3() }, lit: { value: 1 }, picture: { value: new Vector2(1600, 900) } }) as ShaderMaterial;
   expect((even.uniforms.constructive3dHazePatches.value as Vector2).x).toBe(0);
 });

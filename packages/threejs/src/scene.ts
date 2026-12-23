@@ -8,7 +8,8 @@ import {
 import type { CloudSheet } from './atmosphere.js';
 import { applyBeam, type BeamMesh, configureBeamLightShadow, createBeam } from './beam.js';
 import { Constructive3DCloudShade } from './cloud-shade.js';
-import { farLightMaterial, type LightDome, lightDomes } from './far-lights.js';
+import { farLightMaterial, fogLightsOf, type LightDome, lightDomes } from './far-lights.js';
+import { fogLights } from './fog-lights.js';
 import { createGeometry, disposeProceduralGeometry, isLine, orderSky, skyMist, type SurfaceMaterial, updateProceduralGeometry } from './geometry.js';
 import { Constructive3DHaze } from './haze.js';
 import { type LampGlow, lampGlowUniforms, nearestLamps } from './lamp-glow.js';
@@ -390,9 +391,10 @@ export class Constructive3DThreeScene {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
     this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins, this.haze.domeHigh);
+    this.world.shareFog(this.haze.fogMap, this.haze.fogBox, this.haze.fogLight, this.haze.fogAir);
     this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height);
     // (And a layer of cloud is behind those glows as the sky is: it reads the same towns and lamps when it is drawn.)
-    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, domeHigh: this.haze.domeHigh, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
+    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, domeHigh: this.haze.domeHigh, fogMap: this.haze.fogMap, fogBox: this.haze.fogBox, fogLight: this.haze.fogLight, fogAir: this.haze.fogAir, fogTint: this.haze.tinted, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -715,7 +717,7 @@ export class Constructive3DThreeScene {
           lights: () => {
             // Lights seen from far off: as strong and of the colour the object's emission gives (white, 1, without one).
             const [er, eg, eb] = sample.material?.emission ?? [0, 0, 0], unset = !(er > 0 || eg > 0 || eb > 0);
-            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, patches: this.haze.patches, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
+            const lights = entry.proceduralFarLights ??= farLightMaterial({ ...this.haze.air, patches: this.haze.patches, banks: this.haze.banks, mist: this.haze.mist, lit: this.farLit, picture: this.farPicture });
             lights.uniforms.emission.value.set(unset ? 1 : er, unset ? 1 : eg, unset ? 1 : eb);
             return lights;
           },
@@ -804,15 +806,18 @@ export class Constructive3DThreeScene {
     }
     const farKey = far.map(({ geometry, matrix, emission }) => geometry.uuid + matrix.elements.join() + emission.toArray().join()).join(';');
     if (farKey !== this.farKey) { this.farKey = farKey; this.farDomes = lightDomes(far); }
+    // (And where the haze is a fog, the map of their light that it is lit from, street by street.)
+    this.haze.town(farKey, () => fogLights(fogLightsOf(far)));
     // And their light on the land they stand on, as a map of it: all but those that are lamps of the scene, whose
     // light on the ground is worked out for itself.
     this.pools.town(farKey, () => townLights(far), lights.filter(([light, , visible]) => visible && (light as { intensity?: number }).intensity !== 0).map(([light]) => {
       const at = (light.matrixWorldAutoUpdate ? light.matrix : light.matrixWorld).elements;
       return [at[12], at[13], at[14]] as const;
     }));
-    this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, height: this.haze.air.height.value, lit: this.farLit.value };
+    this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, height: this.haze.air.height.value, lit: this.farLit.value, fog: this.haze.foggy, dry: this.haze.dry, tint: this.haze.tinted };
     // (The sky sets the glows as it is drawn, for itself and for every surface. With no sky drawn there are none.)
     for (const light of this.haze.domeLight.value) light.set(0, 0, 0);
+    this.haze.fogLight.value.set(0, 0, 0);
     if (this.projectors) {
       const roots = snapshot.objects.flatMap(sample => sample.kind === 'geo' ? [this.entries.get(sample.path).object] : []);
       this.projectors.apply(snapshot, this.scene, roots);
