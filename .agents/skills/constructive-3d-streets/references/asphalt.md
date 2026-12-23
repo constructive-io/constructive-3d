@@ -48,8 +48,11 @@ One height field, and everything else from it. The source is `c3dPaveAsphalt` in
 - **Binder.** A level with value noise at four scales, set so that the share of surface standing out of it is
   what `stones` and `age` ask (fitted to a simulated distribution of lump heights).
 - **Facing.** The slope of the height by finite differences, a pixel or more apart: a perturbed normal.
-- **Colour.** Tar where the height is in the binder, darker the deeper; rock where it stands out, as far as the
-  tar has worn off. A second height a little way toward the sun says whether the place is in a stone's shadow.
+- **Colour.** Tar where the height is in the binder, darker the deeper and faster than the depth (the bottom of
+  a pit is nearly black: it sees almost none of the sky); rock where it stands out, as far as the tar has worn
+  off. Stones are a spread of greys, and the tar has worn off one further than off the next: measured against a
+  photograph, two sorts of stone on flat tar gave pale chips on a dark ground, and the spread with dark pits
+  gave the photograph's contrast at every size from one pixel to thirty-two. A second height a little way toward the sun says whether the place is in a stone's shadow.
 - **Roughness.** Smooth tar, rough stone, polished stone in the wheel paths.
 - **Far off.** A stone smaller than a pixel is not drawn; what replaces it is its average and its statistics.
   The average is the mix above, darkened by the measured loss to slopes and shadows. The statistics: a pixel

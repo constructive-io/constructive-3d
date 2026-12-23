@@ -331,7 +331,7 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
   float pit = 1.0 - 0.42 * share * min(A_relief, 1.15);
   // What it is from too far to tell one stone from the next: their average.
   // (The 0.8: what the stones' own slopes and the dark at their feet take from it, measured from pictures.)
-  vec3 mean = mix(tar * pit, mix(tar * 1.08, rock, clean), share) * tone * 0.8;
+  vec3 mean = mix(tar * pit, mix(tar * 1.08, rock, clean), share) * tone * 0.77;
   float meanRough = mix(binderRough, mix(binderRough, stoneRough, clean), share);
   float size = max(A_stone, 0.002);
   vec3 seen = 1.0 - smoothstep(vec3(0.28, 0.12, 0.05) * size, vec3(0.7, 0.3, 0.13) * size, vec3(foot));
@@ -366,17 +366,20 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
     float steep = length(lean);
     if (steep > 1.6) lean *= 1.6 / steep;
     float out_ = here.y;
-    vec3 face = mix(c3dPaveStone, c3dPaveStone2, step(0.55, here.z)) * mix(0.88, 1.12, fract(here.z * 7.3)) * warm;
-    face = mix(face, vec3(0.6), step(0.955, fract(here.z * 3.7)) * 0.7);
+    // (No two stones are one grey, and the tar has worn off one further than off the next: a spread, not two sorts.)
+    vec3 face = mix(c3dPaveStone, c3dPaveStone2, step(0.55, here.z)) * mix(0.62, 1.34, fract(here.z * 7.3)) * warm;
+    face = mix(face, vec3(0.6), step(0.975, fract(here.z * 3.7)) * 0.5);
+    float worn = mix(clean, clamp(clean * (0.3 + 1.5 * fract(here.z * 5.1)), 0.0, 1.0), A_contrast);
     // (What differs from one stone to the next can be turned down, to nothing: then only relief and sheen tell them.)
     face = mix(rock, face, A_contrast);
     // Low in the binder it is darker; a stone is the colour of its tar until that is worn off.
+    // (Darker the deeper, and faster than the depth: the bottom of a pit sees almost none of the sky.)
     float deep = clamp((level - here.x) * 2.5 + 0.5, 0.0, 1.0) * (1.0 - out_);
-    vec3 close = mix(tar * (1.0 - 0.85 * share * min(A_relief, 1.15) * deep), mix(tar * 1.08, face, clean), out_);
+    vec3 close = mix(tar * (1.0 - min(0.96, 1.5 * min(1.3 * share, 1.0) * min(A_relief, 1.15) * deep * deep)), mix(tar * 1.08, face, worn), out_);
     // Is the sun hidden from here by what stands toward it?
     float reach = 0.4, rise = (c3dPaveHigh(q + askew * (c3dDetailSun.xz / sunFlat) * reach, sd, level, cap, seen).x - here.x) * 0.26 * A_relief - reach * sunRise;
     float shade = smoothstep(0.0, 0.1, rise) * direct;
-    close = mix(mean / tone / 0.8 / (1.0 - 0.8 * shadowed), close, mix(0.25, 1.0, A_contrast)) * (1.0 - 0.8 * shade) * tone * (1.0 + (c3dPaveNoise(q * 6.1, sd + 10.0) - 0.5) * 0.1 * seen.z);
+    close = mix(mean / tone / 0.77 / (1.0 - 0.8 * shadowed), close, mix(0.25, 1.0, A_contrast)) * (1.0 - 0.8 * shade) * tone * (1.0 + (c3dPaveNoise(q * 6.1, sd + 10.0) - 0.5) * 0.1 * seen.z);
     color = mix(afar, close, seen.x);
     rough = mix(meanRough, mix(binderRough, mix(binderRough, stoneRough, clean), out_), seen.x);
     c3dPaveLean = mix(leanAfar, lean, seen.x);
