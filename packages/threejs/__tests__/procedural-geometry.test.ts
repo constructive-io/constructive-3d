@@ -1801,6 +1801,39 @@ test('a lit window lights what is outside it: the nearest of them, each a patch 
   expect(litWindows(scene, new Vector3(20, 1.8, 10), [0, 1, 0])).toHaveLength(0);
 });
 
+test('a lit room holds below white: drawn at part of its light, less through curtains, brighter toward its lamp, and no white lamp is blue', () => {
+  const { CURTAIN_PASSES, ROOM_DRAWN, WHITE_LAMP, WINDOW_TOWARD, windowGlass } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  expect([ROOM_DRAWN, CURTAIN_PASSES, WINDOW_TOWARD]).toEqual([0.6, 0.15, 2]);
+  // A pale white: no part of it more than another by a tenth, the blue least, and less of it than a bulb gives.
+  expect(WHITE_LAMP[2]).toBeLessThan(Math.min(WHITE_LAMP[0], WHITE_LAMP[1]));
+  expect(Math.max(...WHITE_LAMP) - Math.min(...WHITE_LAMP)).toBeLessThan(0.1);
+  expect(Math.max(...WHITE_LAMP)).toBeLessThan(0.8);
+  const drawn = (options: { fine?: boolean; grid?: [number, number] }) => {
+    const material = new MeshPhysicalMaterial(), shader = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
+      fragmentShader: '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_begin>' };
+    windowGlass(material, options);
+    material.onBeforeCompile(shader as never, undefined as never);
+    return shader.fragmentShader;
+  };
+  const room = drawn({ fine: true }), pane = drawn({}), wall = drawn({ grid: [3.4, 3.2] });
+  // The room: its lamps at six tenths, a shop's as they were; curtains pass a sixth, a blind a third, nets most.
+  expect(room).toContain('power = mix(power * 0.60, 1.0 + 0.3 * r4, show);');
+  expect(room).toContain('* pleat * pleat * head * toward * mix(mix(0.34, 0.15, hangs), 0.8, sheer);');
+  // Cloth and a room too far off to make out are brighter toward the lamp: between a half and twice the middle.
+  expect(room).toMatch(/toward = clamp\(\(lampAt\.z \* inversesqrt\(paneSpan\)[^;]*, 0\.500, 2\.000\);/);
+  expect(room).toContain('inside = mix(mean + wall * lit * lamp * power * 0.4 * (toward - 1.0), inside, seen);');
+  // The plain pane that stands for such a window is drawn at the same part of its light, and falls off the same way.
+  expect(pane).toContain('* (0.55 + 0.45 * h4) * 0.96 * toward, c3dWinShowLamp(key) * 0.8 * (1.6 + 0.35 * rise), show);');
+  expect(pane).toMatch(/float toward = clamp\([^;]*, 0\.500, 2\.000\);/);
+  // No lamp behind a window is the old blue-white, in a room, a shop or a pane; a far wall of windows is as it was.
+  for (const one of [room, pane]) {
+    expect(one).toContain('vec3(0.75, 0.77, 0.71)');
+    expect(one).not.toMatch(/vec3\(0\.82, 0\.9, 1\.0\)|vec3\(0\.85, 0\.92, 1\.0\)/);
+  }
+  expect(wall).toContain('vec3 glow = c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * 1.6;');
+});
+
 test('a show window is lit for the street: most of an evening, half of those all night, the same near and far', () => {
   const { SHOW_HIGH, SHOW_LIT, SHOW_WIDE, windowLight } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
   const shops = Array.from({ length: 400 }, (_, i) => [i * 6.1 + 1, 1.6, (i % 7) * 30] as [number, number, number]);
