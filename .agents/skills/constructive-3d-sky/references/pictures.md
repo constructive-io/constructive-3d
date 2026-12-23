@@ -70,6 +70,14 @@ Open it at full size. Then:
   lose more. Show a crop at full size beside any small copy.
 - **Compare like with like.** Same camera, seed, weather and exposure,
   one thing changed.
+- **A film: look for jumps.** Measure how much each frame differs from
+  the one before, and open the frames either side of the largest steps.
+  A walk changes every frame a little; a step three times the usual is
+  something switching (a level of detail, a lamp, a shadow), and it
+  repeats exactly when the two frames are drawn by themselves.
+- **A street at night is judged from the sidewalk,** at a walk: see the
+  streets skill, [life.md](../../constructive-3d-streets/references/life.md),
+  "Walking down it".
 
 ## The reference sunset
 
