@@ -251,8 +251,17 @@ in the spec, "A place may say what its own light is".
   side shows less than its lit face; and the lit face is a little paler
   than the leaf's green. So the spray by a lantern is mottled lit leaves,
   and not a patch of one bright green. Nothing is set, and trunks, walls and
-  pavement are lit as before. Daylight on leaves is not changed by any of it. Plain trees (`realism plain`) are lit all
+  pavement are lit as before. Plain trees (`realism plain`) are lit all
   through by such a lamp: use `fine` for a tree near a lamp at night.
+- By day the same trees (`plant`, `stand`, `hedge` at `realism fine`)
+  are drawn less green than the colour they are given, and a little
+  yellower: about half saturated in the sun, as sunlit crowns are in
+  photographs, where the colour drawn as it is comes out three quarters
+  and reads as plastic. Nothing is set, and the colour a tree is given
+  is still what tells one kind from another. Lawns keep their own
+  colour. To judge it, draw the street at mid-afternoon and compare the
+  crowns with a photograph of street trees in sun, not with the last
+  picture.
 - What that does not do, so it is not a surprise:
   - A lamp past the nearest two still shines through walls. Which two
     cast changes as the camera moves, and a shadow fades in as the camera

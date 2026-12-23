@@ -73,6 +73,17 @@ export const LEAF_REACH = 2, LEAF_SEEN = 0.12, LEAF_NEAR = 4;
  */
 export const LEAF_AMONG = 0.5, LEAF_BACK = 0.5, LEAF_PALE = 0.3;
 export const LEAF_THROUGH = [0.3, 0.42, 0.08] as const;
+/**
+ * A leaf in the light is not as green as its green. Under the green are yellow pigments, and over it a waxed skin
+ * that gives back a little of every colour: a leaf throws back half as much red as green, and not the fifth or less
+ * that a paint-box green does. So the leaves of a plant (a part whose `surface` is `plant`) are drawn part of the
+ * way to a grey as bright that leans to straw (`LEAF_STRAW`): by four tenths under a light that casts a shadow, the
+ * sun or the moon (`LEAF_DAY`), and by six under the sky and whatever else lights from all round (`LEAF_SKY`), where
+ * the green of leaf on leaf is not there to deepen it. Sunlit crowns in photographs are near half saturated and
+ * yellower than a lawn; drawn in their own green these were three quarters. Grass is left its own colour.
+ */
+export const LEAF_DAY = 0.4, LEAF_SKY = 0.6;
+export const LEAF_STRAW = [1.1, 1, 0.7] as const;
 
 /**
  * Wet ground that mirrors what stands on it (`wetMirror`) shows the image drawn out toward the eye. A film of water
@@ -123,7 +134,7 @@ float c3dDetailTuft(vec2 g) {
 /** How much of a road this is, worked out from its colour before anything is laid over it: see \`c3dDetailRoad\`. */
 float c3dDetailTar = 0.0;
 // What a leaf lets through of the light that falls on its far side: nothing, for whatever is not a leaf.
-vec3 c3dDetailThin = vec3(0.0);
+vec3 c3dDetailThin = vec3(0.0), c3dDetailThinDay = vec3(0.0);
 // How much of a leaf this is, and where it falls among the lit and unlit patches of a crown (0 to 1, even).
 float c3dDetailLeafy = 0.0, c3dDetailPatch = 0.0, c3dDetailOpen = 1.0;
 // Of the light now being counted: how far it is from casting a whole shadow (1 for a lamp that casts none), and how far off it stands.
@@ -163,6 +174,10 @@ float c3dDetailRings(vec2 p, float t) {
   float own = c3dDetailHash(cell), age = fract(t * 1.4 + own);
   float off = length(within - (vec2(c3dDetailHash(cell + 7.0), c3dDetailHash(cell + 13.0)) * 0.5 - 0.25)) - age * 0.42;
   return sin(20.0 * off) * (1.0 - smoothstep(0.0, 0.16, abs(off))) * (1.0 - age);
+}
+/** A leaf's colour in the light: part of the way to a straw grey as bright (\`LEAF_DAY\`, \`LEAF_SKY\`, \`LEAF_STRAW\`). */
+vec3 c3dDetailLeafDay(vec3 c, float much) {
+  return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(${LEAF_STRAW.map(part => part.toFixed(2)).join(', ')}), much * c3dDetailLeafy);
 }
 /** How green a colour is: 1 for a leaf or a blade of grass, 0 for bark, a wall or a road. */
 float c3dDetailLeaf(vec3 c) { return smoothstep(0.02, 0.12, c.g - max(c.r * 1.06, c.b * 1.15)); }
@@ -439,6 +454,8 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // up on the way. What it lets through is kept for where the lights are counted.
           c3dDetailLeafy = c3dDetailLeaf(diffuseColor.rgb);
           c3dDetailThin = diffuseColor.rgb * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;
+          // (Of the sun and the sky it is the leaf's colour in the light that comes through: see \`LEAF_DAY\`.)
+          c3dDetailThinDay = ${plant ? `c3dDetailLeafDay(diffuseColor.rgb, ${LEAF_DAY.toFixed(2)}) * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy` : 'c3dDetailThin'};
           // (Patches about half a metre across, two sizes of them, spread even from 0 to 1.)
           if (c3dDetailLeafy > 0.0) c3dDetailPatch = clamp((c3dDetailNoise3(c3dDetailAt * 1.9) * 0.65 + c3dDetailNoise3(c3dDetailAt * 4.3 + 11.0) * 0.35 - 0.5) * 2.6 + 0.5, 0.0, 1.0);
           // (And dapples a hand across and less, for the leaves of one spray standing in each other's light: where
@@ -501,16 +518,23 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) {
             lit.color *= mix(vec3(1.0), mix(vec3(${LEAF_THROUGH.map(part => part.toFixed(2)).join(', ')}), vec3(1.0), c3dDetailOpen), c3dDetailLeafy);
             back = mix(1.0, ${LEAF_BACK.toFixed(2)}, c3dDetailLeafy);
-            seen.diffuseColor = mix(material.diffuseColor, vec3(dot(material.diffuseColor, vec3(0.2126, 0.7152, 0.0722))), ${LEAF_PALE.toFixed(2)} * c3dDetailLeafy);
+${plant ? `
+            seen.diffuseContribution = mix(material.diffuseContribution, vec3(dot(material.diffuseContribution, vec3(0.2126, 0.7152, 0.0722))), ${LEAF_PALE.toFixed(2)} * c3dDetailLeafy);
+          } else if (c3dDetailLeafy > 0.0) {
+            // Under the sun a leaf is not as green as its green (\`LEAF_DAY\`).
+            seen.diffuseContribution = c3dDetailLeafDay(material.diffuseContribution, ${LEAF_DAY.toFixed(2)});` : ''}
           }
           RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, seen, reflectedLight);
-          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin * back;${streetGround.beads}
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * (c3dDetailLamp > 0.0 ? c3dDetailThin : c3dDetailThinDay) * back;${streetGround.beads}
         }
         #undef RE_Direct
         #define RE_Direct c3dDetailDirect`)
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      .replace('#include <lights_fragment_end>', `${plant ? `
+        // The sky's light on a leaf, as the sun's and more (\`LEAF_SKY\`).
+        if (c3dDetailLeafy > 0.0) material.diffuseContribution = c3dDetailLeafDay(material.diffuseContribution, ${LEAF_SKY.toFixed(2)});` : ''}
+        #include <lights_fragment_end>
         #if defined( USE_ENVMAP ) && defined( RE_IndirectDiffuse )
-          reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThin;
+          reflectedLight.indirectDiffuse += getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThinDay;
         #endif`);
     // Wet ground at the height a scene says mirrors what stands on it, not only the sky (see \`wetMirror\`).
     if (!paint && !glass) {

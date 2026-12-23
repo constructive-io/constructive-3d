@@ -1075,10 +1075,24 @@ which lets a deep yellow-green through (`LEAF_THROUGH`). A leaf's far
 side shows half of what daylight would show through it (`LEAF_BACK`).
 And its lit face is paler than its own green by three tenths
 (`LEAF_PALE`), a waxed leaf throwing some of a lamp's light back as it
-came. The sun's light and the sky's on leaves are as they were. A light that casts a shadow is left to its
+came. A light that casts a shadow is left to its
 shadow, and one easing between the two (`SHADOW_EASE`) has the part of
 this it is short of a whole shadow. Only leaves: a wall, a trunk and the
 pavement are lit as they were.
+
+The leaves of a plant in any other light are not as green as their green
+either. A leaf has yellow pigments under its green and a waxed skin over
+it, and throws back half as much red as green: a sunlit crown in a
+photograph is about half saturated and yellower than a lawn, where the
+leaf's own colour, drawn as it is, is three quarters. So where a part's
+`surface` is `plant`, what is leaf of it is drawn part of the way to a
+grey as bright that leans to straw (`LEAF_STRAW`, 1.1, 1, 0.7): four
+tenths of the way under the sun or the moon (`LEAF_DAY`), six under the
+sky and all else that lights from round about (`LEAF_SKY`), and what the
+sun sends through a leaf is of the sunlit colour. The colour a tree is
+given is still the colour of its leaves: this is what the light makes
+of it, at every distance alike. A lawn, a wall painted green and plain
+trees (`realism plain`) are drawn in their own colour.
 
 A light set out at many places that is told to cast shadows
 (`light shadow on`) casts them from the two places nearest the eye
@@ -4449,7 +4463,7 @@ say what it is made of with `surface`: `glass` (the windows of a building),
 the more it is seen aslant, casting no shadow), `paint` (vehicles), `grass` (a lawn, whatever colour it has
 dried to: `surfacePattern` says so of its kind `grass`), `plant` (`plant`,
 `stand` and `hedge`: wood among its own leaves, lit by a lamp as they
-are) or `soft` (people: left as they are). An output named `glass` says so at either level of realism,
+are, and leaves less green in the light than their own colour) or `soft` (people: left as they are). An output named `glass` says so at either level of realism,
 and a node that has one and is not a vehicle takes `lights`, a number from
 0 to 1 (left out, or −1, the renderer's own, 0.62): how many of its windows
 are lit in the evening, carried on each mesh of its glass as `lights`.

@@ -5,7 +5,7 @@ import { compileScene, type ContextValue, deferGeometry, evaluateFrame, resolveD
 import { BoxGeometry, BufferGeometry, Group, HalfFloatType, Line, type LineBasicMaterial, Mesh, MeshPhongMaterial, Points,
   type PointsMaterial, Raycaster, SphereGeometry, Vector3 } from 'three';
 
-import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, eyeSky, lazyGeometryStats, lazyLevelChanges, LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
+import { beginLazyPicture, configureLazyGeometry, Constructive3DPlayer, Constructive3DThreeScene, contactShade, eyeSky, lazyGeometryStats, lazyLevelChanges, LEAF_DAY, LEAF_SKY, LEAF_STRAW, LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, settleLazyGeometry, windowFrame } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -1348,7 +1348,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   // A leaf is lit through: by each light that falls on its far side, after that light's shadow has been counted,
   // and by the sky on its far side. It does not glow of itself, so a leaf in shadow is in shadow.
   expect(with_.fragmentShader).toMatch(/#define RE_Direct c3dDetailDirect/);
-  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(lit[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, lit\.direction\)\) \* lit\.color \* RECIPROCAL_PI \* c3dDetailThin \* back;/);
+  expect(with_.fragmentShader).toMatch(/RE_Direct_Physical\(lit[^;]*;\s*reflectedLight\.directDiffuse \+= saturate\(dot\(-geometryNormal, lit\.direction\)\) \* lit\.color \* RECIPROCAL_PI \* \(c3dDetailLamp > 0\.0 \? c3dDetailThin : c3dDetailThinDay\) \* back;/);
   // A lamp that casts no shadow lights a crown by chance and not all through: nearly all of the leaves next it, fewer
   // the deeper in, never less than what a lamp finds through the gaps; and only leaves, and only by as much as the
   // lamp is short of casting a whole shadow.
@@ -1368,7 +1368,20 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   tree.onBeforeCompile(grown as never, undefined as never);
   expect(tree.userData.constructive3dDetail).toBe('plant');
   expect(grown.fragmentShader).toContain('float c3dDetailHeld = max(c3dDetailLeafy, 1.0 - smoothstep(0.0, 0.15, c3dDetailLeafy));');
-  expect(grown.fragmentShader.replace('max(c3dDetailLeafy, 1.0 - smoothstep(0.0, 0.15, c3dDetailLeafy))', 'c3dDetailLeafy')).toBe(with_.fragmentShader);
+  // A plant's leaves in the light are not as green as their green: part of the way to a straw grey as bright, under
+  // the sun and more under the sky, and what the sun sends through them is of that colour. The colour is set where
+  // the lights read it. Grass, and whatever else is green and no plant, keeps its own.
+  expect([LEAF_DAY, LEAF_SKY, LEAF_STRAW]).toEqual([0.4, 0.6, [1.1, 1, 0.7]]);
+  expect(grown.fragmentShader).toContain('return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.10, 1.00, 0.70), much * c3dDetailLeafy);');
+  expect(grown.fragmentShader).toContain('seen.diffuseContribution = c3dDetailLeafDay(material.diffuseContribution, 0.40);');
+  expect(grown.fragmentShader).toMatch(/if \(c3dDetailLeafy > 0\.0\) material\.diffuseContribution = c3dDetailLeafDay\(material\.diffuseContribution, 0\.60\);\s*#include <lights_fragment_end>/);
+  expect(grown.fragmentShader).toContain('c3dDetailThinDay = c3dDetailLeafDay(diffuseColor.rgb, 0.40) * vec3(1.3, 1.12, 0.36) * c3dDetailLeafy;');
+  expect(grown.fragmentShader).toContain('getIBLIrradiance(-geometryNormal) * RECIPROCAL_PI * c3dDetailThinDay;');
+  expect(with_.fragmentShader).toContain('c3dDetailThinDay = c3dDetailThin;');
+  expect(with_.fragmentShader).not.toMatch(/c3dDetailLeafDay\(material|seen\.diffuse/);
+  expect(grown.fragmentShader).not.toMatch(/seen\.diffuseColor|material\.diffuseColor =/);
+  const { ShaderChunk } = jest.requireActual('three');
+  expect(ShaderChunk.lights_physical_pars_fragment).toContain('BRDF_Lambert( material.diffuseContribution )');
   // A spray by a lamp is lit leaf by leaf. Half of it has the lamp straight on it and the rest has it through one
   // leaf, in dapples a hand across that are their share where they are too small to see apart.
   expect([LEAF_AMONG, LEAF_BACK, LEAF_PALE, LEAF_THROUGH]).toEqual([0.5, 0.5, 0.3, [0.3, 0.42, 0.08]]);
@@ -1376,7 +1389,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(with_.fragmentShader).toContain('lit.color *= mix(vec3(1.0), mix(vec3(0.30, 0.42, 0.08), vec3(1.0), c3dDetailOpen), c3dDetailLeafy);');
   // Less shows on a leaf's far side than on its lit face, and the lit face is paler than the leaf's own green.
   expect(with_.fragmentShader).toContain('back = mix(1.0, 0.50, c3dDetailLeafy);');
-  expect(with_.fragmentShader).toContain('seen.diffuseColor = mix(material.diffuseColor, vec3(dot(material.diffuseColor, vec3(0.2126, 0.7152, 0.0722))), 0.30 * c3dDetailLeafy);');
+  expect(grown.fragmentShader).toContain('seen.diffuseContribution = mix(material.diffuseContribution, vec3(dot(material.diffuseContribution, vec3(0.2126, 0.7152, 0.0722))), 0.30 * c3dDetailLeafy);');
   // All of it is a lamp's light on leaves and nothing else: the sun, the sky and every other surface are as they were.
   const leafByLeaf = with_.fragmentShader.slice(with_.fragmentShader.indexOf('PhysicalMaterial seen = material;'), with_.fragmentShader.indexOf('RE_Direct_Physical(lit,'));
   expect(leafByLeaf).toMatch(/^PhysicalMaterial seen = material;\s*float back = 1\.0;\s*if \(c3dDetailLamp > 0\.0 && c3dDetailLeafy > 0\.0\) \{[^}]*\}\s*$/);
@@ -1393,7 +1406,7 @@ test('a part marked fine is drawn with the detail of a real surface, each kind o
   expect(lamps.fragmentShader).toMatch(/c3dDetailBare = 0\.0; c3dDetailLamp = 0\.0;\s*\{\s*float c3dGlintIs = [^}]*\}\s*#if \( NUM_DIR_LIGHTS > 0 \) && defined\( RE_Direct \)/);
   // (The light is counted where it was: after its own shadow, before the next light.)
   expect(lamps.fragmentShader.indexOf('c3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')).toBeLessThan(lamps.fragmentShader.lastIndexOf('RE_Direct( directLight'));
-  expect(with_.fragmentShader).toMatch(/reflectedLight\.indirectDiffuse \+= getIBLIrradiance\(-geometryNormal\) \* RECIPROCAL_PI \* c3dDetailThin;/);
+  expect(with_.fragmentShader).toMatch(/reflectedLight\.indirectDiffuse \+= getIBLIrradiance\(-geometryNormal\) \* RECIPROCAL_PI \* c3dDetailThinDay;/);
   expect(with_.fragmentShader).toMatch(/c3dDetailLeafy = c3dDetailLeaf\(diffuseColor\.rgb\);\s*c3dDetailThin = diffuseColor\.rgb \* vec3\([^)]*\) \* c3dDetailLeafy;/);
   expect(with_.fragmentShader).not.toMatch(/totalEmissiveRadiance \+= diffuseColor\.rgb \* vec3/);
   expect(with_.vertexShader).toMatch(/c3dDetailSway/);
