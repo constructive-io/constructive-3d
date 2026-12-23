@@ -9,6 +9,25 @@ export function lightsWrittenOut(fragment: string): string {
   return fragment.replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin);
 }
 
+/** Where, as the lights are counted, the lamps (point and spot lights) are done and the sun comes next. */
+const SUN_NEXT = '#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )';
+
+/**
+ * A lit material's fragment shader in which no lamp glints brighter than `most`. A lamp is a point to the
+ * renderer, with all its light in it: its glint in a smooth face is a spark of many thousands, which blooms into a
+ * blaze larger than the lantern and comes and goes whole as the eye or the face moves. What the lamps have given of
+ * glint is cut to `most` when the last of them is counted and before the sun is, so the sun's glint is as it was,
+ * and it is so at any hour that a lamp is lit: at dusk as at midnight.
+ */
+export function lampGlintCapped(fragment: string, most: number): string {
+  const cap = most.toFixed(2);
+  return lightsWrittenOut(fragment).replace(SUN_NEXT, `reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(${cap}));
+#ifdef USE_CLEARCOAT
+  clearcoatSpecularDirect = min(clearcoatSpecularDirect, vec3(${cap}));
+#endif
+${SUN_NEXT}`);
+}
+
 export type MaterialShaderPatch = (shader: WebGLProgramParametersWithUniforms, renderer: WebGLRenderer) => void;
 
 interface Installed {

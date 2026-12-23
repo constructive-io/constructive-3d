@@ -504,7 +504,10 @@ face on and strong at a grazing angle, which is what makes a curved panel read a
   `glassSide`, 0.62 of `clearColor`), as on a real car. Both go to the `glass` output. Through them the pillars,
   dashboard, wheel and seats are seen, and the mirrored street lies over them.
 - At night the mirror is of the night street, and a lamp's glint on paint or glass is held to what a camera
-  would keep, so a wet-looking white speck does not burn out on every panel.
+  would keep, so a wet-looking white speck does not burn out on every panel. This holds whenever a lamp is lit,
+  at dusk as at midnight: it is the lamps' glint that is cut (`LAMP_GLINT` on paint and plate, `GLASS_GLINT` on
+  glass), as the last lamp is counted, and the sun's glint is left as it is. If a windscreen or a bonnet flashes
+  white for a frame as a car passes a lamp, look for a material that is not `paint` or glass.
 
 ### The small things
 

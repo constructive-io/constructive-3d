@@ -21,7 +21,7 @@
 import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
-import { patchMaterialShader } from './material-shader.js';
+import { lampGlintCapped, patchMaterialShader } from './material-shader.js';
 
 /** What every window reads each frame: the scene keeps it up to date. */
 export const windowFrame = {
@@ -59,6 +59,9 @@ export function hourAt(world?: { readonly epochMs?: number; readonly timezone?: 
   const hours = world.epochMs / 3600000 + (world.origin?.lon ?? 0) / 15;
   return ((hours % 24) + 24) % 24;
 }
+
+/** The most a pane of glass gives back of a lamp: no more than a lantern's own image in it. (See `lampGlintCapped`.) */
+export const GLASS_GLINT = 0.3;
 
 /** How dark it is out for a sun so many degrees above the horizon: lights begin to come on with the sun still up, and all are on by the end of dusk. */
 export const darkAt = (elevation: number): number => Math.min(1, Math.max(0, (6 - elevation) / 12));
@@ -528,11 +531,11 @@ export function windowGlass(material: Material, options: WindowGlass = {}): () =
     vec4 c3dStreetSeen = textureCube(c3dStreet, c3dStreetWay);
     float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
     reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * c3dStreetShare, saturate(c3dStreetSeen.a));
-  }
-  // A lamp of the street is a point to the renderer, with all its light in it, and its glint in a pane would be a
-  // blaze many times the size of the lantern. After dark the glass shows no light brighter than a lantern's own
-  // image in it; by day the sun's glint is as it was.
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(1000.0, 0.3, c3dWindowNight.x)));`);
+  }`);
+    // A lamp of the street is a point to the renderer, with all its light in it, and its glint in a pane would be a
+    // blaze many times the size of the lantern. The glass shows no lamp brighter than a lantern's own image in it,
+    // whenever a lamp is lit; the sun's glint is as it was.
+    shader.fragmentShader = lampGlintCapped(shader.fragmentShader, GLASS_GLINT);
   });
   return () => {
     remove();
@@ -560,9 +563,9 @@ export function clearGlass(material: Material): () => void {
   // It mirrors the street it stands in, as a window does: trees and house fronts slide over a windscreen.
   const street = glassStreet(material);
   const remove = patchMaterialShader(material, 'constructive-3d-clear-glass', shader => {
-    Object.assign(shader.uniforms, glassStreetUniforms, { c3dWindowNight: windowFrame.night });
+    Object.assign(shader.uniforms, glassStreetUniforms);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform samplerCube c3dStreet;\nuniform float c3dStreetOn;\nuniform vec4 c3dWindowNight;')
+      .replace('#include <common>', '#include <common>\nuniform samplerCube c3dStreet;\nuniform float c3dStreetOn;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if (c3dStreetOn > 0.5) {
         vec3 c3dStreetWay = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
@@ -570,9 +573,7 @@ export function clearGlass(material: Material): () => void {
         float c3dStreetShare = 0.04 + 0.96 * pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 5.0);
         // (What is drawn is this light times how solid the glass is there: the mirror image is given whole.)
         reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c3dStreetSeen.rgb * c3dStreetShare / max(diffuseColor.a, 0.2), saturate(c3dStreetSeen.a));
-      }
-      // By night a lamp's glint in the glass is no brighter than the lantern's own image.
-      reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(mix(1000.0, 0.3, c3dWindowNight.x)));`)
+      }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       {
         vec3 c3dClearEye = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
@@ -581,6 +582,8 @@ export function clearGlass(material: Material): () => void {
         diffuseColor.rgb *= 0.35;
         diffuseColor.a = mix(0.5, 0.96, 0.04 + 0.96 * c3dClearAslant);
       }`);
+    // A lamp's glint in it is no brighter than the lantern's own image, at dusk as at midnight.
+    shader.fragmentShader = lampGlintCapped(shader.fragmentShader, GLASS_GLINT);
   });
   return () => {
     remove();
