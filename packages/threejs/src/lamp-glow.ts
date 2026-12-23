@@ -138,6 +138,7 @@ uniform vec4 ${prefix}Light[${LAMP_GLOWS}];
 uniform vec4 ${prefix}Aim[${LAMP_GLOWS}];
 uniform float ${prefix}Air;
 uniform float ${prefix}Thins;
+uniform vec2 ${prefix}Wisps;
 vec3 ${name}(vec3 eye, vec3 way, float far) {
   vec3 glow = vec3(0.0);
   if (${prefix}Air <= ${f(LAMP_GLOW_LEAST)}) return glow;
@@ -177,7 +178,16 @@ vec3 ${name}(vec3 eye, vec3 way, float far) {
     if (aim.w > -1.5 && ${prefix}Light[i].a > aim.w + 1e-5) soft = smoothstep(aim.w, ${prefix}Light[i].a, dot(normalize(way * (along + off * tan(middle)) - to), aim.xyz));
     // (Light that has come far through the haze has been sent on many times, and there is more of it: lampGlowShare.)
     float depth = air * (clamp(along, from, end) + beside), share = (1.0 + ${f(LAMP_GLOW_MANY - 1)} * (1.0 - exp(-depth))) * ${f(1 / (4 * Math.PI))};
-    glow += light * (soft * air * share * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-depth));
+    // (The fog goes by in wisps, and a lamp's glow is where they are seen: the fog at two places on the line,
+    // where it passes the lamp nearest and a little nearer the eye than that. Not where the line comes into the
+    // lamp's cone: those places lie on the cone, and wisps read on a cone seen from in front are rings round the
+    // lamp. \`hazeWispAt\` is the shader's that this one is put together with.)
+    float wisp = 1.0;
+    if (${prefix}Wisps.x > 0.0) {
+      float nearest = clamp(along, 0.0, far), nearer = clamp(along - max(1.5 * off, 1.0), 0.0, far);
+      wisp = mix(1.0, 0.5 * (hazeWispAt(eye + way * nearest, ${prefix}Wisps.y) + hazeWispAt(eye + way * nearer, ${prefix}Wisps.y)), ${prefix}Wisps.x);
+    }
+    glow += light * (soft * air * share * wisp * (${f(LAMP_GLOW_ONWARD[0])} + ${f(LAMP_GLOW_ONWARD[1])} * onward * onward) * (last - first) / off * exp(-depth));
   }
   return glow;
 }
@@ -187,10 +197,20 @@ vec3 ${name}(vec3 eye, vec3 way, float far) {
  * The lamps of a scene that light the haze about them: of all that are lit, the `most` that are brightest at the
  * eye, which is each one's strength over the square of how far off it is. So a headlight across the street is
  * kept before the dim side of a lamp beside the eye.
+ *
+ * Where there are more than `most`, one that is kept comes in from nothing: it has none of its light where it is
+ * only as bright at the eye as the brightest lamp left out, and all of it from `LAMP_GLOW_FADE` times that. So in a
+ * film a headlight that drives up into the count does not light the fog in one frame, nor a lamp left behind go
+ * out in one.
  */
+export const LAMP_GLOW_FADE = 1.5;
 export function nearestLamps<T extends { readonly at: Vector3; readonly light: Vector3 }>(lamps: readonly T[], eye: Vector3, most = LAMP_GLOWS): T[] {
   const lit = lamps.filter(lamp => lamp.light.x + lamp.light.y + lamp.light.z > 0);
   if (lit.length <= most) return lit;
-  return lit.map(lamp => [(lamp.light.x + lamp.light.y + lamp.light.z) / Math.max(lamp.at.distanceToSquared(eye), 1), lamp] as const)
-    .sort((a, b) => b[0] - a[0]).slice(0, most).map(([, lamp]) => lamp);
+  const brightest = lit.map(lamp => [(lamp.light.x + lamp.light.y + lamp.light.z) / Math.max(lamp.at.distanceToSquared(eye), 1), lamp] as const).sort((a, b) => b[0] - a[0]);
+  const out = brightest[most][0];
+  return brightest.slice(0, most).map(([bright, lamp]) => {
+    const t = Math.min(Math.max((bright / out - 1) / (LAMP_GLOW_FADE - 1), 0), 1), share = t * t * (3 - 2 * t);
+    return share >= 1 ? lamp : { ...lamp, light: lamp.light.clone().multiplyScalar(share) };
+  });
 }

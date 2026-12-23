@@ -13,7 +13,7 @@ import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
 import { fogGlowShader } from './fog-lights.js';
-import { domeBeforeGlow, hazeOpticalDepth, LIGHT_DOMES, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
+import { domeBeforeGlow, hazeOpticalDepth, hazeWisps, LIGHT_DOMES, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
 import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels, madeFrom, madeWith } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
@@ -1105,7 +1105,7 @@ void main() {
       // in front of a hill and of the sky: without it a lit, hazy street had a dark lid of cloud ruled off above the
       // pale far ground. (A town's light comes back bluer from the air overhead and as it was along the horizon, as
       // the sky has it: townAir.)
-      gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) * constructive3dFogTint + constructive3dFogGlow(dir, away, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);
+      gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) * constructive3dFogTint * hazeWispsAlong(cameraPosition, dir, away, layerLampWisps) + constructive3dFogGlow(dir, away, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1199,7 +1199,7 @@ void main() {
     float damp = mistOpticalDepth(cameraPosition, cameraPosition + vDirection, mistAir);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) * constructive3dFogTint + constructive3dFogGlow(dir, far, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) * constructive3dFogTint * hazeWispsAlong(cameraPosition, dir, far, layerLampWisps) + constructive3dFogGlow(dir, far, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
@@ -1346,11 +1346,11 @@ export const skyCloudFunctions = skyFragment.slice(0, skyFragment.indexOf('\nvoi
  * and of the lamps near the eye in the haze (`lampGlowShader`), which what only reads a layer's cloud (its shadow,
  * its cut) has no use for.
  */
-const layerFragment = skyFragment.replace('\nvoid main() {', `\n${domeBeforeGlow}\n${fogGlowShader('constructive3dFog')}\nuniform vec3 constructive3dFogTint;\n${townAirShader}\n${lampGlowShader('layerLamp', 'layerLampGlow')}\nvoid main() {`);
+const layerFragment = skyFragment.replace('\nvoid main() {', `\n${domeBeforeGlow}\n${fogGlowShader('constructive3dFog')}\nuniform vec3 constructive3dFogTint;\n${townAirShader}\n${hazeWisps}\n${lampGlowShader('layerLamp', 'layerLampGlow')}\nvoid main() {`);
 /** No towns and no lamps: what a layer has until a scene gives it its own (`userData.constructive3dAirGlow`). */
 const noLamps = { domeAt: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)), domeLight: Array.from({ length: LIGHT_DOMES }, () => new Vector3()), at: Array.from({ length: LAMP_GLOWS }, () => new Vector4()), light: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)), aim: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) };
 /** The far towns that light the air over them and the lamps that light the haze about them, as a scene shares them with its layers of cloud. */
-export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly domeHigh?: { value: number }; readonly fogMap?: { value: Texture | null }; readonly fogBox?: { value: Vector4 }; readonly fogLight?: { value: Vector3 }; readonly fogAir?: { value: Vector2 }; readonly fogTint?: Vector3; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number } }
+export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly domeHigh?: { value: number }; readonly fogMap?: { value: Texture | null }; readonly fogBox?: { value: Vector4 }; readonly fogLight?: { value: Vector3 }; readonly fogAir?: { value: Vector2 }; readonly fogTint?: Vector3; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number }; readonly wisps?: { value: Vector2 } }
 
 /**
  * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
@@ -1408,7 +1408,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() },
         constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 }, constructive3dDomeHigh: { value: 0 },
         constructive3dFogMap: { value: null }, constructive3dFogBox: { value: new Vector4() }, constructive3dFogLight: { value: new Vector3() }, constructive3dFogAir: { value: new Vector2() }, constructive3dFogTint: { value: new Vector3(1, 1, 1) },
-        layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 } },
+        layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 }, layerLampWisps: { value: new Vector2() } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -1568,6 +1568,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.layerLampAim.value = lamps?.aim.value ?? noLamps.aim;
     uniforms.layerLampAir.value = lamps?.air.value ?? 0;
     uniforms.layerLampThins.value = lamps?.thins.value ?? 0;
+    if (lamps?.wisps) uniforms.layerLampWisps.value.copy(lamps.wisps.value); else uniforms.layerLampWisps.value.set(0, 0);
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;

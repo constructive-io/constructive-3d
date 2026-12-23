@@ -60,7 +60,7 @@ export {
   createFrameRenderer, type FrameRendererOptions,
   type PresentationOptions, type SceneAmbientOcclusion, } from './presentation.js';
 export { roundNormals } from './rounded-normals.js';
-export { LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_MANY, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, type LampGlow, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps } from './lamp-glow.js';
+export { LAMP_GLOW_FADE, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_MANY, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, type LampGlow, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps } from './lamp-glow.js';
 export {
   Constructive3DRain, RAIN_BOX, RAIN_DROPS, RAIN_FALL, RAIN_LENS, RAIN_ONWARD, RAIN_RATE, RAIN_SEEN, RAIN_SHINE, RAIN_SHUTTER, RAIN_SIZES, RAIN_SLOPE, RAIN_SPEEDS, RAIN_STEADY, RAIN_VEIL, RAIN_WET,
   rainDrops, rainFragment, rainGlint, rainGlintMean, rainSize, rainSlope, rainSpeed, rainVertex, rainWet,
@@ -75,7 +75,8 @@ export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
 export { drawMirror, mirrorDrawn, type MirrorPicture, waterMirror, type WaterMirrorUniforms } from './water-mirror.js';
 export { WET_MIRROR_LIFT, wetMirror, wetMirrorDrawn, wetMirrored, wetMirrorOff, wetMirrorUniforms } from './wet-mirror.js';
-export { HAZE_BANK, HAZE_BANK_LESS, HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_OVER, HAZE_PATCH_PLACES, hazePatches, hazePatchOf } from './haze.js';
+export { HAZE_WISP, HAZE_WISP_CHURN, HAZE_WISP_FINE, HAZE_WISP_FLAT, HAZE_WISP_LEAST, HAZE_WISP_PLACES, HAZE_WISP_REACH, hazeWispAt, hazeWispNoise, hazeWispsShader } from './haze-wisps.js';
+export { HAZE_BANK, HAZE_BANK_LESS, HAZE_DRIFT, HAZE_PATCH, HAZE_PATCH_FAR, HAZE_PATCH_LEAST, HAZE_PATCH_OVER, HAZE_PATCH_PLACES, hazePatches, hazePatchOf, hazeWisps } from './haze.js';
 export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, isDipped, WIDE_DEPTHS, WIDE_MOST, WIDE_REACH, WIDE_SEEKS, WIDE_TAPS, wideEdge, wideShadowShader } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';

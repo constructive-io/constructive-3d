@@ -1,6 +1,7 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
 import { type FogLights, fogGlowShader, fogShare } from './fog-lights.js';
 import { gridNumberShader } from './grid-number.js';
+import { HAZE_WISP_REACH, hazeWispsShader } from './haze-wisps.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { RAIN_VEIL } from './rain.js';
 import { ClampToEdgeWrapping, Color, DataTexture, FloatType, FogExp2, LinearFilter, LinearMipmapLinearFilter, type Material, RGBAFormat, type Scene, type Texture, Vector2, Vector3, Vector4 } from 'three';
@@ -89,6 +90,8 @@ export const HAZE_PATCH_FAR = 240, HAZE_PATCH_PLACES = 6;
 export const HAZE_PATCH_LEAST = 0.08;
 /** How much of its patches a ground fog shows an eye well over it. */
 export const HAZE_PATCH_OVER = 0.3;
+/** The fog's wisps as a shader has them (`hazeWispsShader`), carried by the same air as its patches. */
+export const hazeWisps = hazeWispsShader(HAZE_DRIFT);
 /** A bank of fog is about this far across, and the lesser swells in it this far (`world haze banks`). */
 export const HAZE_BANK = 900, HAZE_BANK_LESS = 310;
 
@@ -278,6 +281,8 @@ export class Constructive3DHaze {
   foggy = 0;
   dry = 0;
   readonly glowTint = { value: new Vector3(1, 1, 1) };
+  /** How far the haze goes by in wisps (`world haze wisps`), and the scene's time: `hazeWispsShader`. */
+  readonly wisps = { value: new Vector2() };
   get tinted(): Vector3 { return this.glowTint.value; }
   private fogKey = '';
   /** The lamps near the eye that light the haze about them: where and how far each shines, its light, its aim and cone. Set for each picture by the scene. */
@@ -302,6 +307,7 @@ export class Constructive3DHaze {
     this.height.value = haze?.height ?? 0;
     this.patches.value.x = set?.patches ?? 0;
     this.banks.value = set?.banks ?? 0;
+    this.wisps.value.x = set?.wisps ?? 0;
     this.foggy = fogShare(this.density.value);
     this.dry = air ? AIR_DENSITY * Math.max(air.dust, 0.05) : 0;
     this.fogAir.value.set(this.density.value, this.height.value);
@@ -376,6 +382,8 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dLampAim = this.lampAim;
       shader.uniforms.constructive3dLampAir = this.density;
       shader.uniforms.constructive3dLampThins = this.height;
+      shader.uniforms.constructive3dLampWisps = this.wisps;
+      shader.uniforms.constructive3dHazeWisps = this.wisps;
       shader.vertexShader = shader.vertexShader
         .replace('#include <fog_pars_vertex>', `#include <fog_pars_vertex>
           #ifdef USE_FOG
@@ -406,6 +414,7 @@ export class Constructive3DHaze {
             uniform vec2 constructive3dHazePatches;
             uniform float constructive3dHazeBanks;
             uniform vec3 constructive3dGlowTint;
+            uniform vec2 constructive3dHazeWisps;
             uniform vec3 constructive3dMist;
             uniform vec3 constructive3dMistLight;
             ${hazeOpticalDepth}
@@ -413,6 +422,7 @@ export class Constructive3DHaze {
             ${mistOpticalDepth}
             ${domeBeforeGlow}
             ${fogGlowShader('constructive3dFog')}
+            ${hazeWisps}
             ${lampGlowShader('constructive3dLamp', 'constructive3dLampGlow')}
           #endif`)
         .replace('#include <fog_fragment>', `
@@ -421,6 +431,11 @@ export class Constructive3DHaze {
               float tau = hazeOpticalDepth(cameraPosition, constructive3dWorldPosition, constructive3dHazeDensity, constructive3dHazeHeight);
               // Ground fog lies in patches: thick along this way, thin along the next.
               float constructive3dThick = hazePatchesIn(cameraPosition, constructive3dWorldPosition, constructive3dHazePatches, constructive3dHazeHeight, constructive3dHazeBanks);
+              // And it goes by in wisps. They are what is seen of it near the eye, where the veil over a street is
+              // made: a long way through the fog crosses many, and is as thick as the fog is over all.
+              vec3 constructive3dLine = constructive3dWorldPosition - cameraPosition;
+              float constructive3dWisp = hazeWispsAlong(cameraPosition, normalize(constructive3dLine), length(constructive3dLine), constructive3dHazeWisps);
+              constructive3dThick *= 1.0 + (constructive3dWisp - 1.0) * min(${HAZE_WISP_REACH.toFixed(1)} / max(length(constructive3dLine), 1e-4), 1.0);
               tau *= constructive3dThick;
               vec3 constructive3dInto = fogColor;
               if (constructive3dHazeToward > 0.0) {
@@ -436,8 +451,7 @@ export class Constructive3DHaze {
               }
               gl_FragColor.rgb = mix(gl_FragColor.rgb, constructive3dInto, 1.0 - exp(-tau));
               // And the light of the scene's towns in the air between: what is beyond a town is seen through its glow.
-              vec3 constructive3dLine = constructive3dWorldPosition - cameraPosition;
-              gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine)) * constructive3dGlowTint;
+              gl_FragColor.rgb += constructive3dDomeBefore(normalize(constructive3dLine), length(constructive3dLine)) * constructive3dGlowTint * constructive3dWisp;
               // And where the haze is a fog, the town's light in it street by street: bright along a road with
               // lamps, dim over houses, dark over a park. (The fog's own tint is on the light it sends on.)
               gl_FragColor.rgb += constructive3dFogGlow(normalize(constructive3dLine), length(constructive3dLine), constructive3dThick) * constructive3dGlowTint;

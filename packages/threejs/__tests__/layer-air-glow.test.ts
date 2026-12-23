@@ -36,8 +36,8 @@ test('a layer is drawn behind the light that is in the air before it, as a hill 
     expect(fragment).toContain('vec3 townAir(float sine) {');
     expect(fragment).toContain('vec3 layerLampGlow(vec3 eye, vec3 way, float far) {');
     // As far as the cloud that is seen, where the layer has depth, and as far as the sheet where it has none.
-    expect(fragment).toContain('shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) * constructive3dFogTint + constructive3dFogGlow(dir, away, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away)');
-    expect(fragment).toContain('* skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) * constructive3dFogTint + constructive3dFogGlow(dir, far, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far)');
+    expect(fragment).toContain('shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) * constructive3dFogTint * hazeWispsAlong(cameraPosition, dir, away, layerLampWisps) + constructive3dFogGlow(dir, away, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away)');
+    expect(fragment).toContain('* skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) * constructive3dFogTint * hazeWispsAlong(cameraPosition, dir, far, layerLampWisps) + constructive3dFogGlow(dir, far, 1.0) * constructive3dFogTint * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far)');
   }
   // What only reads a layer's cloud (its shadow on the ground, its cut) has none of it.
   for (const part of ['constructive3dDomeBefore', 'layerLampGlow', 'townAir']) expect(skyCloudFunctions).not.toContain(part);

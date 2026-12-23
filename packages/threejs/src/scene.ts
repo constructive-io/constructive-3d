@@ -392,9 +392,9 @@ export class Constructive3DThreeScene {
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
     this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins, this.haze.domeHigh);
     this.world.shareFog(this.haze.fogMap, this.haze.fogBox, this.haze.fogLight, this.haze.fogAir);
-    this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height);
+    this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height, this.haze.wisps);
     // (And a layer of cloud is behind those glows as the sky is: it reads the same towns and lamps when it is drawn.)
-    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, domeHigh: this.haze.domeHigh, fogMap: this.haze.fogMap, fogBox: this.haze.fogBox, fogLight: this.haze.fogLight, fogAir: this.haze.fogAir, fogTint: this.haze.tinted, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
+    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, domeHigh: this.haze.domeHigh, fogMap: this.haze.fogMap, fogBox: this.haze.fogBox, fogLight: this.haze.fogLight, fogAir: this.haze.fogAir, fogTint: this.haze.tinted, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height, wisps: this.haze.wisps };
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -644,6 +644,7 @@ export class Constructive3DThreeScene {
     this.haze.apply(this.scene, overrideHaze ? undefined : snapshot.world,
       atmosphere && { horizon: atmosphere.horizon, dust: atmosphere.air.dust, picture: atmosphere.texture });
     this.haze.patches.value.y = snapshot.time ?? 0;
+    this.haze.wisps.value.y = snapshot.time ?? 0;
     const seen = new Set<string>();
     const lights: [AuthoredLight, LightSnapshot, boolean][] = [];
     for (const sample of snapshot.objects) {

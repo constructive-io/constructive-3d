@@ -386,6 +386,7 @@ Setup accepts:
 | `world haze height N` | exponential falloff height in metres, `N >= 0`; density at height `y` is `density × exp(−y / N)`, and 0 keeps it uniform (default 0) |
 | `world haze patches N` | how uneven the haze is over the ground, from 0 (the same everywhere, the default) to 1 (thick in one place and nearly clear in the next). A renderer may draw it. The three.js renderer does: along each line of sight there is more of the haze or less, by where the line goes, in patches about 45 units across that go slowly with the scene's time; over all there is as much haze as there was. It is seen in what the haze hides: one house lost and the next seen, and of the lamps far down a street one dimmer than the next |
 | `world haze banks N` | how far the haze lies in banks, from 0 (none, the default) to 1. A renderer may draw it. The three.js renderer does: banks about 900 units across with lesser swells of 300 in them, thick in one and thin in the next, that go with the scene's time as the patches do. Patches are a street's unevenness, block to block; banks are what a fog shows an eye in the air, and what a street is in for a while and then out of |
+| `world haze wisps N` | how far the haze goes by in wisps, from 0 (none, the default) to 1. A renderer may draw it. The three.js renderer does: shreds about six units across, flatter than they are wide, with lesser shreds in them, thick and thin, that the air carries along as it does the patches and that rise and change as they go. They are seen where a lamp lights them and as a veil that is never the same twice over the far end of a street |
 
 The last setting of each kind wins. Like `view`, these are setup only and
 are not allowed in timed events. Core preserves them as
@@ -1496,6 +1497,24 @@ draws it for the far lights a scene has, with nothing to set:
   - A fog's hue is on the town's light it sends on, the veil and the
     glows too. A thin haze's is not: the town's light in clear air is
     the colour the air makes it.
+- A fog goes by in wisps (`world haze wisps`). They are in the air, at a
+  place and a height (`hazeWispAt`), and not on the picture: a near one
+  goes by fast and a far one slowly, and a camera that moves goes among
+  them.
+  - The glow round a near lamp is where they show most: the fog at two
+    places on the line of sight, where it passes the lamp nearest and a
+    little nearer the eye, is how thick the glow is there. Under a lamp
+    the fog is seen to drift through its light.
+  - The town's light in the fog, over a surface, the sky or a layer of
+    cloud, is by the wisps in the first 48 units of the line of sight
+    (`HAZE_WISP_REACH`), looked at in five places: that is as far as
+    the eye sees into a fog, and where the veil over a street is made.
+  - What the fog hides is by them too, near the eye. A long way through
+    the fog crosses many wisps and is as thick as the fog is over all.
+  - They go with the scene's time, by the air that carries the patches
+    (`HAZE_DRIFT`), and rise as they go (`HAZE_WISP_CHURN`), so the fog
+    at a place is another fog ten seconds on. The same scene at the
+    same time has the same wisps.
 - A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
   the glow is added to the sky in what the night's eye sees, as the
   stars and the moon are. It is lit as the lights are: none by day.
@@ -1560,7 +1579,12 @@ shows, and in clear air there is nothing.
 - The sixteen lamps brightest at the eye are drawn (`LAMP_GLOWS`): each
   one's strength over the square of how far off it is. Of lights stood
   at many places these are among the ones that are lights
-  ([A place may say what its own light is](#lighting)).
+  ([A place may say what its own light is](#lighting)). Where a scene
+  has more, one of the sixteen comes in from nothing: it has none of
+  its glow where it is only as bright at the eye as the brightest lamp
+  left out, and all of it from one and a half times that
+  (`LAMP_GLOW_FADE`). A headlight that drives up into the count in a
+  film does not light the fog in one frame.
 - Every surface drawn in haze has the glow that is in front of it, the
   sky has it where the sky is behind a lamp, and a layer of cloud has it
   as far as the cloud that is seen. `lampGlowSeen` gives it, and

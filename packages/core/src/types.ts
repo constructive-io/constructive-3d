@@ -187,6 +187,8 @@ export interface HazeSettings {
   readonly patches?: number;
   /** How far it lies in banks some hundreds of metres across, with thin places between, 0 (none; the default, and then left out) to 1. */
   readonly banks?: number;
+  /** How far it goes by in wisps, shreds a few metres across that the air carries along, 0 (none; the default, and then left out) to 1. */
+  readonly wisps?: number;
 }
 export interface SunSnapshot {
   /** Degrees clockwise from north. */

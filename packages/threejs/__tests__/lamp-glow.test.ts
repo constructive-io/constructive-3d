@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { PerspectiveCamera, Vector3, Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, EYE_SKY, eyeSky, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps,
+  Constructive3DThreeScene, EYE_SKY, eyeSky, LAMP_GLOW_FADE, LAMP_GLOW_FIXTURE, LAMP_GLOW_LEAST, LAMP_GLOW_ONWARD, LAMP_GLOW_SHARE, LAMP_GLOWS, lampGlowSeen, lampGlowShader, lampGlowShare, lampGlowUniforms, lampLit, nearestLamps,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -95,6 +95,30 @@ test('a lamp with a range lights no further off than that, and one high over a g
   const low = { at: new Vector3(0, 1, 10) }, high = { at: new Vector3(0, 20, 10) };
   const ratio = lampGlowSeen(new Vector3(0, 0, 10), past(1), 1e5, high, fog, 9) / lampGlowSeen(new Vector3(0, 0, 10), past(1), 1e5, low, fog, 9);
   expect(ratio).toBeLessThan(0.2);
+});
+
+test('a lamp that comes into the count comes in from nothing, so a film has no fog lit in one frame', () => {
+  const eye = new Vector3(), still = Array.from({ length: LAMP_GLOWS }, (_, i) => ({ at: new Vector3(0, 0, 2 + 0.1 * i), light: new Vector3(1, 1, 1) }));
+  // Sixteen lamps near the eye, one at ten units that is left out, and a car that drives up from far off.
+  const out = { at: new Vector3(0, 0, 10), light: new Vector3(1, 1, 1) };
+  const shown = (z: number): number => {
+    const car = { at: new Vector3(3, 0, z), light: new Vector3(1, 1, 1) };
+    const kept = nearestLamps([...still.slice(1), out, car], eye).find(one => one.at.x === 3);
+    return kept ? kept.light.x : 0;
+  };
+  expect(shown(30)).toBe(0);
+  // Just nearer than the lamp it puts out, it has next to none of its light; it has all of it once it is
+  // `LAMP_GLOW_FADE` times as bright at the eye as that lamp.
+  expect(shown(9.5)).toBeLessThan(0.02);
+  expect(shown(8.6)).toBeGreaterThan(0.2);
+  expect(shown(8.6)).toBeLessThan(0.8);
+  expect(shown(Math.sqrt(100 / LAMP_GLOW_FADE - 9) - 0.01)).toBe(1);
+  // And no step on the way of more than a little.
+  let last = shown(10), most = 0;
+  for (let z = 10; z > 5; z -= 0.05) { const now = shown(z); most = Math.max(most, Math.abs(now - last)); last = now; }
+  expect(most).toBeLessThan(0.08);
+  // The lamp it put out went the same way, and the lamps well inside the count are as they were.
+  expect(nearestLamps([...still.slice(1), out, { at: new Vector3(3, 0, 9.5), light: new Vector3(1, 1, 1) }], eye).find(one => one.at.z === 2.1)?.light.x).toBe(1);
 });
 
 test('of many lamps the brightest at the eye are kept, and the shader is given each one\'s place, light, aim and cone', () => {

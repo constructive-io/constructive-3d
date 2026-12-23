@@ -7,7 +7,7 @@ import {
 import { type AtmosphereLight, atmosphereLight, type AtmosphereSettings, cloudedPicture, type CloudSheet, moonAt, type MoonSettings, nightLux, type SkyPicture, skyPicture, sunAt, townAirShader, townUnder } from './atmosphere.js';
 import { domeGlow, domeUniforms, LAMP_LUX, LIGHT_DOMES, type LightDome } from './far-lights.js';
 import { fogGlowShader, fogOver } from './fog-lights.js';
-import { AIR_HEIGHT } from './haze.js';
+import { AIR_HEIGHT, hazeWisps } from './haze.js';
 import { mistDistance, sunGlare, thinAir } from './haze.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { Constructive3DStars } from './stars.js';
@@ -42,6 +42,7 @@ ${domeGlow}
 ${fogGlowShader('fog')}
 uniform vec3 fogTint;
 ${townAirShader}
+${hazeWisps}
 ${lampGlowShader('lamp', 'lampGlow')}
 ${mistDistance}
 ${thinAir}
@@ -82,7 +83,8 @@ void main() {
     // where the air sends it back: one town's sky, whether the town is the scene's or is all round it.)
     // (A fog's hue is on the town's light it sends on. And from over a fog the fog is lit street by street, as
     // it is before everything else: the glows are then the clear air's, over the fog.)
-    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h) * fogTint
+    // (And the fog's wisps are in that light as they are over the far end of a street: the fog overhead goes by.)
+    sky = sky * seen + domeGlow(normalize(vec3(dir.x, max(h, 0.012), dir.z))) * townAir(h) * fogTint * hazeWispsAlong(cameraPosition, normalize(vec3(dir.x, max(h, 0.012), dir.z)), 1.0e5, lampWisps)
       + fogGlow(normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5, 1.0) * fogTint * townAir(h);
     // And the light of the lamps near the eye in the haze about them, where the sky is what is behind a lamp.
     sky += lampGlow(cameraPosition, normalize(vec3(dir.x, max(h, 0.0), dir.z)), 1.0e5);
@@ -302,7 +304,7 @@ export class Constructive3DWorld {
         transformSky: { value: false }, hasGround: { value: false }, groundColor: { value: new Color() },
         computed: { value: false }, skyPicture: { value: null }, sunColor: { value: new Vector3() }, moonDirection: { value: new Vector3(0, 1, 0) }, moonLight: { value: new Vector3() }, sunHaze: { value: new Vector2(0, 1) }, mist: { value: new Vector3() }, mistLight: { value: new Color() }, clearRange: { value: 24000 }, seen: { value: 1 },
         lampAt: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) }, lampLight: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) },
-        lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 },
+        lampAim: { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) }, lampAir: { value: 0 }, lampThins: { value: 0 }, lampWisps: { value: new Vector2() },
         domeAt: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)) }, domeLight: { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) }, domeThins: { value: 0 }, domeHigh: { value: 0 },
         fogMap: { value: null }, fogBox: { value: new Vector4() }, fogLight: { value: new Vector3() }, fogAir: { value: new Vector2() }, fogTint: { value: new Vector3(1, 1, 1) } },
     }));
@@ -341,8 +343,8 @@ export class Constructive3DWorld {
 
   /** The glows the sky draws are given to whatever else is seen through them: the same numbers, set once for each picture. */
   /** The lamps that light the haze about them are the scene's, as surfaces have them: the sky draws the same glow where it is behind a lamp. */
-  shareLamps(at: { value: Vector4[] }, light: { value: Vector4[] }, aim: { value: Vector4[] }, air: { value: number }, thins: { value: number }): void {
-    Object.assign(this.sky.material.uniforms, { lampAt: at, lampLight: light, lampAim: aim, lampAir: air, lampThins: thins });
+  shareLamps(at: { value: Vector4[] }, light: { value: Vector4[] }, aim: { value: Vector4[] }, air: { value: number }, thins: { value: number }, wisps?: { value: Vector2 }): void {
+    Object.assign(this.sky.material.uniforms, { lampAt: at, lampLight: light, lampAim: aim, lampAir: air, lampThins: thins, ...(wisps && { lampWisps: wisps }) });
   }
 
   /**

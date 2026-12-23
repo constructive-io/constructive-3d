@@ -12,6 +12,7 @@ world haze height 150
 world haze color 0.1 0.11 0.13
 world haze patches 0
 world haze banks 0
+world haze wisps 0
 world wet 0
 
 add /geo/sky-storm-1 clouds
