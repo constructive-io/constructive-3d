@@ -336,6 +336,11 @@ streets already: \`grid\`, blocks on a hill, and \`quarter\`, a curved avenue wi
     set width 240
     set depth 240
 
+Which streets are main streets and which quiet ones is drawn by lot (\`mains\`). Where a scene needs a street to
+be one thing, it says so: \`"rank": "main"\` on a street of \`routes\`, or for a plan's streets
+\`set ranks [[3, "plain"], ["OAK ST", "main"]]\`, each street by its number from 0 or by its name. A house a film
+ends at can so be kept on an ordinary street whatever the seed makes of the rest.
+
 Nothing is said about junctions: wherever two streets cross, or one ends on another, there is one. A junction is
 level, and every street comes to it level, at its height; between junctions a street is held to \`grade\` as one
 street is. Streets may be straight or curved and may meet at any angle from about thirty degrees. Each corner of
