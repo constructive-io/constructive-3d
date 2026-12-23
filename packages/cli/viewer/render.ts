@@ -7,10 +7,16 @@ import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
 import { capturePhoto } from './photo.js';
 
+/** What is said when the graphics card has dropped the page's context: every picture from then on is black. */
+const stopped = (index: number): Error => new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+
 async function capture(canvas: HTMLCanvasElement, index: number, report?: Record<string, number>): Promise<void> {
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     value => value ? resolve(value) : reject(new Error('Could not encode PNG')), 'image/png',
   ));
+  // (Reading the picture is what waits for the graphics card to finish it: a card that gives up does so here, and
+  // what was read is black. It is said, and the picture is not kept.)
+  if (canvas.getContext('webgl2')?.isContextLost()) throw stopped(index);
   const response = await fetch('./capture/' + index, { method: 'POST', body: blob, ...(report && { headers: { 'x-constructive3d-report': JSON.stringify(report) } }) });
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
@@ -138,7 +144,7 @@ export async function capturePngs(): Promise<void> {
         // A graphics card asked for more than it will do drops the page's context, and every picture after is
         // black and says nothing: it is said here, and the render stops.
         renderer.getContext().finish();
-        if (renderer.getContext().isContextLost()) throw new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+        if (renderer.getContext().isContextLost()) throw stopped(index);
         const fault = renderer.getContext().getError();
         if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
         // (For a report the page is started so that it can be told to collect what it no longer holds: the heap

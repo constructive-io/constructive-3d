@@ -33,7 +33,7 @@ export {
 } from './drawing-plugins.js';
 export { facesAlike } from './faces-alike.js';
 export { cutoutShadow, farCutout } from './far-cutout.js';
-export { createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE } from './geometry.js';
+export { createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE, LAYER_BAND, layerBands, layerSet } from './geometry.js';
 export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
 export { imageShare } from './image-share.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
