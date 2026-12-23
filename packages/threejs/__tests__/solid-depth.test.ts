@@ -1,8 +1,8 @@
 import { compileScene, type ContextValue, evaluateFrame, type Result } from '@constructive-3d/core';
-import { Color, type DepthTexture, type Mesh, type Object3D, OrthographicCamera, PerspectiveCamera, Scene, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
+import { BoxGeometry, Color, type DepthTexture, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, type Object3D, OrthographicCamera, PerspectiveCamera, Scene, type ShaderMaterial, type Vector2, type Vector4, type WebGLRenderer } from 'three';
 
 import { Constructive3DThreeScene } from '../dist/index.js';
-import { Constructive3DSolidDepth } from '../dist/solid-depth.js';
+import { Constructive3DSolidDepth, solidTop } from '../dist/solid-depth.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -78,6 +78,66 @@ test('a picture from over a layer with depth, or from inside it, has the scene d
   expect(gl.render).toHaveBeenCalledTimes(2);
   expect(scene.userData.constructive3dSolid).toBeUndefined();
   solid.dispose();
+});
+
+test('from under a layer with depth it is drawn only where something solid stands up through the layer\'s base', () => {
+  // How high a thing reaches is the top of its box where it stands, however it is turned and whatever its size.
+  const box = (wide: number, high: number, x: number, y: number, z: number): Mesh => {
+    const mesh = new Mesh(new BoxGeometry(wide, high, wide), new MeshBasicMaterial());
+    mesh.position.set(x, y, z);
+    mesh.updateMatrixWorld();
+    return mesh;
+  };
+  expect(solidTop(box(10, 60, 0, 30, 0))).toBeCloseTo(60, 6);
+  const leaning = box(10, 60, 0, 30, 0);
+  leaning.rotation.z = Math.PI / 2;
+  leaning.scale.set(2, 2, 2);
+  leaning.updateMatrixWorld();
+  // (On its side and twice the size: twenty across, so ten over its middle.)
+  expect(solidTop(leaning)).toBeCloseTo(40, 6);
+  // Many copies of one thing: the box about them all.
+  const copies = new InstancedMesh(new BoxGeometry(4, 4, 4), new MeshBasicMaterial(), 2);
+  copies.setMatrixAt(0, new Matrix4().makeTranslation(0, 2, 0));
+  copies.setMatrixAt(1, new Matrix4().makeTranslation(300, 250, 0));
+  copies.updateMatrixWorld();
+  expect(solidTop(copies)).toBeCloseTo(252, 6);
+  // What is no mesh, or writes no depth (glass, a light), is not solid.
+  expect(solidTop(new Scene())).toBe(-Infinity);
+  const glass = box(10, 500, 0, 250, 0);
+  (glass.material as MeshBasicMaterial).depthWrite = false;
+  expect(solidTop(glass)).toBe(-Infinity);
+
+  // A town under the fog, its roofs below the fog's base (100): nothing more is drawn for a picture from the street.
+  const { scene } = country(), gl = renderer(), solid = new Constructive3DSolidDepth(), eye = eyeAt(2);
+  scene.add(box(12, 30, 40, 15, 0), glass);
+  scene.updateMatrixWorld();
+  solid.update(gl, scene, eye);
+  expect(gl.render).not.toHaveBeenCalled();
+  expect(scene.userData.constructive3dSolid).toBeUndefined();
+  // A hill behind the town with its head in the fog: the scene is drawn for its depth, as from over the fog, and
+  // the fog's walk ends at the hill.
+  const hill = box(800, 260, 0, 130, -3000);
+  scene.add(hill);
+  scene.updateMatrixWorld();
+  solid.update(gl, scene, eye);
+  expect(gl.render.mock.calls).toEqual([[scene, eye]]);
+  expect((scene.userData.constructive3dSolid as { camera: unknown }).camera).toBe(eye);
+  solid.done();
+  // The hill hidden, or the fog gone: nothing again.
+  gl.render.mockClear();
+  hill.visible = false;
+  solid.update(gl, scene, eye);
+  expect(gl.render).not.toHaveBeenCalled();
+  expect(scene.userData.constructive3dSolid).toBeUndefined();
+  // (A sheet with no depth has no inside for a hill to stand in, however low it is.)
+  hill.visible = true;
+  const { scene: flat, fog, sheet } = country();
+  fog.visible = false;
+  (sheet.userData.constructive3dLayer as { base: number }).base = 50;
+  flat.add(box(800, 260, 0, 130, -3000));
+  flat.updateMatrixWorld();
+  solid.update(gl, flat, eye);
+  expect(gl.render).not.toHaveBeenCalled();
 });
 
 test('the shadows are drawn with the depth, and not a second time with the picture', () => {

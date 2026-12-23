@@ -115,6 +115,13 @@ lit town, or between heaps. Nothing is set for it. What to know:
 
 - Near things are clear and far things are lost, by how much cloud lies
   before each. Lamps under the fog show through its lowest metres first.
+- From under a layer with depth, what stands up into it goes into it: a
+  hill behind the town with its head in the fog pales from the fog's base
+  up, and a far ridge behind the fog is not drawn against it. So coming
+  down out of a fog nothing appears all at once. Check it at the two
+  pictures either side of the fog's base: the far land should be the same
+  in both. (Nothing reaching the base, nothing more is drawn: a street
+  under heaps is as it was.)
 - It is the most work a picture asks of a graphics card: every pixel that
   looks at the layer walks it. A layer with depth is drawn a band of the
   picture at a time and each band is waited for (`LAYER_BAND` and what

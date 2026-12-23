@@ -1,4 +1,4 @@
-import { type Camera, DepthTexture, FloatType, NearestFilter, type Object3D, type Scene, Vector2, Vector4, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { type BufferGeometry, type Camera, DepthTexture, FloatType, type Material, type Mesh, NearestFilter, type Object3D, type Scene, Vector2, Vector4, type WebGLRenderer, WebGLRenderTarget } from 'three';
 
 /**
  * How far off the first solid thing is, on every line of sight.
@@ -13,7 +13,38 @@ import { type Camera, DepthTexture, FloatType, NearestFilter, type Object3D, typ
  *
  * So before a picture with such a layer under the eye or round it, the scene is drawn once more without its sky, for
  * its depth alone, and each layer reads from that how far its walk may go.
+ *
+ * And before a picture from under such a layer, where something solid stands up through the layer's base: a hill
+ * with its head in the fog, a tower. What stands in a fog pales into it from the base up, and what is behind the
+ * fog is not seen. (Where nothing stands so high there is nothing for a walk to end at, and nothing more is drawn:
+ * a street under fair-weather heaps costs what it did.)
  */
+
+/**
+ * How high a solid thing reaches, in the scene: the top of the box about it. (Of a mesh that is many copies, the box
+ * about them all, worked out once.) Nothing that does not write depth is solid.
+ */
+export function solidTop(object: Object3D): number {
+  const mesh = object as Mesh & { isInstancedMesh?: boolean; isBatchedMesh?: boolean; boundingBox?: { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } } | null; computeBoundingBox?: () => void };
+  if (!mesh.isMesh || !mesh.geometry) return -Infinity;
+  const material = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material | undefined;
+  if (!material || material.depthWrite === false || material.visible === false) return -Infinity;
+  let box: { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } } | null | undefined;
+  if (mesh.isInstancedMesh || mesh.isBatchedMesh) {
+    if (!mesh.boundingBox) mesh.computeBoundingBox?.();
+    box = mesh.boundingBox;
+  } else {
+    const geometry = mesh.geometry as BufferGeometry;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    box = geometry.boundingBox;
+  }
+  if (!box || !(box.max.y >= box.min.y)) return -Infinity;
+  // The highest corner of the box where it stands: each of its three ways adds the more of its two ends.
+  const m = mesh.matrixWorld.elements;
+  const top = m[13] + Math.max(m[1] * box.min.x, m[1] * box.max.x) + Math.max(m[5] * box.min.y, m[5] * box.max.y) + Math.max(m[9] * box.min.z, m[9] * box.max.z);
+  return Number.isFinite(top) ? top : -Infinity;
+}
+
 export class Constructive3DSolidDepth {
   private target?: WebGLRenderTarget;
   private busy = false;
@@ -28,13 +59,22 @@ export class Constructive3DSolidDepth {
     if (this.busy) return;
     this.done();
     const eye = camera.matrixWorld.elements[13], sky: Object3D[] = [];
-    let needed = false;
+    let needed = false, over = Infinity;
     scene.traverseVisible(object => {
       const layer = object.userData.constructive3dLayer as { base: number; top: number; deep?: boolean } | undefined;
       if (!layer) return;
       sky.push(object);
-      if (layer.deep && eye > layer.base + object.matrixWorld.elements[13]) needed = true;
+      if (!layer.deep) return;
+      const base = layer.base + object.matrixWorld.elements[13];
+      if (eye > base) needed = true;
+      else over = Math.min(over, base);
     });
+    // Under every such layer: only where something solid stands up through the lowest of them.
+    if (!needed && over < Infinity) {
+      scene.traverseVisible(object => {
+        if (!needed && !object.userData.constructive3dLayer && solidTop(object) > over) needed = true;
+      });
+    }
     if (!needed || !(camera as Camera & { isPerspectiveCamera?: boolean }).isPerspectiveCamera) {
       scene.userData.constructive3dSolid = undefined;
       return;
