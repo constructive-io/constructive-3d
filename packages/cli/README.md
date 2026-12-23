@@ -178,8 +178,11 @@ draw with the machine's graphics card (Metal on a Mac, Direct3D on Windows,
 OpenGL elsewhere). On a machine that has one, a picture of 65 million
 triangles that took from 44 seconds to nearly three minutes, with three or
 four renders running at once, takes under half a second. Use it for
-films and for anything large; the pictures may differ from software's in the
-last place of a colour, so keep to software where pictures are compared.
+films and for anything large. The two draw the same scene: the same clouds in
+the same places with the same shadows, the same lit leaves, the same glare
+round a lamp. They may still differ in the last place of a colour and at the
+edges of things, a pixel wide, so keep to software where pictures are
+compared pixel for pixel.
 Relative texture images load from the scene file's directory or its subdirectories.
 
 ## view
