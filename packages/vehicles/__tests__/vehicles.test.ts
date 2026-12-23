@@ -239,6 +239,21 @@ test('a sculpted car is shaped, lit and driven: its glass leans, its lamps come 
   for (let i = 0; i < still.length; i += 3) if (Math.abs(oneRolled[i] - still[i]) + Math.abs(oneRolled[i + 1] - still[i + 1]) > 1e-6) { moved++; if (still[i] < 0 || still[i + 2] > 0) elsewhere++; }
   expect(moved).toBeGreaterThan(100);
   expect(elsewhere).toBe(0);
+  // Rolling forward, the tops of the wheels on both sides go toward the front of the car.
+  const turned = car({ roll: 10 }).geometry.positions, rest = plain.geometry.positions;
+  for (const place of plain.wheelPlaces.points as unknown as { position: number[]; radius: number }[]) {
+    let sum = 0, count = 0;
+    for (let i = 0; i < rest.length; i += 3) {
+      if (Math.abs(rest[i + 2] - place.position[2]) > 0.25) continue;
+      const x = rest[i] - place.position[0], y = rest[i + 1] - place.radius, far = Math.hypot(x, y);
+      const x2 = turned[i] - place.position[0], y2 = turned[i + 1] - place.radius;
+      if (far < 0.05 || far > place.radius * 1.05 || Math.abs(Math.hypot(x2, y2) - far) > 1e-3) continue;
+      const by = ((Math.atan2(y2, x2) - Math.atan2(y, x)) * 180 / Math.PI + 540) % 360 - 180;
+      if (Math.abs(by) > 1e-6) { sum += by; count++; }
+    }
+    expect(count).toBeGreaterThan(100);
+    expect(sum / count).toBeCloseTo(-10, 0);
+  }
   // Where it meets the road: dark patches lying flat just over the ground, under the body and each tyre.
   const contact = (car() as unknown as { contact: Made }).contact;
   sound(contact);
