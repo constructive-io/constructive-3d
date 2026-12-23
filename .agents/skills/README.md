@@ -6,6 +6,7 @@ datasets and can be used on their own or together.
 | Skill | Use it for |
 | --- | --- |
 | [`constructive-3d-scenes`](constructive-3d-scenes/SKILL.md) | Author, animate, check and export Constructive3D scenes. |
+| [`constructive-3d-procedural-assets`](constructive-3d-procedural-assets/SKILL.md) | Build any asset as a recipe and not as stored geometry: which of kind, definition, expression, point data or new part to use, the rule behind a shape, channels and formulas, one making at many places, and a review list. Read it before the family skills below. |
 | [`constructive-3d-sky`](constructive-3d-sky/SKILL.md) | Put a sky over a scene: weather by name, cloud and fog, a real time of day with its moon and stars, and a town lighting the fog over it. |
 | [`constructive-3d-public-data`](constructive-3d-public-data/SKILL.md) | Catalog public endpoints and choose bounded readers for geometry, GeoJSON, elevation and other data. |
 | [`constructive-3d-city-gis`](constructive-3d-city-gis/SKILL.md) | Build a Constructive3D city view from those layers, preview it in Three.js, and bake a Cycles render. |
