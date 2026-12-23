@@ -132,6 +132,12 @@ export async function capturePngs(): Promise<void> {
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
+        // A graphics card asked for more than it will do drops the page's context, and every picture after is
+        // black and says nothing: it is said here, and the render stops.
+        renderer.getContext().finish();
+        if (renderer.getContext().isContextLost()) throw new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+        const fault = renderer.getContext().getError();
+        if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
         // (For a report the page is started so that it can be told to collect what it no longer holds: the heap
         // that is measured is then what is kept, and not what happens not to have been swept yet.)
         if (report) (globalThis as unknown as { gc?: () => void }).gc?.();
