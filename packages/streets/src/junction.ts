@@ -1,6 +1,8 @@
 import { fail, operatorNamed } from '@constructive-3d/core';
+import type { Pavement } from '@constructive-3d/kit';
 
 import { pavingKinds, sidewalkColors } from './ground.js';
+import { groundNames, groundOf, laidWith } from './pavement.js';
 import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, type Rgb, shade, type Vec3 } from './kit.js';
 import { lampsAndSignals, SIGNAL_CLEAR, SIGNAL_ROUND, signalAt } from './lights.js';
 import { aside, type Flat, layer, markingKinds, markInto, stroke } from './paint.js';
@@ -29,6 +31,8 @@ interface Shape {
   wx: number; wz: number;
   radius: number; curb: number; curbWidth: number; gutter: number; crosswalk: number; crossing: string;
   asphalt: Rgb; paving: Rgb; curbColor: Rgb; gutterColor: Rgb; paint: Rgb; pad: Rgb; iron: Rgb;
+  /** What its ground is made of: the settings of its asphalt, its concrete and its paint. */
+  pavement: Pavement;
   /** The joints of the paving: their colour and width, and how long and how deep one piece is. A width of 0: none. */
   jointColor: Rgb; joint: number; unit: readonly [number, number];
   /** The lanes with rails in them, of the road along x and of the one along z: where each lies across its road, and its kind. */
@@ -48,6 +52,16 @@ const crossingOn = (shape: Shape, arm: Arm): { from: number; long: number } | un
  */
 function junctionMesh(shape: Shape, has: (arm: Arm) => boolean): Made {
   const { hx, hz, wx, wz, radius, curbWidth: cw, curb } = shape, mesh = new Mesh(), X = hx + wx, Z = hz + wz;
+  // Every face says what it is made of, as a road's and a sidewalk's do: asphalt, concrete, or paint lying on the road.
+  mesh.pavement = shape.pavement;
+  let painting = false;
+  const faceOf = mesh.face.bind(mesh), same = (a: Rgb, b: Rgb): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+  const cast = [shape.paving, shape.curbColor, shape.gutterColor, shade(shape.curbColor, 0.9), shade(shape.paving, 0.8)];
+  mesh.face = (corners, color, toward, glass): void => {
+    mesh.finish(painting ? 14 : same(color, shape.asphalt) ? 12 : cast.some(one => same(color, one)) ? 13 : 0);
+    faceOf(corners, color, toward, glass);
+    mesh.finish(0);
+  };
   mesh.box([-X, -0.25, -Z], [X, 0, Z], shape.asphalt, false, 'd');
   for (const sx of [1, -1]) {
     for (const sz of [1, -1]) {
@@ -119,7 +133,9 @@ function junctionMesh(shape: Shape, has: (arm: Arm) => boolean): Made {
   // A crossing over each way in, between its two corners.
   for (const arm of armNames.filter(has)) {
     const place = crossingOn(shape, arm), [dx, dz] = ways[arm], lies = dz === 0;
+    painting = true;
     if (place) markInto(mesh, markingKinds[shape.crossing], [dx * (hx + place.from), dz * (hz + place.from)], [dx, dz], 2 * (lies ? hz : hx) - 0.5, place.long, shape.paint);
+    painting = false;
   }
   coverInto(mesh, 'manhole', { at: [hx * 0.3, -hz * 0.28], along: [1, 0], y: layer.cover }, 0.68, 0.68, 3, shape.iron, shade(shape.iron, 0.72), [0.004, 0.004, 0.005]);
   return made(mesh);
@@ -300,7 +316,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const cycle = number('cycle', 0, 86400), signalled = control === 'signals' && cycle > 0;
   if (cycle > 0 && cycle < SIGNAL_ROUND) return invalid(`cycle must be 0, or ${SIGNAL_ROUND} or more`);
   // A street that comes to a junction paints no crossing of its own, and stops where it is told to.
-  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), lights: oneOf(props, 'lights', junctionChoices.lights, 'off', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
+  const built = (kind: string, length: number): BuiltStreet => streetBuilt({ kind, length, seed, trees, ...Object.fromEntries(groundNames.filter(name => props[name] !== undefined && props[name] !== '').map(name => [name, props[name]])), ...(cars >= 0 && { cars }), ...(traffic >= 0 && { traffic }), ...(people >= 0 && { people }), glass: oneOf(props, 'glass', junctionChoices.glass, 'clear', invalid), lights: oneOf(props, 'lights', junctionChoices.lights, 'off', invalid), ...(props.realism === 'fine' && { realism: 'fine' }), road: { crosswalks: 'none', stops: control === 'none' ? 'none' : 'start' } }, node, kinds, parts, false);
   const along = built(street, 2), over = built(cross, 2), walk = along.walk ?? over.walk ?? {};
   const paving = pavingKinds[typeof walk.paving === 'string' && Object.hasOwn(pavingKinds, walk.paving) ? walk.paving : 'slabs'];
   const tone = (from: Props, name: string, otherwise: string): Rgb => colorOf(from, name, otherwise, invalid);
@@ -311,6 +327,7 @@ function laid(props: Props, node: string, kinds: StreetKinds, parts: readonly St
   const shape: Shape = {
     hx: over.width / 2, hz: along.width / 2, wx, wz, radius: Math.max(0.3, Math.min(corner, (wx || wz) - curbWidth - 0.2, (wz || wx) - curbWidth - 0.2)),
     curb: size(walk, 'curb', 0.15), curbWidth, gutter: size(walk, 'gutter', 0.45), crosswalk, crossing,
+    pavement: Object.fromEntries(groundNames.map(name => { const { words, wires } = laidWith(props, [name]); return [name, groundOf(name, words, node, wires)]; })) as Pavement,
     asphalt: tone(along.road, 'color', roadColors.color), paving: tone(walk, 'color', paving.colors?.color ?? sidewalkColors.color),
     curbColor: tone(walk, 'curbColor', sidewalkColors.curbColor), gutterColor: tone(walk, 'gutterColor', sidewalkColors.gutterColor),
     paint: tone(along.road, 'crossingColor', roadColors.crossingColor), pad: tone({}, 'pad', '#c9a227'), iron: tone(along.road, 'coverColor', roadColors.coverColor),

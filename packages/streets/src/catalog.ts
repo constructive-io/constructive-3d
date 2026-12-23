@@ -180,6 +180,9 @@ function networks(kinds: StreetKinds, parts: readonly StreetPart[]): CatalogNetw
   const settings = (defaults: Readonly<Record<string, number>>, notes: Readonly<Record<string, string>>, choices: Readonly<Record<string, readonly string[]>>, said: Readonly<Record<string, string>>) => [
     { name: 'street', value: '`residential`', note: `The kind of street that runs along x: ${names}.` },
     { name: 'cross', value: 'as `street`', note: 'The kind of street that runs along z.' },
+    { name: 'asphalt', value: '`residential`', note: 'What its roads are made of: a kind of `asphalt` by name, or the `pavement` of an `asphalt` node wired to it under this name.' },
+    { name: 'concrete', value: '`sidewalk`', note: 'What its sidewalks and curbs are made of: a kind of `concrete`, or the `pavement` of a `concrete` node wired to it.' },
+    { name: 'paint', value: '`weathered`', note: 'What the paint on its roads is like: a kind of `roadPaint`, or the `pavement` of a `roadPaint` node wired to it.' },
     ...Object.entries(defaults).map(([name, value]) => ({ name, value: String(value), note: notes[name] })),
     ...Object.entries(choices).map(([name, from]) => ({ name, value: '`' + from[0] + '`', note: `${said[name]} One of ${list(from)}.` })),
   ];
@@ -292,6 +295,7 @@ The street runs along x with the middle of its road at z = 0.
 | \`trees\` | the kind's own | How far apart its tree pits are. 0: none. |
 | \`road\`, \`walk\` | | Settings for its [\`road\`](#georoad) and for the [\`sidewalk\`](#geosidewalk) each side, laid over the kind's own. |
 | \`furniture\` | | A list to stand along it in place of the kind's own. |
+| \`asphalt\`, \`concrete\`, \`paint\` | \`residential\`, \`sidewalk\`, \`weathered\` | What its ground is made of: a kind of [\`asphalt\`](#geoasphalt), of [\`concrete\`](#geoconcrete) and of [\`roadPaint\`](#georoadpaint) by name, for its road, its sidewalks and curbs, and its lines. Or wire the \`pavement\` of such a node to the street under the same name, and it is laid with that, every setting of it. |
 | \`far\` | 0 | From further off than this, only the ground, lamps, signals and signs are drawn. 0: everything, always. |
 | \`cars\`, \`traffic\`, \`people\` | the kind's own | From 0 to 1: how many of the spaces along its curbs have a car in them, how busy its lanes are, and how many people are on its sidewalks. |
 | \`glass\` | \`clear\` | The windows of its cars: \`clear\`, seen through, with the seats behind them and someone at the wheel of what drives; or \`tinted\`, dark, with nothing drawn inside. |

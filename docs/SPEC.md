@@ -4402,6 +4402,17 @@ on its road (how far along it, how far left of its middle) or in its slab (along
 corner), how many years that ground has lain (0: as the material says), a seed of its own, and then for a road
 how far it is from the nearer curb and 1, for a slab how long and how wide the slab is. A mesh with `pavement` is
 drawn with `detail fine`.
+A run of paving may be given as one face, its corners placed along and across the whole run: where a place is
+beyond the slab's length or width, a renderer cuts the run into slabs of that size, each with a seed of its own.
+Flat concrete with no slab said is drawn in slabs 1.5 m square as the ground lies. A mesh set in another
+(`Mesh.place`, `Mesh.add`) keeps its `finishes` and `lays`, and the whole has the `pavement` of its parts, of each
+material the first brought.
+A `street`, a `junction` and a `streetGrid` take `asphalt`, `concrete` and `paint`: a kind of each material by
+name, or wired under that name the `pavement` of an `asphalt`, a `concrete` or a `roadPaint` node; they hand them
+to the road, sidewalks and curbs they lay, and a junction lays its own middle with them. A `city` takes the same
+as `roadAsphalt`, `walkConcrete` and `roadPaint` (`asphalt` and `paint` are a colour and its houses' paint there),
+and every face of its streets says where on its street it lies: a road's corners how far along and how far from
+the middle and the curb, a sidewalk's how far along and how far behind the curb, in slabs 1.5 m long.
 Asphalt and concrete are each drawn from one height field, and colour, facing, roughness and shadow all follow
 from it. For asphalt: crushed stone of three sizes, as scattered lumps that overlap or stand clear (not the cells
 of a diagram, which read as a mosaic), sunk in binder that lies at the level the share of bare stone asks. For

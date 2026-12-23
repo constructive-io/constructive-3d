@@ -238,6 +238,31 @@ is in [the catalogue](https://github.com/constructive-io/constructive-3d/blob/ma
 Paint lies above the road in layers, so that no two surfaces share a height: wear at 0.004, a lane painted all
 over at 0.008, lines and markings at 0.012, covers at 0.016.
 
+## Materials through a street, a junction, a grid and a city
+
+The three materials are nodes ([asphalt](asphalt.md), [concrete](concrete.md), [road paint](road-paint.md)). A
+`road`, a `sidewalk` and a `curb` take them, and so does everything that lays those:
+
+| Node | By name | By wire |
+| --- | --- | --- |
+| `street`, `junction`, `streetGrid` | `set asphalt old`, `set concrete worn`, `set paint faded` | `connect /geo/tar/pavement /geo/street/asphalt` (and `concrete`, `paint`) |
+| `city` | `set roadAsphalt old`, `set walkConcrete worn`, `set roadPaint faded` | `connect /geo/tar/pavement /geo/city/roadAsphalt` (and `walkConcrete`, `roadPaint`) |
+
+(`asphalt` and `paint` are already a colour and the houses' paint on a `city`, hence its longer names.)
+
+How it gets there, for whoever builds ground:
+
+- A mesh carries `finishes` (12, 13, 14), `lays` (where each corner lies) and `pavement` (the settings). When a
+  mesh is set in another with `Mesh.place` or `Mesh.add` all three go with it; of each material the first
+  brought is the one the whole is drawn with. Before this a `street` dropped them, and drew plain colours.
+- A builder that lays a long run of sidewalk need not cut it into slabs: it places each corner along and across
+  the run (`Mesh.on([along, across, slabLong, slabWide])`) and the renderer cuts the run where a place passes a
+  slab's size, each slab with its own seed. The city does this from how far along its street each corner is.
+- Flat concrete with no slab said (a junction's corner, a paved yard) is drawn in slabs 1.5 m square as the
+  ground lies.
+- Asphalt needs no place to be drawn (its stones are fixed to the world), but only a road that says how far each
+  corner is from its curb has wheel paths and a dirty gutter line.
+
 ## What the ground is drawn as
 
 A city's streets say, corner by corner, what the ground is made of, and a renderer draws the material from that

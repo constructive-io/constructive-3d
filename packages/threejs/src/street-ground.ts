@@ -454,6 +454,15 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   float sd = mod(C_seed * 13.0 + 500.0, 60000.0);
   bool slab = on.x > 0.0 && on.y > 0.0;
   float piece = floor(lay.w + 0.5);
+  // Flat concrete that was never said to be in slabs is in slabs all the same, a stride and a half square, as
+  // the ground lies. And a run of paving longer or wider than one slab is cut into its slabs here: each is the
+  // next piece along, with a seed of its own.
+  if (!slab && flatness > 0.5) { slab = true; lay.xy = at; on = vec2(1.5); }
+  if (slab) {
+    vec2 cell = floor(lay.xy / on) * (1.0 - step(0.0, lay.xy) * step(lay.xy, on * 1.0001));
+    lay.xy -= cell * on;
+    piece += cell.x * 131.0 + cell.y * 17.0;
+  }
   vec2 one = c3dPaveHash2(vec2(piece, 1.0), sd + 61.0), two = c3dPaveHash2(vec2(piece, 2.0), sd + 62.0);
   // A slab that has been replaced is younger than the walk it is in.
   float age = lay.z > 0.0 ? lay.z : C_age;

@@ -162,16 +162,16 @@ export function withKinds(parts: readonly Part[], kinds: HostKinds = {}): readon
     return {
       ...part, kinds: { ...built, ...added },
       // Asked for by name, a host's kind is its definition, with one the scene wrote laid over it.
-      make: (props: Props, node: string) => {
+      make: (props: Props, node: string, taken?: Readonly<Record<string, unknown>>) => {
         const name = props.kind, mine = typeof name === 'string' && Object.hasOwn(own, name) ? own[name] : undefined;
-        if (!mine) return part.make(props, node);
+        if (!mine) return part.make(props, node, taken);
         const over = isRecord(props.definition) ? props.definition as PartDefinition : {};
         const rest = Object.fromEntries(Object.entries(props).filter(([key]) => key !== 'kind'));
         return part.make({
           ...rest, definition: props.definition !== undefined && !isRecord(props.definition) ? props.definition : {
             from: over.from ?? mine.from ?? first, numbers: { ...mine.numbers, ...over.numbers }, colors: { ...mine.colors, ...over.colors }, choices: { ...mine.choices, ...over.choices }, words: { ...mine.words, ...over.words },
           },
-        }, node);
+        }, node, taken);
       },
     };
   });
