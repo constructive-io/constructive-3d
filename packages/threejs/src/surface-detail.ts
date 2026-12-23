@@ -18,6 +18,7 @@ import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
 import { dippedGlintPressed, lampGlintCapped, lampGlintPressed, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
+import { streetGround } from './street-ground.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 import { windowFrame } from './window-glass.js';
@@ -311,7 +312,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // A road: stones paler than the tar that holds them, laid at different times so no two stretches are one
           // grey, polished where tyres run, and cracked where it has been left.
           c3dDetailTar = c3dDetailRoad(diffuseColor.rgb, c3dDetailFacing);
-          if (c3dDetailTar > 0.0) {
+          if (c3dDetailTar > 0.0 && c3dDetailFinish < 11.5) {
             // Stones of two sizes, and the roughness they leave when they are too far off to tell apart.
             float small = c3dDetailHash(floor(flat2 * 70.0)), large = c3dDetailHash(floor(flat2 * 31.0) + 9.0);
             float stone = (small * small - 0.33) * 0.9 * (1.0 - smoothstep(0.004, 0.0143, pixel)) + (large * large - 0.33) * 0.6 * (1.0 - smoothstep(0.01, 0.032, pixel))
@@ -325,6 +326,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
             road *= 1.0 - 0.6 * crack;
             plain = mix(plain, road, c3dDetailTar);
           }
+          // The ground of a street, where the mesh says what it is made of (see \`streetGround\`).${streetGround.color}
           // After rain (\`world wet\`) what lies flat is wet: darker, with a sheen, and a mirror where water stands in
           // its hollows. The wetter it is, the more of it is under water. Grass does not show it.
           if (c3dDetailWet > 0.0) {
@@ -402,10 +404,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           // On a sliver of a triangle seen from far off the pixels beside this one are off its edge, and what they
           // say of the surface can come to nothing at all: a normal of no length is no number, and shows as a
           // white point that blooms. There the surface keeps the normal it had.
-          vec3 bent = abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) - swell * 0.03;
+          vec3 bent = abs(det) * normal - slope * 0.004 * (1.0 - c3dDetailPool) * (1.0 - step(0.5, c3dStreetTar + c3dStreetConcrete + c3dStreetLine)) - swell * 0.03;
           float bentLength = dot(bent, bent);
           if (bentLength > 1e-20 && bentLength < 1e20) normal = bent * inversesqrt(bentLength);
-        }`;
+        }${streetGround.normal}`;
     const emissive = paint ? /* glsl */`
         // A lens has the daylight in it: it is never as dark as paint of its colour in shade.
         totalEmissiveRadiance += diffuseColor.rgb * c3dDetailSunColor * 0.035 * c3dDetailLens;` : glass ? '' : /* glsl */`
@@ -423,7 +425,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
         // Plastic trim has a sheen and no more; an alloy is bright but not a mirror; iron is duller; flakes scatter the light.
         roughnessFactor = mix(mix(mix(mix(roughnessFactor, 0.46, c3dDetailSatin), 0.27, c3dDetailAlloy), 0.48, c3dDetailIron), 0.34, c3dDetailFlake);
         roughnessFactor = mix(roughnessFactor, 0.62, c3dDetailMatte);` : glass ? '' : /* glsl */`
-        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));
+        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.6), c3dDetailTar * (0.4 + 0.6 * c3dDetailWorn));${streetGround.roughness}
         // Wet, it has a film of water over it; under standing water it is a mirror.
         // (The film is thin in one place and full in the next, so a lamp's light is drawn out along a wet road in
         // streaks, not as one even glow.)
@@ -440,7 +442,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.96), c3dDetailStone);
         }`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : glass ? '' : made.fragment))
+      .replace('#include <common>', '#include <common>\n' + declarations + (paint ? turned.fragment : glass ? '' : made.fragment + streetGround.declarations))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + roughness)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + (paint ? '\n        metalnessFactor = mix(mix(mix(mix(mix(metalnessFactor, 1.0, c3dDetailChrome), 0.5, c3dDetailLens), 0.92, c3dDetailAlloy), 0.85, c3dDetailIron), 0.55, c3dDetailFlake);' : glass ? '' : '\n        metalnessFactor = mix(metalnessFactor, max(metalnessFactor, 0.7), 1.0 - step(0.5, abs(c3dDetailFinish - 6.0)));'))
       .replace('#include <color_fragment>', '#include <color_fragment>' + color)
@@ -464,7 +466,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
           }
           if (c3dDetailLamp > 0.0 && c3dDetailLeafy > 0.0) lit.color *= mix(1.0, min(1.0, c3dDetailFar * c3dDetailFar / ${(LEAF_NEAR * LEAF_NEAR).toFixed(4)}), c3dDetailLeafy);
           RE_Direct_Physical(lit, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
-          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin;
+          reflectedLight.directDiffuse += saturate(dot(-geometryNormal, lit.direction)) * lit.color * RECIPROCAL_PI * c3dDetailThin;${streetGround.beads}
         }
         #undef RE_Direct
         #define RE_Direct c3dDetailDirect`)
@@ -518,9 +520,10 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     }
     // (Each lamp says, as it is counted, whether it casts a shadow and how far off it is. The sun says it casts one.)
     if (!paint && !glass) shader.fragmentShader = lightsWrittenOut(shader.fragmentShader)
-      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition );')
+      .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( pointLight.position, geometryPosition ); c3dStreetLamp = 1.0;')
       .replace('pointLightShadow = pointLightShadows[ i ];', 'pointLightShadow = pointLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - pointLightShadow.shadowIntensity;')
-      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition );')
+      .replace('getSpotLightInfo( spotLight, geometryPosition, directLight );', 'getSpotLightInfo( spotLight, geometryPosition, directLight );\n\t\tc3dDetailBare = 1.0; c3dDetailLamp = 1.0; c3dDetailFar = distance( spotLight.position, geometryPosition ); c3dStreetLamp = 1.0;')
+      .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tc3dStreetLamp = 0.0;')
       .replace('spotLightShadow = spotLightShadows[ i ];', 'spotLightShadow = spotLightShadows[ i ];\n\t\tc3dDetailBare = 1.0 - spotLightShadow.shadowIntensity;')
       .replace('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )', 'c3dDetailBare = 0.0; c3dDetailLamp = 0.0;\n#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )');
     // Tyres, trim and dark glass have no clear coat: only what is painted a colour does, or what says it is paint.
