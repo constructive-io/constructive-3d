@@ -498,6 +498,31 @@ test('what is wrong with a setting is an error that names it', () => {
   expect(cityChoices.plan).toEqual(['switchback', 'crescent', 'climb', 'grid', 'quarter']);
 });
 
+test('a scene can say what a street is, whatever lot it drew', () => {
+  const town = (more: Record<string, unknown>) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, mains: 0.3, ...more }, '/geo/city');
+  const drawn = town({}).lamps.points;
+  const rankOf = (points: typeof drawn) => {
+    const streets = new Map<unknown, string>();
+    for (const lamp of points) streets.set(lamp.attributes?.street, lamp.attributes?.main ? 'main' : lamp.attributes?.quiet ? 'quiet' : 'plain');
+    return streets;
+  };
+  // Every street said to be plain: none is main or quiet, though the lot would have made some so.
+  const all = Array.from({ length: 10 }, (_, n) => [n, 'plain']);
+  expect([...rankOf(drawn).values()].some(rank => rank !== 'plain')).toBe(true);
+  expect([...rankOf(town({ ranks: all }).lamps.points).values()].every(rank => rank === 'plain')).toBe(true);
+  // One street said to be main is main in every piece of it, and nothing else changes.
+  const said = town({ ranks: [...all.slice(1), [0, 'main']] }).lamps.points;
+  expect([...rankOf(said).values()].filter(rank => rank === 'main').length).toBeGreaterThan(0);
+  expect([...rankOf(said).values()].some(rank => rank === 'quiet')).toBe(false);
+  // A street of a scene's own says it where it is drawn.
+  const own = cityBuilt({ routes: [{ path: [[0, 120], [0, -120]], rank: 'quiet' }, { path: [[-120, 0], [120, 0]], rank: 'main' }], width: 240, depth: 240, trees: 0, cars: 0 }, '/geo/city').lamps.points;
+  expect(new Set(rankOf(own).values())).toEqual(new Set(['main', 'quiet']));
+  // What cannot be meant is refused.
+  const error = (setting: string) => refused(`add /geo/hill city\nset kind grid\n${setting}\n`);
+  expect(error('set ranks [[99, "main"]]')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('does not have') });
+  expect(error('set ranks [[0, "grand"]]')).toMatchObject({ code: 'invalid-city', message: expect.stringContaining('main, plain, quiet') });
+});
+
 test('some streets are main streets with more lamps, and as many are quiet ones with fewer', () => {
   const lampsOf = (mains: number) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, mains }, '/geo/city').lamps.points;
   const plain = lampsOf(0), ranked = lampsOf(0.3);

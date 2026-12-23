@@ -70,7 +70,7 @@ type Flat = [number, number];
 /** A place along the route: where it is, which way the road goes there, its left, how far along, and how high. */
 interface Station { at: Flat; along: Flat; left: Flat; s: number; y: number }
 /** A street as it was asked for: its path, how wide its road and its sidewalks are, and its name. */
-interface Asked { path: Flat[]; road: number; walk: number; name: string }
+interface Asked { path: Flat[]; road: number; walk: number; name: string; rank?: StreetRank }
 /** A piece of street between two ends, each the edge of the land (-1) or a junction: its widths, its stations, and its place among the pieces. */
 interface Road { index: number; route: number; name: string; half: number; walk: number; edge: number; stations: Station[]; total: number; ends: [number, number] }
 /** A way into a junction: the piece of street, which end of it, the way it leaves, how far out it is cut square, and its widths. */
@@ -112,6 +112,9 @@ const signalStand = (arms: readonly Arm[], arm: Arm, far: boolean): { on: Arm; s
 };
 /** How far along the way it stands beside a signal is, from the middle of its junction, and how far to the side. */
 const signalSet = (on: Arm): [number, number] => [on.cut + 0.7, on.half + (on.walk > 0 ? 0.55 : 0.8)];
+/** What a street can be said to be: a main street, an ordinary one, or a quiet one. */
+export const STREET_RANKS = ['main', 'plain', 'quiet'] as const;
+export type StreetRank = typeof STREET_RANKS[number];
 /** A main street has a lamp this much as far apart as an ordinary one. (A quiet street has its lamps on one side only.) */
 export const MAIN_LAMPS = 0.5;
 /** Where a street comes to a crossing its corner has a lamp, and the street's own lamps on that side begin this far from the corner. */
@@ -292,7 +295,9 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       if (typeof wide !== 'number' || !(wide >= 3 && wide <= 40)) return invalid(`routes[${i}].road must be a number from 3 to 40`);
       if (typeof beside !== 'number' || !(beside >= 0 && beside <= 12)) return invalid(`routes[${i}].walk must be a number from 0 to 12`);
       if (typeof name !== 'string' || name.length > 24) return invalid(`routes[${i}].name must be text, no more than 24 letters`);
-      asked.push({ path: rounded((line as number[][]).map(level)), road: wide, walk: beside, name });
+      const rank = record!.rank;
+      if (rank !== undefined && !STREET_RANKS.includes(rank as StreetRank)) return invalid(`routes[${i}].rank must be one of ${STREET_RANKS.join(', ')}`);
+      asked.push({ path: rounded((line as number[][]).map(level)), road: wide, walk: beside, name, ...(rank === undefined ? {} : { rank: rank as StreetRank }) });
     }
   } else if (props.route !== undefined) {
     const given = props.route;
@@ -341,6 +346,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // A street with no name has one of these, by where it comes among the streets.
   const titles = ['OAK ST', 'LAUREL ST', 'CEDAR ST', 'WALNUT ST', 'MAPLE AVE', 'HAZEL ST', 'LINDEN ST', 'ALDER ST', 'WILLOW ST', 'ASH ST', 'ELM ST', 'PINE ST'];
   const routes = asked.map((one, i) => ({ ...one, name: one.name || titles[(i + Math.abs(seed)) % titles.length], lengths: measured(one.path) }));
+  // Which streets are main and which quiet is drawn by lot (`mains`), but a scene can say for any street what it is:
+  // in `routes`, or in `ranks` for a street of the plan's, by its number among the streets or by its name.
+  if (props.ranks !== undefined) {
+    const given = props.ranks;
+    if (!Array.isArray(given) || given.length > 200) return invalid('ranks must be a list of no more than 200, each `[which street, "main"]`: the street by its number from 0 or its name');
+    for (const [i, one] of (given as unknown[]).entries()) {
+      const [which, rank] = Array.isArray(one) && one.length === 2 ? one as unknown[] : [];
+      if (!STREET_RANKS.includes(rank as StreetRank)) return invalid(`ranks[${i}] must be \`[which street, rank]\`, the rank one of ${STREET_RANKS.join(', ')}`);
+      const found = routes.filter((route, n) => (typeof which === 'number' ? n === which : route.name === which));
+      if (!found.length) return invalid(`ranks[${i}] names a street the city does not have: ${JSON.stringify(which)} (it has ${routes.length}, numbered from 0)`);
+      for (const route of found) route.rank = rank as StreetRank;
+    }
+  }
 
   // The land as it lies: a slope that climbs away from the front, and hills on it.
   const lie = gradientNoise(seed * 7 + 11), swell = gradientNoise(seed * 7 + 12);
@@ -1202,7 +1220,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // many again are quiet ones with lamps down one side only: from the air a town is a few bright lines and the
     // dim streets between them. Which a street is goes by the whole street and not by its blocks: it is one or the
     // other from end to end.
-    const sort = chance(street.route, 61, seed), main = sort < mains, quiet = !main && sort >= 1 - mains;
+    const sort = chance(street.route, 61, seed), said = routes[street.route].rank;
+    const main = said ? said === 'main' : sort < mains, quiet = said ? said === 'quiet' : !main && sort >= 1 - mains;
     const lampsApart = lampsEvery * (main ? MAIN_LAMPS : 1), ranked = main ? { main: 1 } : quiet ? { quiet: 1 } : {};
     const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];

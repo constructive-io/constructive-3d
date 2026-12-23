@@ -149,3 +149,8 @@ them (`build: 'lots'`, or `set detail mass`).
   report is how often a picture redrew the street for window glass (it should be 1).
 - Generating a city takes about 13 ms a lot at any size (10,000 lots: about two and a half minutes).
 
+**Saying what a street is.** `mains` draws by lot which streets are main (lamps twice as often) and which quiet
+(lamps down one side). Where a scene needs a particular street to be one thing, such as the ordinary street a film
+ends on, say it: `set ranks [[3, "plain"], ["OAK ST", "main"]]`, each street by its number among the streets (from
+0) or its name, or `"rank": "quiet"` on a street of `routes`. The ranks are `main`, `plain` and `quiet`; a street
+that is said keeps its rank whatever the seed.
