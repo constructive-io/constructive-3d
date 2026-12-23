@@ -53,7 +53,7 @@ export const PAVEMENT_NUMBERS = {
 } as const;
 /** The colours of each material (linear), by name. */
 export const PAVEMENT_COLORS = {
-  asphalt: { stoneColor: [0.266, 0.254, 0.231], stoneColor2: [0.184, 0.171, 0.159], tarColor: [0.0319, 0.0284, 0.0273] },
+  asphalt: { stoneColor: [0.266, 0.254, 0.231], stoneColor2: [0.098, 0.094, 0.09], tarColor: [0.0319, 0.0284, 0.0273] },
   concrete: { sandColor: [0.262, 0.238, 0.195] },
   paint: {},
 } as const;
@@ -341,7 +341,7 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
   float direct = step(0.0, c3dDetailSun.y) * smoothstep(0.0, 1.2, max(c3dDetailSunColor.r, max(c3dDetailSunColor.g, c3dDetailSunColor.b)));
   float shadowed = 0.3 * min(A_relief, 1.5) * (1.0 - smoothstep(0.0, 1.6, sunRise)) * direct;
   mean *= 1.0 - 0.8 * shadowed;
-  vec3 color = mean * max(0.3, 1.0 + unseen * (0.3 + 0.95 * clean * A_contrast + 1.2 * shadowed) * (0.4 + 0.6 * share));
+  vec3 color = mean * max(0.3, 1.0 + unseen * (0.45 + 1.3 * clean * A_contrast + 1.2 * shadowed) * (0.4 + 0.6 * share));
   vec3 afar = color;
   float rough = meanRough, hidden = 0.5;
   top = 0.5;
@@ -363,7 +363,7 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
     if (steep > 1.6) lean *= 1.6 / steep;
     float out_ = here.y;
     vec3 face = mix(c3dPaveStone, c3dPaveStone2, step(0.55, here.z)) * mix(0.88, 1.12, fract(here.z * 7.3)) * warm;
-    face = mix(face, vec3(0.45), step(0.975, fract(here.z * 3.7)) * 0.6);
+    face = mix(face, vec3(0.6), step(0.955, fract(here.z * 3.7)) * 0.7);
     // (What differs from one stone to the next can be turned down, to nothing: then only relief and sheen tell them.)
     face = mix(rock, face, A_contrast);
     // Low in the binder it is darker; a stone is the colour of its tar until that is worn off.
@@ -427,18 +427,20 @@ vec3 c3dPavePaved(vec3 base, vec2 at, vec4 lay, vec2 on, float height, float fla
   if (slab && one.x < C_renewed) age *= 0.04 + 0.3 * two.x;
   float aged = pow(clamp(age / 50.0, 0.0, 1.0), 0.6);
   // Each pour has its own cement and its own sand: warmer or cooler, paler or darker. New concrete is pale and even.
-  vec3 color = base * (1.0 + (one.y - 0.5) * 0.42 * C_vary) * mix(1.05, 0.62, aged);
-  color *= mix(vec3(0.95, 0.99, 1.06), vec3(1.07, 1.0, 0.9), clamp(0.5 + 0.5 * C_warmth + (two.y - 0.5) * C_vary, 0.0, 1.0));
+  vec3 color = base * (1.0 + (one.y - 0.5) * 0.2 * C_vary) * mix(1.05, 0.7, aged);
+  color *= mix(vec3(0.95, 0.99, 1.06), vec3(1.07, 1.0, 0.9), clamp(0.5 + 0.5 * C_warmth + (two.y - 0.5) * 0.4 * C_vary, 0.0, 1.0));
   vec2 p = at + one * 37.0;
   // It dries unevenly and stays clouded.
-  color *= 1.0 + (c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.28 * C_cure * c3dPaveSeen(1.0, pixel);
+  color *= 1.0 + (c3dPaveCloud(askew * p * 0.9 + 21.0, sd + 63.0) - 0.5) * 0.14 * C_cure * c3dPaveSeen(1.0, pixel);
   // Water stains it in blots, and rust runs from whatever iron is set in it.
   float stain = smoothstep(0.62 - 0.2 * C_stains * aged, 0.82 - 0.2 * C_stains * aged, c3dPaveCloud(p * 1.3 + 90.0, sd + 65.0)) * C_stains * (0.3 + 0.7 * aged) * c3dPaveSeen(0.6, pixel);
   color *= 1.0 - 0.3 * stain;
   float rust = smoothstep(0.86 - 0.12 * C_rust, 0.93 - 0.1 * C_rust, c3dPaveCloud(askew * p * 0.6 + 33.0, sd + 67.0)) * step(0.01, C_rust) * aged * c3dPaveSeen(1.0, pixel);
   color = mix(color, color * vec3(1.1, 0.8, 0.56), rust * 0.55);
   // A hand across: the mottle of the cement paste.
-  color *= 1.0 + c3dPaveGrain(askew * p, pixel, sd + 69.0) * 0.3 + c3dPaveSpeck(askew * p, pixel, 0.003, sd + 70.0) * 0.07 * (0.4 + 0.6 * C_grains);
+  // And the sand in it, a grain or a few to a pixel from any distance: what makes it concrete and not paint.
+  float fine = min(pixel, sqrt(max(length(c3dPaveAcross.xy) * length(c3dPaveAcross.zw), 1e-12)) * 1.25);
+  color *= 1.0 + c3dPaveGrain(askew * p, fine, sd + 69.0) * 0.14 + c3dPaveUnseen(askew * p / 0.0025, fine / 0.0025, sd + 70.0) * 0.1 * (0.5 + 0.5 * C_grains);
   // Dirt gathers on a face that stands (a curb) toward its foot, and tyres mark it in dark streaks along it.
   float standing = 1.0 - flatness;
   float foot = smoothstep(0.3, 0.85, c3dPaveCloud(vec2((at.x + at.y) * 1.4, height * 9.0), sd + 71.0));

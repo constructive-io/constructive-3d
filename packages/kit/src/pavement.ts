@@ -80,30 +80,30 @@ export const asphaltKinds: PartKinds = {
   residential: {
     about: 'A residential street some years after it was last resurfaced: charcoal going grey, a few sealed cracks, light wheel paths.',
     numbers: numbers({ age: 9, stone: 0.008, stones: 0.7, fines: 0.7, relief: 1, binder: 0.82, oxidation: 0.6, warmth: 0.1, contrast: 1, mottle: 0.45, patchy: 0.4, lifts: 0.35, cracks: 0.3, sealed: 0.5, crack: 0.004, stains: 0.35, polish: 0.4, ravel: 0.25, seams: 0.3, repairs: 0.12, trenches: 0.1, gloss: 0.35, dust: 0.3, lane: 3.2, parked: 2.3, seed: 1 }),
-    colors: { stoneColor: '#8d8a84', stoneColor2: '#77736f', tarColor: '#322f2e' },
+    colors: { stoneColor: '#8d8a84', stoneColor2: '#585756', tarColor: '#322f2e' },
   },
   fresh: {
     about: 'Laid this year: near black, even, its stones still coated with tar, a sheen where the roller passed.',
     numbers: numbers({ age: 0.5, stone: 0.008, stones: 0.7, fines: 0.7, relief: 0.9, binder: 0.92, oxidation: 0.6, warmth: -0.1, contrast: 1, mottle: 0.3, patchy: 0.2, lifts: 0.25, cracks: 0.3, sealed: 0.5, crack: 0.004, stains: 0.2, polish: 0.3, ravel: 0.2, seams: 0.45, repairs: 0, trenches: 0, gloss: 0.55, dust: 0.1, lane: 3.2, parked: 2.3, seed: 2 }),
-    colors: { stoneColor: '#8d8a84', stoneColor2: '#77736f', tarColor: '#2c2928' },
+    colors: { stoneColor: '#8d8a84', stoneColor2: '#585756', tarColor: '#2c2928' },
   },
   aged: {
     about: 'Fifteen years old: grey, stone showing everywhere, cracked and sealed, mended in places.',
     numbers: numbers({ age: 16, stone: 0.009, stones: 0.8, fines: 0.65, relief: 1.15, binder: 0.8, oxidation: 0.75, warmth: 0.2, contrast: 1, mottle: 0.55, patchy: 0.55, lifts: 0.4, cracks: 0.5, sealed: 0.6, crack: 0.005, stains: 0.45, polish: 0.55, ravel: 0.4, seams: 0.35, repairs: 0.3, trenches: 0.25, gloss: 0.25, dust: 0.4, lane: 3.2, parked: 2.3, seed: 3 }),
-    colors: { stoneColor: '#96938c', stoneColor2: '#7d7a77', tarColor: '#343130' },
+    colors: { stoneColor: '#96938c', stoneColor2: '#585756', tarColor: '#343130' },
   },
   old: {
     about: 'Thirty years without resurfacing: pale grey, the stone standing proud, cracked across, loose at the edges of its many mends.',
     numbers: numbers({ age: 30, stone: 0.01, stones: 0.9, fines: 0.55, relief: 1.4, binder: 0.78, oxidation: 0.9, warmth: 0.3, contrast: 1, mottle: 0.65, patchy: 0.7, lifts: 0.45, cracks: 0.8, sealed: 0.45, crack: 0.007, stains: 0.5, polish: 0.6, ravel: 0.7, seams: 0.4, repairs: 0.5, trenches: 0.4, gloss: 0.15, dust: 0.55, lane: 3.2, parked: 2.3, seed: 4 }),
-    colors: { stoneColor: '#9d9a92', stoneColor2: '#807f7d', tarColor: '#363433' },
+    colors: { stoneColor: '#9d9a92', stoneColor2: '#585756', tarColor: '#363433' },
   },
   repaired: {
     about: 'A street of middling age that has been dug up often: rectangles and trenches of newer asphalt, their edges sealed.',
     numbers: numbers({ age: 12, stone: 0.008, stones: 0.75, fines: 0.7, relief: 1.05, binder: 0.82, oxidation: 0.7, warmth: 0.1, contrast: 1, mottle: 0.5, patchy: 0.5, lifts: 0.35, cracks: 0.4, sealed: 0.8, crack: 0.004, stains: 0.4, polish: 0.45, ravel: 0.3, seams: 0.3, repairs: 0.8, trenches: 0.8, gloss: 0.3, dust: 0.35, lane: 3.2, parked: 2.3, seed: 5 }),
-    colors: { stoneColor: '#8d8a84', stoneColor2: '#77736f', tarColor: '#322f2e' },
+    colors: { stoneColor: '#8d8a84', stoneColor2: '#585756', tarColor: '#322f2e' },
   },
 };
-export const asphaltColors = { stoneColor: '#8d8a84', stoneColor2: '#77736f', tarColor: '#322f2e' };
+export const asphaltColors = { stoneColor: '#8d8a84', stoneColor2: '#585756', tarColor: '#322f2e' };
 
 /** The concretes known by name. The first is what a sidewalk and a curb are unless told. */
 export const concreteKinds: PartKinds = {
