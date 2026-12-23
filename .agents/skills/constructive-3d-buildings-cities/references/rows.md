@@ -26,6 +26,9 @@ connect /geo/row/glass /obj/glass/geometry
 - Given `points` (a city's `lots`, or any points with a `side`), it stands a house at each in place of `count`.
   `set ground lots` lays each lot to meet the sidewalk on a slope: draw its `ground` too.
 - The backs are finished: rear wings, wooden stairs, fences and yards come with the kinds.
+- A town's yard fences are a few things to draw, not thousands: each is made in one of a few lengths (`FENCE_STEP`
+  apart) at one height, unpainted, and drawn at its place as long and as high as it is and tinted its own wood.
+  Do the same for anything that comes in many sizes and colours: one geometry, sized and tinted by its `instances`.
 
 ## After dark
 

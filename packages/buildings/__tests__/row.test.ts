@@ -155,10 +155,28 @@ test('the ground of each lot: paving and a driveway in front, a yard behind, a f
   expect(flat.map(one => one.surface).sort()).toEqual(['grass', undefined]);
   // A fence along the back of every lot and one on every line between two yards, and at each end: none twice.
   const runs = fences.flatMap(one => places(one as Placed));
-  expect(runs.filter(m => Math.abs(m[0]) > 0.99)).toHaveLength(6);
-  const sides = runs.filter(m => Math.abs(m[0]) < 0.01).map(m => +m[12].toFixed(2)).sort((a, b) => a - b);
+  const along = (m: number[]): number => Math.abs(m[0]) / Math.hypot(m[0], m[2]);
+  expect(runs.filter(m => along(m) > 0.99)).toHaveLength(6);
+  const sides = runs.filter(m => along(m) < 0.01).map(m => +m[12].toFixed(2)).sort((a, b) => a - b);
   expect(sides).toEqual([-24, -16, -8, 0, 8, 16, 24]);
   expect(new Set(fences.map(one => one.levels![0].geometry!.positions.length)).size).toBeGreaterThan(1);
+  // A fence is made in one of a few lengths and drawn as long and as high as it is, in its own wood: so a street's
+  // fences are a few things to draw. Six back fences of one length are one of them, and no fence is drawn more than
+  // a sixteenth longer or shorter than it was made.
+  const backs = fences.filter(one => places(one as Placed).some(m => along(m) > 0.99));
+  expect(backs).toHaveLength(1);
+  for (const one of fences) {
+    const made = Math.max(...one.levels![0].geometry!.positions.filter((_, i) => i % 3 === 0)), tints = (one as unknown as { tints: number[] }).tints;
+    expect(tints).toHaveLength(one.matrices!.length / 16 * 3);
+    expect(tints.every(part => part > 0 && part < 1)).toBe(true);
+    for (const m of places(one as Placed)) {
+      const long = Math.hypot(m[0], m[2]);
+      expect(Math.abs(long - 1)).toBeLessThan(0.065);
+      expect([1.5, 1.65, 1.8, 1.95]).toContain(+(m[5] * 1.8).toFixed(2));
+      expect(made * long).toBeGreaterThan(0.59);
+    }
+  }
+  expect(new Set(backs[0].matrices!.filter((_, i) => i % 16 === 5).map(high => high.toFixed(3))).size).toBeGreaterThan(1);
   // A driveway for each garage, at the front of its lot and looking the way the lot does.
   expect(lots.drives.points.length).toBeGreaterThan(1);
   for (const drive of lots.drives.points) {

@@ -17,6 +17,8 @@ const later = (path: string, props: ContextValues, kinds: Readonly<Record<string
 export const rowDefaults = { count: 6, lot: 8, depth: 14, yard: 0, gap: 0, setback: -1, variety: 8, run: 3, histories: 3, near: 120, far: 420, cell: 64, porchLights: 0.45, seed: 1 };
 /** How strong a light over a door is, as a rule: a street lamp's pool is some thirty times as strong. */
 export const PORCH_LIGHT = 0.7;
+/** A yard's fence is made in lengths from this, each this many times the last, and at this height: see where a row lays its fences. */
+export const FENCE_LEAST = 0.6, FENCE_STEP = 1.125, FENCE_HEIGHT = 1.8;
 export const rowChoices = { detail: ['lod', 'full', 'panels', 'mass'], surfaces: ['mesh', 'image'], ground: ['none', 'lots'] } as const;
 /** The kinds a row is made of when none are named: San Francisco's painted houses. */
 export const rowKinds = ['italianate', 'victorian', 'queenanne', 'edwardian'] as const;
@@ -239,7 +241,7 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
   // driveway to each garage; the yard behind; and a fence on each line between two yards and along the back.
   // A fence belongs to its line, not to a house: each has its own height and its own wood.
   const paved = new Builder(), grown = new Builder();
-  const fences = new Map<string, { kind: string; length: number; height: number; color: string; matrices: number[] }>();
+  const fences = new Map<string, { kind: string; length: number; height: number; color: string; matrices: number[]; tints: number[] }>();
   const drives: { position: Vec3; side: Vec3; width: number }[] = [];
   if (ground === 'lots') {
     const tone = (hex: string): Rgb => colorOf({}, 'color', hex, invalid);
@@ -465,10 +467,16 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         const length = Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) * 20) / 20;
         if (length < 0.6) return;
         const height = [1.5, 1.65, 1.8, 1.8, 1.95][Math.floor(chance(mark, seed + 71) * 5)], color = woods[Math.floor(chance(mark, seed + 73) * woods.length)];
-        const key = `${length} ${height} ${color}`, ux = (b[0] - a[0]) / length, uz = (b[2] - a[2]) / length;
+        // (A town's fences are of thousands of lengths, a few heights and a few woods, and each different fence
+        // made is a thing to draw wherever it stands. So a fence is made in one of a few lengths, each an eighth
+        // more than the last, at one height and unpainted; and where it stands it is drawn as long and as high as
+        // it is, and in its own wood. No board is more than a sixteenth wider or narrower for it.)
+        const made = FENCE_LEAST * FENCE_STEP ** Math.round(Math.log(length / FENCE_LEAST) / Math.log(FENCE_STEP));
+        const key = made.toFixed(3), ux = (b[0] - a[0]) / length, uz = (b[2] - a[2]) / length, long = length / made, high = height / FENCE_HEIGHT;
         let run = fences.get(key);
-        if (!run) fences.set(key, run = { kind: 'board', length, height, color, matrices: [] });
-        run.matrices.push(ux, 0, uz, 0, 0, 1, 0, 0, -uz, 0, ux, 0, a[0], base, a[2], 1);
+        if (!run) fences.set(key, run = { kind: 'board', length: made, height: FENCE_HEIGHT, color: '#ffffff', matrices: [], tints: [] });
+        run.matrices.push(ux * long, 0, uz * long, 0, 0, high, 0, 0, -uz, 0, ux, 0, a[0], base, a[2], 1);
+        run.tints.push(...colorOf({}, 'color', color, invalid));
       };
       // The line on the right is this lot's to fence, from where both it and its neighbour have left off building;
       // the line on the left is too, where no lot stands against it.
@@ -511,8 +519,8 @@ export function evaluateRow({ path, props: asked, inputs }: { path: string; prop
         return slab.mesh;
       };
       all.push(detail === 'lod'
-        ? { kind: 'instances', matrices: run.matrices, cell, levels: [{ distance: 0, geometry: fine() }, { distance: near, geometry: plain() }] }
-        : { kind: 'instances', matrices: run.matrices, geometry: detail === 'full' ? fine() : plain() });
+        ? { kind: 'instances', matrices: run.matrices, tints: run.tints, cell, levels: [{ distance: 0, geometry: fine() }, { distance: near, geometry: plain() }] }
+        : { kind: 'instances', matrices: run.matrices, tints: run.tints, geometry: detail === 'full' ? fine() : plain() });
     }
     return all;
   };
