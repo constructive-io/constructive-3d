@@ -3,13 +3,13 @@ import { join } from 'node:path';
 
 import { type CompiledScene, compileScene } from '@constructive-3d/core';
 import {
-  Color, type Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, type ShaderMaterial, type Vector2, type Vector3, Vector4,
+  Color, DataUtils, type Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NoToneMapping, type ShaderMaterial, type Vector2, type Vector3, Vector4,
   type WebGLProgramParametersWithUniforms, WebGLRenderer, type WebGLRenderTarget,
 } from 'three';
 
 import {
   Constructive3DPlayer, type Constructive3DRenderPlugin,
-  createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, patchMaterialShader,
+  createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, FILM_METER, FILM_METER_FINE, filmExposure, patchMaterialShader,
   type RenderMaterialContext, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -331,6 +331,51 @@ test('light shafts are marched toward the sun at a quarter size and added, and l
   expect(() => createLightShaftsPlugin({ strength: -1 })).toThrow(RangeError);
 });
 
+test('the film look says what exposure it gave a picture, by the same sum as its grade', () => {
+  // A picture of middle grey everywhere is left as it is; one a quarter as bright is opened, part of the way.
+  const even = (light: number): number[] => new Array<number>(FILM_METER * FILM_METER).fill(Math.log(light));
+  expect(filmExposure(even(0.18))).toBeCloseTo(1, 6);
+  expect(filmExposure(even(0.045))).toBeCloseTo(1.7, 6);
+  expect(filmExposure(even(0.045), 0.6, 12)).toBeCloseTo(4 ** 0.6, 6);
+  expect(filmExposure(even(0.045), 1, 12)).toBeCloseTo(4, 6);
+  // It closes no further than 0.45, and never further than leaves the brightest part of the picture white.
+  expect(filmExposure(even(18))).toBeCloseTo(0.45, 6);
+  expect(filmExposure(even(0.9))).toBeCloseTo(0.6 / 0.9, 6);
+  // The middle of the picture counts for more than its corners.
+  const lit = (part: number): number[] => even(0.02).map((reading, at) => at === part ? Math.log(0.5) : reading);
+  expect(filmExposure(lit(3 * FILM_METER + 3), 0.6, 12)).toBeLessThan(filmExposure(lit(0), 0.6, 12));
+  // And the aim is the scene's: a darker key leaves the same picture darker.
+  expect(filmExposure(even(0.045), 0.6, 12, 0.04)).toBeLessThan(filmExposure(even(0.045), 0.6, 12, 0.18));
+
+  // Asked for, it is read back from the meter after the picture is drawn: half floats, as the picture is held.
+  const output = mockRenderer(800, 600), told: number[] = [];
+  const read = jest.fn((_target: unknown, _x: number, _y: number, _width: number, _height: number, into: Uint16Array) => {
+    for (let part = 0; part < FILM_METER * FILM_METER; part++) into[part * 4] = DataUtils.toHalfFloat(Math.log(0.045));
+  });
+  Object.assign(output, { readRenderTargetPixels: read });
+  let fixed: number | undefined;
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [createFilmLookPlugin({ open: () => 12, key: () => 0.18, exposed: value => told.push(value), exposure: () => fixed })] });
+  player.seek(0);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read.mock.calls[0].slice(1, 5)).toEqual([0, 0, FILM_METER, FILM_METER]);
+  expect(told).toHaveLength(1);
+  expect(told[0]).toBeCloseTo(4 ** 0.6, 2);
+  // A fixed exposure is said as it is, and the meter is not read for it.
+  fixed = 2;
+  player.seek(1);
+  expect(told[1]).toBe(2);
+  expect(read).toHaveBeenCalledTimes(1);
+  player.dispose();
+
+  // And a look that is not asked reads nothing back.
+  const quiet = mockRenderer(800, 600), unread = jest.fn();
+  Object.assign(quiet, { readRenderTargetPixels: unread });
+  const other = new Constructive3DPlayer(compiled('add cube'), { renderer: quiet, plugins: [createFilmLookPlugin()] });
+  other.seek(0);
+  expect(unread).not.toHaveBeenCalled();
+  other.dispose();
+});
+
 test('the film look meters the picture and grades it into the HDR buffer', () => {
   const output = mockRenderer(800, 600);
   let low = 0.5;
@@ -339,30 +384,39 @@ test('the film look meters the picture and grades it into the HDR buffer', () =>
   const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
   player.seek(0);
 
-  // Scene, meter, grade, blit.
-  expect(output.render).toHaveBeenCalledTimes(4);
-  const sceneTarget = output.targets[0]!, meter = output.targets[1]!, graded = output.targets[2]!;
-  expect([meter.width, meter.height]).toEqual([8, 8]);
+  // Scene, the meter's fine reading of all of it, the meter, grade, blit.
+  expect(output.render).toHaveBeenCalledTimes(5);
+  const sceneTarget = output.targets[0]!, fine = output.targets[1]!, meter = output.targets[2]!, graded = output.targets[3]!;
+  expect([fine.width, fine.height]).toEqual([FILM_METER_FINE, FILM_METER_FINE]);
+  expect([meter.width, meter.height]).toEqual([FILM_METER, FILM_METER]);
   expect(output.materials[1].uniforms.tColor.value).toBe(sceneTarget.texture);
-  const grade = output.materials[2].uniforms;
+  // (Sixteen places in each small part, a quarter of a part apart: none of the picture is passed over. And the
+  // meter sums every one of those readings that lies in its part, each at its own middle.)
+  expect(output.materials[1].fragmentShader).toContain('(vec2(float(x), float(y)) - 1.5) / 1024.0');
+  expect(output.materials[2].uniforms.tColor.value).toBe(fine.texture);
+  expect(output.materials[2].fragmentShader).toContain('for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++)');
+  expect(output.materials[2].fragmentShader).toContain('(vec2(float(x), float(y)) - 15.5) / 256.0).r;');
+  expect(output.materials[2].fragmentShader).toContain('sum / 1024.0');
+  const grade = output.materials[3].uniforms;
   expect(grade.tColor.value).toBe(sceneTarget.texture);
   expect(grade.tMeter.value).toBe(meter.texture);
   expect((grade.look.value as { toArray(): number[] }).toArray()).toEqual([1.2, 0.4, 0.5, 0.2]);
   expect([...(grade.meter.value as Vector3).toArray(), grade.sharpen.value, grade.golden.value]).toEqual([0.5, 1.3, 0.1, 0.1, 0.5]);
   // The brightest light is rolled off toward white, half by each colour and half by the brightest of the three.
   expect(grade.shoulder.value).toBe(1);
-  expect(output.materials[2].fragmentShader).toContain('c = mix(c, mix(each, c / peak * (0.6 + 0.4 * (1.0 - exp(-(peak - 0.6) / 0.4))), 0.5), shoulder);');
+  expect(output.materials[3].fragmentShader).toContain('c = mix(c, mix(each, c / peak * (0.6 + 0.4 * (1.0 - exp(-(peak - 0.6) / 0.4))), 0.5), shoulder);');
   expect([graded.width, graded.height]).toEqual([800, 600]);
   expect(graded).not.toBe(sceneTarget);
-  expect(output.materials[3].uniforms.tDiffuse.value).toBe(graded.texture);
+  expect(output.materials[4].uniforms.tDiffuse.value).toBe(graded.texture);
 
   // The sun is asked about each frame; the meter is kept between frames and released with the plugin.
   low = 2;
   const disposed = jest.fn();
   meter.addEventListener('dispose', disposed);
   player.seek(1);
-  expect(output.targets[5]).toBe(meter);
-  expect(output.materials[6].uniforms.golden.value).toBe(1);
+  expect(output.targets[6]).toBe(fine);
+  expect(output.targets[7]).toBe(meter);
+  expect(output.materials[8].uniforms.golden.value).toBe(1);
   player.dispose();
   expect(disposed).toHaveBeenCalledTimes(1);
   expect(() => createFilmLookPlugin({ contrast: 3 })).toThrow(RangeError);
@@ -376,7 +430,7 @@ test('the film look sees a night as an eye does, and takes a fixed exposure in p
   const plugin = createFilmLookPlugin({ night: () => night, exposure: () => exposure });
   const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [plugin] });
   player.seek(0);
-  const grade = output.materials[2];
+  const grade = output.materials[3];
   // With neither asked for there is no night in the picture and the meter sets the exposure.
   expect((grade.uniforms.dark.value as Vector3).toArray()).toEqual([0.4, 4, 0]);
   expect(grade.fragmentShader).toContain('c *= dark.y > 0.0 ? dark.y : max(metered, min(1.0, 0.6 / exp(most)));');
@@ -388,12 +442,12 @@ test('the film look sees a night as an eye does, and takes a fixed exposure in p
   night = 3;
   exposure = undefined;
   player.seek(1);
-  expect((output.materials[6].uniforms.dark.value as Vector3).toArray()).toEqual([1, 0, 0]);
+  expect((output.materials[8].uniforms.dark.value as Vector3).toArray()).toEqual([1, 0, 0]);
   player.dispose();
   const plain = mockRenderer(800, 600);
   const metered = new Constructive3DPlayer(compiled('add cube'), { renderer: plain, plugins: [createFilmLookPlugin()] });
   metered.seek(0);
-  expect((plain.materials[2].uniforms.dark.value as Vector3).toArray()).toEqual([0, 0, 0]);
+  expect((plain.materials[3].uniforms.dark.value as Vector3).toArray()).toEqual([0, 0, 0]);
   metered.dispose();
 });
 
@@ -402,7 +456,7 @@ test('the film look is balanced for a high sun, and its meter does not make grey
   let daylight = 0.5;
   const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [createFilmLookPlugin({ daylight: () => daylight })] });
   player.seek(0);
-  const grade = output.materials[2];
+  const grade = output.materials[3];
   expect((grade.uniforms.dark.value as Vector3).z).toBe(0.5);
   // What the noon sun lights squarely is made white: the sun there is a little yellow (red 1, green 0.9, blue 0.77
   // of what it is above the air), and the balance takes back half of that, the sky's blue being in the light too.
@@ -421,7 +475,7 @@ test('the film look is balanced for a high sun, and its meter does not make grey
   expect(exposed(0.05, 0.1)).toBeCloseTo(1.7, 6);
   daylight = 4;
   player.seek(1);
-  expect((output.materials[6].uniforms.dark.value as Vector3).z).toBe(1);
+  expect((output.materials[8].uniforms.dark.value as Vector3).z).toBe(1);
   player.dispose();
 });
 

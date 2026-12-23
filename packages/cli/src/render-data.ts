@@ -33,6 +33,13 @@ export interface RenderReportFrame {
   mirrors?: number;
   pageHeap?: number;
   /**
+   * The exposure the film look gave the picture, as a factor on its light (twice it is a stop more open): what its
+   * meter read of this picture, or the exposure the scene fixes. Only under `view look film`.
+   */
+  exposure?: number;
+  /** How far the eye of the picture is used to lamp light, 0 (as in the dark) to 1 (wholly). */
+  eye?: number;
+  /**
    * What the page holds on the graphics card, counted as it is made and deleted: buffers, textures, framebuffers,
    * renderbuffers and programs, and the bytes of the buffers (as given) and of the textures and renderbuffers (from
    * their size and format, without their smaller copies).
@@ -64,6 +71,23 @@ export interface RenderReport {
   peakMemory: number;
 }
 
+/**
+ * How the exposure went over a report's pictures, where they say it: the least and the most, how many stops apart
+ * those are, and the largest change from one picture to the next, in stops, with the frame it came at. A film
+ * whose exposure jumps has a step here many times the size of the rest.
+ */
+export function exposureRange(frames: readonly RenderReportFrame[]): { least: number; most: number; stops: number; step: number; at: number } | undefined {
+  const told = frames.filter((frame): frame is RenderReportFrame & { exposure: number } => frame.exposure !== undefined && frame.exposure > 0);
+  if (told.length < 2) return undefined;
+  const least = Math.min(...told.map(frame => frame.exposure)), most = Math.max(...told.map(frame => frame.exposure));
+  let step = 0, at = told[1].frame;
+  for (let i = 1; i < told.length; i++) {
+    const change = Math.abs(Math.log2(told[i].exposure / told[i - 1].exposure));
+    if (change > step) { step = change; at = told[i].frame; }
+  }
+  return { least, most, stops: Math.log2(most / least), step, at };
+}
+
 /** A report in a few lines: the first picture, the last, and the most of each thing over them all. */
 export function reportSummary(report: RenderReport): string {
   const mb = (bytes: number | undefined) => bytes === undefined ? '?' : (bytes / 1e6).toFixed(0) + ' MB';
@@ -71,6 +95,7 @@ export function reportSummary(report: RenderReport): string {
   const line = (frame: RenderReportFrame) => `frame ${frame.frame + 1}: ${frame.calls ?? '?'} draw calls, ${frame.triangles ?? '?'} triangles, ${frame.geometries ?? '?'} geometries; `
     + `made when wanted ${frame.lazyHeld ?? '?'} held (${mb(frame.lazyBytes)}), ${frame.asked} asked for; sent ${mb(frame.sent)}; heap ${mb(frame.heap)}, page heap ${mb(frame.pageHeap)}; ${(frame.evaluated + frame.took) / 1000} s`;
   const first = report.frames[0], last = report.frames[report.frames.length - 1];
+  const exposed = exposureRange(report.frames);
   return [
     `first picture after ${(report.firstFrame / 1000).toFixed(1)} s; most memory ${mb(report.peakMemory)}`,
     line(first), ...(last !== first ? [line(last)] : []),
@@ -78,6 +103,7 @@ export function reportSummary(report: RenderReport): string {
     ...(report.frames.length > 1 ? [`over ${report.frames.length} pictures: most ${most(frame => frame.calls)} draw calls, ${most(frame => frame.triangles)} triangles, `
       + `${mb(most(frame => frame.lazyBytes))} made when wanted, heap ${mb(most(frame => frame.heap))}, page heap ${mb(most(frame => frame.pageHeap))}; `
       + `slowest ${(most(frame => frame.evaluated + frame.took) / 1000).toFixed(1)} s`] : []),
+    ...(exposed ? [`exposure ${exposed.least.toFixed(2)} to ${exposed.most.toFixed(2)} (${exposed.stops.toFixed(2)} stops apart); the most it changed between two pictures ${exposed.step.toFixed(3)} stops, at frame ${exposed.at + 1}`] : []),
   ].join('\n');
 }
 

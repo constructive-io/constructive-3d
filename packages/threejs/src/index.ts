@@ -14,7 +14,7 @@ export { applyBeam, createBeam } from './beam.js';
 export type {
   BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, LightShaftsPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
-export { createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
+export { createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, FILM_METER, FILM_METER_FINE, filmExposure, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
 export { type CloudCut, cloudShadeFragment, Constructive3DCloudShade, drawCloudCut } from './cloud-shade.js';
 export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
 export { contactShade } from './contact-shade.js';

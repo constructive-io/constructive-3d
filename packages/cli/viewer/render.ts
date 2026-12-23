@@ -37,7 +37,7 @@ export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7
  * look (`view look film`) is graded, more warmly the lower its sun is. A scene that fixes its exposure
  * (`view exposure`) is given that many stops and not metered.
  */
-export function finishing(nishita: boolean, look: string | undefined, stops?: number) {
+export function finishing(nishita: boolean, look: string | undefined, stops?: number, exposed?: (exposure: number) => void) {
   // How low the sun is: the sun itself, by its height in degrees (the fourth of the numbers the windows go by), and
   // not the light of the scene, which after dark is the moon's.
   const low = (): number => {
@@ -62,7 +62,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
   // By night part of the picture is what an eye in the dark sees of it. An eye that stands among lamps is not in the
   // dark: it is used to them, and what is dim beside them keeps most of its colour.
   const night = (): number => 0.7 * deep() * (1 - (1 - EYE_MESOPIC) * eyeLit.value);
-  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night, ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
+  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night, ...(exposed && { exposed }), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
     : stops !== undefined ? [createExposurePlugin(2 ** stops)] : [])];
 }
 
@@ -114,7 +114,9 @@ export async function capturePngs(): Promise<void> {
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
     const first = count > start ? await load(start) : undefined;
-    const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure);
+    // (For a report, the exposure the film look gives each picture is asked for.)
+    let exposure: number | undefined;
+    const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure, report ? value => { exposure = value; } : undefined);
     const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);
@@ -145,6 +147,7 @@ export async function capturePngs(): Promise<void> {
         // For a report, every pass of the picture is counted, not the last.
         if (report) { renderer.info.autoReset = false; renderer.info.reset(); }
         const mirrorsBefore = glassStreetDrawn.count;
+        exposure = undefined;
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
@@ -186,6 +189,9 @@ export async function capturePngs(): Promise<void> {
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
           lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released, mirrors: glassStreetDrawn.count - mirrorsBefore,
           ...(heap !== undefined && { pageHeap: heap }),
+          // (How the picture was exposed, and how far its eye is used to lamp light: what a film is checked for a jump by.)
+          ...(exposure !== undefined && { exposure: Math.round(exposure * 1e4) / 1e4 }),
+          eye: Math.round(eyeLit.value * 1e4) / 1e4,
           ...(gpu && { gpuBuffers: gpu.buffers, gpuTextures: gpu.textures, gpuFramebuffers: gpu.framebuffers, gpuRenderbuffers: gpu.renderbuffers, gpuPrograms: gpu.programs,
             gpuBufferBytes: gpu.bufferBytes, gpuTextureBytes: gpu.textureBytes, gpuRenderbufferBytes: gpu.renderbufferBytes }),
           // (The textures held, alike ones together: `textures <sort> x<how many>` with their bytes, the heaviest sixteen.)
