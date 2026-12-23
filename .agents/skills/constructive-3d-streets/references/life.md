@@ -139,6 +139,48 @@ connect /geo/street/geometry /obj/street/geometry
 - At a `junction` or in a `streetGrid` with `control signals` and a `cycle`, what drives goes by the signals
   instead: it waits at red, moves off on green and drives on to the next crossing. See [signals.md](signals.md).
 
+## Walking down it
+
+A street is judged from where people see it: on the sidewalk, at eye height, at a walk. A camera in the middle
+of the road that covers a block in twelve seconds is a bicycle, and shows a different street.
+
+```constructive-3d
+s Cam0
+position -78 1.75 9
+fovy 58
+add null
+name Aim
+position -53 1.55 7.6
+lookat Cam0 Aim
+expr /obj/Cam0/tx "-78 + 1.4 * $F / 24"
+expr /obj/Cam0/ty "1.75 + 0.015 * sin(6.2832 * 1.867 * $F / 24)"
+expr /obj/Cam0/tz "9 + 0.012 * sin(6.2832 * 0.933 * $F / 24)"
+expr /obj/Aim/tx "-53 + 1.4 * $F / 24"
+```
+
+- **Where.** The sidewalk runs from half the road's `width` out to that plus the walk's `width`, each side of
+  the street's middle line: on a `main` street, from 7 to 11.5. Lamps, meters, benches and tree pits stand in
+  the first 1.2 units behind the curb, and steps and porches take the last unit. Walk between them, about 2
+  units behind the curb. People walk there too.
+- **How high.** Eyes are 1.6 above the pavement, and the pavement is a curb (0.15) above the road: 1.75.
+- **How fast.** 1.4 units a second. At 24 pictures a second that is 0.058 a picture, and twenty seconds is 28
+  units: a few houses and past two lamps.
+- **The step.** A step is 0.75 units, so there are 1.87 a second. The head rises and falls 1.5 hundredths with
+  each step and sways 1.2 hundredths with each pair of steps. With none the camera glides; with much more it is
+  a toy. `sin` takes radians: 6.2832 times the steps a second times the seconds.
+- **Where it looks.** At a point that goes with it, 25 units ahead, a little below the eyes and a little toward
+  the road, so the curb, the parked cars and the house fronts are all in the picture.
+- **Before the film,** draw one picture a second, small (`--frames 0-480:24 --size 640x360`), and look along
+  the row: nobody is walked through, no post or trunk fills the picture, and the stretch has a lamp, a dark
+  part and something happening in it. Move the line a little toward the curb or the houses if not.
+- **Trees by the path stay at one level.** A `stand` with `levels` shows each square of ground (`cell`, 64
+  units as it comes) at the level for how far the eye is from the square's middle. A level nearer than that
+  square is wide turns a tree beside the walker coarse in one frame, and the shadow it casts changes with it.
+  For a walk give the stand no `levels`, or first distances well past its `cell` (120 and more, as in
+  `many.md`).
+- At night the two lamps nearest the eye cast shadows, soft by how far they fall, and the leaves by a lantern
+  are lit leaf by leaf (the sky skill's `town-light.md`): a walk is where both are seen.
+
 ## An empty street
 
 Set all three to 0. `trees 0` leaves out the tree pits as well.
