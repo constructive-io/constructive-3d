@@ -45,6 +45,8 @@ export interface RenderReportFrame {
   gpuBufferBytes?: number;
   gpuTextureBytes?: number;
   gpuRenderbufferBytes?: number;
+  /** The textures held, alike ones together, the heaviest sixteen sorts first: each sort's size, shape and format, how many, and their bytes. */
+  gpuTextureSorts?: { sort: string; count: number; bytes: number }[];
   /** The meshes each object shows in one pass (a draw call each, where it is in view), for the dozen with most. */
   meshes?: Record<string, number>;
   /** What changed its level since the picture before: squares of ground, by `<object> <from>><to>` (-1 is nothing drawn). */
