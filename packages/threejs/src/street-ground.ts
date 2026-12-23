@@ -386,9 +386,10 @@ vec3 c3dPaveAsphalt(vec2 at, vec4 lay, vec2 on, float pixel, out float top) {
     hidden = mix(0.5, (1.0 - seen.z) * 0.22 + (1.0 - seen.y) * 0.14, seen.x);
     top = mix(0.5, clamp(here.x, 0.0, 1.0), seen.x);
   }
-  // How much light a road throws back, set against the white paint on it: a road nine years old about a fifth
-  // of what the paint does, a new one under a tenth, an old one over a quarter. (As first drawn it was half that.)
-  color *= 1.8;
+  // How much light a road throws back, set against the sidewalk beside it, both measured from above at noon: the
+  // sidewalk six times a new road, a little over twice one of nine years, and near twice an old one (asphalt
+  // new 0.04 to 0.06, aged 0.10 to 0.15; aged concrete 0.20 to 0.30). An old road pales no further than that.
+  color *= mix(2.0, 1.6, smoothstep(0.0, 9.0, age)) - 0.3 * smoothstep(9.0, 28.0, age);
   // Oil darkens it and fills its pores; dust pales it and dulls it.
   color *= 1.0 - 0.45 * oil;
   rough = mix(rough, 0.4, oil * 0.7);

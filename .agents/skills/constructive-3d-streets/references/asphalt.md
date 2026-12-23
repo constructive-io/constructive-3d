@@ -69,7 +69,8 @@ view), from standing, and along the road in a low sun; compare mean brightness a
 same frame, contrast at 1 to 32 pixels, and skew. A clean, new, empty square metre has to hold up before cracks
 and stains are added. A fresh road is told by relief and sheen alone; an old one by pale stone in a grey matrix.
 
-**How bright a road is** is set against the white paint on it, both measured in linear light in one picture: a
-road nine years old throws back about a fifth of what the paint does, a new one under a tenth, an old one over a
-quarter (asphalt 0.05 new to 0.18 old, paint about 0.65). Judge that ratio, not the grey of a photograph, which
-its camera exposed as it liked.
+**How bright a road is** is set against the sidewalk beside it, both measured in linear light in one picture from
+straight above at noon (`view look none`): the sidewalk gives back about six times what a `fresh` road does, a
+little over twice a `residential` one, and near twice an `aged` or `old` one. Published: asphalt new 0.04 to 0.06,
+aged 0.10 to 0.15; concrete new 0.35 to 0.40, aged 0.20 to 0.30. Judge that ratio, not the grey of a photograph,
+which its camera exposed as it liked.
