@@ -7,10 +7,23 @@ import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
 import { capturePhoto } from './photo.js';
 
+/** What is said when the graphics card has dropped the page's context: every picture from then on is black. */
+const stopped = (index: number): Error => new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+
+/** Waits until the graphics card has drawn the picture, by reading one pixel of it back. */
+export function drawnOut(renderer: { getContext(): WebGLRenderingContext | WebGL2RenderingContext; setRenderTarget(target: null): void }): void {
+  const gl = renderer.getContext();
+  renderer.setRenderTarget(null);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+
 async function capture(canvas: HTMLCanvasElement, index: number, report?: Record<string, number>): Promise<void> {
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
     value => value ? resolve(value) : reject(new Error('Could not encode PNG')), 'image/png',
   ));
+  // (Reading the picture is what waits for the graphics card to finish it: a card that gives up does so here, and
+  // what was read is black. It is said, and the picture is not kept.)
+  if (canvas.getContext('webgl2')?.isContextLost()) throw stopped(index);
   const response = await fetch('./capture/' + index, { method: 'POST', body: blob, ...(report && { headers: { 'x-constructive3d-report': JSON.stringify(report) } }) });
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
@@ -55,7 +68,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
+    const { count, start = 0, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     // (For a report, what the page holds on the graphics card is counted from here on.)
@@ -77,7 +90,7 @@ export async function capturePngs(): Promise<void> {
         try {
           const made = await fetch('./geometry/' + encodeURIComponent(key));
           if (!made.ok) throw new Error('Could not load a geometry of the frame');
-          return await made.json() as unknown;
+          return unpackImages(await made.json() as unknown);
         } finally {
           asking--;
           queue.shift()?.();
@@ -100,14 +113,14 @@ export async function capturePngs(): Promise<void> {
     };
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
-    const first = count > 0 ? await load(0) : undefined;
+    const first = count > start ? await load(start) : undefined;
     const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure);
     const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);
     try {
-      for (let index = 0; index < count; index++) {
-        const frame = index === 0 && first ? first : await load(index);
+      for (let index = start; index < count; index++) {
+        const frame = index === start && first ? first : await load(index);
         let loading: Promise<void> | undefined;
         DefaultLoadingManager.onStart = () => {
           loading = new Promise((resolve, reject) => {
@@ -137,8 +150,10 @@ export async function capturePngs(): Promise<void> {
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
         // A graphics card asked for more than it will do drops the page's context, and every picture after is
         // black and says nothing: it is said here, and the render stops.
-        renderer.getContext().finish();
-        if (renderer.getContext().isContextLost()) throw new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+        // (The card is waited for first, or it has not given up yet. Asking it to finish does not wait in a
+        // browser; reading a pixel of the picture back does.)
+        drawnOut(renderer);
+        if (renderer.getContext().isContextLost()) throw stopped(index);
         const fault = renderer.getContext().getError();
         if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
         // (For a report the page is started so that it can be told to collect what it no longer holds: the heap
@@ -173,6 +188,8 @@ export async function capturePngs(): Promise<void> {
           ...(heap !== undefined && { pageHeap: heap }),
           ...(gpu && { gpuBuffers: gpu.buffers, gpuTextures: gpu.textures, gpuFramebuffers: gpu.framebuffers, gpuRenderbuffers: gpu.renderbuffers, gpuPrograms: gpu.programs,
             gpuBufferBytes: gpu.bufferBytes, gpuTextureBytes: gpu.textureBytes, gpuRenderbufferBytes: gpu.renderbufferBytes }),
+          // (The textures held, alike ones together: `textures <sort> x<how many>` with their bytes, the heaviest sixteen.)
+          ...(gpu && Object.fromEntries(gpu.textureSorts().slice(0, 16).map(one => [`textures ${one.sort} x${one.count}`, one.bytes]))),
         } : undefined);
       }
     } finally {

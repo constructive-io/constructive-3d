@@ -358,6 +358,8 @@ export class Constructive3DThreeScene {
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
     this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins);
     this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height);
+    // (And a layer of cloud is behind those glows as the sky is: it reads the same towns and lamps when it is drawn.)
+    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of

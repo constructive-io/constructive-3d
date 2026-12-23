@@ -1,9 +1,9 @@
 import { architecturalPositions, type GeometrySnapshot, isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
+  BoxGeometry, BufferGeometry, type Camera, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
   LinearMipmapLinearFilter, LineBasicMaterial, LineSegments, LOD, type Material, Matrix4, Mesh,
   type MeshPhongMaterial, type MeshPhysicalMaterial, Object3D,
-  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RGBAFormat, RingGeometry, ShaderMaterial,
+  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RGBAFormat, RingGeometry, type Scene, ShaderMaterial, type WebGLRenderer,
   ShapeUtils, SphereGeometry, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4,
 } from 'three';
 
@@ -12,7 +12,7 @@ import { subtractMeshes } from './difference.js';
 import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
+import { domeBeforeGlow, hazeOpticalDepth, LIGHT_DOMES, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
 import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels, madeFrom, madeWith } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
@@ -21,7 +21,9 @@ import { sinkAway } from './sink-away.js';
 import { duskGlow, shareLensGlow } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
 import { syncMaterialShaderPatches } from './material-shader.js';
+import { townAirShader } from './atmosphere.js';
 import { eyeSky } from './eye.js';
+import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import type { PavementGiven } from './street-ground.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
@@ -874,6 +876,13 @@ void main() {
       // a quarter as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
       float s = start * dt, stepped = dt;
       bool close = false;
+      // An eye that is itself in cloud sees no face of it: there is nothing for a short step to draw finely, only
+      // cloud to add up, and that is added up as well in steps an eighth of the length in which the cloud dims a
+      // beam to a third. (Where the cloud is steep to look through, a quarter of a step is a fraction of that, and
+      // every pixel of the picture walked its three hundred of them: some seconds of a graphics card's work for a
+      // picture, which is more than it will always do.) Until the walk comes out into clear air: from there on a
+      // face is a face.
+      bool amid = false;
       int empty = 0;
       for (int i = 0; i < 920; i++) {
         if (s >= path || i >= most) break;
@@ -884,7 +893,9 @@ void main() {
         cloudGrain = (far + s) * spans;
         if (within) lod = max(0.0, log2(max(s, 30.0) * spans * abs(perMetre.x) * pixels));
         float here = cloudAt(at, t, fine, lod);
-        if (!close && here > 0.002 && i < fineUntil) {
+        if (i == 0) amid = within && here > 0.002;
+        else if (here <= 0.002) amid = false;
+        if (!close && !amid && here > 0.002 && i < fineUntil) {
           close = true;
           empty = 0;
           // (All the way back, to where there was none: taken back part of the way, the walk begins again
@@ -1014,7 +1025,7 @@ void main() {
           empty = here > 0.002 ? 0 : empty + 1;
           if (empty >= 3 || i >= fineUntil) close = false;
         }
-        stepped = close ? dt * 0.25 : dt;
+        stepped = close ? dt * 0.25 : amid ? max(dt * 0.25, min(dt, 0.12 / sigma)) : dt;
         s += stepped;
       }
       float solid = 1.0 - clear;
@@ -1058,7 +1069,11 @@ void main() {
         * smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
       // (All a cloud has at night is the night's own light: the sky's, the moon's and the towns' on its base. An eye
       // among lamps sees less of that, as it does of the sky between the clouds: it is all seen by day and in the dark.)
-      gl_FragColor = vec4(shown * skySeen, min(1.0, solid + veil) * opacity);
+      // And the light of the scene's towns, and of the lamps near the eye, is in the air in front of a cloud as it is
+      // in front of a hill and of the sky: without it a lit, hazy street had a dark lid of cloud ruled off above the
+      // pale far ground. (A town's light comes back bluer from the air overhead and as it was along the horizon, as
+      // the sky has it: townAir.)
+      gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1152,7 +1167,7 @@ void main() {
     float damp = mistOpticalDepth(cameraPosition, cameraPosition + vDirection, mistAir);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen, min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
@@ -1294,6 +1309,16 @@ function skyTexture(image: SkyImage): DataTexture {
  * shade on the ground is the shade of the cloud that is drawn.
  */
 export const skyCloudFunctions = skyFragment.slice(0, skyFragment.indexOf('\nvoid main() {'));
+/**
+ * A layer as it is drawn: with the light that is in the air before it, of the scene's far towns (`domeBeforeGlow`, `townAirShader`)
+ * and of the lamps near the eye in the haze (`lampGlowShader`), which what only reads a layer's cloud (its shadow,
+ * its cut) has no use for.
+ */
+const layerFragment = skyFragment.replace('\nvoid main() {', `\n${domeBeforeGlow}\n${townAirShader}\n${lampGlowShader('layerLamp', 'layerLampGlow')}\nvoid main() {`);
+/** No towns and no lamps: what a layer has until a scene gives it its own (`userData.constructive3dAirGlow`). */
+const noLamps = { domeAt: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)), domeLight: Array.from({ length: LIGHT_DOMES }, () => new Vector3()), at: Array.from({ length: LAMP_GLOWS }, () => new Vector4()), light: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)), aim: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) };
+/** The far towns that light the air over them and the lamps that light the haze about them, as a scene shares them with its layers of cloud. */
+export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number } }
 
 /**
  * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
@@ -1344,11 +1369,13 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   if (!material) {
     const map = skyTexture(image);
     material = new ShaderMaterial({
-      vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
+      vertexShader: skyVertex, fragmentShader: layerFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, skySeen: eyeSky, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
-        solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
+        solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() },
+        constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 },
+        layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -1406,7 +1433,41 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     && listed(lit.region, 3) && Array.from(lit.region).every(part => Number.isFinite(part)) && typeof lit.peak === 'number' && lit.peak > 0
     ? { map: glowTexture(lit as { width: number; height: number; pixels: ArrayLike<number> }), region: Array.from(lit.region) as [number, number, number], peak: lit.peak } : null;
   mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
-  mesh.onBeforeRender = (_renderer, scene, camera) => {
+  // A layer with depth is drawn a band of the picture at a time (`LAYER_BAND`), and each band is waited for before
+  // the next is sent. Every pixel that looks at the layer walks it: down to the ground from inside or over it, and
+  // a long way aslant through it from under, toward the horizon. A picture's worth of that sent all at once, with a
+  // town's drawing before it and the next picture after it, is work a graphics card has had for longer than it will
+  // keep any. It gives all of it up, and that picture and every one after it comes out black. The bands are the
+  // same pixels, drawn the same.
+  let bands = 0, rows = 0;
+  mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
+    if (!bands) return;
+    const gl = renderer.getContext(), count = bands, target = renderer.getRenderTarget();
+    bands = 0;
+    for (let band = 1; band < count && band * rows < bandView.w; band++) {
+      drawnOut(gl);
+      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + band * rows, bandView.z, Math.min(rows, bandView.w - band * rows)));
+      // (What the renderer hands on as the group is the part of the mesh it drew, whatever its type is called.)
+      renderer.renderBufferDirect(camera, scene as Scene, drawn, material, mesh, group as unknown as Parameters<typeof renderer.renderBufferDirect>[5]);
+    }
+    drawnOut(gl);
+    // As it was: nothing cut off (a layer is drawn in bands only where nothing was), and the box the renderer keeps.
+    renderer.state.setScissorTest(false);
+    renderer.state.scissor(target ? bandBox.copy(target.scissor) : renderer.getScissor(bandBox).multiplyScalar(renderer.getPixelRatio()).round());
+  };
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
+      const target = renderer.getRenderTarget();
+      renderer.getCurrentViewport(bandView);
+      const count = !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
+      if (count > 1) {
+        bands = count;
+        rows = Math.ceil(bandView.w / count);
+        drawnOut(renderer.getContext());
+        renderer.state.setScissorTest(true);
+        renderer.state.scissor(bandBox.set(bandView.x, bandView.y, bandView.z, rows));
+      }
+    }
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
@@ -1415,6 +1476,16 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.volume.value.set(depth, heap, sigma, drift);
     if (scene.userData.constructive3dMist) { uniforms.mistAir.value.copy(scene.userData.constructive3dMist as Vector3); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
     else uniforms.mistAir.value.set(0, 0, 0);
+    // (The scene's far towns, its lamps and its haze, as every surface has them: the same numbers, read for each picture.)
+    const lamps = scene.userData.constructive3dAirGlow as LayerLamps | undefined;
+    uniforms.constructive3dDomeAt.value = lamps?.domeAt.value ?? noLamps.domeAt;
+    uniforms.constructive3dDomeLight.value = lamps?.domeLight.value ?? noLamps.domeLight;
+    uniforms.constructive3dDomeThins.value = lamps?.domeThins.value ?? 0;
+    uniforms.layerLampAt.value = lamps?.at.value ?? noLamps.at;
+    uniforms.layerLampLight.value = lamps?.light.value ?? noLamps.light;
+    uniforms.layerLampAim.value = lamps?.aim.value ?? noLamps.aim;
+    uniforms.layerLampAir.value = lamps?.air.value ?? 0;
+    uniforms.layerLampThins.value = lamps?.thins.value ?? 0;
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
@@ -1469,6 +1540,72 @@ const sameNumbers = (a: unknown, b: unknown): boolean => {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   return a.every((value, i) => Array.isArray(value) ? sameNumbers(value, b[i]) : value === b[i]);
 };
+
+/**
+ * How many pixels of a layer with depth are drawn in one piece of work for the graphics card, where the eye is
+ * inside the layer or over it: a ninth of a picture 1280 by 720, which is a tenth of a second's work.
+ */
+export const LAYER_BAND = 102400;
+/** And in how many bands a picture so wide and so high is drawn then. */
+export function layerBands(width: number, height: number): number {
+  return Math.max(1, Math.min(256, Math.ceil(width * height / LAYER_BAND), Math.floor(height)));
+}
+const bandBox = new Vector4(), bandView = new Vector4();
+let onlySet = false;
+/**
+ * Sets a layer's material for one of its meshes, as drawing that mesh does, where the mesh itself is not about to
+ * be drawn: for a pass that draws something else with what the material holds.
+ */
+export function layerSet(mesh: Mesh, renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  onlySet = true;
+  try { mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, mesh.material as Material, null as never); } finally { onlySet = false; }
+}
+const probes = new WeakMap<object, Map<number, WebGLFramebuffer>>();
+/**
+ * Waits until the graphics card has drawn all it has been sent to the picture being drawn. Reading a pixel of that
+ * picture back is the one thing that waits. (A picture of several samples a pixel cannot be read: one pixel of it
+ * is copied to a picture of one pixel, kept for the purpose, and that is read.)
+ */
+function drawnOut(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
+  if (!('READ_FRAMEBUFFER' in gl) || typeof gl.readPixels !== 'function' || typeof gl.getParameter !== 'function') { gl.flush?.(); return; }
+  const drawing = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null, reading = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+  let from = drawing;
+  if (drawing && (gl.getParameter(gl.SAMPLES) as number) > 0) {
+    const store = gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) as WebGLRenderbuffer | null;
+    if (!store || gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) !== gl.RENDERBUFFER) { gl.flush(); return; }
+    const kept = gl.getParameter(gl.RENDERBUFFER_BINDING) as WebGLRenderbuffer | null;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, store);
+    const format = gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_INTERNAL_FORMAT) as number;
+    let made = probes.get(gl);
+    if (!made) probes.set(gl, made = new Map());
+    let probe = made.get(format);
+    if (!probe || !gl.isFramebuffer(probe)) {
+      const one = gl.createRenderbuffer();
+      probe = gl.createFramebuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, one);
+      gl.renderbufferStorage(gl.RENDERBUFFER, format, 1, 1);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, probe);
+      gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, one);
+      made.set(format, probe);
+    }
+    gl.bindRenderbuffer(gl.RENDERBUFFER, kept);
+    // (A copy is cut off by the box that drawing is, and the one pixel is not in it.)
+    const cut = gl.isEnabled(gl.SCISSOR_TEST);
+    if (cut) gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, drawing);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, probe);
+    // (Of a picture of several samples, a part can only be copied to the same place in another: so its first pixel.)
+    gl.blitFramebuffer(0, 0, 1, 1, 0, 0, 1, 1, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawing);
+    if (cut) gl.enable(gl.SCISSOR_TEST);
+    from = probe;
+  }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
+  const type = from ? gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE) as number : gl.UNSIGNED_BYTE;
+  gl.readPixels(0, 0, 1, 1, from ? gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT) as number : gl.RGBA, type,
+    type === gl.FLOAT ? new Float32Array(4) : type === gl.UNSIGNED_BYTE ? new Uint8Array(4) : type === gl.UNSIGNED_INT_2_10_10_10_REV ? new Uint32Array(4) : new Uint16Array(4));
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, reading);
+}
 
 function addWalls(positions: number[], uvs: number[], points: Vector2[], base: number, top: number): void {
   const v0 = base / EXTRUDE_TILE, v1 = top / EXTRUDE_TILE;
