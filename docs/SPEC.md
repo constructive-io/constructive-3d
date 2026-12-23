@@ -739,9 +739,22 @@ looks up, a long way aslant through it toward the horizon: the most work
 any picture asks of a graphics card. A card that is given some seconds
 of work in one piece gives all of it up: the page's context is lost and
 that picture and each one after it is black. So a layer with depth is
-drawn a band of the picture at a time (`LAYER_BAND` pixels in each, nine
-bands of a picture 1280 by 720), and each band is waited for before the
-next is sent. The bands are the same pixels drawn the same. `render`
+drawn a band of the picture at a time, and each band is waited for before
+the next is sent. The first band is small (`LAYER_BAND_FIRST` pixels: five
+rows of a picture 1280 wide). Each band is timed, and the next is as many
+rows as would take a tenth of a second at that rate (`LAYER_BAND_TIME`),
+never more than twice the last nor than `LAYER_BAND` pixels: where the
+walk is long the bands are a few rows, where it is short they are eighty.
+Bands sent one on the heels of another are still seconds in which the
+card does nothing else, and whatever else waits on it for some two
+seconds makes it give up as one long piece does. So after a band that
+took a fiftieth of a second or more the card is left alone for half as
+long as the band took (`LAYER_REST`, a quarter of a second at most): a
+picture from inside a fog takes half as long again to draw, and a layer
+that is quick to draw is not slowed. This is so in every drawing of the
+layer: the picture itself, and the six faces of the street that glass
+mirrors, which are half as many pixels again as a picture 1280 by 720.
+The bands are the same pixels drawn the same. `render`
 waits for the card after each picture, and does not keep a black
 picture from a card that has given up all the same
 ([it draws that picture again](#grouping-and-instancing), up to four

@@ -117,20 +117,33 @@ lit town, or between heaps. Nothing is set for it. What to know:
   before each. Lamps under the fog show through its lowest metres first.
 - It is the most work a picture asks of a graphics card: every pixel that
   looks at the layer walks it. A layer with depth is drawn a band of the
-  picture at a time and each band is waited for (`LAYER_BAND` in
-  `packages/threejs/src/geometry.ts`), and an eye that is itself in cloud
-  walks it in longer steps. Without the bands a card was given seconds of
-  work in one piece, gave it up, and every picture after was black. That
-  is so from under a layer too: a lid of overcast over a town seen from
-  the air costs as much to draw as the town.
-- A card gives up anyway now and then, when another program is drawing
-  on it at the same time: not because one piece is too long (each band
-  is a quarter of a second) but by how long the two overlap. `render
+  picture at a time and each band is waited for (`LAYER_BAND` and what
+  follows it in `packages/threejs/src/geometry.ts`), and an eye that is
+  itself in cloud walks it in longer steps. Without the bands a card was
+  given seconds of work in one piece, gave it up, and every picture after
+  was black. That is so from under a layer too: a lid of overcast over a
+  town seen from the air costs as much to draw as the town.
+- The bands are timed. The first is a few rows; each next one is as many
+  rows as would take a tenth of a second, and after each the card is left
+  alone for half the time the band took. Both matter. A card gives up
+  after about two seconds in which it did nothing but one page's work,
+  whether that was one piece or twenty short ones sent back to back: a
+  film down through a fog over a town stopped for good at the one picture
+  where the town's near buildings arrived while the eye was in the fog
+  (their windows mirror the street, which is the scene drawn six more
+  times, fog and all), and drew once the bands were rested between. A
+  picture from inside a fog takes about half as long again for it.
+  Nothing is set.
+- A card may still give up now and then when another program is drawing
+  a long film on it at the same time. `render
   --gpu` then says `the graphics card stopped drawing at picture N of M:
   drawing it again`, starts its browser afresh and goes on from that
   picture. Nothing is to be done, and the pictures are the same. If it
   stops after four more tries at one picture, wait for the other program
   or draw smaller; `--frames N-...` takes a film up from picture N.
+- Draw a long film through a layer in runs of fifty or sixty pictures
+  (`--frames 1-60`, `61-120`, each to its own folder). `render` writes
+  its pictures when a run ends, so a run that fails keeps none of them.
 - A black picture is never a dark one. Check the largest value in it: a
   night inside fog is about 20 of 255 all over, not 0.
 - To check a change to the walk, compare a picture from inside before
