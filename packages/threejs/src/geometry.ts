@@ -1412,11 +1412,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     && listed(lit.region, 3) && Array.from(lit.region).every(part => Number.isFinite(part)) && typeof lit.peak === 'number' && lit.peak > 0
     ? { map: glowTexture(lit as { width: number; height: number; pixels: ArrayLike<number> }), region: Array.from(lit.region) as [number, number, number], peak: lit.peak } : null;
   mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
-  // Seen from inside, a layer with depth is drawn a band of the picture at a time (`LAYER_BAND`), and each band is
-  // waited for before the next is sent. From inside every pixel of the picture walks the layer: a picture's worth
-  // of that sent all at once, and the next picture after it before the first is done, is work a graphics card has
-  // had for longer than it will keep any. It gives all of it up, and that picture and every one after it comes out
-  // black. The bands are the same pixels, drawn the same.
+  // Seen from inside or from over it, a layer with depth is drawn a band of the picture at a time (`LAYER_BAND`),
+  // and each band is waited for before the next is sent. From there every pixel that looks at the layer walks it,
+  // down to the ground or as far as it goes: a picture's worth of that sent all at once, with a town's drawing
+  // before it and the next picture after it, is work a graphics card has had for longer than it will keep any. It
+  // gives all of it up, and that picture and every one after it comes out black. The bands are the same pixels,
+  // drawn the same. (From under a layer the walk is up and out through it, and is drawn as it always was.)
   let bands = 0, rows = 0;
   mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
     if (!bands) return;
@@ -1436,10 +1437,10 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
       const target = renderer.getRenderTarget();
-      // (Inside as the layer's own shader has it: by the eye's height in the layer, wherever the layer is put.)
+      // (How high the eye is as the layer's own shader has it: 0 at its base and 1 at its top, wherever the layer is put.)
       const level = (bandEye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(bandInverse.copy(mesh.matrixWorld).invert()).y - base) / depth;
       renderer.getCurrentViewport(bandView);
-      const count = level > 0 && level < 1 && !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
+      const count = level > 0 && !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
       if (count > 1) {
         bands = count;
         rows = Math.ceil(bandView.w / count);
@@ -1513,7 +1514,7 @@ const sameNumbers = (a: unknown, b: unknown): boolean => {
 
 /**
  * How many pixels of a layer with depth are drawn in one piece of work for the graphics card, where the eye is
- * inside the layer: a ninth of a picture 1280 by 720, which is a tenth of a second's work.
+ * inside the layer or over it: a ninth of a picture 1280 by 720, which is a tenth of a second's work.
  */
 export const LAYER_BAND = 102400;
 /** And in how many bands a picture so wide and so high is drawn then. */

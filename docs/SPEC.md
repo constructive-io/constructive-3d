@@ -728,17 +728,18 @@ is walked as any other is. This is the same picture as the short steps
 gave, for a third of the work where the eye looks steeply down or up
 through the cloud.
 
-From inside a layer every pixel of the picture walks it, which is the
-most work any picture asks of a graphics card, and a card that is given
-some seconds of work in one piece gives all of it up: the page's context
-is lost and that picture and each one after it is black. So from inside,
-and only from inside, a layer with depth is drawn a band of the picture
-at a time (`LAYER_BAND` pixels in each, nine bands of a picture 1280 by
-720), and each band is waited for before the next is sent. The bands are
-the same pixels drawn the same; from under a layer and from over it
-nothing is cut. `render` says so and stops if a card gives up
-all the same (`the graphics card stopped drawing at picture N`), and does
-not keep the black picture. A
+From inside a layer every pixel of the picture walks it, and from over
+it every pixel that looks down at it: the most work any picture asks of
+a graphics card. A card that is given some seconds of work in one piece
+gives all of it up: the page's context is lost and that picture and each
+one after it is black. So from inside a layer with depth and from over
+it, the layer is drawn a band of the picture at a time (`LAYER_BAND`
+pixels in each, nine bands of a picture 1280 by 720), and each band is
+waited for before the next is sent. The bands are the same pixels drawn
+the same; from under a layer nothing is cut. `render` waits for the card
+after each picture, and if the card has given up all the same it says so
+and stops (`the graphics card stopped drawing at picture N`) and does not
+keep the black picture. A
 sheet with no depth is seen from over it as from under it, and its
 falling ice hangs below it either way. Seen from under it a layer thins
 into the air toward the horizon; looked down on it is a floor, solid all
