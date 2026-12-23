@@ -720,9 +720,21 @@ pales as it goes, by how much fog lies before each part of it, and the
 fog that is behind the hill is not seen at all. For this the scene is
 drawn once more before a picture taken from over such a layer or inside
 it, without its sky, for its depth alone, at the picture's size (its
-shadows are drawn with that and not a second time); a picture from
-under every layer costs nothing more. From inside a layer, what is near
-is clear and what is far is lost.
+shadows are drawn with that and not a second time). From inside a
+layer, what is near is clear and what is far is lost.
+
+It is the same from under a layer. A hill with its head in a fog, or a
+tower, stands up through the fog's base: from the street below, the
+part of it under the base is clear, the part over it pales into the fog
+from the base up, and a ridge that lies behind the fog is not seen
+against it. The layer is drawn where its base is, so what stands up
+through the base is behind the base there, and the walk ends at it as
+it does from over the layer. The scene is drawn for its depth before
+such a picture only where something solid (`solidTop`: the top of a
+mesh's box where it stands, of whatever writes depth) reaches over the
+base of the lowest layer with depth that is over the eye. A street
+under fair-weather heaps, with nothing so high, costs nothing more and
+is drawn exactly as it was.
 
 An eye that is itself in cloud sees no face of it, so the walk does not
 take the short steps that draw a face: it adds the cloud up in steps an
@@ -4216,9 +4228,12 @@ A mesh with `sky: true` and an `image` is drawn in the sky, not as a
 surface:
 
 - It is drawn where it is from the camera, with perspective, and in
-  front of the sky and its stars. Seen from under it, it is behind
-  everything else, however far away that is. Seen from over it, it is
-  where it is: in front of the ground and of whatever stands under it.
+  front of the sky and its stars. A sheet with no depth, seen from
+  under it, is behind everything else, however far away that is. Seen
+  from over it, it is where it is: in front of the ground and of
+  whatever stands under it. A layer with depth is where it is from
+  under it too: what stands up through its base is behind the base
+  there and is seen through the cloud between.
   A camera with no perspective does not draw it.
 - Of two of them the higher is drawn first, so that a low layer hides a
   high one, whichever the scene made first.

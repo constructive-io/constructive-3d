@@ -699,7 +699,12 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   expect((volume.uniforms.lay.value as { toArray(): number[] }).toArray()).toEqual([0.5, -0.5, 5, 9]);
   for (const part of ['float level = volume.x > 0.0 ? (eye.y - lay.z) / volume.x : -1.0;', 'vEye = vec3(lay.xy + eye.xz * perMetre, level);',
     'place.y += volume.x;', 'place = eye + 1000.0 * vec3(way.x * sin(polar), cos(polar), way.y * sin(polar));',
-    'within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back']) expect(volume.vertexShader).toContain(part);
+    // A layer with depth is where it is, seen from under it as from over it: a hill or a tower that stands up through
+    // its base is behind the base there, and the cloud between is drawn over it. Only a sheet with no depth is as
+    // far back as anything can be.
+    'within ? -clip.w * 0.9 : vDirection.y < 0.0 || volume.x > 0.0 ? min(clip.z, back) : back']) expect(volume.vertexShader).toContain(part);
+  // (And its walk ends at the first solid thing, so only the cloud before a hillside lies over it.)
+  for (const part of ['float nearest = solidAt(vec2(0.0));', 'ends = min(ends, nearest);']) expect(volume.fragmentShader).toContain(part);
   for (const part of ['if (volume.x > 0.0) {', 'if (ends <= far) discard;', 'vec2 from = vEye.xy + dir.xz * far * perMetre;', 'float t = t0 + off.y / depth;',
     // Looked at almost level from high over a rolling top, the walk goes on until it has sunk through the top's
     // relief: cut short, one line of sight found a crest and the next none, and the far edge was a strip of dashes.

@@ -362,11 +362,14 @@ void main() {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
-  // Seen from under it, it is as far back as anything can be: whatever else is drawn is in front of it. Seen from
-  // over it, it is where it is, and the ground is behind it. From inside it, it is in front of everything.
+  // A sheet with no depth, seen from under it, is as far back as anything can be: whatever else is drawn is in
+  // front of it. Seen from over it, it is where it is, and the ground is behind it. A layer with depth is where it
+  // is from under it too: its base is a level at a height, and a hill or a tower that stands up through that
+  // level is behind the base where it does, and has the cloud between drawn over it (the walk ends at the first
+  // solid thing). What is under the base is before it, as before. From inside it, it is in front of everything.
   vec4 clip = projectionMatrix * vec4(mat3(viewMatrix) * vDirection, 1.0);
   float back = clip.w * 0.99998;
-  gl_Position = vec4(clip.xy, within ? -clip.w * 0.9 : vDirection.y < 0.0 ? min(clip.z, back) : back, clip.w);
+  gl_Position = vec4(clip.xy, within ? -clip.w * 0.9 : vDirection.y < 0.0 || volume.x > 0.0 ? min(clip.z, back) : back, clip.w);
 }`;
 const skyFragment = /* glsl */`
 uniform sampler2D map;

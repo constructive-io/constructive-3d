@@ -66,7 +66,7 @@ export {
   rainDrops, rainFragment, rainGlint, rainGlintMean, rainSize, rainSlope, rainSpeed, rainVertex, rainWet,
 } from './rain.js';
 export { Constructive3DThreeScene, DIPPED_AROUND, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeLit, eyeSky, FIXTURE_CLEAR, lampLightAt, lightShares, LIVE_LEAST, LIVE_LIGHTS, NEAR_LIGHTS, NEAR_SHADOWS, nearLights, POINT_SHADOW_MAP, SHADOW_EASE, skySeen } from './scene.js';
-export { Constructive3DSolidDepth } from './solid-depth.js';
+export { Constructive3DSolidDepth, solidTop } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_GLINT, LENS_LIT, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
 export { LAMP_GLINT, LEAF_AMONG, LEAF_BACK, LEAF_NEAR, LEAF_PALE, LEAF_REACH, LEAF_SEEN, LEAF_THROUGH, ROAD_GLINT, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
