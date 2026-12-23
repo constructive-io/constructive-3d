@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -220,6 +220,79 @@ const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</sc
   }
 });
 
+
+browserTest('a picture the graphics card gave up on is drawn again by a browser started afresh, from that picture', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-render-test-'));
+  const browser = join(dir, 'browser');
+  const scene = join(dir, 'camera.c3d');
+  const png = '89504e470d0a1a0a';
+  // A stand-in for the browser whose card gives up at picture `at` on each of its first `times` runs.
+  const standIn = (at: number, times: number): void => writeFileSync(browser, `#!${process.execPath}
+const fs = require('node:fs');
+const launch = fs.readFileSync(new URL(process.argv.at(-1)), 'utf8');
+const url = new URL(JSON.parse(launch.split('location.replace(')[1].split(')</script>')[0]));
+const runs = ${JSON.stringify(join(dir, 'runs'))};
+const run = fs.existsSync(runs) ? fs.readFileSync(runs, 'utf8').split(',').length : 0;
+(async () => {
+  const data = await (await fetch(new URL('render.json', url))).json();
+  fs.appendFileSync(runs, (run ? ',' : '') + (data.start ?? 0));
+  for (let i = data.start ?? 0; i < data.count; i++) {
+    const frame = await (await fetch(new URL('frames/' + i + '.json', url))).json();
+    // A page that has just started holds nothing: the first frame it is sent keeps nothing from one before.
+    if (i === (data.start ?? 0) && frame.objects.some(object => typeof object.$kept === 'number')) process.exit(3);
+    if (run < ${times} && i === ${at}) {
+      await fetch(new URL('error', url), { method: 'POST', headers: { Origin: url.origin },
+        body: 'Error: the graphics card stopped drawing at picture ' + (i + 1) + ' (the WebGL context was lost)' });
+      // (And waits to be stopped, as a page does.)
+      setInterval(() => {}, 1000);
+      return;
+    }
+    const response = await fetch(new URL('capture/' + i, url), {
+      method: 'POST', headers: { Origin: url.origin },
+      body: Buffer.concat([Buffer.from('${png}', 'hex'), Buffer.of(i)]),
+    });
+    if (!response.ok) process.exit(1);
+  }
+})().catch(() => process.exit(1));`, { mode: 0o755 });
+  const render = (out: string) => spawnSync(process.execPath, [
+    cli, 'render', scene, '--frames', '0-240:120', '--out', out, '--browser', browser, '--gpu',
+  ], { encoding: 'utf8', timeout: 30000 });
+  try {
+    writeFileSync(scene, readFileSync(example, 'utf8') + '\nadd beam\nname Welcome\nexpr /obj/Welcome/intensity "$F / 120"\n');
+    // It gives up once at the second picture: that picture and the third are drawn by a second browser.
+    standIn(1, 1);
+    const out = join(dir, 'shots');
+    const result = render(out);
+    expect(result.stderr).toBe('the graphics card stopped drawing at picture 2 of 3: drawing it again (1 of 4)\n');
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(dir, 'runs'), 'utf8')).toBe('0,1');
+    expect(readdirSync(out).sort()).toEqual(['shot-0001.png', 'shot-0002.png', 'shot-0003.png']);
+    expect(readFileSync(join(out, 'shot-0001.png')).toString('hex')).toBe(png + '00');
+    expect(readFileSync(join(out, 'shot-0002.png')).toString('hex')).toBe(png + '01');
+    expect(readFileSync(join(out, 'shot-0003.png')).toString('hex')).toBe(png + '02');
+
+    // It gives up on the first picture every time: four more tries, and then the render says so and keeps nothing.
+    rmSync(join(dir, 'runs'));
+    standIn(0, 99);
+    const failedOut = join(dir, 'failed-shots');
+    const failed = render(failedOut);
+    expect(failed.status).toBe(1);
+    expect(readFileSync(join(dir, 'runs'), 'utf8')).toBe('0,0,0,0,0');
+    expect(failed.stderr).toContain('drawing it again (4 of 4)');
+    expect(failed.stderr).not.toContain('(5 of 4)');
+    expect(failed.stderr).toContain('Chrome render failed: Error: the graphics card stopped drawing at picture 1');
+    expect(existsSync(failedOut) ? readdirSync(failedOut) : []).toEqual([]);
+
+    // And drawn by Chrome's own software a lost card is not tried again: there is none to have other work.
+    rmSync(join(dir, 'runs'));
+    const soft = spawnSync(process.execPath, [cli, 'render', scene, '--frames', '0-240:120', '--out', join(dir, 'soft-shots'), '--browser', browser], { encoding: 'utf8', timeout: 30000 });
+    expect(soft.status).toBe(1);
+    expect(readFileSync(join(dir, 'runs'), 'utf8')).toBe('0');
+    expect(soft.stderr).not.toContain('drawing it again');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 test('two geometries made when wanted that carry the same image are one image on the page', () => {
   const { packImages, unpackImages } = require('../dist/pack-images.js') as typeof import('../src/pack-images');

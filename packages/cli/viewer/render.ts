@@ -68,7 +68,7 @@ export function finishing(nishita: boolean, look: string | undefined, stops?: nu
 
 export async function capturePngs(): Promise<void> {
   try {
-    const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
+    const { count, start = 0, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     // (For a report, what the page holds on the graphics card is counted from here on.)
@@ -113,14 +113,14 @@ export async function capturePngs(): Promise<void> {
     };
     // Under a sky that is worked out the light is real, so what is brighter than the picture can hold glows: the
     // sun, its path on water, a lit lamp.
-    const first = count > 0 ? await load(0) : undefined;
+    const first = count > start ? await load(start) : undefined;
     const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure);
     const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);
     try {
-      for (let index = 0; index < count; index++) {
-        const frame = index === 0 && first ? first : await load(index);
+      for (let index = start; index < count; index++) {
+        const frame = index === start && first ? first : await load(index);
         let loading: Promise<void> | undefined;
         DefaultLoadingManager.onStart = () => {
           loading = new Promise((resolve, reject) => {

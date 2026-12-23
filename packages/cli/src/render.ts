@@ -47,6 +47,15 @@ function checkOutput(output: string): void {
 export const RENDER_WAIT = 300;
 
 /**
+ * How many times a render draws one picture again when the graphics card gave up on it, before it stops: four.
+ * A card that has other work at the same time gives up now and then on a picture it draws at once when asked
+ * again; one that gives up five times running on the same picture is being asked for more than it will do.
+ */
+export const RENDER_AGAIN = 4;
+/** What the page says when the graphics card gave up on a picture (see the viewer's `capturePngs`). */
+export const CARD_STOPPED = 'the graphics card stopped drawing';
+
+/**
  * What Chrome is told to draw with. As a rule it is its software rasteriser: the same picture on every machine,
  * and one that needs no graphics card, as a machine that only checks the work has none. With `gpu` it is the
  * machine's graphics card, by the interface that machine has: a picture of a town that took minutes takes under a
@@ -84,6 +93,8 @@ export async function renderPngs(
   const prefix = '/' + randomBytes(32).toString('hex');
   const shotName = (index: number) => 'shot-' + String(index + 1).padStart(digits, '0') + '.png';
   let captured = 0;
+  // How many times running the card has given up on the picture now wanted, and the browser started again for it.
+  let again = 0, startBrowser: (() => void) | undefined;
   // With `report`: what each picture cost, here and in the page (see `RenderReport`).
   const frames: RenderReportFrame[] = [];
   let now: (Omit<RenderReportFrame, 'took'> & { began: number }) | undefined, peak = 0;
@@ -105,7 +116,8 @@ export async function renderPngs(
     if (request.method === 'GET') {
       if (path === '/render') return send(200, 'text/html', '<!doctype html><title>Constructive3D render</title><script defer src="./threejs.js"></script>');
       if (path === '/threejs.js') return send(200, 'text/javascript', bundle);
-      if (path === '/render.json') return send(200, 'application/json', payload);
+      // (A page started again begins at the picture that is wanted next.)
+      if (path === '/render.json') return send(200, 'application/json', captured > 0 ? JSON.stringify({ ...data, start: captured }) : payload);
       if (path === '/photo' && photoImage) return send(200, photoType, photoImage);
       if (captured < data.count && path === '/frames/' + captured + '.json') {
         try {
@@ -185,7 +197,27 @@ export async function renderPngs(
         chunks.push(chunk);
       }
       const body = Buffer.concat(chunks);
-      if (path === '/error') throw new Error('Chrome render failed: ' + body.toString());
+      if (path === '/error') {
+        const said = body.toString();
+        // A graphics card that gave up on a picture draws it when it is asked again, more often than not: it had
+        // other work at the same time. The browser is stopped and another started, which begins at that picture
+        // with nothing held from before. The pictures taken so far are kept.
+        if (gpu && !photo && said.includes(CARD_STOPPED) && again < RENDER_AGAIN && startBrowser && child) {
+          again++;
+          console.error(`the graphics card stopped drawing at picture ${captured + 1} of ${data.count}: drawing it again (${again} of ${RENDER_AGAIN})`);
+          send(204);
+          sentBefore = [];
+          held = [];
+          now = undefined;
+          const stopped = child;
+          child = undefined;
+          stopped.once('close', () => startBrowser?.());
+          stopped.kill();
+          timeout?.refresh();
+          return;
+        }
+        throw new Error('Chrome render failed: ' + said);
+      }
       if (fit) {
         const { heading, pitch, east, north, score } = JSON.parse(body.toString()) as PhotoFit;
         if (![heading, pitch, east, north, score].every(Number.isFinite) || heading < 0 || heading >= 360 || Math.abs(pitch) >= 90) {
@@ -231,6 +263,7 @@ export async function renderPngs(
         now = undefined;
       }
       captured++;
+      again = 0;
       send(204);
       if (captured === data.count) finish();
       else timeout?.refresh();
@@ -250,15 +283,20 @@ export async function renderPngs(
     const launch = join(profile, 'launch.html');
     writeFileSync(launch, '<!doctype html><script>location.replace(' + JSON.stringify(origin + prefix + '/render') + ')</script>', { mode: 0o600 });
     const done = new Promise<readonly Diagnostic[] | undefined>((resolve, reject) => { finish = resolve; fail = reject; });
-    child = spawn(browser, [
-      '--headless', '--no-first-run', ...chromeGraphics(gpu), ...(data.report ? chromeMeasured : []),
-      '--user-data-dir=' + profile, pathToFileURL(launch).href,
-    ], { stdio: 'ignore' });
-    child.once('error', error => fail(new Error('Could not launch Chrome (set --browser): ' + error.message)));
-    closed = new Promise(resolve => child!.once('close', code => {
-      fail(new Error('Chrome exited before capturing all PNGs (exit ' + code + ')'));
-      resolve(code);
-    }));
+    startBrowser = () => {
+      const started = spawn(browser, [
+        '--headless', '--no-first-run', ...chromeGraphics(gpu), ...(data.report ? chromeMeasured : []),
+        '--user-data-dir=' + profile, pathToFileURL(launch).href,
+      ], { stdio: 'ignore' });
+      child = started;
+      started.once('error', error => fail(new Error('Could not launch Chrome (set --browser): ' + error.message)));
+      closed = new Promise(resolve => started.once('close', code => {
+        // (A browser that was stopped for another to be started has not failed.)
+        if (child === started) fail(new Error('Chrome exited before capturing all PNGs (exit ' + code + ')'));
+        resolve(code);
+      }));
+    };
+    startBrowser();
     // Chrome builds the scene before its first picture, and a scene with a lawn's grass in it takes a minute of that.
     // (How long is the caller's to say: on a machine busy with other work a large scene takes longer than that to build.)
     timeout = setTimeout(() => fail(new Error('Timed out waiting for Chrome to capture PNGs (after ' + wait + ' s with none: --wait <seconds> waits longer)')), wait * 1000);
@@ -281,6 +319,7 @@ export async function renderPngs(
     }
   } finally {
     clearTimeout(timeout);
+    startBrowser = undefined;
     server.close();
     server.closeAllConnections();
     child?.kill();

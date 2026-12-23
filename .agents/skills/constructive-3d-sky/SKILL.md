@@ -20,6 +20,7 @@ Each asset has its own reference. Read the one you need:
 | The film look | [references/exposure-and-look.md](references/exposure-and-look.md) | Metering, a fixed exposure, the grade. |
 | Town light | [references/town-light.md](references/town-light.md) | Windows, street lamps, headlights, the glow of lamps in fog, and lamps lighting the cloud from beneath. |
 | `cityLights` | [references/city-lights.md](references/city-lights.md) | A whole town's lights from far off, by district, from a seed; its skyline, its glow, a night sky over it. |
+| Three nights over a town | [references/night-weather.md](references/night-weather.md) | Clear, marine layer and damp fog over one lit town: the lines for each, and what each looks like from the air and from the street. |
 | Rain and wet ground | [references/rain.md](references/rain.md) | `world rain`: rain falling through the lamps. `world wet`: the ground after it. `world wet mirror`: signals, headlamps and windows mirrored in a wet road. |
 | Pictures | [references/pictures.md](references/pictures.md) | Cameras that show a sky, drawing it, checking it, known limits. |
 

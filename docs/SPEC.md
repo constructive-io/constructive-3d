@@ -728,18 +728,19 @@ is walked as any other is. This is the same picture as the short steps
 gave, for a third of the work where the eye looks steeply down or up
 through the cloud.
 
-From inside a layer every pixel of the picture walks it, and from over
-it every pixel that looks down at it: the most work any picture asks of
-a graphics card. A card that is given some seconds of work in one piece
-gives all of it up: the page's context is lost and that picture and each
-one after it is black. So from inside a layer with depth and from over
-it, the layer is drawn a band of the picture at a time (`LAYER_BAND`
-pixels in each, nine bands of a picture 1280 by 720), and each band is
-waited for before the next is sent. The bands are the same pixels drawn
-the same; from under a layer nothing is cut. `render` waits for the card
-after each picture, and if the card has given up all the same it says so
-and stops (`the graphics card stopped drawing at picture N`) and does not
-keep the black picture. A
+From inside a layer every pixel of the picture walks it, from over it
+every pixel that looks down at it, and from under it every pixel that
+looks up, a long way aslant through it toward the horizon: the most work
+any picture asks of a graphics card. A card that is given some seconds
+of work in one piece gives all of it up: the page's context is lost and
+that picture and each one after it is black. So a layer with depth is
+drawn a band of the picture at a time (`LAYER_BAND` pixels in each, nine
+bands of a picture 1280 by 720), and each band is waited for before the
+next is sent. The bands are the same pixels drawn the same. `render`
+waits for the card after each picture, and does not keep a black
+picture from a card that has given up all the same
+([it draws that picture again](#grouping-and-instancing), up to four
+times). A
 sheet with no depth is seen from over it as from under it, and its
 falling ice hangs below it either way. Seen from under it a layer thins
 into the air toward the horizon; looked down on it is a floor, solid all
@@ -1300,6 +1301,9 @@ draws it for the far lights a scene has, with nothing to set:
   the glow that is in the air between the eye and it (`domeBefore`, in
   the haze every material is given): a hill beyond a town is paler than
   one before it, and the far side of a lit valley paler than the near.
+  A layer of cloud has it too, as far as the cloud that is seen, and
+  bluer overhead as the sky's own share of it is: a lid of cloud over a
+  town meets the far ground at the horizon with no line between them.
 - One object's lights are one glow when they are few (under 64), and up
   to eight when they are many: the lights are parted into groups, each
   light with the group whose middle is nearest, so that a whole town in
@@ -1344,9 +1348,10 @@ shows, and in clear air there is nothing.
   one's strength over the square of how far off it is. Of lights stood
   at many places these are among the ones that are lights
   ([A place may say what its own light is](#lighting)).
-- Every surface drawn in haze has the glow that is in front of it, and
-  the sky has it where the sky is behind a lamp. `lampGlowSeen` gives
-  it, and `lampLit` the lit part of a line.
+- Every surface drawn in haze has the glow that is in front of it, the
+  sky has it where the sky is behind a lamp, and a layer of cloud has it
+  as far as the cloud that is seen. `lampGlowSeen` gives it, and
+  `lampLit` the lit part of a line.
 - Nothing casts a shadow in it: a lamp's glow is not cut by its own
   post or by a car's body.
 
@@ -2604,6 +2609,15 @@ for it. A street that stands while the camera moves is built once.
 A render gives up when no picture has come for 300 seconds, which is
 longer than any scene should take to build; `--wait <seconds>` says
 another time, for a large scene on a machine busy with other work.
+With `--gpu`, a graphics card that has other work at the same time now
+and then gives up on a picture (the page's context is lost). The render
+says so (`the graphics card stopped drawing at picture N of M: drawing
+it again`), stops the browser and starts another, which begins at that
+picture: the pictures taken before it are kept, and the film is the same
+pictures as if nothing had happened. A card that gives up on the same
+picture five times running (`RENDER_AGAIN` is four more tries) is being
+asked for more than it will do: the render stops and says to draw
+smaller, or without `--gpu`.
 `render --report` counts what each picture cost and writes it beside the
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is

@@ -12,7 +12,7 @@ import { subtractMeshes } from './difference.js';
 import { facesAlike } from './faces-alike.js';
 import { cutoutShadow, farCutout } from './far-cutout.js';
 import { groundBlend } from './ground-blend.js';
-import { hazeOpticalDepth, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
+import { domeBeforeGlow, hazeOpticalDepth, LIGHT_DOMES, mistDistance, mistOpticalDepth, sunGlare, thinAir } from './haze.js';
 import { imageShare } from './image-share.js';
 import { disposeLazyLevels, LazyCell, type LazyLevels, lazyLevels, madeFrom, madeWith } from './lazy-levels.js';
 import { type OpeningLayout, planOpenings } from './openings.js';
@@ -21,7 +21,9 @@ import { sinkAway } from './sink-away.js';
 import { duskGlow, shareLensGlow } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
 import { syncMaterialShaderPatches } from './material-shader.js';
+import { townAirShader } from './atmosphere.js';
 import { eyeSky } from './eye.js';
+import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
@@ -1064,7 +1066,11 @@ void main() {
         * smoothstep(-0.02, 0.02, dir.y) * (1.0 - exp(-murk - damp - away * thinAir(cameraPosition.y, cameraPosition.y + dir.y * away) / clearRange));
       // (All a cloud has at night is the night's own light: the sky's, the moon's and the towns' on its base. An eye
       // among lamps sees less of that, as it does of the sky between the clouds: it is all seen by day and in the dark.)
-      gl_FragColor = vec4(shown * skySeen, min(1.0, solid + veil) * opacity);
+      // And the light of the scene's towns, and of the lamps near the eye, is in the air in front of a cloud as it is
+      // in front of a hill and of the sky: without it a lit, hazy street had a dark lid of cloud ruled off above the
+      // pale far ground. (A town's light comes back bluer from the air overhead and as it was along the horizon, as
+      // the sky has it: townAir.)
+      gl_FragColor = vec4(shown * skySeen + constructive3dDomeBefore(dir, away) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, away), min(1.0, solid + veil) * opacity);
       if (transformSky) {
         #include <tonemapping_fragment>
       }
@@ -1158,7 +1164,7 @@ void main() {
     float damp = mistOpticalDepth(cameraPosition, cameraPosition + vDirection, mistAir);
     float solid = (1.0 - exp(-tau * 1.4)) * smoothstep(0.012, 0.06, abs(dir.y));
     float veil = horizon.a * (1.0 - smoothstep(0.012, 0.09, abs(dir.y)));
-    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen, min(1.0, solid + veil) * opacity);
+    gl_FragColor = vec4(mix(mix(haze * hazeTint, mix(haze, mistLight, 0.5), damp / max(murk + damp, 1e-6)), mix(haze, color, clear), exp(-murk - damp)) * skySeen + constructive3dDomeBefore(dir, far) * townAir(dir.y) + layerLampGlow(cameraPosition, dir, far), min(1.0, solid + veil) * opacity);
     if (transformSky) {
       #include <tonemapping_fragment>
     }
@@ -1300,6 +1306,16 @@ function skyTexture(image: SkyImage): DataTexture {
  * shade on the ground is the shade of the cloud that is drawn.
  */
 export const skyCloudFunctions = skyFragment.slice(0, skyFragment.indexOf('\nvoid main() {'));
+/**
+ * A layer as it is drawn: with the light that is in the air before it, of the scene's far towns (`domeBeforeGlow`, `townAirShader`)
+ * and of the lamps near the eye in the haze (`lampGlowShader`), which what only reads a layer's cloud (its shadow,
+ * its cut) has no use for.
+ */
+const layerFragment = skyFragment.replace('\nvoid main() {', `\n${domeBeforeGlow}\n${townAirShader}\n${lampGlowShader('layerLamp', 'layerLampGlow')}\nvoid main() {`);
+/** No towns and no lamps: what a layer has until a scene gives it its own (`userData.constructive3dAirGlow`). */
+const noLamps = { domeAt: Array.from({ length: LIGHT_DOMES }, () => new Vector4(0, 0, 0, 1)), domeLight: Array.from({ length: LIGHT_DOMES }, () => new Vector3()), at: Array.from({ length: LAMP_GLOWS }, () => new Vector4()), light: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)), aim: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, -1, 0, -2)) };
+/** The far towns that light the air over them and the lamps that light the haze about them, as a scene shares them with its layers of cloud. */
+export interface LayerLamps { readonly domeAt: { value: Vector4[] }; readonly domeLight: { value: Vector3[] }; readonly domeThins: { value: number }; readonly at: { value: Vector4[] }; readonly light: { value: Vector4[] }; readonly aim: { value: Vector4[] }; readonly air: { value: number }; readonly thins: { value: number } }
 
 /**
  * Before a picture, the layers of the sky are put in the order they are drawn for where the eye is. Under them
@@ -1350,11 +1366,13 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   if (!material) {
     const map = skyTexture(image);
     material = new ShaderMaterial({
-      vertexShader: skyVertex, fragmentShader: skyFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
+      vertexShader: skyVertex, fragmentShader: layerFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, skySeen: eyeSky, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
         perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
-        solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() } },
+        solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() },
+        constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 },
+        layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 } },
     });
     (material as ShaderMaterial & { map: DataTexture }).map = map;
     material.userData.constructive3dSky = true;
@@ -1412,12 +1430,12 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     && listed(lit.region, 3) && Array.from(lit.region).every(part => Number.isFinite(part)) && typeof lit.peak === 'number' && lit.peak > 0
     ? { map: glowTexture(lit as { width: number; height: number; pixels: ArrayLike<number> }), region: Array.from(lit.region) as [number, number, number], peak: lit.peak } : null;
   mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
-  // Seen from inside or from over it, a layer with depth is drawn a band of the picture at a time (`LAYER_BAND`),
-  // and each band is waited for before the next is sent. From there every pixel that looks at the layer walks it,
-  // down to the ground or as far as it goes: a picture's worth of that sent all at once, with a town's drawing
-  // before it and the next picture after it, is work a graphics card has had for longer than it will keep any. It
-  // gives all of it up, and that picture and every one after it comes out black. The bands are the same pixels,
-  // drawn the same. (From under a layer the walk is up and out through it, and is drawn as it always was.)
+  // A layer with depth is drawn a band of the picture at a time (`LAYER_BAND`), and each band is waited for before
+  // the next is sent. Every pixel that looks at the layer walks it: down to the ground from inside or over it, and
+  // a long way aslant through it from under, toward the horizon. A picture's worth of that sent all at once, with a
+  // town's drawing before it and the next picture after it, is work a graphics card has had for longer than it will
+  // keep any. It gives all of it up, and that picture and every one after it comes out black. The bands are the
+  // same pixels, drawn the same.
   let bands = 0, rows = 0;
   mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
     if (!bands) return;
@@ -1437,10 +1455,8 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
       const target = renderer.getRenderTarget();
-      // (How high the eye is as the layer's own shader has it: 0 at its base and 1 at its top, wherever the layer is put.)
-      const level = (bandEye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(bandInverse.copy(mesh.matrixWorld).invert()).y - base) / depth;
       renderer.getCurrentViewport(bandView);
-      const count = level > 0 && !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
+      const count = !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
       if (count > 1) {
         bands = count;
         rows = Math.ceil(bandView.w / count);
@@ -1457,6 +1473,16 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.volume.value.set(depth, heap, sigma, drift);
     if (scene.userData.constructive3dMist) { uniforms.mistAir.value.copy(scene.userData.constructive3dMist as Vector3); uniforms.mistLight.value.copy(scene.userData.constructive3dMistLight as Color); }
     else uniforms.mistAir.value.set(0, 0, 0);
+    // (The scene's far towns, its lamps and its haze, as every surface has them: the same numbers, read for each picture.)
+    const lamps = scene.userData.constructive3dAirGlow as LayerLamps | undefined;
+    uniforms.constructive3dDomeAt.value = lamps?.domeAt.value ?? noLamps.domeAt;
+    uniforms.constructive3dDomeLight.value = lamps?.domeLight.value ?? noLamps.domeLight;
+    uniforms.constructive3dDomeThins.value = lamps?.domeThins.value ?? 0;
+    uniforms.layerLampAt.value = lamps?.at.value ?? noLamps.at;
+    uniforms.layerLampLight.value = lamps?.light.value ?? noLamps.light;
+    uniforms.layerLampAim.value = lamps?.aim.value ?? noLamps.aim;
+    uniforms.layerLampAir.value = lamps?.air.value ?? 0;
+    uniforms.layerLampThins.value = lamps?.thins.value ?? 0;
     uniforms.stops.value = density;
     uniforms.soft.value = soft;
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
@@ -1521,7 +1547,7 @@ export const LAYER_BAND = 102400;
 export function layerBands(width: number, height: number): number {
   return Math.max(1, Math.min(256, Math.ceil(width * height / LAYER_BAND), Math.floor(height)));
 }
-const bandBox = new Vector4(), bandView = new Vector4(), bandEye = new Vector3(), bandInverse = new Matrix4();
+const bandBox = new Vector4(), bandView = new Vector4();
 let onlySet = false;
 /**
  * Sets a layer's material for one of its meshes, as drawing that mesh does, where the mesh itself is not about to
