@@ -11,6 +11,9 @@ recipe and not the triangles. Write scenes as the
 [scene skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-scenes/SKILL.md)
 describes.
 
+How to decide what to build, find the rule behind a shape and drive it with expressions is in
+[`constructive-3d-procedural-assets`](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-procedural-assets/SKILL.md).
+
 ## Choose the smallest thing that does the job
 
 | Want | Node | Read |
