@@ -18,7 +18,7 @@ export const cloudDensities = said('density');
 export const cloudResolutions = said('resolution');
 /** How heaped each kind is, where `heap` is left as it comes. */
 export const cloudHeaps = said('heap');
-export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: -1, wind: 270, speed: 0, opacity: 1, horizon: -1, depth: -1, heap: -1, density: -1, fall: -1, shear: -1, veer: -1, fuzz: -1, lens: -1, roll: -1, mist: -1, glow: 1 };
+export const cloudDefaults = { height: -1, reach: 40, softness: -1, coverage: -1, scale: 1, seed: 0, resolution: -1, wind: 270, speed: 0, opacity: 1, horizon: -1, depth: -1, heap: -1, density: -1, fall: -1, shear: -1, veer: -1, fuzz: -1, lens: -1, roll: -1, mist: -1, glow: 1, wisps: 0 };
 /**
  * Past its reach a layer that holds to the horizon goes on, level, by these multiples of its reach; then it drops
  * below the horizon. (As far as that: looked down on from a height, a layer's edge lies under the horizon by that
@@ -188,6 +188,7 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
   const horizon = own('horizon'), depth = own('depth'), heap = own('heap'), density = own('density');
   const fall = own('fall'), shear = own('shear'), veer = own('veer'), fuzz = own('fuzz'), lens = own('lens'), roll = own('roll'), mist = own('mist');
   const wind = number('wind', -360, 720), speed = number('speed', 0, 1000), seed = number('seed', -2147483648, 2147483647);
+  const wisps = number('wisps', 0, 1);
   const lit = depth > 0 ? cloudGlow(lights, height, number('glow', 0, 1000)) : undefined;
   const resolution = own('resolution');
   if (!Number.isFinite(time)) return invalid('time must be a number');
@@ -273,7 +274,7 @@ function evaluateClouds(path: string, props: ContextValues, time: number, kinds:
   return freeze({
     geometry: { primitive: 'mesh', positions, indices, normals, colors, uvs, image, sky: true, ...(opacity < 1 && { opacity }), ...(veil && { horizon: veil }),
       // A layer with depth says how deep and how heaped: a renderer that can draws it as a volume.
-      ...(depth > 0 && { depth, heap, drift: +(time * speed).toFixed(3), ...(fuzz > 0 && { fuzz }), ...(lens > 0 && { lens }), ...(roll > 0 && { roll }), ...(mist > 0 && { mist }), ...(lit && { glow: lit }) }), ...(density !== 1 && { density }),
+      ...(depth > 0 && { depth, heap, drift: +(time * speed).toFixed(3), ...(fuzz > 0 && { fuzz }), ...(lens > 0 && { lens }), ...(roll > 0 && { roll }), ...(mist > 0 && { mist }), ...(wisps > 0 && { wisps }), ...(lit && { glow: lit }) }), ...(density !== 1 && { density }),
       ...(falls && { ice: { sources: baked.image, fall, trail: trail.map(part => +part.toFixed(3) || 0), veer } }) },
     image,
   }) as unknown as ContextValues;

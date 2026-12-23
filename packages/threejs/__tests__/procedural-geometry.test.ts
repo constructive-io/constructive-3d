@@ -742,7 +742,15 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   // Heaps stand on one level to within some tens of metres, however deep their layer; and a cloud comes in at its
   // base and goes out at its top over a hundred and fifty metres at most.
   for (const part of ['float base = volume.y * (0.11 * cloudNoise(at * 2.9 + 4.3) + 0.05 * cloudNoise(at * 11.0 + 8.1)) * min(1.0, 545.0 / volume.x);', 'min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall))',
-    '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid))']) expect(volume.fragmentShader).toContain(part);
+    '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid + sunk))']) expect(volume.fragmentShader).toContain(part);
+  // A layer may be banks and thin air inside (`wisps`): three sizes of them, tens of metres across to a couple of
+  // hundred, riding with the layer and turning over as it drifts; a bank stands higher than the thin air beside
+  // it; and the walk takes no short steps through such a fog, which has no face. As a layer comes it has none.
+  expect(volume.uniforms.wisps.value).toBe(0);
+  for (const part of ['uniform float wisps;', 'float wispy = 1.0, sunk = 0.0;', 'vec3 air = vec3(at.x / perMetre.x, t * volume.x * 1.6 + volume.w * 0.12, at.y / perMetre.y);',
+    '1.0 - smoothstep(0.2, 0.6, cloudGrain / vec3(160.0, 60.0, 22.0))', 'wispy = mix(1.0, 0.04 + 0.96 * smoothstep(0.4, 0.6, banks), wisps);',
+    'sunk = 0.6 * wisps * (1.0 - smoothstep(0.38, 0.62, banks));', '* torn * wispy, towered, tower);',
+    'if (!close && !amid && here > 0.002 && i < fineUntil && wisps <= 0.0) {']) expect(volume.fragmentShader).toContain(part);
   // A layer says how far its clouds thin away from their middles with no firm skin, and is drawn so: a wider edge,
   // and less of the knobs that push a skin out.
   expect(volume.uniforms.fuzz.value).toBe(0);
@@ -764,7 +772,7 @@ test('a mesh marked for the sky is drawn there: by its image, behind everything,
   for (const part of ['tall *= 1.0 - roll * 0.4 * (1.0 - smoothstep(0.2, 0.8, swells));', 'float near = 1.0 - smoothstep(0.15, 0.5, cloudGrain / 240.0);',
     'vec3 place = vec3(ground.x, t * volume.x * 1.4, ground.y) + vec3(0.0, volume.w * 0.0004, 0.0);', 'vec3 kept = 1.0 - smoothstep(0.2, 0.6, cloudGrain / vec3(280.0, 95.0, 34.0));',
     'lid = (billow - 0.5) * 0.6 * roll;', 'torn = mix(1.0, 0.25 + 0.75 * smoothstep(0.2, 0.52, billow), roll);',
-    '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid)) * torn, towered, tower);',
+    '(1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid + sunk)) * torn * wispy, towered, tower);',
     'span = roll > 0.0 ? clamp(0.4 * roll * depth / max(sunDirection.y, 0.02), depth, 6000.0) : min(depth, 1500.0);', 'float rise = min(depth, 1500.0), stride = float(j) + shift, reach = rise * (0.02 * stride + 0.1 * stride * stride)',
     '+ mix(above, overheadSky, min(roll * 2.0, 1.0) * (0.5 + 0.5 * clamp((1.0 - t) / max(0.4 * roll, 0.01), 0.0, 1.0))) * mix(0.3, 1.0, t) / (1.0 + mix(0.05, 0.35, min(roll * 2.0, 1.0)) * overhead)'])
     expect(volume.fragmentShader).toContain(part);

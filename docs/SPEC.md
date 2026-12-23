@@ -751,22 +751,31 @@ looks up, a long way aslant through it toward the horizon: the most work
 any picture asks of a graphics card. A card that is given some seconds
 of work in one piece gives all of it up: the page's context is lost and
 that picture and each one after it is black. So a layer with depth is
-drawn a band of the picture at a time, and each band is waited for before
-the next is sent. The first band is small (`LAYER_BAND_FIRST` pixels: five
-rows of a picture 1280 wide). Each band is timed, and the next is as many
-rows as would take a tenth of a second at that rate (`LAYER_BAND_TIME`),
-never more than twice the last nor than `LAYER_BAND` pixels: where the
-walk is long the bands are a few rows, where it is short they are eighty.
-Bands sent one on the heels of another are still seconds in which the
+drawn a band of the picture at a time (`LAYER_BAND` pixels at most:
+eighty rows of a picture 1280 wide), and each band is waited for before
+the next is sent. How much work a band is cannot be told from the band
+before it: the rows that look along a layer toward the horizon walk it
+many times further than the rows under them, and a fog that is thin in
+places is walked through to its far side where a solid one is walked a
+few steps. So of each band one block of pixels in sixteen is drawn
+first, spread evenly over it (`LAYER_BAND_TRIED`), and timed: a
+sixteenth of the band's work, wherever in the picture it is. The rest
+of the band is then drawn whole where that is no more than a tenth of a
+second's work (`LAYER_BAND_TIME`), and otherwise in pieces of as many
+rows as are (`bandPieceRows`), each timed in its turn: where the walk
+is long the pieces are a row or two, where it is short they are eighty.
+(A picture of no more than `LAYER_BAND_FIRST` pixels is drawn in one
+piece.)
+Pieces sent one on the heels of another are still seconds in which the
 card does nothing else, and whatever else waits on it for some two
-seconds makes it give up as one long piece does. So after a band that
+seconds makes it give up as one long piece does. So after a piece that
 took a fiftieth of a second or more the card is left alone for half as
-long as the band took (`LAYER_REST`, a quarter of a second at most): a
+long as the piece took (`LAYER_REST`, a quarter of a second at most): a
 picture from inside a fog takes half as long again to draw, and a layer
 that is quick to draw is not slowed. This is so in every drawing of the
 layer: the picture itself, and the six faces of the street that glass
 mirrors, which are half as many pixels again as a picture 1280 by 720.
-The bands are the same pixels drawn the same. `render`
+Every pixel is drawn once, the same as it would be in one piece. `render`
 waits for the card after each picture, and does not keep a black
 picture from a card that has given up all the same
 ([it draws that picture again](#grouping-and-instancing), up to four
@@ -4193,6 +4202,7 @@ over.)
 | `lens` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much each cloud of it is a lens. At 0 a cloud stands on the layer's base, from there up to wherever its top is. Toward 1 it is thickest at its middle and thins toward its edge from above and from below at once: where the pattern is nearly all cloud the layer is full, where it is a tenth cloud there is a sliver two fifths of the way up, and between them the cloud reaches as far up and down from that level as the square root of how much there is. A gap between two clouds is then wide at the top and bottom and narrow between, and no two levels of the layer have the same outline. The kinds' own are 0, and 1 for `stratocumulus`. Above 0 the mesh carries `lens`, and a renderer that draws the layer as a volume shapes it so. |
 | `roll` (−1: the kind's own) | From 0 to 1, for a layer with depth: how much its top rolls. At 0 the top is level. Toward 1 it is a sea. It lies in long low swells, kilometres across, with hollows as deep as two fifths of the layer. On them it billows, in masses two or three hundred metres across with lesser ones on them down to thirty metres near the eye; they are not the same from one height to the next, so a billow can overhang, and between billows the cloud is torn thin, never clear. The top is soft, thinning over three tenths of the cloud's depth. It is the top of a sheet or a fog seen from above: with the sun low each billow is lit toward the sun and shades what is behind it, far enough to reach the next swell; a level top has the sky overhead more than the sky round the horizon, and is shaded by whatever cloud is over it, so at sunset the lit cloud is rose and gold and its hollows lavender. With the sun within a few degrees of the horizon the shade lies in lanes along the sun's way, many times longer than wide and with wandering edges, as the shade of far billows does: seen toward the sun they fan out from under it. From beneath the layer is as it was. The kinds' own are 0, and 0.6 for `stratus`. |
 | `mist` (−1: the kind's own) | From 0 to 2000, in scene units, for a layer with depth: the height over which the layer thins into the air over its top. At 0 that air is clear at once. Otherwise there is mist over the top, a twenty-fifth as much in a unit as the cloud itself just over it, and less by e with each `mist` units up. From far over the layer it is not seen: looked straight down through, there is too little of it. From just over the layer, looking along it, there is a great deal of it in the way: the far cloud pales into it, so that a fog has no far edge but goes into the mist and the mist into the sky; and a hill standing in the fog has no waterline, since its foot is behind more mist than its flank and its flank than its crest, and it is lost by degrees downward. Every surface, every layer of cloud and the lowest sky are seen through it, as through `world haze`, and the sun through it is softer. Its colour is half the sky's at the horizon behind it and half thin cloud's in the light there is; and it is itself seen through the air between, as cloud is, as far off as the place by which half its light has been met. From just over a fog that is the mist about the eye, a few thousand units off, and it keeps its colour. From high over a fog, looking almost level, all the mist in the way is where the line of sight comes down to the fog at last, hundreds of thousands of units off: it is lost in the air as the fog under it is, and the fog's far reaches go into the sky at the horizon in the sky's own colour, with no band and no line. A scene has one layer's mist: the lowest layer's that has any. It needs a `world` whose sky is worked out or that has haze. |
+| `wisps` (0) | From 0 to 1, for a layer with depth: how much the cloud is banks and thin air inside, as fog in a street is. At 0 it is even, as every kind comes. Toward 1 it is banks some tens of metres across to a couple of hundred, three sizes of them, with air between that is nearly clear (a twenty-fifth as much cloud at 1); a bank stands higher than the thin air beside it, by as much as three fifths of the layer's depth, so the top of such a fog is humps and hollows and not a floor; through a thin place a street's lamps are seen from over the fog, and from the street a house across the way comes and goes. The banks ride with the layer (`wind`, `speed`, `time`) and turn over as it drifts: one is not the same bank a minute later. It is for a shallow fog seen from near: in a layer a kilometre deep seen from far off the banks are smaller than a pixel and come to a thinner cloud. The walk through such a layer takes no short steps (a bank has no face), so it costs no more to draw than the same layer without. The mesh carries `wisps` where it is over 0. |
 | `fall` (−1: the kind's own) | From 0 to 5000: how far ice falls from where it forms before it is gone, in scene units. Above 0, on a layer with no depth, the layer is a sheet of falling ice: its pattern is where the ice forms, and what is seen is its trails. The kinds' own are 0, and 1800 for `cirrus`. |
 | `shear` (−1: the kind's own) | From 0 to 0.05: how much faster the wind is for each unit higher, a second. Ice falls a unit a second, so ice that has fallen `fall` lies `shear × fall² / 2` upwind (toward `wind`) of where it formed: 6480 for `cirrus`, whose own is 0.004. At 0 the ice hangs straight down. |
 | `veer` (−1: the kind's own) | From 0 to 90: how many degrees the wind turns over the fall, clockwise seen from above, which hooks the trail. 18 for `cirrus`. |

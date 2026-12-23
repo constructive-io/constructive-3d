@@ -406,6 +406,10 @@ uniform vec4 trail;
 uniform float fuzz;
 uniform float lens;
 uniform float roll;
+uniform float wisps;
+// Which of a band's pixels are drawn: all of them (0), the sixteenth that is drawn first to find how much work
+// the band is (1), or the rest (2).
+uniform float bandPart;
 // The light of a town on the base of the layer: a picture of it, and where the picture lies (its middle x and z,
 // how far it reaches each way) with what its brightest pixel stands for now, which is nothing by day.
 uniform sampler2D glowMap;
@@ -512,6 +516,21 @@ float cloudKnobs(vec3 q, vec3 seen, vec3 share) {
 }
 float cloudAt(vec2 at, float t, float fine, float lod) {
   if (t <= 0.0 || t >= 1.0) return 0.0;
+  // Fog is not even inside. Seen from a street it comes by in banks with thin air between them, some tens of
+  // metres across to a couple of hundred, drawn out of the layer by the wind that carries it; and a bank is not
+  // the same bank a minute later. (Three sizes, each let go where a pixel is as wide as it is. They ride with the
+  // layer's image, and turn over as it drifts.)
+  float wispy = 1.0, sunk = 0.0;
+  if (wisps > 0.0) {
+    vec3 air = vec3(at.x / perMetre.x, t * volume.x * 1.6 + volume.w * 0.12, at.y / perMetre.y);
+    vec3 shown = fine <= 0.0 ? vec3(1.0, 0.0, 0.0) : 1.0 - smoothstep(0.2, 0.6, cloudGrain / vec3(160.0, 60.0, 22.0));
+    float banks = mix(0.5, cloudNoise3(mat3(0.36, -0.80, 0.48, 0.80, 0.00, -0.60, 0.48, 0.60, 0.64) * air / 160.0 + vec3(2.9, 6.1, 4.4)), shown.x) * 0.5
+      + (shown.y > 0.0 ? mix(0.5, cloudNoise3(mat3(0.64, 0.60, -0.48, -0.60, 0.00, -0.80, 0.48, -0.80, -0.36) * air / 60.0 + vec3(8.3, 1.2, 5.7)), shown.y) : 0.5) * 0.32
+      + (shown.z > 0.0 ? mix(0.5, cloudNoise3(mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64) * air / 22.0 + vec3(0.7, 9.6, 3.3)), shown.z) : 0.5) * 0.18;
+    wispy = mix(1.0, 0.04 + 0.96 * smoothstep(0.4, 0.6, banks), wisps);
+    // And a bank stands higher than the thin air beside it: the top of such a fog is humps and hollows, not a floor.
+    sunk = 0.6 * wisps * (1.0 - smoothstep(0.38, 0.62, banks));
+  }
   // A sky of heaps is not even: there is more cloud over one stretch of country than over the next, by tens of
   // kilometres. That is laid over the image, which repeats, so that no two of its repeats are alike.
   // (A tower, in a layer deeper than two kilometres.)
@@ -738,7 +757,7 @@ float cloudAt(vec2 at, float t, float fine, float lod) {
   float edge = mix(mix(0.08, mix(0.24, 0.07, volume.y), t), 0.42, fuzz);
   // (It comes in over its lowest hundred and fifty metres at most, however deep the layer.)
   // (A layer between two and three kilometres deep is part heap and part tower.)
-  return mix(smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid)) * torn, towered, tower);
+  return mix(smoothstep(need, need + edge, within) * smoothstep(0.0, min(mix(0.08, 0.13, volume.y), 150.0 / (volume.x * tall)), t) * (1.0 - smoothstep(1.0 - mix(min(0.12, 150.0 / (volume.x * tall)), 0.3, min(roll * 2.0, 1.0)), 1.0, t + lid + sunk)) * torn * wispy, towered, tower);
 }
 /**
  * A sheet of cloud read from its image so that the image is never seen twice. The image repeats, and a sheet reaches
@@ -804,6 +823,12 @@ float solidAt(vec2 aside) {
   return length(view.xyz / view.w);
 }
 void main() {
+  // (In blocks of two pixels by two, one block in sixteen, set out so that no two near ones are in line. A block
+  // is what a card works out together: how fast a thing changes from one pixel to the next is found inside it.)
+  if (bandPart > 0.5 && (mod(floor(gl_FragCoord.x * 0.5) + 5.0 * floor(gl_FragCoord.y * 0.5), 16.0) < 1.0) != (bandPart < 1.5)) {
+    discard;
+    return;
+  }
   vec4 cloud = cloudSheet(vUv);
   if (computed) {
     // Under a sky that is worked out, cloud is lit and not painted. Its image says how much of it there is; from
@@ -898,7 +923,10 @@ void main() {
         float here = cloudAt(at, t, fine, lod);
         if (i == 0) amid = within && here > 0.002;
         else if (here <= 0.002) amid = false;
-        if (!close && !amid && here > 0.002 && i < fineUntil) {
+        // (Nor does a fog that is banks and thin air: a bank has no face, it thickens over metres, and a walk that
+        // took short steps wherever there was any of it would take them all the way through, since there is some
+        // of it everywhere.)
+        if (!close && !amid && here > 0.002 && i < fineUntil && wisps <= 0.0) {
           close = true;
           empty = 0;
           // (All the way back, to where there was none: taken back part of the way, the walk begins again
@@ -1375,7 +1403,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
       vertexShader: skyVertex, fragmentShader: layerFragment, transparent: true, depthWrite: false, side: DoubleSide, fog: false,
       uniforms: { map: { value: map }, light: { value: new Color(1, 1, 1) }, opacity: { value: 1 }, horizon: { value: new Vector4() }, transformSky: { value: false },
         computed: { value: false }, skyPicture: { value: null }, sunDirection: { value: new Vector3(0, 1, 0) }, cloudSun: { value: new Color() }, above: { value: new Color() }, townUnder: { value: new Color(0, 0, 0) }, skySeen: eyeSky, overheadSky: { value: new Color() }, hazeAir: { value: new Vector2() }, mistAir: { value: new Vector3() }, mistLight: { value: new Color() }, glareSun: { value: new Vector4() }, glareDirection: { value: new Vector3(0, 1, 0) }, glareHaze: { value: new Vector2(0, 1) }, hazeTint: { value: new Vector3(1, 1, 1) }, clearRange: { value: 24000 }, toSun: { value: new Vector2() }, billowScale: { value: 1 },
-        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
+        perMetre: { value: new Vector2(1, 1) }, volume: { value: new Vector4() }, stops: { value: 1 }, soft: { value: null }, ice: { value: null }, trail: { value: new Vector4() }, fuzz: { value: 0 }, lens: { value: 0 }, roll: { value: 0 }, wisps: { value: 0 }, bandPart: { value: 0 }, glowMap: { value: null }, glowRegion: { value: new Vector4() }, lay: { value: new Vector4(0, 0, 0, 1) },
         solid: { value: null }, solidView: { value: new Vector4(1, 1, 0, 0) }, solidInverse: { value: new Matrix4() },
         constructive3dDomeAt: { value: noLamps.domeAt }, constructive3dDomeLight: { value: noLamps.domeLight }, constructive3dDomeThins: { value: 0 },
         layerLampAt: { value: noLamps.at }, layerLampLight: { value: noLamps.light }, layerLampAim: { value: noLamps.aim }, layerLampAir: { value: 0 }, layerLampThins: { value: 0 } },
@@ -1451,39 +1479,68 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
   // heels of another, each waited for, are still seconds in which the card does nothing else: whatever else has
   // been asked of it in that time (by the page that holds the picture, or by another program) waits, and after
   // some two seconds of waiting the card gives that up and the picture's context with it.
-  let most = 0, rows = 0, began = 0;
+  // But how much work a band is cannot be told from the band before it. The rows that look along a layer toward the
+  // horizon walk it many times further than the rows under them, and a fog that is thin in places is walked to its
+  // far side where a solid one is walked a few steps: a band sized by the last one's time was, there, twenty times
+  // the work it was sized for, and the card gave it up. So of each band a sixteenth of the pixels is drawn first,
+  // spread evenly over it (`LAYER_BAND_TRIED`), and timed: that is a sixteenth of the band's work, wherever in the
+  // picture it is. The rest of the band is then drawn whole if that is quick, and otherwise in pieces of as many
+  // rows as take `LAYER_BAND_TIME` (`bandPieceRows`), each timed in its turn. Every pixel is drawn once, the same.
+  let most = 0, began = 0;
   mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
     if (!most) return;
-    const gl = renderer.getContext(), limit = most, target = renderer.getRenderTarget();
+    const gl = renderer.getContext(), limit = most, target = renderer.getRenderTarget(), shader = mesh.material as ShaderMaterial, part = shader.uniforms.bandPart;
     most = 0;
-    for (let row = rows; row < bandView.w; row += rows) {
-      drawnOut(gl);
-      const took = layerClock.now() - began;
-      layerRest(took);
-      rows = nextBandRows(rows, took, limit);
+    const send = (from: number, high: number, which: number): void => {
+      part.value = which;
+      shader.uniformsNeedUpdate = true;
       began = layerClock.now();
-      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + row, bandView.z, Math.min(rows, bandView.w - row)));
+      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + from, bandView.z, high));
       // (What the renderer hands on as the group is the part of the mesh it drew, whatever its type is called.)
       renderer.renderBufferDirect(camera, scene as Scene, drawn, material, mesh, group as unknown as Parameters<typeof renderer.renderBufferDirect>[5]);
+    };
+    for (let row = 0; row < bandView.w;) {
+      // The band's sixteenth: the first band's is the renderer's own drawing of the mesh.
+      const high = Math.min(limit, bandView.w - row);
+      if (row > 0) send(row, high, 1);
+      drawnOut(gl);
+      let took = layerClock.now() - began;
+      layerRest(took);
+      // And the rest of it.
+      let piece = bandPieceRows(high, took);
+      for (let at = row; at < row + high;) {
+        const rows = Math.min(piece, row + high - at);
+        send(at, rows, 2);
+        drawnOut(gl);
+        took = layerClock.now() - began;
+        layerRest(took);
+        piece = nextBandRows(rows, took, high);
+        at += rows;
+      }
+      row += high;
     }
-    drawnOut(gl);
-    layerRest(layerClock.now() - began);
+    part.value = 0;
+    shader.uniformsNeedUpdate = true;
     // As it was: nothing cut off (a layer is drawn in bands only where nothing was), and the box the renderer keeps.
     renderer.state.setScissorTest(false);
     renderer.state.scissor(target ? bandBox.copy(target.scissor) : renderer.getScissor(bandBox).multiplyScalar(renderer.getPixelRatio()).round());
   };
   mesh.onBeforeRender = (renderer, scene, camera) => {
     if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
-      const target = renderer.getRenderTarget();
+      const target = renderer.getRenderTarget(), shader = mesh.material as ShaderMaterial;
       renderer.getCurrentViewport(bandView);
       const banded = !(target ? target.scissorTest : renderer.getScissorTest()) && bandView.z * bandView.w > LAYER_BAND_FIRST && bandView.w > 1;
       if (banded) {
         most = Math.ceil(bandView.w / layerBands(bandView.z, bandView.w));
-        rows = Math.max(1, Math.min(most, Math.floor(LAYER_BAND_FIRST / bandView.z)));
         drawnOut(renderer.getContext());
         began = layerClock.now();
+        shader.uniforms.bandPart.value = 1;
+        shader.uniformsNeedUpdate = true;
         renderer.state.setScissorTest(true);
-        renderer.state.scissor(bandBox.set(bandView.x, bandView.y, bandView.z, rows));
+        renderer.state.scissor(bandBox.set(bandView.x, bandView.y, bandView.z, Math.min(most, bandView.w)));
+      } else if (shader.uniforms.bandPart.value !== 0) {
+        shader.uniforms.bandPart.value = 0;
+        shader.uniformsNeedUpdate = true;
       }
     }
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
@@ -1509,6 +1566,7 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     uniforms.fuzz.value = typeof value.fuzz === 'number' ? Math.min(1, Math.max(0, value.fuzz)) : 0;
     uniforms.lens.value = typeof value.lens === 'number' ? Math.min(1, Math.max(0, value.lens)) : 0;
     uniforms.roll.value = typeof value.roll === 'number' ? Math.min(1, Math.max(0, value.roll)) : 0;
+    uniforms.wisps.value = typeof value.wisps === 'number' ? Math.min(1, Math.max(0, value.wisps)) : 0;
     // A town's lamps come on as the windows do, by how dark it is out.
     uniforms.glowMap.value = glow?.map ?? null;
     if (glow) uniforms.glowRegion.value.set(glow.region[0], glow.region[1], glow.region[2], glow.peak * windowFrame.night.value.x);
@@ -1575,6 +1633,17 @@ export function layerBands(width: number, height: number): number {
 export const LAYER_BAND_FIRST = 6400;
 /** How long a band is meant to take, in thousandths of a second: a card gives up work it has had for some seconds. */
 export const LAYER_BAND_TIME = 100;
+/** Of a band's pixels, one in so many is drawn first, to find how much work the band is. */
+export const LAYER_BAND_TRIED = 16;
+/**
+ * In pieces of how many rows the rest of a band is drawn, when its sixteenth took `took` thousandths of a second:
+ * the whole of it (`rows`) where that is no more than `LAYER_BAND_TIME`'s work, and otherwise as many rows as are;
+ * one at least.
+ */
+export function bandPieceRows(rows: number, took: number): number {
+  const whole = took * (LAYER_BAND_TRIED - 1);
+  return whole > LAYER_BAND_TIME ? Math.max(1, Math.floor(rows * LAYER_BAND_TIME / whole)) : rows;
+}
 /**
  * How many rows the next band of a layer is: as many as would take `LAYER_BAND_TIME` at the rate the last band was
  * drawn (`rows` of them in `took` thousandths of a second), never more than twice as many as the last (the rows
