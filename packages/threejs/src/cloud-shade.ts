@@ -3,7 +3,7 @@ import {
   PlaneGeometry, Scene, ShaderChunk, ShaderMaterial, type Texture, Vector2, Vector3, Vector4, type WebGLRenderer, WebGLRenderTarget, ZeroFactor,
 } from 'three';
 
-import { skyCloudFunctions } from './geometry.js';
+import { layerSet, skyCloudFunctions } from './geometry.js';
 import { lightsWrittenOut } from './material-shader.js';
 
 /** How many pixels the map of shade is across, and how many places along a ray through a layer are looked at. */
@@ -111,7 +111,7 @@ export function drawCloudCut(renderer: WebGLRenderer, scene: Scene, camera: Came
     scene.traverseVisible(object => {
       const mesh = object as Mesh, sky = mesh.material as ShaderMaterial | undefined;
       if (!object.userData.constructive3dLayer || !sky?.userData.constructive3dSky) return;
-      mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, sky, null as never);
+      layerSet(mesh, renderer, scene, camera);
       const lifted = mesh.matrixWorld.elements;
       if (upright) {
         from.value.set(cut[0] - lifted[12], cut[1] - lifted[14], cut[4] - lifted[13], cut[5] - lifted[13]);
@@ -191,7 +191,7 @@ export class Constructive3DCloudShade {
     let lowest = Infinity;
     const parts: unknown[] = [centreX, centreZ, half, light.x.toFixed(4), light.y.toFixed(4), light.z.toFixed(4)];
     for (const mesh of layers) {
-      mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, mesh.material as Material, null as never);
+      layerSet(mesh, renderer, scene, camera);
       const uniforms = (mesh.material as ShaderMaterial).uniforms, lifted = mesh.matrixWorld.elements;
       lowest = Math.min(lowest, (mesh.userData.constructive3dLayer as Layer).base + lifted[13]);
       parts.push(uniforms.map.value?.uuid, uniforms.ice.value?.uuid, uniforms.soft.value?.uuid, ...uniforms.lay.value.toArray(), ...uniforms.volume.value.toArray(),
@@ -218,7 +218,7 @@ export class Constructive3DCloudShade {
       this.passGrain.value = texel;
       for (const mesh of layers) {
         // (One material is shared by every mesh of an image: what it holds is this mesh's only until the next is asked.)
-        mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, mesh.material as Material, null as never);
+        layerSet(mesh, renderer, scene, camera);
         const lifted = mesh.matrixWorld.elements;
         this.passRegion.value.set(centreX - lifted[12], centreZ - lifted[14], half, -lifted[13]);
         this.quad.material = this.pass(mesh.material as ShaderMaterial);

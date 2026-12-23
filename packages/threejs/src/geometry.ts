@@ -1,9 +1,9 @@
 import { architecturalPositions, type GeometrySnapshot, isDeferredGeometry, resolveDeferredGeometry } from '@constructive-3d/core';
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
+  BoxGeometry, BufferGeometry, type Camera, CircleGeometry, Color, DataTexture, DataUtils, DoubleSide,   Float32BufferAttribute, Group, HalfFloatType, InstancedMesh, Line, LinearFilter,
   LinearMipmapLinearFilter, LineBasicMaterial, LineSegments, LOD, type Material, Matrix4, Mesh,
   type MeshPhongMaterial, type MeshPhysicalMaterial, Object3D,
-  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RGBAFormat, RingGeometry, ShaderMaterial,
+  PlaneGeometry, Points, PointsMaterial, RepeatWrapping, RGBAFormat, RingGeometry, type Scene, ShaderMaterial, type WebGLRenderer,
   ShapeUtils, SphereGeometry, SRGBColorSpace, type Texture, Vector2, Vector3, Vector4,
 } from 'three';
 
@@ -871,6 +871,13 @@ void main() {
       // a quarter as long, until three of them find none: the face of a cloud is where the eye sees how long a step is.
       float s = start * dt, stepped = dt;
       bool close = false;
+      // An eye that is itself in cloud sees no face of it: there is nothing for a short step to draw finely, only
+      // cloud to add up, and that is added up as well in steps an eighth of the length in which the cloud dims a
+      // beam to a third. (Where the cloud is steep to look through, a quarter of a step is a fraction of that, and
+      // every pixel of the picture walked its three hundred of them: some seconds of a graphics card's work for a
+      // picture, which is more than it will always do.) Until the walk comes out into clear air: from there on a
+      // face is a face.
+      bool amid = false;
       int empty = 0;
       for (int i = 0; i < 920; i++) {
         if (s >= path || i >= most) break;
@@ -881,7 +888,9 @@ void main() {
         cloudGrain = (far + s) * spans;
         if (within) lod = max(0.0, log2(max(s, 30.0) * spans * abs(perMetre.x) * pixels));
         float here = cloudAt(at, t, fine, lod);
-        if (!close && here > 0.002 && i < fineUntil) {
+        if (i == 0) amid = within && here > 0.002;
+        else if (here <= 0.002) amid = false;
+        if (!close && !amid && here > 0.002 && i < fineUntil) {
           close = true;
           empty = 0;
           // (All the way back, to where there was none: taken back part of the way, the walk begins again
@@ -1011,7 +1020,7 @@ void main() {
           empty = here > 0.002 ? 0 : empty + 1;
           if (empty >= 3 || i >= fineUntil) close = false;
         }
-        stepped = close ? dt * 0.25 : dt;
+        stepped = close ? dt * 0.25 : amid ? max(dt * 0.25, min(dt, 0.12 / sigma)) : dt;
         s += stepped;
       }
       float solid = 1.0 - clear;
@@ -1403,7 +1412,42 @@ function skyMesh(value: Record<string, unknown>, geometry: BufferGeometry): Mesh
     && listed(lit.region, 3) && Array.from(lit.region).every(part => Number.isFinite(part)) && typeof lit.peak === 'number' && lit.peak > 0
     ? { map: glowTexture(lit as { width: number; height: number; pixels: ArrayLike<number> }), region: Array.from(lit.region) as [number, number, number], peak: lit.peak } : null;
   mesh.userData.constructive3dLayer = { base, top: (geometry.boundingBox?.max.y ?? base) + depth, deep: depth > 0, ...(mist && { mist }) };
-  mesh.onBeforeRender = (_renderer, scene, camera) => {
+  // Seen from inside, a layer with depth is drawn a band of the picture at a time (`LAYER_BAND`), and each band is
+  // waited for before the next is sent. From inside every pixel of the picture walks the layer: a picture's worth
+  // of that sent all at once, and the next picture after it before the first is done, is work a graphics card has
+  // had for longer than it will keep any. It gives all of it up, and that picture and every one after it comes out
+  // black. The bands are the same pixels, drawn the same.
+  let bands = 0, rows = 0;
+  mesh.onAfterRender = (renderer, scene, camera, drawn, material, group) => {
+    if (!bands) return;
+    const gl = renderer.getContext(), count = bands, target = renderer.getRenderTarget();
+    bands = 0;
+    for (let band = 1; band < count && band * rows < bandView.w; band++) {
+      drawnOut(gl);
+      renderer.state.scissor(bandBox.set(bandView.x, bandView.y + band * rows, bandView.z, Math.min(rows, bandView.w - band * rows)));
+      // (What the renderer hands on as the group is the part of the mesh it drew, whatever its type is called.)
+      renderer.renderBufferDirect(camera, scene as Scene, drawn, material, mesh, group as unknown as Parameters<typeof renderer.renderBufferDirect>[5]);
+    }
+    drawnOut(gl);
+    // As it was: nothing cut off (a layer is drawn in bands only where nothing was), and the box the renderer keeps.
+    renderer.state.setScissorTest(false);
+    renderer.state.scissor(target ? bandBox.copy(target.scissor) : renderer.getScissor(bandBox).multiplyScalar(renderer.getPixelRatio()).round());
+  };
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    if (depth > 0 && !onlySet && typeof renderer?.getCurrentViewport === 'function') {
+      const target = renderer.getRenderTarget();
+      // (Inside as the layer's own shader has it: by the eye's height in the layer, wherever the layer is put.)
+      const level = (bandEye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(bandInverse.copy(mesh.matrixWorld).invert()).y - base) / depth;
+      renderer.getCurrentViewport(bandView);
+      const count = level > 0 && level < 1 && !(target ? target.scissorTest : renderer.getScissorTest()) ? layerBands(bandView.z, bandView.w) : 1;
+      if (count > 1) {
+        bands = count;
+        rows = Math.ceil(bandView.w / count);
+        drawnOut(renderer.getContext());
+        renderer.state.setScissorTest(true);
+        renderer.state.scissor(bandBox.set(bandView.x, bandView.y, bandView.z, rows));
+      }
+    }
     const sky = scene.userData.constructive3dSky as SkyLight | undefined, uniforms = (mesh.material as ShaderMaterial).uniforms;
     uniforms.opacity.value = opacity;
     uniforms.horizon.value.set(...horizon);
@@ -1466,6 +1510,72 @@ const sameNumbers = (a: unknown, b: unknown): boolean => {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   return a.every((value, i) => Array.isArray(value) ? sameNumbers(value, b[i]) : value === b[i]);
 };
+
+/**
+ * How many pixels of a layer with depth are drawn in one piece of work for the graphics card, where the eye is
+ * inside the layer: a ninth of a picture 1280 by 720, which is a tenth of a second's work.
+ */
+export const LAYER_BAND = 102400;
+/** And in how many bands a picture so wide and so high is drawn then. */
+export function layerBands(width: number, height: number): number {
+  return Math.max(1, Math.min(256, Math.ceil(width * height / LAYER_BAND), Math.floor(height)));
+}
+const bandBox = new Vector4(), bandView = new Vector4(), bandEye = new Vector3(), bandInverse = new Matrix4();
+let onlySet = false;
+/**
+ * Sets a layer's material for one of its meshes, as drawing that mesh does, where the mesh itself is not about to
+ * be drawn: for a pass that draws something else with what the material holds.
+ */
+export function layerSet(mesh: Mesh, renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+  onlySet = true;
+  try { mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, mesh.material as Material, null as never); } finally { onlySet = false; }
+}
+const probes = new WeakMap<object, Map<number, WebGLFramebuffer>>();
+/**
+ * Waits until the graphics card has drawn all it has been sent to the picture being drawn. Reading a pixel of that
+ * picture back is the one thing that waits. (A picture of several samples a pixel cannot be read: one pixel of it
+ * is copied to a picture of one pixel, kept for the purpose, and that is read.)
+ */
+function drawnOut(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
+  if (!('READ_FRAMEBUFFER' in gl) || typeof gl.readPixels !== 'function' || typeof gl.getParameter !== 'function') { gl.flush?.(); return; }
+  const drawing = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null, reading = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+  let from = drawing;
+  if (drawing && (gl.getParameter(gl.SAMPLES) as number) > 0) {
+    const store = gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) as WebGLRenderbuffer | null;
+    if (!store || gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) !== gl.RENDERBUFFER) { gl.flush(); return; }
+    const kept = gl.getParameter(gl.RENDERBUFFER_BINDING) as WebGLRenderbuffer | null;
+    gl.bindRenderbuffer(gl.RENDERBUFFER, store);
+    const format = gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_INTERNAL_FORMAT) as number;
+    let made = probes.get(gl);
+    if (!made) probes.set(gl, made = new Map());
+    let probe = made.get(format);
+    if (!probe || !gl.isFramebuffer(probe)) {
+      const one = gl.createRenderbuffer();
+      probe = gl.createFramebuffer()!;
+      gl.bindRenderbuffer(gl.RENDERBUFFER, one);
+      gl.renderbufferStorage(gl.RENDERBUFFER, format, 1, 1);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, probe);
+      gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, one);
+      made.set(format, probe);
+    }
+    gl.bindRenderbuffer(gl.RENDERBUFFER, kept);
+    // (A copy is cut off by the box that drawing is, and the one pixel is not in it.)
+    const cut = gl.isEnabled(gl.SCISSOR_TEST);
+    if (cut) gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, drawing);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, probe);
+    // (Of a picture of several samples, a part can only be copied to the same place in another: so its first pixel.)
+    gl.blitFramebuffer(0, 0, 1, 1, 0, 0, 1, 1, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawing);
+    if (cut) gl.enable(gl.SCISSOR_TEST);
+    from = probe;
+  }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
+  const type = from ? gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE) as number : gl.UNSIGNED_BYTE;
+  gl.readPixels(0, 0, 1, 1, from ? gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT) as number : gl.RGBA, type,
+    type === gl.FLOAT ? new Float32Array(4) : type === gl.UNSIGNED_BYTE ? new Uint8Array(4) : type === gl.UNSIGNED_INT_2_10_10_10_REV ? new Uint32Array(4) : new Uint16Array(4));
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, reading);
+}
 
 function addWalls(positions: number[], uvs: number[], points: Vector2[], base: number, top: number): void {
   const v0 = base / EXTRUDE_TILE, v1 = top / EXTRUDE_TILE;

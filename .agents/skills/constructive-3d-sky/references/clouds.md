@@ -108,6 +108,29 @@ connect /geo/country/geometry /obj/country/geometry
 - A little `world haze` (`density 0.00006`, `height 1500`) lets the far fog
   pale into the air. The `marine` sky sets it.
 
+## A camera inside a layer
+
+A camera may fly through a layer with depth: down through a fog onto a
+lit town, or between heaps. Nothing is set for it. What to know:
+
+- Near things are clear and far things are lost, by how much cloud lies
+  before each. Lamps under the fog show through its lowest metres first.
+- It is the most work a picture asks of a graphics card: every pixel
+  walks the layer. From inside, the layer is drawn a band of the picture
+  at a time and each band is waited for (`LAYER_BAND` in
+  `packages/threejs/src/geometry.ts`), and an eye that is itself in cloud
+  walks it in longer steps. Without the bands a card was given seconds of
+  work in one piece, gave it up, and every picture after was black.
+- If `render` stops with `the graphics card stopped drawing at picture
+  N`, the card gave up anyway (another program may have been using it
+  hard). Draw again from that picture: `--frames N-...`. Pictures are
+  the same whichever run drew them.
+- A black picture is never a dark one. Check the largest value in it: a
+  night inside fog is about 20 of 255 all over, not 0.
+- To check a change to the walk, compare a picture from inside before
+  and after, and the pictures from under and from over a layer too:
+  those must not change at all.
+
 ## What to expect of the light
 
 - A low sun is where a fog top shows its form: from about 35 degrees of
