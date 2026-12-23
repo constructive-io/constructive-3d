@@ -11,10 +11,10 @@ export type Realism = typeof realismLevels[number];
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 /**
  * What a thing is made of, where the renderer treats it in a way of its own: `glass`, the windows of a building, with
- * rooms behind them; `clear`, the glass of a car; the paint of a car; or (`soft`) cloth and skin, which are left as
- * they are.
+ * rooms behind them; `clear`, the glass of a car; the paint of a car; (`soft`) cloth and skin, which are left as
+ * they are; or a `plant`, whose wood stands among its own leaves and is lit as they are.
  */
-export type Surface = 'glass' | 'clear' | 'paint' | 'soft';
+export type Surface = 'glass' | 'clear' | 'paint' | 'soft' | 'plant';
 const marked = new Map<string, WeakMap<object, unknown>>();
 
 /**

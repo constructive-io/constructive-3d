@@ -181,12 +181,14 @@ test('every asset takes realism: at fine its geometry is marked for the renderer
   // A tree at fine is in full leaf: sprays of small leaves, several to a shoot, for fewer triangles than its plain leaves.
   const tree = (realism: string[]) => {
     const built = made(['add /geo/tree plant', 'set kind tree', ...realism, 'add geo', 'name tree', 'connect /geo/tree/leaves /obj/tree/geometry']);
-    return built.objects.find(object => object.path === '/obj/tree')!.proceduralGeometry as unknown as { indices: number[]; image?: { proportion?: number }; detail?: string };
+    return built.objects.find(object => object.path === '/obj/tree')!.proceduralGeometry as unknown as { indices: number[]; image?: { proportion?: number }; detail?: string; surface?: string };
   };
   const leafy = tree(['set realism fine']), bare = tree([]);
   expect(bare.image).toBeUndefined();
   expect(leafy.image!.proportion).toBeGreaterThan(0);
   expect(leafy.detail).toBe('fine');
+  // And it says it is a plant, so that its wood is lit by a lamp as its leaves are.
+  expect([leafy.surface, bare.surface]).toEqual(['plant', undefined]);
   expect(leafy.indices.length).toBeLessThan(bare.indices.length / 3);
   // Three sprays of eight triangles at every shoot.
   expect(leafy.indices.length % (3 * 8 * 3)).toBe(0);
