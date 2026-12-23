@@ -147,6 +147,16 @@ export function litWindows(root: Object3D, eye: Vector3, night: readonly [number
   return [...found.values()].sort((a, b) => a.away - b.away || a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.at[2] - b.at[2]);
 }
 
+/**
+ * How much of its light each of the nearest `SPILL_MOST` windows gives, of windows given nearest first by how far
+ * off they are: all of it near the eye, and less toward the furthest that is counted, which is the first window
+ * left out or, where none is, `far`. The last gives nothing, so a window comes in and goes out from nothing.
+ */
+export function spillShares(away: readonly number[], far = SPILL_FAR): number[] {
+  const edge = away.length > SPILL_MOST ? Math.min(far, away[SPILL_MOST]) : far;
+  return away.slice(0, SPILL_MOST).map(one => Math.min(1, Math.max(0, (edge - one) / Math.max(0.25 * edge, 1e-6))));
+}
+
 export class Constructive3DWindowSpill {
   private readonly at = { value: Array.from({ length: SPILL_MOST }, () => new Vector4()) };
   private readonly way = { value: Array.from({ length: SPILL_MOST }, () => new Vector3()) };
@@ -158,14 +168,14 @@ export class Constructive3DWindowSpill {
   /**
    * Takes the lit windows about the eye, nearest first (`litWindows`). The nearest `SPILL_MOST` light the street;
    * where there are more, the furthest of those are dimmed, the last to nothing, so none goes out all at once as
-   * the eye moves.
+   * the eye moves. Where there are fewer, the same is done toward `far`, past which a window is not looked for: one
+   * that comes within it as the eye moves comes in from nothing.
    */
-  set(windows: readonly (SpillWindow & { away: number })[]): void {
-    const edge = windows.length > SPILL_MOST ? windows[SPILL_MOST].away : Infinity;
-    const count = Math.min(SPILL_MOST, windows.length);
+  set(windows: readonly (SpillWindow & { away: number })[], far = SPILL_FAR): void {
+    const shares = spillShares(windows.map(one => one.away), far), count = shares.length;
     let low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < count; i++) {
-      const one = windows[i], share = edge === Infinity ? 1 : Math.min(1, Math.max(0, (edge - one.away) / Math.max(0.25 * edge, 1e-6)));
+      const one = windows[i], share = shares[i];
       this.at.value[i].set(one.at[0], one.at[1], one.at[2], one.area);
       this.way.value[i].set(one.way[0], one.way[1], one.way[2]);
       this.light.value[i].set(one.light[0] * share, one.light[1] * share, one.light[2] * share);
