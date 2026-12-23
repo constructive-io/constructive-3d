@@ -15,6 +15,9 @@ import { mirrorDrawn } from './water-mirror.js';
  * sees in that direction: the two agree for whatever is much farther from the glass than the eye is, which across a
  * street it is. Only things are drawn into the cube, not the sky: where the cube is empty the glass mirrors the
  * sky as it did, from the light the scene is lit by, which has no sun's disc in it to be counted twice.
+ * A layer of cloud with depth is sky here too. It is walked through for every pixel that looks at it, and drawn
+ * into six faces for each pass of a picture it was several times the work of the picture itself: a camera over a
+ * marine layer took twice as long a picture, and at some places the graphics card gave the whole of it up.
  *
  * The cube is drawn again when the eye has moved or a quarter of a second has gone by, and one cube serves every
  * window. While it is drawn, the windows in it mirror the sky alone, and hold no picture of the street at all.
@@ -31,8 +34,8 @@ export const glassStreetDrawn = { count: 0 };
 
 /** How big each face of the cube is. A mirror image seen across a street is small in it, so it wants to be sharp. */
 const face = 512;
-/** Whether a thing is part of the sky: drawn before everything else, behind it. */
-const ofSky = (object: Object3D): boolean => object.renderOrder <= -1e8;
+/** Whether a thing is part of the sky: drawn before everything else, behind it, or a layer of cloud with depth. */
+export const leftOutOfStreet = (object: Object3D): boolean => object.renderOrder <= -1e8 || (object.userData.constructive3dLayer as { deep?: boolean } | undefined)?.deep === true;
 
 const place = new Vector3(), at = new Vector3(Infinity, 0, 0), cleared = new Color();
 let target: WebGLCubeRenderTarget | undefined, eye: CubeCamera | undefined, when = -Infinity, pass = -1, users = 0, busy = false;
@@ -58,7 +61,7 @@ export function glassStreet(material: Material): () => void {
     when = now;
     eye.position.copy(place);
     const hidden: Object3D[] = [];
-    scene.traverse(one => { if (one.visible && ofSky(one)) { hidden.push(one); one.visible = false; } });
+    scene.traverse(one => { if (one.visible && leftOutOfStreet(one)) { hidden.push(one); one.visible = false; } });
     const shadows = renderer.shadowMap.autoUpdate, xr = renderer.xr.enabled, background = scene.background, alpha = renderer.getClearAlpha();
     renderer.getClearColor(cleared);
     busy = true;

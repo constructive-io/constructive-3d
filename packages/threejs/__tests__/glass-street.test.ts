@@ -71,3 +71,28 @@ test('while the street is drawn for the glass, no glass holds the picture it is 
     remove();
   }
 });
+
+test('the street drawn for the glass has things in it and no sky: not the sky itself, nor a layer of cloud with depth', () => {
+  const material = new MeshStandardMaterial(), remove = windowGlass(material, { fine: true });
+  const scene = new Scene(), camera = new PerspectiveCamera(), pane = new Mesh(new PlaneGeometry(), material), renderer = counting();
+  const house = new Mesh(), sky = new Mesh(), deep = new Mesh(), sheet = new Mesh(), hiddenBefore = new Mesh();
+  sky.renderOrder = -1e9;
+  // A layer that is walked through, and a flat sheet of cloud, which is one surface and stays.
+  deep.userData.constructive3dLayer = { base: 170, top: 470, deep: true };
+  sheet.userData.constructive3dLayer = { base: 3000, top: 3000, deep: false };
+  hiddenBefore.visible = false;
+  scene.add(house, sky, deep, sheet, hiddenBefore);
+  const seen: boolean[][] = [];
+  renderer.render = () => { renderer.info.render.frame++; seen.push([house.visible, sky.visible, deep.visible, sheet.visible, hiddenBefore.visible]); };
+  try {
+    renderer.info.render.frame++;
+    material.onBeforeRender(renderer, scene, camera, pane.geometry, pane, null as never);
+    // Six faces, each with the house and the sheet and without the sky or the deep layer.
+    expect(seen).toHaveLength(6);
+    for (const face of seen) expect(face).toEqual([true, false, false, true, false]);
+    // And after it they are shown again as they were: what was hidden before stays hidden.
+    expect([house.visible, sky.visible, deep.visible, sheet.visible, hiddenBefore.visible]).toEqual([true, true, true, true, false]);
+  } finally {
+    remove();
+  }
+});

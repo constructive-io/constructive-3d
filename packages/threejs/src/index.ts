@@ -93,6 +93,6 @@ export {
 } from './stars.js';
 export { Constructive3DWorld, type EnvironmentLoader, type WorldAtmosphere } from './world.js';
 export { beginLazyPicture, configureLazyGeometry, type LazyCell, type LazyGeometryOptions, type LazyLevelChange, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry } from './lazy-levels.js';
-export { glassStreetDrawn, glassStreetUniforms } from './glass-street.js';
+export { glassStreetDrawn, glassStreetUniforms, leftOutOfStreet } from './glass-street.js';
 export type { FogLight, FogLights } from './fog-lights.js';
 export { FOG_FINE, FOG_FORWARD, FOG_FROM, FOG_LEAN, FOG_LOW, FOG_MOST, FOG_OVER, FOG_PLACES, FOG_SENDS, FOG_SOAK, FOG_WIDE, fogFar, fogGlow, fogGlowShader, fogLightAt, fogLightFrom, fogLights, fogOver, fogShare } from './fog-lights.js';
