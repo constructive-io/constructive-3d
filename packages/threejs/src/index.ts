@@ -38,7 +38,7 @@ export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-b
 export { imageShare } from './image-share.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
 export { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
-export { type MaterialShaderPatch, patchMaterialShader, syncMaterialShaderPatches } from './material-shader.js';
+export { lampGlintCapped, type MaterialShaderPatch, patchMaterialShader, syncMaterialShaderPatches } from './material-shader.js';
 export { type Constructive3DOverlay, type Constructive3DOverlayOptions,mountConstructive3DOverlay } from './overlay.js';
 export {
   Constructive3DCommandPalette,   type Constructive3DCommandPaletteOptions, type Constructive3DCommandRow, type Constructive3DPaletteEdit, type Constructive3DPaletteEntry,
@@ -68,7 +68,7 @@ export { Constructive3DThreeScene, EYE_DARK, EYE_LIT, EYE_MESOPIC, EYE_SKY, eyeL
 export { Constructive3DSolidDepth } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
-export { LEAF_NEAR, LEAF_REACH, LEAF_SEEN, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
+export { LAMP_GLINT, LEAF_NEAR, LEAF_REACH, LEAF_SEEN, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
@@ -79,7 +79,7 @@ export { dippedBeam } from './lights.js';
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
 export { Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap } from './lamp-pools.js';
-export { clearGlass, darkAt, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export { clearGlass, darkAt, GLASS_GLINT, hourAt, lightsAt, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
   DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
   LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
