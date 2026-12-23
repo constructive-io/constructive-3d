@@ -245,14 +245,18 @@ and from where each place is in the world. Nothing is a picture: the same seed g
 
 | Finish | Material | What is in it |
 | --- | --- | --- |
-| 12 | asphalt | When it was laid and how grey the sun has made it (tens of metres); stains, tyre polish, loose stone (metres); cracks that run and stop, some sealed with tar (decimetres); angular stones of two sizes in tar (millimetres); grit. |
-| 13 | concrete | The colour of each pour; water and rust stains; grime at the foot of a curb; pores and a few stones showing; sand; the lines of the broom that finished it. |
+| 12 | asphalt | When it was laid and how grey the sun has made it (tens of metres); stains, tyre polish, loose stone (metres); cracks that run and stop, some sealed with tar (decimetres); crushed stone of three sizes sunk in tar, drawn from one height field (millimetres). |
+| 13 | concrete | The colour of each pour; water and rust stains; grime at the foot of a curb; the furrows of the broom, sand, air holes and the stone of the mix where the paste has worn, from one height field; tooled edges and a smooth band round each slab. |
 | 14 | road paint | Asphalt with paint over it: gone from the tops of the stones first, thin where it is old, with ragged and chipped edges. Under a lamp it sends light back toward the lamp. |
 
+Each material is a node whose every property is a setting: [`asphalt`](asphalt.md), [`concrete`](concrete.md),
+[`roadPaint`](road-paint.md). Wire one's `pavement` to a `road`, a `sidewalk` or a `curb`, or name a kind there
+(`set asphalt old`, `set concrete worn`, `set paint faded`).
+
 The models, by name: an integer hash (PCG) for every random number, so nothing drifts far from the origin; value
-noise; fractal noise (three octaves, each turned from the last); cellular noise over jittered cells for stones
-and cracks; domain warping for the cracks. Each property (colour, roughness, facing) reads layers of its own, and
-a layer finer than a pixel fades to its mean.
+noise; fractal noise (octaves each turned from the last); scattered lumps over a jittered grid for stones;
+domain warping; normals by finite differences of a height field; a second height sample toward the sun for
+shadow. What is finer than a pixel goes to its mean and leaves its statistics as grain fixed to the ground.
 
 To give ground of your own these materials, write the number for each corner in the mesh's `finishes` (with the
 kit: `mesh.finish(12)` before the faces, and for a stripe of paint `mesh.across([0, 1, 1, 0])` after each face,

@@ -24,6 +24,7 @@ import { syncMaterialShaderPatches } from './material-shader.js';
 import { townAirShader } from './atmosphere.js';
 import { eyeSky } from './eye.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
+import type { PavementGiven } from './street-ground.js';
 import { surfaceDetail } from './surface-detail.js';
 import { waterMirror } from './water-mirror.js';
 import { waterSurface } from './water-surface.js';
@@ -230,7 +231,9 @@ const details = new WeakMap<Material, Map<string, Material>>();
  * road it stands on. Water has its own treatment.
  */
 function detailed<T extends Material>(material: T, part: unknown): T {
-  const { detail, surface, water, lights, grid, shows } = (part ?? {}) as Record<string, unknown>;
+  const { detail, surface, water, lights, grid, shows, pavement } = (part ?? {}) as Record<string, unknown>;
+  // Ground that says what it is made of has a material of its own for each such making.
+  const paved = pavement && typeof pavement === 'object' ? JSON.stringify(pavement) : '';
   // A far wall says how far apart its windows are, and they are drawn on it.
   const lattice = Array.isArray(grid) && grid.length === 2 && grid.every(one => typeof one === 'number' && one > 0) ? grid as [number, number] : undefined;
   // The glass of a building is a window at either level: a room behind it at `fine`, a pane that is lit after dark without.
@@ -238,7 +241,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
   // The glass of a car is seen through at either level too.
   const clear = surface === 'clear' && water !== true;
   if (!window && !clear && (detail !== 'fine' || water === true || surface === 'soft')) return material;
-  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine';
+  const kind = window ? `window ${lattice ? lattice.join('x') : detail === 'fine'} ${share ?? ''} ${glazed ?? ''}` : clear ? 'clear' : surface === 'paint' || surface === 'grass' ? surface : 'fine' + paved;
   let made = details.get(material);
   if (!made) details.set(material, made = new Map());
   let own = made.get(kind);
@@ -246,7 +249,7 @@ function detailed<T extends Material>(material: T, part: unknown): T {
     own = copied(material);
     if (window) windowGlass(own, { fine: detail === 'fine' && !lattice, ...(share !== undefined && { lights: share }), ...(glazed !== undefined && { shows: glazed }), ...(lattice && { grid: lattice }) });
     else if (clear) clearGlass(own);
-    else surfaceDetail(own, kind === 'fine' ? {} : { surface: kind as 'paint' });
+    else surfaceDetail(own, kind.startsWith('fine') ? (paved ? { pavement: pavement as PavementGiven } : {}) : { surface: kind as 'paint' });
     made.set(kind, own);
   }
   return own as T;
@@ -1740,12 +1743,19 @@ function projectUvs(positions: ArrayLike<number>): number[] {
  */
 export function createMeshGeometry(positions: readonly number[], indices?: readonly number[], uvs?: readonly number[],
   normals?: readonly number[], smooth = false, colors?: readonly number[], finishes?: readonly number[], shore?: readonly number[],
-  imageShares?: readonly number[]): BufferGeometry {
+  imageShares?: readonly number[], lays?: readonly number[]): BufferGeometry {
   let geometry = new BufferGeometry();
   // How much of the mesh's image each corner takes, where a mesh says (see `imageShare`).
   if (imageShares && imageShares.length * 3 === positions.length) geometry.setAttribute('c3dImageShare', new Float32BufferAttribute(imageShares, 1));
   // What each corner is made of, where a mesh says: read by the material of what is painted (see \`surfaceDetail\`).
   if (finishes && finishes.length * 3 === positions.length) geometry.setAttribute('c3dFinish', new Float32BufferAttribute(finishes, 1));
+  // Where each corner of the ground of a street lies on its road or its slab, how old that is and its seed (see \`streetGround\`).
+  if (lays && lays.length === positions.length * 2) {
+    const first = new Float32Array(lays.length / 6 * 4), second = new Float32Array(lays.length / 6 * 2);
+    for (let k = 0; k * 6 < lays.length; k++) { first.set(lays.slice(k * 6, k * 6 + 4), k * 4); second.set(lays.slice(k * 6 + 4, k * 6 + 6), k * 2); }
+    geometry.setAttribute('c3dLay', new Float32BufferAttribute(first, 4));
+    geometry.setAttribute('c3dLay2', new Float32BufferAttribute(second, 2));
+  }
   // How deep a water is at each corner and how much of its waves has broken there, where it has a shore (see `waterSurface`).
   if (shore && shore.length * 3 === positions.length * 2) geometry.setAttribute('c3dShore', new Float32BufferAttribute(shore, 2));
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
@@ -2012,7 +2022,7 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
     }
     if (primitive === 'extrude' || primitive === 'mesh') {
       const { footprint, height, positions, indices, uvs, normals, smooth, roof, colors, image } = value as Record<string, unknown>;
-      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).imageShares, (value as Record<string, unknown>).shade, (value as Record<string, unknown>).mirror, (value as Record<string, unknown>).castShadow];
+      const key = primitive === 'extrude' ? [footprint, height, base] : [positions, indices, uvs, normals, colors, image, (value as Record<string, unknown>).finishes, (value as Record<string, unknown>).lays, (value as Record<string, unknown>).shore, (value as Record<string, unknown>).imageShares, (value as Record<string, unknown>).shade, (value as Record<string, unknown>).mirror, (value as Record<string, unknown>).castShadow];
       const inSky = primitive === 'mesh' && (value as Record<string, unknown>).sky === true && isImage(image);
       const flags = primitive === 'extrude' ? (typeof roof === 'string' ? roof : '') : inSky ? 'sky ' + (value as Record<string, unknown>).opacity + ' ' + skyHorizon(value as Record<string, unknown>) : rounded(value) ? 'rounded' : smooth === true;
       if (previous instanceof Mesh && previous.userData.primitive === primitive && previous.userData.flags === flags
@@ -2042,7 +2052,8 @@ export function updateProceduralGeometry(root: Group, descriptor: unknown, mater
           Array.isArray(uvs) ? uvs : undefined, Array.isArray(normals) ? normals : undefined, smooth === true, vertexColors,
           Array.isArray((value as Record<string, unknown>).finishes) ? (value as Record<string, unknown>).finishes as number[] : undefined,
           Array.isArray((value as Record<string, unknown>).shore) ? (value as Record<string, unknown>).shore as number[] : undefined,
-          Array.isArray((value as Record<string, unknown>).imageShares) ? (value as Record<string, unknown>).imageShares as number[] : undefined),
+          Array.isArray((value as Record<string, unknown>).imageShares) ? (value as Record<string, unknown>).imageShares as number[] : undefined,
+          Array.isArray((value as Record<string, unknown>).lays) ? (value as Record<string, unknown>).lays as number[] : undefined),
         surfaceOf(value)));
         // Shade is not a thing: it casts no shadow and takes none.
         if (shade) mesh.castShadow = mesh.receiveShadow = false;

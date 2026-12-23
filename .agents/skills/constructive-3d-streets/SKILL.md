@@ -21,6 +21,7 @@ How to decide what to build, find the rule behind a shape and drive it with expr
 | A whole street: road, sidewalks, lamps, signs, tree pits, cars and people | `street` | [references/streets.md](references/streets.md) |
 | Streets that meet, or blocks of streets with lots to build on | `junction`, `streetGrid` | [references/junctions-and-grids.md](references/junctions-and-grids.md) |
 | A road, a curb or a sidewalk alone; one line, painted sign, iron cover or mend | `road`, `curb`, `sidewalk`, `roadLine`, `roadMarking`, `utilityCover`, `roadPatch` | [references/surface.md](references/surface.md) |
+| What the ground is made of: asphalt, concrete, road paint, with every property a setting | `asphalt`, `concrete`, `roadPaint` | [references/asphalt.md](references/asphalt.md), [references/concrete.md](references/concrete.md), [references/road-paint.md](references/road-paint.md) |
 | One lamp, signal, sign, bench or other thing that stands in a street | a part, such as `streetLamp` | [references/furniture.md](references/furniture.md) |
 | A bench, a lamp or a whole street that is not among the kinds | `definition` | [references/your-own.md](references/your-own.md) |
 | Cars, trams, people and trees in a street, and all of it moving | settings of the street | [references/life.md](references/life.md) |

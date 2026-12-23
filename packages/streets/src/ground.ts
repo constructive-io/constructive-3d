@@ -2,6 +2,7 @@ import { fail } from '@constructive-3d/core';
 
 import { chance, colorOf, type Invalid, type Made, made, Mesh, oneOf, type Places, type Props, reader, type Rgb, shade, type Vec3 } from './kit.js';
 import { paintOf } from './paint.js';
+import { groundOf } from './pavement.js';
 
 /** Paint lies this far above what it is painted on, so that the two are never mistaken for each other. */
 const lift = 0.012;
@@ -15,18 +16,56 @@ export const curbColors = { color: '#b3b0a8', gutterColor: '#9a9892' };
 /** A curb painted to say who may stop there: red for no one, yellow for loading, white for setting down, green for a short stay, blue for a blue badge. */
 export const curbPaints = ['none', 'red', 'yellow', 'white', 'green', 'blue'] as const;
 
-function curbInto(mesh: Mesh, x0: number, x1: number, height: number, width: number, gutter: number, color: Rgb, pan: Rgb): void {
-  mesh.box([x0, 0, 0], [x1, height, width], color, false, 'd');
-  if (gutter > 0) mesh.box([x0, 0, -gutter], [x1, lift, 0], pan, false, 'db');
+/** A curb is cast in lengths, and so is the gutter at its foot: about this long each. */
+const cast = 3;
+function curbInto(mesh: Mesh, x0: number, x1: number, height: number, width: number, gutter: number, color: Rgb, pan: Rgb, painted = false): void {
+  // Concrete, unless it is painted; each length its own piece, and each face knowing where on that piece it is.
+  const count = Math.max(1, Math.round((x1 - x0) / cast));
+  for (let n = 0; n < count; n++) {
+    const a = x0 + (x1 - x0) * n / count, b = x0 + (x1 - x0) * (n + 1) / count, long = b - a, own = Math.round(a * 100) * 7 + 3;
+    const face = (corners: [Vec3, Vec3, Vec3, Vec3], toward: Vec3, tone: Rgb, deep: number, seed: number): void => {
+      mesh.lay(0, seed);
+      mesh.face(corners, tone, toward);
+      mesh.on([[0, 0, long, deep], [long, 0, long, deep], [long, deep, long, deep], [0, deep, long, deep]]);
+    };
+    mesh.finish(painted ? 0 : 13);
+    // A curb is one piece of concrete from its foot, up its face, round its edge and across its top: the face leans
+    // back a little (the form was struck that way) and the edge was run round with a tool before it set. Each place
+    // on it knows how far round that outline it is, so only its foot, its back and its two ends are edges.
+    const round = Math.min(0.03, height * 0.3, width * 0.3), lean = height * 0.06, up = height - round;
+    const front = Math.hypot(up, lean), tilt = Math.atan2(lean, up), turns = 4, arc = round * (Math.PI / 2 - tilt), whole = front + arc + width - round;
+    const strip = (y0: number, z0: number, s0: number, n0: Vec3, y1: number, z1: number, s1: number, n1: Vec3): void => {
+      mesh.lay(0, own);
+      mesh.face([[a, y0, z0], [b, y0, z0], [b, y1, z1], [a, y1, z1]], color, [0, n0[1] + n1[1], n0[2] + n1[2]]);
+      const first = mesh.positions.length / 3 - 4;
+      [n0, n0, n1, n1].forEach((n, k) => { for (let c = 0; c < 3; c++) mesh.normals[(first + k) * 3 + c] = n[c]; });
+      mesh.on([[0, s0, long, whole], [long, s0, long, whole], [long, s1, long, whole], [0, s1, long, whole]]);
+    };
+    const facing = (angle: number): Vec3 => [0, Math.sin(angle), -Math.cos(angle)];
+    strip(0, -lean, 0, facing(tilt), up, 0, front, facing(tilt));
+    for (let k = 0; k < turns; k++) {
+      const t0 = tilt + (Math.PI / 2 - tilt) * k / turns, t1 = tilt + (Math.PI / 2 - tilt) * (k + 1) / turns;
+      strip(up + round * Math.sin(t0), round - round * Math.cos(t0), front + arc * k / turns, facing(t0), up + round * Math.sin(t1), round - round * Math.cos(t1), front + arc * (k + 1) / turns, facing(t1));
+    }
+    strip(height, round, front + arc, [0, 1, 0], height, width, whole, [0, 1, 0]);
+    mesh.box([a, 0, round], [b, height, width], color, false, 'dtb' + (n > 0 ? 'l' : '') + (n < count - 1 ? 'r' : ''));
+    if (gutter > 0) {
+      mesh.finish(13);
+      face([[a, lift, -gutter], [b, lift, -gutter], [b, lift, 0], [a, lift, 0]], [0, 1, 0], pan, gutter, own + 2);
+      mesh.box([a, 0, -gutter], [b, lift, 0], pan, false, 'dbt' + (n > 0 ? 'l' : '') + (n < count - 1 ? 'r' : ''));
+    }
+  }
+  mesh.finish(0);
 }
 
 /** A curb along x: its face to the road at z = 0, its top `height` above the road, and a gutter at its foot. */
-export function curbMesh(props: Props, node: string): Made {
+export function curbMesh(props: Props, node: string, taken?: Readonly<Record<string, unknown>>): Made {
   const invalid: Invalid = message => fail('invalid-street', `${node}: ${message}`);
   const read = reader(props, curbDefaults, invalid);
   const length = read('length', 0.1, 5000), mesh = new Mesh(), paint = oneOf(props, 'paint', curbPaints, 'none', invalid);
+  mesh.pavement = { concrete: groundOf('concrete', props, node, taken) };
   curbInto(mesh, -length / 2, length / 2, read('height', 0.01, 1), read('width', 0.02, 2), read('gutter', 0, 3),
-    paint === 'none' ? colorOf(props, 'color', curbColors.color, invalid) : paintOf({ paint }, 'paint', paint, invalid), colorOf(props, 'gutterColor', curbColors.gutterColor, invalid));
+    paint === 'none' ? colorOf(props, 'color', curbColors.color, invalid) : paintOf({ paint }, 'paint', paint, invalid), colorOf(props, 'gutterColor', curbColors.gutterColor, invalid), paint !== 'none');
   return made(mesh);
 }
 
@@ -47,7 +86,7 @@ export interface PavingKind {
 
 /** The pavings `sidewalk` knows by name. */
 export const pavingKinds: Readonly<Record<string, PavingKind>> = {
-  slabs: { about: 'Square slabs of concrete, each a little lighter or darker than the next.', lay: 'grid', unit: [1.2, 1.2], joint: 0.02, vary: 0.1 },
+  slabs: { about: 'Square slabs of concrete, each a little lighter or darker than the next.', lay: 'grid', unit: [1.2, 1.2], joint: 0.01, vary: 0.1 },
   scored: { about: 'Concrete poured in place and scored into squares, with a wider joint every few squares where one pour ends.', lay: 'grid', unit: [0.9, 0.9], joint: 0.014, vary: 0.05, heavy: 4 },
   plain: { about: 'Brushed concrete in long pours, jointed only where one ends.', lay: 'grid', unit: [3.6, 99], joint: 0.02, vary: 0.07 },
   tinted: { about: 'Scored concrete darkened with lampblack, as in the middle of a city.', lay: 'grid', unit: [0.9, 0.9], joint: 0.014, vary: 0.06, heavy: 4, colors: { color: '#66676a', jointColor: '#3f4042' } },
@@ -61,7 +100,7 @@ export const pavingKinds: Readonly<Record<string, PavingKind>> = {
 /** A walk is never paved with more pieces than this: beyond it they are made larger. */
 export const pavingMost = 8000;
 
-export const sidewalkDefaults = { length: 40, width: 3, curb: 0.15, curbWidth: 0.15, gutter: 0.45, slab: 0, joint: -1, strip: 0, pits: 0, pit: 1.2, drive: 3, ramp: 0.9, seed: 0 };
+export const sidewalkDefaults = { length: 40, width: 3, curb: 0.15, curbWidth: 0.15, gutter: 0.45, slab: 0, joint: -1, settle: 0.003, strip: 0, pits: 0, pit: 1.2, drive: 3, ramp: 0.9, seed: 0 };
 export const sidewalkColors = { color: '#bcb9b0', jointColor: '#77746d', curbColor: '#b3b0a8', gutterColor: '#9a9892', stripColor: '#4f6f37', pitColor: '#3f3024', edgeColor: '#8f8c85' };
 
 /**
@@ -70,7 +109,7 @@ export const sidewalkColors = { color: '#bcb9b0', jointColor: '#77746d', curbCol
  * tree pits are cut in the paving; `drives` lists where driveways cross it, each a place along x; `zones` lists
  * lengths of curb that are painted, each `[from, to, paint]`.
  */
-export function sidewalkParts(props: Props, node: string): { geometry: Made; trees: Places } {
+export function sidewalkParts(props: Props, node: string, taken?: Readonly<Record<string, unknown>>): { geometry: Made; trees: Places } {
   const invalid: Invalid = message => fail('invalid-street', `${node}: ${message}`);
   const read = reader(props, sidewalkDefaults, invalid);
   const length = read('length', 0.5, 5000), width = read('width', 0.5, 50), height = read('curb', 0.01, 1), curbWidth = read('curbWidth', 0.02, 2);
@@ -83,7 +122,10 @@ export function sidewalkParts(props: Props, node: string): { geometry: Made; tre
   if (width - inner < 0.2) return invalid('width must leave room for paving behind the curb and the strip');
   const drives = props.drives ?? [];
   if (!Array.isArray(drives) || !drives.every(at => typeof at === 'number' && Number.isFinite(at))) return invalid('drives must be a list of numbers: where along it each driveway is');
-  const x0 = -length / 2, x1 = length / 2, mesh = new Mesh();
+  const x0 = -length / 2, x1 = length / 2, mesh = new Mesh(), settle = read('settle', 0, 0.02);
+  // Paving of concrete is drawn as concrete: slabs each with an age and a seed of its own. Brick and stone are as they were.
+  const poured = paving.lay === 'grid' && paving.alt === undefined;
+  mesh.pavement = { concrete: groundOf('concrete', props, node, taken) };
   const zones = (props.zones ?? []) as unknown[];
   if (!Array.isArray(zones) || zones.length > 200 || !zones.every(zone => Array.isArray(zone) && zone.length === 3 && typeof zone[0] === 'number' && typeof zone[1] === 'number' && zone[1] > zone[0])) {
     return invalid('zones must be a list of painted lengths of curb, each [from, to, paint], such as [-4, 2, "red"]');
@@ -94,7 +136,8 @@ export function sidewalkParts(props: Props, node: string): { geometry: Made; tre
     const cuts = [from, to, ...painted.flatMap(zone => [zone.from, zone.to]).filter(x => x > from && x < to)].sort((a, b) => a - b);
     for (let i = 0; i + 1 < cuts.length; i++) {
       const middle = (cuts[i] + cuts[i + 1]) / 2;
-      if (cuts[i + 1] - cuts[i] > 1e-6) curbInto(mesh, cuts[i], cuts[i + 1], tall, curbWidth, gutter, painted.find(zone => middle > zone.from && middle < zone.to)?.color ?? curb, pan);
+      const zone = painted.find(one => middle > one.from && middle < one.to);
+      if (cuts[i + 1] - cuts[i] > 1e-6) curbInto(mesh, cuts[i], cuts[i + 1], tall, curbWidth, gutter, zone?.color ?? curb, pan, zone !== undefined);
     }
   };
   // Where driveways cross, in order and not overlapping: the curb drops there and the ground ramps up to the paving.
@@ -109,9 +152,15 @@ export function sidewalkParts(props: Props, node: string): { geometry: Made; tre
   const pave = (a: number, b: number, z0: number): void => {
     if (b - a < 1e-6 || width - z0 < 1e-6) return;
     flat(mesh, a, b, z0, width, height - 0.004, lines);
-    const piece = (xa: number, xb: number, za: number, zb: number, i: number, j: number, wider = 0): void =>
-      flat(mesh, Math.max(a, xa + joint / 2 + wider), Math.min(b, xb - joint / 2), Math.max(z0, za + joint / 2), Math.min(width, zb - joint / 2), height,
-        shade(alt && !even(i + j) ? alt : color, 1 - paving.vary * 0.6 + paving.vary * chance(i, j, seed)));
+    const piece = (xa: number, xb: number, za: number, zb: number, i: number, j: number, wider = 0): void => {
+      const pa = Math.max(a, xa + joint / 2 + wider), pb = Math.min(b, xb - joint / 2), pc = Math.max(z0, za + joint / 2), pd = Math.min(width, zb - joint / 2);
+      if (!(pb - pa > 1e-6 && pd - pc > 1e-6)) return;
+      // A slab of concrete has settled a little, each its own way: down from where it was poured, and never below the joint it lies in.
+      const sunk = poured ? -chance(i, j + 500, seed) * settle : 0;
+      if (poured) { mesh.finish(13); mesh.lay(0, i * 131 + j * 17 + 1 + Math.abs(seed % 1000) * 7919); }
+      flat(mesh, pa, pb, pc, pd, height + sunk, poured ? color : shade(alt && !even(i + j) ? alt : color, 1 - paving.vary * 0.6 + paving.vary * chance(i, j, seed)));
+      if (poured) { mesh.on([[0, 0, pb - pa, pd - pc], [pb - pa, 0, pb - pa, pd - pc], [pb - pa, pd - pc, pb - pa, pd - pc], [0, pd - pc, pb - pa, pd - pc]]); mesh.finish(0); }
+    };
     if (paving.lay === 'herringbone' || paving.lay === 'basket') {
       // Bricks twice as long as wide, on a grid of squares one brick wide.
       for (let i = Math.floor((a - x0) / deep) - 2; x0 + i * deep < b; i++) {

@@ -4342,17 +4342,31 @@ The two sashes of a window, a sash's thickness apart, are one window looking int
 Any other fine mesh may carry `finishes` too: 5 the oil paint of joinery (smoother than a wall, so a door or a cornice takes a soft light from
 the sky), 6 bare sheet metal, 7 masonry (no sheen, whatever the material says). Buildings write it for each of their pieces.
 The ground of a street says what it is in the same way: 12 asphalt, 13 concrete, 14 road paint. Each is drawn from
-where it is in the world and nothing else, in layers that each have a size and a seed of their own, so that no two
-of them fall in step: for asphalt, how long ago it was laid and how the sun has greyed it (tens of metres), stains,
-polish where tyres run and stone come loose (metres), cracks, some sealed with tar (decimetres), the stones
-themselves in their tar (millimetres), and grit finer than that. Its colour, how rough it is and which way it
-faces each come from layers of their own. A layer too fine for the picture it is in fades to its average instead
-of shimmering. Numbers come from an integer hash (PCG), which is exact however far from the middle of the world a
-place is; the layers are value noise, a fractal sum of it turned between octaves, and cellular noise with its
-places scattered in their cells; cracks follow the edges of cells of a warped scatter. Road paint lies over the
-asphalt it is on and wears from the tops of its stones first; the fraction of its finish, up to 0.9, is how far
-across the stripe a corner is, which gives its edges their chips. Under a lamp it sends a little light back toward
-the lamp, as its glass beads do. A city writes these for its streets.
+where it is in the world and from what the mesh says of itself, and nothing is a picture. A mesh of such ground
+carries `pavement`, each material's settings by name (the numbers of an `asphalt`, a `concrete` or a `roadPaint`
+node; what is not said is as the first kind of each has it), and `lays`, six numbers a corner: where the corner is
+on its road (how far along it, how far left of its middle) or in its slab (along it and across it from one
+corner), how many years that ground has lain (0: as the material says), a seed of its own, and then for a road
+how far it is from the nearer curb and 1, for a slab how long and how wide the slab is. A mesh with `pavement` is
+drawn with `detail fine`.
+Asphalt and concrete are each drawn from one height field, and colour, facing, roughness and shadow all follow
+from it. For asphalt: crushed stone of three sizes, as scattered lumps that overlap or stand clear (not the cells
+of a diagram, which read as a mosaic), sunk in binder that lies at the level the share of bare stone asks. For
+concrete: cement paste with the furrows of the broom, sand, air holes, and the stone of the mix where the paste
+has worn off it. The facing is the slope of the height by finite differences; a place low in the field is darker;
+a second height a little way toward the sun says whether the place is in shadow. Above that scale lie the layers
+that have a size and a seed of their own, so that no two fall in step: how the sun has greyed it and one load
+differs from the next (tens of metres), stains, tyre polish and stone come loose (metres), cracks, some sealed
+(decimetres). What is finer than a pixel is not drawn: it goes to its average, and to its statistics, grain fixed
+to the ground at every size from two stones up, each as strong as one over its size (a pixel that holds n stones
+differs from its neighbour as 1/sqrt(n)), so a road does not turn to plastic or shimmer as the camera moves off.
+A slab's edge is rounded toward its joint and has the smooth band of the edging tool inside it; a curb is one
+piece from its foot, up a face that leans back, round its edge and across its top, and a face that stands is lit
+by the ground at its foot as well as by the sky. Numbers come from an integer hash (PCG), which is exact however
+far from the middle of the world a place is, and a piece's seed is rounded before it is hashed. Road paint lies
+over the asphalt it is on and wears from the tops of its stones first; the fraction of its finish, up to 0.9, is
+how far across the stripe a corner is, which gives its edges their chips. Under a lamp it sends a little light
+back toward the lamp, as its glass beads do. A city writes these for its streets.
 A part that is `paint` or `soft` and brings no normals may be
 drawn rounded: joins shallower than 50 degrees shaded as one curve, sharper
 edges turned over a small radius. It adds no geometry and should fade out with
