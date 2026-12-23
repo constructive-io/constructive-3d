@@ -16,6 +16,7 @@ import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lensGlowOf } from './lens.js';
+import { gridNumberShader } from './grid-number.js';
 import { lampGlintCapped, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
@@ -72,7 +73,10 @@ uniform float c3dDetailWet;
 uniform float c3dDetailRain;
 varying vec3 c3dDetailAt;
 varying vec3 c3dDetailFacing;
-float c3dDetailHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// The number of a square (p is whole), in whole numbers (gridNumberShader): the same leaves are lit, the same grain
+// lies in a road and the same puddles stand, wherever a picture is drawn.
+${gridNumberShader('c3dDetail')}
+float c3dDetailHash(vec2 p) { highp ivec2 cell = ivec2(floor(p + 0.5)); return c3dDetailUnit(uvec3(uvec2(cell), 0x9e3779b9u)); }
 float c3dDetailNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(c3dDetailHash(i), c3dDetailHash(i + vec2(1.0, 0.0)), u.x), mix(c3dDetailHash(i + vec2(0.0, 1.0)), c3dDetailHash(i + vec2(1.0, 1.0)), u.x), u.y);

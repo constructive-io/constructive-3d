@@ -34,6 +34,22 @@ constructive-3d render scene.c3d --frames 0-0 --out cut --cloud-cut "400 0 0 300
 That is a level cut at 400 m, centred on the origin, 3,000 m each way.
 `"x1 z1 x2 z2 low high"` is an upright cut between two places.
 
+`--gpu` draws on the machine's graphics card, hundreds of times faster, and
+draws the same sky: the same clouds in the same places, the same shadows
+under them, the same patches of fog. That holds because every piece of
+noise takes its numbers from `gridNumberShader` (whole-number arithmetic,
+`packages/threejs/src/grid-number.ts`). The sine of a large number gives
+different digits on different cards: do not use it for noise. To check a
+change, draw one frame both ways and compare:
+
+```sh
+constructive-3d render scene.c3d --frames 0-0 --out soft
+constructive-3d render scene.c3d --frames 0-0 --out card --gpu
+```
+
+The two should differ only along edges, a pixel wide. (One thing is still
+on the old noise: the colour of the floorboards seen through a window.)
+
 To move through a day, set `world timescale` and draw a range of frames,
 or draw the same scene at several `world datetime` values with everything
 else held.

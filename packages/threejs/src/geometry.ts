@@ -19,6 +19,7 @@ import { type OpeningLayout, planOpenings } from './openings.js';
 import { roundNormals } from './rounded-normals.js';
 import { sinkAway } from './sink-away.js';
 import { duskGlow, shareLensGlow } from './lens.js';
+import { gridNumberShader } from './grid-number.js';
 import { syncMaterialShaderPatches } from './material-shader.js';
 import { eyeSky } from './eye.js';
 import { surfaceDetail } from './surface-detail.js';
@@ -410,7 +411,14 @@ const float ICE_STOPS = 4.5;
 varying vec2 vUv;
 centroid varying vec3 vDirection;
 /** How strongly a droplet throws light forward, round the sun: 1 if it scattered evenly. */
-float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// The number of a square (gridNumberShader: whole numbers, so a sky is the same sky wherever it is drawn). p is
+// whole, and a tenth or so added to it asks for another number of the same square (0.1, 0.3, 0.7: the part after
+// the point says which).
+${gridNumberShader('cloud')}
+float cloudHash(vec2 p) {
+  highp ivec2 cell = ivec2(floor(p));
+  return cloudUnit(uvec3(uvec2(cell), uint(fract(p.x) * 10.0 + 0.5)));
+}
 float cloudNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x), u.y);
@@ -418,7 +426,11 @@ float cloudNoise(vec2 p) {
 /** Billows: noise at four sizes, each half the last. */
 float billows(vec2 p) { return cloudNoise(p) * 0.5 + cloudNoise(p * 2.03 + 7.1) * 0.25 + cloudNoise(p * 4.1 + 3.7) * 0.15 + cloudNoise(p * 8.3 + 1.3) * 0.1; }
 float forward(float mu, float g) { float k = 1.0 + g * g - 2.0 * g * mu; return (1.0 - g * g) / (k * sqrt(k)); }
-float cloudHash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+// The number of a cube of a grid, the same way: p is whole.
+float cloudHash3(vec3 p) {
+  highp ivec3 cell = ivec3(floor(p + 0.5));
+  return cloudUnit(uvec3(cell) + 0x9e3779b9u);
+}
 float cloudNoise3(vec3 p) {
   vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(cloudHash3(i), cloudHash3(i + vec3(1.0, 0.0, 0.0)), u.x), mix(cloudHash3(i + vec3(0.0, 1.0, 0.0)), cloudHash3(i + vec3(1.0, 1.0, 0.0)), u.x), u.y),

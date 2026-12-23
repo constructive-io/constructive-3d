@@ -1,4 +1,5 @@
 import type { Vec3, WorldSnapshot } from '@constructive-3d/core';
+import { gridNumberShader } from './grid-number.js';
 import { LAMP_GLOWS, lampGlowShader } from './lamp-glow.js';
 import { RAIN_VEIL } from './rain.js';
 import { Color, FogExp2, type Material, type Scene, type Texture, Vector2, Vector3, Vector4 } from 'three';
@@ -62,7 +63,9 @@ export function hazePatchOf(noise: number): number {
  * and is as the haze is over all: only the first part of it is looked at.
  */
 export const hazePatches = /* glsl */ `
-float hazePatchHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// The number of a square (p is whole), in whole numbers (gridNumberShader): the same patches of fog in any renderer.
+${gridNumberShader('hazePatch')}
+float hazePatchHash(vec2 p) { highp ivec2 cell = ivec2(floor(p + 0.5)); return hazePatchUnit(uvec3(uvec2(cell), 0x85ebca6bu)); }
 float hazePatchNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);

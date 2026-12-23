@@ -1,7 +1,7 @@
 import { LAMP_APART, LAMPS_ON, LAMPS_WARM } from '@constructive-3d/core';
 import { Color, type Material } from 'three';
 
-import { patchMaterialShader } from './material-shader.js';
+import { lampGlintCapped, lampLightCapped, patchMaterialShader } from './material-shader.js';
 
 /**
  * How deep a colour must be for glass of it to be a lens: below the first, glass passes all of the lamp behind it,
@@ -22,6 +22,9 @@ export const LENS_THROUGH = 0.35;
  * lens beside a street lamp is still its own colour, and is not washed pale by the lamp.
  */
 export const LENS_DARK = 0.1;
+/** The most the lamps glint in glass that is itself lit, and the most they light it, in the picture's light (`lampGlintCapped`, `lampLightCapped`). */
+export const LENS_GLINT = 0.3;
+export const LENS_LIT = 0.5;
 
 /**
  * What glass of a colour passes of the lamp behind it, as a share of each of red, green and blue.
@@ -78,6 +81,14 @@ export function lensGlow(material: Material): { value: Color } {
           #endif
           totalEmissiveRadiance += c3dLensGlow * (c3dLensPass * c3dLensOn - 1.0);
         }`);
+    // A lit lamp's own glass. Its lamp is a point of all its light to the renderer, a hand's breadth inside the
+    // glass, and lights whatever of the globe is turned to it hundreds of times brighter than the glass glows:
+    // nothing of a whole globe is, but at its rim, where a pixel is part glass and part sky, the glass is worked
+    // out a little beyond its own edge and may be. One renderer finds such pixels where the next finds none, and the
+    // picture's bloom spreads each into a ring of glare round the globe. Glass that is lit is seen by its own
+    // light: no lamps shine on it, or glint in it, brighter than this.
+    const lit = 'max(c3dLensGlow.r, max(c3dLensGlow.g, c3dLensGlow.b)) > 0.0';
+    shader.fragmentShader = lampLightCapped(lampGlintCapped(shader.fragmentShader, LENS_GLINT, lit), LENS_LIT, lit);
   });
   return glow;
 }

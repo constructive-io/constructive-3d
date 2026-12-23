@@ -25,6 +25,7 @@
  */
 import { type Material, Matrix4, MeshPhysicalMaterial, Vector2, Vector3, Vector4 } from 'three';
 
+import { gridNumberShader } from './grid-number.js';
 import { patchMaterialShader } from './material-shader.js';
 import { waterMirrorUniforms } from './water-mirror.js';
 
@@ -89,7 +90,11 @@ varying vec2 c3dWaterShelf;
 float c3dWaterWhite = 0.0, c3dWaterSand = 0.0, c3dWaterShoal = 0.0;
 // How far under the horizon a face would have mirrored, 0 to 1.
 float c3dWaterUnder = 0.0;
-float c3dWaterHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// The number of a square (p is whole), in whole numbers (gridNumberShader): the same water in any renderer. And
+// another of it for each turn of its ring and each thing asked of it (which: 1 to 7).
+${gridNumberShader('c3dWater')}
+float c3dWaterHash(vec2 p) { highp ivec2 cell = ivec2(floor(p + 0.5)); return c3dWaterUnit(uvec3(uvec2(cell), 0x27d4eb2fu)); }
+float c3dWaterHash(vec2 p, float turn, int which) { highp ivec2 cell = ivec2(floor(p + 0.5)); return c3dWaterUnit(uvec3(uvec2(cell), uint(int(floor(turn + 0.5))) * 8u + uint(which))); }
 float c3dWaterNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
   return mix(mix(c3dWaterHash(i), c3dWaterHash(i + vec2(1.0, 0.0)), u.x), mix(c3dWaterHash(i + vec2(0.0, 1.0)), c3dWaterHash(i + vec2(1.0, 1.0)), u.x), u.y);
@@ -118,9 +123,9 @@ vec2 c3dWaterRings(vec2 p, float t, float rain) {
     vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p / size + float(layer) * 17.3, cell = floor(q);
     for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
       vec2 c = cell + vec2(float(i), float(j));
-      float beat = t / lasts + c3dWaterHash(c + 0.37) * 7.0, turn = floor(beat), age = fract(beat);
-      if (c3dWaterHash(c * 1.7 + turn * 0.61) > rain) continue;
-      vec2 d = (q - c - vec2(c3dWaterHash(c + turn * 0.13 + 1.1), c3dWaterHash(c.yx + turn * 0.29 + 5.3))) * size;
+      float beat = t / lasts + c3dWaterHash(c, 0.0, 1) * 7.0, turn = floor(beat), age = fract(beat);
+      if (c3dWaterHash(c, turn, 2) > rain) continue;
+      vec2 d = (q - c - vec2(c3dWaterHash(c, turn, 3), c3dWaterHash(c, turn, 4))) * size;
       float r = length(d), front = 0.3 * age * lasts + 0.012, x = r - front;
       tilt += d / max(r, 1e-3) * sin(x * 125.0) * exp(-x * x * 420.0) * (1.0 - age) * (1.0 - age) * 0.5 / sqrt(front * 30.0);
     }
