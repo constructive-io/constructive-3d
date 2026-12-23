@@ -2,6 +2,7 @@ import type { FrameSnapshot } from '@constructive-3d/core';
 import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, EYE_MESOPIC, eyeLit, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
+import { countGpu } from '../src/gpu-count.js';
 import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
 import { capturePhoto } from './photo.js';
@@ -57,6 +58,8 @@ export async function capturePngs(): Promise<void> {
     const { count, camera: path, background, size: [width, height] = [960, 540], photo, beam, cloudCut, report, showLevels, showChanges, showOnly, geometryBudget, ...quality }: RenderData =
       await (await fetch('./render.json')).json();
     const renderer = new WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    // (For a report, what the page holds on the graphics card is counted from here on.)
+    const gpu = report ? countGpu(renderer.getContext()) : undefined;
     renderer.setSize(width, height);
     const adapter = new Constructive3DThreeScene();
     // Geometry that is made when it is wanted is made by the command line, which has the scene: asked for by its
@@ -132,6 +135,12 @@ export async function capturePngs(): Promise<void> {
         presentation.render(camera, frame.ambientOcclusion);
         // (The picture is drawn first: it is what puts each layer where the frame has it.)
         if (cloudCut) drawCloudCut(renderer, adapter.scene, camera, cloudCut as unknown as CloudCut);
+        // A graphics card asked for more than it will do drops the page's context, and every picture after is
+        // black and says nothing: it is said here, and the render stops.
+        renderer.getContext().finish();
+        if (renderer.getContext().isContextLost()) throw new Error(`the graphics card stopped drawing at picture ${index + 1} (the WebGL context was lost): the picture asks more of it than it will do at this size. Draw smaller, or without --gpu.`);
+        const fault = renderer.getContext().getError();
+        if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
         // (For a report the page is started so that it can be told to collect what it no longer holds: the heap
         // that is measured is then what is kept, and not what happens not to have been swept yet.)
         if (report) (globalThis as unknown as { gc?: () => void }).gc?.();
@@ -162,6 +171,8 @@ export async function capturePngs(): Promise<void> {
           calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures,
           lazyBytes: lazyGeometryStats.bytes, lazyHeld: lazyGeometryStats.held, lazyMade: lazyGeometryStats.made, lazyReleased: lazyGeometryStats.released, mirrors: glassStreetDrawn.count - mirrorsBefore,
           ...(heap !== undefined && { pageHeap: heap }),
+          ...(gpu && { gpuBuffers: gpu.buffers, gpuTextures: gpu.textures, gpuFramebuffers: gpu.framebuffers, gpuRenderbuffers: gpu.renderbuffers, gpuPrograms: gpu.programs,
+            gpuBufferBytes: gpu.bufferBytes, gpuTextureBytes: gpu.textureBytes, gpuRenderbufferBytes: gpu.renderbufferBytes }),
         } : undefined);
       }
     } finally {

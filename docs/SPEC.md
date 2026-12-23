@@ -950,7 +950,8 @@ A lit window lights what is outside it too. After dark the built-in
 renderer takes the lit windows of buildings nearest the eye (32 of
 them, `SPILL_MOST`, within 60 units) and gives each to every surface as
 a patch of light of the window's size and colour: on a surface by how
-squarely the window faces it and it the window, over the square of the
+squarely the window faces it (twice over: a window sends its light
+forward) and it the window, over the square of the
 way between them, and gone by 9 units (`SPILL_REACH`). Which windows are
 lit, and in what colour, is worked out as the glass works it out, so the
 light on a sill is of the room seen over it. It casts no shadow, adds no
@@ -2584,6 +2585,11 @@ held of geometry made when wanted, and the memory here and in the page.
 The page's heap is measured after it has collected what it no longer
 holds, so it is what a picture leaves behind: a walk made again and again
 that ends each time with the same heap keeps nothing from one time to the next.
+It also counts what the page holds on the graphics card, which a browser
+does not say: the buffers, textures, framebuffers, renderbuffers and
+programs made and not yet deleted (`gpuBuffers` and the rest), and the
+bytes of the buffers and, from their size and format, of the textures and
+renderbuffers (`gpuBufferBytes`, `gpuTextureBytes`, `gpuRenderbufferBytes`).
 
 `--show-levels` draws each level of detail in a colour of its own (the nearest green, then yellow, orange, red and violet), to see where each is in use; what is drawn one way at every distance keeps its own colours.
 
