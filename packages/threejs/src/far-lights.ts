@@ -1,6 +1,6 @@
 import { AdditiveBlending, type BufferGeometry, type IUniform, type Matrix4, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 
-import { DOME_AIR, hazeOpticalDepth, hazePatches, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
+import { DOME_AIR, domeHazeShader, hazeOpticalDepth, hazePatches, LIGHT_DOMES, mistOpticalDepth } from './haze.js';
 
 export { DOME_AIR, LIGHT_DOMES };
 
@@ -317,18 +317,20 @@ const DOME_PART_AIR: readonly number[] = [...DOME_PARTS.map((to, i) => partAir(i
  * first kilometre or two does. So a town lights the sky low down toward itself and leaves it dark overhead. An
  * eye over the glow has less air about it too. The sky's shader does the same.
  */
-export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 0, domeHeight = 0, density = 0): number {
+export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 0, domeHeight = 0, density = 0, high = 0): number {
   const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
-  const reach = DOME_AIR / Math.max(way.y, 1e-4), nearest = along / reach;
+  const deep = domeDeep(high), reach = deep / Math.max(way.y, 1e-4), nearest = along / reach;
+  // (As far into the glow as the eye sees through the haze, and no further: `domeReach`.)
+  const seen = domeEdge(to.length(), spread) + domeReach(way, density, eyeHeight, high);
   let from = Math.atan(-along / off), sum = 0;
   for (let k = 0; k <= DOME_PARTS.length; k++) {
-    const end = k < DOME_PARTS.length ? Math.atan((DOME_PARTS[k] * reach - along) / off) : Math.PI / 2;
+    const upTo = Math.min(k < DOME_PARTS.length ? DOME_PARTS[k] * reach : Infinity, seen), end = Math.max(from, Number.isFinite(upTo) ? Math.atan((upTo - along) / off) : Math.PI / 2);
     // (Where the glow is beside the first part and narrow in it, that part's air is the air beside the glow.)
     const air = k === 0 ? DOME_PART_AIR[0] + (Math.exp(-Math.min(Math.max(nearest, 0), DOME_PARTS[0])) - DOME_PART_AIR[0]) * Math.min(1, Math.max(0, 1 - off / (DOME_PARTS[0] * reach))) : DOME_PART_AIR[k];
     sum += air * (end - from);
     from = end;
   }
-  return sum / off * Math.exp(-Math.max(eyeHeight - domeHeight, 0) / DOME_AIR) * domeThrough(to, density);
+  return sum / off * Math.exp(-Math.max(eyeHeight - domeHeight, 0) / deep) * domeLeft(to, way, Math.min(Math.max(along, 0), seen), spread, density, eyeHeight, high);
 }
 
 /**
@@ -336,21 +338,81 @@ export function domeSeen(to: Vector3, way: Vector3, spread: number, eyeHeight = 
  * line up to it, and the air taken as it is where the line passes the glow nearest (lines to things on the ground
  * are nearly level, and that is near enough). A surface's shader does the same.
  */
-export function domeBefore(to: Vector3, way: Vector3, spread: number, far: number, eyeHeight = 0, domeHeight = 0, density = 0): number {
-  const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread);
-  const over = Math.max(eyeHeight + Math.min(Math.max(along, 0), far) * way.y - domeHeight, 0);
-  return (Math.atan((far - along) / off) + Math.atan(along / off)) / off * Math.exp(-over / DOME_AIR) * domeThrough(to, density);
+export function domeBefore(to: Vector3, way: Vector3, spread: number, far: number, eyeHeight = 0, domeHeight = 0, density = 0, high = 0): number {
+  const along = to.dot(way), off = Math.sqrt(Math.max(to.lengthSq() - along * along, 0) + spread * spread), deep = domeDeep(high);
+  // As far as the thing; as far into the glow as the eye sees through the haze (`domeReach`); and, on a line that
+  // climbs or comes down, for no more of the way than has all the air there is on that line, at its low end. (An
+  // eye over a ground fog looks down a long line of clear air, and only the end of it is in the fog.)
+  const seen = Math.min(far, domeEdge(to.length(), spread) + domeReach(way, density, eyeHeight, high), deep / Math.max(way.y, 1e-4));
+  const begun = way.y < 0 ? Math.max(seen - deep / Math.max(-way.y, 1e-4), 0) : 0, near = Math.min(Math.max(along, begun), seen);
+  const over = Math.max(eyeHeight + near * way.y - domeHeight, 0);
+  return (Math.atan((seen - along) / off) + Math.atan((along - begun) / off)) / off * Math.exp(-over / deep) * domeLeft(to, way, near, spread, density, eyeHeight, high);
 }
 
 /**
- * How much of a glow's light is left when it has come through the air to the eye. The light goes from the town
- * to some place in the air and from there to the eye, and that is never a shorter way than straight from the
- * town to the eye, and little longer for the places that give most of the glow. So what is left is what a beam
- * straight from the town would have left: in clear air nearly all of it over a few kilometres, and in fog none,
- * which is why a town's glow is not seen from inside a fog.
+ * The height over which the air that a glow lights thins by e: the scene's haze's own (`world haze height`), and
+ * where it has none, or one that is the same at every height, the air's (`DOME_AIR`). A town under a ground fog
+ * lights the fog's depth, and not a kilometre and a half of it.
  */
-export function domeThrough(to: Vector3, density: number): number {
-  return Math.exp(-density * to.length());
+export function domeDeep(high = 0): number { return high > 0 ? high : DOME_AIR; }
+
+/**
+ * How much haze is on the way from a place at the height `eyeHeight` along the line `way` for `far`: `density` of it in a unit
+ * at height 0, thinning by e in each `high` upward (0: the same at every height).
+ */
+export function domeHaze(way: Vector3, far: number, density: number, eyeHeight = 0, high = 0): number {
+  if (!(high > 0)) return density * far;
+  const span = Math.max(-40, way.y * far / high);
+  return density * far * Math.exp(Math.min(40, Math.max(-40, -eyeHeight / high))) * (Math.abs(span) < 0.001 ? 1 : (1 - Math.exp(-span)) / span);
+}
+
+/**
+ * How far along a line the eye sees into the haze: to where there is an optical depth of 1 on the way. A glow's
+ * light in the air is counted that far into the glow and no further (`domeSeen`, `domeBefore`: from the nearest of
+ * its lights, so a far town is counted whole and is less by the haze before it, `domeLeft`): what the haze sends
+ * the eye from beyond it, the haze takes again on the way. So in a fog a town's light is a veil that is whole a few tens of
+ * units off and no brighter beyond, and not a light that grows with every unit of the way. A line that climbs out
+ * of the haze before then has no end (Infinity), and neither has any line in air with no haze.
+ */
+export function domeReach(way: Vector3, density: number, eyeHeight = 0, high = 0): number {
+  if (!(density > 0)) return Infinity;
+  const base = density * (high > 0 ? Math.exp(Math.min(40, Math.max(-40, -eyeHeight / high))) : 1), climb = high > 0 ? way.y / high : 0, part = climb / base;
+  if (Math.abs(part) < 0.001) return 1 / base;
+  return part >= 1 ? Infinity : -Math.log(1 - part) / climb;
+}
+
+/**
+ * How much of a glow's light is left when it has come through the air to the eye by way of the place `near` along
+ * the line of sight `way` (the place on the counted line nearest the glow, which gives most of what is seen along
+ * it). The light goes from the town to that place and from there to the eye, and the haze takes its share on both
+ * legs, as much as there is at the heights each goes through (`domeHaze`). In clear air nearly all of it is left
+ * over a few kilometres, and in fog none, which is why a far town's glow is not seen from inside a fog.
+ *
+ * From the town is from the nearest of its lights, and not from its middle: both legs are less by the glow's
+ * `spread` (`domeEdge`). So an eye among a town's lights has all of their light in the air about it, however thick the air:
+ * the fog of a lit town is lit. And fog a long way from the town has none of it: seen from over a ground fog, a
+ * town lights the fog over itself and not the fog over the country round it.
+ */
+export function domeLeft(to: Vector3, way: Vector3, near: number, spread = 0, density = 0, eyeHeight = 0, high = 0): number {
+  const rest = to.clone().addScaledVector(way, -near), off = rest.length();
+  return Math.exp(-domeHaze(way, Math.min(near, domeEdge(to.length(), spread)), density, eyeHeight, high)
+    - domeHaze(off > 0 ? rest.divideScalar(off) : rest, domeEdge(off, spread), density, eyeHeight + way.y * near, high));
+}
+
+/**
+ * How far a place `away` from a glow's middle is from the nearest of its lights that count: nothing at the
+ * middle, `away` less the glow's `spread` far outside it, and between the two without a step. A town's lights
+ * thin out toward its edge and do not stop at a line, so its lit fog has no rim.
+ */
+export function domeEdge(away: number, spread: number): number { return Math.hypot(away, spread) - spread; }
+
+/**
+ * What is left of it along the line straight to the town: what a beam from the nearest of the town's lights
+ * would have left at the eye.
+ */
+export function domeThrough(to: Vector3, density: number, spread = 0, eyeHeight = 0, high = 0): number {
+  const away = to.length();
+  return Math.exp(-domeHaze(away > 0 ? to.clone().divideScalar(away) : to, domeEdge(away, spread), density, eyeHeight, high));
 }
 
 /** The glows as the sky's shader takes them: a place and width each, and the light, less by `scale`; the rest are nothing. */
@@ -367,18 +429,22 @@ export const domeGlow = /* glsl */ `
 uniform vec4 domeAt[${LIGHT_DOMES}];
 uniform vec3 domeLight[${LIGHT_DOMES}];
 uniform float domeThins;
+uniform float domeHigh;
+${domeHazeShader('dome', 'domeThins', 'domeHigh')}
 vec3 domeGlow(vec3 way) {
   vec3 glow = vec3(0.0);
-  float reach = ${glsl(DOME_AIR)} / max(way.y, 1e-4);
+  float deep = domeHigh > 0.0 ? domeHigh : ${glsl(DOME_AIR)}, reach = deep / max(way.y, 1e-4), sight = domeReach(way);
   for (int i = 0; i < ${LIGHT_DOMES}; i++) {
     if (domeLight[i].r + domeLight[i].g + domeLight[i].b <= 0.0) continue;
     vec3 to = domeAt[i].xyz - cameraPosition;
     float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0) + domeAt[i].w * domeAt[i].w);
-    float from = atan(-along / off), end = atan((${glsl(DOME_PARTS[0])} * reach - along) / off);
+    // (Each part as far into the glow as the eye sees through the haze, and no further: \`domeReach\`.)
+    float seen = domeEdge(length(to), domeAt[i].w) + sight;
+    float from = atan(-along / off), end = max(from, atan((min(${glsl(DOME_PARTS[0])} * reach, seen) - along) / off));
     float sum = mix(${glsl(DOME_PART_AIR[0])}, exp(-clamp(along / reach, 0.0, ${glsl(DOME_PARTS[0])})), clamp(1.0 - off / (${glsl(DOME_PARTS[0])} * reach), 0.0, 1.0)) * (end - from);
-${DOME_PARTS.slice(1).map((part, k) => `    from = end; end = atan((${glsl(part)} * reach - along) / off); sum += ${glsl(DOME_PART_AIR[k + 1])} * (end - from);`).join('\n')}
-    sum += ${glsl(DOME_PART_AIR[DOME_PARTS.length])} * (1.5707963 - end);
-    glow += domeLight[i] * sum / off * exp(-max(cameraPosition.y - domeAt[i].y, 0.0) / ${glsl(DOME_AIR)} - domeThins * length(to));
+${DOME_PARTS.slice(1).map((part, k) => `    from = end; end = max(from, atan((min(${glsl(part)} * reach, seen) - along) / off)); sum += ${glsl(DOME_PART_AIR[k + 1])} * (end - from);`).join('\n')}
+    sum += ${glsl(DOME_PART_AIR[DOME_PARTS.length])} * max((seen < 1.0e8 ? atan((seen - along) / off) : 1.5707963) - end, 0.0);
+    glow += domeLight[i] * sum / off * exp(-max(cameraPosition.y - domeAt[i].y, 0.0) / deep) * domeLeft(to, way, clamp(along, 0.0, seen), domeAt[i].w);
   }
   return glow;
 }

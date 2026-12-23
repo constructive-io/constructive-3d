@@ -9,6 +9,36 @@ export const LIGHT_DOMES = 8;
 /** The height over which the air that scatters a town's light thins, by e in each. */
 export const DOME_AIR = 1500;
 /**
+ * For a shader that draws the glows: how much haze is on the way from a height along a line for so far (the haze
+ * is `thins` in a unit at height 0 and thins by e in each `high` upward, or not at all where that is 0), and how
+ * far along a line the eye sees into it: to an optical depth of 1, or without end where the line climbs out of
+ * the haze before that; and how much of a glow's light is left at the eye from the place on a line that is `near`
+ * along it. `domeHaze`, `domeReach` and `domeLeft` are the same in numbers.
+ */
+export const domeHazeShader = (name: string, thins: string, high: string): string => /* glsl */ `
+float ${name}Haze(float from, vec3 way, float far) {
+  float column = far;
+  if (${high} > 0.0) {
+    float span = max(way.y * far / ${high}, -40.0);
+    column *= exp(clamp(-from / ${high}, -40.0, 40.0)) * (abs(span) < 0.001 ? 1.0 : (1.0 - exp(-span)) / span);
+  }
+  return ${thins} * column;
+}
+float ${name}Reach(vec3 way) {
+  if (${thins} <= 0.0) return 1.0e9;
+  float base = ${thins} * (${high} > 0.0 ? exp(clamp(-cameraPosition.y / ${high}, -40.0, 40.0)) : 1.0);
+  float climb = ${high} > 0.0 ? way.y / ${high} : 0.0, part = climb / base;
+  if (abs(part) < 0.001) return 1.0 / base;
+  return part >= 1.0 ? 1.0e9 : -log(1.0 - part) / climb;
+}
+float ${name}Edge(float away, float spread) { return sqrt(away * away + spread * spread) - spread; }
+float ${name}Left(vec3 to, vec3 way, float near, float spread) {
+  vec3 rest = to - way * near;
+  float off = length(rest);
+  return exp(-${name}Haze(cameraPosition.y, way, min(near, ${name}Edge(length(to), spread))) - ${name}Haze(cameraPosition.y + way.y * near, rest / max(off, 1e-4), ${name}Edge(off, spread)));
+}`;
+
+/**
  * A surface's part of the glow over a scene's far lights: the light of those glows in the air between the eye and
  * the surface. It is what puts a town's light in front of the hills beyond it, and makes the far side of a lit
  * valley paler than the near. (The whole reckoning is with the sky's part, `domeGlow`.)
@@ -17,14 +47,22 @@ export const domeBeforeGlow = /* glsl */ `
 uniform vec4 constructive3dDomeAt[${LIGHT_DOMES}];
 uniform vec3 constructive3dDomeLight[${LIGHT_DOMES}];
 uniform float constructive3dDomeThins;
+uniform float constructive3dDomeHigh;
+${domeHazeShader('constructive3dDome', 'constructive3dDomeThins', 'constructive3dDomeHigh')}
 vec3 constructive3dDomeBefore(vec3 way, float far) {
   vec3 glow = vec3(0.0);
+  float deep = constructive3dDomeHigh > 0.0 ? constructive3dDomeHigh : ${DOME_AIR}.0, sight = constructive3dDomeReach(way);
   for (int i = 0; i < ${LIGHT_DOMES}; i++) {
     if (constructive3dDomeLight[i].r + constructive3dDomeLight[i].g + constructive3dDomeLight[i].b <= 0.0) continue;
     vec3 to = constructive3dDomeAt[i].xyz - cameraPosition;
     float along = dot(to, way), off = sqrt(max(dot(to, to) - along * along, 0.0) + constructive3dDomeAt[i].w * constructive3dDomeAt[i].w);
-    float over = max(cameraPosition.y + clamp(along, 0.0, far) * way.y - constructive3dDomeAt[i].y, 0.0);
-    glow += constructive3dDomeLight[i] * (atan((far - along) / off) + atan(along / off)) / off * exp(-over / ${DOME_AIR}.0 - constructive3dDomeThins * length(to));
+    // (The light in the air is counted as far as the thing; as far into the glow as the eye sees through the haze;
+    // and, on a line that climbs or comes down, for no more of the way than has all the air there is on that
+    // line, at its low end: \`domeBefore\`.)
+    float seen = min(min(far, constructive3dDomeEdge(length(to), constructive3dDomeAt[i].w) + sight), deep / max(way.y, 1e-4));
+    float begun = way.y < 0.0 ? max(seen - deep / max(-way.y, 1e-4), 0.0) : 0.0, near = clamp(along, begun, seen);
+    float over = max(cameraPosition.y + near * way.y - constructive3dDomeAt[i].y, 0.0);
+    glow += constructive3dDomeLight[i] * (atan((seen - along) / off) + atan((along - begun) / off)) / off * exp(-over / deep) * constructive3dDomeLeft(to, way, near, constructive3dDomeAt[i].w);
   }
   return glow;
 }
@@ -181,6 +219,8 @@ export class Constructive3DHaze {
   readonly domeLight = { value: Array.from({ length: LIGHT_DOMES }, () => new Vector3()) };
   /** How much of a glow's light the air takes in each unit of the way from its town to the eye: the haze's density. */
   readonly domeThins = { value: 0 };
+  /** And the height that haze thins over, upward: 0 where it is the same at every height. */
+  readonly domeHigh = { value: 0 };
   /** The lamps near the eye that light the haze about them: where and how far each shines, its light, its aim and cone. Set for each picture by the scene. */
   readonly lampAt = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4()) };
   readonly lampLight = { value: Array.from({ length: LAMP_GLOWS }, () => new Vector4(0, 0, 0, 1)) };
@@ -238,6 +278,7 @@ export class Constructive3DHaze {
       shader.uniforms.constructive3dDomeAt = this.domeAt;
       shader.uniforms.constructive3dDomeLight = this.domeLight;
       shader.uniforms.constructive3dDomeThins = this.domeThins;
+      shader.uniforms.constructive3dDomeHigh = this.domeHigh;
       shader.uniforms.constructive3dLampAt = this.lampAt;
       shader.uniforms.constructive3dLampLight = this.lampLight;
       shader.uniforms.constructive3dLampAim = this.lampAim;

@@ -389,10 +389,10 @@ export class Constructive3DThreeScene {
     readonly onEnvironmentChange?: () => void; readonly onMediaChange?: () => void; readonly previewProjectors?: boolean } = {}) {
     this.world = new Constructive3DWorld(options.loadEnvironment, options.onEnvironmentChange);
     // (The glows of the scene's far lights are the sky's to set, and every surface is seen through them.)
-    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins);
+    this.world.shareDomes(this.haze.domeAt, this.haze.domeLight, this.haze.domeThins, this.haze.domeHigh);
     this.world.shareLamps(this.haze.lampAt, this.haze.lampLight, this.haze.lampAim, this.haze.air.density, this.haze.air.height);
     // (And a layer of cloud is behind those glows as the sky is: it reads the same towns and lamps when it is drawn.)
-    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
+    this.scene.userData.constructive3dAirGlow = { domeAt: this.haze.domeAt, domeLight: this.haze.domeLight, domeThins: this.haze.domeThins, domeHigh: this.haze.domeHigh, at: this.haze.lampAt, light: this.haze.lampLight, aim: this.haze.lampAim, air: this.haze.air.density, thins: this.haze.air.height };
     if (options.loadTexture) this.textures.load = options.loadTexture;
     if (options.previewProjectors !== false) this.projectors = new ProjectorPreviews(options.loadTexture, options.onMediaChange);
     // Before each picture, the sun's shadow map is laid about the eye the picture is taken from, and the layers of
@@ -810,7 +810,7 @@ export class Constructive3DThreeScene {
       const at = (light.matrixWorldAutoUpdate ? light.matrix : light.matrixWorld).elements;
       return [at[12], at[13], at[14]] as const;
     }));
-    this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, lit: this.farLit.value };
+    this.scene.userData.constructive3dLightDomes = { domes: this.farDomes, density: this.haze.air.density.value, height: this.haze.air.height.value, lit: this.farLit.value };
     // (The sky sets the glows as it is drawn, for itself and for every surface. With no sky drawn there are none.)
     for (const light of this.haze.domeLight.value) light.set(0, 0, 0);
     if (this.projectors) {

@@ -1400,7 +1400,10 @@ draws it for the far lights a scene has, with nothing to set:
   middle is not without end):
   `strength x density / (4 pi) x (pi / 2 + atan(along / off)) / off`
   where the air is the same all the way.
-- The air thins upward, by e in each 1,500 units (`DOME_AIR`), so a line
+- The air thins upward, by e in each 1,500 units (`DOME_AIR`), or where
+  the scene's haze has a height of its own (`world haze height`) in each
+  of that (`domeDeep`): a town under a ground fog lights the fog's depth
+  and not a kilometre and a half of it. So a line
   of sight that climbs has less and less of it to light. The line is
   taken in six parts (`DOME_PARTS`), each so many times the length in
   which the air along it thins by e, and each part counts for the air it
@@ -1412,11 +1415,38 @@ draws it for the far lights a scene has, with nothing to set:
   toward itself and leaves it dark overhead, and the stars high up are
   as they were. An eye high over the glow has thinner air about it too.
   `domeSeen` gives it.
-- The air takes some of the glow on its way to the eye: what a beam
-  straight from the town would have left, the haze's `density` in each
-  unit of the way (`domeThrough`). In clear air that is most of it over
-  a few kilometres. In fog it is none: a town's glow is not seen from
-  inside a fog, on the sky or in front of anything.
+- The air takes some of the glow on its way to the eye. The light goes
+  from the town to a place in the air and from there to the eye, and the
+  haze takes its share on both legs, its `density` in each unit of the
+  way (`domeLeft`, for the place on the line of sight nearest the town,
+  which gives most of what is seen along it). In clear air most of it is
+  left over a few kilometres. In fog none is: a far town's glow is not
+  seen from inside a fog, on the sky or in front of anything.
+- From the town is from the nearest of its lights, not from its middle:
+  each leg is less by the glow's width (`domeEdge`: nothing at the
+  middle, the whole width far outside, and no step between, since a
+  town's lights thin out toward its edge and its lit fog has no rim). An eye among a town's lights has
+  them all round it, and all of their light is in the air about it
+  however thick that air is. So the fog of a lit town is lit: it is a
+  veil of the lamps' colour over the far end of every street and on the
+  sky, where the same fog over dark country is black. And fog a long way
+  from the town has none of its light: from over a ground fog a town
+  lights the fog over itself, not the fog over the country round it.
+- The haze on each leg is what there is at the heights it goes through
+  (`domeHaze`): the haze thins by e in each `world haze height`. An eye
+  over a ground fog sees a town under it through the fog's depth, and
+  not through as much fog as there is air between them. And of its line
+  of sight down to the town only the end that is in the fog is counted:
+  no more of the way than has all the fog there is on that line.
+- And the light in the air along a line of sight is counted only as far
+  into the glow as the eye sees through the haze, to an optical depth of
+  1 (`domeReach`): what the haze sends the eye from beyond that, the
+  haze takes again on the way. In a fog of 0.02 that is fifty units. So
+  the veil is whole a block off and no brighter beyond: a house at the
+  end of the street and a hill behind it have the same veil, and near
+  things have less of it by how near they are. That is what gives a
+  street in fog its depth. In clear air the eye sees twenty-five
+  kilometres and nothing changes.
 - A lamp's unit is 12.5 candela to the square metre (`LAMP_LUX`), and
   the glow is added to the sky in what the night's eye sees, as the
   stars and the moon are. It is lit as the lights are: none by day.

@@ -2,7 +2,7 @@ import { compileScene, evaluateFrame, type Result } from '@constructive-3d/core'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Points, PointsMaterial, type Scene, ShaderMaterial, Vector3, type Vector4 } from 'three';
 
 import {
-  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_UP, domeBefore, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
+  Constructive3DThreeScene, DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_UP, domeBefore, domeDeep, domeEdge, domeHaze, domeLeft, domeReach, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR,
   FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, farLightAureole, farLightBlur, farLightSeen,
   LIGHT_DOMES, lightDomes,
 } from '../dist/index.js';
@@ -205,10 +205,73 @@ test('a glow is brightest looked at low down toward its town, and fades up the s
   expect(domeSeen(beside, shallow, spread) / level).toBeLessThan(1.15);
   // An eye high over the town has thinner air about it.
   expect(domeSeen(beside, up, spread, 1500, 0) / domeSeen(beside, up, spread)).toBeCloseTo(Math.exp(-1), 6);
-  // The air takes some of the glow on its way: what a beam straight from the town would have left. In clear air
-  // over five kilometres that is most of it; in fog, none, so a town's glow is not seen from inside a fog.
-  expect(domeSeen(beside, shallow, spread, 0, 0, 4e-5) / domeSeen(beside, shallow, spread)).toBeCloseTo(Math.exp(-0.2), 6);
+  // The air takes some of the glow on its way: what a beam straight from the nearest of the town's lights would
+  // have left. In clear air over five kilometres that is most of it; in fog, none, so a far town's glow is not
+  // seen from inside a fog.
   expect(domeThrough(beside, 4e-5)).toBeCloseTo(Math.exp(-0.2), 9);
+  expect(domeThrough(beside, 4e-5, spread)).toBeCloseTo(Math.exp(-4e-5 * (Math.hypot(5000, spread) - spread)), 9);
+  const cleared = domeSeen(beside, shallow, spread, 0, 0, 4e-5) / domeSeen(beside, shallow, spread);
+  expect(cleared).toBeLessThanOrEqual(domeThrough(beside, 4e-5, spread) + 1e-9);
+  expect(cleared).toBeGreaterThan(domeThrough(beside, 4e-5, spread) * 0.97);
+  // An eye among a town's lights has them all round it: no fog is between it and the nearest of them, and the fog
+  // of a lit town is lit. From outside, the fog between the eye and the town's edge counts.
+  // (The nearest of a town's lights: none of the way at its middle, the way less its width far outside, and no
+  // step between, since a town's lights thin out toward its edge and do not stop at a line.)
+  expect(domeEdge(0, 100)).toBe(0);
+  expect(domeEdge(60, 100)).toBeCloseTo(Math.hypot(60, 100) - 100, 12);
+  expect(domeEdge(5000, 100)).toBeGreaterThan(4900);
+  expect(domeEdge(5000, 100)).toBeLessThan(4902);
+  expect(domeThrough(new Vector3(0, 0, 0), 0.02, 100)).toBe(1);
+  expect(domeThrough(new Vector3(60, 0, 0), 0.02, 100)).toBeGreaterThan(0.7);
+  expect(domeThrough(new Vector3(300, 0, 0), 0.02, 100)).toBeCloseTo(Math.exp(-0.02 * domeEdge(300, 100)), 9);
+  expect(domeThrough(new Vector3(300, 0, 0), 0.02, 100)).toBeLessThan(0.02);
+  // And the haze is what there is at the heights the way goes through. An eye 400 over a fog 40 deep looks down
+  // at a town through that depth of fog, not through a kilometre of it.
+  const down = new Vector3(1000, -400, 0);
+  expect(domeHaze(up, 1e6, 0.02, 0, 40)).toBeCloseTo(0.8, 6);
+  expect(domeHaze(new Vector3(1, 0, 0), 300, 0.02)).toBeCloseTo(6, 9);
+  expect(domeHaze(new Vector3(1, 0, 0), 300, 0.02, 40, 40)).toBeCloseTo(6 / Math.E, 9);
+  expect(domeThrough(down, 0.02, 100, 400, 40)).toBeCloseTo(Math.exp(-domeHaze(down.clone().normalize(), domeEdge(down.length(), 100), 0.02, 400, 40)), 12);
+  expect(domeThrough(down, 0.02, 100, 400, 40)).toBeGreaterThan(0.1);
+  expect(domeThrough(down, 0.02, 100)).toBeLessThan(1e-8);
+  // The light in the air is counted as far as the eye sees into the haze: to an optical depth of 1. Level in a
+  // fog that is fifty units; straight up through a fog too shallow to hide the sky it has no end; and in clear
+  // air with no haze there is none.
+  expect(domeReach(new Vector3(1, 0, 0), 0.02)).toBeCloseTo(50, 9);
+  expect(domeReach(new Vector3(1, 0, 0), 0)).toBe(Infinity);
+  expect(domeReach(up, 0.02, 0, 40)).toBe(Infinity);
+  expect(domeHaze(up, domeReach(up, 0.05, 0, 40), 0.05, 0, 40)).toBeCloseTo(1, 9);
+  expect(domeHaze(shallow, domeReach(shallow, 0.004, 0, 120), 0.004, 0, 120)).toBeCloseTo(1, 9);
+  // So in a fog a town's light before a thing is a veil that is whole a mean free path off and no brighter
+  // beyond: a house two hundred units down the street has as much of it as a hill five thousand off.
+  const among = new Vector3(60, 0, 0), street = new Vector3(1, 0, 0);
+  const sight = domeEdge(60, 100) + 50;
+  expect(domeBefore(among, street, 100, 200, 0, 0, 0.02)).toBeCloseTo((Math.atan((sight - 60) / 100) + Math.atan(60 / 100)) / 100 * Math.exp(-0.02 * domeEdge(60, 100)), 12);
+  expect(domeBefore(among, street, 100, 5000, 0, 0, 0.02)).toBe(domeBefore(among, street, 100, 200, 0, 0, 0.02));
+  expect(domeBefore(among, street, 100, 20, 0, 0, 0.02)).toBeLessThan(domeBefore(among, street, 100, 200, 0, 0, 0.02) * 0.5);
+  expect(domeSeen(among, street, 100, 0, 0, 0.02)).toBeCloseTo(domeBefore(among, street, 100, 5000, 0, 0, 0.02), 2);
+  // The light comes from the town to a place in the air and from there to the eye, and the fog takes its share
+  // on both legs, less the town's own width. Along a line toward the town that is the fog up to its edge; along
+  // a line that goes nowhere near it, the fog between the town's edge and the eye, once.
+  const outside = new Vector3(300, 0, 0), aside = new Vector3(0, 0, 1);
+  expect(domeLeft(outside, street, 300, 100, 0.02)).toBeCloseTo(Math.exp(-0.02 * domeEdge(300, 100)), 9);
+  expect(domeLeft(outside, aside, 0, 100, 0.02)).toBeCloseTo(Math.exp(-0.02 * domeEdge(300, 100)), 9);
+  expect(domeLeft(new Vector3(0, 0, 0), street, 0, 100, 0.02)).toBe(1);
+  expect(domeLeft(among, street, 60, 100, 0.02)).toBeCloseTo(Math.exp(-0.02 * domeEdge(60, 100)), 9);
+  // So fog a long way from a town has none of the town's light in it, from wherever it is seen: an eye 650 over a
+  // ground fog sees the fog lit over the town, and dark two kilometres to the side of it.
+  const eye = 650, under = new Vector3(600, -650, 0), beside2 = new Vector3(600, -650, 2000).normalize();
+  const lit = domeBefore(under, under.clone().normalize(), 300, under.length(), eye, 0, 0.004, 120);
+  const dark = domeBefore(under, beside2, 300, 650 / -beside2.y, eye, 0, 0.004, 120);
+  expect(lit).toBeGreaterThan(0);
+  expect(dark / lit).toBeLessThan(0.002);
+  // And of the line down to it, only the end that is in the fog is counted: no more of the way than has all the
+  // fog there is on that line. In air that is as deep as the air, that is the whole line, as it was.
+  expect(domeDeep(120)).toBe(120);
+  expect(domeDeep()).toBe(DOME_AIR);
+  const steep = under.clone().normalize(), length = under.length(), off = 300, begun = length - 120 / -steep.y;
+  expect(lit).toBeCloseTo((Math.atan(0 / off) + Math.atan((length - begun) / off)) / off * domeLeft(under, steep, length, 300, 0.004, eye, 120), 9);
+  expect(domeBefore(under, steep, 300, length, eye)).toBeCloseTo(Math.atan(length / off) / off, 9);
   expect(domeSeen(beside, shallow, spread, 0, 0, 0.02)).toBeLessThan(1e-40);
   expect(domeBefore(beside, new Vector3(1, 0, 0), spread, 5000, 0, 0, 0.02)).toBeLessThan(1e-40);
   // And in front of a hill there is only the air up to it: nothing at no distance, all of it far beyond the town.
