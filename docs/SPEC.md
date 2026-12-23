@@ -1300,6 +1300,40 @@ connect /geo/lit/lights /obj/farWindows/geometry
 
 A place whose `intensity` is 0 is a dark window.
 
+**Their light on the land.** A town seen from the air is not points on
+black. Every lamp and window lights the ground about it, and at the
+distance where a town's lights are points that ground is a few pixels:
+the town is a faint glow that goes on from one light to the next,
+brighter where they stand closer, along its roads and in its middle, and
+the land between two neighbourhoods is seen by it. The built-in renderer
+keeps a map of that for the far lights a scene has (`townMap`), with
+nothing to set:
+
+- Each square of the map (24 units across, `TOWN_FINE`; larger for a
+  town more than 512 of them wide, `TOWN_MOST`) holds the mean of the
+  light on level ground there. A light that sent `I` every way would
+  send two pi `I` below the level. A place with no `normal` is a lamp
+  under a cap, seen from far off by the little that leaves its lantern
+  sideways: it sends down five and a half times that (`TOWN_DOWN`, as a
+  street lamp's pool of 22 is to the 4 it spills all round). A place
+  with a `normal` is a window, and sends a quarter of it (`TOWN_FACING`).
+  Half of either comes to the ground (`TOWN_REACHES`: roofs, walls and
+  trees take the rest). It is
+  spread two squares each way (`TOWN_SPREAD`), so nothing of the map's
+  squares is seen and a lit road is a band.
+- Every lit surface reads the map where it stands, from 150 units off
+  the eye and in full from 400 (`TOWN_NEAR`): nearer than that things
+  are lit by the lights themselves. Level ground takes all of it, a wall
+  three tenths, what faces down none. It casts no shadow and makes no
+  glint.
+- It goes by how dark it is out, as the lights do.
+- A far light that stands within 3 units (`TOWN_SAME`) of a light of the
+  scene is left out: it is that lamp's own lantern, and the lamp's light
+  on the ground is worked out for itself.
+
+The land has to be there to be lit: a `cityLights` stands its lights on
+the land wired to its `relief`, and that land is what shows.
+
 **The glow over them.** A town's lamps light the air over it, and from
 outside the town that is a dome of light standing over it: brightest low
 down toward the town, fading up the sky and to either side, in the colour
@@ -1423,7 +1457,17 @@ not brighter: by 0.16 of its width for each doubling, to twice
 little larger than the far ones, soft at the edge, and never discs.
 
 A whole town's lights, laid out as a town is, come from `cityLights`
-(`@constructive-3d/patterns`).
+(`@constructive-3d/patterns`). Its `fill` (0 to 1, 0 as it comes) is how
+it thins outward: at 0 from its middle on, as a town that grew along its
+roads does, and most of its land is dark; at 1 it is built up evenly to
+three quarters of the way to its edge and gone a quarter past it, its
+streets lit along their whole length, and from the air it is one thing.
+Stand it on the land that is drawn. Round a `city` that is its `country`
+output (the heights of the town's own land and of the country `around`
+it, at most 385 each way and no finer than 20 units: `COUNTRY_MOST`,
+`COUNTRY_FINE`), and not its `grid`, which ends at the town's edge: a
+far town stood on that is at the height of the edge wherever it is, and
+the hills between bury its lights.
 
 #### PBR materials
 
@@ -2548,7 +2592,7 @@ for `add` and at evaluation for `/geo` nodes.
 | `person` | *input* `travel` (number); `kind` (`commuter`) or `definition` (object), `travel`, `stride`, `wander`, `seed` (numbers: walking, below), `path` (object), the build's numbers `height`, `shoulders`, `depth`, `limbs`, `head` (none with a value of its own: the kind's is used unless one is set), the choices `pose`, `outerwear`, `hair`, `hat`, `bag`, `carries`, `glasses` (strings: the kind's own), `turns` (object) and colours (strings). From `@constructive-3d/people`; see below. | | `geometry` (object) |
 | `buildingRow` | `kinds` (list; the four San Francisco kinds), `count` (6), `lot` (8), `depth` (14), `yard` (0), `gap` (0), `setback` (−1), `ground` (`none`; `lots`), `variety` (8), `run` (3), `histories` (3), `detail` (`lod`; `full`, `panels`, `mass`), `near` (120), `far` (420), `cell` (64), `surfaces` (`mesh`), `seed` (1), and `params`, `parts`, `colors`, `paint`, `floors` for every building. See "Rows" under Buildings. | `points` (object, overrides prop) | `geometry`, `glass`, `ground`, `drives` (objects) |
 | `cityBlocks` | *inputs* `lots`, `eye` (objects); `lots` (list, required), `kinds`, `towers`, `houses` (lists), `floors` (3), `storey` (3.3), `tall` (7), `house` (10), `base` (0), `near` (120), `far` (420), `seed` (1), `detail` (`panels`; `full`, `mass`, `auto`, `lod`), `eye` (`[0, 0, 0]`), `fronts` (`all`; `facing`, `one`), `params`, `parts`, `colors` (objects), `paint` (string) | `geometry`, `glass` |
-| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `park`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `parking`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `route`, `trees`, `lamps`, `parking` |
+| `city` | `kind` (`switchback`; `crescent`, `climb`), `definition`, the kind's numbers (`width`, `depth`, `fall`, `rise`, `long`, `runs`, `run`, `apart`, `bow`, `road`, `park`, `walk`, `curb`, `grade`, `bank`, `lot`, `plot`, `house`, `gap`, `variety`, `floors`, `cell`, `trees`, `lamps`, `cars`, `near`, `far`, `seed`), `plan`, `sides`, `lines`, `parking`, `detail`, `land`, `paint` (strings), `route`, `houses`, `params`, `parts`, `houseColors` (objects), and colours by name. See "Cities". | | `geometry`, `glass`, `land`, `streets`, `yards`, `houses`, `lots`, `sites`, `grid`, `country`, `route`, `trees`, `lamps`, `parking` |
 | `windowLighting` | *input* `glass` (geometry); `share` (0.4), `cool` (0.2), `reach` (1), `dim` (0.45), `seed` (0) (numbers), `warmColor` (`#ffcf8a`), `coolColor` (`#cfe3ff`) (colours) | `lit`, `warm`, `cool`, `dark` |
 | `building` | `kind` (string) or `definition` (object), `floors`, `width`, `depth` (numbers), `params`, `colors`, `parts` (objects), `paint` (string), `seed` (1), `history` (number), `detail` (`full`), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points`, `lights` (objects) |
 | `buildingGrammar` | `rules` (object, required), `start` (string), `width` (10), `height` (0), `depth` (10), `params`, `colors` (objects), `seed` (1), `footprint` (object), `fronts` (`facing`). From `@constructive-3d/buildings`; see below. | `footprint` (object) | `geometry`, `glass`, `points`, `lights` (objects) |
