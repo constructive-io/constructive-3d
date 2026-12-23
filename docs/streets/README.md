@@ -798,19 +798,19 @@ Colours: `color` #7b5433, `frameColor` #23272b, `stoneColor` #b5b2aa.
 
 A street lamp. An arm, where it has one, reaches toward +z; `arms` sets more of them round the post.
 
-| Kind | What it is | `height` | `arm` | `arms` | `base` |
-| --- | --- | ---: | ---: | ---: | ---: |
-| `acorn` | An old street lamp: a fluted iron post with an acorn-shaped lantern on top. | 4.2 | 0 | 1 | 0.2 |
-| `lantern` | A gas lamp: a four-sided glass lantern with a little roof, on an iron post. | 3.4 | 0 | 1 | 0.18 |
-| `globe` | A post with a round white globe: a park or a promenade. | 3.6 | 0 | 1 | 0.16 |
-| `twin` | An iron post with globes on curved brackets: two as it comes, or three or four round it. | 4.4 | 0.5 | 2 | 0.22 |
-| `triple` | A tall ornate standard for a grand street: a lantern at its top and one on a bracket each side, or three or four round it. | 7.6 | 0.6 | 2 | 0.26 |
-| `crook` | A post that bends over at the top like a shepherd's crook, with a lantern hanging from the end. | 5 | 1.1 | 1 | 0.18 |
-| `cobra` | A highway light: a tall steel pole with an arm reaching over the road and a flat head. With two arms it stands in the middle of a road. | 9 | 2.2 | 1 | 0.16 |
-| `modern` | A square post with a flat head cantilevered from its top. | 6 | 0.9 | 1 | 0.14 |
-| `path` | A low light beside a path: a short post with a lit band under its cap. | 1 | 0 | 1 | 0.07 |
+| Kind | What it is | `height` | `arm` | `arms` | `base` | `bounce` | `vary` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `acorn` | An old street lamp: a fluted iron post with an acorn-shaped lantern on top. | 4.2 | 0 | 1 | 0.2 | 0.25 | 0.1 |
+| `lantern` | A gas lamp: a four-sided glass lantern with a little roof, on an iron post. | 3.4 | 0 | 1 | 0.18 | 0.25 | 0.1 |
+| `globe` | A post with a round white globe: a park or a promenade. | 3.6 | 0 | 1 | 0.16 | 0.25 | 0.1 |
+| `twin` | An iron post with globes on curved brackets: two as it comes, or three or four round it. | 4.4 | 0.5 | 2 | 0.22 | 0.25 | 0.1 |
+| `triple` | A tall ornate standard for a grand street: a lantern at its top and one on a bracket each side, or three or four round it. | 7.6 | 0.6 | 2 | 0.26 | 0.25 | 0.1 |
+| `crook` | A post that bends over at the top like a shepherd's crook, with a lantern hanging from the end. | 5 | 1.1 | 1 | 0.18 | 0.25 | 0.1 |
+| `cobra` | A highway light: a tall steel pole with an arm reaching over the road and a flat head. With two arms it stands in the middle of a road. | 9 | 2.2 | 1 | 0.16 | 0.25 | 0.1 |
+| `modern` | A square post with a flat head cantilevered from its top. | 6 | 0.9 | 1 | 0.14 | 0.25 | 0.1 |
+| `path` | A low light beside a path: a short post with a lit band under its cap. | 1 | 0 | 1 | 0.07 | 0.25 | 0.1 |
 
-`height`: How tall it is, to its top. `arm`: How far an arm reaches from the post. `arms`: How many arms or lanterns it has, from 1 to 4, set evenly round the post. `base`: The radius of its foot.
+`height`: How tall it is, to its top. `arm`: How far an arm reaches from the post. `arms`: How many arms or lanterns it has, from 1 to 4, set evenly round the post. `base`: The radius of its foot. `bounce`: How much of its pool of light the pavement gives back to the walls, the road and what is parked by it, from 0 to 1. `vary`: How far each lamp is unlike the next in how bright and how warm it is, from 0 (all alike) to 1.
 
 Colours: `color` #1f2b27, `lightColor` #fff1c8. `triple` comes with `color` #5c5935 and `lightColor` #f1dda9. `cobra` comes with `color` #8c9196. `modern` comes with `color` #3a3f44. `path` comes with `color` #3a3f44.
 

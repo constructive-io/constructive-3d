@@ -2,7 +2,7 @@ import { readPointAttribute, readPoints } from './attributes.js';
 import { isRecord, matches } from './contexts.js';
 import { direction, length, normalize, point } from './math.js';
 import { type ContextValue, fail, type LightSnapshot, type Matrix4, type Vec3 } from './types.js';
-import { lampChance, lampsOn } from './world.js';
+import { lampChance, lampsOn, lampVaried } from './world.js';
 
 function isColor(value: unknown): value is Vec3 {
   return matches(value, 'vector3') && (value as Vec3).every(component => component >= 0 && component <= 1);
@@ -24,6 +24,8 @@ export const DIPPED_CUT = 0.3;
  * A place that says `dusk` 1 is a lamp that comes on at dusk and goes off at dawn: its light is multiplied by `lamps`, how
  * far such lamps are on. Each comes on at its own moment by where it stands, unless it says its `chance` (0 among
  * the first, 1 among the last): a car's lamps are switched by the car, and do not go by the street it is driving down.
+ * A place may say `vary` (0 to 1): how far its lamp is unlike its fellows, as the lamps of a street are (`lampVaried`).
+ * And `bounce` (0 to 1): how much of the light it gives the ground the ground gives back to what is near.
  */
 export function instancePointLights(points: unknown, light: LightSnapshot, world: Matrix4, path: string, sun?: number): LightSnapshot[] {
   const invalid = (error: string) => fail('invalid-light-points', path + ': ' + error);
@@ -47,14 +49,16 @@ export function instancePointLights(points: unknown, light: LightSnapshot, world
     if (pointKind !== undefined && pointKind !== 'point' && pointKind !== 'spot') return bad('kind must be point or spot');
     if (aim !== undefined && !(matches(aim, 'vector3') && length(aim as Vec3) > 0)) return bad('aim must be a direction');
     const kind = pointKind === 'point' || pointKind === 'spot' ? pointKind : light.kind, cone = number('cone', 0, 90), penumbra = number('penumbra', 0, 1), range = number('range', 0, Infinity);
-    const shadow = number('shadow', 0, 1), pattern = said('pattern'), eye = number('eye', 0, 1);
+    const shadow = number('shadow', 0, 1), pattern = said('pattern'), eye = number('eye', 0, 1), vary = number('vary', 0, 1), bounce = number('bounce', 0, 1);
+    // No two lamps of a street are quite alike: each is a little brighter or duller and warmer or cooler, by where it stands.
+    const [varied, tint] = vary && isColor(color) ? lampVaried(position[0], position[2], vary) : [1, [1, 1, 1] as const];
     if (pattern !== undefined && pattern !== 'dipped') return bad('pattern must be dipped');
     return {
-      ...light, kind, position, color, intensity,
+      ...light, kind, position, color: vary && isColor(color) ? [Math.min(1, color[0] * tint[0]), Math.min(1, color[1] * tint[1]), Math.min(1, color[2] * tint[2])] as typeof color : color, intensity: intensity * varied,
       ...(aim !== undefined && { direction: normalize(direction(world, aim as Vec3)) }),
       ...(cone !== undefined && { coneAngle: cone }), ...(penumbra !== undefined && { penumbra }), ...(range !== undefined && { range }),
       ...(shadow !== undefined && light.shadow && { shadow: { ...light.shadow, enabled: shadow >= 0.5 } }),
-      ...(pattern === 'dipped' && kind === 'spot' && { pattern }), ...(eye !== undefined && { eye }),
+      ...(pattern === 'dipped' && kind === 'spot' && { pattern }), ...(eye !== undefined && { eye }), ...(bounce !== undefined && bounce > 0 && { bounce }),
     };
   });
 }

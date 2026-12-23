@@ -1,4 +1,4 @@
-import { compileScene, DIPPED_CUT, evaluateFrame, fromStorageGraph, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, type Result, toStorageGraph } from '../dist/index.js';
+import { compileScene, DIPPED_CUT, evaluateFrame, fromStorageGraph, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, lampVaried, type Result, toStorageGraph } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
   if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
@@ -123,6 +123,44 @@ test('a spot may say the pattern of its light: a dipped beam, and no other', () 
   expect(JSON.stringify(lamps('{"position":[0,1,0],"eye":2}'))).toContain('eye');
   // The level line of the pattern is three tenths of the way up the cone.
   expect(DIPPED_CUT).toBe(0.3);
+});
+
+test('a lamp may say how far it is unlike its fellows, and how much of its light the ground gives back', () => {
+  const lamps = (...places: string[]) => evaluateFrame(compile('add /geo/lamp attributeSet', 'set points [' + places.join(',') + ']', 'set attributes []',
+    'add light', 'name lamps', 'light point', 'light intensity 10', 'connect /geo/lamp/points /obj/lamps/points'), 0);
+  const along = [0, 30, 60, 90, 120, 150, 180, 210].map(x => '{"position":[' + x + ',5,7],"color":[1,0.9,0.7],"vary":0.1}');
+  const varied = value(lamps(...along)).lights[0].lightInstances!, plain = value(lamps('{"position":[0,5,7],"color":[1,0.9,0.7]}', '{"position":[30,5,7],"color":[1,0.9,0.7]}')).lights[0].lightInstances!;
+  // One that says nothing is the light's own, as it was.
+  expect(plain.map(lamp => [lamp.intensity, lamp.color])).toEqual([[10, [1, 0.9, 0.7]], [10, [1, 0.9, 0.7]]]);
+  // Down a street the lamps differ: no brighter or duller than a twentieth at `vary` 0.1, and not all alike.
+  const strengths = varied.map(lamp => lamp.intensity);
+  for (const strength of strengths) expect(Math.abs(strength - 10)).toBeLessThanOrEqual(0.5 + 1e-9);
+  expect(Math.max(...strengths) - Math.min(...strengths)).toBeGreaterThan(0.2);
+  // And in warmth: red and blue go opposite ways, green stays.
+  for (const lamp of varied) {
+    expect(lamp.color[1]).toBeCloseTo(0.9, 9);
+    expect(Math.sign(lamp.color[0] - 1 + 1e-12) * Math.sign(lamp.color[2] - 0.7)).toBeLessThanOrEqual(0);
+    expect(lamp.color[0]).toBeLessThanOrEqual(1);
+    expect(Math.abs(lamp.color[2] - 0.7)).toBeLessThanOrEqual(0.7 * 0.025 + 1e-9);
+  }
+  expect(new Set(varied.map(lamp => lamp.color[2].toFixed(4))).size).toBeGreaterThan(3);
+  // The same place is the same lamp every time, and both lights of one lantern are varied alike.
+  const [pool, spill] = value(lamps('{"position":[60,5,7],"color":[1,0.9,0.7],"vary":0.1,"kind":"spot","aim":[0,-1,0]}', '{"position":[60,5,7],"color":[1,0.9,0.7],"vary":0.1}')).lights[0].lightInstances!;
+  expect([pool.intensity, pool.color]).toEqual([varied[2].intensity, varied[2].color]);
+  expect([spill.intensity, spill.color]).toEqual([varied[2].intensity, varied[2].color]);
+  // `lampVaried` is that: at 1, from half to one and a half times as bright.
+  for (const x of [0, 13, 57, 300]) {
+    const [bright, tint] = lampVaried(x, 7, 1);
+    expect(bright).toBeGreaterThanOrEqual(0.5);
+    expect(bright).toBeLessThanOrEqual(1.5);
+    expect(tint[1]).toBe(1);
+    expect(lampVaried(x, 7, 0)).toEqual([1, [1, 1, 1]]);
+  }
+  // What the ground gives back is passed on as it is said, and nothing where it is not or is none.
+  const [gives, none, unsaid] = value(lamps('{"position":[0,5,0],"bounce":0.25}', '{"position":[9,5,0],"bounce":0}', '{"position":[18,5,0]}')).lights[0].lightInstances!;
+  expect([gives.bounce, none.bounce, unsaid.bounce]).toEqual([0.25, undefined, undefined]);
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"bounce":2}'))).toContain('bounce');
+  expect(JSON.stringify(lamps('{"position":[0,1,0],"vary":-1}'))).toContain('vary');
 });
 
 test('a place that says dusk is a lamp that comes on at dusk and goes off at dawn, by the scene\'s clock', () => {

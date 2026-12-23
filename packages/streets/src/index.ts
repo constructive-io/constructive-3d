@@ -15,7 +15,7 @@ export { type PartKind, type PartKinds, signKinds } from './furniture.js';
 export { curbPaints, type PavingKind, pavingKinds, pavingMost } from './ground.js';
 export { type Arm, armNames, gridChoices, gridDefaults, gridMost, gridNotes, gridOf, junctionChoices, junctionDefaults, junctionKinds, junctionNotes, junctionOf, type Network, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficBraking, trafficGone } from './junction.js';
 export { arc, type Made, type Places, tube } from './kit.js';
-export { LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampFittings, lampKinds, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalKinds } from './lights.js';
+export { LAMP_BOUNCE, LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, LAMP_VARY, lampFittings, lampKinds, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalKinds } from './lights.js';
 export { aside, type Flat, lettering, type LineKind, lineKinds, type MarkingKind, markingKinds, paints, stroke, written } from './paint.js';
 export { partColors, partNotes, partNumbers, standingParts, type StreetPart, streetParts } from './parts.js';
 export { laneTypes, type RoadKind, roadKinds, type RoadLane, roadTraffic, roadWidth } from './road.js';

@@ -969,6 +969,20 @@ way, and the rest are seen by their lamps alone. A lamp is taken to hang at its 
 over 6.4 (`POOL_REACH`), which is what `streetLamp` gives its lights, or
 at 5 units where it says no range.
 
+**What the pavement gives back.** A lit pavement lights what stands by
+it: the wall beside a lamp below the lantern's own light, the sides of
+parked cars, the road past the pool's edge. Of every lamp whose place
+says `bounce`, near or far, few or many, the built-in renderer keeps a
+second map (`bounceMap`): the lamp's light on level ground times its
+`bounce`, spread three units each way (`BOUNCE_SPREAD`; squares two
+units across, at most 512 a side). Every lit surface reads it where it
+stands. What faces down takes all of it, a wall half, and what faces up
+a fifth (`BOUNCE_DOWN`, `BOUNCE_WALL`, `BOUNCE_UP`: level ground sees no
+ground, and has only what walls, cars and leaves send down again); and
+less of it the higher over the ground, half at 6 units (`BOUNCE_REACH`).
+It is added as light from all round, so it casts no shadow and makes no
+glint, and it is not counted among the lights of the picture.
+
 A lit window lights what is outside it too. After dark the built-in
 renderer takes the lit windows of buildings nearest the eye (32 of
 them, `SPILL_MOST`, within 60 units) and gives each to every surface as
@@ -1048,6 +1062,8 @@ is used, and the light's own setting for whatever it does not say.
 | `dusk` | 1 for a lamp that comes on at dusk and goes off at dawn, by the scene's clock (0 to 1: how much of its light is switched so). |
 | `chance` | Of a lamp that says `dusk`: whether it is among the first to come on (0) or the last (1), where that is not to go by where it stands. The lamps of what moves say it. |
 | `eye` | How far the eye gets used to this light, from 0 to 1; left out, wholly. 0 is a lamp that is there to be seen and not to see by, as a car's tail lamps and brake lamps are: it lights what is near it, and one who follows the car does not have the night made darker each time it brakes. |
+| `vary` | How far this lamp is unlike its fellows, from 0 to 1; left out, not at all. Each lamp is a little brighter or duller and warmer or cooler by where it stands, the same every time (`lampVaried`): at 1 from half to one and a half times as bright, a seventh more red and a quarter less blue or the other way. `streetLamp` says 0.1, which is a street whose lamps are not all one batch. All the lights of one lantern stand at one place and are varied alike. |
+| `bounce` | How much of the light this gives level ground the ground gives back, from 0 to 1; left out, none. `streetLamp` says 0.25 of its pool. See below: it is not a light, and casts no shadow. |
 
 **A dipped beam.** A spot whose place says `pattern` `dipped` shines
 in the pattern of a headlamp's dipped beam, laid across its cone.

@@ -287,6 +287,12 @@ export interface LightSnapshot {
    * to be seen and not to see by, as the tail lamp of a car is: it lights what is near it and leaves the eye as it was.
    */
   readonly eye?: number;
+  /**
+   * Point and spot: how much of the light this gives level ground under it the ground gives back, from 0 to 1. Left
+   * out, none. It is what a street lamp's pool sends on to the walls beside it, to the road past its edge and under
+   * a parked car: not a light of its own, and it casts no shadow.
+   */
+  readonly bounce?: number;
   /** Area only: width and height in metres. */
   readonly size?: readonly [number, number];
   /** Point, spot, directional and area lights. */

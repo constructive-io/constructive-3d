@@ -68,6 +68,28 @@ A lamp is two lights at the same places, because a lantern has a cap: most
 of its light goes down and out over the pavement, and a little goes every
 way.
 
+Two more things a street lamp has, with nothing to set, and both are
+settings of `streetLamp` (and words a light's place may say, for a lamp
+of your own):
+
+- **`bounce` (0.25).** The lit pavement gives a quarter of the pool back
+  to what stands by it: the wall beside the lamp, the sides of parked
+  cars, a little on the road past the pool's edge. It is read from a map
+  of the town, so it costs no light of the thirty-two, casts no shadow
+  and reaches every lamp however far. `bounce 0` is a lamp with none;
+  0.5 is pale new concrete.
+- **`vary` (0.1).** No two lamps of a street are quite alike: each is up
+  to a twentieth brighter or duller and a little warmer or cooler, by
+  where it stands, the same every time. `vary 0` is a street lit all
+  alike; 0.3 is an old street with lamps of several ages.
+
+```text
+add /geo/lamp streetLamp
+set kind crook
+set bounce 0.4
+set vary 0.3
+```
+
 The street itself knows this, and it is the way to light one. A `street`,
 a `junction` and a `streetGrid` give `fittings`: what light each lamp is,
 where it stands, each place saying its own kind, aim, cone, strength,

@@ -148,6 +148,8 @@ export function applyLight(light: AuthoredLight, sample: LightSnapshot, worldMat
     light.distance = sample.range ?? 0;
     // How far the eye gets used to it (`lampLightAt`): a lamp that says 0 is one to be seen, not to see by.
     light.userData.constructive3dEye = sample.eye ?? 1;
+    // And how much of what it gives the ground the ground gives back (the map of `Constructive3DLampPools`).
+    light.userData.constructive3dBounce = sample.bounce ?? 0;
   }
   if (light instanceof SpotLight) {
     light.angle = MathUtils.degToRad(Math.max(0.001, sample.coneAngle ?? 60));
