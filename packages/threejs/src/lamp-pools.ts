@@ -35,6 +35,8 @@ export interface PoolLamp {
   readonly range?: number;
   readonly cone?: number;
   readonly penumbra?: number;
+  /** How much of the light it gives the ground the ground gives back (0 to 1): left out, none. */
+  readonly bounce?: number;
 }
 
 /** The light a lamp hung `high` over level ground gives it, `out` from under the lamp: its strength by the cosine of the fall over the square of the way. */
@@ -87,6 +89,67 @@ export function poolMap(lamps: readonly PoolLamp[], fine = POOL_FINE, most = POO
   return { data, across, down, low: [lowX, lowZ], size: [across * square, down * square] };
 }
 
+/** The side of a square of the map of light given back, in scene units, and the most squares it has across or down. */
+export const BOUNCE_FINE = 2, BOUNCE_MOST = 512;
+/**
+ * How far the light a lit patch of ground gives back spreads before it lands again, in scene units: what is lit by
+ * it is a few steps from the patch, on a wall beside it or on the road past its edge.
+ */
+export const BOUNCE_SPREAD = 3;
+/** The height over the ground at which a wall has half of it: a lit patch some paces across is seen less and less from higher up. */
+export const BOUNCE_REACH = 6;
+/**
+ * How much of it each way of facing takes. What faces down (the underside of a car, a soffit) sees nothing but
+ * the ground and takes all of it; a wall sees ground in the lower half of what it faces and takes half; and what
+ * faces up sees no ground at all, and has only what the walls, cars and leaves about it send down again, a fifth.
+ */
+export const BOUNCE_DOWN = 1, BOUNCE_WALL = 0.5, BOUNCE_UP = 0.2;
+
+/**
+ * The light that lit ground gives back, as a map of the town from above: at each place, the light of the lamps on
+ * level ground there times how much of it the ground gives back (each lamp's `bounce`), spread over
+ * `BOUNCE_SPREAD` each way. Its fourth number is the height of the lanterns there, as the other map's is.
+ * Undefined where no lamp says `bounce`.
+ */
+export function bounceMap(lamps: readonly PoolLamp[], fine = BOUNCE_FINE, most = BOUNCE_MOST, spread = BOUNCE_SPREAD): PoolMap | undefined {
+  const lit = lamps.filter(lamp => (lamp.bounce ?? 0) > 0);
+  if (!lit.length) return undefined;
+  // (The ground a little past each lamp's reach is in the map, for what is spread to lie on.)
+  const sharp = poolMap(lit.map(lamp => ({ ...lamp, light: [lamp.light[0] * lamp.bounce!, lamp.light[1] * lamp.bounce!, lamp.light[2] * lamp.bounce!] as const })), fine, most);
+  if (!sharp) return undefined;
+  const { across, down, low, size } = sharp, square = size[0] / across;
+  // Spread: once along and once down, by a bell curve as wide as `spread`. The lanterns' height is spread with the
+  // light (each place's by how much light it has) so that it is known where the light has spread to.
+  const reach = Math.max(1, Math.ceil(spread * 2.5 / square)), bell = Array.from({ length: reach * 2 + 1 }, (_, i) => Math.exp(-0.5 * ((i - reach) * square / spread) ** 2));
+  const total = bell.reduce((sum, part) => sum + part, 0);
+  const weight = new Float32Array(across * down), high = new Float32Array(across * down);
+  for (let i = 0; i < weight.length; i++) {
+    const known = sharp.data[i * 4 + 3] > -1e5;
+    weight[i] = known ? sharp.data[i * 4] + sharp.data[i * 4 + 1] + sharp.data[i * 4 + 2] : 0;
+    high[i] = known ? sharp.data[i * 4 + 3] * weight[i] : 0;
+  }
+  const blur = (from: Float32Array, parts: number, along: boolean): Float32Array => {
+    const to = new Float32Array(from.length);
+    for (let z = 0; z < down; z++) {
+      for (let x = 0; x < across; x++) {
+        for (let part = 0; part < parts; part++) {
+          let sum = 0;
+          for (let k = -reach; k <= reach; k++) {
+            const ax = along ? x + k : x, az = along ? z : z + k;
+            if (ax >= 0 && ax < across && az >= 0 && az < down) sum += from[(az * across + ax) * parts + part] * bell[k + reach];
+          }
+          to[(z * across + x) * parts + part] = sum / total;
+        }
+      }
+    }
+    return to;
+  };
+  const blurred = (from: Float32Array, parts: number): Float32Array => blur(blur(from, parts, true), parts, false);
+  const light = blurred(sharp.data, 4), spreadWeight = blurred(weight, 1), spreadHigh = blurred(high, 1);
+  for (let i = 0; i < weight.length; i++) light[i * 4 + 3] = spreadWeight[i] > 1e-12 ? spreadHigh[i] / spreadWeight[i] : -1e6;
+  return { data: light, across, down, low, size };
+}
+
 const empty = (): DataTexture => {
   const texture = new DataTexture(new Float32Array([0, 0, 0, -1e6]), 1, 1, RGBAFormat, FloatType);
   texture.needsUpdate = true;
@@ -100,6 +163,10 @@ export class Constructive3DLampPools {
   /** From how far off the eye the map's light begins, and over how much further it comes to its full strength: 0 and 0 with no map. */
   private readonly from = { value: new Vector2(0, 0) };
   private key = '';
+  /** The light that lit ground gives back (`bounceMap`), and where that map lies: nothing across where there is none. */
+  private readonly given = { value: empty() };
+  private readonly givenBox = { value: new Vector4(0, 0, 0, 0) };
+  private givenKey = '';
 
   /** Takes the lamps of the scene: the map is worked out again only when they are other lamps than before. */
   set(lamps: readonly PoolLamp[]): void {
@@ -124,6 +191,32 @@ export class Constructive3DLampPools {
   }
 
   /**
+   * Takes the lamps whose light the ground gives back (those that say `bounce`), every one of them, near the eye
+   * or far: what the ground gives back is read from its map wherever the lamp is, since no light of the picture
+   * gives it. Worked out again only when they are other lamps than before.
+   */
+  bounce(lamps: readonly PoolLamp[]): void {
+    let sum = lamps.length;
+    for (const lamp of lamps) sum = (sum * 31 + lamp.at[0] * 7 + lamp.at[1] * 13 + lamp.at[2] * 17 + (lamp.light[0] + lamp.light[1] * 3 + lamp.light[2] * 5) * (lamp.bounce ?? 0) + (lamp.range ?? 0)) % 1e9;
+    const key = lamps.length + ' ' + sum;
+    if (key === this.givenKey) return;
+    this.givenKey = key;
+    const made = bounceMap(lamps);
+    this.given.value.dispose();
+    if (!made) {
+      this.given.value = empty();
+      this.givenBox.value.set(0, 0, 0, 0);
+      return;
+    }
+    const texture = new DataTexture(made.data, made.across, made.down, RGBAFormat, FloatType);
+    texture.minFilter = texture.magFilter = LinearFilter;
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+    texture.needsUpdate = true;
+    this.given.value = texture;
+    this.givenBox.value.set(made.low[0], made.low[1], 1 / made.size[0], 1 / made.size[1]);
+  }
+
+  /**
    * Says where the lamps that are lights end: at `edge` from the eye the last of them has gone out, having faded
    * over the last `ease` of the way. The map's light comes in over that same stretch. With no `edge` every lamp is
    * a light and the map gives nothing.
@@ -139,6 +232,8 @@ export class Constructive3DLampPools {
       shader.uniforms.constructive3dPoolMap = this.map;
       shader.uniforms.constructive3dPoolBox = this.box;
       shader.uniforms.constructive3dPoolFrom = this.from;
+      shader.uniforms.constructive3dBounceMap = this.given;
+      shader.uniforms.constructive3dBounceBox = this.givenBox;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           varying vec3 constructive3dPoolAt;`)
@@ -158,8 +253,23 @@ export class Constructive3DLampPools {
           varying vec3 constructive3dPoolAt;
           uniform sampler2D constructive3dPoolMap;
           uniform vec4 constructive3dPoolBox;
-          uniform vec2 constructive3dPoolFrom;`)
+          uniform vec2 constructive3dPoolFrom;
+          uniform sampler2D constructive3dBounceMap;
+          uniform vec4 constructive3dBounceBox;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          // What the lit ground gives back, wherever the lamp is: it is no light of the picture's.
+          if (constructive3dBounceBox.z > 0.0) {
+            vec2 constructive3dBounceUv = (constructive3dPoolAt.xz - constructive3dBounceBox.xy) * constructive3dBounceBox.zw;
+            if (all(greaterThanEqual(constructive3dBounceUv, vec2(0.0))) && all(lessThanEqual(constructive3dBounceUv, vec2(1.0)))) {
+              vec4 constructive3dBounce = texture2D(constructive3dBounceMap, constructive3dBounceUv);
+              float constructive3dBounceFaces = inverseTransformDirection(normal, viewMatrix).y;
+              // What faces down takes all of it, a wall half, and what faces up the little that comes down again.
+              float constructive3dBounceTakes = constructive3dBounceFaces < 0.0 ? mix(${BOUNCE_WALL.toFixed(2)}, ${BOUNCE_DOWN.toFixed(2)}, -constructive3dBounceFaces) : mix(${BOUNCE_WALL.toFixed(2)}, ${BOUNCE_UP.toFixed(2)}, constructive3dBounceFaces);
+              // And less of it the higher over the ground (the lanterns hang ${POOL_HANGS.toFixed(1)} over it), and none above the lanterns' own light.
+              float constructive3dBounceHigh = max(constructive3dPoolAt.y - (constructive3dBounce.a - ${POOL_HANGS.toFixed(1)}), 0.0) / ${BOUNCE_REACH.toFixed(1)};
+              if (constructive3dBounce.a > -1.0e5) reflectedLight.indirectDiffuse += constructive3dBounce.rgb * constructive3dBounceTakes / (1.0 + constructive3dBounceHigh * constructive3dBounceHigh) * BRDF_Lambert(material.diffuseColor);
+            }
+          }
           if (constructive3dPoolFrom.y > 0.0) {
             vec2 constructive3dPoolUv = (constructive3dPoolAt.xz - constructive3dPoolBox.xy) * constructive3dPoolBox.zw;
             float constructive3dPoolShare = clamp((distance(constructive3dPoolAt, cameraPosition) - constructive3dPoolFrom.x) / constructive3dPoolFrom.y, 0.0, 1.0);
@@ -175,5 +285,5 @@ export class Constructive3DLampPools {
     return material;
   }
 
-  dispose(): void { this.map.value.dispose(); }
+  dispose(): void { this.map.value.dispose(); this.given.value.dispose(); }
 }

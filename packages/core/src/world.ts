@@ -175,6 +175,19 @@ export function lampsOn(elevation: number, chance = 0.5): number {
   return x * x * (3 - 2 * x);
 }
 
+/**
+ * How the lamp at a place on the ground is unlike its fellows, for a lamp that says how far lamps differ (`vary`,
+ * 0 to 1): how many times as bright, and what its colour is multiplied by. At `vary` 1 a lamp is from half to one
+ * and a half times as bright, and as much warmer or cooler as an old lamp is than a new one (a seventh more red
+ * and a quarter less blue, or the other way); at 0.1, the tenth of that, which is what is seen down a real street.
+ * The same for the same place every time, and all the lights of one lantern (they stand at one place) are varied alike.
+ */
+export function lampVaried(x: number, z: number, vary: number): readonly [number, readonly [number, number, number]] {
+  const amount = Math.min(1, Math.max(0, vary));
+  const bright = lampChance(x + 37.7, z - 91.3) * 2 - 1, warm = lampChance(z + 53.1, x + 11.9) * 2 - 1;
+  return [1 + 0.5 * amount * bright, [1 + 0.14 * amount * warm, 1, 1 - 0.25 * amount * warm]];
+}
+
 /** A whole number for each crossing of a grid, 0 to 1, as unlike its neighbours' as chance: the same in a shader, which has no better arithmetic than this. */
 const lampLattice = (i: number, j: number): number => {
   const mod = (a: number, b: number) => a - b * Math.floor(a / b);

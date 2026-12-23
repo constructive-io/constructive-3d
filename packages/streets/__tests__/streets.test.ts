@@ -13,7 +13,7 @@ const missingPictures = (shown: readonly string[]): string[] => (gallery ? shown
 
 import {
   arc, armNames, aside, barrierKinds, coneKinds, coverKinds, gridOf, junctionKinds, junctionOf,
-  LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficBraking, trafficGone, BRAKE_ON_ROAD, carLights, streetLights, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
+  LAMP_BOUNCE, LAMP_CONE, LAMP_HANGS, LAMP_POOL, LAMP_REACH, LAMP_SPILL, LAMP_VARY, lampsAndSignals, SIGNAL_AMBER, SIGNAL_BEZEL, SIGNAL_BULGE, SIGNAL_CLEAR, SIGNAL_CONE, SIGNAL_GLOW, SIGNAL_HOOD, SIGNAL_PURE, SIGNAL_REACH, SIGNAL_ROUND, signalAt, signalTraffic, TRAFFIC_BRAKE, TRAFFIC_PULL, trafficBraking, trafficGone, BRAKE_ON_ROAD, carLights, streetLights, laneTypes, lettering, lineKinds, type Made, markingKinds, newsboxKinds, patchKinds, pavingKinds, pavingMost, type Places, poleKinds, roadKinds, roadTraffic, roadWidth,
   shelterKinds, signKinds,
   standingParts,   streetCatalog, streetCatalogMarkdown, streetKinds, streetNodeTypes, streetOf, streetParts, streets, tube, written,
 } from '../dist/index.js';
@@ -118,7 +118,16 @@ test('a lamp gives its post, its lantern and where its lights are', () => {
       expect(pool.range).toBeCloseTo(Math.max(point.position[1], 0.5) * LAMP_REACH, 1);
       // The pool casts shadows; the spill, which shines every way, casts none.
       expect([pool.shadow, spill.shadow]).toEqual([1, 0]);
+      // The pavement gives a quarter of the pool back, and each lamp is a little unlike the next: both lights alike.
+      const says = [pool, spill] as unknown as { bounce?: number; vary?: number }[];
+      expect([says[0].bounce, says[1].bounce]).toEqual([LAMP_BOUNCE, undefined]);
+      expect([says[0].vary, says[1].vary]).toEqual([LAMP_VARY, LAMP_VARY]);
     });
+    // Both are the lamp's to set, and a lamp that says 0 says nothing of them.
+    const set = make<Lamp>('c3d::streetLamp', { kind, bounce: 0.6, vary: 0 }).fittings.points as unknown as { bounce?: number; vary?: number }[];
+    expect([set[0].bounce, set[0].vary, set[1].bounce, set[1].vary]).toEqual([0.6, undefined, undefined, undefined]);
+    const bare = make<Lamp>('c3d::streetLamp', { kind, bounce: 0 }).fittings.points as unknown as { bounce?: number }[];
+    expect('bounce' in bare[0]).toBe(false);
     // Each light is inside the lantern it is the light of, and the post is as tall as it says.
     const [low, high] = span(lamp.lantern, 1);
     for (const light of lamp.points.points) {

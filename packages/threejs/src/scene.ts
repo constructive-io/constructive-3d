@@ -325,6 +325,8 @@ export class Constructive3DThreeScene {
   private readonly cloudShade = new Constructive3DCloudShade();
   /** Lights set out at more places than can all be lights at once: of each, only the nearest the eye are. */
   private readonly lampFields = new Set<Object3D>();
+  /** The objects whose lights at places say that the ground gives some of their light back (`bounce`). */
+  private readonly bounceFields = new Set<Object3D>();
   /** What the lamps that are not lights give the ground under them. */
   private readonly pools = new Constructive3DLampPools();
   /** What the lit windows nearest the eye give the walls and the ground outside them. */
@@ -376,7 +378,21 @@ export class Constructive3DThreeScene {
       // (a mirror image is drawn for an eye under the mirror, which is no place to choose a street's lamps from).
       if (this.pictures === 0) {
         let lampsEnd: number | undefined;
-        const beyond: PoolLamp[] = [];
+        const beyond: PoolLamp[] = [], bounced: PoolLamp[] = [];
+        for (const field of this.bounceFields) {
+          if (!field.parent) { this.bounceFields.delete(field); continue; }
+          // (What the ground gives back of a lamp's light is in a map of its own, for every lamp that says it gives any.)
+          for (const light of field.children as (PointLight | SpotLight)[]) {
+            const bounce = (light.userData.constructive3dBounce as number | undefined) ?? 0, authored = light.userData.constructive3dAuthored as [boolean, number, boolean?] | undefined;
+            if (!(bounce > 0) || !authored || !authored[0] || !(authored[1] > 0)) continue;
+            const at = light.matrixWorld.elements;
+            bounced.push({
+              at: [at[12], at[13], at[14]], light: [light.color.r * authored[1], light.color.g * authored[1], light.color.b * authored[1]], bounce,
+              ...(light.distance > 0 && { range: light.distance }),
+              ...(light instanceof SpotLight && { cone: light.angle * 180 / Math.PI, penumbra: light.penumbra }),
+            });
+          }
+        }
         for (const field of this.lampFields) {
           if (!field.parent) { this.lampFields.delete(field); continue; }
           const edge = nearLights(field.children as (PointLight | SpotLight)[], camera);
@@ -399,6 +415,7 @@ export class Constructive3DThreeScene {
           }
         }
         this.pools.set(beyond);
+        this.pools.bounce(bounced);
         this.pools.near(lampsEnd, lampsEnd === undefined ? 0 : 0.25 * lampsEnd);
         // And the lit windows about the eye light what is outside them.
         this.spill.update(this.scene, eyeAt.setFromMatrixPosition(camera.matrixWorld));
@@ -722,6 +739,9 @@ export class Constructive3DThreeScene {
         }
         if (sample.lightInstances.length > NEAR_LIGHTS || sample.lightInstances.length > NEAR_SHADOWS && sample.lightInstances[0]?.shadow?.enabled) this.lampFields.add(object);
         else this.lampFields.delete(object);
+        // (And of any lights, few or many, some may say that the ground gives their light back.)
+        if (sample.lightInstances.some(instance => (instance.bounce ?? 0) > 0)) this.bounceFields.add(object);
+        else this.bounceFields.delete(object);
       } else if (sample.light && isAuthoredLight(object)) {
         applyLight(object, sample.light, object.matrix);
         const authoredVisible = object.visible;
