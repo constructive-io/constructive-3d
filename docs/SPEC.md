@@ -775,8 +775,12 @@ took a fiftieth of a second or more the card is left alone for half as
 long as the piece took (`LAYER_REST`, a quarter of a second at most): a
 picture from inside a fog takes half as long again to draw, and a layer
 that is quick to draw is not slowed. This is so in every drawing of the
-layer: the picture itself, and the six faces of the street that glass
-mirrors, which are half as many pixels again as a picture 1280 by 720.
+layer. A layer with depth is not drawn into the six faces of the street
+that fine glass mirrors: it is sky there, as the sky itself is. (Those
+faces are half as many pixels again as a picture 1280 by 720 and were
+drawn for each pass of a picture; with the layer in them a picture from
+over a marine layer took twice as long, and at some places the card
+gave the picture up however it was cut into pieces.)
 Every pixel is drawn once, the same as it would be in one piece. `render`
 waits for the card after each picture, and does not keep a black
 picture from a card that has given up all the same
@@ -2865,6 +2869,14 @@ pictures as if nothing had happened. A card that gives up on the same
 picture five times running (`RENDER_AGAIN` is four more tries) is being
 asked for more than it will do: the render stops and says to draw
 smaller, or without `--gpu`.
+The page does not wait for the browser to say that the card gave up
+(`isContextLost`), which it says some time after: pictures drawn
+meanwhile are black, and a film of quick pictures had three of them
+saved so. After every picture, and again when the picture has been read
+to save it, the card is asked to prove that it draws (`cardDraws`): one
+pixel of a small picture of its own is cleared to a colour
+(`CARD_PROOF`) and read back. A card that has given up reads back
+nothing, and that picture is the one drawn again.
 `render --report` counts what each picture cost and writes it beside the
 pictures as `report.json`: the time to evaluate and to draw, the bytes
 sent, the geometries asked for, the draw calls and triangles, what is
@@ -4601,7 +4613,7 @@ grain, a road's stones, cracks and wear, the wet of `world wet`, leaves that
 move and let light through (a leaf turned from the sun or the sky is lit by what falls on its far side, yellower for the passage, and one in another's shadow is not), grass that is thick in one place and dry in another with tufts a low sun picks out, glass that mirrors, paint under a clear coat. A mesh of `paint` may carry `finishes`, a number for each of its
 corners saying what that corner is made of where it is not paint: 1 plated metal (drawn as a mirror of no colour), 2 the lens of a lamp, 3 a coloured
 lens, 4 rubber (no clear coat). Vehicles write it for their chrome, lamps and tyres; a renderer that does not know it draws the colours as they are.
-Fine window glass mirrors the street it looks on and not only the sky: the scene is drawn once more, all round, from where the eye is, without its sky, into a cube, and each pane looks there for what it mirrors, as strongly as glass mirrors at the angle it is seen at; where the cube is empty the pane mirrors the sky as before. So the faces of a bay show different pieces of the street, and what they show slides over the curtains as the eye moves. The cube is drawn again when the eye has moved or a quarter of a second has gone by.
+Fine window glass mirrors the street it looks on and not only the sky: the scene is drawn once more, all round, from where the eye is, without its sky or any layer of cloud that has depth (`leftOutOfStreet`), into a cube, and each pane looks there for what it mirrors, as strongly as glass mirrors at the angle it is seen at; where the cube is empty the pane mirrors the sky as before. So the faces of a bay show different pieces of the street, and what they show slides over the curtains as the eye moves. The cube is drawn again when the eye has moved or a quarter of a second has gone by.
 A lamp is a point to the renderer, with all its light in it, and its glint in a smooth face would be a spark of thousands that blooms larger than the lantern and comes and goes whole as the eye or the face moves. Glass gives back of a lamp no more than a lantern's own image (`GLASS_GLINT`), and paint and plate no more than a glint a few times the lit road (`LAMP_GLINT`). A dry road gives back a sheen (`ROAD_GLINT`, `lampGlintPressed`): a headlamp stands knee high and lights the road at a glancing angle, and a smooth surface lit so throws nearly all of it on toward whoever is coming, a patch of white before every car. Asphalt is rough at every scale and scatters it, so the lamps' glint on what is road and dry grows ever more slowly (a glint a hundred times `ROAD_GLINT` is given back as under five times it), in the lamp's colour, brighter toward the car and with no edge. A wet road is left as it was: its water is smooth, and what it gives back is drawn as an image of the street. Of a dipped beam, though, a wet road gives back only the same sheen, and so does whatever else lies flat under it, the paint of a crossing or a sidewalk (`dippedGlintPressed`, each beam's own glint pressed as that beam is counted): the headlamp is in the image a wet road mirrors, and its beam on the water would be the same lamp given back a second time, a blaze on the road larger than the lamp. It is the lamps' glint that is cut, as the last of them is counted, whenever one is lit: at dusk, when lamps are on under a sky not yet dark, as at midnight. The sun's glint is left as it is.
 Glass that is itself lit (a lantern's globe, a signal's lens, a car's lamp) is seen by its own light. Its lamp is a point a hand's breadth inside it, which would light whatever of the glass is turned to it hundreds of times brighter than the glass glows: nothing of a whole globe is, but at its rim a pixel is part glass and part sky, and what is worked out there may be. Such a pixel blooms into a ring of glare round the globe, and one renderer finds them where the next finds none. So the lamps neither glint in lit glass (`LENS_GLINT`) nor light it (`LENS_LIT`) brighter than a part of its own glow.
 A picture is the same picture whether it is drawn in software or on a graphics card. Clouds, patches of ground fog, the grain of the ground and the lit and unlit leaves of a crown are made of noise, and noise of one number for each square of a grid; that number is worked out from the square's whole coordinates in whole numbers (`gridNumberShader`, and `gridNumber` for the same number outside a shader), which come out the same everywhere. The sine of a large number, the usual way, does not: its last digits are left to whoever made the graphics card, and a scene's clouds then stood in one place in software and in another on a card, so that a street was under a cloud's shadow in one picture and in the sun in the next.

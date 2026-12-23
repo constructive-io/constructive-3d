@@ -197,6 +197,11 @@ lit town, or between heaps. Nothing is set for it. What to know:
   picture. Nothing is to be done, and the pictures are the same. If it
   stops after four more tries at one picture, wait for the other program
   or draw smaller; `--frames N-...` takes a film up from picture N.
+- Two renders on one card at once are what makes it give up: a film
+  through a layer lost the same run four times while stills were drawn
+  beside it. Draw one thing at a time, and check a finished film for
+  black frames all the same (the mean level of each frame, and the
+  largest step between two).
 - Draw a long film through a layer in runs of fifty or sixty pictures
   (`--frames 1-60`, `61-120`, each to its own folder). `render` writes
   its pictures when a run ends, so a run that fails keeps none of them.

@@ -5,6 +5,7 @@ import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'thre
 import { countGpu } from '../src/gpu-count.js';
 import { joinPieces, unpackImages } from '../src/pack-images.js';
 import type { RenderData } from '../src/render-data.js';
+import { cardDraws } from './card.js';
 import { capturePhoto } from './photo.js';
 
 /** What is said when the graphics card has dropped the page's context: every picture from then on is black. */
@@ -22,8 +23,10 @@ async function capture(canvas: HTMLCanvasElement, index: number, report?: Record
     value => value ? resolve(value) : reject(new Error('Could not encode PNG')), 'image/png',
   ));
   // (Reading the picture is what waits for the graphics card to finish it: a card that gives up does so here, and
-  // what was read is black. It is said, and the picture is not kept.)
-  if (canvas.getContext('webgl2')?.isContextLost()) throw stopped(index);
+  // what was read is black. It is said, and the picture is not kept. The card is asked to prove that it draws:
+  // the browser does not say at once that it has stopped.)
+  const gl = canvas.getContext('webgl2');
+  if (gl && !cardDraws(gl)) throw stopped(index);
   const response = await fetch('./capture/' + index, { method: 'POST', body: blob, ...(report && { headers: { 'x-constructive3d-report': JSON.stringify(report) } }) });
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
@@ -156,7 +159,7 @@ export async function capturePngs(): Promise<void> {
         // (The card is waited for first, or it has not given up yet. Asking it to finish does not wait in a
         // browser; reading a pixel of the picture back does.)
         drawnOut(renderer);
-        if (renderer.getContext().isContextLost()) throw stopped(index);
+        if (!cardDraws(renderer.getContext() as WebGL2RenderingContext)) throw stopped(index);
         const fault = renderer.getContext().getError();
         if (fault === 0x0505) throw new Error(`the graphics card ran out of memory at picture ${index + 1}. Draw smaller, or with a smaller --shadow-map-size.`);
         // (For a report the page is started so that it can be told to collect what it no longer holds: the heap
