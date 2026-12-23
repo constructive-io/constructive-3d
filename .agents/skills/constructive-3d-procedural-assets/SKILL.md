@@ -67,21 +67,24 @@ add /geo/rim wheel
 set kind five-spoke
 set spoke "F[+F][-F]"
 set spokes 7
+expr /geo/rim/roll "deg(ch('/ch/along') / 0.33)"
 
 add /geo/mine car
 set kind sedan
 set shape sculpted
 connect /geo/rim/geometry /geo/mine/wheel
-expr /geo/mine/roll "deg(ch('/ch/along') / 0.33)"
 expr /geo/mine/pitch "-0.75 * (ch('/ch/along') - 2 * chf('/ch/along', $F - 1) + chf('/ch/along', $F - 2)) * $FPS * $FPS"
 
 add geo
 name mine
 connect /geo/mine/geometry /obj/mine/geometry
+expr /obj/mine/tx "ch('/ch/along')"
 ```
 
-`/ch/along` is how far the car has gone. `roll` is that distance over the wheel's radius, and `pitch` follows
-the car's acceleration, which is the same channel's second difference. One cause, two effects, no keyframes.
+`/ch/along` is how far the car has gone, toward +x, the way a car faces. The wheel's `roll` is that distance
+over its radius, driven on the wheel because it is the wheel's own making that turns (a car's own wheels take
+`roll` on the car). `pitch` follows the car's acceleration, the same channel's second difference. One cause,
+three effects, no keyframes.
 Check with `constructive-3d check scene.c3d`, then `constructive-3d eval scene.c3d --frames 0:60`: a broken
 definition or expression is found when the scene is evaluated, not by `check` alone.
 

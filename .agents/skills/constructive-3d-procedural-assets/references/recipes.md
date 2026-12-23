@@ -6,7 +6,7 @@ Each is one already used by the packages, so there is working code to read.
 
 | The thing is | The rule | Its numbers | Where it is used |
 | --- | --- | --- | --- |
-| Round about an axis | **A lathe**: a profile of `[radius, height]` turned about a line | the profile's few points, `sides` | A tyre and a rim (crown, shoulder, bulging wall, flange, barrel); a whitewall is a band of that profile |
+| Round about an axis | **A lathe**: a profile of `[height, radius]` turned about a line | the profile's few points, `sides` | A tyre and a rim (crown, shoulder, bulging wall, flange, barrel); a whitewall is a band of that profile |
 | The same piece many times round or along | **Repeat**: make one, stand it at equal angles or spacings | a count, a first place, a spacing | Spokes, wheel nuts, tread blocks; street lamps (`every`, `start`); a bay of bus windows for every row of seats |
 | A skin over changing cross-sections | **A loft**: sections at stations along a line, joined | a few points of each guiding line | A car body: shoulder, half-width and centre line are monotone cubic curves through a few points, so a line never overshoots |
 | A profile carried along a path | **A sweep** | the profile, the path | A spoke: a crowned strip along a logarithmic spiral, so `twist` bends it by the same angle at every radius; curbs and cornices |

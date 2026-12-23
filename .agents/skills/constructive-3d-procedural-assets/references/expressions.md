@@ -23,7 +23,7 @@ What assets leave open to be driven, so that motion is a formula:
 | --- | --- | --- |
 | `street`, `junction`, `trafficSignal` | `time` | `"$T"`: cars drive, people walk, signals go round |
 | `person` | `travel` | `"$T * 1.3"`: metres along its path at walking pace |
-| `wheel`, `car` | `roll` | `"deg(distance / radius)"`: rolling without slipping |
+| `wheel`, `car` | `roll` | `"deg(distance / radius)"`: rolling without slipping. A wheel wired to a car is driven on the wheel, not the car |
 | `car` | `steer`, `lean`, `pitch`, `ride`, `braking`, `indicating`, `door` | from speed and heading: a car of wheelbase L at speed v turning at w radians a second steers `deg(atan(L * w / v))` |
 | `swings` | `swing` | `"sin($T * 2.4) * 30"` |
 | a pattern, `water` | `phase`, `time` | `"$F / 360"` |
