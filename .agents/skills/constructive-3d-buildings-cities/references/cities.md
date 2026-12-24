@@ -203,3 +203,12 @@ the front of its lot, cast down and out, in its trade's colour and strength, wit
 `points` of a `light` (`add light`, `connect /geo/city/shoplights /obj/<name>/points`), as a lamp's fittings are. A
 shop that is shut gives none. At street level this is what makes a row of shops a lit stretch of pavement; from the
 air it is not yet enough to pick the main street out.
+
+**What a street is.** A street's rank (`ranks`, `"rank"` in `routes`, or the lot drawn by `mains`) is one property
+that everything along the street answers to: `main`, `plain`, `quiet`, `arterial`, `downtown`. What each comes to is
+`STREET_CLASSES` in `packages/cities/src/city.ts` (`lamps`, `shops`, `most`, `floors`, `flats`, `signals`), and a
+scene changes any number of it for any rank with `set classes {"main": {"floors": [4, 5]}}`. Lamps, shop runs, the
+floors of shops and flats, the flats between shops and `control mains` signals all read it. Not yet read by it:
+parked cars, moving traffic, people, street furniture. (A lot says which stretch of a street it is on, between two
+junctions, not which street: `attributes.street` is the stretch.) A town of many trades and heights makes more
+different buildings: a row makes up to `rowMost` (192) at each level.

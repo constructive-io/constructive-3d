@@ -575,6 +575,42 @@ test('with control mains a main street has signals at its junctions and the rest
   expect(new Set(plain.signs.points.map(point => point.attributes.junction)).size).toBe(lit.size + signed.size);
 });
 
+test('what a street is sets everything along it together: its lamps, its shops, how tall it is built and its signals; and a scene can change any of it', () => {
+  const none = Array.from({ length: 10 }, (_, n) => [n, 'plain']);
+  const town = (rank: string, more: Record<string, unknown> = {}) => cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, shops: 0.3, control: 'mains', ranks: [...none.slice(1), [0, rank]], ...more }, '/geo/city');
+  // (The first street of this town is its first five stretches between junctions: a lot and a lamp say which stretch they are on.)
+  type Site = { corner?: unknown; kind?: string; floors?: number; params?: { shop?: number }; attributes: { street: number } };
+  const along = (built: ReturnType<typeof town>) => (built.lots.points as unknown as Site[]).filter(site => site.attributes.street <= 4 && site.corner === undefined);
+  const lamps = (built: ReturnType<typeof town>) => built.lamps.points.filter(lamp => (lamp.attributes?.street as number) <= 4).length;
+  const plain = town('plain'), main = town('main'), arterial = town('arterial'), downtown = town('downtown');
+  const shops = (sites: Site[]) => sites.filter(site => site.params?.shop).length;
+  // A street people live on has no shops between its corners, no signals, and the town's lamps.
+  expect(shops(along(plain))).toBe(0);
+  expect(plain.signals.points).toHaveLength(0);
+  // A main street has runs of shops under three floors, signals where it crosses, and lamps twice as often.
+  expect(shops(along(main))).toBeGreaterThan(0);
+  expect(shops(along(downtown))).toBeGreaterThan(shops(along(main)));
+  expect(along(main).filter(site => site.params?.shop).every(site => site.floors === 3)).toBe(true);
+  expect(main.signals.points.length).toBeGreaterThan(0);
+  expect(lamps(main)).toBeGreaterThan(lamps(plain) * 1.5);
+  // An arterial is taller, with flats between its shops.
+  expect(along(arterial).some(site => site.floors === 4)).toBe(true);
+  expect(along(arterial).some(site => site.kind === 'edwardian' && !site.params?.shop)).toBe(true);
+  expect(arterial.signals.points.length).toBeGreaterThan(0);
+  // Downtown is a shop in every lot, under four to six floors, and lit closest of all.
+  expect(along(downtown).length).toBeGreaterThan(10);
+  expect(along(downtown).every(site => site.params?.shop && site.floors! >= 4 && site.floors! <= 6)).toBe(true);
+  expect(new Set(along(downtown).map(site => site.floors)).size).toBeGreaterThan(1);
+  expect(lamps(downtown)).toBeGreaterThan(lamps(main));
+  // A scene says otherwise for any rank, any number of it: a main street five floors high with no house on it, and unlit junctions.
+  const said = town('main', { classes: { main: { floors: [5, 5], flats: 1, signals: 0 } } });
+  expect(along(said).every(site => site.kind === 'edwardian' && site.floors === 5)).toBe(true);
+  expect(said.signals.points).toHaveLength(0);
+  expect(() => town('main', { classes: { grand: {} } })).toThrow('classes.grand is no rank of street');
+  expect(() => town('main', { classes: { main: { floors: [5, 3] } } })).toThrow('classes.main.floors must be two whole numbers');
+  expect(() => town('main', { classes: { main: { trams: 1 } } })).toThrow('classes.main.trams is not something');
+});
+
 test('an open shop lights its pavement in its trade\'s colour, and one that is shut does not', () => {
   const built = cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, lamps: 0, shops: 0.3, ranks: [[0, 'main']] }, '/geo/city');
   const sites = built.lots.points as unknown as { position: number[]; side: number[]; lot: number[]; params?: { shop?: number; trade?: number }; attributes: { order: number } }[];
