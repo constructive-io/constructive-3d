@@ -95,7 +95,7 @@ export interface BuiltCity {
   land: Made; streets: Made; outskirts: Made;
   /** A sheet over each wall of the outskirts' houses, where a renderer draws their windows, lit after dark. */
   outskirtsWindows: Made; houses: unknown; glass: unknown; yards: unknown; lots: Sites; sites: Sites; trees: Sites; lamps: Sites; parking: Sites;
-  curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
+  curbs: Sites; junctions: Sites; signs: Sites; names: Sites; signals: Sites; shoplights: Sites; hydrants: Sites; drains: Sites; covers: Sites; gardenTrees: Sites;
   grid: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
   /** The heights of all its land: the town's own and the country `around` it, as far as that goes. */
   country: { extent: readonly [number, number, number, number]; columns: number; rows: number; heights: number[] };
@@ -886,6 +886,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     if (families > 0 && kindsNamed.length > 1 && chance(index, 9, seed + 83) < families) return { kind: kindsNamed[Math.floor(chance(one.road * 4 + (one.way > 0 ? 1 : 0), 5, seed + 84) * kindsNamed.length)] };
     return {};
   };
+  // The light an open shop throws on its pavement, by its trade (0, one that does not say): its colour and how strong.
+  // (As the glass of a shop is lit: a grocery's and a laundromat's tubes, a cafe's bulbs, a bar that is mostly dark.)
+  const SHOP_LIGHTS: readonly (readonly [Rgb, number] | undefined)[] = [
+    [[1, 0.82, 0.6], 6], [[1, 0.74, 0.44], 6], [[0.82, 0.93, 0.8], 9], [[1, 0.6, 0.3], 5], [[0.72, 0.86, 1], 9], [[1, 0.8, 0.55], 4], [[1, 0.3, 0.22], 2.5], undefined,
+  ];
   /** The tone of a lot: its district's, and a little of its own side of its block. */
   const toneOf = (one: Lot): Rgb | undefined => {
     if (!(districts > 0)) return undefined;
@@ -898,6 +903,19 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // A lot is known by where it is along the road and on which side (`lot`), and is built on in its `order`.
     attributes: { ...(districts > 0 && { district: quarterOf(one) }), seed: own(index, 1), lot: one.road * 1000000 + Math.round(one.station * 10) * 2 + (one.way > 0 ? 1 : 0), order: index, ...(roads.length > 1 && { street: one.road }), station: round(one.station), way: one.way, height: round(one.y), slope: round(one.slope) },
   })) };
+  // Over the pavement before each shop that is open, a light of its trade's colour cast down and out from the head
+  // of its window: fittings for a scene's lights, as a lamp's are. A shop that is shut gives none.
+  const shoplights: Sites = { points: places.points.flatMap((site, index) => {
+    const one = lots[index], given = (site as { params?: { shop?: number; trade?: number } }).params;
+    const lit = given?.shop ? SHOP_LIGHTS[given.trade ?? 0] : undefined;
+    if (!lit) return [];
+    const front = one.deep / 2 - 0.4;
+    return [{
+      position: [round(one.middle[0] + one.out[0] * front), round(one.y + 2.7), round(one.middle[1] + one.out[1] * front)], color: lit[0], kind: 'spot',
+      aim: [round(one.out[0] * 0.45), -1, round(one.out[1] * 0.45)], cone: 75, penumbra: 1, intensity: lit[1], range: 8, shadow: 0, dusk: 1,
+      attributes: { trade: given?.trade ?? 0, order: index, ...(roads.length > 1 && { street: one.road }) },
+    }] as unknown as Sites['points'];
+  }) };
   // The lots beyond the land come after the land's, numbered on from them, and say that they are (`outskirt`).
   outlying.forEach((one, k) => {
     const index = lots.length + k, as = one as unknown as Lot;
@@ -1640,7 +1658,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
 
   return {
     land: { ...made(land), surface: 'grass' } as Made, streets: made(streets), outskirts: made(town), outskirtsWindows: made(panes), ...(build === 'lots' ? { houses: none, glass: none, yards: none } : { houses: built.geometry, glass: built.glass, yards: built.ground }), lots: build === 'lots' ? places : { points: places.points }, sites, trees, lamps, parking,
-    curbs, junctions: crossings, signs, names, signals, hydrants, drains, covers, gardenTrees,
+    curbs, junctions: crossings, signs, names, signals, shoplights, hydrants, drains, covers, gardenTrees,
     grid: { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     country: wide ?? { extent: [-width / 2, -depth / 2, width / 2, depth / 2], columns, rows, heights },
     route: { primitive: 'curve', vertices: roads[0].stations.map((station): Vec3 => [station.at[0], station.y, station.at[1]]) },

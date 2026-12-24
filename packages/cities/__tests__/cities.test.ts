@@ -429,7 +429,7 @@ set variety 2
 connect /geo/hill/lots /geo/row/points
 `) as unknown as { contexts: { geo: { path: string; outputs: Record<string, unknown> }[] } };
   const node = (path: string) => frame.contexts.geo.find(one => one.path === path)!.outputs;
-  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['country', 'covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
+  expect(Object.keys(node('/geo/hill')).sort()).toEqual(['country', 'covers', 'curbs', 'drains', 'gardenTrees', 'geometry', 'glass', 'grid', 'houses', 'hydrants', 'junctions', 'lamps', 'land', 'lots', 'names', 'outskirts', 'parking', 'pieces', 'route', 'shoplights', 'signals', 'signs', 'sites', 'streets', 'trees', 'yards']);
   expect((node('/geo/hill').geometry as { geometries: unknown[] }).geometries).toHaveLength(4);
   expect((node('/geo/trees').geometry as { kind: string }).kind).toBeDefined();
   expect((node('/geo/row').geometry as { geometries: unknown[] }).geometries.length).toBeGreaterThan(0);
@@ -573,6 +573,29 @@ test('with control mains a main street has signals at its junctions and the rest
   const plain = town(none);
   expect(plain.signals.points.length).toBe(0);
   expect(new Set(plain.signs.points.map(point => point.attributes.junction)).size).toBe(lit.size + signed.size);
+});
+
+test('an open shop lights its pavement in its trade\'s colour, and one that is shut does not', () => {
+  const built = cityBuilt({ kind: 'grid', runs: 6, width: 420, depth: 420, trees: 0, cars: 0, lamps: 0, shops: 0.3, ranks: [[0, 'main']] }, '/geo/city');
+  const sites = built.lots.points as unknown as { position: number[]; side: number[]; lot: number[]; params?: { shop?: number; trade?: number }; attributes: { order: number } }[];
+  const lights = built.shoplights.points as unknown as { position: number[]; aim: number[]; color: number[]; intensity: number; kind: string; attributes: { trade: number; order: number } }[];
+  const open = sites.filter(site => site.params?.shop && site.params.trade !== 7);
+  expect(open.length).toBeGreaterThan(10);
+  expect(lights.map(light => light.attributes.order)).toEqual(open.map(site => site.attributes.order));
+  for (const light of lights) {
+    const site = sites.find(one => one.attributes.order === light.attributes.order)!;
+    expect(light.attributes.trade).toBe(site.params!.trade);
+    // Over the front of its own lot, above a head, cast down and out to the street.
+    const out = (light.position[0] - site.position[0]) * site.side[0] + (light.position[2] - site.position[2]) * site.side[2];
+    expect(out).toBeCloseTo(site.lot[1] / 2 - 0.4, 1);
+    expect(light.position[1] - site.position[1]).toBeCloseTo(2.7, 1);
+    expect(light.aim[1]).toBe(-1);
+    expect(light.aim[0] * site.side[0] + light.aim[2] * site.side[2]).toBeGreaterThan(0.4);
+    expect(light.kind).toBe('spot');
+  }
+  // A laundromat's light is whiter and stronger than a bar's.
+  const of = (trade: number) => lights.find(light => light.attributes.trade === trade);
+  if (of(4) && of(6)) { expect(of(4)!.intensity).toBeGreaterThan(of(6)!.intensity); expect(of(4)!.color[2]).toBeGreaterThan(of(6)!.color[2]); }
 });
 
 test('a main street is where the shops are: runs of them along it, and none more on the others', () => {
