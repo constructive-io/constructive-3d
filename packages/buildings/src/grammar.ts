@@ -562,7 +562,9 @@ function shadeOf(name: string): Rgb {
  * have no sheen at all. `plain` is whatever the scene's material says. A renderer that knows them draws each as
  * what it is; any other ignores them. (1 to 4 are the finishes of a vehicle.)
  */
-export const finishNumbers: Readonly<Record<string, number>> = { plain: 0, paint: 5, metal: 6, masonry: 7, satin: 8 };
+/** What the corners of a pane of glass carry in the glass's \`finishes\` where a shop is behind it: this and the number of its trade. */
+export const glassRooms = 20;
+export const finishNumbers: Readonly<Record<string, number>> = { plain: 0, paint: 5, metal: 6, masonry: 7, satin: 8, lit: 16, panel: 17 };
 /** What a part is made of, unless `finishes` says otherwise for its name. Siding is masonry where it is laid in a bond. */
 const partFinishes: Readonly<Record<string, string>> = {
   'c3d::window': 'paint', 'c3d::door': 'paint', 'c3d::bracket': 'paint', 'c3d::cornice': 'paint', 'c3d::frieze': 'paint', 'c3d::pediment': 'paint',
@@ -657,6 +659,8 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
   const scaled = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
   // What each corner of the mesh is made of, where that is known: see `finishNumbers`. A piece is all of one finish.
   const marks: number[] = [];
+  // And what is behind a corner of glass, where its part says (a shop's trade): see \`glassRooms\`.
+  const rooms = new Map<number, number>();
   let finish = 0;
   const mark = () => { while (marks.length < positions.length / 3) marks.push(finish); };
   const finishFor = (name: string): number => {
@@ -756,6 +760,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
           let to = used.get(index);
           if (to === undefined) {
             used.set(index, to = base + used.size);
+            if (mesh.room) rooms.set(to, glassRooms + mesh.room);
             for (let c = 0; c < 3; c++) {
               positions.push(at.origin[c] + at.x[c] * mesh.positions[index * 3] + at.y[c] * mesh.positions[index * 3 + 1] + at.z[c] * mesh.positions[index * 3 + 2]);
               normals.push(at.x[c] * mesh.normals[index * 3] + at.y[c] * mesh.normals[index * 3 + 1] + at.z[c] * mesh.normals[index * 3 + 2]);
@@ -776,8 +781,13 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
         }
       }
       for (const c of mesh.colors) colours.push(c);
+      // A part may say of some of its own corners what they are made of: the name over a shop, lit from within.
+      if (mesh.finishes) { mark(); mesh.finishes.forEach((kind, corner) => { if (kind) marks[first + corner] = kind; }); }
       for (const index of mesh.indices) indices.push(first + index);
-      for (const index of mesh.glass) panes.push(first + index);
+      for (const index of mesh.glass) {
+        panes.push(first + index);
+        if (mesh.room) rooms.set(first + index, glassRooms + mesh.room);
+      }
       continue;
     }
     let tone = tones.get(name);
@@ -859,6 +869,7 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
       else if (at.z[1] > 0.5 && at.origin[1] > 2) tops.set(name, (tops.get(name) ?? 0) + sx * sy);
     }
     positions.length = normals.length = colours.length = indices.length = panes.length = marks.length = 0;
+    rooms.clear();
     imaged.clear();
     placed.clear();
     if (pieces.length) {
@@ -907,14 +918,14 @@ export function evaluateGrammar({ path, props: given }: { path: string; props: C
         ...[...imaged].map(([image, group]) => ({ primitive: 'mesh', ...group, image })),
         ...[...placed].map(([mesh, { matrices, finish: made }]) => ({
           kind: 'instances', matrices,
-          geometry: { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors, ...(made && { finishes: Array.from({ length: mesh.positions.length / 3 }, () => made) }) },
+          geometry: { primitive: 'mesh', positions: mesh.positions, indices: mesh.indices, normals: mesh.normals, colors: mesh.colors, ...((made || mesh.finishes) && { finishes: Array.from({ length: mesh.positions.length / 3 }, (_, corner) => mesh.finishes?.[corner] || made) }) },
         })),
       ] }
       : { primitive: 'mesh', positions, indices, normals, colors: colours, ...told }) as unknown as ContextValue,
     // The glass of every window, as a mesh of its own, so a scene can give it a shine the walls do not have.
     // From far off (`mass`) it is a sheet over each wall, in the wall's colour, that says how far apart windows are
     // (`grid`: across, and from floor to floor) for a renderer to draw them on.
-    glass: (sheet.indices.length ? { primitive: 'mesh', ...sheet, grid: [3.4, +storey.toFixed(3)] } : glassOf({ primitive: 'mesh', positions, indices, normals, colors: colours, glass: panes })) as unknown as ContextValue,
+    glass: (sheet.indices.length ? { primitive: 'mesh', ...sheet, grid: [3.4, +storey.toFixed(3)] } : glassOf({ primitive: 'mesh', positions, indices, normals, colors: colours, glass: panes, ...(rooms.size > 0 && { finishes: Array.from({ length: positions.length / 3 }, (_, corner) => rooms.get(corner) ?? 0) }) })) as unknown as ContextValue,
     // Each final piece, as somewhere to put a part: where it is, which way it faces, and how big it is.
     points: pieces.map(({ name, scope: at, index, count }) => ({
       position: at.origin, tangent: at.x, up: at.y, normal: at.z, size: at.size, symbol: name, value: at.size[0], index, count,

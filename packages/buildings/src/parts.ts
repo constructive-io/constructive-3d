@@ -1304,6 +1304,8 @@ export const storefrontDefaults = {
  * what its awning is (`stripes`, `plain` in one colour, or `none` whatever `awning` says), and its own paint for
  * the sign band and the awning where it has one.
  */
+/** What a face that is lit from within carries in a mesh's `finishes` (the grammar's `lit` finish): letters of light; and one more, a whole panel of it, which is dimmer. */
+const litFinish = 16;
 export const storefrontTrades: readonly { trade: string; names: readonly string[]; awning: 'stripes' | 'plain' | 'none'; band?: Rgb; cloth?: Rgb; letters?: Rgb }[] = [
   { trade: 'shop', names: [''], awning: 'stripes' },
   { trade: 'cafe', names: ['CAFE', 'COFFEE', 'ESPRESSO', 'BAKERY'], awning: 'stripes', band: [0.16, 0.1, 0.07], letters: [0.92, 0.84, 0.66] },
@@ -1343,9 +1345,17 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
   // What is behind everything: the wall, seen only round the edges.
   mesh.face([[0, top, 0], [w, top, 0], [w, h, 0], [0, h, 0]], wall, [0, 0, 1]);
   for (const x of [0, w - pier]) mesh.box([x, 0, 0], [x + pier, top, 0.07], color, false, 'b');
+  // After dark the name is lit from within: the lighter of the band and its letters is the one that shines, so a
+  // pale band is a box of light with dark letters on it, and a dark one has letters of light. Not where it is shut.
+  const bright = (one: Rgb): number => 0.2126 * one[0] + 0.7152 * one[1] + 0.0722 * one[2];
+  const shines = name !== '' && !shut, boxed = shines && bright(sign) > bright(letters), lettered = shines && !boxed;
+  if (boxed) mesh.finish(litFinish + 1);
   mesh.box([0, top, 0], [w, h - 0.07, 0.1], sign, false, 'b');
+  mesh.finish(0);
   mesh.box([0, h - 0.07, 0], [w, h, 0.17], shade(sign, 1.1), false, 'b');
+  if (lettered) mesh.finish(litFinish);
   if (name) written(mesh, name, [w / 2, top + (h - 0.07 - top) / 2, 0.105], [1, 0, 0], [0, 1, 0], Math.min(0.3, (h - 0.07 - top) * 0.6), letters, w - 2 * pier - 0.3);
+  mesh.finish(0);
   // A shutter: slats from the sign band to the ground, a little proud of what they cover.
   const shutter = (a: number, b: number, z: number): void => {
     const slats = Math.max(4, Math.round(top / 0.09)), metal: Rgb = [0.36, 0.37, 0.38];
@@ -1397,8 +1407,11 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
     // A board hung out from the pier on an arm, its name on both faces: read by one who walks along the front.
     const first = name.split(' ')[0], out = 0.85, high = 0.55, under = Math.max(2.5, top - high - 0.25), x = pier / 2;
     mesh.box([x - 0.015, under + high, 0.07], [x + 0.015, under + high + 0.03, out + 0.1], [0.08, 0.08, 0.08]);
+    if (boxed) mesh.finish(litFinish + 1);
     mesh.box([x - 0.025, under, 0.2], [x + 0.025, under + high, out + 0.05], sign);
+    mesh.finish(lettered ? litFinish : 0);
     for (const way of [1, -1]) written(mesh, first, [x + way * 0.027, under + high / 2, 0.2 + (out - 0.15) / 2], [0, 0, -way], [0, 1, 0], 0.16, letters, out - 0.25);
+    mesh.finish(0);
   }
   if (reach > 0) {
     // An awning in stripes: from the sign band down and out, with a short hanging edge.
@@ -1410,7 +1423,9 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
     }
     for (const [x, way] of [[0, -1], [w, 1]] as const) mesh.face([[x, top, 0.1], [x, top - drop, reach], [x, top - drop, 0.1]], stripe, [way, 0, 0]);
   }
-  return mesh.mesh;
+  // Its glass says what trade is behind it, for a renderer to light and furnish as that trade's.
+  const finishes = mesh.finishes();
+  return { ...mesh.mesh, ...(finishes && { finishes }), ...(which > 0 && { room: which }) };
 }
 
 export const chimneyDefaults = { width: 0.7, depth: 0.7, height: 2.4, cap: 0 };

@@ -1805,3 +1805,17 @@ test('the doors of two flats stand side by side in one tiled vestibule', () => {
   expect(Math.min(...zs)).toBeCloseTo(-1, 5);
   expect(() => door(['set doors 9'])).toThrow(/doors/);
 });
+
+test('a shop\'s glass says what trade is behind it, and its name is lit from within', () => {
+  const shop = (trade: number) => value(evaluate(['add /geo/b building', 'set kind edwardian', 'set seed 4', 'set floors 3', `set params {"shop": 1, "awning": 1.1, "trade": ${trade}}`].join('\n'))).contexts.geo[0].outputs as unknown as { geometry: { finishes?: number[] }; glass: { finishes?: number[]; positions: number[] } };
+  // A laundromat: some of its glass carries 20 and the trade's number, the rest (the flats over it) nothing.
+  const laundromat = shop(4);
+  expect(laundromat.glass.finishes).toHaveLength(laundromat.glass.positions.length / 3);
+  expect(new Set(laundromat.glass.finishes)).toEqual(new Set([0, 24]));
+  // Its pale band is a panel of light; a cafe's dark band has letters of light.
+  expect(laundromat.geometry.finishes).toContain(17);
+  expect(shop(1).geometry.finishes).toContain(16);
+  // A shop that does not say its trade says nothing on its glass; and neither it nor one that is shut lights a name.
+  expect(shop(0).glass.finishes?.some(kind => kind > 20) ?? false).toBe(false);
+  for (const trade of [0, 7]) expect(shop(trade).geometry.finishes?.some(kind => kind === 16 || kind === 17) ?? false).toBe(false);
+});

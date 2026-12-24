@@ -1879,3 +1879,30 @@ test('a window comes into the light of the street from nothing, whether the list
   const moved = spillShares(many.map(one => one + 0.1));
   expect(Math.max(...shares.map((one, i) => Math.abs(one - moved[i])))).toBeLessThan(0.02);
 });
+
+test('glass that says a shop is behind it is lit and furnished as that trade is, and a name lit from within shines after dark', () => {
+  const { GLASS_ROOMS, LIT_FINISH, LIT_PANEL, LIT_SHINES, surfaceDetail, windowGlass } = jest.requireActual('../dist/index.js') as typeof import('../src/index');
+  const { MeshPhysicalMaterial } = jest.requireActual('three') as typeof import('three');
+  const written = (patch: (material: InstanceType<typeof MeshPhysicalMaterial>) => void) => {
+    const material = new MeshPhysicalMaterial(), shader = { uniforms: {} as Record<string, unknown>, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <project_vertex>',
+      fragmentShader: '#include <common>\n#include <color_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_begin>' };
+    patch(material);
+    material.onBeforeCompile(shader as never, undefined as never);
+    return shader;
+  };
+  // The trade comes down each corner of the glass as the mesh's finish, from the buildings' number up.
+  expect(GLASS_ROOMS).toBe(20);
+  for (const options of [{ fine: true }, {}]) {
+    const glass = written(material => windowGlass(material, options));
+    expect(glass.vertexShader).toContain('c3dWinTrade = c3dFinish;');
+    expect(glass.fragmentShader).toContain('float trade = c3dWinTradeOf();');
+    expect(glass.fragmentShader).toContain('lit = c3dWinTradeOpen(trade);');
+  }
+  // Only a room that is drawn has anything in it.
+  expect(written(material => windowGlass(material, { fine: true })).fragmentShader).toContain('c3dWinShelves(vec2(run, rise), 1.0, wall)');
+  // A panel of light is dimmer than letters of it, and neither shines by day.
+  expect(LIT_PANEL).toBeLessThan(LIT_SHINES);
+  const wall = written(material => surfaceDetail(material, {})).fragmentShader;
+  expect(wall).toContain(`abs(c3dDetailFinish - ${LIT_FINISH.toFixed(1)})`);
+  expect(wall).toContain('smoothstep(0.15, 0.5, c3dDetailDark.x)');
+});
