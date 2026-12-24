@@ -124,11 +124,30 @@ const signalStand = (arms: readonly Arm[], arm: Arm, far: boolean): { on: Arm; s
 const signalSet = (on: Arm): [number, number] => [on.cut + 0.7, on.half + (on.walk > 0 ? 0.55 : 0.8)];
 /** Along a main street shops come in runs this long: a few doors together, then perhaps houses again. */
 export const SHOP_RUN = 30;
-/** What a street can be said to be: a main street, an ordinary one, or a quiet one. */
-export const STREET_RANKS = ['main', 'plain', 'quiet'] as const;
+/**
+ * What a street can be said to be: a main street (the shopping street of a neighbourhood), an ordinary one (where
+ * people live), or a quiet one; and two more that are busier than a main street: an arterial, which carries the
+ * town's traffic, and a street of downtown.
+ */
+export const STREET_RANKS = ['main', 'plain', 'quiet', 'arterial', 'downtown'] as const;
 export type StreetRank = typeof STREET_RANKS[number];
+/**
+ * What being a street of a rank comes to, all of it together: how far apart its lamps are (`lamps`, as a share of
+ * the town's), how many of its runs of lots are shops where the town has any (`shops` times the town's `shops`,
+ * and no more than `most`), how many floors its shops and flats have (`floors`, from and to), how many of its
+ * other lots are flats of that height and not houses (`flats`), and whether `control mains` gives its junctions
+ * signals (`signals`). A scene changes any of them for any rank with `classes`.
+ */
+export interface StreetClass { lamps: number; shops: number; most: number; floors: readonly [number, number]; flats: number; signals: number }
+export const STREET_CLASSES: Readonly<Record<StreetRank, StreetClass>> = {
+  main: { lamps: 0.5, shops: 2, most: 0.85, floors: [3, 3], flats: 0, signals: 1 },
+  plain: { lamps: 1, shops: 0, most: 0, floors: [3, 3], flats: 0, signals: 0 },
+  quiet: { lamps: 1, shops: 0, most: 0, floors: [3, 3], flats: 0, signals: 0 },
+  arterial: { lamps: 0.5, shops: 1.5, most: 0.7, floors: [3, 4], flats: 0.6, signals: 1 },
+  downtown: { lamps: 0.4, shops: 4, most: 1, floors: [4, 6], flats: 1, signals: 1 },
+};
 /** A main street has a lamp this much as far apart as an ordinary one. (A quiet street has its lamps on one side only.) */
-export const MAIN_LAMPS = 0.5;
+export const MAIN_LAMPS = STREET_CLASSES.main.lamps;
 /** Where a street comes to a crossing its corner has a lamp, and the street's own lamps on that side begin this far from the corner. */
 export const CORNER_LAMP_KEEPS = 12;
 const smooth = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
@@ -382,6 +401,26 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
       for (const route of found) route.rank = rank as StreetRank;
     }
   }
+  // And what a street of a rank comes to (`STREET_CLASSES`), any number of it changed by the scene: `classes`.
+  const classes: Record<string, StreetClass> = Object.fromEntries(STREET_RANKS.map(rank => [rank, { ...STREET_CLASSES[rank] }]));
+  if (props.classes !== undefined) {
+    const given = props.classes;
+    if (typeof given !== 'object' || given === null || Array.isArray(given)) return invalid('classes must say, for a rank of street, what it comes to: such as `{"main": {"floors": [4, 5], "lamps": 0.4}}`');
+    for (const [rank, said] of Object.entries(given as Record<string, unknown>)) {
+      if (!STREET_RANKS.includes(rank as StreetRank)) return invalid(`classes.${rank} is no rank of street: they are ${STREET_RANKS.join(', ')}`);
+      if (typeof said !== 'object' || said === null || Array.isArray(said)) return invalid(`classes.${rank} must be names and numbers: lamps, shops, most, floors, flats, signals`);
+      for (const [name, value] of Object.entries(said as Record<string, unknown>)) {
+        const limits: Record<string, [number, number]> = { lamps: [0.2, 4], shops: [0, 10], most: [0, 1], flats: [0, 1], signals: [0, 1] };
+        if (name === 'floors') {
+          if (!Array.isArray(value) || value.length !== 2 || !value.every(one => Number.isInteger(one) && one >= 2 && one <= 12) || value[1] < value[0]) return invalid(`classes.${rank}.floors must be two whole numbers from 2 to 12, the least and the most`);
+          classes[rank].floors = [value[0] as number, value[1] as number];
+        } else if (limits[name]) {
+          if (typeof value !== 'number' || !(value >= limits[name][0] && value <= limits[name][1])) return invalid(`classes.${rank}.${name} must be a number from ${limits[name][0]} to ${limits[name][1]}`);
+          (classes[rank] as unknown as Record<string, number>)[name] = value;
+        } else return invalid(`classes.${rank}.${name} is not something a street's rank says: it says lamps, shops, most, floors, flats, signals`);
+      }
+    }
+  }
   /** What a street is: what the scene said, or else the lot it drew. */
   const rankOf = (route: number): StreetRank => {
     const said = routes[route]?.rank, sort = chance(route, 61, seed);
@@ -421,7 +460,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   }
   // What tells traffic to stop at a junction: the same at every one, or with `control mains` signals where a main
   // street comes to it and stop signs where none does.
-  const controlAt = (junction: Junction): string => (control !== 'mains' ? control : junction.arms.some(arm => rankOf(arm.route) === 'main') ? 'signals' : 'stops');
+  const controlAt = (junction: Junction): string => (control !== 'mains' ? control : junction.arms.some(arm => classes[rankOf(arm.route)].signals > 0.5) ? 'signals' : 'stops');
   // Where the signals will stand, for the trees to keep clear of.
   const signalSpots: Flat[] = junctions.flatMap(junction => (junction.arms.length < 3 || controlAt(junction) !== 'signals' ? [] : junction.arms.map((arm): Flat => {
     const { on, side } = signalStand(junction.arms, arm, signalSide === 'far'), [t, off] = signalSet(on);
@@ -863,9 +902,11 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   // A shop, and what it sells: its own lot's draw, more cafes, groceries and places to eat than anything else,
   // and now and then one that is shut.
   const TRADES = [1, 1, 2, 2, 3, 3, 3, 4, 5, 6, 0, 7];
-  const shopOf = (one: Lot): Record<string, unknown> => {
+  // (How tall a building is along a street goes by what the street is: its own lot's draw between the least and the most.)
+  const tall = (one: Lot, floors: readonly [number, number]): number => floors[0] + Math.floor(chance(one.road * 131 + (one.way > 0 ? 1 : 0) + Math.round(one.station * 10) * 7, 29, seed + 103) * (floors[1] - floors[0] + 1));
+  const shopOf = (one: Lot, floors: readonly [number, number] = [3, 3]): Record<string, unknown> => {
     const lot = chance(one.road * 131 + (one.way > 0 ? 1 : 0) + Math.round(one.station * 10) * 7, 23, seed + 97);
-    return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1, trade: TRADES[Math.floor(lot * TRADES.length) % TRADES.length] } };
+    return { kind: 'edwardian', floors: tall(one, floors), params: { shop: 1, awning: 1.1, trade: TRADES[Math.floor(lot * TRADES.length) % TRADES.length] } };
   };
   const said = (one: Lot, index: number): Record<string, unknown> => {
     const quarter = districts > 0 ? quarters[quarterOf(one)] : undefined, more = quarter?.corners ?? 1;
@@ -876,10 +917,13 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     }
     // A main street is where the shops are: along it they come in runs, a few doors together, with flats over them,
     // and not at its corners only. (A lot beyond the land is on no street that has a rank.)
-    if (shops > 0 && roads[one.road] && rankOf(roads[one.road].route) === 'main'
-      && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / SHOP_RUN) * 97, 11, seed + 89) < Math.min(0.85, shops * 2)) {
-      return shopOf(one);
+    const street = roads[one.road] ? classes[rankOf(roads[one.road].route)] : undefined;
+    if (shops > 0 && street && street.shops > 0
+      && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / SHOP_RUN) * 97, 11, seed + 89) < Math.min(street.most, shops * street.shops)) {
+      return shopOf(one, street.floors);
     }
+    // And along a busier street the lots that are not shops are flats as tall, not houses.
+    if (street && street.flats > 0 && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.round(one.station * 10) * 13, 12, seed + 91) < street.flats) return { kind: 'edwardian', floors: tall(one, street.floors) };
     // (In a district of flats, some lots along a street are flats too: a run of them, as one builder put up.)
     if (quarter && quarter.flats > 0 && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / 40) * 97, 6, seed + 85) < quarter.flats) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 86) * 2) };
     if (quarter && kindsNamed.length > 1 && chance(index, 10, seed + 87) < 0.62) return { kind: kindsNamed[quarter.favourite] };
@@ -1367,8 +1411,8 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     // many again are quiet ones with lamps down one side only: from the air a town is a few bright lines and the
     // dim streets between them. Which a street is goes by the whole street and not by its blocks: it is one or the
     // other from end to end.
-    const rank = rankOf(street.route), main = rank === 'main', quiet = rank === 'quiet';
-    const lampsApart = lampsEvery * (main ? MAIN_LAMPS : 1), ranked = main ? { main: 1 } : quiet ? { quiet: 1 } : {};
+    const rank = rankOf(street.route), main = classes[rank].lamps < 1, quiet = rank === 'quiet';
+    const lampsApart = lampsEvery * classes[rank].lamps, ranked = main ? { main: 1 } : quiet ? { quiet: 1 } : {};
     const cornerLit = (end: 0 | 1): boolean => lampsApart > 0 && walk >= 1.2 && total > 2 * CORNER_LAMP_KEEPS && street.ends[end] >= 0 && junctions[street.ends[end]].arms.length >= 3;
     const at = (s: number): Station => stations[Math.min(count - 1, Math.max(0, Math.round(s / total * (count - 1))))];
     const tilt = (s: number): number => { const a = at(Math.max(0, s - 2)), b = at(Math.min(total, s + 2)); return (b.y - a.y) / Math.max(1e-9, b.s - a.s); };

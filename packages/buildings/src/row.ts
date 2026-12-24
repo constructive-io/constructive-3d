@@ -47,7 +47,7 @@ const plainPanes = new WeakMap<object, object>();
 /** How much of a window's opening is glass that shows its room: its frame and its sashes hide about a fifth. */
 export const PANE_SHOWS = 0.78;
 /** A row makes at most this many different meshes at each level. */
-export const rowMost = 96;
+export const rowMost = 192;
 
 type Vec3 = [number, number, number];
 type Mesh = { positions: readonly number[]; indices: readonly number[] };

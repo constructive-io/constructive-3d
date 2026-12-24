@@ -341,6 +341,21 @@ be one thing, it says so: \`"rank": "main"\` on a street of \`routes\`, or for a
 \`set ranks [[3, "plain"], ["OAK ST", "main"]]\`, each street by its number from 0 or by its name. A house a film
 ends at can so be kept on an ordinary street whatever the seed makes of the rest.
 
+What a street is sets everything along it together. A \`main\` street is a neighbourhood's shopping street: lamps
+twice as often, runs of shops under three floors, signals where it crosses (\`control mains\`). An \`arterial\`
+is taller, three and four floors, with flats between its shops. \`downtown\` is a shop in every lot under four to
+six floors, its lamps closest of all. \`plain\` is where people live, and \`quiet\` has lamps down one side only.
+Change one street's rank and its buildings, shops, lamps and signals change with it. And what a rank comes to is
+the scene's to change, any number of it for any rank:
+
+    set ranks [["OAK ST", "downtown"]]
+    set classes {"main": {"floors": [4, 5], "flats": 0.5}, "plain": {"lamps": 1.5}}
+
+\`lamps\` is how far apart, as a share of the town's; \`shops\` times the town's \`shops\`, and no more than
+\`most\`, is the share of its runs of lots that are shops; \`floors\` the least and the most of its shops and
+flats; \`flats\` the share of its other lots that are flats that tall; \`signals\` 1 where \`control mains\`
+lights its junctions.
+
 Nothing is said about junctions: wherever two streets cross, or one ends on another, there is one. A junction is
 level, and every street comes to it level, at its height; between junctions a street is held to \`grade\` as one
 street is. Streets may be straight or curved and may meet at any angle from about thirty degrees. Each corner of
