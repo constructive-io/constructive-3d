@@ -69,7 +69,7 @@ export { Constructive3DThreeScene, DIPPED_AROUND, EYE_DARK, EYE_LIT, EYE_MESOPIC
 export { Constructive3DSolidDepth, solidTop } from './solid-depth.js';
 export { sinkAway } from './sink-away.js';
 export { duskGlow, LAMP_GLASS, lampOnShader, lampsSun, LENS_DARK, LENS_DEEP, LENS_GLINT, LENS_LIT, LENS_PURE, LENS_THROUGH, lensGlow, lensGlowOf, lensPasses, shareLensGlow } from './lens.js';
-export { LAMP_GLINT, LEAF_AMONG, LEAF_BACK, LEAF_DAY, LEAF_NEAR, LEAF_PALE, LEAF_REACH, LEAF_SEEN, LEAF_SKY, LEAF_STRAW, LEAF_THROUGH, ROAD_GLINT, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
+export { LAMP_GLINT, LEAF_AMONG, LEAF_BACK, LEAF_DAY, LEAF_NEAR, LEAF_PALE, LEAF_REACH, LEAF_SEEN, LEAF_SKY, LEAF_STRAW, LEAF_THROUGH, LIT_FINISH, LIT_PANEL, LIT_SHINES, ROAD_GLINT, WET_DRAWN, WET_DRAWN_MOST, WET_LIGHTS, WET_MIRROR_NEAR, type SurfaceDetail, surfaceDetail } from './surface-detail.js';
 export { type TerraformBrush, TerraformBrushController, type TerraformBrushOptions,TerraformHeightfieldSurface } from './terraform.js';
 export type { BuiltinTexture, TextureLoaderFunction } from './textures.js';
 export { BUILTIN_TEXTURES, createBuiltinTexture, TextureCache } from './textures.js';
@@ -81,7 +81,7 @@ export { DIPPED_ASIDE, DIPPED_NEAR, dippedBeam, dippedBeamShader, dippedToward, 
 export { waterFrame, type WaterSurface, waterSurface } from './water-surface.js';
 export { Constructive3DWindowSpill, litWindows, SPILL_FAR, SPILL_MOST, SPILL_REACH, SPILL_SHARE, spillAt, spillShares, type SpillWindow, windowHash, windowLight, windowsOf } from './window-spill.js';
 export { BOUNCE_DOWN, BOUNCE_FINE, BOUNCE_MOST, BOUNCE_REACH, BOUNCE_SPREAD, BOUNCE_UP, BOUNCE_WALL, bounceMap, Constructive3DLampPools, POOL_FINE, POOL_HANGS, POOL_MOST, POOL_OVER, POOL_REACH, POOL_WALL, type PoolLamp, poolLight, type PoolMap, poolMap, TOWN_DOWN, TOWN_FACING, TOWN_FINE, TOWN_MOST, TOWN_NEAR, TOWN_REACHES, TOWN_SAME, TOWN_SPREAD, type TownLight, townLights, townMap } from './lamp-pools.js';
-export { clearGlass, CURTAIN_PASSES, darkAt, GLASS_GLINT, hourAt, lightsAt, ROOM_DRAWN, SHOW_HIGH, SHOW_LIT, SHOW_WIDE, WHITE_LAMP, WINDOW_TOWARD, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
+export { clearGlass, CURTAIN_PASSES, darkAt, GLASS_GLINT, GLASS_ROOMS, hourAt, lightsAt, ROOM_DRAWN, SHOW_HIGH, SHOW_LIT, SHOW_WIDE, WHITE_LAMP, WINDOW_TOWARD, windowFrame, type WindowGlass, windowGlass, windowLights, windowRooms } from './window-glass.js';
 export {
   DOME_AIR, DOME_FACING, DOME_NARROWEST, DOME_PARTS, DOME_UP, domeBefore, domeDeep, domeEdge, domeHaze, domeLeft, domeReach, domeSeen, domeThrough, FAR_LIGHT_AUREOLE, FAR_LIGHT_BLUR, FAR_LIGHT_FIXTURE, FAR_LIGHT_FORWARD, FAR_LIGHT_MOST, FAR_LIGHT_NEAR, FAR_LIGHT_WIDER, FAR_LIGHT_WIDEST, type FarLightAir, farLightAureole, farLightBlur, farLightMaterial, farLightSeen,
   fogLightsOf, LAMP_LUX, LIGHT_DOMES, type LightDome, lightDomes,
