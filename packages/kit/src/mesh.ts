@@ -22,20 +22,25 @@ export type PartMesh = {
   uvs?: number[]; image?: SurfaceImage;
   /** What each corner is made of, where each lies on its ground, and what that ground is made of, where the mesh says (see `Mesh.finish`, `Mesh.lays`, `Mesh.pavement`): kept when it is set in another mesh. */
   finishes?: readonly number[]; lays?: readonly number[]; pavement?: Pavement;
+  /** What is behind its glass, where the part says: 0 a household's room, and from 1 the trades of a shop (see \`storefrontTrades\`). */
+  room?: number;
 };
 
 /** The glass triangles of a mesh as a mesh of their own, with only the corners they use. */
 export function glassOf(mesh: PartMesh): Omit<PartMesh, 'glass'> {
   const seen = new Map<number, number>(), out = { primitive: 'mesh' as const, positions: [] as number[], indices: [] as number[], normals: [] as number[], colors: [] as number[] };
+  // What each corner of the glass has behind it goes with it (the mesh's \`finishes\`), where any pane says.
+  const behind = mesh.finishes?.length === mesh.positions.length / 3 ? mesh.finishes : undefined, rooms: number[] = [];
   for (const index of mesh.glass) {
     let at = seen.get(index);
     if (at === undefined) {
       seen.set(index, at = out.positions.length / 3);
       for (const key of ['positions', 'normals', 'colors'] as const) out[key].push(mesh[key][index * 3], mesh[key][index * 3 + 1], mesh[key][index * 3 + 2]);
+      rooms.push(behind ? behind[index] : 0);
     }
     out.indices.push(at);
   }
-  return out;
+  return rooms.some(Boolean) ? { ...out, finishes: rooms } : out;
 }
 export type Props = Readonly<Record<string, unknown>>;
 

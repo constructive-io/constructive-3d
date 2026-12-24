@@ -15,13 +15,18 @@
 import { Color, type Material, MeshPhysicalMaterial } from 'three';
 
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
-import { lensGlowOf } from './lens.js';
 import { gridNumberShader } from './grid-number.js';
+import { lensGlowOf } from './lens.js';
 import { dippedGlintPressed, lampGlintCapped, lampGlintPressed, lightsWrittenOut, patchMaterialShader } from './material-shader.js';
 import { type PavementGiven, pavementUniforms, streetGround } from './street-ground.js';
 import { waterFrame } from './water-surface.js';
 import { wetMirrored, wetMirrorUniforms } from './wet-mirror.js';
 import { windowFrame } from './window-glass.js';
+
+/** The number a mesh's `finishes` carries for a face that is lit from within after dark (the buildings' `lit` finish), and how many times its colour it shines. */
+export const LIT_FINISH = 16, LIT_SHINES = 3;
+/** And a whole panel of light (the next number, the buildings' `panel`): how many times its colour that shines. */
+export const LIT_PANEL = 0.6;
 
 /**
  * A lamp that casts no shadow lights a crown of leaves by chance: of the leaves next the lamp nearly all, a share
@@ -112,6 +117,7 @@ export interface SurfaceDetail {
 }
 
 const declarations = /* glsl */`
+uniform vec4 c3dDetailDark;
 uniform float c3dDetailTime;
 uniform vec3 c3dDetailSun;
 uniform vec3 c3dDetailSunColor;
@@ -263,7 +269,7 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
   const street = paint ? glassStreet(material) : undefined;
   material.userData.constructive3dDetail = detail.surface ?? 'fine';
   const remove = patchMaterialShader(material, 'constructive-3d-detail-' + (detail.surface ?? 'fine'), shader => {
-    Object.assign(shader.uniforms, { c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain }, paint || glass ? {} : pavementUniforms(detail.pavement), paint ? glassStreetUniforms : {});
+    Object.assign(shader.uniforms, { c3dDetailDark: windowFrame.night, c3dDetailGlow: lensGlowOf(material) ?? { value: new Color(0, 0, 0) }, c3dDetailTime: waterFrame.time, c3dDetailSun: waterFrame.sun, c3dDetailSunColor: waterFrame.sunColor, c3dDetailWet: waterFrame.wet, c3dDetailRain: waterFrame.rain }, paint || glass ? {} : pavementUniforms(detail.pavement), paint ? glassStreetUniforms : {});
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + vertex + (paint ? turned.vertex : glass ? '' : made.vertex))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -449,6 +455,8 @@ export function surfaceDetail(material: Material, detail: SurfaceDetail = {}): (
     const emissive = paint ? /* glsl */`
         // A lens has the daylight in it: it is never as dark as paint of its colour in shade.
         totalEmissiveRadiance += diffuseColor.rgb * c3dDetailSunColor * 0.035 * c3dDetailLens;` : glass ? '' : /* glsl */`
+        // A face that is lit from within (a mesh's \`finishes\`: ${LIT_FINISH}), as the name over a shop is: after dark it is its own colour, shining.
+        totalEmissiveRadiance += diffuseColor.rgb * smoothstep(0.15, 0.5, c3dDetailDark.x) * (${LIT_SHINES.toFixed(1)} * (1.0 - step(0.5, abs(c3dDetailFinish - ${LIT_FINISH.toFixed(1)}))) + ${LIT_PANEL.toFixed(2)} * (1.0 - step(0.5, abs(c3dDetailFinish - ${(LIT_FINISH + 1).toFixed(1)}))));
         {
           // A leaf lets light through: about as much as it throws back, and yellower, the blue having been taken
           // up on the way. What it lets through is kept for where the lights are counted.

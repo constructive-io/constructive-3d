@@ -185,3 +185,15 @@ say, and now and then one that is shut. The `storefront` part draws it: the trad
 awning (striped, plain or none), its paint, a board hung out from the pier, and slats down over a shut shop
 (`storefrontTrades` in `packages/buildings/src/parts.ts`). Not yet: the name lit after dark, and what is seen
 inside by trade; a show window is lit as any show window is.
+
+**A shop after dark.** A storefront's glass says what trade is behind it: each corner of its panes carries 20 and the
+trade's number in the glass mesh's `finishes` (the buildings' `glassRooms`; a part says it with `room` on its mesh).
+The window shader (`packages/threejs/src/window-glass.ts`: `c3dWinTradeOf`, `c3dWinTradeLamp`, `c3dWinTradeOpen`)
+lights every pane of a shop alike in its trade's light, keeps its hours (a cafe and a bookstore shut before a
+restaurant; a grocery, a laundromat and a bar stay open into the small hours; shut, one lamp is left on) and draws
+what is in it along the street, so one pane takes up where the last left off: a counter and a board, shelves of
+packets or of books, two rows of machines with round doors, bottles behind a bar, tables or tiles on the floor. The
+name over the door is lit from within: finish `lit` (16) on its letters where the band is dark, `panel` (17) on the
+band where it is pale, and nothing where the shop is shut. A wall's shader shines them after dark
+(`surface-detail.ts`: `LIT_FINISH`, `LIT_SHINES`, `LIT_PANEL`). Not yet: the light a shop throws on the pavement
+(`window-spill.ts`) and the far wall of windows (`lattice`) do not know the trade.

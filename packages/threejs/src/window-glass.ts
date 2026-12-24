@@ -23,6 +23,9 @@ import { type BufferGeometry, Float32BufferAttribute, type Material, MeshStandar
 import { glassStreet, glassStreetUniforms } from './glass-street.js';
 import { lampGlintCapped, patchMaterialShader } from './material-shader.js';
 
+/** What a pane of glass carries in its `c3dFinish` where a shop is behind it: this and the number of its trade (the buildings' `glassRooms`). */
+export const GLASS_ROOMS = 20;
+
 /** What every window reads each frame: the scene keeps it up to date. */
 export const windowFrame = {
   /** How dark it is out, 0 (day) to 1 (night); how many of the evening's lights are still on at this hour; the time; unused. */
@@ -191,6 +194,8 @@ export function windowRooms(geometry: BufferGeometry, proud = 0): void {
 const vertex = /* glsl */`
   attribute vec3 c3dRoom;
   attribute vec2 c3dPane;
+  attribute float c3dFinish;
+  varying float c3dWinTrade;
   varying vec3 c3dWinAt;
   varying vec3 c3dWinMid;
   varying vec3 c3dWinFace;
@@ -209,6 +214,7 @@ const project = /* glsl */`
     c3dWinMid = (modelMatrix * c3dWinMiddle).xyz;
     c3dWinFace = normalize(mat3(modelMatrix) * c3dWinWay);
     c3dWinHalf = c3dPane;
+    c3dWinTrade = c3dFinish;
   }`;
 
 const declarations = /* glsl */`
@@ -220,6 +226,7 @@ const declarations = /* glsl */`
   varying vec3 c3dWinMid;
   varying vec3 c3dWinFace;
   varying vec2 c3dWinHalf;
+  varying float c3dWinTrade;
   uniform vec2 c3dWindowGrid;
   vec3 c3dWinGlow = vec3(0.0);
   float c3dWinPane = 1.0;
@@ -255,6 +262,35 @@ const declarations = /* glsl */`
     return step(c3dWinHash(key + 733.0), ${SHOW_LIT.toFixed(2)} * (0.5 + 0.5 * c3dWindowNight.y)) * step(0.15 + 0.2 * c3dWinHash(key + 757.0), c3dWindowNight.x);
   }
   vec3 c3dWinShowLamp(vec3 key) { return c3dWinHash(key + 769.0) < 0.55 ? vec3(1.0, 0.82, 0.6) : vec3(${WHITE_LAMP.map(part => part.toFixed(2)).join(', ')}); }
+  // What is behind the glass, where the glass says (its \`finishes\`, from ${GLASS_ROOMS} up): 0 a household's room, and
+  // then a shop by its trade: 1 a cafe, 2 a grocery, 3 a restaurant, 4 a laundromat, 5 a bookstore, 6 a bar, 7 one that is shut.
+  float c3dWinTradeOf() { return max(floor(c3dWinTrade - ${(GLASS_ROOMS - 0.5).toFixed(1)}), 0.0); }
+  // A trade's lamps, and how strong they are: a cafe's warm bulbs, a grocery's and a laundromat's tubes, a restaurant
+  // low and amber, a bookstore's shaded lamps, a bar that is mostly dark and red, and behind a shutter next to nothing.
+  vec4 c3dWinTradeLamp(float t) {
+    if (t < 1.5) return vec4(1.0, 0.74, 0.44, 0.95);
+    if (t < 2.5) return vec4(0.82, 0.93, 0.8, 0.8);
+    if (t < 3.5) return vec4(1.0, 0.6, 0.3, 0.75);
+    if (t < 4.5) return vec4(0.72, 0.86, 1.0, 0.6);
+    if (t < 5.5) return vec4(1.0, 0.8, 0.55, 0.55);
+    if (t < 6.5) return vec4(1.0, 0.3, 0.22, 0.32);
+    return vec4(0.6, 0.7, 0.9, 0.05);
+  }
+  // Whether it is open: each trade keeps its hours, a cafe and a bookstore shut before a restaurant, and a grocery, a
+  // laundromat and a bar are open into the small hours. Shut, one lamp is left on at the back.
+  float c3dWinTradeOpen(float t) {
+    float until = t < 1.5 ? 0.9 : t < 2.5 ? 0.25 : t < 3.5 ? 0.7 : t < 4.5 ? 0.2 : t < 5.5 ? 0.9 : t < 6.5 ? 0.2 : 2.0;
+    return mix(0.07, 1.0, step(until, c3dWindowNight.y)) * step(0.2, c3dWindowNight.x);
+  }
+  // Shelves from wall to wall with what is kept on them: a grocery's packets, wide and bright, or the spines of books.
+  vec3 c3dWinShelves(vec2 at, float grocery, vec3 back) {
+    float pitch = mix(0.33, 0.42, grocery), item = mix(0.045, 0.16, grocery);
+    float row = floor(at.y / pitch), column = floor(at.x / item), r = fract(sin(column * 91.7 + row * 37.3) * 43758.5453);
+    vec3 kept = mix(0.25 + 0.2 * cos(6.2832 * (r * 0.6 + vec3(0.05, 0.2, 0.45))), 0.4 + 0.2 * cos(6.2832 * (r + vec3(0.0, 0.3, 0.6))), grocery);
+    kept *= 0.7 + 0.3 * step(0.1, fract(at.x / item));
+    float fill = step(fract(at.y / pitch), 0.1 + 0.9 * (0.62 + 0.3 * r)), board = step(fract(at.y / pitch), 0.1);
+    return mix(back, mix(mix(back * 0.35, kept, fill), vec3(0.32, 0.24, 0.16), board), step(0.12, at.y) * step(at.y, 2.1));
+  }
   // A lamp: mostly the warm light of a bulb, some whiter, a few the cold white of a tube, and here and there a screen.
   vec3 c3dWinLamp(float h) {
     if (h < 0.5) return vec3(1.0, 0.56, 0.22);
@@ -282,6 +318,13 @@ const flat = /* glsl */`
     float paneSpan = dot(toPane, toPane), midSpan = dot(lampAt, lampAt);
     float toward = clamp((lampAt.z * inversesqrt(paneSpan) / max(paneSpan, 0.5) * 1.15 + 0.17) / (lampAt.z * inversesqrt(midSpan) / max(midSpan, 0.5) * 1.15 + 0.17), ${(1 / WINDOW_TOWARD).toFixed(3)}, ${WINDOW_TOWARD.toFixed(3)});
     c3dWinGlow = lit * mix(c3dWinLamp(h3) * c3dWinWall(h4) * (0.55 + 0.45 * h4) * ${(1.6 * ROOM_DRAWN).toFixed(2)} * toward, c3dWinShowLamp(key) * 0.8 * (1.6 + 0.35 * rise), show);
+    // A shop of a trade is lit as that trade is, every pane of it alike.
+    float trade = c3dWinTradeOf();
+    if (trade > 0.5) {
+      vec4 shop = c3dWinTradeLamp(trade);
+      lit = c3dWinTradeOpen(trade);
+      c3dWinGlow = lit * shop.rgb * shop.a * 0.8 * (1.6 + 0.35 * rise);
+    }
     diffuseColor.rgb *= 1.0 - 0.8 * lit;
   }`;
 
@@ -344,6 +387,17 @@ const room = /* glsl */`
     lamp = mix(lamp, c3dWinShowLamp(key), show);
     power = mix(power * ${ROOM_DRAWN.toFixed(2)}, 1.0 + 0.3 * r4, show);
     vec3 wall = c3dWinWall(r5);
+    // A shop of a trade: every pane of it looks into the one shop, lit and furnished as that trade is.
+    float trade = c3dWinTradeOf();
+    if (trade > 0.5) {
+      vec4 shop = c3dWinTradeLamp(trade);
+      show = 1.0;
+      screen = 0.0;
+      lit = c3dWinTradeOpen(trade);
+      lamp = shop.rgb;
+      power = shop.a;
+      wall = trade < 2.5 ? (trade < 1.5 ? vec3(0.78, 0.7, 0.58) : vec3(0.84, 0.86, 0.82)) : trade < 4.5 ? (trade < 3.5 ? vec3(0.7, 0.5, 0.36) : vec3(0.8, 0.84, 0.86)) : trade < 5.5 ? vec3(0.62, 0.56, 0.46) : vec3(0.2, 0.12, 0.1);
+    }
     float pixel = max(length(dFdx(c3dWinAt)), length(dFdy(c3dWinAt)));
     // How much of the room can be made out: none of it once the window is a few pixels across.
     float seen = 1.0 - smoothstep(0.1, 0.4, pixel / max(min(c3dWinHalf.x, c3dWinHalf.y), 0.05));
@@ -376,6 +430,9 @@ const room = /* glsl */`
       float low = -c3dWinHalf.y - mix(0.5 + 0.4 * h4, 0.06, tall), high = max(c3dWinHalf.y + 0.25, low + 2.5 + 0.5 * h2);
       float wide = max(c3dWinHalf.x * 2.0 + 1.4, 3.0 + 2.4 * h3), slide = (h4 - 0.5) * (wide - c3dWinHalf.x * 2.0 - 0.5);
       float left = slide - wide * 0.5, right = slide + wide * 0.5, deep = 3.0 + 2.6 * h2;
+      // A shop is the whole ground floor: deep, and its side walls far off, whichever of its panes is looked through.
+      float street = o.x + dot(c3dWinMid, across);
+      if (trade > 0.5) { low = -c3dWinHalf.y - 0.55; high = low + 3.3; wide = 16.0; left = -8.0; right = 8.0; deep = 5.5; }
       float tx = ((d.x > 0.0 ? right : left) - o.x) / (abs(d.x) > 1e-4 ? d.x : 1e-4);
       float ty = ((d.y > 0.0 ? high : low) - o.y) / (abs(d.y) > 1e-4 ? d.y : 1e-4);
       float tz = deep / d.z, far = min(tz, min(tx, ty));
@@ -422,12 +479,64 @@ const room = /* glsl */`
         float rug = step(abs(q.x - (left + right) * 0.5), wide * 0.3) * step(abs(q.z - deep * 0.55), deep * 0.28);
         tone = mix(wood, mix(vec3(0.5, 0.46, 0.4), cloth * 0.8, rug), step(0.5, h5) * max(rug, step(0.8, h5)));
       }
+      if (trade > 0.5) {
+        // What is in the shop, laid out along the street so that one pane takes up where the last left off.
+        float rise = q.y - low, run = street + d.x * far;
+        if (far == tz) {
+          tone = wall;
+          if (trade < 1.5) {
+            // A cafe: its counter with the machine on it, and the board of what it sells over them.
+            vec2 board = vec2(fract(run / 3.2) - 0.5, rise - 2.0) * vec2(3.2, 1.0);
+            float chalk = step(fract(rise / 0.11), 0.4) * step(fract(run / 0.62), 0.8);
+            tone = mix(tone, mix(vec3(0.05), vec3(0.75, 0.72, 0.62), chalk * 0.6), step(abs(board.x), 1.1) * step(abs(board.y), 0.36));
+            tone = mix(tone, vec3(0.55, 0.56, 0.58), step(abs(fract(run / 3.2 + 0.32) - 0.5) * 3.2, 0.3) * step(1.05, rise) * step(rise, 1.5));
+            tone = mix(tone, vec3(0.22, 0.14, 0.09) * (0.8 + 0.2 * step(0.97, rise)), step(rise, 1.05));
+          } else if (trade < 2.5) tone = c3dWinShelves(vec2(run, rise), 1.0, wall);
+          else if (trade < 3.5) {
+            // A restaurant: dark panelling to the height of a chair, and pictures over it.
+            vec2 hung = vec2(fract(run / 1.3) - 0.5, rise - 1.65) * vec2(1.3, 1.0);
+            tone = mix(tone, vec3(0.12, 0.1, 0.08), step(abs(hung.x), 0.3) * step(abs(hung.y), 0.26));
+            tone = mix(tone, 0.45 + 0.2 * cos(6.2832 * (floor(run / 1.3) * 0.37 + vec3(0.0, 0.33, 0.67))), step(abs(hung.x), 0.24) * step(abs(hung.y), 0.2));
+            tone = mix(tone, vec3(0.2, 0.1, 0.07), step(rise, 1.0));
+          } else if (trade < 4.5) {
+            // A laundromat: machines in two rows along the wall, each with its round door.
+            vec2 cell = (vec2(fract(run / 0.72), fract(rise / 0.95)) - 0.5) * vec2(0.72, 0.95);
+            float ring = length(cell - vec2(0.0, -0.05));
+            vec3 machine = mix(vec3(0.86, 0.88, 0.9), vec3(0.5, 0.52, 0.56), max(step(0.34, abs(cell.x)), step(0.455, abs(cell.y))));
+            machine = mix(machine, vec3(0.6, 0.62, 0.66), step(ring, 0.26));
+            machine = mix(machine, vec3(0.05, 0.07, 0.1), step(ring, 0.21));
+            tone = mix(tone, machine, step(rise, 1.9));
+          } else if (trade < 5.5) tone = c3dWinShelves(vec2(run, rise), 0.0, wall);
+          else if (trade < 6.5) {
+            // A bar: bottles on shelves behind it with a light under them, and the bar itself.
+            float glass = fract(sin(floor(run / 0.09) * 91.7 + floor(rise / 0.36) * 37.3) * 43758.5453);
+            float stands = step(0.12, fract(rise / 0.36)) * step(fract(rise / 0.36), 0.5 + 0.4 * glass) * step(0.25, fract(run / 0.09));
+            tone = mix(tone, (0.35 + 0.35 * cos(6.2832 * (glass + vec3(0.0, 0.25, 0.55)))) * 2.4, stands * step(1.1, rise) * step(rise, 2.2));
+            tone = mix(tone, vec3(0.16, 0.09, 0.06), step(rise, 1.1));
+          }
+        } else if (far == tx) {
+          tone = trade > 1.5 && trade < 2.5 ? c3dWinShelves(vec2(q.z, rise), 1.0, wall) : trade > 4.5 && trade < 5.5 ? c3dWinShelves(vec2(q.z, rise), 0.0, wall) : wall;
+        } else if (d.y > 0.0) {
+          // Tubes run back from the window over a grocery and a laundromat.
+          float tubes = (step(1.5, trade) * step(trade, 2.5) + step(3.5, trade) * step(trade, 4.5)) * step(abs(fract(run / 1.8) - 0.5) * 1.8, 0.09) * step(0.6, q.z) * step(q.z, deep - 0.6);
+          tone = mix(vec3(0.8, 0.8, 0.77), vec3(6.0), tubes);
+        } else {
+          // The floor: tables where people eat and drink, tiles where they shop and wash.
+          vec2 table = (vec2(fract(run / 1.7), fract(q.z / 1.6)) - 0.5) * vec2(1.7, 1.6);
+          float eats = step(trade, 1.5) + step(2.5, trade) * step(trade, 3.5) + step(5.5, trade) * step(trade, 6.5);
+          float tiles = mod(floor(run / 0.3) + floor(q.z / 0.3), 2.0);
+          tone = mix(mix(vec3(0.74, 0.74, 0.7), vec3(0.56, 0.58, 0.57), tiles), mix(vec3(0.3, 0.21, 0.14), vec3(0.12, 0.08, 0.07), step(5.5, trade)), max(eats, step(4.5, trade) * step(trade, 5.5)));
+          tone = mix(tone, trade < 1.5 ? vec3(0.42, 0.3, 0.2) : trade < 3.5 ? vec3(0.86, 0.83, 0.77) : vec3(0.2, 0.12, 0.09), eats * step(length(table), 0.4) * step(0.8, q.z) * step(q.z, deep - 1.3));
+        }
+      }
       // The lamp: hung from the ceiling, or standing by a wall.
-      float standing = step(0.55, h5);
+      float standing = step(0.55, h5) * (1.0 - step(0.5, trade));
       vec3 lampAt = vec3(left + wide * mix(0.35 + 0.3 * h6, 0.12 + 0.76 * step(0.5, h6), standing), mix(high - 0.5, low + 1.4, standing), deep * (0.38 + 0.3 * h1));
       vec2 screenAt = vec2(left + wide * (0.3 + 0.4 * h4), low + 1.05);
       // A room with a screen on is lit by the screen, from low on its far wall.
       lampAt = mix(lampAt, vec3(screenAt, deep - 1.1), screen);
+      // A shop's lamps hang in a row down its middle, one to each pane.
+      if (trade > 0.5) lampAt = vec3(0.0, high - 0.55, deep * 0.42);
       // What the lamp sends to a place on the window, against what it sends to the middle of it: the cloth at a
       // window, and a room too far off to make out, are brighter toward the lamp and are not one flat colour.
       vec3 toPane = lampAt - vec3(o.xy, 0.0);
