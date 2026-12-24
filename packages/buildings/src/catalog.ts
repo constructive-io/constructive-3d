@@ -237,7 +237,7 @@ const partSpecs: Readonly<Record<string, PartSpec>> = {
     shown: [['as it comes', { color: '#8a4f3d' }], ['wide', { width: 1.4, height: 3, color: '#8a4f3d' }], ['cut down', { kind: 'stub', color: '#8a4f3d', potColor: '#6e6f70' }], ['a flue', { kind: 'flue', width: 0.2, depth: 0.2, height: 1.1, color: '#8c8d8a' }]],
   },
   'c3d::storefront': {
-    about: 'A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning.',
+    about: 'A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning. With a `trade` it says what it sells (1 a cafe, 2 a grocery, 3 a restaurant, 4 a laundromat, 5 a bookstore, 6 a bar, 7 one that is shut): a name on the sign band (drawn by `sign`), its trade\'s awning and paint, a shutter down where it is shut, and with `blade` a board hung out over the pavement.',
     defaults: storefrontDefaults, colors: ['color', 'bulkheadColor', 'fasciaColor', 'glassColor', 'wallColor', 'doorColor', 'awningColor', 'awningAltColor'], glass: true,
     on: 'opening',
     shown: [

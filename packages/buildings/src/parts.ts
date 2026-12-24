@@ -1,4 +1,5 @@
 import { fail } from '@constructive-3d/core';
+import { written } from '@constructive-3d/kit';
 
 /**
  * The parts a building is finished with: a window, a door, a roof. Each is a function of a few numbers.
@@ -1296,14 +1297,32 @@ export function porticoMesh(props: Props, node: string): PartMesh {
 }
 
 export const storefrontDefaults = {
-  width: 5, height: 3.4, bulkhead: 0.5, transom: 0.55, fascia: 0.5, pier: 0.22, bays: 2, door: 1.05, doorAt: 0.5, recess: 0.9, awning: 0,
+  width: 5, height: 3.4, bulkhead: 0.5, transom: 0.55, fascia: 0.5, pier: 0.22, bays: 2, door: 1.05, doorAt: 0.5, recess: 0.9, awning: 0, trade: 0, sign: 0, blade: 0,
 };
+/**
+ * What a shop sells, by `trade`: 0 is a shop that does not say. Each has the names it may carry over its door,
+ * what its awning is (`stripes`, `plain` in one colour, or `none` whatever `awning` says), and its own paint for
+ * the sign band and the awning where it has one.
+ */
+export const storefrontTrades: readonly { trade: string; names: readonly string[]; awning: 'stripes' | 'plain' | 'none'; band?: Rgb; cloth?: Rgb; letters?: Rgb }[] = [
+  { trade: 'shop', names: [''], awning: 'stripes' },
+  { trade: 'cafe', names: ['CAFE', 'COFFEE', 'ESPRESSO', 'BAKERY'], awning: 'stripes', band: [0.16, 0.1, 0.07], letters: [0.92, 0.84, 0.66] },
+  { trade: 'grocery', names: ['MARKET', 'GROCERY', 'PRODUCE', 'CORNER STORE'], awning: 'plain', band: [0.08, 0.26, 0.12], cloth: [0.08, 0.3, 0.14], letters: [0.95, 0.93, 0.8] },
+  { trade: 'restaurant', names: ['NOODLES', 'TAQUERIA', 'PIZZA', 'DINER', 'GRILL'], awning: 'plain', band: [0.36, 0.06, 0.05], cloth: [0.4, 0.07, 0.06], letters: [0.96, 0.9, 0.7] },
+  { trade: 'laundromat', names: ['LAUNDROMAT', 'COIN LAUNDRY', 'WASH - DRY'], awning: 'none', band: [0.82, 0.86, 0.9], letters: [0.05, 0.2, 0.55] },
+  { trade: 'bookstore', names: ['BOOKS', 'USED BOOKS', 'BOOKSHOP'], awning: 'plain', band: [0.1, 0.13, 0.22], cloth: [0.12, 0.15, 0.26], letters: [0.85, 0.75, 0.45] },
+  { trade: 'bar', names: ['BAR', 'TAVERN', 'COCKTAILS'], awning: 'none', band: [0.04, 0.04, 0.05], letters: [0.95, 0.25, 0.35] },
+  { trade: 'closed', names: ['FOR LEASE', 'HARDWARE', 'SHOE REPAIR'], awning: 'none', band: [0.42, 0.4, 0.36], letters: [0.2, 0.2, 0.2] },
+];
 
 /**
  * A shop front: a pier each end, a sign band across the top, and between them show windows over a low solid base
  * with a row of small lights above. A door `door` wide is set back `recess` into the front, `doorAt` of the way
  * along (0 at the left, 1 at the right; a `door` of 0 is none). `bays` is the panes in each show window.
- * `awning` is how far a striped awning reaches out.
+ * `awning` is how far an awning reaches out. `trade` is what it sells (`storefrontTrades`): its name is written
+ * on the sign band, drawn by `sign` from the names of its trade, its awning and paint are
+ * its trade's, and a shop that is `closed` has a shutter of slats down over its windows and its door. `blade` is a
+ * board that hangs out from the front for those who walk along it, with the name on both faces.
  */
 export function storefrontMesh(props: Props, node: string): PartMesh {
   const invalid: Invalid = message => fail('invalid-geometry', `${node}: ${message}`);
@@ -1314,18 +1333,32 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
   const door = Math.min(read('door', 0, 5), w - 2 * pier - 0.4), recess = door > 0 ? read('recess', 0, 4) : 0, bays = Math.round(read('bays', 1, 24));
   const color = colorOf(props, 'color', '#2f3a34', invalid);
   const tone = (name: string, otherwise: Rgb) => (props[name] === undefined ? otherwise : colorOf(props, name, '', invalid));
-  const base = tone('bulkheadColor', shade(color, 0.8)), glass = tone('glassColor', [0.02, 0.04, 0.07]), sign = tone('fasciaColor', color);
-  const wall = tone('wallColor', [0.6, 0.5, 0.35]), stripe = tone('awningColor', [0.45, 0.05, 0.05]), stripeAlt = tone('awningAltColor', [0.9, 0.87, 0.8]);
+  const base = tone('bulkheadColor', shade(color, 0.8)), glass = tone('glassColor', [0.02, 0.04, 0.07]);
+  const wall = tone('wallColor', [0.6, 0.5, 0.35]), stripeSaid = tone('awningColor', [0.45, 0.05, 0.05]), stripeAltSaid = tone('awningAltColor', [0.9, 0.87, 0.8]);
+  const which = Math.round(read('trade', 0, storefrontTrades.length - 1)), trade = storefrontTrades[which], shut = trade.trade === 'closed';
+  const stripe = trade.cloth ?? stripeSaid, stripeAlt = trade.awning === 'plain' ? stripe : stripeAltSaid;
+  const sign = trade.band ?? tone('fasciaColor', color), letters = trade.letters ?? shade(sign, 0.35);
+  const name = trade.names[Math.floor(Math.abs(read('sign', 0)) * 7919) % trade.names.length];
   const mesh = new Mesh();
   // What is behind everything: the wall, seen only round the edges.
   mesh.face([[0, top, 0], [w, top, 0], [w, h, 0], [0, h, 0]], wall, [0, 0, 1]);
   for (const x of [0, w - pier]) mesh.box([x, 0, 0], [x + pier, top, 0.07], color, false, 'b');
   mesh.box([0, top, 0], [w, h - 0.07, 0.1], sign, false, 'b');
   mesh.box([0, h - 0.07, 0], [w, h, 0.17], shade(sign, 1.1), false, 'b');
+  if (name) written(mesh, name, [w / 2, top + (h - 0.07 - top) / 2, 0.105], [1, 0, 0], [0, 1, 0], Math.min(0.3, (h - 0.07 - top) * 0.6), letters, w - 2 * pier - 0.3);
+  // A shutter: slats from the sign band to the ground, a little proud of what they cover.
+  const shutter = (a: number, b: number, z: number): void => {
+    const slats = Math.max(4, Math.round(top / 0.09)), metal: Rgb = [0.36, 0.37, 0.38];
+    for (let i = 0; i < slats; i++) {
+      const y0 = top * i / slats, y1 = top * (i + 1) / slats;
+      mesh.face([[a, y0, z + 0.012], [b, y0, z + 0.012], [b, y1, z], [a, y1, z]], shade(metal, i % 2 ? 1 : 0.86), [0, 0.13, 1]);
+    }
+  };
   const from = pier + (w - 2 * pier - door) * read('doorAt', 0, 1), light = top - transom, bar = 0.05, set = -0.06;
   // A show window from `a` to `b`: the base, the glass in panes, a bar, and the small lights over it.
   const show = (a: number, b: number) => {
     if (b - a < 0.15) return;
+    if (shut) { shutter(a, b, 0.03); return; }
     mesh.box([a, 0, set], [b, bulkhead, 0.03], base, false, 'bd');
     mesh.box([a + 0.08, bulkhead * 0.18, 0.03], [b - 0.08, bulkhead * 0.82, 0.045], shade(base, 1.2), false, 'b');
     mesh.face([[a, bulkhead, set], [b, bulkhead, set], [b, top, set], [a, top, set]], glass, [0, 0, 1], true);
@@ -1352,13 +1385,21 @@ export function storefrontMesh(props: Props, node: string): PartMesh {
       mesh.face([[x, 0, back], [x, 0, set], [x, bulkhead, set], [x, bulkhead, back]], base, [way, 0, 0]);
       mesh.face([[x, bulkhead, back], [x, bulkhead, set], [x, top, set], [x, top, back]], glass, [way, 0, 0], true);
     }
+    if (shut) shutter(from, from + door, 0.03);
     const tall = Math.min(2.25, light);
     mesh.place(doorMesh({
       width: door, height: top, depth: 0, glazed: 0.67, panels: 3, columns: 1, trim: 0, frame: 0.06, transom: 1 - tall / top,
       color: props.doorColor ?? '#2f3a34', frameColor: props.color ?? '#2f3a34', ...(props.glassColor !== undefined && { glassColor: props.glassColor }),
     }, node), [from, 0, back], [1, 0, 0], [0, 1, 0], [0, 0, 1]);
   }
-  const reach = read('awning', 0, 6);
+  const reach = trade.awning === 'none' ? 0 : read('awning', 0, 6);
+  if (read('blade', 0, 99) > 0.5 && name) {
+    // A board hung out from the pier on an arm, its name on both faces: read by one who walks along the front.
+    const first = name.split(' ')[0], out = 0.85, high = 0.55, under = Math.max(2.5, top - high - 0.25), x = pier / 2;
+    mesh.box([x - 0.015, under + high, 0.07], [x + 0.015, under + high + 0.03, out + 0.1], [0.08, 0.08, 0.08]);
+    mesh.box([x - 0.025, under, 0.2], [x + 0.025, under + high, out + 0.05], sign);
+    for (const way of [1, -1]) written(mesh, first, [x + way * 0.027, under + high / 2, 0.2 + (out - 0.15) / 2], [0, 0, -way], [0, 1, 0], 0.16, letters, out - 0.25);
+  }
   if (reach > 0) {
     // An awning in stripes: from the sign band down and out, with a short hanging edge.
     const drop = Math.min(reach * 0.55, top * 0.3), stripes = Math.max(2, Math.round(w / 0.45)), hang = 0.2;

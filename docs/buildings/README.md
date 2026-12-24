@@ -229,6 +229,8 @@ Its lot is 7.6 to 8.8 wide and 14 to 18 deep, with 2 to 3 floors above the groun
 | `entry` | on or off | From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood. |
 | `shop` | off | From 0.5, a shop front under the bay in place of either, with the flats' own door beside it. |
 | `awning` | 0 | How far the shop's awning reaches out; 0 is none. |
+| `trade` | 0 | What the shop sells: 0 does not say, 1 a cafe, 2 a grocery, 3 a restaurant, 4 a laundromat, 5 a bookstore, 6 a bar, 7 one that is shut, its shutter down. |
+| `sign` | 0 | Which of its trade's names is over the door. |
 | `corner` | 0 | A house at a street corner has a side to the cross street, with a window at each floor along it: 1, its left side; 2, its right. 0: a wall on each lot line, as in a row. |
 
 **Paints** (`paint`): `ivory`, `fog`, `sand`, `slate`, `mint`, `brick`, `white`.
@@ -1140,11 +1142,11 @@ Left to right:
 2. three panes a window, a striped awning: `width 6`, `bays 3`, `awning 1.2`, `color "#2f3a52"`, `awningColor "#8a2f3a"`
 3. the door at one end: `doorAt 0.15`, `recess 0.5`, `color "#274a3a"`
 
-A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning.
+A shop front: a pier each end, a sign band, show windows over a low solid base with a row of small lights above, a door set back, and an awning. With a `trade` it says what it sells (1 a cafe, 2 a grocery, 3 a restaurant, 4 a laundromat, 5 a bookstore, 6 a bar, 7 one that is shut): a name on the sign band (drawn by `sign`), its trade's awning and paint, a shutter down where it is shut, and with `blade` a board hung out over the pavement.
 
 | Numbers | |
 | --- | --- |
-| As it comes | `width` 5, `height` 3.4, `bulkhead` 0.5, `transom` 0.55, `fascia` 0.5, `pier` 0.22, `bays` 2, `door` 1.05, `doorAt` 0.5, `recess` 0.9, `awning` 0 |
+| As it comes | `width` 5, `height` 3.4, `bulkhead` 0.5, `transom` 0.55, `fascia` 0.5, `pier` 0.22, `bays` 2, `door` 1.05, `doorAt` 0.5, `recess` 0.9, `awning` 0, `trade` 0, `sign` 0, `blade` 0 |
 | Colours | `color`, `bulkheadColor`, `fasciaColor`, `glassColor`, `wallColor`, `doorColor`, `awningColor`, `awningAltColor` |
 | Outputs | `geometry`, `glass` |
 

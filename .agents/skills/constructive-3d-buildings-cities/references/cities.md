@@ -178,3 +178,10 @@ least 2 m wide and 1.2 m high (`SHOW_WIDE`, `SHOW_HIGH`, each way from its middl
 evening (`SHOW_LIT`), half of those all night, whiter and stronger than a room, with nothing hanging in it. Which
 are lit goes by where the window stands, so it is the same near and far. A main street with shops is so the
 brightest frontage in a town; nothing is set in the scene for it.
+
+**What a shop sells.** Each shop a city gives has a `trade` and a `sign` in its lot's `params`, drawn for its own
+lot: cafes, groceries and places to eat most often, then a laundromat, a bookstore, a bar, a shop that does not
+say, and now and then one that is shut. The `storefront` part draws it: the trade's name on the sign band, its
+awning (striped, plain or none), its paint, a board hung out from the pier, and slats down over a shut shop
+(`storefrontTrades` in `packages/buildings/src/parts.ts`). Not yet: the name lit after dark, and what is seen
+inside by trade; a show window is lit as any show window is.
