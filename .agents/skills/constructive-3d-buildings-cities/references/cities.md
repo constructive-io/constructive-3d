@@ -197,3 +197,9 @@ name over the door is lit from within: finish `lit` (16) on its letters where th
 band where it is pale, and nothing where the shop is shut. A wall's shader shines them after dark
 (`surface-detail.ts`: `LIT_FINISH`, `LIT_SHINES`, `LIT_PANEL`). Not yet: the light a shop throws on the pavement
 (`window-spill.ts`) and the far wall of windows (`lattice`) do not know the trade.
+
+**A shop's light on its pavement.** The city gives `shoplights`: for each shop that is open, a light fitting over
+the front of its lot, cast down and out, in its trade's colour and strength, with its `trade`. Connect it to the
+`points` of a `light` (`add light`, `connect /geo/city/shoplights /obj/<name>/points`), as a lamp's fittings are. A
+shop that is shut gives none. At street level this is what makes a row of shops a lit stretch of pavement; from the
+air it is not yet enough to pick the main street out.
