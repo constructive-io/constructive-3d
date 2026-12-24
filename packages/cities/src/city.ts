@@ -865,7 +865,7 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
   const TRADES = [1, 1, 2, 2, 3, 3, 3, 4, 5, 6, 0, 7];
   const shopOf = (one: Lot): Record<string, unknown> => {
     const lot = chance(one.road * 131 + (one.way > 0 ? 1 : 0) + Math.round(one.station * 10) * 7, 23, seed + 97);
-    return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1, trade: TRADES[Math.floor(lot * TRADES.length) % TRADES.length], sign: Math.floor(chance(one.road, Math.round(one.station * 10), seed + 101) * 97) } };
+    return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1, trade: TRADES[Math.floor(lot * TRADES.length) % TRADES.length] } };
   };
   const said = (one: Lot, index: number): Record<string, unknown> => {
     const quarter = districts > 0 ? quarters[quarterOf(one)] : undefined, more = quarter?.corners ?? 1;
