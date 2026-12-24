@@ -966,6 +966,24 @@ test('a storefront has show windows, a set-back door and an awning', () => {
   expect('diagnostics' in bad).toBe(true);
 });
 
+test('a storefront says what it sells: a name, an awning of its trade, a board hung out, and a shutter when it is shut', () => {
+  const shop = (...props: string[]) => {
+    const outputs = value(evaluate(['add /geo/p storefront', ...props].join('\n'))).contexts.geo[0].outputs;
+    return { mesh: outputs.geometry as unknown as Mesh, glass: outputs.glass as unknown as Mesh };
+  };
+  const plain = shop('set awning 1.2'), cafe = shop('set awning 1.2', 'set trade 1'), laundry = shop('set awning 1.2', 'set trade 4'), shut = shop('set awning 1.2', 'set trade 7');
+  // A name is written on the sign band, and which name is the draw of `sign`; the same draw is the same shop.
+  expect(cafe.mesh.indices.length).toBeGreaterThan(plain.mesh.indices.length);
+  expect(shop('set trade 1', 'set sign 3').mesh.positions).toEqual(shop('set trade 1', 'set sign 3').mesh.positions);
+  expect(shop('set trade 1', 'set sign 3').mesh.indices.length).not.toBe(shop('set trade 1', 'set sign 4').mesh.indices.length);
+  // A laundromat has no awning whatever is asked, and one that is shut has slats in place of its glass.
+  expect(round(extent(cafe.mesh, 2)[1])).toBe(1.2);
+  expect(extent(laundry.mesh, 2)[1]).toBeLessThan(0.3);
+  expect(shut.glass.indices.length).toBeLessThan(plain.glass.indices.length);
+  // A board hung out reaches over the pavement.
+  expect(extent(shop('set trade 4', 'set blade 1').mesh, 2)[1]).toBeGreaterThan(0.8);
+});
+
 test('kinds take the new parts as options: a shop, dormers, raked fins', () => {
   const made = (kind: string, params: Record<string, number>) => {
     const outputs = value(evaluate(['add /geo/b building', 'set kind ' + kind, 'set seed 3', 'set params ' + JSON.stringify(params)].join('\n'))).contexts.geo[0].outputs;

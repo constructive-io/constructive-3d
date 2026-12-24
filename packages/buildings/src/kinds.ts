@@ -620,12 +620,12 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
   // over the ground floor; a deep cornice straight across on plain blocks, with garlands in its frieze on some.
   edwardian: {
     about: 'San Francisco after 1906: a flat classical front in two or three colours, of two or three floors. A slanted bay over the garage with two windows on its face and panels under them; the door set back behind two round columns up two steps; a band of small blocks over the ground floor; a deep cornice straight across.',
-    notes: { ...rearNotes, base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garage: 'What the ground floor under the bay became. Below 0.5 it is the raised basement still, a small door and a short window; to 0.95 a garage with one wide door; above that an early garage, a pair of doors under a deep beam.', entry: 'From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood.', garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.' },
+    notes: { ...rearNotes, base: said.base, storey: said.storey, wide: 'The width of the bay.', out: said.out, cut: said.cant, crown: said.crown, garage: 'What the ground floor under the bay became. Below 0.5 it is the raised basement still, a small door and a short window; to 0.95 a garage with one wide door; above that an early garage, a pair of doors under a deep beam.', entry: 'From 0.55 the porch is gone: two doors side by side deep in the wall, a light over them, under a plain hood.', garlands: 'From 0.5, garlands in the cornice\'s frieze on scrolled brackets set wide, in place of plain blocks set close.', shop: 'From 0.5, a shop front under the bay in place of either, with the flats\' own door beside it.', awning: 'How far the shop\'s awning reaches out; 0 is none.', trade: 'What the shop sells: 0 does not say, 1 a cafe, 2 a grocery, 3 a restaurant, 4 a laundromat, 5 a bookstore, 6 a bar, 7 one that is shut, its shutter down.', sign: 'Which of its trade\'s names is over the door.' },
     width: [7.6, 8.8], depth: [14, 18], floors: [2, 3],
     params: {
       ...rear,
       base: [2.9, 3.2], storey: [3.2, 3.5], wide: [3.9, 4.3], out: [0.6, 0.75], cut: [0.55, 0.7], crown: [1, 1.15],
-      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], tier: [0, 1], shop: 0, awning: 0, corner: 0,
+      garlands: [0, 1], garage: [0, 1.3], entry: [0, 1], tier: [0, 1], shop: 0, awning: 0, trade: 0, sign: 0, corner: 0,
     },
     later,
     rules: [
@@ -703,7 +703,7 @@ export const sanFrancisco: Readonly<Record<string, BuildingKind>> = {
       Service: { type: 'c3d::door', panels: 2, columns: 1, trim: 0.07, depth: 0.22, color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
       Cellar: { type: 'c3d::window', rows: 1, columns: 2, trim: 0.07, sill: 0.06, depth: 0.16, glassColor: '@Glass', wallColor: '@Base', frameColor: '@Trim', sashColor: '@Sash' },
       DeepDoor: { type: 'c3d::door', bell: 1, number: '$number', transom: 0.2, glazed: 0.45, panels: 2, columns: 2, doors: 2, trim: 0.09, depth: 1.0, glassColor: '@Glass', color: '@Door', wallColor: '@Base', frameColor: '@Trim' },
-      Shop: { type: 'c3d::storefront', awning: '$awning', bays: 3, color: '@Accent', fasciaColor: '@Trim', bulkheadColor: '@Accent', glassColor: '@Glass', wallColor: '@Base', doorColor: '@Door', awningColor: '@Accent', awningAltColor: '@Trim' },
+      Shop: { type: 'c3d::storefront', awning: '$awning', trade: '$trade', sign: '$sign', blade: '$trade', bays: 3, color: '@Accent', fasciaColor: '@Trim', bulkheadColor: '@Accent', glassColor: '@Glass', wallColor: '@Base', doorColor: '@Door', awningColor: '@Accent', awningAltColor: '@Trim' },
     },
   },
 };

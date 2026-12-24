@@ -860,18 +860,25 @@ export function cityBuilt(props: Props, node: string, kinds: PartKinds = cityKin
     });
     return nearest;
   };
+  // A shop, and what it sells: its own lot's draw, more cafes, groceries and places to eat than anything else,
+  // and now and then one that is shut.
+  const TRADES = [1, 1, 2, 2, 3, 3, 3, 4, 5, 6, 0, 7];
+  const shopOf = (one: Lot): Record<string, unknown> => {
+    const lot = chance(one.road * 131 + (one.way > 0 ? 1 : 0) + Math.round(one.station * 10) * 7, 23, seed + 97);
+    return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1, trade: TRADES[Math.floor(lot * TRADES.length) % TRADES.length], sign: Math.floor(chance(one.road, Math.round(one.station * 10), seed + 101) * 97) } };
+  };
   const said = (one: Lot, index: number): Record<string, unknown> => {
     const quarter = districts > 0 ? quarters[quarterOf(one)] : undefined, more = quarter?.corners ?? 1;
     if (corners.has(index) && shops + flats > 0) {
       const luck = chance(index, 7, seed + 82);
-      if (luck < Math.min(0.9, shops * more)) return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1 } };
+      if (luck < Math.min(0.9, shops * more)) return shopOf(one);
       if (luck < Math.min(1, (shops + flats) * more)) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 82) * 2) };
     }
     // A main street is where the shops are: along it they come in runs, a few doors together, with flats over them,
     // and not at its corners only. (A lot beyond the land is on no street that has a rank.)
     if (shops > 0 && roads[one.road] && rankOf(roads[one.road].route) === 'main'
       && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / SHOP_RUN) * 97, 11, seed + 89) < Math.min(0.85, shops * 2)) {
-      return { kind: 'edwardian', floors: 3, params: { shop: 1, awning: 1.1 } };
+      return shopOf(one);
     }
     // (In a district of flats, some lots along a street are flats too: a run of them, as one builder put up.)
     if (quarter && quarter.flats > 0 && chance(one.road * 4 + (one.way > 0 ? 1 : 0) + Math.floor(one.station / 40) * 97, 6, seed + 85) < quarter.flats) return { kind: 'edwardian', floors: 3 + Math.floor(chance(index, 8, seed + 86) * 2) };
