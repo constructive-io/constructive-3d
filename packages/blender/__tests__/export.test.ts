@@ -409,6 +409,26 @@ test('a camera moving past a change of detail does not set still things moving',
   expect(sent.meshes.filter(mesh => mesh.next)).toEqual([]);
 });
 
+test('a camera tracking a thing keeps its level of detail, and so its motion, into the next frame', () => {
+  const text = 'add camera\nname eye\nposition 0 0 8\nshutter 180\nview camera eye\nadd cube\nname box\nat 1 s eye\nat 1 position 100 0 8';
+  const compiled = compileScene({ path: 'scene.c3d', text });
+  if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+  const near = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+  const far = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], indices: [0, 1, 2, 1, 3, 2] };
+  const [now, next] = [0, 1].map(frame => {
+    const snapshot = evaluateFrame(compiled.value, frame);
+    if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+    const proceduralGeometry = {
+      kind: 'instances', cell: 10, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, frame * 100, 0, 0, 1],
+      levels: [{ distance: 0, geometry: near }, { distance: 50, geometry: far }],
+    };
+    const objects = snapshot.value.objects.map(object => (object.path === '/obj/box' ? { ...object, proceduralGeometry } : object));
+    return { ...snapshot.value, objects } as typeof snapshot.value;
+  });
+  const [box] = toRenderScene(compiled.value, now!, { next }).meshes;
+  expect(box!.next?.positions?.[0]).toBeCloseTo(box!.positions[0]! + 100);
+});
+
 describe('camera optics', () => {
   const scene = 'add camera\nname eye\nposition 0 2 8\nfocal 50\nfstop 2\nview camera eye\nadd cube\nname box\nadd cube\nname rest\nat 1 s box\nat 1 m 2 0 0\nat 1 s eye\nat 1 m 1 0 0\n';
 

@@ -434,13 +434,14 @@ function withMotion(now: RenderScene, next: RenderScene): RenderScene {
 
 /** Evaluated frame to a `RenderScene`: geometry tessellated exactly as the Three.js viewer does, lights resolved per SPEC.md. */
 export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions = {}): RenderScene {
-  const now = frameScene(scene, snapshot, options);
+  const detail = new Map<string, number>();
+  const now = frameScene(scene, snapshot, options, detail);
   if (!options.next || !now.camera?.optics?.shutter) return now;
-  // The next frame is drawn at this one's levels of detail, so that its places pair off with these.
-  return withMotion(now, frameScene(scene, options.next, options, now.camera.position));
+  // The next frame is drawn at this one's levels of detail, so that its meshes and places pair off with these.
+  return withMotion(now, frameScene(scene, options.next, options, detail));
 }
 
-function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions, detailFrom?: Vec3): RenderScene {
+function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions, detail: Map<string, number>): RenderScene {
   const three = new Constructive3DThreeScene({ previewProjectors: false });
   try {
     three.applyFrameSnapshot(snapshot, { applyWetness: false });
@@ -449,17 +450,20 @@ function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: Expo
     const meshes: RenderMesh[] = [];
     const images: Images = { list: [], known: new Map() };
     const curves: RenderCurve[] = [];
-    const eye = detailFrom ?? cameraOf(scene, snapshot)?.position;
+    const eye = cameraOf(scene, snapshot)?.position;
     const placed = new Map<string, { instances: number[]; back: Matrix4 }>();
     for (const object of snapshot.objects) {
       if ((object.kind !== 'geo' && object.kind !== 'curve') || !object.visible) continue;
       const root = three.getObject(object.path);
       // Of a thing with levels of detail, the one level the camera is at the distance for; the nearest with no camera.
+      let choices = 0;
       root?.traverse(node => {
         const { isLOD, levels } = node as LOD;
         if (!isLOD) return;
         node.updateWorldMatrix(true, false);
-        const away = eye ? new Vector3().setFromMatrixPosition(node.matrixWorld).distanceTo(new Vector3(...eye)) : 0;
+        const choice = object.path + ' ' + choices++;
+        const away = detail.get(choice) ?? (eye ? new Vector3().setFromMatrixPosition(node.matrixWorld).distanceTo(new Vector3(...eye)) : 0);
+        detail.set(choice, away);
         // (The places of one thing, grouped by squares of ground, show their own level: see `LazyCell`.)
         if ((node as { isLazyCell?: boolean }).isLazyCell) return void (node as unknown as { showAt(distance: number): void }).showAt(away);
         if (!levels.length) return;
