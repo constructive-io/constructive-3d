@@ -1207,9 +1207,10 @@ def streaks(image, strength, count, angle, threshold):
     height, width = image.shape[:2]
     w, h = max(1, width // 2), max(1, height // 2)
     u, v = centres(w), centres(h)
-    c = np.clip(np.nan_to_num(sample(image, u, v), posinf=65504.0), 0, 65504)
+    c = np.clip(np.nan_to_num(image, posinf=65504.0), 0, 65504)
     peak = c.max(axis=2)
-    bright = np.minimum(c * (np.maximum(peak - threshold, 0) / np.maximum(peak, 1e-5))[..., None], 64)
+    # What is over the threshold is found pixel by pixel, so that a small light is not averaged away first.
+    bright = sample(np.minimum(c * (np.maximum(peak - threshold, 0) / np.maximum(peak, 1e-5))[..., None], 64), u, v)
     total = np.zeros_like(bright)
     for streak in range(count):
         turn = math.radians(angle) + streak * 2 * math.pi / count

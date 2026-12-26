@@ -42,3 +42,14 @@ obj, points = middle(box(0, stretch=2))
 assert abs(max(p.x for p in points) - min(p.x for p in points) - 3) < 1e-3
 `);
 }, 60000);
+
+test('a light one pixel wide is streaked, when Blender is installed', () => {
+  const blender = process.env.BLENDER;
+  if (!blender) return;
+  inBlender(blender, `
+image = np.zeros((64, 64, 3), dtype=np.float32)
+image[32, 32] = 3
+out = streaks(image, 1.0, 2, 0.0, 1.0)
+assert out[32, 44].max() > 0, out[32, 44]
+`);
+}, 60000);
