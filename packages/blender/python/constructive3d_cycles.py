@@ -27,6 +27,7 @@ from urllib.parse import urlsplit
 from urllib.request import urlretrieve
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 
@@ -957,23 +958,191 @@ def bounds(data, reach):
     return lo, hi
 
 
-def bloom(scene, amount):
-    if not hasattr(scene, "node_tree"):
-        print("constructive-3d: bloom needs the Blender 4.x compositor; skipped")
-        return
-    scene.use_nodes = True
-    tree = scene.node_tree
-    tree.nodes.clear()
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "HIGH"
-    glare.size = 8
-    glare.threshold = 0.5
-    glare.mix = max(-1.0, min(1.0, amount * 2 - 1))
-    composite = tree.nodes.new("CompositorNodeComposite")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], composite.inputs["Image"])
+# What is done to the picture's light before the display transform, as @constructive-3d/threejs does it: glare,
+# exposure, the film look, then the grade. Pixels are (height, width, 3) scene-linear, rows from the bottom.
+
+LUMA = (0.2126, 0.7152, 0.0722)
+
+PASSES = {
+    "depth": "use_pass_z", "normal": "use_pass_normal", "position": "use_pass_position",
+    "albedo": "use_pass_diffuse_color", "diffuse-direct": "use_pass_diffuse_direct",
+    "diffuse-indirect": "use_pass_diffuse_indirect", "glossy-direct": "use_pass_glossy_direct",
+    "glossy-indirect": "use_pass_glossy_indirect", "transmission-direct": "use_pass_transmission_direct",
+    "transmission-indirect": "use_pass_transmission_indirect", "emission": "use_pass_emit",
+    "environment": "use_pass_environment", "ao": "use_pass_ambient_occlusion",
+}
+
+
+def luminance(c):
+    return c @ np.array(LUMA, dtype=np.float32)
+
+
+def smoothstep(low, high, x):
+    t = np.clip((x - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    return a + (b - a) * t
+
+
+def centres(n):
+    return (np.arange(n, dtype=np.float32) + 0.5) / n
+
+
+def sample(image, u, v):
+    """The image read between its pixels at each row `v` and column `u`, held at its edges."""
+    def along(data, at, axis):
+        n = data.shape[axis]
+        x = at * n - 0.5
+        low = np.floor(x)
+        shape = [1, 1, 1]
+        shape[axis] = -1
+        part = (x - low).reshape(shape).astype(np.float32)
+        low = low.astype(np.int64)
+        return mix(data.take(np.clip(low, 0, n - 1), axis), data.take(np.clip(low + 1, 0, n - 1), axis), part)
+    return along(along(image, v, 0), u, 1)
+
+
+def glare(image, amount, threshold, knee=0.6, radius=0.7, levels=5):
+    height, width = image.shape[:2]
+
+    def bright(c, first):
+        c = np.clip(np.nan_to_num(c, posinf=64.0), 0, 64)
+        if not first:
+            return c
+        peak = c.max(axis=2)
+        soft = np.clip(peak - threshold + threshold * knee, 0, 2 * threshold * knee)
+        soft = soft * soft / (4 * threshold * knee + 1e-5)
+        return c * (np.maximum(soft, peak - threshold) / np.maximum(peak, 1e-5))[..., None]
+
+    mips, source = [], image
+    for level in range(levels):
+        w, h = max(1, width >> (level + 1)), max(1, height >> (level + 1))
+        u, v = centres(w), centres(h)
+        source = sum(bright(sample(source, u + dx / w, v + dy / h), level == 0)
+                     for dx in (-0.5, 0.5) for dy in (-0.5, 0.5)) * 0.25
+        mips.append(source)
+        if w == 1 and h == 1:
+            break
+
+    def widen(source, base, weight):
+        u, v = centres(base.shape[1]), centres(base.shape[0])
+        tx, ty = 1 / source.shape[1], 1 / source.shape[0]
+        blur = sample(source, u, v) * 4
+        for dx, dy, part in ((tx, 0, 2), (-tx, 0, 2), (0, ty, 2), (0, -ty, 2),
+                             (tx, ty, 1), (-tx, ty, 1), (tx, -ty, 1), (-tx, -ty, 1)):
+            blur += sample(source, u + dx, v + dy) * part
+        return base + blur * (weight / 16)
+
+    source = mips[-1]
+    for level in range(len(mips) - 2, -1, -1):
+        source = widen(source, mips[level], radius)
+    return widen(source, image, amount)
+
+
+def film_exposure(image, key, most_open, meter=0.6):
+    """The film look's meter (`filmExposure`): the mean log of the light over 8 by 8 parts of the picture."""
+    logs = np.log(np.maximum(luminance(image), 1e-4))
+    rows = np.array_split(logs, min(8, logs.shape[0]), axis=0)
+    readings = np.array([[cell.mean() for cell in np.array_split(row, min(8, row.shape[1]), axis=1)] for row in rows])
+    x, y = np.meshgrid(centres(readings.shape[1]), centres(readings.shape[0]))
+    part = 1 - 0.6 * smoothstep(0.2, 0.7, np.hypot(x - 0.5, y - 0.5))
+    metered = min(max((key / math.exp((readings * part).sum() / part.sum())) ** meter, 0.45), most_open)
+    return max(metered, min(1.0, 0.6 / math.exp(readings.max())))
+
+
+def corners(height, width):
+    x, y = np.meshgrid(centres(width), centres(height))
+    return ((x - 0.5) ** 2 + (y - 0.5) ** 2)[..., None]
+
+
+def film_look(image, film, stops):
+    """The film look, `createFilmLookPlugin` with its defaults."""
+    height, width = image.shape[:2]
+    exposure = 2 ** stops if stops is not None else film_exposure(
+        image, min(1.0, max(0.01, film["key"])), max(1.0, film["open"]))
+    padded = np.pad(image, ((1, 1), (1, 1), (0, 0)), mode="edge")
+    around = (padded[1:-1, 2:] + padded[1:-1, :-2] + padded[2:, 1:-1] + padded[:-2, 1:-1]) * 0.25
+    c = np.maximum(image + np.clip(image - around, -0.5 * image, 0.5 * image) * 0.3, 0) * exposure
+    c = c * mix(np.ones(3), np.array((0.955, 1.005, 1.09)), film["daylight"]).astype(np.float32)
+    rods = np.maximum(c @ np.array((-0.06, 0.544, 0.36), dtype=np.float32), 0)[..., None] * np.array((0.8, 1.0, 1.42), dtype=np.float32)
+    c = mix(c, rods, film["night"] * (1 - smoothstep(0.08, 0.5, luminance(c)))[..., None])
+    l = np.maximum(luminance(c), 1e-5)
+    spread = 0.18 * (l / 0.18) ** 1.3
+    c = c * (spread / l)[..., None]
+    peak = c.max(axis=2)
+    vivid = np.where(peak > 0, (peak - c.min(axis=2)) / np.maximum(peak, 1e-9), 0)
+    c = np.maximum(mix(spread[..., None], c, (1 + 0.3 * (1 - vivid))[..., None]), 0)
+    peak = c.max(axis=2)
+    each = np.where(c >= 0.6, 0.6 + 0.4 * (1 - np.exp(-np.maximum(c - 0.6, 0) / 0.4)), c)
+    rolled = 0.6 + 0.4 * (1 - np.exp(-np.maximum(peak - 0.6, 0) / 0.4))
+    kept = c * (rolled / np.maximum(peak, 1e-9))[..., None]
+    c = np.where((peak > 0.6)[..., None], mix(each, kept, 0.5), c).astype(np.float32)
+    l = np.where(peak > 0.6, np.maximum(luminance(c), 1e-5), spread)
+    low = film["golden"]
+    warm = smoothstep(0.18, 1.2, l) * low
+    cool = (1 - smoothstep(0.0, 0.14, l)) * low
+    c = c * mix(1.0, np.array((1.08, 1.0, 0.88), dtype=np.float32), warm[..., None])
+    c = c * mix(1.0, np.array((0.92, 1.0, 1.12), dtype=np.float32), cool[..., None])
+    return c * (1 - corners(height, width) * 0.35)
+
+
+def grade_light(image, grade):
+    """core's `gradeColor`: white balance, contrast about middle grey, saturation, vignette."""
+    temperature, tint = grade["temperature"], grade["tint"]
+    c = image * np.array((1 + 0.2 * temperature, 1 - 0.2 * tint, 1 - 0.2 * temperature), dtype=np.float32)
+    l = np.maximum(luminance(c), 1e-5)
+    spread = (0.18 * (l / 0.18) ** grade["contrast"])[..., None]
+    c = np.maximum(mix(spread, c * (spread / l[..., None]), grade["saturation"]), 0)
+    return c * (1 - corners(*image.shape[:2]) * grade["vignette"])
+
+
+def finish(scene, output, data, shine):
+    """Renders the scene's light, does the glare, film look and grade to it, and writes it through the display transform."""
+    with TemporaryDirectory() as directory:
+        light_file = os.path.join(directory, "light.exr")
+        settings = scene.render.image_settings
+        settings.file_format = "OPEN_EXR"
+        settings.color_depth = "32"
+        scene.render.filepath = light_file
+        bpy.ops.render.render(write_still=True)
+        loaded = bpy.data.images.load(light_file)
+        width, height = loaded.size
+        pixels = np.empty(width * height * 4, dtype=np.float32)
+        loaded.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(height, width, 4)
+    image = pixels[..., :3].copy()
+    if shine:
+        image = glare(image, shine["amount"], shine["threshold"])
+    if "film" in data:
+        image = film_look(image, data["film"], data.get("exposure"))
+    elif "exposure" in data:
+        image = image * 2 ** data["exposure"]
+    if "grade" in data:
+        image = grade_light(image, data["grade"])
+    pixels[..., :3] = image
+    graded = bpy.data.images.new("finished", width, height, alpha=True, float_buffer=True)
+    graded.pixels.foreach_set(pixels.ravel())
+    settings.file_format = "PNG"
+    settings.color_depth = "8"
+    graded.save_render(output, scene=scene)
+
+
+def linear_output(scene, passes):
+    """A 32-bit EXR of the scene-linear light, before exposure, grade and display transform, with its passes."""
+    settings = scene.render.image_settings
+    if passes:
+        layer = scene.view_layers[0]
+        for name in passes:
+            setattr(layer, PASSES[name], True)
+        if hasattr(settings, "media_type"):
+            settings.media_type = "MULTI_LAYER_IMAGE"
+        settings.file_format = "OPEN_EXR_MULTILAYER"
+    else:
+        settings.file_format = "OPEN_EXR"
+    settings.color_depth = "32"
+    settings.exr_codec = "ZIP"
 
 
 def camera(data, width, height):
@@ -1023,6 +1192,12 @@ def world(background, lighting_intensity, environment=None):
     w.cycles.sampling_method = "AUTOMATIC" if lighting_intensity > 0 else "NONE"
 
 
+# The computed sky is in physical radiance; lamps, fills and exposure are in the scene's units. These bring its sunlight
+# down to them and, as the viewer's sky does, leave the sky itself two stops brighter against the sun.
+SKY_UNIT = 2.0 ** -4
+SUN_DISC = 2.0 ** -2.5
+
+
 def physical_environment(world, environment, background):
     nodes, links = world.node_tree.nodes, world.node_tree.links
     intensity = environment["intensity"]
@@ -1062,10 +1237,10 @@ def physical_environment(world, environment, background):
         tex.ozone_density = environment["ozone"]
         sun_intensity = environment.get("sunIntensity", 1)
         tex.sun_disc = sun_intensity > 0 and elevation >= 0
-        tex.sun_intensity = sun_intensity
+        tex.sun_intensity = sun_intensity * SUN_DISC
         fade = nodes.new("ShaderNodeVectorMath")
         fade.operation = "SCALE"
-        fade.inputs["Scale"].default_value = environment.get("daylight", 1)
+        fade.inputs["Scale"].default_value = environment.get("daylight", 1) * SKY_UNIT
         links.new(tex.outputs["Color"], fade.inputs[0])
         color = fade.outputs["Vector"]
         if "ground" in environment:
@@ -1202,9 +1377,18 @@ def main():
         haze_volume(haze, *bounds(data, settings.get("hazeReach", 3000.0)))
         scene.cycles.volume_step_rate = settings.get("volumeStepRate", 1.0)
         scene.cycles.volume_max_steps = settings.get("volumeMaxSteps", 1024)
-    if settings.get("bloom", 0) > 0:
-        bloom(scene, settings["bloom"])
+    shine = data.get("glare")
+    if "bloom" in settings:
+        shine = {"amount": settings["bloom"], "threshold": shine["threshold"] if shine else 1.0}
+    if shine and not shine["amount"] > 0:
+        shine = None
+    if output.lower().endswith(".exr"):
+        linear_output(scene, settings.get("passes", data.get("passes", [])))
+    elif shine or "film" in data or "grade" in data:
+        finish(scene, output, data, shine)
+        return
+    else:
+        scene.view_settings.exposure = data.get("exposure", 0.0)
     bpy.ops.render.render(write_still=True)
-
 
 main()

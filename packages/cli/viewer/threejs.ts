@@ -1,5 +1,5 @@
 import { hostLibraries } from '@constructive-3d/assets';
-import { fromStorageGraph, type StorageGraph } from '@constructive-3d/core';
+import { fromStorageGraph, resolveGrade, type StorageGraph } from '@constructive-3d/core';
 import {
   Constructive3DCommandPalette, Constructive3DPlayer, Constructive3DViewControls, type Constructive3DViewerState,
   mountConstructive3DOverlay, } from '@constructive-3d/threejs';
@@ -64,7 +64,8 @@ async function present(payload: Payload, signal: AbortSignal): Promise<void> {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   const help = (payload.controls === false ? [] : ['drag orbits', 'shift-drag pans', 'scroll zooms', 'right-drag + WASD flies', ': commands', '? keys'])
     .concat('space plays/pauses', '←/→ steps').join(' · ');
-  const glow = finishing(result.value.world?.environment?.kind === 'nishita', result.value.view?.look, result.value.view?.exposure);
+  const glow = finishing(result.value.world?.environment?.kind === 'nishita',
+    { ...result.value.view, grade: resolveGrade(result.value.view?.look, result.value.view?.grade) });
   const player = new Constructive3DPlayer(result.value, {
     renderer, loop: true, camera: payload.view?.camera, plugins: glow,
     onFrame: ({ frame }) => {

@@ -14,8 +14,14 @@ Options: `--width`, `--height`, `--samples`, `--no-denoise`, `--gpu`, `--blender
 (default `$BLENDER` or `blender` on `PATH`), `--scene FILE` to keep the exported
 JSON, and for beams `--beam-power N` (spot W/sr per unit `beam intensity`, default
 1000), `--beam-glow N` (shaft radiance per unit intensity, default 1),
-`--lens-glow N` (lens emission per unit intensity, default 20, 0 = off) and
-`--bloom 0..1` (fog-glow around bright pixels). Blender 4.2 LTS or newer.
+`--lens-glow N` (lens emission per unit intensity, default 20, 0 = off),
+`--view-transform standard|agx`, `--bloom 0..1` (glare about bright light, in
+place of the scene's `view glare` amount) and `--passes A,B` (the passes of an
+`.exr` output, in place of the scene's `view pass`). Blender 4.2 LTS or newer.
+
+The scene's `view` exposure, look, grade and glare are applied to a PNG. An
+output name ending in `.exr` holds scene-linear light and the passes instead;
+see [rendering in Blender](../../docs/blender.md).
 
 ```ts
 import { compileScene, evaluateFrame } from '@constructive-3d/core';
@@ -25,7 +31,8 @@ await renderWithBlender(toRenderScene(scene, snapshot), 'frame.png', { samples: 
 ```
 
 Light units match the Three.js viewer: a surface of albedo `a` lit by irradiance `E`
-reflects `a × E / π`. Environment fill (ambient, hemisphere and sky lights) is added
+reflects `a × E / π`. The computed sky of `world environment nishita` is scaled to
+the same units. Environment fill (ambient, hemisphere and sky lights) is added
 per material and darkened only by the scene's `ao` settings; direct lights cast
 traced shadows and bounce light.
 
@@ -39,4 +46,3 @@ fixture head) starts where it leaves it, and its lens there glows in the beam co
 Curves and line geometry render as beveled polylines with unlit color and
 opacity, matching the viewer, and a fixed world-space diameter of 0.1 m
 (Constructive3D lines have no authored width).
-Textures are not rendered yet.

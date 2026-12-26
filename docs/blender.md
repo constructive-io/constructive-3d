@@ -14,5 +14,38 @@ npx --package @constructive-3d/blender constructive-3d-blender scene.c3d -o fram
 Set `BLENDER` or pass `--blender PATH` if Blender is not on your path. Use
 `--scene FILE` to keep the evaluated render scene as JSON.
 
+## Colour and looks
+
+Cycles takes its picture settings from the scene's
+[`view` commands](SPEC.md#scene-view), as the Three.js viewer does:
+
+```text
+view transform agx
+view look punchy
+view exposure 0.5
+view grade temperature 0.2
+view glare 0.4
+```
+
+`view exposure` means the same in both renderers: lamps, fills and the computed
+sky's sunlight come out at the same brightness for the same stops. `view look
+film` meters the Cycles picture as the viewer meters its own. Glare is added
+only when the scene or `--bloom` asks for it.
+
+## Linear EXR and render passes
+
+An output name ending in `.exr` writes 32-bit scene-linear light, from before
+exposure, glare, look, grade and display transform, for grading and compositing
+elsewhere:
+
+```sh
+npx --package @constructive-3d/blender constructive-3d-blender scene.c3d -o frame.exr --passes depth,normal,albedo,ao
+```
+
+The passes are those of [`view pass`](SPEC.md#scene-view); `--passes` replaces
+the scene's list. With passes the file is a multilayer EXR whose layer is
+`ViewLayer` (`Combined`, `Depth`, `Normal`, `DiffCol`, `DiffDir`, `AO` and so
+on); without them it holds the picture alone.
+
 See the [Blender package guide](../packages/blender/README.md) for render
 options, scene lighting and the JavaScript API.

@@ -14,7 +14,7 @@ export { applyBeam, createBeam } from './beam.js';
 export type {
   BloomPluginOptions, DepthFogPluginOptions, FilmLookPluginOptions, LightShaftsPluginOptions, PhysicalSkyPlugin, PhysicalSkyPluginOptions, WaterPluginOptions,
 } from './builtin-plugins.js';
-export { createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, FILM_METER, FILM_METER_FINE, filmExposure, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
+export { createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createGradePlugin, FILM_METER, FILM_METER_FINE, filmExposure, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin } from './builtin-plugins.js';
 export { type CloudCut, cloudShadeFragment, Constructive3DCloudShade, drawCloudCut } from './cloud-shade.js';
 export { CONSTRUCTIVE3D_COMMANDS } from './command-table.js';
 export { contactShade } from './contact-shade.js';
@@ -33,6 +33,7 @@ export {
 } from './drawing-plugins.js';
 export { facesAlike } from './faces-alike.js';
 export { cutoutShadow, farCutout } from './far-cutout.js';
+export { filmLight } from './film-light.js';
 export { bandPieceRows, createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE, LAYER_BAND, LAYER_BAND_FIRST, LAYER_BAND_TIME, LAYER_BAND_TRIED, LAYER_REST, LAYER_REST_FROM, LAYER_REST_MOST, layerBands, layerClock, layerRestFor, layerSet, nextBandRows } from './geometry.js';
 export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
 export { imageShare } from './image-share.js';

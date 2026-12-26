@@ -1,4 +1,4 @@
-import type { Vec3 } from '@constructive-3d/core';
+import { type ColorGrade, GRADE_RANGES, type Vec3, whiteBalance } from '@constructive-3d/core';
 import {
   BackSide, Color, DataUtils, FloatType, HalfFloatType, type IUniform, type Material, Matrix4, Mesh, MeshPhongMaterial, MeshPhysicalMaterial, NearestFilter,
   OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, type Texture,
@@ -815,6 +815,49 @@ export function createExposurePlugin(exposure: number | (() => number)): Constru
       render({ renderer, hdrIn, hdrOut }) {
         material.uniforms.tColor.value = hdrIn.texture;
         material.uniforms.exposure.value = Math.max(0, factor());
+        quad.render(renderer, material, hdrOut);
+      },
+    }],
+    dispose() {
+      material.dispose();
+      quad.dispose();
+    },
+  };
+}
+
+// Grade
+
+const gradeFragment = /* glsl */ `
+uniform sampler2D tColor;
+uniform vec3 balance;
+uniform vec3 look;
+varying vec2 vUv;
+void main() {
+  vec4 base = texture2D(tColor, vUv);
+  vec3 c = base.rgb * balance;
+  float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5), spread = 0.18 * pow(l / 0.18, look.x);
+  c = max(mix(vec3(spread), c * spread / l, look.y), 0.0);
+  vec2 q = vUv - 0.5;
+  c *= 1.0 - dot(q, q) * look.z;
+  gl_FragColor = vec4(c, base.a);
+}`;
+
+/** A colour grade of the scene's exposed light, before the display transform: core's `gradeColor`. */
+export function createGradePlugin(grade: ColorGrade): Constructive3DRenderPlugin {
+  for (const [key, [least, most]] of Object.entries(GRADE_RANGES)) check('Grade ' + key, grade[key as keyof ColorGrade], least, most);
+  const quad = new Fullscreen();
+  const material = quad.material(gradeFragment, {
+    tColor: { value: null }, balance: { value: new Vector3(...whiteBalance(grade)) }, look: { value: new Vector3(grade.contrast, grade.saturation, grade.vignette) },
+  });
+  return {
+    name: 'constructive-3d-grade',
+    needsHdr: true,
+    passes: [{
+      name: 'constructive-3d-grade',
+      stage: 'hdr',
+      writesHdr: true,
+      render({ renderer, hdrIn, hdrOut }) {
+        material.uniforms.tColor.value = hdrIn.texture;
         quad.render(renderer, material, hdrOut);
       },
     }],

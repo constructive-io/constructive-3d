@@ -1,12 +1,14 @@
 # Exposure and the film look
 
-Three `view` commands decide how a sky's light becomes a picture.
+These `view` commands decide how a sky's light becomes a picture.
 
 | Command | As it comes | Meaning |
 | --- | --- | --- |
 | `view transform standard\|agx` | `standard` | The display transform. Use `standard` with the film look. |
-| `view look none\|film` | `none` | `film` meters and grades the picture, as a camera and a colourist do. |
+| `view look none\|film\|punchy\|soft\|warm\|cool\|mono` | `none` | `film` meters and grades the picture, as a camera and a colourist do. The others are fixed grades and do not meter. |
 | `view exposure auto\|STOPS` | `auto` | A fixed exposure in stops, -12 to 12, in place of the meter. 0 is the light as given. |
+| `view grade KEY N` | neutral | `contrast`, `saturation`, `temperature`, `tint` or `vignette`, over the look. |
+| `view glare auto\|AMOUNT [THRESHOLD]` | `auto` | The glow about bright light, 0 to 1. `auto` blooms under the worked-out sky in the viewer. |
 
 ## What `view look film` does
 

@@ -8,6 +8,7 @@ import {
   jsonProp,   validateExpressionSource, validateGeometrySource, validateScalarConnectionSource,
 } from './contexts.js';
 import { bindExpression, parseExpression } from './expression.js';
+import { type ColorGrade, DISPLAY_LOOKS, type GlareSettings, GRADE_RANGES, isDisplayLook, isGradeValue, isRenderPass, RENDER_PASSES, type RenderPass } from './grade.js';
 import { comparePaths, GraphBuilder } from './graph.js';
 import { type ActiveRange, type Channel, channelPath, type ChannelPort, checkArity, type ContextWire, copyState, defaults, type Driver, editCommands, type Event, isNumberLiteral, lightDefaults, objectPath,
   type Plan,
@@ -309,6 +310,9 @@ function compile(
   let transform: NonNullable<CompiledScene['view']>['transform'];
   let look: NonNullable<CompiledScene['view']>['look'];
   let exposure: number | undefined;
+  let grade: Partial<Record<keyof ColorGrade, number>> = {};
+  let glare: GlareSettings | undefined;
+  let passes: RenderPass[] = [];
   let worldUsed = false, latlonUsed = false, sky = true, sun = true, timescale = 1;
   let skyLighting: boolean | undefined;
   let skyLightIntensity: number | undefined, sunIntensity: number | undefined, wet: number | undefined, rain: number | undefined, wetMirror: number | undefined;
@@ -458,8 +462,10 @@ function compile(
         transform = args[1];
       } else if (args[0] === 'look') {
         checkArity(command, args, [2], source);
-        if (args[1] !== 'none' && args[1] !== 'film') fail('invalid-operands', 'Expected view look none|film', source);
-        look = args[1] === 'none' ? undefined : args[1];
+        const named = args[1];
+        if (named === 'none') look = undefined;
+        else if (isDisplayLook(named)) look = named;
+        else fail('invalid-operands', 'Expected view look none|' + DISPLAY_LOOKS.join('|'), source);
       } else if (args[0] === 'exposure') {
         checkArity(command, args, [2], source);
         if (args[1] === 'auto') exposure = undefined;
@@ -467,7 +473,36 @@ function compile(
           [exposure] = numbers([args[1]]);
           if (!(exposure >= -12 && exposure <= 12)) fail('invalid-operands', 'Expected view exposure auto or a number of stops from -12 to 12', source);
         }
-      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B, view transform standard|agx, view look none|film or view exposure auto|STOPS', source);
+      } else if (args[0] === 'grade') {
+        if (args[1] === 'none') {
+          checkArity(command, args, [2], source);
+          grade = {};
+        } else {
+          checkArity(command, args, [3], source);
+          const key = args[1], [value] = numbers([args[2]]);
+          if (!Object.hasOwn(GRADE_RANGES, key)) fail('invalid-operands', 'Expected view grade none|' + Object.keys(GRADE_RANGES).join('|') + ' N', source);
+          const [least, most] = GRADE_RANGES[key as keyof ColorGrade];
+          if (!isGradeValue(key, value)) fail('invalid-operands', `view grade ${key} is from ${least} to ${most}`, source);
+          grade[key as keyof ColorGrade] = value;
+        }
+      } else if (args[0] === 'glare') {
+        checkArity(command, args, [2, 3], source);
+        if (args[1] === 'auto') {
+          checkArity(command, args, [2], source);
+          glare = undefined;
+        } else {
+          const [amount, threshold = 1] = numbers(args.slice(1));
+          if (!(amount >= 0 && amount <= 1 && threshold >= 0)) fail('invalid-operands', 'Expected view glare auto or an amount from 0 to 1 and a threshold of 0 or more', source);
+          glare = Object.freeze({ amount, threshold });
+        }
+      } else if (args[0] === 'pass') {
+        const names = args.slice(1);
+        if (names.length === 1 && names[0] === 'none') passes = [];
+        else {
+          if (!names.length || !names.every(isRenderPass)) fail('invalid-operands', 'Expected view pass none or any of ' + RENDER_PASSES.join(', '), source);
+          passes = [...new Set(names as RenderPass[])];
+        }
+      } else fail('invalid-operands', 'Expected view camera NAME, view bgcolor R G B, view transform standard|agx, view look NAME, view exposure auto|STOPS, view grade KEY N, view glare auto|AMOUNT or view pass NAME...', source);
     } else if (command === 'world') {
       const [key, ...values] = args;
       if (key === 'origin') {
@@ -942,13 +977,17 @@ function compile(
   }
   return finishScene({
     fps, frameCount: options.frameCount, ranges,
-    ...((viewCamera || backgroundColor || display || transform || look || exposure !== undefined) && { view: {
+    ...((viewCamera || backgroundColor || display || transform || look || exposure !== undefined
+      || Object.keys(grade).length > 0 || glare || passes.length > 0) && { view: {
       ...(viewCamera && { camera: objectPath(viewCamera) }),
       ...(backgroundColor && { backgroundColor }),
       ...(display && { display }),
       ...(transform && { transform }),
       ...(look && { look }),
       ...(exposure !== undefined && { exposure }),
+      ...(Object.keys(grade).length > 0 && { grade: Object.freeze({ ...grade }) }),
+      ...(glare && { glare }),
+      ...(passes.length > 0 && { passes: Object.freeze(passes) }),
     } }),
     ...(worldUsed && { world: worldSettings() }),
     ...(ambientOcclusion && { ambientOcclusion: freeze(ambientOcclusion) }),

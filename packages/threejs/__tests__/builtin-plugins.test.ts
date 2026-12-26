@@ -9,7 +9,7 @@ import {
 
 import {
   Constructive3DPlayer, type Constructive3DRenderPlugin,
-  createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, FILM_METER, FILM_METER_FINE, filmExposure, patchMaterialShader,
+  createBloomPlugin, createDepthFogPlugin, createExposurePlugin, createFilmLookPlugin, createGradePlugin, createLightShaftsPlugin, createPhysicalSkyPlugin, createWaterPlugin, FILM_METER, FILM_METER_FINE, filmExposure, patchMaterialShader,
   type RenderMaterialContext, } from '../dist/index.js';
 
 function compiled(text: string): CompiledScene {
@@ -527,4 +527,17 @@ test('built-in plugins reject invalid options', () => {
   expect(() => createDepthFogPlugin({ sky: 2 })).toThrow(RangeError);
   expect(() => createBloomPlugin({ levels: 0 })).toThrow(RangeError);
   expect(() => createBloomPlugin({ knee: 1.5 })).toThrow(RangeError);
+});
+
+test('a grade is applied to the light before the display transform', () => {
+  const output = mockRenderer(800, 600);
+  const grade = { contrast: 1.2, saturation: 0, temperature: 0.5, tint: 0, vignette: 0.25 };
+  const player = new Constructive3DPlayer(compiled('add cube'), { renderer: output, plugins: [createGradePlugin(grade)] });
+  player.seek(0);
+  const material = output.materials[1];
+  expect((material.uniforms.balance.value as Vector3).toArray()).toEqual([1.1, 1, 0.9]);
+  expect((material.uniforms.look.value as Vector3).toArray()).toEqual([1.2, 0, 0.25]);
+  expect(output.materials[2].uniforms.tDiffuse.value).toBe(output.targets[1]!.texture);
+  player.dispose();
+  expect(() => createGradePlugin({ ...grade, contrast: 9 })).toThrow(RangeError);
 });
