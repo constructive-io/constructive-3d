@@ -1,6 +1,6 @@
 {
   "name": "@constructive-3d/cities",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "Cities for Constructive3D scenes: a hill, a road graded up it, lots along the road and a house on every lot, from a kind and a few numbers.",
   "author": "Dan Lynch <pyramation@gmail.com>",
   "homepage": "https://github.com/constructive-io/constructive-3d/tree/main/packages/cities",
