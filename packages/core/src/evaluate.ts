@@ -5,7 +5,7 @@ import { withDeferredGeometry } from './deferred.js';
 import { evaluateExpression, type Expression } from './expression.js';
 import { add, aim, aimDirection, column, direction, euler, identity, inverseDirection, matrix, multiply, normalize,
   point, sampleOpenPath, scale, sub, worldUp, wrap } from './math.js';
-import { active, type Channel, channelPath, type ChannelPort, copyState, isColor, objectPath, plans, positionStep, rotations,
+import { active, type Channel, channelPath, type ChannelPort, clampPbr, copyState, extendedPbrParameters, isColor, objectPath, type PbrParameter, plans, positionStep, rotations,
   scales, type SceneObject,translations, vector, worldStep } from './model.js';
 import { instancePointLights } from './point-cloud.js';
 import { sampleRamp } from './ramp.js';
@@ -250,10 +250,13 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
     const localMatrix = localMatrices.get(object), worldMatrix = worldMatrices.get(object);
     const driven = (param: string) => (plan.drivers.get(path + '/' + param) ?? []).some(driver => active(frame, driver));
     const ranged = (param: string) => Boolean(scene.ranges?.[path + '/' + param]);
-    const hasRoughness = Boolean(authored.pbr?.roughness || driven('roughness') || ranged('roughness'));
-    const hasMetalness = Boolean(authored.pbr?.metalness || driven('metalness') || ranged('metalness'));
-    const hasTransmission = Boolean(authored.pbr?.transmission || driven('transmission') || ranged('transmission'));
-    const hasIor = Boolean(authored.pbr?.ior || driven('ior') || ranged('ior') || hasTransmission);
+    const pbr: Partial<Record<PbrParameter, number>> = {};
+    for (const parameter of ['roughness', 'metalness', 'transmission', 'ior', ...extendedPbrParameters] as const) {
+      if (authored.pbr?.[parameter] || driven(parameter) || ranged(parameter) ||
+          (parameter === 'ior' && pbr.transmission !== undefined) || (parameter === 'bumpScale' && authored.bumpMap)) {
+        pbr[parameter] = clampPbr(parameter, p[parameter] ?? 1);
+      }
+    }
     const repeat = authored.textureRepeat ?? [1, 1] as const;
     const light: LightSnapshot | undefined = object.kind === 'light' ? {
       kind: authored.light, enabled: authored.enabled, position: column(worldMatrix, 3),
@@ -268,13 +271,11 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
         diffuse: [p.diffr, p.diffg, p.diffb, p.diffa], ambient: [p.ambr, p.ambg, p.ambb, p.amba],
         specular: [p.specr, p.specg, p.specb, p.speca], ...(p.shine !== undefined && { shininess: p.shine }),
         ...((p.emisr || p.emisg || p.emisb) && { emission: [p.emisr, p.emisg, p.emisb, p.emisa] }),
-        ...(hasRoughness && { roughness: Math.min(Math.max(p.roughness, 0), 1) }),
-        ...(hasMetalness && { metalness: Math.min(Math.max(p.metalness, 0), 1) }),
-        ...(hasTransmission && { transmission: Math.min(Math.max(p.transmission, 0), 1) }),
-        ...(hasIor && { ior: Math.max(1, p.ior) }),
+        ...pbr,
         ...(authored.texture && { texture: { asset: authored.texture, repeat } }),
         ...(authored.normalMap && { normalMap: { asset: authored.normalMap, repeat } }),
         ...(authored.roughnessMap && { roughnessMap: { asset: authored.roughnessMap, repeat } }),
+        ...(authored.bumpMap && { bumpMap: { asset: authored.bumpMap, repeat } }),
         ...(authored.tags && { tags: authored.tags }),
       } }),
       ...(object.kind === 'camera' && { camera: {

@@ -9,6 +9,47 @@ function value<T>(result: Result<T>): T {
 }
 
 describe('PBR materials and texture maps in Three.js', () => {
+  it('applies extended lobes and wetness, then clears the film and height map on later frames', () => {
+    const adapter = new Constructive3DThreeScene({
+      loadTexture: () => {
+        const texture = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+        texture.colorSpace = SRGBColorSpace;
+        return texture;
+      },
+    });
+    const scene = value(compileScene({ path: 'memory', text: [
+      'add cube', 'name panel', 'diffuse 0.8 0.6 0.4 1', 'roughness 0.5',
+      'clearcoat 0.2', 'clearcoat roughness 0.3', 'sheen 0.2', 'sheen roughness 0.7',
+      'anisotropy 0.8', 'subsurface 0.4', 'wetness 0.5', 'texture bump height.png',
+      'texture repeat 3 2', 'bump 2', 'at 1 select panel', 'at 1 wetness 0', 'at 1 texture bump none',
+    ].join('\n') }));
+    const material = (frame: number) => {
+      adapter.applyFrameSnapshot(value(evaluateFrame(scene, frame)));
+      return (adapter.getObject('/obj/panel') as Mesh).material as MeshPhysicalMaterial;
+    };
+    const wet = material(0);
+    expect(wet).toBeInstanceOf(MeshPhysicalMaterial);
+    expect(wet).toMatchObject({ clearcoatRoughness: 0.08, sheen: 0.2, sheenRoughness: 0.7, anisotropy: 0.8, bumpScale: 2 });
+    expect(wet.color.r).toBeCloseTo(0.8 * 0.725);
+    expect(wet.roughness).toBeCloseTo(0.5 * 0.64);
+    expect(wet.clearcoat).toBeCloseTo(0.425);
+    expect(wet.bumpMap?.colorSpace).toBe(NoColorSpace);
+    expect(wet.bumpMap?.repeat.toArray()).toEqual([3, 2]);
+
+    const dry = material(1);
+    expect(dry).toMatchObject({ roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.3, bumpMap: null });
+    expect(dry.color.r).toBeCloseTo(0.8);
+    adapter.dispose();
+  });
+
+  it.each(['clearcoat 0', 'clearcoat roughness 0', 'sheen 0', 'sheen roughness 0', 'anisotropy 0',
+    'subsurface 0', 'bump 0', 'texture bump height.png', 'wetness 0'])('uses a physical material for %s alone', command => {
+    const adapter = new Constructive3DThreeScene();
+    const scene = value(compileScene({ path: 'memory', text: 'add cube\nname panel\n' + command }));
+    adapter.applyFrameSnapshot(value(evaluateFrame(scene, 0)));
+    expect((adapter.getObject('/obj/panel') as Mesh).material).toBeInstanceOf(MeshPhysicalMaterial);
+    adapter.dispose();
+  });
   it('uses MeshPhysicalMaterial for PBR fields and MeshPhongMaterial for legacy scenes', () => {
     const scene = value(compileScene({
       path: 'memory',

@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -8,12 +8,33 @@ import type { DisplayTransform } from '@constructive-3d/core';
 import { cyclesSource } from './cycles-source.js';
 import type { RenderScene } from './export.js';
 
+export type BlenderEngine = 'cycles' | 'eevee';
+
+export interface BlenderDegradation {
+  readonly feature: string;
+  readonly reason: string;
+  readonly severity: 'approximation' | 'degraded' | 'unsupported';
+}
+
+export interface BlenderRenderReport {
+  readonly engine: BlenderEngine;
+  readonly blenderEngine: string;
+  readonly blenderVersion: string;
+  readonly device: 'CPU' | 'GPU' | 'unknown';
+  readonly samples: number;
+  readonly width: number;
+  readonly height: number;
+  readonly degradations: readonly BlenderDegradation[];
+}
+
 export interface BlenderRenderOptions {
   /** Blender executable (default `$BLENDER` or `blender` on PATH). */
   readonly blender?: string;
   readonly width?: number;
   readonly height?: number;
-  /** Cycles samples per pixel (default 128). */
+  /** Render engine (default Cycles). */
+  readonly engine?: BlenderEngine;
+  /** Samples per pixel (default 128). */
   readonly samples?: number;
   readonly denoise?: boolean;
   /** `GPU` uses OptiX, CUDA, HIP or oneAPI when Blender finds one (default `CPU`). */
@@ -30,26 +51,35 @@ export interface BlenderRenderOptions {
   readonly viewTransform?: DisplayTransform;
   /** Keep the exported scene JSON here instead of a temp file. */
   readonly sceneFile?: string;
-  /** Path to a Cycles scene builder to run instead of the bundled `constructive3d_cycles.py`. */
+  /** Save the render profile as JSON. */
+  readonly reportFile?: string;
+  /** Path to a scene builder to run instead of the bundled `constructive3d_cycles.py`. */
   readonly script?: string;
 }
 
 
 /** Renders `scene` to a PNG at `output` with Blender in background mode. */
-export async function renderWithBlender(scene: RenderScene, output: string, options: BlenderRenderOptions = {}): Promise<void> {
-  const temp = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
-  const file = options.sceneFile ?? join(temp, 'scene.json');
-  writeFileSync(file, JSON.stringify(scene));
-  let script = options.script;
-  if (!script) writeFileSync(script = join(temp, 'constructive3d_cycles.py'), cyclesSource);
+export async function renderWithBlender(scene: RenderScene, output: string, options: BlenderRenderOptions = {}): Promise<BlenderRenderReport> {
   const out = resolve(output);
-  const settings = JSON.stringify({
-    width: options.width ?? 1280, height: options.height ?? 720, samples: options.samples ?? 128, denoise: options.denoise ?? true,
-    device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom ?? 0,
-    viewTransform: options.viewTransform,
-  });
-  const blender = options.blender ?? process.env.BLENDER ?? 'blender';
+  const savedReport = options.reportFile && resolve(options.reportFile);
+  if (savedReport && (savedReport === out || (options.sceneFile && savedReport === resolve(options.sceneFile)))) {
+    throw new Error('Blender reportFile must differ from the render output and sceneFile');
+  }
+  const temp = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
   try {
+    const file = options.sceneFile ?? join(temp, 'scene.json');
+    writeFileSync(file, JSON.stringify(scene));
+    let script = options.script;
+    if (!script) writeFileSync(script = join(temp, 'constructive3d_cycles.py'), cyclesSource);
+    const reportFile = join(temp, 'report.json');
+    const engine = options.engine ?? 'cycles';
+    const width = options.width ?? 1280, height = options.height ?? 720, samples = options.samples ?? 128;
+    const settings = JSON.stringify({
+      engine, reportFile, width, height, samples, denoise: options.denoise ?? true,
+      device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom ?? 0,
+      viewTransform: options.viewTransform,
+    });
+    const blender = options.blender ?? process.env.BLENDER ?? 'blender';
     await new Promise<void>((done, failed) => {
       const child = spawn(blender, ['--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', file, out, settings],
         { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -63,6 +93,11 @@ export async function renderWithBlender(scene: RenderScene, output: string, opti
         else done();
       });
     });
+    const report: BlenderRenderReport = existsSync(reportFile)
+      ? JSON.parse(readFileSync(reportFile, 'utf8'))
+      : { engine, blenderEngine: 'unknown', blenderVersion: 'unknown', device: 'unknown', width, height, samples, degradations: [] };
+    if (savedReport) writeFileSync(savedReport, JSON.stringify(report, null, 2) + '\n');
+    return report;
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

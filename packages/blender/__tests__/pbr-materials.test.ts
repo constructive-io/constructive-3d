@@ -58,6 +58,22 @@ function makePng(rgba: readonly [number, number, number, number]): Buffer {
 }
 
 describe('Blender PBR export and texture bindings', () => {
+  it('exports dry input color and extended coating data alongside weather and semantic tags', () => {
+    const compiled = value(compileScene({ path: 'memory', text: [
+      'add cube', 'name plain', 'add cube', 'name painted', 'tag road',
+      'diffuse 0.8 0.6 0.4 1', 'roughness 0.5', 'clearcoat 0.2', 'clearcoat roughness 0.3',
+      'sheen 0.2', 'sheen roughness 0.7', 'anisotropy 0.8', 'subsurface 0.4', 'wetness 0.5',
+      'texture bump height.png', 'texture repeat 3 2', 'bump 2', 'world wet 0.3', 'world rain 0.4',
+    ].join('\n') }));
+    const exported = toRenderScene(compiled, value(evaluateFrame(compiled, 0)), { baseDir: '/scene' });
+    expect(exported).toMatchObject({ wet: 0.3, rain: 0.4 });
+    expect(exported.meshes.find(m => m.name === '/obj/painted')).toMatchObject({
+      color: [0.8, 0.6, 0.4], roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.3, sheen: 0.2, sheenRoughness: 0.7,
+      anisotropy: 0.8, subsurface: 0.4, wetness: 0.5, tags: ['road'], bumpScale: 2,
+      bumpMap: { asset: '/scene/height.png', repeat: [3, 2] },
+    });
+    expect(exported.meshes.find(m => m.name === '/obj/plain')).not.toHaveProperty('wetness');
+  });
   it('exports PBR fields, vertex UVs, and resolved texture bindings', () => {
     const compiled = value(compileScene({
       path: 'memory',
