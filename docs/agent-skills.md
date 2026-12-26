@@ -7,6 +7,8 @@ agent to its `SKILL.md`.
 
 - [`constructive-3d-scenes`](../.agents/skills/constructive-3d-scenes/SKILL.md): author, animate,
   check and export scenes.
+- [`constructive-3d-realism`](../.agents/skills/constructive-3d-realism/SKILL.md): tune
+  materials, lighting, camera optics and colour, then choose a renderer and output passes.
 - [`constructive-3d-procedural-assets`](../.agents/skills/constructive-3d-procedural-assets/SKILL.md): how
   every asset is built, as a recipe and not as stored geometry. It chooses between a kind, a definition,
   an expression, point data and a new part, names the rule behind a shape (lathe, loft, repeat, grammar,

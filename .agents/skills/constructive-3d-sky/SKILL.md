@@ -10,6 +10,9 @@ of skies, no HDRIs. Use it with the
 [scene skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-scenes/SKILL.md),
 which covers writing and checking a `.c3d` file.
 
+Use the [realism skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-realism/SKILL.md)
+to compare the sky's lighting, exposure and weather in the intended renderer.
+
 Each asset has its own reference. Read the one you need:
 
 | Asset | Reference | What it is |
