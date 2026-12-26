@@ -82,6 +82,23 @@ describe('renderWithBlender', () => {
     }
   });
 
+  it.each(['out.png', 'scene.json'])('rejects reportFile aliases of %s before writing or rendering', async target => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      const output = join(dir, 'out.png');
+      const sceneFile = join(dir, 'scene.json');
+      const existing = join(dir, target);
+      writeFileSync(existing, 'existing');
+      await expect(renderWithBlender(scene, output, {
+        blender: fakeBlender(dir), sceneFile, reportFile: `${dir}/./${target}`,
+      })).rejects.toThrow(/reportFile must differ/);
+      expect(readFileSync(existing, 'utf8')).toBe('existing');
+      expect(existsSync(join(dir, 'args.json'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('sends a display transform override separately from the authored scene', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
     await renderWithBlender({ ...scene, displayTransform: 'agx' }, join(dir, 'out.png'), {

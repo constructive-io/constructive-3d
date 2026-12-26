@@ -60,13 +60,17 @@ export interface BlenderRenderOptions {
 
 /** Renders `scene` to a PNG at `output` with Blender in background mode. */
 export async function renderWithBlender(scene: RenderScene, output: string, options: BlenderRenderOptions = {}): Promise<BlenderRenderReport> {
+  const out = resolve(output);
+  const savedReport = options.reportFile && resolve(options.reportFile);
+  if (savedReport && (savedReport === out || (options.sceneFile && savedReport === resolve(options.sceneFile)))) {
+    throw new Error('Blender reportFile must differ from the render output and sceneFile');
+  }
   const temp = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
   try {
     const file = options.sceneFile ?? join(temp, 'scene.json');
     writeFileSync(file, JSON.stringify(scene));
     let script = options.script;
     if (!script) writeFileSync(script = join(temp, 'constructive3d_cycles.py'), cyclesSource);
-    const out = resolve(output);
     const reportFile = join(temp, 'report.json');
     const engine = options.engine ?? 'cycles';
     const width = options.width ?? 1280, height = options.height ?? 720, samples = options.samples ?? 128;
@@ -92,7 +96,7 @@ export async function renderWithBlender(scene: RenderScene, output: string, opti
     const report: BlenderRenderReport = existsSync(reportFile)
       ? JSON.parse(readFileSync(reportFile, 'utf8'))
       : { engine, blenderEngine: 'unknown', blenderVersion: 'unknown', device: 'unknown', width, height, samples, degradations: [] };
-    if (options.reportFile) writeFileSync(options.reportFile, JSON.stringify(report, null, 2) + '\n');
+    if (savedReport) writeFileSync(savedReport, JSON.stringify(report, null, 2) + '\n');
     return report;
   } finally {
     rmSync(temp, { recursive: true, force: true });
