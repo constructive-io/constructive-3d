@@ -100,6 +100,10 @@ test('grades in Cycles through the same display transform, and writes linear EXR
     expect(plain[centre] - plain[centre + 2]).toBeGreaterThan(30);
     const glare = await shown('glare', 'view glare 1 0');
     expect(glare[0]).toBeGreaterThan(plain[0] + 5);
+    // A threshold far above white still finds what is brighter than it.
+    const hot = ['add sphere', 'scale 0.2 0.2 0.2', 'position 16 0 0', 'emission 300 300 300 1'];
+    const unlit = await shown('hot', ...hot), lit = await shown('hot-glare', ...hot, 'view glare 1 200');
+    expect(apart(unlit, lit)).toBeGreaterThan(5);
     const film = await shown('film', 'view look film');
     expect(apart(plain, film)).toBeGreaterThan(5);
 

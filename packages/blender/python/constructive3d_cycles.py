@@ -1009,13 +1009,13 @@ def glare(image, amount, threshold, knee=0.6, radius=0.7, levels=5):
     height, width = image.shape[:2]
 
     def bright(c, first):
-        c = np.clip(np.nan_to_num(c, posinf=64.0), 0, 64)
+        c = np.clip(np.nan_to_num(c, posinf=65504.0), 0, 65504)
         if not first:
-            return c
+            return np.minimum(c, 64)
         peak = c.max(axis=2)
         soft = np.clip(peak - threshold + threshold * knee, 0, 2 * threshold * knee)
         soft = soft * soft / (4 * threshold * knee + 1e-5)
-        return c * (np.maximum(soft, peak - threshold) / np.maximum(peak, 1e-5))[..., None]
+        return np.minimum(c * (np.maximum(soft, peak - threshold) / np.maximum(peak, 1e-5))[..., None], 64)
 
     mips, source = [], image
     for level in range(levels):

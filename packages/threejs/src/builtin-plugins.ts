@@ -890,13 +890,14 @@ uniform vec3 curve;
 uniform bool prefilter;
 varying vec2 vUv;
 vec3 bright(vec3 c) {
-  // Guard against NaN/Inf fireflies before they spread through the blur chain.
-  c = min(max(c, 0.0), 64.0);
-  if (!prefilter) return c;
+  // Guard against NaN/Inf fireflies before they spread through the blur chain: no more than 64 of any glows,
+  // though the threshold is held against all of it.
+  c = min(max(c, 0.0), 65504.0);
+  if (!prefilter) return min(c, 64.0);
   float luma = max(c.r, max(c.g, c.b));
   float soft = clamp(luma - curve.x + curve.y, 0.0, 2.0 * curve.y);
   soft = soft * soft / (4.0 * curve.y + 1e-5);
-  return c * max(soft, luma - curve.x) / max(luma, 1e-5);
+  return min(c * max(soft, luma - curve.x) / max(luma, 1e-5), 64.0);
 }
 void main() {
   vec4 o = texel.xyxy * vec4(-1.0, -1.0, 1.0, 1.0);
