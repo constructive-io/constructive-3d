@@ -701,6 +701,26 @@ def deform(obj, positions):
         after.keyframe_insert("value", frame=frame)
 
 
+def rigid(now, after):
+    """The turn, move and even scale that takes the points `now` to `after`, or None when no one of them does."""
+    a, b = np.array(now, dtype=np.float64), np.array(after, dtype=np.float64)
+    ca, cb = a.mean(axis=0), b.mean(axis=0)
+    a, b = a - ca, b - cb
+    spread = (a ** 2).sum()
+    if not spread > 0:
+        return None
+    u, stretch, vt = np.linalg.svd(a.T @ b)
+    flip = np.array([1.0, 1.0, np.sign(np.linalg.det(u @ vt))])
+    turn = (u * flip) @ vt
+    scale = (stretch * flip).sum() / spread
+    if np.abs(scale * a @ turn - b).max() > 1e-4 * np.abs(a).max() + 1e-6 * np.abs(cb).max():
+        return None
+    matrix = np.identity(4)
+    matrix[:3, :3] = scale * turn.T
+    matrix[:3, 3] = cb - scale * ca @ turn
+    return Matrix(matrix.tolist())
+
+
 def mesh(data, fill, ao, physical_sky, world_wet):
     if data.get("sky"):
         return sky_mesh(data)
@@ -745,15 +765,24 @@ def mesh(data, fill, ao, physical_sky, world_wet):
     if physical_sky and ao and ao["strength"] > 0 and all(mat.get("opacity", 1.0) <= 0 for mat in materials):
         obj.visible_shadow = False
     after = data.get("next", {})
+    turn = None
     if after.get("positions") and len(me.vertices) == len(verts):
-        deform(obj, after["positions"])
-    # Turning is blurred about an object's origin, so a moving instance's is put in the middle of its mesh.
+        p2 = after["positions"]
+        # A mesh that only turns and moves keeps its shape on the way; its vertices would cut across.
+        turn = rigid(verts, [axis(p2[i:i + 3]) for i in range(0, len(p2), 3)])
+        if turn is None:
+            deform(obj, p2)
     later = list(places({"instances": after["instances"]})) if after.get("instances") else None
+    at = places(data)
+    if turn is not None:
+        at = at or [Matrix.Identity(4)]
+        later = [place @ turn for place in later or at]
+    # Turning is blurred about an object's origin, so a moving one's is put in the middle of its mesh.
     centre = Matrix.Translation(sum(verts, Vector()) / len(verts)) if later else Matrix.Identity(4)
     if later:
         me.transform(centre.inverted(), shape_keys=True)
     # Drawn at many places: the one mesh, an object at each.
-    for i, place in enumerate(places(data)):
+    for i, place in enumerate(at):
         if i:
             obj = obj.copy()
             obj.animation_data_clear()
