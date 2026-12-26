@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import type { DisplayTransform } from '@constructive-3d/core';
+import type { DisplayTransform, RenderPass } from '@constructive-3d/core';
 
 import { cyclesSource } from './cycles-source.js';
 import type { RenderScene } from './export.js';
@@ -45,10 +45,12 @@ export interface BlenderRenderOptions {
   readonly beamGlow?: number;
   /** Emission strength of each beam's lens per unit intensity (default 20, 0 = no lens). */
   readonly lensGlow?: number;
-  /** Fog-glow bloom around bright beams and lights, 0 (off, default) to 1. */
+  /** Glare about light brighter than the threshold, 0 (none) to 1: overrides the scene's amount. */
   readonly bloom?: number;
   /** Overrides the scene's display transform. */
   readonly viewTransform?: DisplayTransform;
+  /** Overrides the passes the scene names; they are written to an `.exr` output. */
+  readonly passes?: readonly RenderPass[];
   /** Keep the exported scene JSON here instead of a temp file. */
   readonly sceneFile?: string;
   /** Save the render profile as JSON. */
@@ -58,7 +60,10 @@ export interface BlenderRenderOptions {
 }
 
 
-/** Renders `scene` to a PNG at `output` with Blender in background mode. */
+/**
+ * Renders `scene` to `output` with Blender in background mode: a `.exr` name gets the scene-linear light and its
+ * passes, any other a finished PNG.
+ */
 export async function renderWithBlender(scene: RenderScene, output: string, options: BlenderRenderOptions = {}): Promise<BlenderRenderReport> {
   const out = resolve(output);
   const savedReport = options.reportFile && resolve(options.reportFile);
@@ -76,8 +81,8 @@ export async function renderWithBlender(scene: RenderScene, output: string, opti
     const width = options.width ?? 1280, height = options.height ?? 720, samples = options.samples ?? 128;
     const settings = JSON.stringify({
       engine, reportFile, width, height, samples, denoise: options.denoise ?? true,
-      device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom ?? 0,
-      viewTransform: options.viewTransform,
+      device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom,
+      viewTransform: options.viewTransform, passes: options.passes,
     });
     const blender = options.blender ?? process.env.BLENDER ?? 'blender';
     await new Promise<void>((done, failed) => {

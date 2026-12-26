@@ -262,7 +262,7 @@ test.each([
   [['world sky maybe'], 'invalid-operands'],
   [['world sky lighting maybe'], 'invalid-operands'],
   [['view transform filmic'], 'invalid-operands'],
-  [['view look punchy'], 'invalid-operands'],
+  [['view look sepia'], 'invalid-operands'],
   [['view look'], 'invalid-operands'],
   [['view exposure'], 'invalid-operands'],
   [['view exposure 13'], 'invalid-operands'],

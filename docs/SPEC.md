@@ -296,9 +296,10 @@ changing the scene's lighting. Standard is the default; AgX compresses
 highlights for display. The Blender CLI can override this choice with
 `--view-transform standard|agx`.
 
-Use `view look none|film` to say how the finished picture is graded. `none`
-is the default: the picture is left as drawn. `film` does what a camera and a
-colourist do: it meters the light in view and moves the exposure part of the
+Use `view look NAME` to say how the finished picture is graded. `none`
+is the default: the picture is left as drawn. The other names are `film`,
+`punchy`, `soft`, `warm`, `cool` and `mono`, each reusable in any scene.
+`film` does what a camera and a colourist do: it meters the light in view and moves the exposure part of the
 way toward a middle grey (a brighter one while the sun is low, whose light
 is the picture, and a darker one once the sun is some degrees down, so dusk
 is dusk and night stays night; after sunset the exposure may open further
@@ -348,10 +349,58 @@ between two moments after sunset, give the later one fewer stops by the
 ratio of their gains.) It is `FrameSnapshot.displayExposure`; the viewer and
 `render` apply it (`createExposurePlugin`, or the film look's own).
 
-The last setting of each kind wins. Core preserves authored settings as
+The other looks are fixed grades (`LOOK_GRADES` in `@constructive-3d/core`);
+a value they do not name is neutral, and they do not meter the picture:
+
+| Look | Grade |
+| --- | --- |
+| `punchy` | contrast 1.25, saturation 1.15, vignette 0.2 |
+| `soft` | contrast 0.85, saturation 0.9 |
+| `warm` | temperature 0.35 |
+| `cool` | temperature −0.35 |
+| `mono` | contrast 1.15, saturation 0, vignette 0.25 |
+
+Use `view grade KEY N` to set one value of the grade. It replaces that value
+of the named look and keeps the rest, and with `view look film` it is applied
+after the film look. `view grade none` clears the authored values.
+
+| Key | Range | Neutral | Meaning |
+| --- | --- | --- | --- |
+| `contrast` | 0.5 to 2 | 1 | spread of brightness about the middle grey, 0.18 |
+| `saturation` | 0 to 2 | 1 | strength of colour; 0 is black and white |
+| `temperature` | −1 to 1 | 0 | toward blue below 0, toward amber above |
+| `tint` | −1 to 1 | 0 | toward green below 0, toward magenta above |
+| `vignette` | 0 to 1 | 0 | how much the corners are darkened |
+
+Use `view glare auto|AMOUNT [THRESHOLD]` for the glow a lens gives bright
+light. `auto` is the default and leaves it to the renderer (the three.js
+viewer blooms under `world environment nishita`; Blender adds none). An
+amount from 0 to 1 replaces that, and 0 turns it off. Light above the
+threshold glows; it is scene-linear and 1 by default.
+
+A picture is worked out in this order: glare on the scene-linear light,
+exposure and the film look, the grade (`gradeColor` in
+`@constructive-3d/core`), then the display transform. The grade is
+`FrameSnapshot.displayGrade`, with the look's values and the authored ones
+resolved together, and glare is `FrameSnapshot.displayGlare`.
+
+Use `view pass NAME...` to name the render passes a linear EXR carries beside
+the picture: `depth`, `normal`, `position`, `albedo`, `diffuse-direct`,
+`diffuse-indirect`, `glossy-direct`, `glossy-indirect`, `transmission-direct`,
+`transmission-indirect`, `emission`, `environment` and `ao`. `albedo` is the
+surface colour, one pass each for diffuse, glossy and transmitted light; a
+metal's is all in the glossy one. A later
+`view pass` replaces the list and `view pass none` empties it. They are
+`FrameSnapshot.renderPasses`. A path tracer that writes EXR
+(`constructive-3d-blender -o frame.exr`) writes them; PNG output and the
+three.js renderer have none. An EXR holds scene-linear light from before
+glare, exposure, look, grade and display transform.
+
+The last setting of each kind wins (for `view grade`, of each key). Core preserves authored settings as
 optional `CompiledScene.view` metadata; the camera is stored as its final
-canonical object path. The authored camera path and display transform survive
-storage; background colour and overlay settings are not stored. An authored
+canonical object path. The authored camera path, display transform, look,
+exposure, grade, glare and passes survive storage; background colour and overlay
+settings are not stored. An authored
 transform is also available as `FrameSnapshot.displayTransform`. These commands
 do not affect the evaluation graph and are not allowed in timed events.
 
@@ -1779,7 +1828,8 @@ const loaded = fromStorageGraph(JSON.parse(text));
 
 `fromStorageGraph` returns the same result shape as `compileScene`. The saved
 scene includes authored state, channel samples, drivers, constraints, timed
-events, timing settings, the authored camera path, and the display transform,
+events, timing settings, the authored camera path, and the picture settings of
+`view` (transform, look, exposure, grade, glare and passes),
 so loading needs neither the original scene text nor its asset files.
 Background color and overlay visibility are not saved. Supply the original
 host context definitions as `{ contexts }` and libraries as `{ libraries }` if the scene uses plugins; the graph
@@ -2310,6 +2360,21 @@ interface EvaluationGraph {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
 }
+type DisplayLook = 'film' | 'punchy' | 'soft' | 'warm' | 'cool' | 'mono';
+interface ColorGrade {
+  readonly contrast: number;
+  readonly saturation: number;
+  readonly temperature: number;
+  readonly tint: number;
+  readonly vignette: number;
+}
+interface GlareSettings {
+  readonly amount: number;
+  readonly threshold: number;
+}
+type RenderPass = 'depth' | 'normal' | 'position' | 'albedo' | 'diffuse-direct' | 'diffuse-indirect' |
+  'glossy-direct' | 'glossy-indirect' | 'transmission-direct' | 'transmission-indirect' |
+  'emission' | 'environment' | 'ao';
 interface CompiledScene {
   readonly fps: number;
   readonly frameCount?: number;
@@ -2321,6 +2386,11 @@ interface CompiledScene {
     readonly backgroundColor?: readonly [number, number, number];
     readonly display?: 'none';
     readonly transform?: 'standard' | 'agx';
+    readonly look?: DisplayLook;
+    readonly exposure?: number;
+    readonly grade?: Partial<ColorGrade>;
+    readonly glare?: GlareSettings;
+    readonly passes?: readonly RenderPass[];
   };
   readonly world?: {
     readonly origin?: { readonly lat: number; readonly lon: number; readonly elevation: number };
@@ -2348,6 +2418,11 @@ interface FrameSnapshot {
   readonly channels: Readonly<Record<string, number>>;
   readonly contexts?: Readonly<Record<string, readonly ContextNodeSnapshot[]>>;
   readonly displayTransform?: 'standard' | 'agx';
+  readonly displayLook?: DisplayLook;
+  readonly displayExposure?: number;
+  readonly displayGrade?: ColorGrade;
+  readonly displayGlare?: GlareSettings;
+  readonly renderPasses?: readonly RenderPass[];
   readonly world?: {
     readonly origin?: { readonly lat: number; readonly lon: number; readonly elevation: number };
     readonly timezone?: string;

@@ -1,10 +1,25 @@
 import { isAbsolute, resolve } from 'node:path';
 
-import { type AmbientOcclusionSettings, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
-  frameProjectors,   type FrameSnapshot, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
-  type ProjectorSnapshot, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
-import { Constructive3DThreeScene } from '@constructive-3d/threejs';
+import { type AmbientOcclusionSettings, type ColorGrade, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
+  frameProjectors,   type FrameSnapshot, type GlareSettings, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
+  type ProjectorSnapshot, type RenderPass, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
+import { Constructive3DThreeScene, eyeLit,filmLight } from '@constructive-3d/threejs';
 import { Box3, type BufferGeometry, Color, type InstancedMesh, type Line, type LineLoop, type LineSegments, type LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
+
+export interface RenderFilm {
+  readonly golden: number;
+  readonly daylight: number;
+  readonly open: number;
+  readonly key: number;
+  readonly night: number;
+}
+
+/** The film look's light for a picture, as the Three.js viewer works it out (see `filmLight`). */
+function filmOf(three: Constructive3DThreeScene, eye: Vec3 | undefined): RenderFilm {
+  eyeLit.value = eye ? three.eyeLitAt(new Vector3(...eye)) : 0;
+  const light = filmLight();
+  return { golden: light.golden(), daylight: light.daylight(), open: light.open(), key: light.key(), night: light.night() };
+}
 
 /** Renderer-neutral frame description a path tracer reads; Y-up scene axes, metres, linear RGB. */
 export interface RenderScene {
@@ -30,6 +45,14 @@ export interface RenderScene {
   };
   readonly pathTracing?: PathTracingSettings;
   readonly displayTransform?: DisplayTransform;
+  /** A fixed exposure in stops (`view exposure`). */
+  readonly exposure?: number;
+  /** The film look (`view look film`) and what it is told of the light of this picture. */
+  readonly film?: RenderFilm;
+  readonly grade?: ColorGrade;
+  readonly glare?: GlareSettings;
+  /** Passes written into an EXR beside the picture (`view pass`). */
+  readonly passes?: readonly RenderPass[];
   /** Visible light shafts (SPEC.md Beams), world space. */
   readonly beams: readonly RenderBeam[];
   readonly projectors?: readonly ProjectorSnapshot[];
@@ -526,6 +549,11 @@ export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, opt
       ...(skyLighting && { skyLighting }),
       ...(skyLightingIntensity > 0 && { skyLightingIntensity }),
       ...(snapshot.displayTransform && { displayTransform: snapshot.displayTransform }),
+      ...(snapshot.displayExposure !== undefined && { exposure: snapshot.displayExposure }),
+      ...(snapshot.displayLook === 'film' && { film: filmOf(three, camera?.position) }),
+      ...(snapshot.displayGrade && { grade: snapshot.displayGrade }),
+      ...(snapshot.displayGlare && { glare: snapshot.displayGlare }),
+      ...(snapshot.renderPasses && { passes: snapshot.renderPasses }),
       ...(snapshot.ambientOcclusion?.enabled && { ambientOcclusion: snapshot.ambientOcclusion }), background: sky,
     };
   } finally {

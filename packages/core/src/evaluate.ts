@@ -3,6 +3,7 @@ import { cyclic, sample } from './channels.js';
 import { checkAudioFrame, createContextEvaluation } from './contexts.js';
 import { withDeferredGeometry } from './deferred.js';
 import { evaluateExpression, type Expression } from './expression.js';
+import { resolveGrade } from './grade.js';
 import { add, aim, aimDirection, column, direction, euler, identity, inverseDirection, matrix, multiply, normalize,
   point, sampleOpenPath, scale, sub, worldUp, wrap } from './math.js';
 import { active, type Channel, channelPath, type ChannelPort, clampPbr, copyState, extendedPbrParameters, isColor, objectPath, type PbrParameter, plans, positionStep, rotations,
@@ -302,11 +303,15 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
   const cameras = objects.filter(object => object.kind === 'camera');
   const importedCamera = ({ path }: ObjectSnapshot) => Number(path.indexOf('/', '/obj/'.length) !== -1);
   cameras.sort((a, b) => importedCamera(a) - importedCamera(b));
+  const grade = resolveGrade(scene.view?.look, scene.view?.grade);
   const snapshot = freeze({ frame, time, fps, objects, channels, cameras,
     lights: objects.filter(o => o.kind === 'light'), ...(worldNow && { world: worldNow }),
     ...(scene.view?.transform && { displayTransform: scene.view.transform }),
     ...(scene.view?.look && { displayLook: scene.view.look }),
     ...(scene.view?.exposure !== undefined && { displayExposure: scene.view.exposure }),
+    ...(grade && { displayGrade: grade }),
+    ...(scene.view?.glare && { displayGlare: scene.view.glare }),
+    ...(scene.view?.passes && { renderPasses: scene.view.passes }),
     ...(scene.pathTracing && { pathTracing: scene.pathTracing }),
     ...(scene.ambientOcclusion && { ambientOcclusion: scene.ambientOcclusion }) });
   return contexts.finish(snapshot);

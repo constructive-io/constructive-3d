@@ -5,12 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { hostLibraries, withSkies } from '@constructive-3d/assets';
-import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { compileScene, evaluateFrame, RENDER_PASSES, type RenderPass } from '@constructive-3d/core';
 
 import { toRenderScene } from './export.js';
 import { renderWithBlender } from './render.js';
 
-const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png> [options]
+const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png|out.exr> [options]
   --frame N        frame to render (default 0)
   --width N        image width (default 1280)
   --height N       image height (default 720)
@@ -21,7 +21,8 @@ const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png> [options]
   --beam-power N   beam spot W/sr per unit intensity (default 1000)
   --beam-glow N    beam shaft radiance per unit intensity (default 1)
   --lens-glow N    beam lens emission per unit intensity (default 20, 0 = off)
-  --bloom N        fog-glow bloom, 0 to 1 (default 0)
+  --bloom N        glare about bright light, 0 to 1 (default: the scene's view glare)
+  --passes A,B     passes of an .exr output (default: the scene's view pass)
   --view-transform standard|agx   override the scene's display transform
   --blender PATH   Blender executable (default $BLENDER or blender)
   --scene FILE     also write the exported render scene JSON
@@ -35,6 +36,7 @@ async function main(argv: string[]): Promise<number> {
       samples: { type: 'string' }, 'no-denoise': { type: 'boolean' }, blender: { type: 'string' }, scene: { type: 'string' },
       engine: { type: 'string' }, report: { type: 'string' },
       gpu: { type: 'boolean' }, 'beam-power': { type: 'string' }, 'beam-glow': { type: 'string' }, 'lens-glow': { type: 'string' }, bloom: { type: 'string' },
+      passes: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       'view-transform': { type: 'string' },
       use: { type: 'string', multiple: true },
@@ -65,6 +67,11 @@ async function main(argv: string[]): Promise<number> {
     if (!Number.isFinite(n) || n < 0) throw new Error(`Expected a non-negative number for --${label}`);
     return n;
   };
+  const passes = values.passes?.split(',') as RenderPass[] | undefined;
+  if (passes) {
+    if (!passes.every(name => RENDER_PASSES.includes(name))) throw new Error('--passes takes a comma-separated list of ' + RENDER_PASSES.join(', '));
+    if (!values.out.toLowerCase().endsWith('.exr')) throw new Error('--passes needs an .exr output');
+  }
   const path = resolve(positionals[0]);
   const text = readFileSync(path, 'utf8');
   const used = (values.use ?? []).map(file => resolve(file));
@@ -91,7 +98,8 @@ async function main(argv: string[]): Promise<number> {
     width: integer(values.width, 1280, 'width'), height: integer(values.height, 720, 'height'),
     samples: integer(values.samples, 128, 'samples'), denoise: !values['no-denoise'],
     device: values.gpu ? 'GPU' : 'CPU', beamPower: number(values['beam-power'], 1000, 'beam-power'),
-    beamGlow: number(values['beam-glow'], 1, 'beam-glow'), lensGlow: number(values['lens-glow'], 20, 'lens-glow'), bloom: Math.min(1, number(values.bloom, 0, 'bloom')),
+    beamGlow: number(values['beam-glow'], 1, 'beam-glow'), lensGlow: number(values['lens-glow'], 20, 'lens-glow'), ...(values.bloom !== undefined && { bloom: Math.min(1, number(values.bloom, 0, 'bloom')) }),
+    ...(passes && { passes }),
     ...(values.blender && { blender: values.blender }), ...(values.scene && { sceneFile: values.scene }),
     ...(viewTransform && { viewTransform }),
     engine: engine === 'eevee' ? 'eevee' : 'cycles',

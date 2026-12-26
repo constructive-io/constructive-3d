@@ -90,14 +90,6 @@ live GIS data, use the companion
 [`constructive-3d-city-gis`](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-city-gis/SKILL.md)
 skill.
 
-When asked for realism, look at how each surface catches light, not just
-its colour. Use roughness and metalness first; add `clearcoat` and
-`clearcoat roughness` for varnish or paint, `sheen` and `sheen roughness`
-for cloth, `anisotropy` for brushed metal, and `subsurface` for wax or skin
-in Blender. Use `texture bump ASSET` with `bump N` for relief that should
-not change the silhouette. Try `world wet` or `world rain` for a wet street and
-`wetness` on specific objects, such as a soaked wall.
-
 ## Run and check it
 
 - Run `constructive-3d check scene.c3d` and fix the reported diagnostics.
@@ -115,6 +107,51 @@ not change the silhouette. Try `world wet` or `world rain` for a wet street and
   exactly.
 - Inspect the resulting frames for framing, light, and motion. Report the
   output paths and anything you could not check.
+
+## When the user asks for realism
+
+Look at these before adding detail or lights, and change one at a time
+between test frames. The [specification](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#scene-view)
+gives each command's range.
+
+1. **Light with a source.** A real place, date and time under
+   `world environment nishita` (see the
+   [sky skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-sky/SKILL.md)),
+   or an HDR environment and lights that have a reason to be there. Turn
+   on `ao` and keep shadows soft in proportion to the size of the source.
+2. **Materials.** Set `metalness`, `roughness` and
+   `transmission` (with `ior`) to what the surface is, with textures at real
+   scale. Keep albedo plausible: nothing matte is pure black or pure white.
+   Look at how each surface catches light: add `clearcoat` and
+   `clearcoat roughness` for varnish or paint, `sheen` and `sheen roughness`
+   for cloth, `anisotropy` for brushed metal, and `subsurface` for wax or
+   skin in Blender. Use `texture bump ASSET` with `bump N` for relief that
+   should not change the silhouette, `world wet` or `world rain` for a wet
+   street, and `wetness` on specific objects, such as a soaked wall.
+3. **Camera.** A height and `fovy` a photographer would use, in metres.
+4. **Display transform.** `view transform agx` for bright lamps, glossy
+   highlights and HDR environments; `view transform standard` with
+   `view look film`.
+5. **Exposure.** `view exposure STOPS` until the lit subject keeps detail in
+   its brightest parts. Fix it when comparing two pictures.
+6. **Look.** `view look film` for a photograph of the place; `punchy`,
+   `soft`, `warm`, `cool` or `mono` for a stated mood. Adjust with
+   `view grade contrast|saturation|temperature|tint|vignette N`, in small
+   steps.
+7. **Glare.** `view glare AMOUNT THRESHOLD` only where something is bright
+   enough to glow: the sun on water, lamps at night. Start near 0.2.
+8. **Renderer.** Render the final picture in Cycles for bounced light,
+   reflections and glass. To grade or composite elsewhere, write
+   `-o frame.exr` with `view pass depth normal albedo ao` (see
+   [rendering in Blender](https://github.com/constructive-io/constructive-3d/blob/main/docs/blender.md)).
+
+```text
+view transform agx
+view look punchy
+view exposure 0.3
+view grade temperature 0.15
+view glare 0.2
+```
 
 ## Pictures for a review
 

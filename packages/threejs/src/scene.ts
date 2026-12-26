@@ -478,7 +478,7 @@ export class Constructive3DThreeScene {
         // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
         this.glowLamps(camera);
         // And an eye among lamps is used to them.
-        eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
+        eyeLit.value = this.eyeLitAt(eyeAt.setFromMatrixPosition(camera.matrixWorld));
         // And sees less of the night's own light in the sky, and in the haze that is the sky's colour.
         this.world.see(eyeSky.value = skySeen(eyeLit.value, this.world.sunHeight));
         this.haze.see(eyeSky.value);
@@ -499,6 +499,11 @@ export class Constructive3DThreeScene {
       this.pictures = Math.max(0, this.pictures - 1);
       if (this.pictures === 0) this.solidDepth.done();
     };
+  }
+
+  /** How far an eye at this place is used to the scene's lamps (`lampLightAt`). */
+  eyeLitAt(eye: Vector3): number {
+    return lampLightAt(this.lights.map(([light]) => light), eye);
   }
 
   getObject(path: string): Object3D | undefined {
