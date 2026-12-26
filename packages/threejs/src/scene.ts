@@ -47,7 +47,11 @@ interface Entry {
 function isPbrMaterial(sample?: MaterialSnapshot): boolean {
   return sample !== undefined && (
     sample.roughness !== undefined || sample.metalness !== undefined ||
-    sample.transmission !== undefined || sample.ior !== undefined || sample.roughnessMap !== undefined
+    sample.transmission !== undefined || sample.ior !== undefined || sample.roughnessMap !== undefined ||
+    sample.clearcoat !== undefined || sample.clearcoatRoughness !== undefined ||
+    sample.sheen !== undefined || sample.sheenRoughness !== undefined || sample.anisotropy !== undefined ||
+    sample.subsurface !== undefined || sample.bumpScale !== undefined || sample.bumpMap !== undefined ||
+    sample.wetness !== undefined
   );
 }
 
@@ -109,7 +113,7 @@ function applyCamera(camera: PerspectiveCamera, sample: CameraSnapshot): void {
 }
 
 function applyMaterial(material: SurfaceMaterial | LineBasicMaterial | PointsMaterial, sample?: MaterialSnapshot,
-  textures?: TextureCache): void {
+  textures?: TextureCache, applyWetness = true): void {
   const [red, green, blue, alpha] = sample?.diffuse ?? [1, 1, 1, 1];
   const [er, eg, eb] = sample?.emission ?? [0, 0, 0];
   material.color.setRGB(red, green, blue);
@@ -126,6 +130,17 @@ function applyMaterial(material: SurfaceMaterial | LineBasicMaterial | PointsMat
     material.metalness = sample?.metalness ?? 0;
     material.transmission = sample?.transmission ?? 0;
     material.ior = sample?.ior ?? 1.5;
+    const wetness = applyWetness ? sample?.wetness ?? 0 : 0;
+    material.color.multiplyScalar(1 - 0.55 * wetness);
+    material.roughness *= 1 - 0.72 * wetness;
+    material.clearcoat = Math.max(sample?.clearcoat ?? 0, 0.85 * wetness);
+    const coatRoughness = sample?.clearcoatRoughness ?? 0;
+    material.clearcoatRoughness = wetness > 0 ? Math.min(coatRoughness, 0.08) : coatRoughness;
+    material.sheen = sample?.sheen ?? 0;
+    material.sheenRoughness = sample?.sheenRoughness ?? 1;
+    material.sheenColor.setRGB(1, 1, 1);
+    material.anisotropy = sample?.anisotropy ?? 0;
+    material.bumpScale = sample?.bumpScale ?? 1;
     const texture = sample?.texture;
     const map = texture && textures ? textures.get(texture.asset, texture.repeat) ?? null : null;
     const normalMap = sample?.normalMap && textures
@@ -133,10 +148,13 @@ function applyMaterial(material: SurfaceMaterial | LineBasicMaterial | PointsMat
       : texture && textures ? textures.getNormalMap(texture.asset, texture.repeat) ?? null : null;
     const roughnessMap = sample?.roughnessMap && textures
       ? textures.getDataMap(sample.roughnessMap.asset, sample.roughnessMap.repeat) ?? null : null;
-    if (material.map !== map || material.normalMap !== normalMap || material.roughnessMap !== roughnessMap) {
+    const bumpMap = sample?.bumpMap && textures
+      ? textures.getDataMap(sample.bumpMap.asset, sample.bumpMap.repeat) ?? null : null;
+    if (material.map !== map || material.normalMap !== normalMap || material.roughnessMap !== roughnessMap || material.bumpMap !== bumpMap) {
       material.map = map;
       material.normalMap = normalMap;
       material.roughnessMap = roughnessMap;
+      material.bumpMap = bumpMap;
       material.needsUpdate = true;
     }
     material.userData.constructive3dTexture = texture;
@@ -461,7 +479,7 @@ export class Constructive3DThreeScene {
         // And the lamps nearest the eye light the haze about them: every surface and the sky draw that glow.
         this.glowLamps(camera);
         // And an eye among lamps is used to them.
-        eyeLit.value = lampLightAt(this.lights.map(([light]) => light), eyeAt.setFromMatrixPosition(camera.matrixWorld));
+        eyeLit.value = this.eyeLitAt(eyeAt.setFromMatrixPosition(camera.matrixWorld));
         // And sees less of the night's own light in the sky, and in the haze that is the sky's colour.
         this.world.see(eyeSky.value = skySeen(eyeLit.value, this.world.sunHeight));
         this.haze.see(eyeSky.value);
@@ -482,6 +500,11 @@ export class Constructive3DThreeScene {
       this.pictures = Math.max(0, this.pictures - 1);
       if (this.pictures === 0) this.solidDepth.done();
     };
+  }
+
+  /** How far an eye at this place is used to the scene's lamps (`lampLightAt`). */
+  eyeLitAt(eye: Vector3): number {
+    return lampLightAt(this.lights.map(([light]) => light), eye);
   }
 
   getObject(path: string): Object3D | undefined {
@@ -588,7 +611,7 @@ export class Constructive3DThreeScene {
     return current;
   }
 
-  applyFrameSnapshot(snapshot: FrameSnapshot): void {
+  applyFrameSnapshot(snapshot: FrameSnapshot, { applyWetness = true } = {}): void {
     this.cameraPaths = snapshot.cameras.map(camera => camera.path);
     const { sky: overrideSky, lights: overrideLights, haze: overrideHaze } = this.pluginOverrides;
     if (snapshot.world && !(overrideSky && overrideLights) && !this.world.group.parent) this.scene.add(this.world.group);
@@ -695,7 +718,7 @@ export class Constructive3DThreeScene {
           entry.roofMaterials?.clear();
           disposeProceduralGeometry(object);
         }
-        applyMaterial(entry.proceduralMaterial, sample.material, this.textures);
+        applyMaterial(entry.proceduralMaterial, sample.material, this.textures, applyWetness);
         const resolvedProcedural = this.resolveMaterial(entry.proceduralMaterial, object, path, sample.material) as SurfaceMaterial;
         const roofs = entry.roofMaterials ??= new Map();
         updateProceduralGeometry(object, sample.proceduralGeometry, resolvedProcedural, asset => {
@@ -703,7 +726,7 @@ export class Constructive3DThreeScene {
           let material = roofs.get(key);
           if (!material) roofs.set(key, material = this.prepareMaterial(surfaceMaterial(physical)));
           const roofMat = roofSample(sample.material, asset);
-          applyMaterial(material, roofMat, this.textures);
+          applyMaterial(material, roofMat, this.textures, applyWetness);
           return this.resolveMaterial(material, object, path, roofMat) as SurfaceMaterial;
         }, {
           line: () => {
@@ -728,7 +751,7 @@ export class Constructive3DThreeScene {
               entry.proceduralColor = this.prepareMaterial(surfaceMaterial(physical));
               entry.proceduralColor.vertexColors = true;
             }
-            applyMaterial(entry.proceduralColor, sample.material, this.textures);
+            applyMaterial(entry.proceduralColor, sample.material, this.textures, applyWetness);
             // What glows through glass of a deep colour glows in that colour: a signal's lens.
             lensGlow(entry.proceduralColor).value.setRGB(...(sample.material?.emission ?? [0, 0, 0]).slice(0, 3) as [number, number, number]);
             return this.resolveMaterial(entry.proceduralColor, object, path, sample.material) as SurfaceMaterial;
@@ -747,7 +770,7 @@ export class Constructive3DThreeScene {
           owned = this.prepareMaterial(surfaceMaterial(physical));
           entry.ownedMaterial = owned;
         }
-        applyMaterial(owned, sample.material, this.textures);
+        applyMaterial(owned, sample.material, this.textures, applyWetness);
         object.material = this.resolveMaterial(owned, object, path, sample.material) as SurfaceMaterial & LineBasicMaterial;
       } else if (object instanceof PerspectiveCamera) {
         object.updateMatrixWorld();

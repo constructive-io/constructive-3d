@@ -47,8 +47,7 @@ How the arguments are written:
 | `focus` |  | `FLOAT` | a camera (s Cam0) | the distance that is sharp |
 | `bokeh` |  | `INT [FLOAT [FLOAT]]` | a camera (s Cam0) | the blades of the diaphragm, their turn in degrees and the anamorphic ratio |
 | `shutter` |  | `FLOAT \| off` | a camera (s Cam0) | the shutter angle in degrees, which gives motion blur |
-| `bloom` |  | `FLOAT [FLOAT [FLOAT]] \| off` | a camera (s Cam0) | the glow round what is bright: strength, threshold and size |
-| `glare` |  | `FLOAT [INT [FLOAT [FLOAT]]] \| off` | a camera (s Cam0) | the streaks from bright points: strength, count, turn and threshold |
+| `streaks` |  | `FLOAT [INT [FLOAT [FLOAT]]] \| off` | a camera (s Cam0) | the streaks from bright points: strength, count, turn and threshold |
 | `texture` |  | `PATH` |  | lays a picture on the current geometry: PNG, JPG, HDR, PSD, ...; WebP, TIFF, HEIC and more by ffmpeg or sips |
 | `bezier2` |  | `INT` | geometry | smooths the current curve by halving, N times |
 | `bezier` |  | `INT` | geometry | smooths the current curve, N points a span |

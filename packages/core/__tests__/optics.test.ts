@@ -34,12 +34,12 @@ describe('camera optics', () => {
     expect(camera('fovy 40\nfocal 50').fovy).toBeCloseTo(26.99, 2);
   });
 
-  it('records aperture, shutter, bloom and glare', () => {
-    expect(camera('fstop 2.8\nfocus 6\nbokeh 7 15 1.5\nshutter 180\nbloom 0.3\nglare 0.2 6 30 2').optics).toEqual({
+  it('records aperture, shutter and streaks', () => {
+    expect(camera('fstop 2.8\nfocus 6\nbokeh 7 15 1.5\nshutter 180\nstreaks 0.2 6 30 2').optics).toEqual({
       sensor: [36, 24], aperture: { fstop: 2.8, focusDistance: 6, blades: 7, rotation: 15, ratio: 1.5 }, shutter: 180,
-      bloom: { strength: 0.3, threshold: 1, size: 0.5 }, glare: { strength: 0.2, streaks: 6, angle: 30, threshold: 2 },
+      streaks: { strength: 0.2, count: 6, angle: 30, threshold: 2 },
     });
-    expect(camera('fstop 2\nshutter 90\nbloom 1\nglare 1\nfstop off\nshutter off\nbloom off\nglare off').optics).toBeUndefined();
+    expect(camera('fstop 2\nshutter 90\nstreaks 1\nfstop off\nshutter off\nstreaks off').optics).toBeUndefined();
   });
 
   it('animates optics parameters through channels', () => {
@@ -55,7 +55,7 @@ describe('camera optics', () => {
     expect(snapshot.value.cameras.find(o => o.path === '/obj/eye')?.camera?.optics?.focalLength).toBe(85);
   });
 
-  it.each(['focal 0', 'sensor 36', 'fstop -1', 'focus 0', 'bokeh 2', 'bokeh 5.5', 'bokeh 6 0 3', 'shutter 400', 'bloom 2', 'glare 0.5 1'])(
+  it.each(['focal 0', 'sensor 36', 'fstop -1', 'focus 0', 'bokeh 2', 'bokeh 5.5', 'bokeh 6 0 3', 'shutter 400', 'streaks 2', 'streaks 0.5 1'])(
     'rejects %s', command => {
       expect(() => camera(command)).toThrow();
     });

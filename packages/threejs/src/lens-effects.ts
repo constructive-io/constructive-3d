@@ -4,7 +4,6 @@ import {
   Vector2, type WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 
-import { createBloomPlugin } from './builtin-plugins.js';
 import type { Constructive3DRenderPlugin, RenderPassContext } from './plugins.js';
 
 const LENS = 'constructive3dLens';
@@ -213,7 +212,7 @@ void main() {
 }`;
 
 /** Streaks from what is brighter than the threshold, as a diaphragm or a star filter draws them. */
-function createGlarePlugin({ strength, streaks, angle, threshold }: NonNullable<CameraOptics['glare']>): Constructive3DRenderPlugin {
+function createStreaksPlugin({ strength, count, angle, threshold }: NonNullable<CameraOptics['streaks']>): Constructive3DRenderPlugin {
   const bright = new Pass(brightFragment, { tColor: { value: null }, texel: { value: new Vector2() }, threshold: { value: threshold } });
   const streak = new Pass(streakFragment, { tColor: { value: null }, stride: { value: new Vector2() }, fade: { value: 1 } });
   const add = new Pass(addFragment, { tColor: { value: null }, tStreaks: { value: null }, strength: { value: strength } });
@@ -225,10 +224,10 @@ function createGlarePlugin({ strength, streaks, angle, threshold }: NonNullable<
     targets = [];
   };
   return {
-    name: 'constructive-3d-glare',
+    name: 'constructive-3d-streaks',
     needsHdr: true,
     passes: [{
-      name: 'constructive-3d-glare',
+      name: 'constructive-3d-streaks',
       stage: 'hdr',
       writesHdr: true,
       render({ renderer, hdrIn, hdrOut, width, height }: RenderPassContext) {
@@ -242,8 +241,8 @@ function createGlarePlugin({ strength, streaks, angle, threshold }: NonNullable<
         bright.material.uniforms.texel.value.set(1 / width, 1 / height);
         bright.render(renderer, source);
         let sum = sumA, next = sumB;
-        for (let ray = 0; ray < streaks; ray++) {
-          const turn = angle * Math.PI / 180 + ray * 2 * Math.PI / streaks;
+        for (let ray = 0; ray < count; ray++) {
+          const turn = angle * Math.PI / 180 + ray * 2 * Math.PI / count;
           let from = source;
           // Each pass steps four times as far as the last, so three of them cover 64 steps.
           for (let step = 0; step < 3; step++) {
@@ -264,7 +263,7 @@ function createGlarePlugin({ strength, streaks, angle, threshold }: NonNullable<
         add.material.uniforms.tColor.value = hdrIn.texture;
         add.material.uniforms.tStreaks.value = sum.texture;
         // The three passes average the light along a streak; this gives a point's streak back some of its brightness.
-        add.material.uniforms.strength.value = strength * 1.2 / streaks;
+        add.material.uniforms.strength.value = strength * 1.2 / count;
         add.render(renderer, hdrOut);
       },
     }],
@@ -282,15 +281,14 @@ export class LensPlugins {
 
   for(camera: Camera): readonly Constructive3DRenderPlugin[] {
     const optics = cameraLens(camera)?.optics;
-    const { aperture, bloom, glare } = optics ?? {};
-    const key = JSON.stringify([Boolean(aperture), bloom, glare]);
+    const { aperture, streaks } = optics ?? {};
+    const key = JSON.stringify([Boolean(aperture), streaks]);
     if (key !== this.key) {
       this.dispose();
       this.key = key;
       this.plugins = [
         ...(aperture ? [createDepthOfFieldPlugin()] : []),
-        ...(bloom ? [createBloomPlugin({ threshold: bloom.threshold, intensity: bloom.strength, radius: bloom.size })] : []),
-        ...(glare ? [createGlarePlugin(glare)] : []),
+        ...(streaks ? [createStreaksPlugin(streaks)] : []),
       ];
     }
     return this.plugins;

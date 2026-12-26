@@ -1,3 +1,4 @@
+import type { ColorGrade, DisplayLook, GlareSettings, RenderPass } from './grade.js';
 import type { CameraOptics } from './optics.js';
 import type { ContextStage } from './registry.js';
 
@@ -122,6 +123,10 @@ export interface CompiledScene {
     readonly look?: DisplayLook;
     /** A fixed exposure, in stops over the scene's light as it is given. Left out, the look meters each picture. */
     readonly exposure?: number;
+    /** What `view grade` sets over the look's grade. */
+    readonly grade?: Partial<ColorGrade>;
+    readonly glare?: GlareSettings;
+    readonly passes?: readonly RenderPass[];
   };
   readonly world?: WorldSettings;
   readonly ambientOcclusion?: AmbientOcclusionSettings;
@@ -354,6 +359,15 @@ export interface MaterialSnapshot {
   readonly texture?: TextureSnapshot;
   readonly normalMap?: TextureSnapshot;
   readonly roughnessMap?: TextureSnapshot;
+  readonly clearcoat?: number;
+  readonly clearcoatRoughness?: number;
+  readonly sheen?: number;
+  readonly sheenRoughness?: number;
+  readonly anisotropy?: number;
+  readonly subsurface?: number;
+  readonly bumpScale?: number;
+  readonly bumpMap?: TextureSnapshot;
+  readonly wetness?: number;
   /** Authored semantic tags (`tag water`), sorted and unique; renderers and plugins match on these instead of names. */
   readonly tags?: readonly string[];
 }
@@ -381,8 +395,6 @@ export interface ObjectSnapshot {
 }
 
 export type DisplayTransform = 'standard' | 'agx';
-/** How the finished picture is graded: `film`, as a camera and a colourist would. Without one it is left as drawn. */
-export type DisplayLook = 'film';
 
 export interface FrameSnapshot {
   readonly frame: number;
@@ -398,6 +410,12 @@ export interface FrameSnapshot {
   readonly displayLook?: DisplayLook;
   /** A fixed exposure in stops (`view exposure`), when the scene asks for one. */
   readonly displayExposure?: number;
+  /** The look's grade with `view grade` over it, when that changes the picture. */
+  readonly displayGrade?: ColorGrade;
+  /** Glow about bright light (`view glare`), when the scene sets it. An `amount` of 0 is no glow. */
+  readonly displayGlare?: GlareSettings;
+  /** What a renderer that writes passes writes beside the picture (`view pass`). */
+  readonly renderPasses?: readonly RenderPass[];
   readonly ambientOcclusion?: AmbientOcclusionSettings;
   readonly pathTracing?: PathTracingSettings;
 }

@@ -10,11 +10,11 @@ import { type RenderScene,toRenderScene } from '../src/export';
 import { renderWithBlender } from '../src/render';
 
 const scene: RenderScene = {
-  version: 1, frame: 0, meshes: [], lights: [], fill: { c0: [0, 0, 0], c1: [0, 0, 0] },
+  version: 1, frame: 0, meshes: [], lights: [], beams: [], fill: { c0: [0, 0, 0], c1: [0, 0, 0] },
   background: { zenith: [0, 0, 0], horizon: [0, 0, 0] },
 };
 
-function fakeBlender(dir: string, code = 0, write = true): string {
+function fakeBlender(dir: string, code = 0, write = true, writeReport = false): string {
   const path = join(dir, 'blender');
   writeFileSync(path, `#!/usr/bin/env node
 const fs = require('fs');
@@ -22,6 +22,13 @@ const args = process.argv.slice(2);
 fs.writeFileSync(${JSON.stringify(join(dir, 'args.json'))}, JSON.stringify({ args, scene: fs.readFileSync(args[args.indexOf('--') + 1], 'utf8') }));
 if (${code}) { console.error('boom'); process.exit(${code}); }
 if (${write}) fs.writeFileSync(args[args.indexOf('--') + 2], 'png');
+if (${writeReport}) {
+  const { reportFile, engine, samples, width, height } = JSON.parse(args[args.indexOf('--') + 3]);
+  fs.writeFileSync(reportFile, JSON.stringify({ engine, samples, width, height, blenderEngine: 'BLENDER_EEVEE_NEXT',
+    blenderVersion: '4.2.3', device: 'GPU', degradations: [
+      { feature: 'anisotropy', reason: 'Not supported in EEVEE', severity: 'unsupported' }
+    ] }));
+}
 `);
   chmodSync(path, 0o755);
   return path;
@@ -43,13 +50,53 @@ function pngImageData(path: string): Buffer {
 describe('renderWithBlender', () => {
   it('runs Blender in background with the scene, output and Cycles settings', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
-    await renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir), samples: 8, width: 64, height: 32, denoise: false, script: 'cycles.py' });
+    const report = await renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir), samples: 8, width: 64, height: 32, denoise: false, script: 'cycles.py' });
     const { args, scene: written } = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
     expect(args.slice(0, 7)).toEqual(['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'cycles.py', '--']);
     expect(args[8]).toBe(join(dir, 'out.png'));
-    expect(JSON.parse(args[9])).toEqual({ width: 64, height: 32, samples: 8, denoise: false, device: 'CPU', beamPower: 1000, beamGlow: 1, lensGlow: 20 });
+    expect(JSON.parse(args[9])).toEqual({ width: 64, height: 32, samples: 8, denoise: false, device: 'CPU', beamPower: 1000, beamGlow: 1, lensGlow: 20,
+      engine: 'cycles', reportFile: expect.stringMatching(/report\.json$/),
+    });
+    expect(report).toEqual({ engine: 'cycles', blenderEngine: 'unknown', blenderVersion: 'unknown', device: 'unknown',
+      width: 64, height: 32, samples: 8, degradations: [],
+    });
     expect(JSON.parse(written)).toEqual(scene);
     expect(existsSync(args[7])).toBe(false);
+  });
+
+  it('returns the selected EEVEE profile and saves a copy when requested', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      const reportFile = join(dir, 'profile.json');
+      const report = await renderWithBlender(scene, join(dir, 'out.png'), {
+        blender: fakeBlender(dir, 0, true, true), engine: 'eevee', reportFile,
+      });
+      expect(report).toEqual({ engine: 'eevee', blenderEngine: 'BLENDER_EEVEE_NEXT', blenderVersion: '4.2.3', device: 'GPU',
+        width: 1280, height: 720, samples: 128, degradations: [
+          { feature: 'anisotropy', reason: 'Not supported in EEVEE', severity: 'unsupported' },
+        ],
+      });
+      expect(JSON.parse(readFileSync(reportFile, 'utf8'))).toEqual(report);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each(['out.png', 'scene.json'])('rejects reportFile aliases of %s before writing or rendering', async target => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      const output = join(dir, 'out.png');
+      const sceneFile = join(dir, 'scene.json');
+      const existing = join(dir, target);
+      writeFileSync(existing, 'existing');
+      await expect(renderWithBlender(scene, output, {
+        blender: fakeBlender(dir), sceneFile, reportFile: `${dir}/./${target}`,
+      })).rejects.toThrow(/reportFile must differ/);
+      expect(readFileSync(existing, 'utf8')).toBe('existing');
+      expect(existsSync(join(dir, 'args.json'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('sends a display transform override separately from the authored scene', async () => {
@@ -127,6 +174,15 @@ describe('renderWithBlender', () => {
       const blank = await render('blank', []);
       expect((await render('lit', exported.projectors)).equals(blank)).toBe(false);
       expect((await render('short', [{ ...exported.projectors[0], range: 5 }])).equals(blank)).toBe(true);
+      const preview = (name: string, projectors: RenderScene['projectors']) =>
+        renderWithBlender({ ...exported, projectors }, join(dir, name + '.png'), {
+          blender, engine: 'eevee', width: 48, height: 32, samples: 4, denoise: false,
+        });
+      expect((await preview('eevee-blank', [])).degradations).toEqual([]);
+      expect((await preview('eevee-projector', exported.projectors)).degradations).toContainEqual({
+        feature: 'projectors', severity: 'degraded',
+        reason: 'EEVEE ignores projector light shader nodes and renders a plain spotlight.',
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -207,6 +263,41 @@ describe('renderWithBlender', () => {
       const nishita = ['world environment nishita', 'world environment elevation 35', 'world environment rotation 45'];
       expect((await render('nishita', nishita)).equals(await render('nishita-unlit',
         [...nishita, 'world environment intensity 0']))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('preserves direct Nishita sunlight in EEVEE and respects the authored sun settings', async () => {
+    const blender = process.env.BLENDER;
+    if (!blender) return;
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-eevee-nishita-'));
+    try {
+      const render = async (name: string, setup: string[]) => {
+        const result = compileScene({ path: join(dir, name + '.c3d'), text: [
+          'world environment nishita', 'world environment elevation 35', 'world environment rotation 45',
+          ...setup,
+          's Cam0', 'position 4 3 6', 'camera lookat 0 0.5 0',
+          'add grid 7 7 1 -3 -3', 'diffuse 0.45 0.45 0.45 1',
+          'add cube', 'position 0 0.5 0', 'diffuse 0.6 0.6 0.6 1',
+        ].join('\n') });
+        if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
+        const snapshot = evaluateFrame(result.value, 0);
+        if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+        const path = join(dir, name + '.png');
+        await renderWithBlender(toRenderScene(result.value, snapshot.value), path,
+          { blender, engine: 'eevee', width: 48, height: 32, samples: 4, denoise: false });
+        return pngImageData(path);
+      };
+      const lit = await render('lit', []);
+      const off = await render('off', ['world sun off']);
+      expect(lit.equals(off)).toBe(false);
+      expect((await render('rotated', ['world environment rotation 225'])).equals(lit)).toBe(false);
+      expect((await render('zero', ['world sun intensity 0'])).equals(off)).toBe(true);
+      const horizon = ['world environment elevation 0', 'world environment rotation 180'];
+      const horizonLit = await render('horizon', horizon);
+      const horizonOff = await render('horizon-off', [...horizon, 'world sun off']);
+      expect(horizonLit.equals(horizonOff)).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

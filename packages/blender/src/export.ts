@@ -1,10 +1,25 @@
 import { isAbsolute, resolve } from 'node:path';
 
-import { type AmbientOcclusionSettings, type CameraOptics, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
-  frameProjectors,   type FrameSnapshot, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
-  type ProjectorSnapshot, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
-import { Constructive3DThreeScene } from '@constructive-3d/threejs';
+import { type AmbientOcclusionSettings, type CameraOptics, type ColorGrade, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
+  frameProjectors,   type FrameSnapshot, type GlareSettings, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
+  type ProjectorSnapshot, type RenderPass, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
+import { Constructive3DThreeScene, eyeLit,filmLight } from '@constructive-3d/threejs';
 import { Box3, type BufferGeometry, Color, type InstancedMesh, type Line, type LineLoop, type LineSegments, type LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
+
+export interface RenderFilm {
+  readonly golden: number;
+  readonly daylight: number;
+  readonly open: number;
+  readonly key: number;
+  readonly night: number;
+}
+
+/** The film look's light for a picture, as the Three.js viewer works it out (see `filmLight`). */
+function filmOf(three: Constructive3DThreeScene, eye: Vec3 | undefined): RenderFilm {
+  eyeLit.value = eye ? three.eyeLitAt(new Vector3(...eye)) : 0;
+  const light = filmLight();
+  return { golden: light.golden(), daylight: light.daylight(), open: light.open(), key: light.key(), night: light.night() };
+}
 
 /** Renderer-neutral frame description a path tracer reads; Y-up scene axes, metres, linear RGB. */
 export interface RenderScene {
@@ -30,10 +45,20 @@ export interface RenderScene {
   };
   readonly pathTracing?: PathTracingSettings;
   readonly displayTransform?: DisplayTransform;
+  /** A fixed exposure in stops (`view exposure`). */
+  readonly exposure?: number;
+  /** The film look (`view look film`) and what it is told of the light of this picture. */
+  readonly film?: RenderFilm;
+  readonly grade?: ColorGrade;
+  readonly glare?: GlareSettings;
+  /** Passes written into an EXR beside the picture (`view pass`). */
+  readonly passes?: readonly RenderPass[];
   /** Visible light shafts (SPEC.md Beams), world space. */
   readonly beams: readonly RenderBeam[];
   readonly projectors?: readonly ProjectorSnapshot[];
   readonly haze?: HazeSettings;
+  readonly wet?: number;
+  readonly rain?: number;
 }
 export interface RenderBeam {
   readonly name: string;
@@ -80,7 +105,7 @@ export interface ExportRenderSceneOptions {
   /** The frame after the one rendered: with a camera `shutter`, what moves between the two is blurred. */
   readonly next?: FrameSnapshot;
 }
-interface RenderMaterial {
+export interface RenderMaterial {
   readonly color: Vec3;
   readonly opacity: number;
   readonly specular: Vec3;
@@ -93,6 +118,15 @@ interface RenderMaterial {
   readonly texture?: RenderTexture;
   readonly normalMap?: RenderTexture;
   readonly roughnessMap?: RenderTexture;
+  readonly clearcoat?: number;
+  readonly clearcoatRoughness?: number;
+  readonly sheen?: number;
+  readonly sheenRoughness?: number;
+  readonly anisotropy?: number;
+  readonly subsurface?: number;
+  readonly bumpScale?: number;
+  readonly bumpMap?: RenderTexture;
+  readonly wetness?: number;
 }
 export interface RenderMaterialGroup {
   readonly start: number;
@@ -101,6 +135,7 @@ export interface RenderMaterialGroup {
 }
 export interface RenderMesh extends RenderMaterial {
   readonly name: string;
+  readonly tags?: readonly string[];
   /** World-space xyz triples. */
   readonly positions: readonly number[];
   readonly normals?: readonly number[];
@@ -246,6 +281,7 @@ function materialData(input: Material | Material[], snapshot: ObjectSnapshot, li
   const texture = !line ? own?.texture ?? resolveTexture(material?.userData?.constructive3dTexture ?? sample?.texture, baseDir) : undefined;
   const normalMap = !line ? own?.normalMap ?? (own?.texture ? undefined : resolveTexture(sample?.normalMap, baseDir)) : undefined;
   const roughnessMap = !line ? own?.roughnessMap ?? (own?.texture ? undefined : resolveTexture(sample?.roughnessMap, baseDir)) : undefined;
+  const bumpMap = !line ? resolveTexture(sample?.bumpMap, baseDir) : undefined;
   return {
     color, opacity: material?.opacity ?? 1,
     specular: sample ? [sample.specular[0], sample.specular[1], sample.specular[2]] : zero,
@@ -260,6 +296,15 @@ function materialData(input: Material | Material[], snapshot: ObjectSnapshot, li
     ...(texture && { texture }),
     ...(normalMap && { normalMap }),
     ...(roughnessMap && { roughnessMap }),
+    ...(sample?.clearcoat !== undefined && { clearcoat: sample.clearcoat }),
+    ...(sample?.clearcoatRoughness !== undefined && { clearcoatRoughness: sample.clearcoatRoughness }),
+    ...(sample?.sheen !== undefined && { sheen: sample.sheen }),
+    ...(sample?.sheenRoughness !== undefined && { sheenRoughness: sample.sheenRoughness }),
+    ...(sample?.anisotropy !== undefined && { anisotropy: sample.anisotropy }),
+    ...(sample?.subsurface !== undefined && { subsurface: sample.subsurface }),
+    ...(sample?.bumpScale !== undefined && { bumpScale: sample.bumpScale }),
+    ...(bumpMap && { bumpMap }),
+    ...(sample?.wetness !== undefined && { wetness: sample.wetness }),
   };
 }
 
@@ -292,7 +337,8 @@ function meshData(mesh: Mesh, snapshot: ObjectSnapshot, baseDir?: string, images
   }
   const baseName = mesh.name || snapshot.path;
   const inSky = (mesh.material as Material | undefined)?.userData?.constructive3dSky === true;
-  const data = { name: baseName, ...(inSky && { sky: { light: [1, 1, 1] as Vec3, opacity: typeof mesh.userData.skyOpacity === 'number' ? mesh.userData.skyOpacity : 1, ...(Array.isArray(mesh.userData.skyHorizon) && mesh.userData.skyHorizon[3] > 0 && { horizon: mesh.userData.skyHorizon as [number, number, number, number] }) } }), positions, ...(normal && { normals }), ...(uv && { uvs }), ...(color && { colors }), indices };
+  const tags = snapshot.material?.tags;
+  const data = { name: baseName, ...(tags && { tags }), ...(inSky && { sky: { light: [1, 1, 1] as Vec3, opacity: typeof mesh.userData.skyOpacity === 'number' ? mesh.userData.skyOpacity : 1, ...(Array.isArray(mesh.userData.skyHorizon) && mesh.userData.skyHorizon[3] > 0 && { horizon: mesh.userData.skyHorizon as [number, number, number, number] }) } }), positions, ...(normal && { normals }), ...(uv && { uvs }), ...(color && { colors }), indices };
   if (Array.isArray(mesh.material) && geometry.groups.length > 0) {
     const slotMap = new Map<number, number>();
     const materials: RenderMaterial[] = [];
@@ -395,7 +441,7 @@ export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, opt
 function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions): RenderScene {
   const three = new Constructive3DThreeScene({ previewProjectors: false });
   try {
-    three.applyFrameSnapshot(snapshot);
+    three.applyFrameSnapshot(snapshot, { applyWetness: false });
     three.scene.updateMatrixWorld(true);
     const seen = new Set<Object3D>();
     const meshes: RenderMesh[] = [];
@@ -527,11 +573,18 @@ function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: Expo
       ...(images.list.length && { images: images.list }),
       ...(curves.length && { curves }),
       ...(haze && haze.density > 0 && { haze }),
+      ...(worldSnapshot?.wet !== undefined && { wet: worldSnapshot.wet }),
+      ...(worldSnapshot?.rain !== undefined && { rain: worldSnapshot.rain }),
       ...(environment && { environment }),
       ...(snapshot.pathTracing && { pathTracing: snapshot.pathTracing }),
       ...(skyLighting && { skyLighting }),
       ...(skyLightingIntensity > 0 && { skyLightingIntensity }),
       ...(snapshot.displayTransform && { displayTransform: snapshot.displayTransform }),
+      ...(snapshot.displayExposure !== undefined && { exposure: snapshot.displayExposure }),
+      ...(snapshot.displayLook === 'film' && { film: filmOf(three, camera?.position) }),
+      ...(snapshot.displayGrade && { grade: snapshot.displayGrade }),
+      ...(snapshot.displayGlare && { glare: snapshot.displayGlare }),
+      ...(snapshot.renderPasses && { passes: snapshot.renderPasses }),
       ...(snapshot.ambientOcclusion?.enabled && { ambientOcclusion: snapshot.ambientOcclusion }), background: sky,
     };
   } finally {

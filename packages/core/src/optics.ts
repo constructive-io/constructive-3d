@@ -19,13 +19,13 @@ export interface CameraOptics {
   };
   /** Shutter angle in degrees: the part of a frame the shutter is open, out of 360. */
   readonly shutter?: number;
-  readonly bloom?: { readonly strength: number; readonly threshold: number; readonly size: number };
-  readonly glare?: { readonly strength: number; readonly streaks: number; readonly angle: number; readonly threshold: number };
+  /** Streaks from bright points, set by `streaks`. */
+  readonly streaks?: { readonly strength: number; readonly count: number; readonly angle: number; readonly threshold: number };
 }
 
 export const opticsDefaults = {
   focal: 0, sensorw: 36, sensorh: 24, fstop: 0, focus: 10, blades: 0, bladeangle: 0, bokehratio: 1, shutter: 0,
-  bloom: 0, bloomthreshold: 1, bloomsize: 0.5, glare: 0, glarestreaks: 4, glareangle: 0, glarethreshold: 1,
+  streaks: 0, streakcount: 4, streakangle: 0, streakthreshold: 1,
 };
 
 type OpticsParameter = keyof typeof opticsDefaults;
@@ -49,9 +49,8 @@ export const opticsCommands: Readonly<Record<string, { readonly operands: readon
   focus: { operands: [operand('focus', positive)], required: 1 },
   bokeh: { operands: [operand('blades', 0, 16, true), operand('bladeangle', -360, 360), operand('bokehratio', 0.5, 2)], required: 1 },
   shutter: { operands: [operand('shutter', 0, 360)], required: 1, off: true },
-  bloom: { operands: [operand('bloom', 0, 1), operand('bloomthreshold', 0), operand('bloomsize', 0, 1)], required: 1, off: true },
-  glare: {
-    operands: [operand('glare', 0, 1), operand('glarestreaks', 2, 16, true), operand('glareangle', -360, 360), operand('glarethreshold', 0)],
+  streaks: {
+    operands: [operand('streaks', 0, 1), operand('streakcount', 2, 16, true), operand('streakangle', -360, 360), operand('streakthreshold', 0)],
     required: 1, off: true,
   },
 };
@@ -76,8 +75,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 
 /** The optics of a camera's evaluated parameters, or nothing for a pinhole camera with no lens effects. */
 export function cameraOptics(p: Readonly<Record<string, number>>): CameraOptics | undefined {
-  const { focal, fstop, shutter, bloom, glare } = p;
-  if (!(focal > 0 || fstop > 0 || shutter > 0 || bloom > 0 || glare > 0)) return undefined;
+  const { focal, fstop, shutter, streaks } = p;
+  if (!(focal > 0 || fstop > 0 || shutter > 0 || streaks > 0)) return undefined;
   const blades = Math.round(clamp(p.blades, 0, 16));
   return {
     ...(focal > 0 && { focalLength: focal }),
@@ -87,10 +86,9 @@ export function cameraOptics(p: Readonly<Record<string, number>>): CameraOptics 
       rotation: p.bladeangle, ratio: clamp(p.bokehratio, 0.5, 2),
     } }),
     ...(shutter > 0 && { shutter: Math.min(shutter, 360) }),
-    ...(bloom > 0 && { bloom: { strength: Math.min(bloom, 1), threshold: Math.max(p.bloomthreshold, 0), size: clamp(p.bloomsize, 0, 1) } }),
-    ...(glare > 0 && { glare: {
-      strength: Math.min(glare, 1), streaks: Math.round(clamp(p.glarestreaks, 2, 16)), angle: p.glareangle,
-      threshold: Math.max(p.glarethreshold, 0),
+    ...(streaks > 0 && { streaks: {
+      strength: Math.min(streaks, 1), count: Math.round(clamp(p.streakcount, 2, 16)), angle: p.streakangle,
+      threshold: Math.max(p.streakthreshold, 0),
     } }),
   };
 }

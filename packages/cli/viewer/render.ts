@@ -1,5 +1,5 @@
-import type { FrameSnapshot } from '@constructive-3d/core';
-import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, EYE_MESOPIC, eyeLit, fitCameraLens, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import type { ColorGrade, DisplayLook, FrameSnapshot, GlareSettings } from '@constructive-3d/core';
+import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createGradePlugin, createLightShaftsPlugin, drawCloudCut, eyeLit, filmLight, fitCameraLens, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { countGpu } from '../src/gpu-count.js';
@@ -31,42 +31,31 @@ async function capture(canvas: HTMLCanvasElement, index: number, report?: Record
   if (!response.ok) throw new Error('Could not save capture ' + (index + 1));
 }
 
+/** How a scene asks for its finished picture. */
+export interface Picture {
+  readonly look?: DisplayLook;
+  readonly exposure?: number;
+  readonly grade?: ColorGrade;
+  readonly glare?: GlareSettings;
+}
+
 /** The glow of light brighter than the picture can hold, for scenes under a computed sky. */
 export const skyBloom = { threshold: 1.6, knee: 0.6, intensity: 0.3, radius: 0.7 };
 
 /**
  * What is done to the finished picture of a scene. Under a sky that is worked out the light is real, so what is
- * brighter than the picture can hold glows: the sun, its path on water, a lit lamp. And a scene that asks for a
- * look (`view look film`) is graded, more warmly the lower its sun is. A scene that fixes its exposure
- * (`view exposure`) is given that many stops and not metered.
+ * brighter than the picture can hold glows: the sun, its path on water, a lit lamp. A scene that sets its own glare
+ * (`view glare`) is given that in its place. A scene that asks for the film look (`view look film`) is metered and
+ * graded, more warmly the lower its sun is; one that fixes its exposure (`view exposure`) is given that many stops
+ * and not metered; and any other look, with what `view grade` sets over it, is graded after that.
  */
-export function finishing(nishita: boolean, look: string | undefined, stops?: number, exposed?: (exposure: number) => void) {
-  // How low the sun is: the sun itself, by its height in degrees (the fourth of the numbers the windows go by), and
-  // not the light of the scene, which after dark is the moon's.
-  const low = (): number => {
-    const degrees = windowFrame.night.value.w, up = degrees < 90 ? Math.sin(degrees * Math.PI / 180) : waterFrame.sun.value.y, t = Math.min(1, Math.max(0, (up - 0.1) / 0.4));
-    return 1 - t * t * (3 - 2 * t);
-  };
-  // How much of the day is left: 1 under the sun, 0 once it is down and there is only the sky, the moon and the lamps.
-  // (By where the sun is, not by how strong it is on the ground. A sun on the horizon is weak there and red, and the sky and
-  // every cloud above the ground is ablaze with it: that is a sunset, and it is exposed for as a day is. It is dusk once the
-  // sun is down, and night when it is six degrees down.)
-  // (The sun, not the moon that lights the scene after it: how dark it is out is what the windows go by too.)
-  const day = (): number => { const t = Math.min(1, Math.max(0, (1 - windowFrame.night.value.x) / 0.46)); return t * t * (3 - 2 * t); };
-  // How far the dusk has gone toward night: 0 until the sun is six degrees down, 1 when it is thirteen down.
-  const deep = (): number => { const t = Math.min(1, Math.max(0, (-6 - windowFrame.night.value.w) / 7)); return t * t * (3 - 2 * t); };
-  // After sunset the exposure follows the light down, as a camera's does, and aims lower as it goes, so that dusk
-  // is dusk and night does not come out looking like day: it may open six times by the end of dusk and twelve
-  // times by night, for a picture a quarter as bright as a day's. That is enough for a moonlit night to be seen
-  // by, and leaves a night with no moon very nearly black, which it is.
-  // (And a low sun is exposed for more brightly than a high one: its light is the picture, and it is let fill it.)
-  const open = (): number => 1.15 + 0.55 * day() + 1.5 * low() * day() + (1 - day()) * (4.85 + 6 * deep());
-  const key = (): number => 0.075 + 0.105 * day() + 0.24 * low() * day() + (1 - day()) * (0.035 - 0.07 * deep());
-  // By night part of the picture is what an eye in the dark sees of it. An eye that stands among lamps is not in the
-  // dark: it is used to them, and what is dim beside them keeps most of its colour.
-  const night = (): number => 0.7 * deep() * (1 - (1 - EYE_MESOPIC) * eyeLit.value);
-  return [...(nishita ? [createLightShaftsPlugin(), createBloomPlugin(skyBloom)] : []), ...(look === 'film' ? [createFilmLookPlugin({ golden: () => low() * day(), daylight: () => (1 - low()) * day(), open, key, night, ...(exposed && { exposed }), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
-    : stops !== undefined ? [createExposurePlugin(2 ** stops)] : [])];
+export function finishing(nishita: boolean, picture: Picture, exposed?: (exposure: number) => void) {
+  const { look, exposure: stops, grade, glare } = picture;
+  const bloom = glare ? glare.amount > 0 ? { ...skyBloom, threshold: glare.threshold, intensity: glare.amount } : undefined : nishita ? skyBloom : undefined;
+  return [...(nishita ? [createLightShaftsPlugin()] : []), ...(bloom ? [createBloomPlugin(bloom)] : []),
+    ...(look === 'film' ? [createFilmLookPlugin({ ...filmLight(), ...(exposed && { exposed }), ...(stops !== undefined && { exposure: () => 2 ** stops }) })]
+      : stops !== undefined ? [createExposurePlugin(2 ** stops)] : []),
+    ...(grade ? [createGradePlugin(grade)] : [])];
 }
 
 export async function capturePngs(): Promise<void> {
@@ -119,7 +108,8 @@ export async function capturePngs(): Promise<void> {
     const first = count > start ? await load(start) : undefined;
     // (For a report, the exposure the film look gives each picture is asked for.)
     let exposure: number | undefined;
-    const glow = finishing(first?.world?.environment?.kind === 'nishita', first?.displayLook, first?.displayExposure, report ? value => { exposure = value; } : undefined);
+    const glow = finishing(first?.world?.environment?.kind === 'nishita',
+      { look: first?.displayLook, exposure: first?.displayExposure, grade: first?.displayGrade, glare: first?.displayGlare }, report ? value => { exposure = value; } : undefined);
     const presentation = new Constructive3DPresentation(adapter, renderer, { ...quality, plugins: glow });
     if (background) adapter.scene.background = new Color(...background);
     DefaultLoadingManager.setURLModifier(asset => /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(asset) ? asset : './assets/' + asset);

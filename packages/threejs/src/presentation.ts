@@ -349,9 +349,9 @@ export function createFrameRenderer(
 }
 
 function withLens(host: readonly Constructive3DRenderPlugin[], lens: readonly Constructive3DRenderPlugin[]): Constructive3DRenderPlugin[] {
-  const plugins = host.filter(plugin => !lens.some(own => own.name === plugin.name));
-  const grading = plugins.findIndex(plugin => plugin.name === 'constructive-3d-film-look' || plugin.name === 'constructive-3d-exposure');
-  plugins.splice(grading < 0 ? plugins.length : grading, 0, ...lens);
+  const plugins = [...host];
+  const after = plugins.findIndex(plugin => ['constructive-3d-bloom', 'constructive-3d-film-look', 'constructive-3d-exposure', 'constructive-3d-grade'].includes(plugin.name));
+  plugins.splice(after < 0 ? plugins.length : after, 0, ...lens);
   return plugins;
 }
 
@@ -442,7 +442,7 @@ export class Constructive3DPresentation {
     const { adapter: { scene }, renderer } = this;
     this.gtao.setSceneAO(sceneAO);
     fitCameraLens(camera);
-    // The camera's lens comes before the host's grading, and its bloom replaces the host's.
+    // The camera's lens comes before the host's glow and grading.
     const lens = this.lens.for(camera);
     const plugins = lens.length === 0 ? this.plugins : withLens(this.plugins, lens);
     if (isComposedFrameRenderer(renderer)) {

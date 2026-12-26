@@ -20,12 +20,16 @@ export interface Authored {
   texture?: string;
   normalMap?: string;
   roughnessMap?: string;
+  bumpMap?: string;
   textureRepeat?: readonly [number, number];
   tags?: readonly string[];
   pbr?: Partial<Record<PbrParameter, boolean>>;
 }
 
-export type PbrParameter = 'roughness' | 'metalness' | 'transmission' | 'ior';
+export const extendedPbrParameters = [
+  'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness', 'anisotropy', 'subsurface', 'bumpScale', 'wetness',
+] as const;
+export type PbrParameter = 'roughness' | 'metalness' | 'transmission' | 'ior' | typeof extendedPbrParameters[number];
 
 export interface SceneObject {
   id: number;
@@ -143,6 +147,7 @@ export function defaults(kind: ObjectKind): Authored {
     }
     if (kind === 'geo') {
       Object.assign(parameters, { roughness: 1, metalness: 0, transmission: 0, ior: 1.5 });
+      for (const parameter of extendedPbrParameters) parameters[parameter] = parameter === 'bumpScale' ? 1 : 0;
     }
   }
   if (kind === 'light') Object.assign(parameters, lightDefaults);
@@ -164,12 +169,11 @@ const beamLimits: Record<string, (v: number) => boolean> = {
   length: v => v > 0, width: v => v >= 0, spread: v => v >= 0 && v < 90, intensity: v => v >= 0, haze: v => v >= 0 && v <= 1,
 };
 
-const pbrLimits: Record<PbrParameter, (v: number) => boolean> = {
-  roughness: v => v >= 0 && v <= 1,
-  metalness: v => v >= 0 && v <= 1,
-  transmission: v => v >= 0 && v <= 1,
-  ior: v => v >= 1,
-};
+export function clampPbr(parameter: PbrParameter, value: number): number {
+  if (parameter === 'ior') return Math.max(1, value);
+  if (parameter === 'bumpScale') return Math.max(0, value);
+  return Math.min(1, Math.max(0, value));
+}
 
 export const isNumberLiteral = (text: string) => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text);
 
@@ -246,13 +250,19 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
     const values = numbers(4);
     return state => { [...'rgba'].forEach((c, i) => { state.parameters['emis' + c] = values[i]; }); };
   }
-  case 'roughness': case 'metalness': case 'transmission': case 'ior': {
+  case 'roughness': case 'metalness': case 'transmission': case 'ior':
+  case 'clearcoat': case 'sheen': case 'anisotropy': case 'subsurface': case 'bump': case 'wetness': {
     if (object.kind !== 'geo') fail('invalid-subject', command + ' requires a geometry object', source);
+    let parameter: PbrParameter = command === 'bump' ? 'bumpScale' : command;
+    if ((command === 'clearcoat' || command === 'sheen') && args[0] === 'roughness') {
+      parameter = command === 'clearcoat' ? 'clearcoatRoughness' : 'sheenRoughness';
+      args = args.slice(1);
+    }
     const [value] = numbers(1);
-    if (!pbrLimits[command](value)) fail('invalid-operands', command + ' out of range: ' + args[0], source);
+    if (clampPbr(parameter, value) !== value) fail('invalid-operands', command + ' out of range: ' + args[0], source);
     return state => {
-      state.parameters[command] = value;
-      state.pbr = { ...state.pbr, [command]: true };
+      state.parameters[parameter] = value;
+      state.pbr = { ...state.pbr, [parameter]: true };
     };
   }
   case 'diffuse': case 'ambient': case 'specular': case 'shininess':
@@ -266,7 +276,7 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
       if (command === 'fovy') state.parameters.focal = 0;
     };
   }
-  case 'focal': case 'sensor': case 'fstop': case 'focus': case 'bokeh': case 'shutter': case 'bloom': case 'glare': {
+  case 'focal': case 'sensor': case 'fstop': case 'focus': case 'bokeh': case 'shutter': case 'streaks': {
     if (object.kind !== 'camera') fail('invalid-subject', command + ' requires a camera', source);
     const values = opticsValues(command, args, text => readNumber(text, source), source);
     return state => { Object.assign(state.parameters, values); };
@@ -296,16 +306,16 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
       if (!(u > 0 && v > 0)) fail('invalid-operands', 'texture repeat must be positive', source);
       return state => { state.textureRepeat = [u, v]; };
     }
-    if (args[0] === 'normal' || args[0] === 'roughness') {
+    if (args[0] === 'normal' || args[0] === 'roughness' || args[0] === 'bump') {
       checkArity(command, args, [2], source);
       const asset = args[1];
       if (!asset) fail('invalid-operands', 'Expected texture ' + args[0] + ' ASSET or none', source);
-      const field = args[0] === 'normal' ? 'normalMap' : 'roughnessMap';
+      const field = args[0] === 'normal' ? 'normalMap' : args[0] === 'roughness' ? 'roughnessMap' : 'bumpMap';
       return state => { state[field] = asset === 'none' ? undefined : asset; };
     }
     checkArity(command, args, [1], source);
     const [asset] = args;
-    if (!asset) fail('invalid-operands', 'Expected texture ASSET, texture repeat U V, texture normal|roughness ASSET or texture none', source);
+    if (!asset) fail('invalid-operands', 'Expected texture ASSET, texture repeat U V, texture normal|roughness|bump ASSET or texture none', source);
     return state => { state.texture = asset === 'none' ? undefined : asset; };
   }
   case 'tag': {
@@ -391,5 +401,6 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
 export const editCommands = new Set([
   'position', 'translate', 'scale', 'rotate', 'matrix', 'diffuse', 'specular', 'ambient',
   'shininess', 'emission', 'roughness', 'metalness', 'transmission', 'ior',
+  'clearcoat', 'sheen', 'anisotropy', 'subsurface', 'bump', 'wetness',
   'fovy', 'znear', 'zfar', ...Object.keys(opticsCommands), 'up', 'camera', 'light', 'beam', 'texture', 'tag', 'latlon',
 ]);

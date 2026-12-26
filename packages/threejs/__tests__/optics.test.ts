@@ -29,7 +29,7 @@ describe('camera optics in Three.js', () => {
 
   it('reports motion blur as left out', () => {
     expect(unsupportedOptics(eye('shutter 180'))).toHaveLength(1);
-    expect(unsupportedOptics(eye('fstop 2\nbloom 0.5\nglare 0.5'))).toEqual([]);
+    expect(unsupportedOptics(eye('fstop 2\nstreaks 0.5'))).toEqual([]);
     expect(unsupportedOptics(undefined)).toEqual([]);
   });
 });

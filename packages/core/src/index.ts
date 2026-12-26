@@ -39,7 +39,7 @@ export {
 } from './terraform.js';
 export type {
   AmbientOcclusionSettings,   AudioFrameData, BeamSnapshot, CameraSnapshot, ChannelSnapshot, CompiledScene, CompileOptions, ContextNodeSnapshot, ContextValue,
-  ContextValues, Diagnostic, DisplayLook, DisplayTransform,   EnvironmentSettings, EvaluateFrameOptions, EvaluateOptions, EvaluationGraph, ExtensionContextDefinition,
+  ContextValues, Diagnostic, DisplayTransform,   EnvironmentSettings, EvaluateFrameOptions, EvaluateOptions, EvaluationGraph, ExtensionContextDefinition,
   ExtensionContextStage, ExtensionNodeEvalContext, ExtensionNodeType, ExtensionPropDefinition, FrameSnapshot,
   GeometrySnapshot,   GeoOrigin, GraphEdge, GraphEndpoint, GraphNode, GraphPort, GraphPortType, GraphProp, HazeSettings,   LibraryRelease, LightKind,
   LightShadowSnapshot, LightSnapshot, LiveChannelInput, LiveChannelSample, MaterialSnapshot, Matrix4, MoonSnapshot, ObjectKind, ObjectSnapshot,
@@ -47,5 +47,9 @@ export type {
   WorldSettings, WorldSnapshot,
 } from './types.js';
 export { fail, freeze, isNumberList } from './types.js';
+export {
+  type ColorGrade, DISPLAY_LOOKS, type DisplayLook, type GlareSettings, gradeColor, GRADE_RANGES, LOOK_GRADES, NEUTRAL_GRADE,
+  RENDER_PASSES, type RenderPass, resolveGrade, whiteBalance,
+} from './grade.js';
 export { celestialToScene, daylight, geodeticToScene, LAMP_APART, lampChance, LAMPS_ON, LAMPS_WARM, lampsOn, lampVaried, lunarPosition, sceneToGeodetic, siderealTime, solarPosition } from './world.js';
 export { formatTypeReference, parseTypeReference, parseUse, type TypeReference, type UseDirective } from '@constructive-3d/parser';

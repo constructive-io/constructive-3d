@@ -305,8 +305,7 @@ stored in a camera parameter of the same meaning.
 | `focus D` | Distance in metres, along the view axis, that is sharp. | `focus` | 10 |
 | `bokeh BLADES [ROTATION [RATIO]]` | Shape of out-of-focus points: 0 (round) or 3 to 16 diaphragm blades, their turn in degrees, and an anamorphic ratio from 0.5 to 2 (above 1 is tall). | `blades bladeangle bokehratio` | 0 0 1 |
 | `shutter DEG\|off` | Shutter angle from 0 to 360: the part of a frame the shutter is open, from the frame's own time. | `shutter` | off (0) |
-| `bloom STRENGTH [THRESHOLD [SIZE]]\|off` | Glow round light brighter than `THRESHOLD` (linear radiance). Strength and size are 0 to 1. | `bloom bloomthreshold bloomsize` | off, 1, 0.5 |
-| `glare STRENGTH [STREAKS [ANGLE [THRESHOLD]]]\|off` | Streaks from light brighter than `THRESHOLD`: strength 0 to 1, 2 to 16 streaks, the first turned `ANGLE` degrees. | `glare glarestreaks glareangle glarethreshold` | off, 4, 0, 1 |
+| `streaks STRENGTH [COUNT [ANGLE [THRESHOLD]]]\|off` | Star-filter streaks from light brighter than `THRESHOLD` (linear radiance): strength 0 to 1, 2 to 16 streaks, the first turned `ANGLE` degrees. The glow round bright light is `view glare`. | `streaks streakcount streakangle streakthreshold` | off, 4, 0, 1 |
 
 The picture uses the largest part of the sensor that has its aspect ratio, so
 a focal length keeps the same view across the sensor's width on a wider
@@ -314,19 +313,20 @@ picture and across its height on a narrower one. `fstop` and `shutter` change
 what is blurred, not how bright the picture is; `view exposure` sets exposure.
 
 The camera snapshot's `optics` is present when any of `focal`, `fstop`,
-`shutter`, `bloom` or `glare` is set, and carries `focalLength`, `sensor`,
+`shutter` or `streaks` is set, and carries `focalLength`, `sensor`,
 `aperture` (`fstop`, `focusDistance`, `blades`, `rotation`, `ratio`),
-`shutter`, `bloom` and `glare` for what is set. With a focal length, the
+`shutter` and `streaks` for what is set. With a focal length, the
 snapshot's `fovy` is that of the whole sensor height; a renderer derives the
 picture's field of view from the focal length and the picture's aspect.
 
 Blender Cycles traces the aperture and the shutter: motion of the camera,
 of moving and deforming meshes and of instances is blurred between the frame
 and the one after it, while lights, beams, and meshes whose vertex or instance
-count changes are not. The last frame of a finite scene has no blur. Bloom and
-glare use the Blender 4.x compositor. Three.js draws depth of field and bokeh
-from the depth of the picture, and bloom and glare as screen passes, so it does
-not see behind what is in front. It does not draw motion blur, and reports the
+count changes are not. The last frame of a finite scene has no blur. Streaks
+are added to the scene-linear light before `view glare`, and an EXR output does
+not have them. Three.js draws depth of field and bokeh from the depth of the
+picture, and streaks as screen passes, so it does not see behind what is in
+front. It does not draw motion blur, and reports the
 shutter as left out (`unsupportedOptics`).
 
 Use `view transform standard|agx` to select the display transform without
@@ -334,9 +334,10 @@ changing the scene's lighting. Standard is the default; AgX compresses
 highlights for display. The Blender CLI can override this choice with
 `--view-transform standard|agx`.
 
-Use `view look none|film` to say how the finished picture is graded. `none`
-is the default: the picture is left as drawn. `film` does what a camera and a
-colourist do: it meters the light in view and moves the exposure part of the
+Use `view look NAME` to say how the finished picture is graded. `none`
+is the default: the picture is left as drawn. The other names are `film`,
+`punchy`, `soft`, `warm`, `cool` and `mono`, each reusable in any scene.
+`film` does what a camera and a colourist do: it meters the light in view and moves the exposure part of the
 way toward a middle grey (a brighter one while the sun is low, whose light
 is the picture, and a darker one once the sun is some degrees down, so dusk
 is dusk and night stays night; after sunset the exposure may open further
@@ -386,10 +387,59 @@ between two moments after sunset, give the later one fewer stops by the
 ratio of their gains.) It is `FrameSnapshot.displayExposure`; the viewer and
 `render` apply it (`createExposurePlugin`, or the film look's own).
 
-The last setting of each kind wins. Core preserves authored settings as
+The other looks are fixed grades (`LOOK_GRADES` in `@constructive-3d/core`);
+a value they do not name is neutral, and they do not meter the picture:
+
+| Look | Grade |
+| --- | --- |
+| `punchy` | contrast 1.25, saturation 1.15, vignette 0.2 |
+| `soft` | contrast 0.85, saturation 0.9 |
+| `warm` | temperature 0.35 |
+| `cool` | temperature −0.35 |
+| `mono` | contrast 1.15, saturation 0, vignette 0.25 |
+
+Use `view grade KEY N` to set one value of the grade. It replaces that value
+of the named look and keeps the rest, and with `view look film` it is applied
+after the film look. `view grade none` clears the authored values.
+
+| Key | Range | Neutral | Meaning |
+| --- | --- | --- | --- |
+| `contrast` | 0.5 to 2 | 1 | spread of brightness about the middle grey, 0.18 |
+| `saturation` | 0 to 2 | 1 | strength of colour; 0 is black and white |
+| `temperature` | −1 to 1 | 0 | toward blue below 0, toward amber above |
+| `tint` | −1 to 1 | 0 | toward green below 0, toward magenta above |
+| `vignette` | 0 to 1 | 0 | how much the corners are darkened |
+
+Use `view glare auto|AMOUNT [THRESHOLD]` for the glow a lens gives bright
+light. `auto` is the default and leaves it to the renderer (the three.js
+viewer blooms under `world environment nishita`; Blender adds none). An
+amount from 0 to 1 replaces that, and 0 turns it off. Light above the
+threshold glows; it is scene-linear and 1 by default.
+
+A picture is worked out in this order: the camera's streaks and then glare on
+the scene-linear light,
+exposure and the film look, the grade (`gradeColor` in
+`@constructive-3d/core`), then the display transform. The grade is
+`FrameSnapshot.displayGrade`, with the look's values and the authored ones
+resolved together, and glare is `FrameSnapshot.displayGlare`.
+
+Use `view pass NAME...` to name the render passes a linear EXR carries beside
+the picture: `depth`, `normal`, `position`, `albedo`, `diffuse-direct`,
+`diffuse-indirect`, `glossy-direct`, `glossy-indirect`, `transmission-direct`,
+`transmission-indirect`, `emission`, `environment` and `ao`. `albedo` is the
+surface colour, one pass each for diffuse, glossy and transmitted light; a
+metal's is all in the glossy one. A later
+`view pass` replaces the list and `view pass none` empties it. They are
+`FrameSnapshot.renderPasses`. A path tracer that writes EXR
+(`constructive-3d-blender -o frame.exr`) writes them; PNG output and the
+three.js renderer have none. An EXR holds scene-linear light from before
+glare, exposure, look, grade and display transform.
+
+The last setting of each kind wins (for `view grade`, of each key). Core preserves authored settings as
 optional `CompiledScene.view` metadata; the camera is stored as its final
-canonical object path. The authored camera path and display transform survive
-storage; background colour and overlay settings are not stored. An authored
+canonical object path. The authored camera path, display transform, look,
+exposure, grade, glare and passes survive storage; background colour and overlay
+settings are not stored. An authored
 transform is also available as `FrameSnapshot.displayTransform`. These commands
 do not affect the evaluation graph and are not allowed in timed events.
 
@@ -942,7 +992,8 @@ Bounce limits are integers from 0 to 1024. The last setting for each limit
 wins. These Cycles defaults apply only when an explicit environment or a
 `pathtrace` command is authored. Otherwise existing Cycles settings are
 unchanged. The controls tune the integrator but do not turn on environment
-lighting by themselves.
+lighting by themselves. EEVEE does not use them and lists them in the
+[Blender render profile](blender.md).
 
 ### Lighting
 
@@ -1669,12 +1720,24 @@ Geometry objects also accept physically based material edit commands
 | `metalness N` | conductor factor, 0 (dielectric, default) to 1 (metal) |
 | `transmission N` | dielectric transmission, 0 (opaque, default) to 1 (refracting glass) |
 | `ior N` | index of refraction, `N ≥ 1` (default 1.5) |
+| `clearcoat N` | strength of a glossy layer over the surface, such as varnish or automotive paint, 0 to 1 |
+| `clearcoat roughness N` | roughness of the coating, 0 to 1; scalar port `clearcoatRoughness` |
+| `sheen N` | grazing-angle reflection from fibres, 0 to 1 |
+| `sheen roughness N` | spread of the fibre highlight, 0 to 1; scalar port `sheenRoughness` |
+| `anisotropy N` | directional spread of reflections, as on brushed metal, 0 to 1 |
+| `subsurface N` | light scattered beneath the surface, as in wax or skin, 0 to 1; drawn by Blender |
+| `bump N` | height-map strength, `N ≥ 0`; scalar port `bumpScale`, default 1 with a bump map |
+| `wetness N` | moisture on this object at any angle, 0 (dry) to 1 (soaked) |
 
-When any of these is authored or driven, the material snapshot carries
-`roughness`, `metalness`, `transmission` and/or `ior` (and `ior` whenever
-`transmission` is set). Scenes that author only `diffuse`, `specular` and
-`shininess` omit these fields; renderers derive roughness from `shininess`
-(`sqrt(2 / (shininess + 2))`) unless `roughness` is set.
+The material snapshot carries the authored or driven fields under their scalar port names.
+It also includes `ior` for transmission and `bumpScale` for a bound height map.
+Authored values outside the stated ranges are errors; driven material values in the
+snapshot are clamped to those ranges. Without an authored roughness or roughness map,
+renderers derive roughness from `shininess` (`sqrt(2 / (shininess + 2))`).
+
+In Three.js and Blender, material wetness `w` scales base colour by `1 - 0.55w`
+and roughness by `1 - 0.72w`. When wet, the coating is at least `0.85w` with
+roughness no higher than 0.08.
 
 #### Material tags
 
@@ -1731,15 +1794,17 @@ path tracer render the same scene fields.
 
 `texture ASSET` assigns a colour map to the current `geo` object,
 `texture repeat U V` sets positive tile counts (default 1 1), and
-`texture none` removes it. `texture normal ASSET` / `texture normal none`
-and `texture roughness ASSET` / `texture roughness none` assign or clear a
-tangent-space normal map and a linear roughness map (which multiplies the
-scalar roughness, defaulting to 1 when `roughness` is not authored). All
+`texture none` removes it. `texture normal ASSET`, `texture roughness ASSET`
+and `texture bump ASSET` assign a tangent-space normal map, a linear roughness
+map and a linear grayscale height map, respectively. Replace the asset with
+`none` to clear that map. The roughness map multiplies the scalar roughness,
+defaulting to 1 when `roughness` is not authored. `bump` controls the effect
+of the height map without moving the silhouette. All
 are edit commands and work in timed events. Subcommand words are
 recognized after tokenization: `texture "repeat"` still means the `repeat`
 subcommand. Use a distinct path such as `texture ./repeat` for an asset
 named `repeat`. The object's material snapshot
-carries `texture`, `normalMap` and `roughnessMap` as `{ asset, repeat }`;
+carries `texture`, `normalMap`, `roughnessMap` and `bumpMap` as `{ asset, repeat }`;
 the diffuse colour still multiplies `texture`. `builtin:NAME` names a procedural
 tile every renderer must provide: `asphalt`, `brick`, `concrete`, `grass`,
 `stone`, `water`, `windows` and `wood`. Other assets are host-resolved URLs
@@ -1802,7 +1867,8 @@ const loaded = fromStorageGraph(JSON.parse(text));
 
 `fromStorageGraph` returns the same result shape as `compileScene`. The saved
 scene includes authored state, channel samples, drivers, constraints, timed
-events, timing settings, the authored camera path, and the display transform,
+events, timing settings, the authored camera path, and the picture settings of
+`view` (transform, look, exposure, grade, glare and passes),
 so loading needs neither the original scene text nor its asset files.
 Background color and overlay visibility are not saved. Supply the original
 host context definitions as `{ contexts }` and libraries as `{ libraries }` if the scene uses plugins; the graph
@@ -2155,7 +2221,7 @@ All transform nodes expose parent-local position `tx ty tz`, Euler angles
 and, for materials, `shine`. Camera scalar ports additionally include
 `fovy`, `znear`, `zfar` and the lens parameters of §1 Lens, sensor and
 shutter; beams have `diff*`, `spec*` and `amb*` plus
-`length`, `width`, `spread`, `intensity` and `haze`; lights also have the lighting ports of §1 Lighting, and materials `emis*`, `roughness`, `metalness`, `transmission` and `ior`. Reading or writing an unsupported parameter
+`length`, `width`, `spread`, `intensity` and `haze`; lights also have the lighting ports of §1 Lighting, and materials `emis*`, `roughness`, `metalness`, `transmission`, `ior`, `clearcoat`, `clearcoatRoughness`, `sheen`, `sheenRoughness`, `anisotropy`, `subsurface`, `bumpScale` and `wetness`. Reading or writing an unsupported parameter
 is an error. A stored node definition may expose more scalar ports with
 explicit types; names are not inferred from an expression.
 
@@ -2334,6 +2400,21 @@ interface EvaluationGraph {
   readonly nodes: readonly GraphNode[];
   readonly edges: readonly GraphEdge[];
 }
+type DisplayLook = 'film' | 'punchy' | 'soft' | 'warm' | 'cool' | 'mono';
+interface ColorGrade {
+  readonly contrast: number;
+  readonly saturation: number;
+  readonly temperature: number;
+  readonly tint: number;
+  readonly vignette: number;
+}
+interface GlareSettings {
+  readonly amount: number;
+  readonly threshold: number;
+}
+type RenderPass = 'depth' | 'normal' | 'position' | 'albedo' | 'diffuse-direct' | 'diffuse-indirect' |
+  'glossy-direct' | 'glossy-indirect' | 'transmission-direct' | 'transmission-indirect' |
+  'emission' | 'environment' | 'ao';
 interface CompiledScene {
   readonly fps: number;
   readonly frameCount?: number;
@@ -2345,6 +2426,11 @@ interface CompiledScene {
     readonly backgroundColor?: readonly [number, number, number];
     readonly display?: 'none';
     readonly transform?: 'standard' | 'agx';
+    readonly look?: DisplayLook;
+    readonly exposure?: number;
+    readonly grade?: Partial<ColorGrade>;
+    readonly glare?: GlareSettings;
+    readonly passes?: readonly RenderPass[];
   };
   readonly world?: {
     readonly origin?: { readonly lat: number; readonly lon: number; readonly elevation: number };
@@ -2372,6 +2458,11 @@ interface FrameSnapshot {
   readonly channels: Readonly<Record<string, number>>;
   readonly contexts?: Readonly<Record<string, readonly ContextNodeSnapshot[]>>;
   readonly displayTransform?: 'standard' | 'agx';
+  readonly displayLook?: DisplayLook;
+  readonly displayExposure?: number;
+  readonly displayGrade?: ColorGrade;
+  readonly displayGlare?: GlareSettings;
+  readonly renderPasses?: readonly RenderPass[];
   readonly world?: {
     readonly origin?: { readonly lat: number; readonly lon: number; readonly elevation: number };
     readonly timezone?: string;
@@ -2942,6 +3033,14 @@ exposure jumps has a step there many times the size of the rest (`exposureRange`
 `--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `changes` lists the two dozen nearest of those changes one by one: the object, the middle of its square on the ground (`at`, x and z), the level `from` and `to`, how far from the eye (`distance`) and how many `pixels` across it is in the picture. `--show-only /obj/trees,/obj/cars` keeps the colours of `--show-levels` and `--show-changes` to those objects, and draws every other as it is. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500). A picture is always given what it draws, however little room that is: what is let go is what the picture being made does not draw, the longest unwanted first, so a route seen again with too little room makes again only what was let go since.
 
 ### Wet ground that mirrors the street
+
+Both Three.js and Blender use the greater of `world wet` and `0.7 + 0.3 × rain`
+when it rains. Three.js applies world wetness to its finely drawn surfaces.
+Blender applies it to upward-facing surfaces with irregular patches in world
+space and uses the greater of that local amount and the object's `wetness` for
+the material film. Steep walls stay dry from world wetness alone. Blender
+renders surface moisture and its reflections, not rain streaks, ripples or
+the separately authored planar mirror.
 
 A wet road in the three.js renderer mirrors the sky, and shows the
 highlight of each light within that light's reach. A signal's lens, a
@@ -3988,12 +4087,12 @@ longer shared between triangles. The mesh keeps its colours, which tint
 the image, or is white. It carries `image` and, where the pattern has
 them, `normalImage` and `roughnessImage`, which a renderer lays by the
 same `uvs`. `@constructive-3d/threejs` draws the relief on any object, and the
-roughness on one drawn with its physical material: an object that sets
-`roughness`, `metalness`, `transmission` or `ior`, or any geometry under
-sky lighting or an environment. The roughness image is then the
+roughness on one drawn with its physical material: an object with a
+physically based material setting or a roughness or bump map, or any geometry
+under sky lighting or an environment. The roughness image is then the
 roughness, and the object's own number does not scale it. The Blender
 exporter sends each image once (`images` of the render scene; a texture
-names one as `image:N`), so Cycles draws the same pixels.
+names one as `image:N`), so Blender draws the same pixels.
 
 A definition is an object:
 
