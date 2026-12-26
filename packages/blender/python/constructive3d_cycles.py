@@ -338,14 +338,77 @@ def shade_with_ao(nodes, links, ao, source, color=None):
     return shade.outputs["Result"]
 
 
-def material(data, fill, ao, vertex_colors=False, physical_sky=False):
+def shader_math(nodes, links, operation, *args, clamp=False):
+    node = nodes.new("ShaderNodeMath")
+    node.operation = operation
+    node.use_clamp = clamp
+    for i, arg in enumerate(args):
+        if isinstance(arg, (int, float)):
+            node.inputs[i].default_value = arg
+        else:
+            links.new(arg, node.inputs[i])
+    return node.outputs[0]
+
+
+def principled_input(bsdf, *names):
+    for name in names:
+        socket = bsdf.inputs.get(name)
+        if socket is not None:
+            return socket
+    return None
+
+
+def apply_wetness(nodes, links, bsdf, authored, world_wet, albedo, color, roughness, coat, coat_roughness):
+    wet = authored
+    if world_wet > authored:
+        geometry = nodes.new("ShaderNodeNewGeometry")
+        split = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(geometry.outputs["Normal"], split.inputs[0])
+        up = shader_math(nodes, links, "MULTIPLY", split.outputs["Z"], 1.0, clamp=True)
+        noise = nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = 1.8
+        links.new(geometry.outputs["Position"], noise.inputs["Vector"])
+        patches = shader_math(nodes, links, "MULTIPLY_ADD", noise.outputs["Fac"], 0.35, 0.65)
+        surface = shader_math(nodes, links, "MULTIPLY", up, patches)
+        wet = shader_math(nodes, links, "MULTIPLY", world_wet, surface)
+        wet = shader_math(nodes, links, "MAXIMUM", authored, wet)
+
+    darkness = shader_math(nodes, links, "MULTIPLY_ADD", wet, -0.55, 1.0)
+    tint = nodes.new("ShaderNodeVectorMath")
+    tint.operation = "SCALE"
+    if albedo is None:
+        tint.inputs[0].default_value = color[:3]
+    else:
+        links.new(albedo, tint.inputs[0])
+    links.new(darkness, tint.inputs["Scale"])
+    albedo = tint.outputs["Vector"]
+    links.new(albedo, bsdf.inputs["Base Color"])
+    smooth = shader_math(nodes, links, "MULTIPLY_ADD", wet, -0.72, 1.0)
+    rough = shader_math(nodes, links, "MULTIPLY", roughness, smooth)
+    links.new(rough, bsdf.inputs["Roughness"])
+    coat_socket = principled_input(bsdf, "Coat Weight", "Clearcoat")
+    if coat_socket is not None:
+        film = shader_math(nodes, links, "MULTIPLY", wet, 0.85)
+        links.new(shader_math(nodes, links, "MAXIMUM", coat, film), coat_socket)
+    coat_rough_socket = principled_input(bsdf, "Coat Roughness", "Clearcoat Roughness")
+    if coat_rough_socket is not None and coat_roughness > 0.08:
+        has_film = shader_math(nodes, links, "GREATER_THAN", wet, 0.0)
+        links.new(shader_math(nodes, links, "MULTIPLY_ADD", has_film, 0.08 - coat_roughness, coat_roughness),
+                  coat_rough_socket)
+    return albedo
+
+
+def material(data, fill, ao, vertex_colors=False, physical_sky=False, world_wet=0.0):
     mat = bpy.data.materials.new(data["name"])
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     bsdf = nodes["Principled BSDF"]
     out = nodes["Material Output"]
     color = (*data["color"], 1.0)
-    is_pbr = any(k in data for k in ("roughness", "metalness", "transmission", "ior", "roughnessMap"))
+    is_pbr = any(k in data for k in (
+        "roughness", "metalness", "transmission", "ior", "roughnessMap", "clearcoat", "clearcoatRoughness",
+        "sheen", "sheenRoughness", "anisotropy", "subsurface", "bumpScale", "bumpMap", "wetness"
+    ))
 
     albedo_socket = None
     cutout = None
@@ -405,7 +468,8 @@ def material(data, fill, ao, vertex_colors=False, physical_sky=False):
             rmul.use_clamp = True
             links.new(rtex.outputs["Color"], rmul.inputs[0])
             rmul.inputs[1].default_value = roughness
-            links.new(rmul.outputs[0], bsdf.inputs["Roughness"])
+            roughness = rmul.outputs[0]
+            links.new(roughness, bsdf.inputs["Roughness"])
         else:
             bsdf.inputs["Roughness"].default_value = roughness
     else:
@@ -414,14 +478,29 @@ def material(data, fill, ao, vertex_colors=False, physical_sky=False):
     ior = max(1.0, data.get("ior", 1.5))
     bsdf.inputs["IOR"].default_value = ior
     transmission = max(0.0, min(1.0, data.get("transmission", 0.0)))
-    if "Transmission Weight" in bsdf.inputs:
-        bsdf.inputs["Transmission Weight"].default_value = transmission
-    elif "Transmission" in bsdf.inputs:
-        bsdf.inputs["Transmission"].default_value = transmission
+    for value, names in (
+        (transmission, ("Transmission Weight", "Transmission")),
+        (data.get("clearcoat", 0.0), ("Coat Weight", "Clearcoat")),
+        (data.get("clearcoatRoughness", 0.0), ("Coat Roughness", "Clearcoat Roughness")),
+        (data.get("sheen", 0.0), ("Sheen Weight", "Sheen")),
+        (data.get("sheenRoughness", 1.0), ("Sheen Roughness",)),
+        (data.get("anisotropy", 0.0), ("Anisotropic", "Anisotropic IOR Level")),
+        (data.get("subsurface", 0.0), ("Subsurface Weight", "Subsurface")),
+    ):
+        socket = principled_input(bsdf, *names)
+        if socket is not None:
+            socket.default_value = value
+    if transmission > 0:
+        if hasattr(mat, "use_raytrace_refraction"):
+            mat.use_raytrace_refraction = True
+        elif hasattr(mat, "use_screen_refraction"):
+            mat.use_screen_refraction = True
 
     spec = data.get("specular", (0, 0, 0))
     if not (is_pbr and max(spec) <= 0):
-        bsdf.inputs["Specular IOR Level"].default_value = min(1.0, mean(spec))
+        socket = principled_input(bsdf, "Specular IOR Level", "Specular")
+        if socket is not None:
+            socket.default_value = min(1.0, mean(spec))
 
     bsdf.inputs["Alpha"].default_value = data.get("opacity", 1.0)
     if cutout is not None:
@@ -431,7 +510,7 @@ def material(data, fill, ao, vertex_colors=False, physical_sky=False):
         solid.inputs[1].default_value = data.get("opacity", 1.0)
         links.new(solid.outputs[0], bsdf.inputs["Alpha"])
     if data.get("emission"):
-        bsdf.inputs["Emission Color"].default_value = (*data["emission"], 1.0)
+        principled_input(bsdf, "Emission Color", "Emission").default_value = (*data["emission"], 1.0)
         bsdf.inputs["Emission Strength"].default_value = 1.0
 
     ntex = None
@@ -439,11 +518,29 @@ def material(data, fill, ao, vertex_colors=False, physical_sky=False):
         ntex = tex_node(nodes, links, data["normalMap"], "Non-Color", "normal")
     elif data.get("texture") and data["texture"]["asset"].startswith("builtin:"):
         ntex = tex_node(nodes, links, data["texture"], "Non-Color", "normal")
+    normal = None
     if ntex is not None:
         nmap = nodes.new("ShaderNodeNormalMap")
         nmap.space = "TANGENT"
         links.new(ntex.outputs["Color"], nmap.inputs["Color"])
-        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+        normal = nmap.outputs["Normal"]
+    if data.get("bumpMap"):
+        height = tex_node(nodes, links, data["bumpMap"], "Non-Color", "data")
+        if height is not None:
+            bump = nodes.new("ShaderNodeBump")
+            bump.inputs["Strength"].default_value = 1.0
+            bump.inputs["Distance"].default_value = 0.001 * data.get("bumpScale", 1.0)
+            links.new(height.outputs["Color"], bump.inputs["Height"])
+            if normal is not None:
+                links.new(normal, bump.inputs["Normal"])
+            normal = bump.outputs["Normal"]
+    if normal is not None:
+        links.new(normal, bsdf.inputs["Normal"])
+
+    wet = data.get("wetness", 0.0)
+    if wet > 0 or world_wet > 0:
+        albedo_socket = apply_wetness(nodes, links, bsdf, wet, world_wet, albedo_socket, color, roughness,
+                                     data.get("clearcoat", 0.0), data.get("clearcoatRoughness", 0.0))
 
     if physical_sky and ao and ao["strength"] > 0:
         contact_color = shade_with_ao(nodes, links, ao, albedo_socket, color)
@@ -581,7 +678,7 @@ def sky_mesh(data):
         setattr(obj, ray, False)
 
 
-def mesh(data, fill, ao, physical_sky):
+def mesh(data, fill, ao, physical_sky, world_wet):
     if data.get("sky"):
         return sky_mesh(data)
     p, n, idx = data["positions"], data.get("normals"), data["indices"]
@@ -611,7 +708,7 @@ def mesh(data, fill, ao, physical_sky):
     if grouped:
         for i, mat_data in enumerate(materials):
             named = dict(mat_data, name=data["name"] if i == 0 else f"{data['name']}#{i}")
-            me.materials.append(material(named, fill, ao, vertex_colors, physical_sky))
+            me.materials.append(material(named, fill, ao, vertex_colors, physical_sky, world_wet))
         for group in data["groups"]:
             start = group["start"] // 3
             end = min(len(me.polygons), (group["start"] + group["count"]) // 3)
@@ -619,7 +716,7 @@ def mesh(data, fill, ao, physical_sky):
             for poly_idx in range(start, end):
                 me.polygons[poly_idx].material_index = mat_index
     else:
-        me.materials.append(material(data, fill, ao, vertex_colors, physical_sky))
+        me.materials.append(material(data, fill, ao, vertex_colors, physical_sky, world_wet))
     obj = bpy.data.objects.new(data["name"], me)
     bpy.context.scene.collection.objects.link(obj)
     if physical_sky and ao and ao["strength"] > 0 and all(mat.get("opacity", 1.0) <= 0 for mat in materials):
@@ -1130,6 +1227,9 @@ def finish(scene, output, data, shine):
     graded.save_render(output, scene=scene)
 
 
+EEVEE_UNWRITTEN = ("diffuse-indirect", "glossy-indirect", "transmission-direct", "transmission-indirect")
+
+
 def linear_output(scene, passes):
     """A 32-bit EXR of the scene-linear light, before exposure, grade and display transform, with its passes."""
     settings = scene.render.image_settings
@@ -1199,6 +1299,21 @@ def world(background, lighting_intensity, environment=None):
 # down to them and, as the viewer's sky does, leave the sky itself two stops brighter against the sun.
 SKY_UNIT = 2.0 ** -4
 SUN_DISC = 2.0 ** -2.5
+
+
+def nishita_sun(environment):
+    elevation = environment.get("sunElevation", environment["elevation"])
+    intensity = environment.get("sunIntensity", 1) * environment["intensity"] * environment.get("daylight", 1)
+    if elevation < 0 or intensity <= 0:
+        return
+    altitude = math.radians(elevation)
+    # Nishita measures azimuth from Blender +Y toward -X.
+    azimuth = math.radians(environment.get("sunAzimuth", environment["rotation"]) % 360) + math.pi / 2
+    horizontal = math.cos(altitude)
+    toward = (horizontal * math.cos(azimuth), horizontal * math.sin(azimuth), math.sin(altitude))
+    light(dict(name="@world/sun", kind="directional", position=(0, 0, 0),
+               direction=constructive3d_axis(tuple(-component for component in toward)),
+               color=(1, 1, 1), intensity=intensity, shadow=dict(enabled=True, softness=0.545)))
 
 
 def physical_environment(world, environment, background):
@@ -1324,6 +1439,66 @@ def use_gpu(scene):
             scene.cycles.device = "GPU"
             print(f"constructive-3d-blender: rendering on {kind}: {', '.join(d.name for d in gpus)}")
             return
+
+
+def configure_engine(scene, data, settings):
+    engine = settings.get("engine", "cycles")
+    samples = max(1, settings.get("samples", 128))
+    degradations = []
+
+    def limited(feature, reason, severity="approximation"):
+        degradations.append(dict(feature=feature, reason=reason, severity=severity))
+
+    if engine == "eevee":
+        try:
+            scene.render.engine = "BLENDER_EEVEE_NEXT"
+        except (TypeError, ValueError):
+            scene.render.engine = "BLENDER_EEVEE"
+        eevee = scene.eevee
+        eevee.taa_render_samples = samples
+        samples = eevee.taa_render_samples
+        if hasattr(eevee, "use_shadows"):
+            eevee.use_shadows = True
+        if hasattr(eevee, "use_raytracing"):
+            eevee.use_raytracing = True
+        elif hasattr(eevee, "use_ssr"):
+            eevee.use_ssr = True
+            if hasattr(eevee, "use_ssr_refraction"):
+                eevee.use_ssr_refraction = True
+        device = "GPU"
+        if "pathTracing" in data:
+            limited("pathTracing", "EEVEE does not apply authored path-tracing bounce limits.", "unsupported")
+        if settings.get("denoise", True):
+            limited("denoise", "EEVEE does not use the Cycles render denoiser.", "unsupported")
+        if data.get("haze"):
+            limited("haze", "EEVEE integrates haze in a view-space volume grid.")
+        if data.get("beams"):
+            limited("beams", "EEVEE does not preserve Cycles ray visibility for shafts and beam lights.")
+        if data.get("projectors"):
+            limited("projectors", "EEVEE ignores projector light shader nodes and renders a plain spotlight.", "degraded")
+        if data.get("environment", {}).get("kind") == "nishita":
+            limited("environment", "EEVEE substitutes the scene sky gradient for the Nishita atmosphere.")
+        materials = [m for mesh in data["meshes"] for m in (mesh.get("materials") or [mesh]) if not mesh.get("sky")]
+        for feature, reason, severity in (
+            ("transmission", "EEVEE refraction depends on visible surfaces and available ray-tracing features.", "approximation"),
+            ("subsurface", "EEVEE estimates subsurface scattering in screen space.", "approximation"),
+            ("anisotropy", "EEVEE does not reproduce anisotropic Principled reflections.", "unsupported"),
+        ):
+            if any(m.get(feature, 0) > 0 for m in materials):
+                limited(feature, reason, severity)
+    else:
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        if settings.get("device") == "GPU":
+            use_gpu(scene)
+            if scene.cycles.device != "GPU":
+                limited("device", "No compatible Cycles GPU was available; rendered on CPU.")
+        device = scene.cycles.device
+        scene.cycles.samples = samples
+        samples = scene.cycles.samples
+        scene.cycles.use_denoising = settings.get("denoise", True)
+    return dict(engine=engine, blenderEngine=scene.render.engine, blenderVersion=bpy.app.version_string,
+                device=device, samples=samples, degradations=degradations)
     print("constructive-3d-blender: no GPU found, rendering on CPU")
 
 
@@ -1336,12 +1511,8 @@ def main():
     _SCENE_IMAGES[:] = data.get("images", [])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    if settings.get("device") == "GPU":
-        use_gpu(scene)
-    scene.cycles.samples = settings.get("samples", 128)
-    scene.cycles.use_denoising = settings.get("denoise", True)
+    report = configure_engine(scene, data, settings)
+    cycles = report["engine"] == "cycles"
     scene.render.resolution_x = settings.get("width", 1280)
     scene.render.resolution_y = settings.get("height", 720)
     scene.render.resolution_percentage = 100
@@ -1354,12 +1525,18 @@ def main():
     ao = data.get("ambientOcclusion")
     sky_lighting_intensity = data.get("skyLightingIntensity", 0.0)
     environment = data.get("environment")
-    if environment or "pathTracing" in data:
+    if not cycles and environment and environment["kind"] == "nishita":
+        sky_lighting_intensity = environment["intensity"]
+        nishita_sun(environment)
+        environment = None
+    if cycles and (environment or "pathTracing" in data):
         configure_path_tracing(scene.cycles, data.get("pathTracing", {}))
     physical_sky = bool(environment) or data.get("skyLighting", sky_lighting_intensity > 0)
     world(data["background"], sky_lighting_intensity, environment)
+    rain = data.get("rain", 0.0)
+    world_wet = max(data.get("wet", 0.0), 0.7 + 0.3 * rain if rain > 0 else 0.0)
     for m in data["meshes"]:
-        mesh(m, data["fill"], ao, physical_sky)
+        mesh(m, data["fill"], ao, physical_sky, world_wet)
     for c in data.get("curves", []):
         curve(c)
     for l in data["lights"]:
@@ -1378,20 +1555,31 @@ def main():
         projector(p)
     if haze:
         haze_volume(haze, *bounds(data, settings.get("hazeReach", 3000.0)))
-        scene.cycles.volume_step_rate = settings.get("volumeStepRate", 1.0)
-        scene.cycles.volume_max_steps = settings.get("volumeMaxSteps", 1024)
+        if cycles:
+            scene.cycles.volume_step_rate = settings.get("volumeStepRate", 1.0)
+            scene.cycles.volume_max_steps = settings.get("volumeMaxSteps", 1024)
     shine = data.get("glare")
     if "bloom" in settings:
         shine = {"amount": settings["bloom"], "threshold": shine["threshold"] if shine else 1.0}
     if shine and not shine["amount"] > 0:
         shine = None
-    if output.lower().endswith(".exr"):
-        linear_output(scene, settings.get("passes", data.get("passes", [])))
-    elif shine or "film" in data or "grade" in data:
-        finish(scene, output, data, shine)
-        return
-    else:
+    linear = output.lower().endswith(".exr")
+    post = not linear and (shine or "film" in data or "grade" in data)
+    if linear:
+        passes = settings.get("passes", data.get("passes", []))
+        linear_output(scene, passes)
+        unwritten = [name for name in passes if name in EEVEE_UNWRITTEN]
+        if unwritten and not cycles:
+            report["degradations"].append(dict(feature="passes", severity="unsupported",
+                                               reason=f"EEVEE does not write these passes: {', '.join(unwritten)}."))
+    elif not post:
         scene.view_settings.exposure = data.get("exposure", 0.0)
-    bpy.ops.render.render(write_still=True)
+    if post:
+        finish(scene, output, data, shine)
+    else:
+        bpy.ops.render.render(write_still=True)
+    if settings.get("reportFile"):
+        report.update(width=scene.render.resolution_x, height=scene.render.resolution_y)
+        Path(settings["reportFile"]).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 main()

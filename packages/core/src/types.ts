@@ -356,6 +356,15 @@ export interface MaterialSnapshot {
   readonly texture?: TextureSnapshot;
   readonly normalMap?: TextureSnapshot;
   readonly roughnessMap?: TextureSnapshot;
+  readonly clearcoat?: number;
+  readonly clearcoatRoughness?: number;
+  readonly sheen?: number;
+  readonly sheenRoughness?: number;
+  readonly anisotropy?: number;
+  readonly subsurface?: number;
+  readonly bumpScale?: number;
+  readonly bumpMap?: TextureSnapshot;
+  readonly wetness?: number;
   /** Authored semantic tags (`tag water`), sorted and unique; renderers and plugins match on these instead of names. */
   readonly tags?: readonly string[];
 }

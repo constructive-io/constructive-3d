@@ -88,8 +88,8 @@ describes.
    the kind does not have is an error.
 6. **Give the object a `roughness`, or light the scene with a sky.** A
    pattern's own roughness is drawn only on an object with a physical
-   material: one that sets `roughness`, `metalness`, `transmission` or
-   `ior`, or any object under sky lighting. The pattern's roughness then
+   material: one that sets a physically based property such as `roughness`
+   or `clearcoat`, or any object under sky lighting. The pattern's roughness then
    replaces the object's number.
 7. **Land is a `ground` on a `relief`.** No ground is flat. Connect the
    relief's `grid` to the ground's `relief`, stand things on the ground's
@@ -109,6 +109,21 @@ describes.
     or a ground it lets the Constructive3D viewer and `render` lay the
     detail of a real surface over it, such as grass in tufts. `water`
     does not take it.
+
+## Tune a material for realism
+
+- **Paint or varnish:** use `clearcoat` for gloss over the base, and
+  `clearcoat roughness` to set the width of its highlight independently.
+- **Fabrics and brushed metals:** use `sheen` and `sheen roughness` for
+  cloth, and `anisotropy` to stretch reflections on brushed metal.
+- **Depth:** use `texture bump ASSET` and `bump N` for fine height detail on
+  a material. Try `subsurface` in Blender for wax, skin or leaves lit from behind.
+- **Moisture:** start with `world wet` for damp ground or `world rain` for
+  active rain. Add `wetness` only where an individual material should look wet
+  independently, including vertical faces. Compare a dry and wet frame under
+  the same lighting to judge the colour, roughness and coating together.
+- Check quickly with Blender's `--engine eevee --report preview.json`;
+  use Cycles when the report flags a feature the shot depends on.
 
 ## Check it
 

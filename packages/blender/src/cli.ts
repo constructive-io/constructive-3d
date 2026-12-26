@@ -14,9 +14,10 @@ const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png|out.exr> [
   --frame N        frame to render (default 0)
   --width N        image width (default 1280)
   --height N       image height (default 720)
-  --samples N      Cycles samples (default 128)
-  --no-denoise     turn off the denoiser
-  --gpu            render on the GPU
+  --engine cycles|eevee   render engine (default cycles)
+  --samples N      render samples (default 128)
+  --no-denoise     turn off the Cycles denoiser
+  --gpu            use a compatible GPU for Cycles
   --beam-power N   beam spot W/sr per unit intensity (default 1000)
   --beam-glow N    beam shaft radiance per unit intensity (default 1)
   --lens-glow N    beam lens emission per unit intensity (default 20, 0 = off)
@@ -25,6 +26,7 @@ const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png|out.exr> [
   --view-transform standard|agx   override the scene's display transform
   --blender PATH   Blender executable (default $BLENDER or blender)
   --scene FILE     also write the exported render scene JSON
+  --report FILE    write the render profile and degradations as JSON
   --use MODULE     add a project's own asset package (may be given more than once)`;
 
 async function main(argv: string[]): Promise<number> {
@@ -32,6 +34,7 @@ async function main(argv: string[]): Promise<number> {
     args: argv, allowPositionals: true, options: {
       out: { type: 'string', short: 'o' }, frame: { type: 'string' }, width: { type: 'string' }, height: { type: 'string' },
       samples: { type: 'string' }, 'no-denoise': { type: 'boolean' }, blender: { type: 'string' }, scene: { type: 'string' },
+      engine: { type: 'string' }, report: { type: 'string' },
       gpu: { type: 'boolean' }, 'beam-power': { type: 'string' }, 'beam-glow': { type: 'string' }, 'lens-glow': { type: 'string' }, bloom: { type: 'string' },
       passes: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -44,6 +47,10 @@ async function main(argv: string[]): Promise<number> {
     return values.help ? 0 : 2;
   }
   const requestedTransform = values['view-transform'];
+  const engine = values.engine;
+  if (engine !== undefined && engine !== 'cycles' && engine !== 'eevee') {
+    throw new Error('Expected cycles or eevee for --engine');
+  }
   const viewTransform = requestedTransform === 'standard' || requestedTransform === 'agx' ? requestedTransform : undefined;
   if (requestedTransform !== undefined && viewTransform === undefined) {
     throw new Error('Expected standard or agx for --view-transform');
@@ -95,6 +102,8 @@ async function main(argv: string[]): Promise<number> {
     ...(passes && { passes }),
     ...(values.blender && { blender: values.blender }), ...(values.scene && { sceneFile: values.scene }),
     ...(viewTransform && { viewTransform }),
+    engine: engine === 'eevee' ? 'eevee' : 'cycles',
+    ...(values.report && { reportFile: values.report }),
   });
   return 0;
 }

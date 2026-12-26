@@ -118,6 +118,11 @@ test('grades in Cycles through the same display transform, and writes linear EXR
       expect(exr.includes(channel)).toBe(true);
     }
     expect(exr.includes('ViewLayer.Position.X')).toBe(false);
+    const preview = await renderWithBlender(exported('view pass depth diffuse-indirect'), join(dir, 'eevee.exr'),
+      { blender, engine: 'eevee', width: 48, height: 32, samples: 4 });
+    expect(preview.degradations).toContainEqual({
+      feature: 'passes', severity: 'unsupported', reason: 'EEVEE does not write these passes: diffuse-indirect.',
+    });
     const single = readFileSync(await render('beauty.exr'));
     expect(single.includes('ViewLayer.Combined')).toBe(false);
     if (spawnSync('ffmpeg', ['-version']).status === 0) {

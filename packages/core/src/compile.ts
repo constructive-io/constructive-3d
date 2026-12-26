@@ -110,7 +110,7 @@ function rebaseTextureAsset(asset: string, from: string, root: string): string {
 
 function rebaseTexture(args: string[], from: string, root: string): string[] {
   if (args[0] === 'repeat') return args;
-  const index = args[0] === 'normal' || args[0] === 'roughness' ? 1 : 0;
+  const index = args[0] === 'normal' || args[0] === 'roughness' || args[0] === 'bump' ? 1 : 0;
   const asset = args[index];
   if (!asset || asset === 'none') return args;
   const result = [...args];

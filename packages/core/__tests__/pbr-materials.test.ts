@@ -1,6 +1,6 @@
 import {
   compileScene, evaluateFrame, fromStorageGraph,   type Result,
-  serializeStorageGraph, toStorageGraph,
+  sceneTextureAssets, serializeStorageGraph, toStorageGraph,
 } from '../dist/index.js';
 
 function value<T>(result: Result<T>): T {
@@ -9,6 +9,43 @@ function value<T>(result: Result<T>): T {
 }
 
 describe('PBR material fields and texture bindings', () => {
+  it('evaluates extended lobes, tracks bump assets and clears their implicit scale', () => {
+    const scene = value(compileScene({ path: 'memory', text: [
+      'add cube', 'name panel', 'clearcoat 0.7', 'clearcoat roughness 0.1',
+      'sheen 0.2', 'sheen roughness 0.8', 'anisotropy 0.5', 'subsurface 0.3',
+      'texture bump base.png', 'texture repeat 2 4', 'wetness 0',
+      'at 1 select panel', 'at 1 texture bump timed.png', 'at 1 wetness 0.9',
+      'at 2 texture bump none', 'at 3 bump 2', 'add cube', 'name plain',
+    ].join('\n') }));
+    const mat = (frame: number, name = 'panel') =>
+      value(evaluateFrame(scene, frame)).objects.find(o => o.path === '/obj/' + name)!.material!;
+    expect(mat(0)).toMatchObject({ clearcoat: 0.7, clearcoatRoughness: 0.1, sheen: 0.2,
+      sheenRoughness: 0.8, anisotropy: 0.5, subsurface: 0.3, wetness: 0, bumpScale: 1,
+      bumpMap: { asset: 'base.png', repeat: [2, 4] } });
+    expect(mat(1)).toMatchObject({ wetness: 0.9, bumpMap: { asset: 'timed.png' } });
+    expect(mat(2).bumpMap).toBeUndefined();
+    expect(mat(2).bumpScale).toBeUndefined();
+    expect(mat(3).bumpScale).toBe(2);
+    expect(mat(0, 'plain').clearcoat).toBeUndefined();
+    expect(mat(0, 'plain').wetness).toBeUndefined();
+    expect(sceneTextureAssets(scene)).toEqual(['base.png', 'timed.png']);
+  });
+
+  it('clamps all driven extended lobes and rejects invalid authored edits', () => {
+    const unit = ['clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness', 'anisotropy', 'subsurface', 'wetness'];
+    const scene = value(compileScene({ path: 'memory', text: [
+      'add cube', 'name cube', ...[...unit, 'bumpScale'].map(port => `expr /obj/cube/${port} "3 * $F - 1"`),
+    ].join('\n') }));
+    for (const frame of [0, 1]) {
+      const mat = value(evaluateFrame(scene, frame)).objects.find(o => o.path === '/obj/cube')!.material!;
+      expect(mat).toMatchObject(Object.fromEntries(unit.map(port => [port, frame])));
+      expect(mat.bumpScale).toBe(frame * 2);
+    }
+    for (const command of ['clearcoat 2', 'clearcoat roughness -1', 'sheen 2', 'sheen roughness 2', 'anisotropy -1',
+      'subsurface 2', 'bump -1', 'wetness 2', 'texture bump']) {
+      expect(compileScene({ path: 'memory', text: 'add cube\n' + command })).toHaveProperty('diagnostics');
+    }
+  });
   it('authors roughness, metalness, transmission and ior and omits them when unused', () => {
     const scene = value(compileScene({
       path: 'memory',

@@ -99,7 +99,9 @@ skill.
   catch frame-time errors. Use `constructive-3d view scene.c3d` to preview.
 - Render numbered PNGs with `constructive-3d render scene.c3d --frames 0-24 --out out`,
   or use [`constructive-3d-blender`](https://github.com/constructive-io/constructive-3d/blob/main/packages/blender/README.md)
-  for a Cycles render.
+  with `--engine eevee --report preview.json` for a quick Blender frame.
+  Check the report for approximations and use the default Cycles engine
+  when traced reflections or transmission matter.
 - On a machine with a graphics card add `--gpu` to `render`. Without it Chrome draws in software, and a town
   that takes half a second a picture on the card takes minutes. Keep to software only where pictures are compared
   exactly.
@@ -120,6 +122,12 @@ gives each command's range.
 2. **Materials.** Set `metalness`, `roughness` and
    `transmission` (with `ior`) to what the surface is, with textures at real
    scale. Keep albedo plausible: nothing matte is pure black or pure white.
+   Look at how each surface catches light: add `clearcoat` and
+   `clearcoat roughness` for varnish or paint, `sheen` and `sheen roughness`
+   for cloth, `anisotropy` for brushed metal, and `subsurface` for wax or
+   skin in Blender. Use `texture bump ASSET` with `bump N` for relief that
+   should not change the silhouette, `world wet` or `world rain` for a wet
+   street, and `wetness` on specific objects, such as a soaked wall.
 3. **Camera.** A height and `fovy` a photographer would use, in metres.
 4. **Display transform.** `view transform agx` for bright lamps, glossy
    highlights and HDR environments; `view transform standard` with

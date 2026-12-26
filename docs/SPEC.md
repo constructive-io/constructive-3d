@@ -953,7 +953,8 @@ Bounce limits are integers from 0 to 1024. The last setting for each limit
 wins. These Cycles defaults apply only when an explicit environment or a
 `pathtrace` command is authored. Otherwise existing Cycles settings are
 unchanged. The controls tune the integrator but do not turn on environment
-lighting by themselves.
+lighting by themselves. EEVEE does not use them and lists them in the
+[Blender render profile](blender.md).
 
 ### Lighting
 
@@ -1680,12 +1681,24 @@ Geometry objects also accept physically based material edit commands
 | `metalness N` | conductor factor, 0 (dielectric, default) to 1 (metal) |
 | `transmission N` | dielectric transmission, 0 (opaque, default) to 1 (refracting glass) |
 | `ior N` | index of refraction, `N ≥ 1` (default 1.5) |
+| `clearcoat N` | strength of a glossy layer over the surface, such as varnish or automotive paint, 0 to 1 |
+| `clearcoat roughness N` | roughness of the coating, 0 to 1; scalar port `clearcoatRoughness` |
+| `sheen N` | grazing-angle reflection from fibres, 0 to 1 |
+| `sheen roughness N` | spread of the fibre highlight, 0 to 1; scalar port `sheenRoughness` |
+| `anisotropy N` | directional spread of reflections, as on brushed metal, 0 to 1 |
+| `subsurface N` | light scattered beneath the surface, as in wax or skin, 0 to 1; drawn by Blender |
+| `bump N` | height-map strength, `N ≥ 0`; scalar port `bumpScale`, default 1 with a bump map |
+| `wetness N` | moisture on this object at any angle, 0 (dry) to 1 (soaked) |
 
-When any of these is authored or driven, the material snapshot carries
-`roughness`, `metalness`, `transmission` and/or `ior` (and `ior` whenever
-`transmission` is set). Scenes that author only `diffuse`, `specular` and
-`shininess` omit these fields; renderers derive roughness from `shininess`
-(`sqrt(2 / (shininess + 2))`) unless `roughness` is set.
+The material snapshot carries the authored or driven fields under their scalar port names.
+It also includes `ior` for transmission and `bumpScale` for a bound height map.
+Authored values outside the stated ranges are errors; driven material values in the
+snapshot are clamped to those ranges. Without an authored roughness or roughness map,
+renderers derive roughness from `shininess` (`sqrt(2 / (shininess + 2))`).
+
+In Three.js and Blender, material wetness `w` scales base colour by `1 - 0.55w`
+and roughness by `1 - 0.72w`. When wet, the coating is at least `0.85w` with
+roughness no higher than 0.08.
 
 #### Material tags
 
@@ -1742,15 +1755,17 @@ path tracer render the same scene fields.
 
 `texture ASSET` assigns a colour map to the current `geo` object,
 `texture repeat U V` sets positive tile counts (default 1 1), and
-`texture none` removes it. `texture normal ASSET` / `texture normal none`
-and `texture roughness ASSET` / `texture roughness none` assign or clear a
-tangent-space normal map and a linear roughness map (which multiplies the
-scalar roughness, defaulting to 1 when `roughness` is not authored). All
+`texture none` removes it. `texture normal ASSET`, `texture roughness ASSET`
+and `texture bump ASSET` assign a tangent-space normal map, a linear roughness
+map and a linear grayscale height map, respectively. Replace the asset with
+`none` to clear that map. The roughness map multiplies the scalar roughness,
+defaulting to 1 when `roughness` is not authored. `bump` controls the effect
+of the height map without moving the silhouette. All
 are edit commands and work in timed events. Subcommand words are
 recognized after tokenization: `texture "repeat"` still means the `repeat`
 subcommand. Use a distinct path such as `texture ./repeat` for an asset
 named `repeat`. The object's material snapshot
-carries `texture`, `normalMap` and `roughnessMap` as `{ asset, repeat }`;
+carries `texture`, `normalMap`, `roughnessMap` and `bumpMap` as `{ asset, repeat }`;
 the diffuse colour still multiplies `texture`. `builtin:NAME` names a procedural
 tile every renderer must provide: `asphalt`, `brick`, `concrete`, `grass`,
 `stone`, `water`, `windows` and `wood`. Other assets are host-resolved URLs
@@ -2166,7 +2181,7 @@ All transform nodes expose parent-local position `tx ty tz`, Euler angles
 `diffr diffg diffb diffa`, the corresponding `spec*` and `amb*` components,
 and, for materials, `shine`. Camera scalar ports additionally include
 `fovy`, `znear`, and `zfar`; beams have `diff*`, `spec*` and `amb*` plus
-`length`, `width`, `spread`, `intensity` and `haze`; lights also have the lighting ports of §1 Lighting, and materials `emis*`, `roughness`, `metalness`, `transmission` and `ior`. Reading or writing an unsupported parameter
+`length`, `width`, `spread`, `intensity` and `haze`; lights also have the lighting ports of §1 Lighting, and materials `emis*`, `roughness`, `metalness`, `transmission`, `ior`, `clearcoat`, `clearcoatRoughness`, `sheen`, `sheenRoughness`, `anisotropy`, `subsurface`, `bumpScale` and `wetness`. Reading or writing an unsupported parameter
 is an error. A stored node definition may expose more scalar ports with
 explicit types; names are not inferred from an expression.
 
@@ -2978,6 +2993,14 @@ exposure jumps has a step there many times the size of the rest (`exposureRange`
 `--show-changes` draws in its new level's colour only what shows another level than in the picture before, and everything else as it is. With `--report`, each picture's `changed` counts those squares of ground by object and by level (`"/obj/trees 1>0": 4`; -1 is nothing drawn), and `meshes` is how many meshes each object shows in a pass. `changes` lists the two dozen nearest of those changes one by one: the object, the middle of its square on the ground (`at`, x and z), the level `from` and `to`, how far from the eye (`distance`) and how many `pixels` across it is in the picture. `--show-only /obj/trees,/obj/cars` keeps the colours of `--show-levels` and `--show-changes` to those objects, and draws every other as it is. `--geometry-budget <megabytes>` sets how much geometry made on demand is held before what is out of range is let go (1500). A picture is always given what it draws, however little room that is: what is let go is what the picture being made does not draw, the longest unwanted first, so a route seen again with too little room makes again only what was let go since.
 
 ### Wet ground that mirrors the street
+
+Both Three.js and Blender use the greater of `world wet` and `0.7 + 0.3 × rain`
+when it rains. Three.js applies world wetness to its finely drawn surfaces.
+Blender applies it to upward-facing surfaces with irregular patches in world
+space and uses the greater of that local amount and the object's `wetness` for
+the material film. Steep walls stay dry from world wetness alone. Blender
+renders surface moisture and its reflections, not rain streaks, ripples or
+the separately authored planar mirror.
 
 A wet road in the three.js renderer mirrors the sky, and shows the
 highlight of each light within that light's reach. A signal's lens, a
@@ -4024,12 +4047,12 @@ longer shared between triangles. The mesh keeps its colours, which tint
 the image, or is white. It carries `image` and, where the pattern has
 them, `normalImage` and `roughnessImage`, which a renderer lays by the
 same `uvs`. `@constructive-3d/threejs` draws the relief on any object, and the
-roughness on one drawn with its physical material: an object that sets
-`roughness`, `metalness`, `transmission` or `ior`, or any geometry under
-sky lighting or an environment. The roughness image is then the
+roughness on one drawn with its physical material: an object with a
+physically based material setting or a roughness or bump map, or any geometry
+under sky lighting or an environment. The roughness image is then the
 roughness, and the object's own number does not scale it. The Blender
 exporter sends each image once (`images` of the render scene; a texture
-names one as `image:N`), so Cycles draws the same pixels.
+names one as `image:N`), so Blender draws the same pixels.
 
 A definition is an object:
 
