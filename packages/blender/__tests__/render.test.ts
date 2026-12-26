@@ -10,11 +10,11 @@ import { type RenderScene,toRenderScene } from '../src/export';
 import { renderWithBlender } from '../src/render';
 
 const scene: RenderScene = {
-  version: 1, frame: 0, meshes: [], lights: [], fill: { c0: [0, 0, 0], c1: [0, 0, 0] },
+  version: 1, frame: 0, meshes: [], lights: [], beams: [], fill: { c0: [0, 0, 0], c1: [0, 0, 0] },
   background: { zenith: [0, 0, 0], horizon: [0, 0, 0] },
 };
 
-function fakeBlender(dir: string, code = 0, write = true): string {
+function fakeBlender(dir: string, code = 0, write = true, writeReport = false): string {
   const path = join(dir, 'blender');
   writeFileSync(path, `#!/usr/bin/env node
 const fs = require('fs');
@@ -22,6 +22,13 @@ const args = process.argv.slice(2);
 fs.writeFileSync(${JSON.stringify(join(dir, 'args.json'))}, JSON.stringify({ args, scene: fs.readFileSync(args[args.indexOf('--') + 1], 'utf8') }));
 if (${code}) { console.error('boom'); process.exit(${code}); }
 if (${write}) fs.writeFileSync(args[args.indexOf('--') + 2], 'png');
+if (${writeReport}) {
+  const { reportFile, engine, samples, width, height } = JSON.parse(args[args.indexOf('--') + 3]);
+  fs.writeFileSync(reportFile, JSON.stringify({ engine, samples, width, height, blenderEngine: 'BLENDER_EEVEE_NEXT',
+    blenderVersion: '4.2.3', device: 'GPU', degradations: [
+      { feature: 'anisotropy', reason: 'Not supported in EEVEE', severity: 'unsupported' }
+    ] }));
+}
 `);
   chmodSync(path, 0o755);
   return path;
@@ -43,13 +50,36 @@ function pngImageData(path: string): Buffer {
 describe('renderWithBlender', () => {
   it('runs Blender in background with the scene, output and Cycles settings', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
-    await renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir), samples: 8, width: 64, height: 32, denoise: false, script: 'cycles.py' });
+    const report = await renderWithBlender(scene, join(dir, 'out.png'), { blender: fakeBlender(dir), samples: 8, width: 64, height: 32, denoise: false, script: 'cycles.py' });
     const { args, scene: written } = JSON.parse(readFileSync(join(dir, 'args.json'), 'utf8'));
     expect(args.slice(0, 7)).toEqual(['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'cycles.py', '--']);
     expect(args[8]).toBe(join(dir, 'out.png'));
-    expect(JSON.parse(args[9])).toEqual({ width: 64, height: 32, samples: 8, denoise: false, device: 'CPU', beamPower: 1000, beamGlow: 1, lensGlow: 20, bloom: 0 });
+    expect(JSON.parse(args[9])).toEqual({ width: 64, height: 32, samples: 8, denoise: false, device: 'CPU', beamPower: 1000, beamGlow: 1, lensGlow: 20, bloom: 0,
+      engine: 'cycles', reportFile: expect.stringMatching(/report\.json$/),
+    });
+    expect(report).toEqual({ engine: 'cycles', blenderEngine: 'unknown', blenderVersion: 'unknown', device: 'unknown',
+      width: 64, height: 32, samples: 8, degradations: [],
+    });
     expect(JSON.parse(written)).toEqual(scene);
     expect(existsSync(args[7])).toBe(false);
+  });
+
+  it('returns the selected EEVEE profile and saves a copy when requested', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      const reportFile = join(dir, 'profile.json');
+      const report = await renderWithBlender(scene, join(dir, 'out.png'), {
+        blender: fakeBlender(dir, 0, true, true), engine: 'eevee', reportFile,
+      });
+      expect(report).toEqual({ engine: 'eevee', blenderEngine: 'BLENDER_EEVEE_NEXT', blenderVersion: '4.2.3', device: 'GPU',
+        width: 1280, height: 720, samples: 128, degradations: [
+          { feature: 'anisotropy', reason: 'Not supported in EEVEE', severity: 'unsupported' },
+        ],
+      });
+      expect(JSON.parse(readFileSync(reportFile, 'utf8'))).toEqual(report);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('sends a display transform override separately from the authored scene', async () => {

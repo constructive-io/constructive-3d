@@ -46,10 +46,11 @@ export function sceneTextureAssets(scene: CompiledScene): readonly string[] {
   const plan = plans.get(scene);
   const assets = new Set<string>();
   const add = (asset: unknown) => { if (typeof asset === 'string') assets.add(asset); };
-  const textures = ({ texture, normalMap, roughnessMap }: typeof plan.objects[number]['authored']) => {
+  const textures = ({ texture, normalMap, roughnessMap, bumpMap }: typeof plan.objects[number]['authored']) => {
     add(texture);
     add(normalMap);
     add(roughnessMap);
+    add(bumpMap);
   };
   for (const object of plan.objects) textures(object.authored);
   for (const event of plan.events) {
