@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+import { hostLibraries } from '@constructive-3d/assets';
 import { compileScene, evaluateFrame, fromStorageGraph, toStorageGraph } from '@constructive-3d/core';
 import { patterns } from '@constructive-3d/patterns';
 import { streets } from '@constructive-3d/streets';
+import { Constructive3DThreeScene } from '@constructive-3d/threejs';
+import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
 
 import { toRenderScene } from '../src/export';
 
@@ -343,6 +346,55 @@ test('a mesh drawn at many places is sent once, with where each stands', () => {
   expect(lantern.emission?.slice(0, 3)).toEqual([4, 3, 2]);
 });
 
+test('aligns colors and matrices when tinted and untinted batches share one prototype', () => {
+  const compiled = compileScene({ path: 'scene.c3d', text: camera + 'add cube\nname box' });
+  if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+  const snapshot = evaluateFrame(compiled.value, 0);
+  if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+  const geometry = new BoxGeometry(), material = new MeshBasicMaterial(), group = new Group();
+  const batches = [2, 4, 6].map(x => {
+    const batch = new InstancedMesh(geometry, material, 1);
+    batch.setMatrixAt(0, new Matrix4().makeTranslation(x, 0, 0));
+    group.add(batch);
+    return batch;
+  });
+  batches[1].setColorAt(0, new Color().setRGB(1.5, 0, 0.25));
+  const getObject = Constructive3DThreeScene.prototype.getObject;
+  const stub = jest.spyOn(Constructive3DThreeScene.prototype, 'getObject').mockImplementation(function (this: Constructive3DThreeScene, path) {
+    return path === '/obj/box' ? group : getObject.call(this, path);
+  });
+  try {
+    const { meshes } = toRenderScene(compiled.value, snapshot.value);
+    expect(meshes).toHaveLength(1);
+    expect(meshes[0].instances?.filter((_, i) => i % 16 === 12)).toEqual([2, 4, 6]);
+    expect(meshes[0].instanceColors).toEqual([[1, 1, 1], [1.5, 0, 0.25], [1, 1, 1]]);
+  } finally {
+    stub.mockRestore();
+    geometry.dispose();
+    material.dispose();
+    for (const batch of batches) batch.dispose();
+  }
+});
+
+test('exports tint from buildingRow lots without tinting their glass', () => {
+  const compiled = compileScene({ path: 'scene.c3d', text: camera + [
+    'add /geo/row buildingRow', 'set kinds ["georgian"]', 'set variety 1', 'set histories 1', 'set detail panels',
+    'set points [{"position":[-8,0,0],"tint":[1,0.25,0.25]},{"position":[8,0,0],"tint":[0.25,0.25,1]}]',
+    'add geo', 'name row', 'connect /geo/row/geometry /obj/row/geometry',
+    'add geo', 'name glass', 'connect /geo/row/glass /obj/glass/geometry',
+  ].join('\n') }, hostLibraries());
+  if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+  const snapshot = evaluateFrame(compiled.value, 0);
+  if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+  const { meshes } = toRenderScene(compiled.value, snapshot.value);
+  const houses = meshes.filter(mesh => mesh.name.startsWith('/obj/row'));
+  expect(houses.flatMap(mesh => mesh.instanceColors ?? [])).toEqual([[1, 0.25, 0.25], [0.25, 0.25, 1]]);
+  expect(houses.every(mesh => mesh.instanceColors!.length * 16 === mesh.instances!.length)).toBe(true);
+  const glass = meshes.filter(mesh => mesh.name.startsWith('/obj/glass'));
+  expect(glass.length).toBeGreaterThan(0);
+  for (const mesh of glass) expect(mesh).not.toHaveProperty('instanceColors');
+});
+
 test('instances with levels of their own: each group of places sends the level for its distance, and one mesh is sent once', () => {
   const sent = (far: number) => {
     const compiled = compileScene({ path: 'scene.c3d', text: camera + 'add cube\nname box' });
@@ -361,6 +413,7 @@ test('instances with levels of their own: each group of places sends the level f
   // Three groups of places, all near: the whole mesh once, with all four places.
   const near = sent(25);
   expect(near.map(mesh => mesh.instances!.length / 16)).toEqual([4]);
+  expect(near[0]).not.toHaveProperty('instanceColors');
   const across = near[0].positions.filter((_, i) => i % 3 === 0);
   expect(Math.max(...across) - Math.min(...across)).toBeCloseTo(1, 6);
   // Each place takes the mesh as it was sent (at the first group's first place) to where one stands.

@@ -158,6 +158,8 @@ export interface RenderMesh extends RenderMaterial {
    * that takes the mesh's positions to where that one stands.
    */
   readonly instances?: readonly number[];
+  /** Linear RGB multipliers, one per instance matrix. */
+  readonly instanceColors?: [number, number, number][];
   /** `positions` and `instances` one frame on, where they differ, for motion blur. */
   readonly next?: { readonly positions?: readonly number[]; readonly instances?: readonly number[] };
 }
@@ -451,7 +453,7 @@ function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: Expo
     const images: Images = { list: [], known: new Map() };
     const curves: RenderCurve[] = [];
     const eye = cameraOf(scene, snapshot)?.position;
-    const placed = new Map<string, { instances: number[]; back: Matrix4 }>();
+    const placed = new Map<string, { index: number; instances: number[]; colors?: RenderMesh['instanceColors']; back: Matrix4 }>();
     for (const object of snapshot.objects) {
       if ((object.kind !== 'geo' && object.kind !== 'curve') || !object.visible) continue;
       const root = three.getObject(object.path);
@@ -477,18 +479,26 @@ function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: Expo
           // One mesh drawn at many places is sent once, with where each stands.
           // The same mesh drawn by several groups (the places of one thing, grouped by distance) is still sent once.
           const many = node as InstancedMesh, key = object.path + ' ' + many.geometry.uuid + ' ' + [many.material].flat().map(one => one.uuid).join(' ');
+          if (many.count < 1) return;
           let sent = placed.get(key);
           if (!sent) {
             const data = meshData(many, object, options.baseDir, images);
-            if (!data || many.count < 1) return;
-            placed.set(key, sent = { instances: [], back: many.matrixWorld.clone().invert() });
+            if (!data) return;
+            placed.set(key, sent = { index: meshes.length, instances: [], back: many.matrixWorld.clone().invert() });
             meshes.push({ ...data, instances: sent.instances });
+          }
+          if (many.instanceColor && !sent.colors) {
+            sent.colors = Array.from({ length: sent.instances.length / 16 }, (): [number, number, number] => [1, 1, 1]);
+            meshes[sent.index] = { ...meshes[sent.index], instanceColors: sent.colors };
           }
           many.updateWorldMatrix(true, false);
           const place = new Matrix4();
+          const tint = many.instanceColor ? new Color() : undefined;
           for (let i = 0; i < many.count; i++) {
             many.getMatrixAt(i, place);
             sent.instances.push(...place.premultiply(many.matrixWorld).multiply(sent.back).elements);
+            if (tint) many.getColorAt(i, tint);
+            sent.colors?.push(tint ? [tint.r, tint.g, tint.b] : [1, 1, 1]);
           }
         } else if ((node as Mesh).isMesh) {
           const data = meshData(node as Mesh, object, options.baseDir, images);

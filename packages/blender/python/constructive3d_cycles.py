@@ -398,7 +398,7 @@ def apply_wetness(nodes, links, bsdf, authored, world_wet, albedo, color, roughn
     return albedo
 
 
-def material(data, fill, ao, vertex_colors=False, physical_sky=False, world_wet=0.0):
+def material(data, fill, ao, vertex_colors=False, physical_sky=False, world_wet=0.0, instance_colors=False):
     mat = bpy.data.materials.new(data["name"])
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -446,6 +446,20 @@ def material(data, fill, ao, vertex_colors=False, physical_sky=False, world_wet=
         else:
             links.new(albedo_socket, tinted.inputs["A"])
         links.new(attribute.outputs["Color"], tinted.inputs["B"])
+        albedo_socket = tinted.outputs["Result"]
+        links.new(albedo_socket, bsdf.inputs["Base Color"])
+
+    if instance_colors:
+        object_info = nodes.new("ShaderNodeObjectInfo")
+        tinted = nodes.new("ShaderNodeMix")
+        tinted.data_type = "RGBA"
+        tinted.blend_type = "MULTIPLY"
+        tinted.inputs["Factor"].default_value = 1.0
+        if albedo_socket is None:
+            tinted.inputs["A"].default_value = color
+        else:
+            links.new(albedo_socket, tinted.inputs["A"])
+        links.new(object_info.outputs["Color"], tinted.inputs["B"])
         albedo_socket = tinted.outputs["Result"]
         links.new(albedo_socket, bsdf.inputs["Base Color"])
 
@@ -748,10 +762,11 @@ def mesh(data, fill, ao, physical_sky, world_wet):
             vertex.color = (*colors[3 * i:3 * i + 3], 1.0)
     grouped = data.get("materials") and data.get("groups")
     materials = data["materials"] if grouped else [data]
+    instance_colors = data.get("instanceColors")
     if grouped:
         for i, mat_data in enumerate(materials):
             named = dict(mat_data, name=data["name"] if i == 0 else f"{data['name']}#{i}")
-            me.materials.append(material(named, fill, ao, vertex_colors, physical_sky, world_wet))
+            me.materials.append(material(named, fill, ao, vertex_colors, physical_sky, world_wet, bool(instance_colors)))
         for group in data["groups"]:
             start = group["start"] // 3
             end = min(len(me.polygons), (group["start"] + group["count"]) // 3)
@@ -759,7 +774,7 @@ def mesh(data, fill, ao, physical_sky, world_wet):
             for poly_idx in range(start, end):
                 me.polygons[poly_idx].material_index = mat_index
     else:
-        me.materials.append(material(data, fill, ao, vertex_colors, physical_sky, world_wet))
+        me.materials.append(material(data, fill, ao, vertex_colors, physical_sky, world_wet, bool(instance_colors)))
     obj = bpy.data.objects.new(data["name"], me)
     bpy.context.scene.collection.objects.link(obj)
     if physical_sky and ao and ao["strength"] > 0 and all(mat.get("opacity", 1.0) <= 0 for mat in materials):
@@ -787,6 +802,8 @@ def mesh(data, fill, ao, physical_sky, world_wet):
             obj = obj.copy()
             obj.animation_data_clear()
             bpy.context.scene.collection.objects.link(obj)
+        if instance_colors:
+            obj.color = (*instance_colors[i], 1.0)
         obj.matrix_world = place @ centre
         if later:
             move(obj, place @ centre, later[i] @ centre)
