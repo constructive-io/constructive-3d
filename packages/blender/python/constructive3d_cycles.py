@@ -965,7 +965,8 @@ LUMA = (0.2126, 0.7152, 0.0722)
 
 PASSES = {
     "depth": "use_pass_z", "normal": "use_pass_normal", "position": "use_pass_position",
-    "albedo": "use_pass_diffuse_color", "diffuse-direct": "use_pass_diffuse_direct",
+    # A surface's colour is split between these by how it scatters: a metal's is all in the glossy one.
+    "albedo": ("use_pass_diffuse_color", "use_pass_glossy_color", "use_pass_transmission_color"), "diffuse-direct": "use_pass_diffuse_direct",
     "diffuse-indirect": "use_pass_diffuse_indirect", "glossy-direct": "use_pass_glossy_direct",
     "glossy-indirect": "use_pass_glossy_indirect", "transmission-direct": "use_pass_transmission_direct",
     "transmission-indirect": "use_pass_transmission_indirect", "emission": "use_pass_emit",
@@ -1135,7 +1136,9 @@ def linear_output(scene, passes):
     if passes:
         layer = scene.view_layers[0]
         for name in passes:
-            setattr(layer, PASSES[name], True)
+            flags = PASSES[name]
+            for flag in (flags,) if isinstance(flags, str) else flags:
+                setattr(layer, flag, True)
         if hasattr(settings, "media_type"):
             settings.media_type = "MULTI_LAYER_IMAGE"
         settings.file_format = "OPEN_EXR_MULTILAYER"

@@ -387,7 +387,9 @@ resolved together, and glare is `FrameSnapshot.displayGlare`.
 Use `view pass NAME...` to name the render passes a linear EXR carries beside
 the picture: `depth`, `normal`, `position`, `albedo`, `diffuse-direct`,
 `diffuse-indirect`, `glossy-direct`, `glossy-indirect`, `transmission-direct`,
-`transmission-indirect`, `emission`, `environment` and `ao`. A later
+`transmission-indirect`, `emission`, `environment` and `ao`. `albedo` is the
+surface colour, one pass each for diffuse, glossy and transmitted light; a
+metal's is all in the glossy one. A later
 `view pass` replaces the list and `view pass none` empties it. They are
 `FrameSnapshot.renderPasses`. A path tracer that writes EXR
 (`constructive-3d-blender -o frame.exr`) writes them; PNG output and the

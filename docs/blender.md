@@ -45,7 +45,7 @@ npx --package @constructive-3d/blender constructive-3d-blender scene.c3d -o fram
 The passes are those of [`view pass`](SPEC.md#scene-view); `--passes` replaces
 the scene's list. With passes the file is a multilayer EXR whose layer is
 `ViewLayer` (`Combined`, `Depth`, `Normal`, `DiffCol`, `DiffDir`, `AO` and so
-on); without them it holds the picture alone.
+on; `albedo` is `DiffCol`, `GlossCol` and `TransCol`); without them it holds the picture alone.
 
 See the [Blender package guide](../packages/blender/README.md) for render
 options, scene lighting and the JavaScript API.

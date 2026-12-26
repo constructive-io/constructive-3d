@@ -110,7 +110,7 @@ test('grades in Cycles through the same display transform, and writes linear EXR
 
     const exr = readFileSync(await render('passes.exr', 'view exposure -4', 'view pass depth normal albedo diffuse-direct ao'));
     expect(exr.readUInt32LE(0)).toBe(20000630);
-    for (const channel of ['ViewLayer.Combined.R', 'ViewLayer.Depth.Z', 'ViewLayer.Normal.X', 'ViewLayer.DiffCol.R', 'ViewLayer.DiffDir.R', 'ViewLayer.AO.R']) {
+    for (const channel of ['ViewLayer.Combined.R', 'ViewLayer.Depth.Z', 'ViewLayer.Normal.X', 'ViewLayer.DiffCol.R', 'ViewLayer.GlossCol.R', 'ViewLayer.TransCol.R', 'ViewLayer.DiffDir.R', 'ViewLayer.AO.R']) {
       expect(exr.includes(channel)).toBe(true);
     }
     expect(exr.includes('ViewLayer.Position.X')).toBe(false);
