@@ -1120,6 +1120,21 @@ def world(background, lighting_intensity, environment=None):
     w.cycles.sampling_method = "AUTOMATIC" if lighting_intensity > 0 else "NONE"
 
 
+def nishita_sun(environment):
+    elevation = environment.get("sunElevation", environment["elevation"])
+    intensity = environment.get("sunIntensity", 1) * environment["intensity"] * environment.get("daylight", 1)
+    if elevation <= 0 or intensity <= 0:
+        return
+    altitude = math.radians(elevation)
+    # Nishita measures azimuth from Blender +Y toward -X.
+    azimuth = math.radians(environment.get("sunAzimuth", environment["rotation"]) % 360) + math.pi / 2
+    horizontal = math.cos(altitude)
+    toward = (horizontal * math.cos(azimuth), horizontal * math.sin(azimuth), math.sin(altitude))
+    light(dict(name="@world/sun", kind="directional", position=(0, 0, 0),
+               direction=constructive3d_axis(tuple(-component for component in toward)),
+               color=(1, 1, 1), intensity=intensity, shadow=dict(enabled=True, softness=0.545)))
+
+
 def physical_environment(world, environment, background):
     nodes, links = world.node_tree.nodes, world.node_tree.links
     intensity = environment["intensity"]
@@ -1331,6 +1346,7 @@ def main():
     environment = data.get("environment")
     if not cycles and environment and environment["kind"] == "nishita":
         sky_lighting_intensity = environment["intensity"]
+        nishita_sun(environment)
         environment = None
     if cycles and (environment or "pathTracing" in data):
         configure_path_tracing(scene.cycles, data.get("pathTracing", {}))

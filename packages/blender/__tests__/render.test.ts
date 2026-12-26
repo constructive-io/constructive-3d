@@ -268,6 +268,37 @@ describe('renderWithBlender', () => {
     }
   }, 60_000);
 
+  it('preserves direct Nishita sunlight in EEVEE and respects the authored sun settings', async () => {
+    const blender = process.env.BLENDER;
+    if (!blender) return;
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-eevee-nishita-'));
+    try {
+      const render = async (name: string, setup: string[]) => {
+        const result = compileScene({ path: join(dir, name + '.c3d'), text: [
+          'world environment nishita', 'world environment elevation 35', 'world environment rotation 45',
+          ...setup,
+          's Cam0', 'position 4 3 6', 'camera lookat 0 0.5 0',
+          'add grid 7 7 1 -3 -3', 'diffuse 0.45 0.45 0.45 1',
+          'add cube', 'position 0 0.5 0', 'diffuse 0.6 0.6 0.6 1',
+        ].join('\n') });
+        if ('diagnostics' in result) throw new Error(JSON.stringify(result.diagnostics));
+        const snapshot = evaluateFrame(result.value, 0);
+        if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+        const path = join(dir, name + '.png');
+        await renderWithBlender(toRenderScene(result.value, snapshot.value), path,
+          { blender, engine: 'eevee', width: 48, height: 32, samples: 4, denoise: false });
+        return pngImageData(path);
+      };
+      const lit = await render('lit', []);
+      const off = await render('off', ['world sun off']);
+      expect(lit.equals(off)).toBe(false);
+      expect((await render('rotated', ['world environment rotation 225'])).equals(lit)).toBe(false);
+      expect((await render('zero', ['world sun intensity 0'])).equals(off)).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it('adds authored contact shading under a physical sky when Blender is installed', async () => {
     const blender = process.env.BLENDER;
     if (!blender) return;
