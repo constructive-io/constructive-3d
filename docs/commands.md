@@ -41,6 +41,14 @@ How the arguments are written:
 | `znear` | `zNear` | `FLOAT` |  | the nearest the camera sees |
 | `zfar` | `zFar` | `FLOAT` |  | the farthest the camera sees |
 | `fovy` |  | `FLOAT` |  | how tall the view is, in degrees |
+| `focal` |  | `FLOAT` | a camera (s Cam0) | the focal length of the lens in millimetres; it sets the field of view |
+| `sensor` |  | `FLOAT FLOAT` | a camera (s Cam0) | the width and height of the sensor in millimetres |
+| `fstop` |  | `FLOAT \| off` | a camera (s Cam0) | the aperture as an f-number, which gives depth of field |
+| `focus` |  | `FLOAT` | a camera (s Cam0) | the distance that is sharp |
+| `bokeh` |  | `INT [FLOAT [FLOAT]]` | a camera (s Cam0) | the blades of the diaphragm, their turn in degrees and the anamorphic ratio |
+| `shutter` |  | `FLOAT \| off` | a camera (s Cam0) | the shutter angle in degrees, which gives motion blur |
+| `bloom` |  | `FLOAT [FLOAT [FLOAT]] \| off` | a camera (s Cam0) | the glow round what is bright: strength, threshold and size |
+| `glare` |  | `FLOAT [INT [FLOAT [FLOAT]]] \| off` | a camera (s Cam0) | the streaks from bright points: strength, count, turn and threshold |
 | `texture` |  | `PATH` |  | lays a picture on the current geometry: PNG, JPG, HDR, PSD, ...; WebP, TIFF, HEIC and more by ffmpeg or sips |
 | `bezier2` |  | `INT` | geometry | smooths the current curve by halving, N times |
 | `bezier` |  | `INT` | geometry | smooths the current curve, N points a span |

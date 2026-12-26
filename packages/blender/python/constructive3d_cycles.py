@@ -580,6 +580,29 @@ def sky_mesh(data):
         setattr(obj, ray, False)
 
 
+def move(obj, start, end):
+    """Takes an object from one matrix on frame 1 to another on frame 2."""
+    obj.rotation_mode = "QUATERNION"
+    before = None
+    for frame, matrix in ((1, start), (2, end)):
+        obj.location, rotation, obj.scale = matrix.decompose()
+        if before is not None:
+            rotation.make_compatible(before)
+        obj.rotation_quaternion = before = rotation
+        for path in ("location", "rotation_quaternion", "scale"):
+            obj.keyframe_insert(path, frame=frame)
+
+
+def deform(obj, positions):
+    """Takes a mesh's vertices from where they are on frame 1 to `positions` on frame 2."""
+    obj.shape_key_add(name="frame")
+    after = obj.shape_key_add(name="next")
+    after.data.foreach_set("co", [c for i in range(0, len(positions), 3) for c in axis(positions[i:i + 3])])
+    for frame, value in ((1, 0.0), (2, 1.0)):
+        after.value = value
+        after.keyframe_insert("value", frame=frame)
+
+
 def mesh(data, fill, ao, physical_sky):
     if data.get("sky"):
         return sky_mesh(data)
@@ -623,12 +646,23 @@ def mesh(data, fill, ao, physical_sky):
     bpy.context.scene.collection.objects.link(obj)
     if physical_sky and ao and ao["strength"] > 0 and all(mat.get("opacity", 1.0) <= 0 for mat in materials):
         obj.visible_shadow = False
+    after = data.get("next", {})
+    if after.get("positions") and len(me.vertices) == len(verts):
+        deform(obj, after["positions"])
+    # Turning is blurred about an object's origin, so a moving instance's is put in the middle of its mesh.
+    later = list(places({"instances": after["instances"]})) if after.get("instances") else None
+    centre = Matrix.Translation(sum(verts, Vector()) / len(verts)) if later else Matrix.Identity(4)
+    if later:
+        me.transform(centre.inverted(), shape_keys=True)
     # Drawn at many places: the one mesh, an object at each.
     for i, place in enumerate(places(data)):
         if i:
             obj = obj.copy()
+            obj.animation_data_clear()
             bpy.context.scene.collection.objects.link(obj)
-        obj.matrix_world = place
+        obj.matrix_world = place @ centre
+        if later:
+            move(obj, place @ centre, later[i] @ centre)
 
 
 def line_material(data):
@@ -957,34 +991,81 @@ def bounds(data, reach):
     return lo, hi
 
 
-def bloom(scene, amount):
+def glare_node(tree, source, kind, effect, size):
+    """One compositor Glare node fed by `source`; Blender 4.4 moved its settings from properties to inputs."""
+    node = tree.nodes.new("CompositorNodeGlare")
+    node.glare_type = kind
+    node.quality = "HIGH"
+    tree.links.new(source, node.inputs["Image"])
+    if "Strength" in node.inputs:
+        values = {"Strength": effect["strength"], "Threshold": effect["threshold"], "Size": size,
+                  "Streaks": effect.get("streaks"), "Streaks Angle": math.radians(effect.get("angle", 0.0))}
+        for name, value in values.items():
+            if value is not None and name in node.inputs:
+                node.inputs[name].default_value = value
+    else:
+        node.mix = effect["strength"] - 1
+        node.threshold = effect["threshold"]
+        if kind == "FOG_GLOW":
+            node.size = 6 + round(3 * size)
+        else:
+            node.streaks = effect["streaks"]
+            node.angle_offset = math.radians(effect["angle"])
+    return node.outputs["Image"]
+
+
+def lens_glow(scene, glow, glare):
+    """Bloom and streaks of the camera's lens, on the finished picture."""
     if not hasattr(scene, "node_tree"):
-        print("constructive-3d: bloom needs the Blender 4.x compositor; skipped")
+        print("constructive-3d: bloom and glare need the Blender 4.x compositor; skipped")
         return
     scene.use_nodes = True
     tree = scene.node_tree
     tree.nodes.clear()
-    layers = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.quality = "HIGH"
-    glare.size = 8
-    glare.threshold = 0.5
-    glare.mix = max(-1.0, min(1.0, amount * 2 - 1))
+    image = tree.nodes.new("CompositorNodeRLayers").outputs["Image"]
+    if glow:
+        image = glare_node(tree, image, "FOG_GLOW", glow, glow["size"])
+    if glare:
+        image = glare_node(tree, image, "STREAKS", glare, 1.0)
     composite = tree.nodes.new("CompositorNodeComposite")
-    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], composite.inputs["Image"])
+    tree.links.new(image, composite.inputs["Image"])
 
 
 def camera(data, width, height):
     cam = bpy.data.cameras.new("camera")
-    cam.sensor_fit = "VERTICAL"
-    cam.angle_y = math.radians(data["fovy"])
+    optics = data.get("optics")
+    half = math.radians(data["fovy"]) / 2
+    if not optics:
+        cam.sensor_fit = "VERTICAL"
+        cam.angle_y = 2 * half
+    else:
+        # The picture takes the largest part of the sensor that has its shape.
+        sensor_width, sensor_height = optics["sensor"]
+        aspect = width / height
+        used = min(sensor_height, sensor_width / aspect)
+        if aspect >= sensor_width / sensor_height:
+            cam.sensor_fit = "HORIZONTAL"
+            cam.sensor_width = sensor_width
+        else:
+            cam.sensor_fit = "VERTICAL"
+            cam.sensor_height = sensor_height
+        cam.lens = optics.get("focalLength") or used / (2 * math.tan(half))
+        aperture = optics.get("aperture")
+        if aperture:
+            cam.dof.use_dof = True
+            cam.dof.focus_distance = aperture["focusDistance"]
+            cam.dof.aperture_fstop = aperture["fstop"]
+            cam.dof.aperture_blades = aperture["blades"]
+            cam.dof.aperture_rotation = math.radians(aperture["rotation"])
+            cam.dof.aperture_ratio = aperture["ratio"]
     cam.clip_start, cam.clip_end = data["znear"], data["zfar"]
     obj = bpy.data.objects.new("camera", cam)
     bpy.context.scene.collection.objects.link(obj)
     place(obj, data["position"], data["direction"], data["up"])
     bpy.context.scene.camera = obj
+    if optics and optics.get("shutter") and data.get("next"):
+        move(obj, obj.matrix_world.copy(),
+             Matrix.Translation(axis(data["next"]["position"])) @ basis(data["next"]["direction"], data["next"]["up"]))
 
 
 def world(background, lighting_intensity, environment=None):
@@ -1167,6 +1248,14 @@ def main():
     scene.render.resolution_x = settings.get("width", 1280)
     scene.render.resolution_y = settings.get("height", 720)
     scene.render.resolution_percentage = 100
+    optics = (data.get("camera") or {}).get("optics") or {}
+    shutter = optics.get("shutter", 0)
+    if shutter:
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+        scene.frame_set(1)
+        scene.render.use_motion_blur = True
+        scene.render.motion_blur_shutter = shutter / 360
+        (scene.render if hasattr(scene.render, "motion_blur_position") else scene.cycles).motion_blur_position = "START"
     transform = settings.get("viewTransform", data.get("displayTransform", "standard"))
     scene.view_settings.view_transform = {"standard": "Standard", "agx": "AgX"}[transform]
     scene.view_settings.look = "None"
@@ -1202,8 +1291,12 @@ def main():
         haze_volume(haze, *bounds(data, settings.get("hazeReach", 3000.0)))
         scene.cycles.volume_step_rate = settings.get("volumeStepRate", 1.0)
         scene.cycles.volume_max_steps = settings.get("volumeMaxSteps", 1024)
-    if settings.get("bloom", 0) > 0:
-        bloom(scene, settings["bloom"])
+    glow = optics.get("bloom")
+    if "bloom" in settings:
+        glow = {"threshold": 1.0, "size": 0.5, **(glow or {}), "strength": settings["bloom"]} if settings["bloom"] > 0 else None
+    if glow or optics.get("glare"):
+        lens_glow(scene, glow, optics.get("glare"))
+    scene.frame_set(1)
     bpy.ops.render.render(write_still=True)
 
 

@@ -37,6 +37,7 @@ export { bandPieceRows, createExtrudeGeometry, createMeshGeometry, EXTRUDE_TILE,
 export { type GroundBlend, groundBlend, type GroundBlendLayer } from './ground-blend.js';
 export { imageShare } from './image-share.js';
 export { createIsometricCamera, type IsometricCameraOptions,updateIsometricCameraAspect } from './isometric.js';
+export { fitCameraLens, unsupportedOptics } from './lens-effects.js';
 export { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
 export { gridNumber, gridNumberShader } from './grid-number.js';
 export { dippedGlintPressed, lampGlintCapped, lampGlintPressed, lampLightCapped, type MaterialShaderPatch, patchMaterialShader, syncMaterialShaderPatches } from './material-shader.js';

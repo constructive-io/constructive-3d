@@ -291,6 +291,44 @@ its near and far clipping distances are 0.1 and 1000 meters.
 vertical field of view with `fovy DEG`, the clipping distances with `znear N`
 and `zfar N`, and the up direction for `camera lookat` with `up X Y Z`.
 
+#### Lens, sensor and shutter
+
+A camera is a pinhole with no lens effects until a command below asks for one.
+Each applies to the current camera, is timed and animated as `fovy` is, and is
+stored in a camera parameter of the same meaning.
+
+| Command | Meaning | Parameters | Default |
+|---|---|---|---|
+| `focal MM` | Focal length in millimetres; sets the field of view. A later `fovy` takes it back. | `focal` | 0 (use `fovy`) |
+| `sensor W H` | Width and height of the sensor in millimetres. | `sensorw sensorh` | 36 24 |
+| `fstop N\|off` | Aperture as an f-number; a smaller number blurs more. | `fstop` | off (0) |
+| `focus D` | Distance in metres, along the view axis, that is sharp. | `focus` | 10 |
+| `bokeh BLADES [ROTATION [RATIO]]` | Shape of out-of-focus points: 0 (round) or 3 to 16 diaphragm blades, their turn in degrees, and an anamorphic ratio from 0.5 to 2 (above 1 is tall). | `blades bladeangle bokehratio` | 0 0 1 |
+| `shutter DEG\|off` | Shutter angle from 0 to 360: the part of a frame the shutter is open, from the frame's own time. | `shutter` | off (0) |
+| `bloom STRENGTH [THRESHOLD [SIZE]]\|off` | Glow round light brighter than `THRESHOLD` (linear radiance). Strength and size are 0 to 1. | `bloom bloomthreshold bloomsize` | off, 1, 0.5 |
+| `glare STRENGTH [STREAKS [ANGLE [THRESHOLD]]]\|off` | Streaks from light brighter than `THRESHOLD`: strength 0 to 1, 2 to 16 streaks, the first turned `ANGLE` degrees. | `glare glarestreaks glareangle glarethreshold` | off, 4, 0, 1 |
+
+The picture uses the largest part of the sensor that has its aspect ratio, so
+a focal length keeps the same view across the sensor's width on a wider
+picture and across its height on a narrower one. `fstop` and `shutter` change
+what is blurred, not how bright the picture is; `view exposure` sets exposure.
+
+The camera snapshot's `optics` is present when any of `focal`, `fstop`,
+`shutter`, `bloom` or `glare` is set, and carries `focalLength`, `sensor`,
+`aperture` (`fstop`, `focusDistance`, `blades`, `rotation`, `ratio`),
+`shutter`, `bloom` and `glare` for what is set. With a focal length, the
+snapshot's `fovy` is that of the whole sensor height; a renderer derives the
+picture's field of view from the focal length and the picture's aspect.
+
+Blender Cycles traces the aperture and the shutter: motion of the camera,
+of moving and deforming meshes and of instances is blurred between the frame
+and the one after it, while lights, beams, and meshes whose vertex or instance
+count changes are not. The last frame of a finite scene has no blur. Bloom and
+glare use the Blender 4.x compositor. Three.js draws depth of field and bokeh
+from the depth of the picture, and bloom and glare as screen passes, so it does
+not see behind what is in front. It does not draw motion blur, and reports the
+shutter as left out (`unsupportedOptics`).
+
 Use `view transform standard|agx` to select the display transform without
 changing the scene's lighting. Standard is the default; AgX compresses
 highlights for display. The Blender CLI can override this choice with
@@ -2115,7 +2153,8 @@ All transform nodes expose parent-local position `tx ty tz`, Euler angles
 `rx ry rz`, and scale `sx sy sz`. Material and light scalar ports include
 `diffr diffg diffb diffa`, the corresponding `spec*` and `amb*` components,
 and, for materials, `shine`. Camera scalar ports additionally include
-`fovy`, `znear`, and `zfar`; beams have `diff*`, `spec*` and `amb*` plus
+`fovy`, `znear`, `zfar` and the lens parameters of §1 Lens, sensor and
+shutter; beams have `diff*`, `spec*` and `amb*` plus
 `length`, `width`, `spread`, `intensity` and `haze`; lights also have the lighting ports of §1 Lighting, and materials `emis*`, `roughness`, `metalness`, `transmission` and `ior`. Reading or writing an unsupported parameter
 is an error. A stored node definition may expose more scalar ports with
 explicit types; names are not inferred from an expression.

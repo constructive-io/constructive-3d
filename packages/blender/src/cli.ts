@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { hostLibraries, withSkies } from '@constructive-3d/assets';
-import { compileScene, evaluateFrame } from '@constructive-3d/core';
+import { compileScene, evaluateFrame, type FrameSnapshot } from '@constructive-3d/core';
 
 import { toRenderScene } from './export.js';
 import { renderWithBlender } from './render.js';
@@ -20,7 +20,7 @@ const usage = `Usage: constructive-3d-blender <scene.c3d> -o <out.png> [options]
   --beam-power N   beam spot W/sr per unit intensity (default 1000)
   --beam-glow N    beam shaft radiance per unit intensity (default 1)
   --lens-glow N    beam lens emission per unit intensity (default 20, 0 = off)
-  --bloom N        fog-glow bloom, 0 to 1 (default 0)
+  --bloom N        fog-glow bloom, 0 to 1, in place of the camera's bloom
   --view-transform standard|agx   override the scene's display transform
   --blender PATH   Blender executable (default $BLENDER or blender)
   --scene FILE     also write the exported render scene JSON
@@ -75,16 +75,23 @@ async function main(argv: string[]): Promise<number> {
     for (const d of compiled.diagnostics) console.error(`${d.source?.file ?? path}:${d.source?.line ?? 0}: ${d.code}: ${d.message}`);
     return 1;
   }
-  const frame = evaluateFrame(compiled.value, integer(values.frame, 0, 'frame'));
+  const index = integer(values.frame, 0, 'frame');
+  const frame = evaluateFrame(compiled.value, index);
   if ('diagnostics' in frame) {
     for (const d of frame.diagnostics) console.error(`${d.code}: ${d.message}`);
     return 1;
   }
-  await renderWithBlender(toRenderScene(compiled.value, frame.value, { baseDir: dirname(path) }), values.out, {
+  let next: FrameSnapshot | undefined;
+  if (frame.value.cameras.some(camera => camera.camera?.optics?.shutter)) {
+    const after = evaluateFrame(compiled.value, index + 1);
+    if ('value' in after) next = after.value;
+    else console.error('No motion blur: there is no frame after ' + index);
+  }
+  await renderWithBlender(toRenderScene(compiled.value, frame.value, { baseDir: dirname(path), next }), values.out, {
     width: integer(values.width, 1280, 'width'), height: integer(values.height, 720, 'height'),
     samples: integer(values.samples, 128, 'samples'), denoise: !values['no-denoise'],
     device: values.gpu ? 'GPU' : 'CPU', beamPower: number(values['beam-power'], 1000, 'beam-power'),
-    beamGlow: number(values['beam-glow'], 1, 'beam-glow'), lensGlow: number(values['lens-glow'], 20, 'lens-glow'), bloom: Math.min(1, number(values.bloom, 0, 'bloom')),
+    beamGlow: number(values['beam-glow'], 1, 'beam-glow'), lensGlow: number(values['lens-glow'], 20, 'lens-glow'), ...(values.bloom !== undefined && { bloom: Math.min(1, number(values.bloom, 0, 'bloom')) }),
     ...(values.blender && { blender: values.blender }), ...(values.scene && { sceneFile: values.scene }),
     ...(viewTransform && { viewTransform }),
   });

@@ -294,6 +294,12 @@ async function run([command, ...args]: string[]): Promise<number> {
       if (!valid(Number(wide)) || !valid(Number(high))) throw new Error('Invalid --size: ' + values.size + ' (use <width>x<height>, each from 16 to 8192)');
       size = [Number(wide), Number(high)];
     }
+    const first = frameAt(0);
+    if ('value' in first) {
+      const { unsupportedOptics } = await import('@constructive-3d/threejs');
+      const optics = first.value.objects.find(object => object.path === camera)?.camera?.optics;
+      for (const left of unsupportedOptics(optics)) console.error(camera + ': this picture has no ' + left);
+    }
     const diagnostics = await renderPngs(
       { count, camera, background: scene.value.view?.backgroundColor, ambientOcclusion, shadowMapSize, ...(shadowReach !== undefined && { shadowReach }), ...(size && { size }), ...(cloudCut && { cloudCut }), ...(values.report === true && { report: true }), ...(values['show-levels'] === true && { showLevels: true }), ...(values['show-changes'] === true && { showChanges: true }), ...(typeof values['show-only'] === 'string' && values['show-only'] && { showOnly: values['show-only'].split(',').map(path => path.trim()).filter(Boolean) }), ...(geometryBudget !== undefined && { geometryBudget }) },
       frameAt, base, values.out, values.browser, digits, undefined, values.gpu === true, wait,

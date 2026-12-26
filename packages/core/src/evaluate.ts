@@ -8,6 +8,7 @@ import { add, aim, aimDirection, column, direction, euler, identity, inverseDire
 import { active, type Channel, channelPath, type ChannelPort, copyState, isColor, objectPath, plans, positionStep, rotations,
   scales, type SceneObject,translations, vector, worldStep } from './model.js';
 import { instancePointLights } from './point-cloud.js';
+import { cameraOptics, verticalFov } from './optics.js';
 import { sampleRamp } from './ramp.js';
 import { applyRange } from './ranges.js';
 import { type CompiledScene, type EvaluateFrameOptions, EvaluationError, fail, finite, type FrameSnapshot,
@@ -16,6 +17,13 @@ import { type CompiledScene, type EvaluateFrameOptions, EvaluationError, fail, f
 import { worldSnapshot } from './world.js';
 
 const channelHistories = new WeakMap<CompiledScene, Map<string, ChannelHistory>>();
+
+/** `fovy` of a camera with a focal length is that of the whole sensor height. */
+function cameraView(p: Readonly<Record<string, number>>) {
+  const optics = cameraOptics(p);
+  const fovy = optics?.focalLength ? verticalFov({ fovy: p.fovy, optics }, optics.sensor[0] / optics.sensor[1]) : p.fovy;
+  return { fovy, ...(optics && { optics }) };
+}
 
 export function evaluateFrame(scene: CompiledScene, frame: number, options: EvaluateFrameOptions = {}): Result<FrameSnapshot> {
   try {
@@ -279,7 +287,8 @@ function evaluate(scene: CompiledScene, frame: number, options: EvaluateFrameOpt
       } }),
       ...(object.kind === 'camera' && { camera: {
         position: column(worldMatrix, 3), direction: normalize(scale(column(worldMatrix, 2), -1)),
-        up: normalize(column(worldMatrix, 1)), fovy: p.fovy, znear: p.znear, zfar: p.zfar,
+        up: normalize(column(worldMatrix, 1)), znear: p.znear, zfar: p.zfar,
+        ...cameraView(p),
       } }),
       ...(light && { light }),
       ...(object.lightPointsSource && { lightInstances: instancePointLights(

@@ -1,5 +1,5 @@
 import type { FrameSnapshot } from '@constructive-3d/core';
-import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, EYE_MESOPIC, eyeLit, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
+import { beginLazyPicture, type CloudCut, configureLazyGeometry, Constructive3DPresentation, Constructive3DThreeScene, createBloomPlugin, createExposurePlugin, createFilmLookPlugin, createLightShaftsPlugin, drawCloudCut, EYE_MESOPIC, eyeLit, fitCameraLens, glassStreetDrawn, lazyGeometryStats, lazyLevelChanges, settleLazyGeometry, waterFrame, windowFrame } from '@constructive-3d/threejs';
 import { Color, DefaultLoadingManager, type Object3D, WebGLRenderer } from 'three';
 
 import { countGpu } from '../src/gpu-count.js';
@@ -139,6 +139,7 @@ export async function capturePngs(): Promise<void> {
         if (!camera) throw new Error('No render camera found: ' + path);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
+        fitCameraLens(camera);
         // Everything this picture draws in full is made before it is drawn.
         beginLazyPicture();
         await settleLazyGeometry(adapter.scene, camera);

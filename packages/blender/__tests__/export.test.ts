@@ -387,3 +387,31 @@ test('of a thing with levels of detail, the level for the camera\'s distance is 
   expect(sent('0 2 8').map(mesh => mesh.instances?.length ?? 0)).toEqual([0, 48, 32]);
   expect(sent('0 2 80').map(mesh => mesh.instances?.length ?? 0)).toEqual([0, 32]);
 });
+
+describe('camera optics', () => {
+  const scene = 'add camera\nname eye\nposition 0 2 8\nfocal 50\nfstop 2\nview camera eye\nadd cube\nname box\nadd cube\nname rest\nat 1 s box\nat 1 m 2 0 0\nat 1 s eye\nat 1 m 1 0 0\n';
+
+  function exported(source: string) {
+    const compiled = compileScene({ path: 'scene.c3d', text: source });
+    if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+    const at = (frame: number) => {
+      const snapshot = evaluateFrame(compiled.value, frame);
+      if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+      return snapshot.value;
+    };
+    return toRenderScene(compiled.value, at(0), { next: at(1) });
+  }
+
+  it('carries the lens to the path tracer', () => {
+    expect(exported(scene).camera?.optics).toMatchObject({ focalLength: 50, aperture: { fstop: 2, focusDistance: 10 } });
+  });
+
+  it('adds what moves in the next frame only while the shutter is open', () => {
+    expect(exported(scene).meshes.some(mesh => mesh.next)).toBe(false);
+    const blurred = exported(scene.replace('fstop 2', 'fstop 2\nshutter 180'));
+    const box = blurred.meshes.find(mesh => mesh.name === '/obj/box')!;
+    expect(box.next?.positions?.[0]).toBeCloseTo(box.positions[0] + 2);
+    expect(blurred.meshes.find(mesh => mesh.name === '/obj/rest')?.next).toBeUndefined();
+    expect(blurred.camera?.next?.position).toEqual([1, 2, 8]);
+  });
+});

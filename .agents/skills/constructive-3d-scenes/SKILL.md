@@ -36,6 +36,29 @@ a directive such as `include`, or a `#` comment.
    start at zero, and edits persist until changed. Events cannot create
    or reparent objects.
 
+## When the user asks for realism or a photograph
+
+Look at the camera as well as the materials and light. These are commands on
+the current camera (SPEC.md, Lens, sensor and shutter):
+
+- **Lens.** Choose `focal` for the view instead of `fovy`: 24 to 35 mm for
+  streets and interiors, about 50 mm for a natural view, 85 to 135 mm for
+  portraits and details. Set `sensor` only to match a particular camera.
+  Move the camera to reframe after changing the lens.
+- **Depth of field.** `focus` at the distance of the subject, then `fstop`:
+  1.4 to 2.8 isolates a subject, 5.6 to 11 keeps a street or building sharp.
+  Scenes are in metres, so a distant view blurs very little, as it would.
+  `bokeh 7` gives polygonal highlights; a ratio above 1 reads as anamorphic.
+- **Motion.** `shutter 180` is the film convention. It only blurs what moves
+  between frames, and only Blender Cycles draws it.
+- **Highlights.** A little `bloom` (0.1 to 0.3) round lamps and the sun;
+  `glare` streaks only where a photograph would have them, such as point lights
+  at night. Raise the threshold before the strength if surfaces start to glow.
+- **Exposure and tone** are separate: `view exposure` and `view transform agx`.
+
+Leave an effect off when the picture does not call for it. Render with the
+effects and without, compare them, and say which renderer made each picture.
+
 ## Declare libraries and resolve operators
 
 - Use `use @constructive-3d/<pkg>` to declare a dependency on a library

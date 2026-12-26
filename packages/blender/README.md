@@ -15,7 +15,14 @@ Options: `--width`, `--height`, `--samples`, `--no-denoise`, `--gpu`, `--blender
 JSON, and for beams `--beam-power N` (spot W/sr per unit `beam intensity`, default
 1000), `--beam-glow N` (shaft radiance per unit intensity, default 1),
 `--lens-glow N` (lens emission per unit intensity, default 20, 0 = off) and
-`--bloom 0..1` (fog-glow around bright pixels). Blender 4.2 LTS or newer.
+`--bloom 0..1` (fog-glow around bright pixels, in place of the camera's `bloom`).
+Blender 4.2 LTS or newer.
+
+The camera's lens (`focal`, `sensor`, `fstop`, `focus`, `bokeh`), `shutter`,
+`bloom` and `glare` are rendered as SPEC.md Lens, sensor and shutter describes.
+Motion blur needs the next frame: the command line evaluates it, and a host passes
+it as `toRenderScene(scene, snapshot, { next })`. Bloom and glare use the
+compositor of Blender 4.x.
 
 ```ts
 import { compileScene, evaluateFrame } from '@constructive-3d/core';

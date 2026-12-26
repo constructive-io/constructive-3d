@@ -24,7 +24,7 @@ export interface BlenderRenderOptions {
   readonly beamGlow?: number;
   /** Emission strength of each beam's lens per unit intensity (default 20, 0 = no lens). */
   readonly lensGlow?: number;
-  /** Fog-glow bloom around bright beams and lights, 0 (off, default) to 1. */
+  /** Fog-glow bloom strength, 0 (off) to 1, in place of the camera's `bloom`. */
   readonly bloom?: number;
   /** Overrides the scene's display transform. */
   readonly viewTransform?: DisplayTransform;
@@ -45,7 +45,7 @@ export async function renderWithBlender(scene: RenderScene, output: string, opti
   const out = resolve(output);
   const settings = JSON.stringify({
     width: options.width ?? 1280, height: options.height ?? 720, samples: options.samples ?? 128, denoise: options.denoise ?? true,
-    device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom ?? 0,
+    device: options.device ?? 'CPU', beamPower: options.beamPower ?? 1000, beamGlow: options.beamGlow ?? 1, lensGlow: options.lensGlow ?? 20, bloom: options.bloom,
     viewTransform: options.viewTransform,
   });
   const blender = options.blender ?? process.env.BLENDER ?? 'blender';

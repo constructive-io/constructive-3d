@@ -25,6 +25,7 @@ export { DIPPED_CUT } from './point-cloud.js';
 export { plainerGeometry } from './plainer.js';
 export { frameProjectors, inspectProjector, type InspectProjectorOptions, type MediaSample,
   type ProjectorMesh, projectorRay, type ProjectorRayHit, type ProjectorSnapshot } from './projector.js';
+export { type CameraOptics, usedSensorHeight, verticalFov } from './optics.js';
 export type { ContextDefinition, ContextRegistry, ContextStage } from './registry.js';
 export { BUILTIN_CONTEXTS, createContextRegistry } from './registry.js';
 export { type SceneMediaAsset, sceneMediaAssets, sceneTextureAssets } from './scene-assets.js';
