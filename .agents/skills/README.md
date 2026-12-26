@@ -7,6 +7,7 @@ datasets and can be used on their own or together.
 | --- | --- |
 | [`constructive-3d-scenes`](constructive-3d-scenes/SKILL.md) | Author, animate, check and export Constructive3D scenes. |
 | [`constructive-3d-procedural-assets`](constructive-3d-procedural-assets/SKILL.md) | Build any asset as a recipe and not as stored geometry: which of kind, definition, expression, point data or new part to use, the rule behind a shape, channels and formulas, one making at many places, copying with point attributes bound to settings, and a review list. Read it before the family skills below. |
+| [`constructive-3d-realism`](constructive-3d-realism/SKILL.md) | Tune materials, lighting, optics and colour for realistic scenes, and choose a renderer and output passes. |
 | [`constructive-3d-sky`](constructive-3d-sky/SKILL.md) | Put a sky over a scene: weather by name, cloud and fog, a real time of day with its moon and stars, and a town lighting the fog over it. |
 | [`constructive-3d-public-data`](constructive-3d-public-data/SKILL.md) | Catalog public endpoints and choose bounded readers for geometry, GeoJSON, elevation and other data. |
 | [`constructive-3d-city-gis`](constructive-3d-city-gis/SKILL.md) | Build a Constructive3D city view from those layers, preview it in Three.js, and bake a Cycles render. |
@@ -43,7 +44,7 @@ from a Constructive3D checkout. For a first install:
 constructive3d_src="$(mktemp -d)"
 git clone --depth 1 https://github.com/constructive-io/constructive-3d.git "$constructive3d_src/constructive-3d"
 mkdir -p .agents/skills
-for skill in constructive-3d-scenes constructive-3d-sky constructive-3d-public-data constructive-3d-city-gis constructive-3d-buildings-cities \
+for skill in constructive-3d-scenes constructive-3d-realism constructive-3d-sky constructive-3d-public-data constructive-3d-city-gis constructive-3d-buildings-cities \
     constructive-3d-plants constructive-3d-land-and-materials constructive-3d-streets \
     constructive-3d-people-and-vehicles constructive-3d-parks-and-structures; do
   cp -R "$constructive3d_src/constructive-3d/.agents/skills/$skill" .agents/skills/

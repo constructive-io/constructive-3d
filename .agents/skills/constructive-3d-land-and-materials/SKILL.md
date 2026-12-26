@@ -112,6 +112,9 @@ describes.
 
 ## Tune a material for realism
 
+Use the [realism skill](https://github.com/constructive-io/constructive-3d/blob/main/.agents/skills/constructive-3d-realism/SKILL.md)
+to judge the material under consistent lighting, exposure and camera settings.
+
 - **Paint or varnish:** use `clearcoat` for gloss over the base, and
   `clearcoat roughness` to set the width of its highlight independently.
 - **Fabrics and brushed metals:** use `sheen` and `sheen roughness` for
