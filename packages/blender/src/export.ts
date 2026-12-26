@@ -1,6 +1,6 @@
 import { isAbsolute, resolve } from 'node:path';
 
-import { type AmbientOcclusionSettings, type ColorGrade, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
+import { type AmbientOcclusionSettings, type CameraOptics, type ColorGrade, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
   frameProjectors,   type FrameSnapshot, type GlareSettings, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
   type ProjectorSnapshot, type RenderPass, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
 import { Constructive3DThreeScene, eyeLit,filmLight } from '@constructive-3d/threejs';
@@ -82,6 +82,9 @@ export interface RenderCamera {
   readonly fovy: number;
   readonly znear: number;
   readonly zfar: number;
+  readonly optics?: CameraOptics;
+  /** Where the camera is one frame on, for motion blur. */
+  readonly next?: { readonly position: Vec3; readonly direction: Vec3; readonly up: Vec3 };
 }
 export interface RenderTexture {
   /** `builtin:NAME`, a file, or `image:N` for one of the scene's own `images`. */
@@ -99,6 +102,8 @@ export interface RenderImage {
 export interface ExportRenderSceneOptions {
   /** Base directory for resolving relative external texture asset paths. */
   readonly baseDir?: string;
+  /** The frame after the one rendered: with a camera `shutter`, what moves between the two is blurred. */
+  readonly next?: FrameSnapshot;
 }
 export interface RenderMaterial {
   readonly color: Vec3;
@@ -153,6 +158,8 @@ export interface RenderMesh extends RenderMaterial {
    * that takes the mesh's positions to where that one stands.
    */
   readonly instances?: readonly number[];
+  /** `positions` and `instances` one frame on, where they differ, for motion blur. */
+  readonly next?: { readonly positions?: readonly number[]; readonly instances?: readonly number[] };
 }
 export interface RenderCurve extends RenderMaterial {
   readonly name: string;
@@ -406,8 +413,35 @@ function cameraOf(scene: CompiledScene, snapshot: FrameSnapshot): RenderCamera |
   return object?.camera && { ...object.camera };
 }
 
+const same = (a: readonly number[] = [], b: readonly number[] = []) => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** `now` with what is different one frame on. A mesh whose vertices or places are not the same in number is left still. */
+function withMotion(now: RenderScene, next: RenderScene): RenderScene {
+  const later = new Map<string, RenderMesh[]>();
+  for (const mesh of next.meshes) later.set(mesh.name, [...later.get(mesh.name) ?? [], mesh]);
+  const meshes = now.meshes.map(mesh => {
+    const to = later.get(mesh.name)?.shift();
+    if (!to || mesh.sky || to.positions.length !== mesh.positions.length || to.instances?.length !== mesh.instances?.length) return mesh;
+    const positions = same(mesh.positions, to.positions) ? undefined : to.positions;
+    const instances = same(mesh.instances, to.instances) ? undefined : to.instances;
+    return positions || instances ? { ...mesh, next: { ...(positions && { positions }), ...(instances && { instances }) } } : mesh;
+  });
+  const camera = now.camera && next.camera && { ...now.camera, next: {
+    position: next.camera.position, direction: next.camera.direction, up: next.camera.up,
+  } };
+  return { ...now, meshes, ...(camera && { camera }) };
+}
+
 /** Evaluated frame to a `RenderScene`: geometry tessellated exactly as the Three.js viewer does, lights resolved per SPEC.md. */
 export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions = {}): RenderScene {
+  const detail = new Map<string, number>();
+  const now = frameScene(scene, snapshot, options, detail);
+  if (!options.next || !now.camera?.optics?.shutter) return now;
+  // The next frame is drawn at this one's levels of detail, so that its meshes and places pair off with these.
+  return withMotion(now, frameScene(scene, options.next, options, detail));
+}
+
+function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions, detail: Map<string, number>): RenderScene {
   const three = new Constructive3DThreeScene({ previewProjectors: false });
   try {
     three.applyFrameSnapshot(snapshot, { applyWetness: false });
@@ -422,11 +456,14 @@ export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, opt
       if ((object.kind !== 'geo' && object.kind !== 'curve') || !object.visible) continue;
       const root = three.getObject(object.path);
       // Of a thing with levels of detail, the one level the camera is at the distance for; the nearest with no camera.
+      let choices = 0;
       root?.traverse(node => {
         const { isLOD, levels } = node as LOD;
         if (!isLOD) return;
         node.updateWorldMatrix(true, false);
-        const away = eye ? new Vector3().setFromMatrixPosition(node.matrixWorld).distanceTo(new Vector3(...eye)) : 0;
+        const choice = object.path + ' ' + choices++;
+        const away = detail.get(choice) ?? (eye ? new Vector3().setFromMatrixPosition(node.matrixWorld).distanceTo(new Vector3(...eye)) : 0);
+        detail.set(choice, away);
         // (The places of one thing, grouped by squares of ground, show their own level: see `LazyCell`.)
         if ((node as { isLazyCell?: boolean }).isLazyCell) return void (node as unknown as { showAt(distance: number): void }).showAt(away);
         if (!levels.length) return;

@@ -1,4 +1,5 @@
 import type { ColorGrade, DisplayLook, GlareSettings, RenderPass } from './grade.js';
+import type { CameraOptics } from './optics.js';
 import type { ContextStage } from './registry.js';
 
 export interface SourceLocation {
@@ -264,9 +265,11 @@ export interface CameraSnapshot {
   readonly position: Vec3;
   readonly direction: Vec3;
   readonly up: Vec3;
+  /** Vertical field of view in degrees; with `optics.focalLength`, that of the whole sensor height (see `verticalFov`). */
   readonly fovy: number;
   readonly znear: number;
   readonly zfar: number;
+  readonly optics?: CameraOptics;
 }
 export interface LightSnapshot {
   readonly kind: LightKind;

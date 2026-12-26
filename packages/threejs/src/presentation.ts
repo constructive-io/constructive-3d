@@ -11,6 +11,7 @@ import {
   pluginsSampleCount, type RenderPassContext, type RenderPassStage, type RenderPluginOverrides,
   type RenderPluginPass, type RenderSceneContext, resolveAmbientOcclusion, type SceneAmbientOcclusion,
 } from './plugins.js';
+import { fitCameraLens, LensPlugins } from './lens-effects.js';
 import type { Constructive3DThreeScene } from './scene.js';
 
 export type { AmbientOcclusionOptions, SceneAmbientOcclusion } from './plugins.js';
@@ -347,11 +348,19 @@ export function createFrameRenderer(
   return composed;
 }
 
+function withLens(host: readonly Constructive3DRenderPlugin[], lens: readonly Constructive3DRenderPlugin[]): Constructive3DRenderPlugin[] {
+  const plugins = [...host];
+  const after = plugins.findIndex(plugin => ['constructive-3d-bloom', 'constructive-3d-film-look', 'constructive-3d-exposure', 'constructive-3d-grade'].includes(plugin.name));
+  plugins.splice(after < 0 ? plugins.length : after, 0, ...lens);
+  return plugins;
+}
+
 export class Constructive3DPresentation {
   private readonly gtao: GtaoPlugin;
   private readonly plugins: Constructive3DRenderPlugin[];
   private readonly pipeline = new RenderPipeline();
   private readonly unbindComposed?: () => void;
+  private readonly lens = new LensPlugins();
 
   constructor(private readonly adapter: Constructive3DThreeScene, private readonly renderer: FrameRenderer,
     private readonly options: PresentationOptions = {}) {
@@ -432,8 +441,12 @@ export class Constructive3DPresentation {
   private renderFrame(camera: Camera, sceneAO?: SceneAmbientOcclusion, snapshot?: FrameSnapshot): void {
     const { adapter: { scene }, renderer } = this;
     this.gtao.setSceneAO(sceneAO);
+    fitCameraLens(camera);
+    // The camera's lens comes before the host's glow and grading.
+    const lens = this.lens.for(camera);
+    const plugins = lens.length === 0 ? this.plugins : withLens(this.plugins, lens);
     if (isComposedFrameRenderer(renderer)) {
-      renderer.renderScene(scene, camera, snapshot, this.plugins, context => this.gtao.beforeScene?.(context));
+      renderer.renderScene(scene, camera, snapshot, plugins, context => this.gtao.beforeScene?.(context));
       return;
     }
     if (!(renderer instanceof WebGLRenderer)) {
@@ -441,7 +454,7 @@ export class Constructive3DPresentation {
       renderer.render(scene, camera);
       return;
     }
-    this.pipeline.render(renderer, scene, camera, this.plugins, snapshot, context => this.gtao.beforeScene?.(context));
+    this.pipeline.render(renderer, scene, camera, plugins, snapshot, context => this.gtao.beforeScene?.(context));
   }
 
   dispose(): void {
@@ -449,6 +462,7 @@ export class Constructive3DPresentation {
     this.gtao.dispose?.();
     for (let i = this.plugins.length - 1; i >= 0; i--) this.plugins[i].dispose?.();
     this.plugins.length = 0;
+    this.lens.dispose();
     this.adapter.setPluginOverrides({});
     this.adapter.setMaterialHooks([]);
     this.pipeline.dispose();

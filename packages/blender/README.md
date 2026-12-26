@@ -25,6 +25,11 @@ The scene's `view` exposure, look, grade and glare are applied to a PNG. An
 output name ending in `.exr` holds scene-linear light and the passes instead;
 see [rendering in Blender](../../docs/blender.md).
 
+The camera's lens (`focal`, `sensor`, `fstop`, `focus`, `bokeh`), `shutter` and
+`streaks` are rendered as SPEC.md Lens, sensor and shutter describes. Motion blur
+needs the next frame: the command line evaluates it, and a host passes it as
+`toRenderScene(scene, snapshot, { next })`.
+
 ```ts
 import { compileScene, evaluateFrame } from '@constructive-3d/core';
 import { renderWithBlender, toRenderScene } from '@constructive-3d/blender';

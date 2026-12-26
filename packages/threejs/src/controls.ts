@@ -5,6 +5,7 @@ import {
 
 import { Constructive3DDisplay, type Constructive3DDisplayState, type Constructive3DDisplayToggle,DEFAULT_DISPLAY, isDisplayHelper } from './display.js';
 import { isometricTarget } from './isometric.js';
+import { copyCameraLens } from './lens-effects.js';
 import { type Constructive3DKeyBinding, type Constructive3DKeymapPreset, type Constructive3DMode,GAME_KEYMAP, rebindKeymap, VI_KEYMAP } from './keymap.js';
 import type { Constructive3DPlayer,FrameScheduler } from './player.js';
 
@@ -550,6 +551,7 @@ export class Constructive3DViewControls {
       camera.zoom = source.zoom;
       camera.aspect = source.aspect;
     }
+    copyCameraLens(source, camera);
     camera.up.set(0, 1, 0);
     camera.position.copy(position);
     camera.quaternion.copy(rotation);

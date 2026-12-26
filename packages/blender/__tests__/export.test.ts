@@ -387,3 +387,72 @@ test('of a thing with levels of detail, the level for the camera\'s distance is 
   expect(sent('0 2 8').map(mesh => mesh.instances?.length ?? 0)).toEqual([0, 48, 32]);
   expect(sent('0 2 80').map(mesh => mesh.instances?.length ?? 0)).toEqual([0, 32]);
 });
+
+test('a camera moving past a change of detail does not set still things moving', () => {
+  const text = 'add camera\nname eye\nposition -100 0 8\nshutter 180\nview camera eye\nadd cube\nname box\nat 1 s eye\nat 1 position 100 0 8';
+  const compiled = compileScene({ path: 'scene.c3d', text });
+  if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+  const triangle = (size: number) => ({ primitive: 'mesh', positions: [0, 0, 0, size, 0, 0, 0, size, 0], indices: [0, 1, 2] });
+  const at = (x: number) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
+  const proceduralGeometry = {
+    kind: 'instances', cell: 10, matrices: [...at(-100), ...at(100)],
+    levels: [{ distance: 0, geometry: triangle(1) }, { distance: 50, geometry: triangle(0.5) }],
+  };
+  const [now, next] = [0, 1].map(frame => {
+    const snapshot = evaluateFrame(compiled.value, frame);
+    if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+    const objects = snapshot.value.objects.map(object => (object.path === '/obj/box' ? { ...object, proceduralGeometry } : object));
+    return { ...snapshot.value, objects } as typeof snapshot.value;
+  });
+  const sent = toRenderScene(compiled.value, now!, { next });
+  expect(sent.camera?.next?.position).toEqual([100, 0, 8]);
+  expect(sent.meshes.filter(mesh => mesh.next)).toEqual([]);
+});
+
+test('a camera tracking a thing keeps its level of detail, and so its motion, into the next frame', () => {
+  const text = 'add camera\nname eye\nposition 0 0 8\nshutter 180\nview camera eye\nadd cube\nname box\nat 1 s eye\nat 1 position 100 0 8';
+  const compiled = compileScene({ path: 'scene.c3d', text });
+  if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+  const near = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] };
+  const far = { primitive: 'mesh', positions: [0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], indices: [0, 1, 2, 1, 3, 2] };
+  const [now, next] = [0, 1].map(frame => {
+    const snapshot = evaluateFrame(compiled.value, frame);
+    if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+    const proceduralGeometry = {
+      kind: 'instances', cell: 10, matrices: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, frame * 100, 0, 0, 1],
+      levels: [{ distance: 0, geometry: near }, { distance: 50, geometry: far }],
+    };
+    const objects = snapshot.value.objects.map(object => (object.path === '/obj/box' ? { ...object, proceduralGeometry } : object));
+    return { ...snapshot.value, objects } as typeof snapshot.value;
+  });
+  const [box] = toRenderScene(compiled.value, now!, { next }).meshes;
+  expect(box!.next?.positions?.[0]).toBeCloseTo(box!.positions[0]! + 100);
+});
+
+describe('camera optics', () => {
+  const scene = 'add camera\nname eye\nposition 0 2 8\nfocal 50\nfstop 2\nview camera eye\nadd cube\nname box\nadd cube\nname rest\nat 1 s box\nat 1 m 2 0 0\nat 1 s eye\nat 1 m 1 0 0\n';
+
+  function exported(source: string) {
+    const compiled = compileScene({ path: 'scene.c3d', text: source });
+    if ('diagnostics' in compiled) throw new Error(JSON.stringify(compiled.diagnostics));
+    const at = (frame: number) => {
+      const snapshot = evaluateFrame(compiled.value, frame);
+      if ('diagnostics' in snapshot) throw new Error(JSON.stringify(snapshot.diagnostics));
+      return snapshot.value;
+    };
+    return toRenderScene(compiled.value, at(0), { next: at(1) });
+  }
+
+  it('carries the lens to the path tracer', () => {
+    expect(exported(scene).camera?.optics).toMatchObject({ focalLength: 50, aperture: { fstop: 2, focusDistance: 10 } });
+  });
+
+  it('adds what moves in the next frame only while the shutter is open', () => {
+    expect(exported(scene).meshes.some(mesh => mesh.next)).toBe(false);
+    const blurred = exported(scene.replace('fstop 2', 'fstop 2\nshutter 180'));
+    const box = blurred.meshes.find(mesh => mesh.name === '/obj/box')!;
+    expect(box.next?.positions?.[0]).toBeCloseTo(box.positions[0] + 2);
+    expect(blurred.meshes.find(mesh => mesh.name === '/obj/rest')?.next).toBeUndefined();
+    expect(blurred.camera?.next?.position).toEqual([1, 2, 8]);
+  });
+});

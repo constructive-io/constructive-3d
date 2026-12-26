@@ -17,6 +17,7 @@ import { eyeSky } from './eye.js';
 import { Constructive3DLampPools, type PoolLamp, townLights } from './lamp-pools.js';
 import { lampsSun, lensGlow } from './lens.js';
 import { applyLight, applyLightShadow, AreaLight, type AuthoredLight, dippedGlow, dippedToward, isAuthoredLight, isDipped } from './lights.js';
+import { setCameraLens } from './lens-effects.js';
 import type { Constructive3DRenderPlugin,RenderPluginOverrides } from './plugins.js';
 import { ProjectorPreviews } from './projector.js';
 import { Constructive3DRain, rainWet } from './rain.js';
@@ -89,7 +90,7 @@ function createObject(type: string, physical: boolean, geometry?: GeometrySnapsh
 }
 
 function applyCamera(camera: PerspectiveCamera, sample: CameraSnapshot): void {
-  const { position, direction, up, fovy, znear, zfar } = sample;
+  const { position, direction, up, znear, zfar } = sample;
   camera.position.fromArray(position);
   camera.up.fromArray(up);
   const z = new Vector3(...direction).negate().normalize();
@@ -105,7 +106,7 @@ function applyCamera(camera: PerspectiveCamera, sample: CameraSnapshot): void {
   camera.matrix.makeBasis(x, y, z).setPosition(camera.position);
   camera.quaternion.setFromRotationMatrix(camera.matrix);
   camera.scale.setScalar(1);
-  camera.fov = fovy;
+  setCameraLens(camera, sample);
   camera.near = znear;
   camera.far = zfar;
   camera.updateProjectionMatrix();

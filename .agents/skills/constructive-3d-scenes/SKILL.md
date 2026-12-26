@@ -128,7 +128,19 @@ gives each command's range.
    skin in Blender. Use `texture bump ASSET` with `bump N` for relief that
    should not change the silhouette, `world wet` or `world rain` for a wet
    street, and `wetness` on specific objects, such as a soaked wall.
-3. **Camera.** A height and `fovy` a photographer would use, in metres.
+3. **Camera.** A height and field of view a photographer would use, with the
+   lens commands of [Lens, sensor and shutter](https://github.com/constructive-io/constructive-3d/blob/main/docs/SPEC.md#lens-sensor-and-shutter)
+   on the current camera:
+   - `focal MM` instead of `fovy`: 24 to 35 mm for streets and interiors,
+     about 50 mm for a natural view, 85 to 135 mm for portraits and details.
+     Set `sensor` only to match a particular camera, and move the camera to
+     reframe after changing the lens.
+   - `focus` at the distance of the subject, then `fstop`: 1.4 to 2.8 isolates
+     a subject, 5.6 to 11 keeps a street or building sharp. Scenes are in
+     metres, so a distant view blurs very little, as it would. `bokeh 7` gives
+     polygonal highlights; a ratio above 1 reads as anamorphic.
+   - `shutter 180` is the film convention for motion blur. It only blurs what
+     moves between frames, and only Blender Cycles is sure to draw it.
 4. **Display transform.** `view transform agx` for bright lamps, glossy
    highlights and HDR environments; `view transform standard` with
    `view look film`.
@@ -139,13 +151,21 @@ gives each command's range.
    `view grade contrast|saturation|temperature|tint|vignette N`, in small
    steps.
 7. **Glare.** `view glare AMOUNT THRESHOLD` only where something is bright
-   enough to glow: the sun on water, lamps at night. Start near 0.2.
+   enough to glow: the sun on water, lamps at night. Start near 0.2. Add camera
+   `streaks` only where a photograph would have them, such as point lights at
+   night. Raise the threshold before the strength if surfaces start to glow.
 8. **Renderer.** Render the final picture in Cycles for bounced light,
    reflections and glass. To grade or composite elsewhere, write
    `-o frame.exr` with `view pass depth normal albedo ao` (see
    [rendering in Blender](https://github.com/constructive-io/constructive-3d/blob/main/docs/blender.md)).
 
+Leave an effect off when the picture does not call for it, and say which
+renderer made each picture.
+
 ```text
+focal 50
+focus 6
+fstop 2.8
 view transform agx
 view look punchy
 view exposure 0.3

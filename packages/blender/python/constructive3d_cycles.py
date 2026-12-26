@@ -678,6 +678,49 @@ def sky_mesh(data):
         setattr(obj, ray, False)
 
 
+def move(obj, start, end):
+    """Takes an object from one matrix on frame 1 to another on frame 2."""
+    obj.rotation_mode = "QUATERNION"
+    before = None
+    for frame, matrix in ((1, start), (2, end)):
+        obj.location, rotation, obj.scale = matrix.decompose()
+        if before is not None:
+            rotation.make_compatible(before)
+        obj.rotation_quaternion = before = rotation
+        for path in ("location", "rotation_quaternion", "scale"):
+            obj.keyframe_insert(path, frame=frame)
+
+
+def deform(obj, positions):
+    """Takes a mesh's vertices from where they are on frame 1 to `positions` on frame 2."""
+    obj.shape_key_add(name="frame")
+    after = obj.shape_key_add(name="next")
+    after.data.foreach_set("co", [c for i in range(0, len(positions), 3) for c in axis(positions[i:i + 3])])
+    for frame, value in ((1, 0.0), (2, 1.0)):
+        after.value = value
+        after.keyframe_insert("value", frame=frame)
+
+
+def rigid(now, after):
+    """The turn, move and even scale that takes the points `now` to `after`, or None when no one of them does."""
+    a, b = np.array(now, dtype=np.float64), np.array(after, dtype=np.float64)
+    ca, cb = a.mean(axis=0), b.mean(axis=0)
+    a, b = a - ca, b - cb
+    spread = (a ** 2).sum()
+    if not spread > 0:
+        return None
+    u, stretch, vt = np.linalg.svd(a.T @ b)
+    flip = np.array([1.0, 1.0, np.sign(np.linalg.det(u @ vt))])
+    turn = (u * flip) @ vt
+    scale = (stretch * flip).sum() / spread
+    if np.abs(scale * a @ turn - b).max() > 1e-4 * np.abs(a).max() + 1e-6 * np.abs(cb).max():
+        return None
+    matrix = np.identity(4)
+    matrix[:3, :3] = scale * turn.T
+    matrix[:3, 3] = cb - scale * ca @ turn
+    return Matrix(matrix.tolist())
+
+
 def mesh(data, fill, ao, physical_sky, world_wet):
     if data.get("sky"):
         return sky_mesh(data)
@@ -721,12 +764,32 @@ def mesh(data, fill, ao, physical_sky, world_wet):
     bpy.context.scene.collection.objects.link(obj)
     if physical_sky and ao and ao["strength"] > 0 and all(mat.get("opacity", 1.0) <= 0 for mat in materials):
         obj.visible_shadow = False
+    after = data.get("next", {})
+    turn = None
+    if after.get("positions") and len(me.vertices) == len(verts):
+        p2 = after["positions"]
+        # A mesh that only turns and moves keeps its shape on the way; its vertices would cut across.
+        turn = rigid(verts, [axis(p2[i:i + 3]) for i in range(0, len(p2), 3)])
+        if turn is None:
+            deform(obj, p2)
+    later = list(places({"instances": after["instances"]})) if after.get("instances") else None
+    at = places(data)
+    if turn is not None:
+        at = at or [Matrix.Identity(4)]
+        later = [place @ turn for place in later or at]
+    # Turning is blurred about an object's origin, so a moving one's is put in the middle of its mesh.
+    centre = Matrix.Translation(sum(verts, Vector()) / len(verts)) if later else Matrix.Identity(4)
+    if later:
+        me.transform(centre.inverted(), shape_keys=True)
     # Drawn at many places: the one mesh, an object at each.
-    for i, place in enumerate(places(data)):
+    for i, place in enumerate(at):
         if i:
             obj = obj.copy()
+            obj.animation_data_clear()
             bpy.context.scene.collection.objects.link(obj)
-        obj.matrix_world = place
+        obj.matrix_world = place @ centre
+        if later:
+            move(obj, place @ centre, later[i] @ centre)
 
 
 def line_material(data):
@@ -1139,6 +1202,28 @@ def glare(image, amount, threshold, knee=0.6, radius=0.7, levels=5):
     return widen(source, image, amount)
 
 
+def streaks(image, strength, count, angle, threshold):
+    """The camera's star filter, as the Three.js viewer draws it: three widening four-tap passes along each streak."""
+    height, width = image.shape[:2]
+    w, h = max(1, width // 2), max(1, height // 2)
+    u, v = centres(w), centres(h)
+    c = np.clip(np.nan_to_num(image, posinf=65504.0), 0, 65504)
+    peak = c.max(axis=2)
+    # What is over the threshold is found pixel by pixel, so that a small light is not averaged away first.
+    bright = sample(np.minimum(c * (np.maximum(peak - threshold, 0) / np.maximum(peak, 1e-5))[..., None], 64), u, v)
+    total = np.zeros_like(bright)
+    for streak in range(count):
+        turn = math.radians(angle) + streak * 2 * math.pi / count
+        source = bright
+        for step in (1, 4, 16):
+            length = step * max(h / 360, 0.5)
+            x, y = math.cos(turn) * length / w, math.sin(turn) * length / h
+            fade = 0.92 ** step
+            source = sum(sample(source, u + x * tap, v + y * tap) * fade ** tap for tap in range(4)) / sum(fade ** tap for tap in range(4))
+        total += source
+    return image + sample(total, centres(width), centres(height)) * (strength * 1.2 / count)
+
+
 def film_exposure(image, key, most_open, meter=0.6):
     """The film look's meter (`filmExposure`): the mean log of the light over 8 by 8 parts of the picture."""
     logs = np.log(np.maximum(luminance(image), 1e-4))
@@ -1196,8 +1281,8 @@ def grade_light(image, grade):
     return c * (1 - corners(*image.shape[:2]) * grade["vignette"])
 
 
-def finish(scene, output, data, shine):
-    """Renders the scene's light, does the glare, film look and grade to it, and writes it through the display transform."""
+def finish(scene, output, data, shine, star):
+    """Renders the scene's light, does the streaks, glare, film look and grade to it, and writes it through the display transform."""
     with TemporaryDirectory() as directory:
         light_file = os.path.join(directory, "light.exr")
         settings = scene.render.image_settings
@@ -1211,6 +1296,8 @@ def finish(scene, output, data, shine):
         loaded.pixels.foreach_get(pixels)
     pixels = pixels.reshape(height, width, 4)
     image = pixels[..., :3].copy()
+    if star:
+        image = streaks(image, star["strength"], star["count"], star["angle"], star["threshold"])
     if shine:
         image = glare(image, shine["amount"], shine["threshold"])
     if "film" in data:
@@ -1250,13 +1337,39 @@ def linear_output(scene, passes):
 
 def camera(data, width, height):
     cam = bpy.data.cameras.new("camera")
-    cam.sensor_fit = "VERTICAL"
-    cam.angle_y = math.radians(data["fovy"])
+    optics = data.get("optics")
+    half = math.radians(data["fovy"]) / 2
+    if not optics:
+        cam.sensor_fit = "VERTICAL"
+        cam.angle_y = 2 * half
+    else:
+        # The picture takes the largest part of the sensor that has its shape.
+        sensor_width, sensor_height = optics["sensor"]
+        aspect = width / height
+        used = min(sensor_height, sensor_width / aspect)
+        if aspect >= sensor_width / sensor_height:
+            cam.sensor_fit = "HORIZONTAL"
+            cam.sensor_width = sensor_width
+        else:
+            cam.sensor_fit = "VERTICAL"
+            cam.sensor_height = sensor_height
+        cam.lens = optics.get("focalLength") or used / (2 * math.tan(half))
+        aperture = optics.get("aperture")
+        if aperture:
+            cam.dof.use_dof = True
+            cam.dof.focus_distance = aperture["focusDistance"]
+            cam.dof.aperture_fstop = aperture["fstop"]
+            cam.dof.aperture_blades = aperture["blades"]
+            cam.dof.aperture_rotation = math.radians(aperture["rotation"])
+            cam.dof.aperture_ratio = aperture["ratio"]
     cam.clip_start, cam.clip_end = data["znear"], data["zfar"]
     obj = bpy.data.objects.new("camera", cam)
     bpy.context.scene.collection.objects.link(obj)
     place(obj, data["position"], data["direction"], data["up"])
     bpy.context.scene.camera = obj
+    if optics and optics.get("shutter") and data.get("next"):
+        move(obj, obj.matrix_world.copy(),
+             Matrix.Translation(axis(data["next"]["position"])) @ basis(data["next"]["direction"], data["next"]["up"]))
 
 
 def world(background, lighting_intensity, environment=None):
@@ -1516,6 +1629,14 @@ def main():
     scene.render.resolution_x = settings.get("width", 1280)
     scene.render.resolution_y = settings.get("height", 720)
     scene.render.resolution_percentage = 100
+    optics = (data.get("camera") or {}).get("optics") or {}
+    shutter = optics.get("shutter", 0)
+    if shutter:
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+        scene.frame_set(1)
+        scene.render.use_motion_blur = True
+        scene.render.motion_blur_shutter = shutter / 360
+        (scene.render if hasattr(scene.render, "motion_blur_position") else scene.cycles).motion_blur_position = "START"
     transform = settings.get("viewTransform", data.get("displayTransform", "standard"))
     scene.view_settings.view_transform = {"standard": "Standard", "agx": "AgX"}[transform]
     scene.view_settings.look = "None"
@@ -1563,8 +1684,11 @@ def main():
         shine = {"amount": settings["bloom"], "threshold": shine["threshold"] if shine else 1.0}
     if shine and not shine["amount"] > 0:
         shine = None
+    if shutter:
+        scene.frame_set(1)
     linear = output.lower().endswith(".exr")
-    post = not linear and (shine or "film" in data or "grade" in data)
+    star = optics.get("streaks")
+    post = not linear and (shine or star or "film" in data or "grade" in data)
     if linear:
         passes = settings.get("passes", data.get("passes", []))
         linear_output(scene, passes)
@@ -1575,7 +1699,7 @@ def main():
     elif not post:
         scene.view_settings.exposure = data.get("exposure", 0.0)
     if post:
-        finish(scene, output, data, shine)
+        finish(scene, output, data, shine, star)
     else:
         bpy.ops.render.render(write_still=True)
     if settings.get("reportFile"):

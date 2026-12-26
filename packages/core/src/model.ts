@@ -2,6 +2,7 @@ import type { ChannelOperatorDefinition } from './ch-operators.js';
 import type { Extensions, ExtensionSource } from './contexts.js';
 import type { Expression } from './expression.js';
 import { aim, column, cross, decompose, dot, euler, identity, matrix, normalize, worldUp } from './math.js';
+import { opticsCommands, opticsDefaults, opticsValues } from './optics.js';
 import type { RampStop } from './ramp.js';
 import { type CompiledScene, fail, finite, type GeometrySnapshot, type LightKind,
   type Matrix4, type ObjectKind, type SourceLocation, type Vec3 } from './types.js';
@@ -151,7 +152,7 @@ export function defaults(kind: ObjectKind): Authored {
   }
   if (kind === 'light') Object.assign(parameters, lightDefaults);
   if (kind === 'beam') Object.assign(parameters, beamDefaults);
-  if (kind === 'camera') Object.assign(parameters, { fovy: 45, znear: 0.1, zfar: 1000 });
+  if (kind === 'camera') Object.assign(parameters, { fovy: 45, znear: 0.1, zfar: 1000 }, opticsDefaults);
   return { parameters, up: worldUp, light: 'point', visible: true, enabled: true, shadow: false, castsLight: false };
 }
 
@@ -270,7 +271,15 @@ export function propertyEdit(command: string, args: string[], object: SceneObjec
     const keys = prefix ? [...'rgba'].map(c => prefix + c) : [command === 'shininess' ? 'shine' : command];
     const values = numbers(keys.length);
     if (!Object.hasOwn(object.authored.parameters, keys[0])) fail('unsupported-parameter', 'Unsupported property: ' + command, source);
-    return state => { keys.forEach((key, i) => { state.parameters[key] = values[i]; }); };
+    return state => {
+      keys.forEach((key, i) => { state.parameters[key] = values[i]; });
+      if (command === 'fovy') state.parameters.focal = 0;
+    };
+  }
+  case 'focal': case 'sensor': case 'fstop': case 'focus': case 'bokeh': case 'shutter': case 'streaks': {
+    if (object.kind !== 'camera') fail('invalid-subject', command + ' requires a camera', source);
+    const values = opticsValues(command, args, text => readNumber(text, source), source);
+    return state => { Object.assign(state.parameters, values); };
   }
   case 'up': case 'camera': {
     if (object.kind !== 'camera') fail('invalid-subject', command + ' requires a camera', source);
@@ -393,5 +402,5 @@ export const editCommands = new Set([
   'position', 'translate', 'scale', 'rotate', 'matrix', 'diffuse', 'specular', 'ambient',
   'shininess', 'emission', 'roughness', 'metalness', 'transmission', 'ior',
   'clearcoat', 'sheen', 'anisotropy', 'subsurface', 'bump', 'wetness',
-  'fovy', 'znear', 'zfar', 'up', 'camera', 'light', 'beam', 'texture', 'tag', 'latlon',
+  'fovy', 'znear', 'zfar', ...Object.keys(opticsCommands), 'up', 'camera', 'light', 'beam', 'texture', 'tag', 'latlon',
 ]);

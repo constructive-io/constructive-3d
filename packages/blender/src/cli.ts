@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import { hostLibraries, withSkies } from '@constructive-3d/assets';
-import { compileScene, evaluateFrame, RENDER_PASSES, type RenderPass } from '@constructive-3d/core';
+import { compileScene, evaluateFrame, type FrameSnapshot, RENDER_PASSES, type RenderPass } from '@constructive-3d/core';
 
 import { toRenderScene } from './export.js';
 import { renderWithBlender } from './render.js';
@@ -89,12 +89,19 @@ async function main(argv: string[]): Promise<number> {
     for (const d of compiled.diagnostics) console.error(`${d.source?.file ?? path}:${d.source?.line ?? 0}: ${d.code}: ${d.message}`);
     return 1;
   }
-  const frame = evaluateFrame(compiled.value, integer(values.frame, 0, 'frame'));
+  const index = integer(values.frame, 0, 'frame');
+  const frame = evaluateFrame(compiled.value, index);
   if ('diagnostics' in frame) {
     for (const d of frame.diagnostics) console.error(`${d.code}: ${d.message}`);
     return 1;
   }
-  await renderWithBlender(toRenderScene(compiled.value, frame.value, { baseDir: dirname(path) }), values.out, {
+  let next: FrameSnapshot | undefined;
+  if (frame.value.cameras.some(camera => camera.camera?.optics?.shutter)) {
+    const after = evaluateFrame(compiled.value, index + 1);
+    if ('value' in after) next = after.value;
+    else console.error('No motion blur: there is no frame after ' + index);
+  }
+  await renderWithBlender(toRenderScene(compiled.value, frame.value, { baseDir: dirname(path), next }), values.out, {
     width: integer(values.width, 1280, 'width'), height: integer(values.height, 720, 'height'),
     samples: integer(values.samples, 128, 'samples'), denoise: !values['no-denoise'],
     device: values.gpu ? 'GPU' : 'CPU', beamPower: number(values['beam-power'], 1000, 'beam-power'),
