@@ -435,10 +435,12 @@ function withMotion(now: RenderScene, next: RenderScene): RenderScene {
 /** Evaluated frame to a `RenderScene`: geometry tessellated exactly as the Three.js viewer does, lights resolved per SPEC.md. */
 export function toRenderScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions = {}): RenderScene {
   const now = frameScene(scene, snapshot, options);
-  return options.next && now.camera?.optics?.shutter ? withMotion(now, frameScene(scene, options.next, options)) : now;
+  if (!options.next || !now.camera?.optics?.shutter) return now;
+  // The next frame is drawn at this one's levels of detail, so that its places pair off with these.
+  return withMotion(now, frameScene(scene, options.next, options, now.camera.position));
 }
 
-function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions): RenderScene {
+function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: ExportRenderSceneOptions, detailFrom?: Vec3): RenderScene {
   const three = new Constructive3DThreeScene({ previewProjectors: false });
   try {
     three.applyFrameSnapshot(snapshot, { applyWetness: false });
@@ -447,7 +449,7 @@ function frameScene(scene: CompiledScene, snapshot: FrameSnapshot, options: Expo
     const meshes: RenderMesh[] = [];
     const images: Images = { list: [], known: new Map() };
     const curves: RenderCurve[] = [];
-    const eye = cameraOf(scene, snapshot)?.position;
+    const eye = detailFrom ?? cameraOf(scene, snapshot)?.position;
     const placed = new Map<string, { instances: number[]; back: Matrix4 }>();
     for (const object of snapshot.objects) {
       if ((object.kind !== 'geo' && object.kind !== 'curve') || !object.visible) continue;
