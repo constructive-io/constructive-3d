@@ -1123,7 +1123,7 @@ def world(background, lighting_intensity, environment=None):
 def nishita_sun(environment):
     elevation = environment.get("sunElevation", environment["elevation"])
     intensity = environment.get("sunIntensity", 1) * environment["intensity"] * environment.get("daylight", 1)
-    if elevation <= 0 or intensity <= 0:
+    if elevation < 0 or intensity <= 0:
         return
     altitude = math.radians(elevation)
     # Nishita measures azimuth from Blender +Y toward -X.

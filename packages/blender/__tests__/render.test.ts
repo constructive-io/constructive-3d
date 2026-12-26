@@ -294,6 +294,10 @@ describe('renderWithBlender', () => {
       expect(lit.equals(off)).toBe(false);
       expect((await render('rotated', ['world environment rotation 225'])).equals(lit)).toBe(false);
       expect((await render('zero', ['world sun intensity 0'])).equals(off)).toBe(true);
+      const horizon = ['world environment elevation 0', 'world environment rotation 180'];
+      const horizonLit = await render('horizon', horizon);
+      const horizonOff = await render('horizon-off', [...horizon, 'world sun off']);
+      expect(horizonLit.equals(horizonOff)).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
