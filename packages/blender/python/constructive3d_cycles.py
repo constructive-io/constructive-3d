@@ -1278,6 +1278,8 @@ def configure_engine(scene, data, settings):
             limited("haze", "EEVEE integrates haze in a view-space volume grid.")
         if data.get("beams"):
             limited("beams", "EEVEE does not preserve Cycles ray visibility for shafts and beam lights.")
+        if data.get("projectors"):
+            limited("projectors", "EEVEE ignores projector light shader nodes and renders a plain spotlight.", "degraded")
         if data.get("environment", {}).get("kind") == "nishita":
             limited("environment", "EEVEE substitutes the scene sky gradient for the Nishita atmosphere.")
         materials = [m for mesh in data["meshes"] for m in (mesh.get("materials") or [mesh]) if not mesh.get("sky")]

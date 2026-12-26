@@ -174,6 +174,15 @@ describe('renderWithBlender', () => {
       const blank = await render('blank', []);
       expect((await render('lit', exported.projectors)).equals(blank)).toBe(false);
       expect((await render('short', [{ ...exported.projectors[0], range: 5 }])).equals(blank)).toBe(true);
+      const preview = (name: string, projectors: RenderScene['projectors']) =>
+        renderWithBlender({ ...exported, projectors }, join(dir, name + '.png'), {
+          blender, engine: 'eevee', width: 48, height: 32, samples: 4, denoise: false,
+        });
+      expect((await preview('eevee-blank', [])).degradations).toEqual([]);
+      expect((await preview('eevee-projector', exported.projectors)).degradations).toContainEqual({
+        feature: 'projectors', severity: 'degraded',
+        reason: 'EEVEE ignores projector light shader nodes and renders a plain spotlight.',
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

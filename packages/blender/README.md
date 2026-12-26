@@ -34,7 +34,7 @@ traced shadows and bounce light in Cycles.
 The returned profile, also written by `--report`, lists the requested engine,
 actual Blender engine and version, device, samples, dimensions and a
 `degradations` list. Each entry gives a feature, reason and severity
-(`approximation` or `unsupported`). Use Cycles when the report flags an
+(`approximation`, `degraded`, or `unsupported`). Use Cycles when the report flags an
 important feature, such as anisotropic highlights or traced transmission.
 
 Principled BSDF receives the authored coating, sheen, anisotropy and

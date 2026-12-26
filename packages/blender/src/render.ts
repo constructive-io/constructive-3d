@@ -13,7 +13,7 @@ export type BlenderEngine = 'cycles' | 'eevee';
 export interface BlenderDegradation {
   readonly feature: string;
   readonly reason: string;
-  readonly severity: 'approximation' | 'unsupported';
+  readonly severity: 'approximation' | 'degraded' | 'unsupported';
 }
 
 export interface BlenderRenderReport {
