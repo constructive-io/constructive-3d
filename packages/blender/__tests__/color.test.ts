@@ -53,6 +53,16 @@ test('the scene\'s exposure, film look, grade, glare and passes are exported', (
   for (const key of ['exposure', 'film', 'grade', 'glare', 'passes']) expect(plain).not.toHaveProperty(key);
 });
 
+test('the film look\'s eye is used to the lamps the viewer counts, and to no area light', () => {
+  const night = ['world origin 48.85 2.35 35', 'world datetime 2026-12-21T00:00:00Z', 'world environment nishita', 'view look film'];
+  const lamp = ['add light', 'name lamp', 'position 1 1 38', 'diffuse 1 1 1 1', 'light intensity 40'];
+  const dark = exported(...night).film!;
+  expect(dark.night).toBeGreaterThan(0);
+  expect(exported(...night, ...lamp, 'light point').film!.night).toBeLessThan(dark.night);
+  expect(exported(...night, ...lamp, 'light area 1 1').film).toEqual(dark);
+  expect(exported(...night, ...lamp, 'light area 1 1', 'light off').film).toEqual(dark);
+});
+
 test('the command line takes passes only by name and only into an EXR', () => {
   const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-color-'));
   try {
