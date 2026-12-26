@@ -61,7 +61,39 @@ describe('renderWithBlender', () => {
       width: 64, height: 32, samples: 8, degradations: [],
     });
     expect(JSON.parse(written)).toEqual(scene);
+    expect(written).toBe(JSON.stringify(scene));
     expect(existsSync(args[7])).toBe(false);
+  });
+
+  it('writes scene JSON byte-for-byte across chunk boundaries', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      const sceneFile = join(dir, 'scene.json');
+      const filled: RenderScene = { ...scene, meshes: [{
+        name: 'Café "courtyard" 🌳', color: [1, 1, 1], opacity: 1, specular: [0, 0, 0], shininess: 0,
+        positions: Array.from({ length: 40000 }, (_, i) => i / 10 - 1000),
+        indices: [0, 1, 2], normals: undefined, instances: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 2, 3, 1],
+        instanceColors: [[1.25, 0.25, 0]],
+      }] };
+      await renderWithBlender(filled, join(dir, 'out.png'), { blender: fakeBlender(dir), sceneFile });
+      const written = readFileSync(sceneFile, 'utf8');
+      expect(written).toBe(JSON.stringify(filled));
+      expect(JSON.parse(written)).toEqual({ ...filled, meshes: filled.meshes.map(({ normals: _normals, ...mesh }) => mesh) });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('does not start Blender if the scene file cannot be written', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-test-'));
+    try {
+      await expect(renderWithBlender(scene, join(dir, 'out.png'), {
+        blender: fakeBlender(dir), sceneFile: join(dir, 'missing', 'scene.json'),
+      })).rejects.toMatchObject({ code: 'ENOENT' });
+      expect(existsSync(join(dir, 'args.json'))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('returns the selected EEVEE profile and saves a copy when requested', async () => {

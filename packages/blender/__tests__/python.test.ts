@@ -16,6 +16,40 @@ function inBlender(blender: string, script: string): void {
   }
 }
 
+test('linked Blender objects share their mesh and material but keep their own albedo tint', () => {
+  const blender = process.env.BLENDER;
+  if (!blender) return;
+  inBlender(blender, `
+def at(x):
+    return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1]
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+data = {"name": "tinted", "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0], "indices": [0, 1, 2],
+        "color": [0.8, 0.8, 0.8], "colors": [1, 1, 1] * 3, "opacity": 0.5,
+        "emission": [0.1, 0.2, 0.3], "instances": at(0) + at(2)}
+fill = {"c0": [0, 0, 0], "c1": [0, 0, 0]}
+mesh(dict(data, instanceColors=[[1.5, 0, 0.25], [1, 1, 1]]), fill, None, False, 0)
+mesh(dict(data, name="plain"), fill, None, False, 0)
+first, last = bpy.data.objects["tinted"], bpy.data.objects["tinted.001"]
+assert first.data == last.data
+assert tuple(first.color) == (1.5, 0, 0.25, 1.0)
+assert tuple(last.color) == (1, 1, 1, 1)
+nodes = first.data.materials[0].node_tree.nodes
+bsdf = nodes["Principled BSDF"]
+tint = bsdf.inputs["Base Color"].links[0].from_node
+assert tint.blend_type == "MULTIPLY"
+assert tint.inputs["A"].links[0].from_node.inputs["B"].links[0].from_node.bl_idname == "ShaderNodeVertexColor"
+assert tint.inputs["B"].links[0].from_socket.name == "Color"
+assert tint.inputs["B"].links[0].from_node.bl_idname == "ShaderNodeObjectInfo"
+assert bsdf.inputs["Alpha"].default_value == 0.5
+assert all(abs(actual - expected) < 1e-6 for actual, expected in zip(
+    principled_input(bsdf, "Emission Color", "Emission").default_value, [0.1, 0.2, 0.3, 1]))
+plain = bpy.data.objects["plain"]
+assert tuple(plain.color) == (1, 1, 1, 1)
+assert all(node.bl_idname != "ShaderNodeObjectInfo" for node in plain.data.materials[0].node_tree.nodes)
+`);
+}, 60000);
+
 test('a turning mesh keeps its shape through the shutter, when Blender is installed', () => {
   const blender = process.env.BLENDER;
   if (!blender) return;

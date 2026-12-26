@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -60,6 +60,45 @@ export interface BlenderRenderOptions {
 }
 
 
+function writeSceneJson(file: string, scene: RenderScene): void {
+  const fd = openSync(file, 'w');
+  let chunk = '';
+  const emit = (part: string): void => {
+    chunk += part;
+    if (chunk.length < 64 * 1024) return;
+    writeFileSync(fd, chunk);
+    chunk = '';
+  };
+  const write = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      emit('[');
+      for (let i = 0; i < value.length; i++) {
+        if (i) emit(',');
+        write(value[i]);
+      }
+      emit(']');
+    } else if (value !== null && typeof value === 'object') {
+      emit('{');
+      let first = true;
+      for (const [key, part] of Object.entries(value)) {
+        if (part === undefined) continue;
+        if (!first) emit(',');
+        first = false;
+        emit(JSON.stringify(key));
+        emit(':');
+        write(part);
+      }
+      emit('}');
+    } else emit(JSON.stringify(value) ?? 'null');
+  };
+  try {
+    write(scene);
+    if (chunk) writeFileSync(fd, chunk);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /**
  * Renders `scene` to `output` with Blender in background mode: a `.exr` name gets the scene-linear light and its
  * passes, any other a finished PNG.
@@ -73,7 +112,7 @@ export async function renderWithBlender(scene: RenderScene, output: string, opti
   const temp = mkdtempSync(join(tmpdir(), 'constructive-3d-blender-'));
   try {
     const file = options.sceneFile ?? join(temp, 'scene.json');
-    writeFileSync(file, JSON.stringify(scene));
+    writeSceneJson(file, scene);
     let script = options.script;
     if (!script) writeFileSync(script = join(temp, 'constructive3d_cycles.py'), cyclesSource);
     const reportFile = join(temp, 'report.json');
