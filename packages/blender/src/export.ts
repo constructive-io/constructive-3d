@@ -3,7 +3,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { type AmbientOcclusionSettings, type ColorGrade, type CompiledScene, type DisplayTransform, type EnvironmentSettings,
   frameProjectors,   type FrameSnapshot, type GlareSettings, type HazeSettings, type LightSnapshot, type ObjectSnapshot, type PathTracingSettings,
   type ProjectorSnapshot, type RenderPass, type TextureSnapshot, type Vec3, type WorldSnapshot } from '@constructive-3d/core';
-import { Constructive3DThreeScene, filmLight, eyeLit } from '@constructive-3d/threejs';
+import { Constructive3DThreeScene, eyeLit,filmLight } from '@constructive-3d/threejs';
 import { Box3, type BufferGeometry, Color, type InstancedMesh, type Line, type LineLoop, type LineSegments, type LOD, type Material, Matrix4, type Mesh, type Object3D, Vector3 } from 'three';
 
 export interface RenderFilm {
