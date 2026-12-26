@@ -176,9 +176,9 @@ uniform vec2 texel;
 uniform float threshold;
 varying vec2 vUv;
 vec3 bright(vec2 uv) {
-  vec3 c = min(max(texture2D(tColor, uv).rgb, 0.0), 64.0);
+  vec3 c = min(max(texture2D(tColor, uv).rgb, 0.0), 65504.0);
   float level = max(c.r, max(c.g, c.b));
-  return c * max(level - threshold, 0.0) / max(level, 1.0e-5);
+  return min(c * max(level - threshold, 0.0) / max(level, 1.0e-5), 64.0);
 }
 void main() {
   gl_FragColor = vec4(0.25 * (bright(vUv + texel * vec2(-0.5, -0.5)) + bright(vUv + texel * vec2(0.5, -0.5))
