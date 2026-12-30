@@ -35,6 +35,6 @@
   },
   "devDependencies": {
     "@constructive-3d/patterns": "workspace:^",
-    "makage": "^0.8.0"
+    "makage": "^0.8.3"
   }
 }

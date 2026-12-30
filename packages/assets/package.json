@@ -43,6 +43,6 @@
     "@constructive-3d/vehicles": "workspace:^"
   },
   "devDependencies": {
-    "makage": "^0.8.0"
+    "makage": "^0.8.3"
   }
 }

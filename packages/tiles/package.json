@@ -44,7 +44,7 @@
   "devDependencies": {
     "@types/pngjs": "^6.0.5",
     "@types/three": "^0.185.4",
-    "makage": "^0.8.0",
+    "makage": "^0.8.3",
     "three": "^0.185.1"
   }
 }
