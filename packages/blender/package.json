@@ -43,6 +43,6 @@
     "@constructive-3d/patterns": "workspace:^",
     "@constructive-3d/streets": "workspace:^",
     "@types/three": "^0.185.4",
-    "makage": "^0.8.0"
+    "makage": "^0.8.3"
   }
 }

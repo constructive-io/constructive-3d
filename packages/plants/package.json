@@ -33,6 +33,6 @@
     "@constructive-3d/core": "workspace:^"
   },
   "devDependencies": {
-    "makage": "^0.8.0"
+    "makage": "^0.8.3"
   }
 }
